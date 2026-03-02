@@ -39,7 +39,9 @@ void Thread::Start() {
 		this->Stop();
 		this->Join();
 	}
-	hThread_ = CreateThread(nullptr, 0, _StaticRun, (void*)this, 0, (LPDWORD)&idThread_);
+	DWORD tmpId = 0;
+	hThread_ = CreateThread(nullptr, 0, _StaticRun, (void*)this, 0, &tmpId);
+	idThread_.store(tmpId);
 }
 void Thread::Stop() {
 	if (status_ == RUN) status_ = REQUEST_STOP;

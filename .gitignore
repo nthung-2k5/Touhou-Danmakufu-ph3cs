@@ -286,5 +286,20 @@ __pycache__/
 # Steam API (Remove once the Steam integration is ready)
 /source/Steam/*
 
+# CMake build directories
+/build/
+
+# vcpkg installed packages (populated by vcpkg install, not source-controlled)
+/vcpkg_installed/
+
+# CMake cache and generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+
+# CMake presets user overrides
+CMakeUserPresets.json
+
 # code
 /source/GcLib/gstd/ArchiveEncryption.hpp

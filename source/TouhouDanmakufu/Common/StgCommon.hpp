@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -98,7 +98,7 @@ protected:
 	std::list<std::pair<int8_t, double>> listCommand_;
 
 	StgStageController* _GetStageController() { return target_->GetStageController(); }
-	ref_unsync_ptr<StgMoveObject> _GetMoveObject(int id);
+	std::shared_ptr<StgMoveObject> _GetMoveObject(int id);
 	void _RegisterShotDataID();
 public:
 	int shotDataId;
@@ -167,7 +167,7 @@ public:
 	double angularAcceleration;
 	double angularMaxVelocity;
 protected:
-	ref_unsync_weak_ptr<StgMoveObject> objRelative_;
+	std::weak_ptr<StgMoveObject> objRelative_;
 public:
 	StgMovePattern_Angle(StgMoveObject* target);
 
@@ -184,7 +184,7 @@ public:
 	
 	void SetDirectionAngle(double angle);
 
-	void SetRelativeObject(ref_unsync_weak_ptr<StgMoveObject> obj) { objRelative_ = obj; }
+	void SetRelativeObject(std::weak_ptr<StgMoveObject> obj) { objRelative_ = obj; }
 	void SetRelativeObject(int id) { objRelative_ = _GetMoveObject(id); }
 
 	double GetSpeedX() const override { return speed * c_; }

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -53,7 +53,7 @@ protected:
 
 	unique_ptr<StgItemDataList> listItemData_;
 
-	std::list<ref_unsync_ptr<StgItemObject>> listObj_;
+	std::list<std::shared_ptr<StgItemObject>> listObj_;
 	std::vector<RenderQueue> listRenderQueue_;		//one for each render pri
 
 	std::list<DxCircle> listCircleToPlayer_;
@@ -80,7 +80,7 @@ public:
 	void Render(int targetPriority);
 	void LoadRenderQueue();
 
-	void AddItem(const ref_unsync_ptr<StgItemObject>& obj) {
+	void AddItem(const std::shared_ptr<StgItemObject>& obj) {
 		listObj_.push_back(obj); 
 	}
 	_NODISCARD size_t GetItemCount() const { return listObj_.size(); }
@@ -95,7 +95,7 @@ public:
 
 	bool LoadItemData(const std::wstring& path, bool bReload = false);
 
-	ref_unsync_ptr<StgItemObject> CreateItem(ItemType type);
+	std::shared_ptr<StgItemObject> CreateItem(ItemType type);
 
 	void SetItemDeleteClip(const DxRect<LONG>& clip) { rcDeleteClip_ = clip; }
 	DxRect<LONG>* GetItemDeleteClip() { return &rcDeleteClip_; }

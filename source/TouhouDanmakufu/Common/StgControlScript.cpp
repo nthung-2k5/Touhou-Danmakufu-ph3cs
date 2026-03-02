@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgControlScript.hpp"
 #include "StgSystem.hpp"
@@ -27,7 +27,7 @@ void StgControlScriptInformation::LoadFreePlayerList() {
 	listFreePlayer_ = ScriptInformation::FindPlayerScriptInformationList(dir);
 
 	std::sort(listFreePlayer_.begin(), listFreePlayer_.end(), 
-		[](const ref_count_ptr<ScriptInformation>& r, const ref_count_ptr<ScriptInformation>& l) {
+		[](const std::shared_ptr<ScriptInformation>& r, const std::shared_ptr<ScriptInformation>& l) {
 			return ScriptInformation::Sort::Compare(r, l);
 		});
 }
@@ -605,7 +605,7 @@ gstd::value StgControlScript::Func_AddVirtualKey(gstd::script_machine* machine, 
 	int16_t key = argv[1].as_int();
 	int16_t padButton = argv[2].as_int();
 
-	ref_count_ptr<VirtualKey> vkey(new VirtualKey(key, padIndex, padButton));
+	std::shared_ptr<VirtualKey> vkey(new VirtualKey(key, padIndex, padButton));
 	input->AddKeyMap(id, vkey);
 
 	return value();
@@ -618,7 +618,7 @@ gstd::value StgControlScript::Func_AddReplayTargetVirtualKey(gstd::script_machin
 	int16_t id = argv[0].as_int();
 	infoSystem->AddReplayTargetKey(id);
 	if (stageController) {
-		ref_count_ptr<KeyReplayManager> keyReplayManager = stageController->GetKeyReplayManager();
+		std::shared_ptr<KeyReplayManager> keyReplayManager = stageController->GetKeyReplayManager();
 		keyReplayManager->AddTarget(id);
 	}
 
@@ -721,7 +721,7 @@ gstd::value StgControlScript::Func_GetStageTime(gstd::script_machine* machine, i
 
 	StgStageController* stageController = script->systemController_->GetStageController();
 	if (stageController) {
-		ref_count_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+		std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
 
 		uint64_t time = SystemUtility::GetCpuTime2();
 		uint64_t timeStart = infoStage->GetStageStartTime();
@@ -737,7 +737,7 @@ gstd::value StgControlScript::Func_GetStageTimeF(gstd::script_machine* machine, 
 
 	StgStageController* stageController = script->systemController_->GetStageController();
 	if (stageController) {
-		ref_count_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+		std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
 		res = infoStage->GetCurrentFrame();
 	}
 
@@ -750,7 +750,7 @@ gstd::value StgControlScript::Func_GetPackageTime(gstd::script_machine* machine,
 
 	StgPackageController* packageController = script->systemController_->GetPackageController();
 	if (packageController) {
-		ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+		std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 
 		uint64_t time = SystemUtility::GetCpuTime2();
 		uint64_t timeStart = infoPackage->GetPackageStartTime();
@@ -810,7 +810,7 @@ gstd::value StgControlScript::Func_GetMainPackageScriptPath(gstd::script_machine
 
 	std::wstring path = L"";
 	if (packageController) {
-		ref_count_ptr<ScriptInformation> infoScript =
+		std::shared_ptr<ScriptInformation> infoScript =
 			packageController->GetPackageInformation()->GetMainScriptInformation();
 		path = infoScript->pathScript_;
 	}
@@ -832,7 +832,7 @@ gstd::value StgControlScript::Func_GetScriptPathList(gstd::script_machine* machi
 		if (ScriptInformation::IsExcludeExtension(ext)) continue;
 
 		path = PathProperty::GetUnique(path);
-		ref_count_ptr<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, true);
+		std::shared_ptr<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, true);
 		if (infoScript == nullptr) continue;
 		if (typeScript != TYPE_SCRIPT_ALL && typeScript != infoScript->type_) continue;
 
@@ -848,7 +848,7 @@ gstd::value StgControlScript::Func_GetScriptInfoA1(gstd::script_machine* machine
 	std::wstring path = argv[0].as_string();
 	int type = argv[1].as_int();
 
-	ref_count_ptr<ScriptInformation> infoScript = nullptr;
+	std::shared_ptr<ScriptInformation> infoScript = nullptr;
 
 	auto itr = script->mapScriptInfo_.find(path);
 	if (itr != script->mapScriptInfo_.end())
@@ -1178,7 +1178,7 @@ gstd::value StgControlScript::Func_GetLoadFreePlayerScriptList(gstd::script_mach
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 
 	infoControlScript->LoadFreePlayerList();
-	std::vector<ref_count_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
+	std::vector<std::shared_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
 
 	return script->CreateFloatValue(listFreePlayer.size());
 }
@@ -1186,7 +1186,7 @@ gstd::value StgControlScript::Func_GetFreePlayerScriptCount(gstd::script_machine
 	StgControlScript* script = (StgControlScript*)machine->data;
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 
-	std::vector<ref_count_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
+	std::vector<std::shared_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
 
 	return script->CreateFloatValue(listFreePlayer.size());
 }
@@ -1194,14 +1194,14 @@ gstd::value StgControlScript::Func_GetFreePlayerScriptInfo(gstd::script_machine*
 	StgControlScript* script = (StgControlScript*)machine->data;
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 
-	std::vector<ref_count_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
+	std::vector<std::shared_ptr<ScriptInformation>>& listFreePlayer = infoControlScript->GetFreePlayerList();
 
 	int index = argv[0].as_int();
 	int type = argv[1].as_int();
 	if (index < 0 || index >= listFreePlayer.size())
 		script->RaiseError(ErrorUtility::GetErrorMessage(ErrorUtility::ERROR_OUTOFRANGE_INDEX));
 
-	ref_count_ptr<ScriptInformation> infoPlayer = listFreePlayer[index];
+	std::shared_ptr<ScriptInformation> infoPlayer = listFreePlayer[index];
 	value res;
 	switch (type) {
 	case INFO_SCRIPT_PATH:
@@ -1243,7 +1243,7 @@ gstd::value StgControlScript::Func_GetValidReplayIndices(gstd::script_machine* m
 	StgControlScript* script = (StgControlScript*)machine->data;
 
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
 	std::vector<int> listValidIndices = replayInfoManager->GetIndexList();
 	return script->CreateIntArrayValue(listValidIndices);
@@ -1252,7 +1252,7 @@ gstd::value StgControlScript::Func_IsValidReplayIndex(gstd::script_machine* mach
 	StgControlScript* script = (StgControlScript*)machine->data;
 
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
 	int index = argv[0].as_int();
 	return script->CreateBooleanValue(replayInfoManager->GetInformation(index) != nullptr);
@@ -1263,12 +1263,12 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine* machine, 
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 	auto infoSystem = script->systemController_->GetSystemInformation();
 
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
 	int index = argv[0].as_int();
 	int type = argv[1].as_int();
 
-	ref_count_ptr<ReplayInformation> replayInfo;
+	std::shared_ptr<ReplayInformation> replayInfo;
 	if (index == ReplayInformation::INDEX_ACTIVE) replayInfo = infoSystem->GetActiveReplayInformation();
 	else replayInfo = replayInfoManager->GetInformation(index);
 
@@ -1305,7 +1305,7 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine* machine, 
 	{
 		std::vector<int64_t> listScoreD;
 		for (int iStage : replayInfo->GetStageIndexList()) {
-			ref_count_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
+			std::shared_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
 			listScoreD.push_back(data->GetStartScore());
 		}
 		res = script->CreateIntArrayValue(listScoreD);
@@ -1315,7 +1315,7 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine* machine, 
 	{
 		std::vector<int64_t> listScoreD;
 		for (int iStage : replayInfo->GetStageIndexList()) {
-			ref_count_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
+			std::shared_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
 			listScoreD.push_back(data->GetLastScore());
 		}
 		res = script->CreateIntArrayValue(listScoreD);
@@ -1334,9 +1334,9 @@ gstd::value StgControlScript::Func_SetReplayInfo(gstd::script_machine* machine, 
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 	auto infoSystem = script->systemController_->GetSystemInformation();
 
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-	ref_count_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
+	std::shared_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
 	if (replayInfo == nullptr)
 		script->RaiseError("Cannot find a target replay data.");
 
@@ -1356,12 +1356,12 @@ gstd::value StgControlScript::Func_GetReplayUserData(gstd::script_machine* machi
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 	auto infoSystem = script->systemController_->GetSystemInformation();
 
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
 	int index = argv[0].as_int();
 	std::string key = StringUtility::ConvertWideToMulti(argv[1].as_string());
 
-	ref_count_ptr<ReplayInformation> replayInfo;
+	std::shared_ptr<ReplayInformation> replayInfo;
 	if (index == ReplayInformation::INDEX_ACTIVE) replayInfo = infoSystem->GetActiveReplayInformation();
 	else replayInfo = replayInfoManager->GetInformation(index);
 
@@ -1376,9 +1376,9 @@ gstd::value StgControlScript::Func_SetReplayUserData(gstd::script_machine* machi
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 	auto infoSystem = script->systemController_->GetSystemInformation();
 
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-	ref_count_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
+	std::shared_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
 	if (replayInfo == nullptr)
 		script->RaiseError("The replay data is not found.");
 
@@ -1394,12 +1394,12 @@ gstd::value StgControlScript::Func_IsReplayUserDataExists(gstd::script_machine* 
 	StgControlScriptInformation* infoControlScript = script->systemController_->GetControlScriptInformation();
 	auto infoSystem = script->systemController_->GetSystemInformation();
 
-	ref_count_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+	std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
 	int index = argv[0].as_int();
 	std::string key = StringUtility::ConvertWideToMulti(argv[1].as_string());
 
-	ref_count_ptr<ReplayInformation> replayInfo;
+	std::shared_ptr<ReplayInformation> replayInfo;
 	if (index == ReplayInformation::INDEX_ACTIVE) replayInfo = infoSystem->GetActiveReplayInformation();
 	else replayInfo = replayInfoManager->GetInformation(index);
 
@@ -1415,7 +1415,7 @@ gstd::value StgControlScript::Func_SaveReplay(gstd::script_machine* machine, int
 	auto infoSystem = script->systemController_->GetSystemInformation();
 	auto infoMain = script->systemController_->GetSystemInformation()->GetMainScriptInformation();
 
-	ref_count_ptr<ReplayInformation> replayInfoActive = infoSystem->GetActiveReplayInformation();
+	std::shared_ptr<ReplayInformation> replayInfoActive = infoSystem->GetActiveReplayInformation();
 	if (replayInfoActive == nullptr)
 		script->RaiseError("The replay data is not found.");
 

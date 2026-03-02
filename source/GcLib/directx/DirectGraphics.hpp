@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../pch.h"
 #include "DxConstant.hpp"
@@ -74,8 +74,8 @@ namespace directx {
 		bool bAllowRenderTargetChange_;
 		BlendMode previousBlendMode_;
 
-		gstd::ref_count_ptr<DxCamera> camera_;
-		gstd::ref_count_ptr<DxCamera2D> camera2D_;
+		std::shared_ptr<DxCamera> camera_;
+		std::shared_ptr<DxCamera2D> camera2D_;
 
 		D3DVIEWPORT9 viewPort_;
 		D3DXMATRIX matViewPort_;
@@ -206,8 +206,8 @@ namespace directx {
 		POINT GetMousePosition();
 		static DxRect<LONG> ClientSizeToWindowSize(const DxRect<LONG>& rc, ScreenMode mode);
 
-		const gstd::ref_count_ptr<DxCamera>& GetCamera() { return camera_; }
-		const gstd::ref_count_ptr<DxCamera2D>& GetCamera2D() { return camera2D_; }
+		const std::shared_ptr<DxCamera>& GetCamera() { return camera_; }
+		const std::shared_ptr<DxCamera2D>& GetCamera2D() { return camera2D_; }
 
 		void SaveBackSurfaceToFile(const std::wstring& path);
 	};

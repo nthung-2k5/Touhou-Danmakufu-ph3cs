@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../pch.h"
 
@@ -25,5 +25,3 @@
 #include "ArchiveFile.hpp"
 #endif
 
-using gstd::ref_unsync_ptr;
-using gstd::ref_unsync_weak_ptr;

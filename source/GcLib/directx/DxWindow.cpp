@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DxWindow.hpp"
 #include "DirectGraphics.hpp"
@@ -21,7 +21,7 @@ void DxWindowManager::Clear() {
 }
 void DxWindowManager::_ArrangeWindow() {
 	for (auto itr = listWindow_.begin(); itr != listWindow_.end();) {
-		ref_count_ptr<DxWindow>& win = *itr;
+		std::shared_ptr<DxWindow>& win = *itr;
 		if (win == nullptr)
 			itr = listWindow_.erase(itr);
 		else if (win->IsWindowDelete()) {
@@ -32,7 +32,7 @@ void DxWindowManager::_ArrangeWindow() {
 	}
 }
 
-void DxWindowManager::AddWindow(gstd::ref_count_ptr<DxWindow> window) {
+void DxWindowManager::AddWindow(std::shared_ptr<DxWindow> window) {
 	for (auto& win : listWindow_) {
 		if (win == nullptr) continue;
 		if (win == window) return;//多重登録はさせない		
@@ -79,14 +79,14 @@ void DxWindowManager::Render() {
 		win->Render();
 	}
 }
-gstd::ref_count_ptr<DxWindow> DxWindowManager::GetIntersectedWindow() {
+std::shared_ptr<DxWindow> DxWindowManager::GetIntersectedWindow() {
 	DirectGraphics* graphics = DirectGraphics::GetBase();
 	if (graphics == nullptr) return nullptr;
 
 	DirectInput* input = DirectInput::GetBase();
 	if (input == nullptr) return nullptr;
 
-	gstd::ref_count_ptr<DxWindow> res = nullptr;
+	std::shared_ptr<DxWindow> res = nullptr;
 	POINT posMouse = graphics->GetMousePosition();
 	
 	for (auto& win : listWindow_) {
@@ -98,8 +98,8 @@ gstd::ref_count_ptr<DxWindow> DxWindowManager::GetIntersectedWindow() {
 
 	return res;
 }
-gstd::ref_count_ptr<DxWindow> DxWindowManager::GetIntersectedWindow(POINT& pos, gstd::ref_count_ptr<DxWindow> parent) {
-	gstd::ref_count_ptr<DxWindow> res = nullptr;
+std::shared_ptr<DxWindow> DxWindowManager::GetIntersectedWindow(POINT& pos, std::shared_ptr<DxWindow> parent) {
+	std::shared_ptr<DxWindow> res = nullptr;
 	if (parent == nullptr) {
 		parent = *listWindow_.begin();
 	}
@@ -131,8 +131,8 @@ void DxWindowManager::_DispatchMouseEvent() {
 	DirectInput* input = DirectInput::GetBase();
 	if (input == nullptr) return;
 
-	gstd::ref_count_ptr<DxWindowEvent> event(new DxWindowEvent());
-	gstd::ref_count_ptr<DxWindow> wndIntersect = GetIntersectedWindow();
+	std::shared_ptr<DxWindowEvent> event(new DxWindowEvent());
+	std::shared_ptr<DxWindow> wndIntersect = GetIntersectedWindow();
 
 	//左クリック
 	int mLeftState = input->GetMouseState(DI_MOUSE_LEFT);
@@ -297,7 +297,7 @@ void DxWindow::Dispose() {
 	windowParent_ = nullptr;
 	listWindowChild_.clear();
 }
-void DxWindow::AddChild(gstd::ref_count_ptr<DxWindow> window) {
+void DxWindow::AddChild(std::shared_ptr<DxWindow> window) {
 	for (auto& win : listWindowChild_) {
 		if (win == nullptr) continue;
 		if (win == window) return;//多重登録はさせない		
@@ -323,7 +323,7 @@ void DxWindow::_RenderChild() {
 		win->Render();
 	}
 }
-void DxWindow::_DispatchEventToChild(gstd::ref_count_ptr<DxWindowEvent> event) {
+void DxWindow::_DispatchEventToChild(std::shared_ptr<DxWindowEvent> event) {
 	if (!bWindowEnable_ || bWindowDelete_) return;
 	for (auto& win : listWindowChild_) {
 		if (win == nullptr) continue;
@@ -413,7 +413,7 @@ void DxLabel::SetText(const std::wstring& str) {
 	}
 	text_->SetText(str);
 }
-void DxLabel::SetText(ref_count_ptr<DxText> text, bool bArrange) {
+void DxLabel::SetText(std::shared_ptr<DxText> text, bool bArrange) {
 	text_ = text;
 
 	if (bArrange) {
@@ -438,7 +438,7 @@ DxButton::DxButton() {
 void DxButton::Work() {
 	if (manager_ == nullptr) return;
 	if (IsWindowDelete()) return;
-	ref_count_ptr<DxWindow> wnd = manager_->GetIntersectedWindow();
+	std::shared_ptr<DxWindow> wnd = manager_->GetIntersectedWindow();
 
 	bool bOldIntersected = bIntersected_;
 	bIntersected_ = wnd != nullptr && wnd->GetID() == GetID();
@@ -491,14 +491,14 @@ void DxButton::RenderSelectedFrame() {
 DxMessageBox::DxMessageBox() {
 	index_ = INDEX_NULL;
 }
-void DxMessageBox::DispatchedEvent(gstd::ref_count_ptr<DxWindowEvent> event) {
+void DxMessageBox::DispatchedEvent(std::shared_ptr<DxWindowEvent> event) {
 	_DispatchEventToChild(event);
 
 }
-void DxMessageBox::SetText(gstd::ref_count_ptr<DxText> text) {
+void DxMessageBox::SetText(std::shared_ptr<DxText> text) {
 	text_ = text;
 }
-void DxMessageBox::SetButton(std::vector<gstd::ref_count_ptr<DxButton>> listButton) {
+void DxMessageBox::SetButton(std::vector<std::shared_ptr<DxButton>> listButton) {
 	listButton_ = listButton;
 }
 void DxMessageBox::UpdateWindowRect() {

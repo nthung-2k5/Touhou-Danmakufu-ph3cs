@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgPackageScript.hpp"
 #include "StgSystem.hpp"
@@ -84,8 +84,8 @@ StgPackageScript::StgPackageScript(StgPackageController* packageController) : St
 	packageController_ = packageController;
 }
 void StgPackageScript::_CheckNextStageExists() {
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController_->GetPackageInformation();
-	ref_count_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController_->GetPackageInformation();
+	std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
 	if (nextStageData == nullptr) RaiseError("Stage data not initialized.");
 }
 
@@ -94,7 +94,7 @@ gstd::value StgPackageScript::Func_ClosePackage(gstd::script_machine* machine, i
 	StgPackageScript* script = (StgPackageScript*)machine->data;
 	StgPackageController* packageController = script->packageController_;
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 	infoPackage->SetEnd();
 
 	return value();
@@ -109,7 +109,7 @@ gstd::value StgPackageScript::Func_InitializeStageScene(gstd::script_machine* ma
 	auto infoSystem = systemController->GetSystemInformation();
 	infoSystem->SetActiveReplayInformation(nullptr);
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 	infoPackage->InitializeStageData();
 
 	return value();
@@ -120,7 +120,7 @@ gstd::value StgPackageScript::Func_FinalizeStageScene(gstd::script_machine* mach
 	StgSystemController* systemController = packageController->GetSystemController();
 	auto infoSystem = systemController->GetSystemInformation();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 	if (infoPackage->GetNextStageData() != nullptr && infoPackage->GetNextStageData()->prevStageInfo_ == nullptr)
 		script->RaiseError("Stage not yet finished.");
 
@@ -133,7 +133,7 @@ gstd::value StgPackageScript::Func_FinalizeStageScene(gstd::script_machine* mach
 		if (bReplay) return value();
 	}
 
-	ref_count_ptr<ReplayInformation> infoReplay = systemController->CreateReplayInformation();
+	std::shared_ptr<ReplayInformation> infoReplay = systemController->CreateReplayInformation();
 	infoSystem->SetActiveReplayInformation(infoReplay);
 
 	return value();
@@ -146,16 +146,16 @@ gstd::value StgPackageScript::Func_StartStageScene(gstd::script_machine* machine
 	StgSystemController* systemController = packageController->GetSystemController();
 	auto infoSystem = systemController->GetSystemInformation();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
-	ref_count_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
-	ref_count_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
+	std::shared_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
 
 	int stageIndex = infoStage->GetStageIndex();
-	ref_count_ptr<ReplayInformation> infoReplay = infoPackage->GetReplayInformation();
+	std::shared_ptr<ReplayInformation> infoReplay = infoPackage->GetReplayInformation();
 	std::wstring replayPlayerID;
 	std::wstring replayPlayerScriptFileName;
 	if (infoReplay) {
-		ref_count_ptr<ReplayInformation::StageData> replayStageData = infoReplay->GetStageData(stageIndex);
+		std::shared_ptr<ReplayInformation::StageData> replayStageData = infoReplay->GetStageData(stageIndex);
 		if (replayStageData == nullptr)
 			script->RaiseError("Invalid stage replay index.");
 		nextStageData->replayStageData_ = replayStageData;
@@ -165,7 +165,7 @@ gstd::value StgPackageScript::Func_StartStageScene(gstd::script_machine* machine
 		replayPlayerScriptFileName = replayStageData->GetPlayerScriptFileName();
 	}
 	else {
-		ref_count_ptr<ScriptInformation> infoPlayer = infoStage->GetPlayerScriptInformation();
+		std::shared_ptr<ScriptInformation> infoPlayer = infoStage->GetPlayerScriptInformation();
 		if (infoPlayer) {
 			replayPlayerID = infoPlayer->id_;
 			replayPlayerScriptFileName = PathProperty::GetFileName(infoPlayer->pathScript_);
@@ -174,9 +174,9 @@ gstd::value StgPackageScript::Func_StartStageScene(gstd::script_machine* machine
 
 	//自機を検索
 	infoStage->SetPlayerScriptInformation(nullptr);
-	ref_count_ptr<ScriptInformation> infoMain = infoSystem->GetMainScriptInformation();
+	std::shared_ptr<ScriptInformation> infoMain = infoSystem->GetMainScriptInformation();
 
-	std::vector<ref_count_ptr<ScriptInformation>> listPlayer;
+	std::vector<std::shared_ptr<ScriptInformation>> listPlayer;
 	if (infoMain->listPlayer_.size() == 0) {
 		const std::wstring& dir = EPathProperty::GetPlayerScriptRootDirectory();
 		listPlayer = ScriptInformation::FindPlayerScriptInformationList(dir);
@@ -211,14 +211,14 @@ gstd::value StgPackageScript::Func_SetStageIndex(gstd::script_machine* machine, 
 	StgPackageController* packageController = script->packageController_;
 	script->_CheckNextStageExists();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
-	ref_count_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
-	ref_count_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
+	std::shared_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
 
 	int stageIndex = argv[0].as_int();
-	std::vector<ref_count_ptr<StgStageStartData>> listStage = infoPackage->GetStageDataList();
+	std::vector<std::shared_ptr<StgStageStartData>> listStage = infoPackage->GetStageDataList();
 	for (size_t iStage = 0; iStage < listStage.size(); iStage++) {
-		ref_count_ptr<StgStageStartData> stageData = listStage[iStage];
+		std::shared_ptr<StgStageStartData> stageData = listStage[iStage];
 		if (stageIndex == stageData->infoStage_->GetStageIndex())
 			script->RaiseError("Stage index already used.");
 	}
@@ -232,9 +232,9 @@ gstd::value StgPackageScript::Func_SetStageMainScript(gstd::script_machine* mach
 	StgPackageController* packageController = script->packageController_;
 	script->_CheckNextStageExists();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
-	ref_count_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
-	ref_count_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
+	std::shared_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
 
 	std::wstring path = argv[0].as_string();
 	shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
@@ -245,7 +245,7 @@ gstd::value StgPackageScript::Func_SetStageMainScript(gstd::script_machine* mach
 
 	std::string source = reader->ReadToString();
 
-	ref_count_ptr<ScriptInformation> infoScript =
+	std::shared_ptr<ScriptInformation> infoScript =
 		ScriptInformation::CreateScriptInformation(path, L"", source, false);
 	if (infoScript == nullptr)
 		script->RaiseError(L"SetStageMainScript: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
@@ -259,9 +259,9 @@ gstd::value StgPackageScript::Func_SetStagePlayerScript(gstd::script_machine* ma
 	StgPackageController* packageController = script->packageController_;
 	script->_CheckNextStageExists();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
-	ref_count_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
-	ref_count_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
+	std::shared_ptr<StgStageInformation> infoStage = nextStageData->infoStage_;
 
 	std::wstring path = argv[0].as_string();
 	shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
@@ -272,7 +272,7 @@ gstd::value StgPackageScript::Func_SetStagePlayerScript(gstd::script_machine* ma
 
 	std::string source = reader->ReadToString();
 
-	ref_count_ptr<ScriptInformation> infoScript =
+	std::shared_ptr<ScriptInformation> infoScript =
 		ScriptInformation::CreateScriptInformation(path, L"", source);
 	infoStage->SetPlayerScriptInformation(infoScript);
 
@@ -283,10 +283,10 @@ gstd::value StgPackageScript::Func_SetStageReplayFile(gstd::script_machine* mach
 	StgPackageController* packageController = script->packageController_;
 	script->_CheckNextStageExists();
 
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 
 	std::wstring pathReplay = argv[0].as_string();
-	ref_count_ptr<ReplayInformation> infoReplay =
+	std::shared_ptr<ReplayInformation> infoReplay =
 		ReplayInformation::CreateFromFile(pathReplay);
 	if (infoReplay == nullptr) {
 		std::wstring path = ErrorUtility::GetFileNotFoundErrorMessage(pathReplay, true);
@@ -315,11 +315,11 @@ gstd::value StgPackageScript::Func_GetStageSceneResult(gstd::script_machine* mac
 	script->_CheckNextStageExists();
 
 	int res = StgStageInformation::RESULT_UNKNOWN;
-	ref_count_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
-	std::vector<ref_count_ptr<StgStageStartData>> listStage = infoPackage->GetStageDataList();
+	std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+	std::vector<std::shared_ptr<StgStageStartData>> listStage = infoPackage->GetStageDataList();
 	if (listStage.size() > 0) {
-		ref_count_ptr<StgStageStartData> stageData = listStage[listStage.size() - 1];
-		ref_count_ptr<StgStageInformation> infoStage = stageData->infoStage_;
+		std::shared_ptr<StgStageStartData> stageData = listStage[listStage.size() - 1];
+		std::shared_ptr<StgStageInformation> infoStage = stageData->infoStage_;
 		res = infoStage->GetResult();
 	}
 
@@ -336,7 +336,7 @@ gstd::value StgPackageScript::Func_PauseStageScene(gstd::script_machine* machine
 		bool bPause = argv[0].as_boolean();
 
 		auto stageScriptManager = stageController->GetScriptManager();
-		ref_count_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+		std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
 		if (bPause && !infoStage->IsPause())
 			stageScriptManager->RequestEventAll(StgStageScript::EV_PAUSE_ENTER);
 		else if (!bPause && infoStage->IsPause())
@@ -354,7 +354,7 @@ gstd::value StgPackageScript::Func_TerminateStageScene(gstd::script_machine* mac
 	StgStageController* stageController = systemController->GetStageController();
 
 	if (stageController) {
-		ref_count_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+		std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
 		infoStage->SetResult(StgStageInformation::RESULT_BREAK_OFF);
 		infoStage->SetEnd();
 	}

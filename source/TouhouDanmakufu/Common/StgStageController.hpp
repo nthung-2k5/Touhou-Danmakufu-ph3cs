@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -20,13 +20,13 @@ class PseudoSlowInformation;
 class StgStageController {
 private:
 	StgSystemController* systemController_;
-	ref_count_ptr<StgSystemInformation> infoSystem_;
+	std::shared_ptr<StgSystemInformation> infoSystem_;
 
-	ref_count_ptr<StgStageInformation> infoStage_;
+	std::shared_ptr<StgStageInformation> infoStage_;
 	PseudoSlowInformation* infoSlow_;
 
-	ref_count_ptr<StgPauseScene> pauseManager_;
-	ref_count_ptr<KeyReplayManager> keyReplayManager_;
+	std::shared_ptr<StgPauseScene> pauseManager_;
+	std::shared_ptr<KeyReplayManager> keyReplayManager_;
 	shared_ptr<StgStageScriptObjectManager> objectManagerMain_;
 	shared_ptr<StgStageScriptManager> scriptManager_;
 
@@ -40,7 +40,7 @@ public:
 	StgStageController(StgSystemController* systemController);
 	virtual ~StgStageController();
 
-	void Initialize(ref_count_ptr<StgStageStartData> startData);
+	void Initialize(std::shared_ptr<StgStageStartData> startData);
 	void CloseScene();
 
 	void Work();
@@ -49,13 +49,13 @@ public:
 	void RenderToTransitionTexture();
 
 	StgSystemController* GetSystemController() { return systemController_; }
-	ref_count_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
+	std::shared_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
 
-	ref_count_ptr<StgStageInformation> GetStageInformation() { return infoStage_; }
+	std::shared_ptr<StgStageInformation> GetStageInformation() { return infoStage_; }
 	PseudoSlowInformation* GetSlowInformation() { return infoSlow_; }
 
-	ref_count_ptr<StgPauseScene> GetPauseManager() { return pauseManager_; }
-	ref_count_ptr<KeyReplayManager> GetKeyReplayManager() { return keyReplayManager_; }
+	std::shared_ptr<StgPauseScene> GetPauseManager() { return pauseManager_; }
+	std::shared_ptr<KeyReplayManager> GetKeyReplayManager() { return keyReplayManager_; }
 	shared_ptr<StgStageScriptObjectManager> GetMainObjectManager() { return objectManagerMain_; }
 	shared_ptr<StgStageScriptManager> GetScriptManager() { return scriptManager_; }
 
@@ -64,8 +64,8 @@ public:
 	StgItemManager* GetItemManager() { return itemManager_.get(); }
 	StgIntersectionManager* GetIntersectionManager() { return intersectionManager_.get(); }
 
-	ref_unsync_ptr<DxScriptObjectBase> GetMainRenderObject(int idObject) { return objectManagerMain_->GetObject(idObject); }
-	ref_unsync_ptr<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
+	std::shared_ptr<DxScriptObjectBase> GetMainRenderObject(int idObject) { return objectManagerMain_->GetObject(idObject); }
+	std::shared_ptr<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
 };
 
 
@@ -87,10 +87,10 @@ private:
 	DWORD frame_;
 	int stageIndex_;
 
-	ref_count_ptr<ScriptInformation> infoMainScript_;
-	ref_count_ptr<ScriptInformation> infoPlayerScript_;
-	ref_count_ptr<StgPlayerInformation> infoPlayerObject_;
-	ref_count_ptr<ReplayInformation::StageData> replayStageData_;
+	std::shared_ptr<ScriptInformation> infoMainScript_;
+	std::shared_ptr<ScriptInformation> infoPlayerScript_;
+	std::shared_ptr<StgPlayerInformation> infoPlayerObject_;
+	std::shared_ptr<ReplayInformation::StageData> replayStageData_;
 	DxRect<LONG> rcStgFrame_;
 	int priMinStgFrame_;
 	int priMaxStgFrame_;
@@ -123,14 +123,14 @@ public:
 	int GetStageIndex() { return stageIndex_; }
 	void SetStageIndex(int index) { stageIndex_ = index; }
 
-	ref_count_ptr<ScriptInformation> GetMainScriptInformation() { return infoMainScript_; }
-	void SetMainScriptInformation(ref_count_ptr<ScriptInformation> info) { infoMainScript_ = info; }
-	ref_count_ptr<ScriptInformation> GetPlayerScriptInformation() { return infoPlayerScript_; }
-	void SetPlayerScriptInformation(ref_count_ptr<ScriptInformation> info) { infoPlayerScript_ = info; }
-	ref_count_ptr<StgPlayerInformation> GetPlayerObjectInformation() { return infoPlayerObject_; }
-	void SetPlayerObjectInformation(ref_count_ptr<StgPlayerInformation> info) { infoPlayerObject_ = info; }
-	ref_count_ptr<ReplayInformation::StageData> GetReplayData() { return replayStageData_; }
-	void SetReplayData(ref_count_ptr<ReplayInformation::StageData> data) { replayStageData_ = data; }
+	std::shared_ptr<ScriptInformation> GetMainScriptInformation() { return infoMainScript_; }
+	void SetMainScriptInformation(std::shared_ptr<ScriptInformation> info) { infoMainScript_ = info; }
+	std::shared_ptr<ScriptInformation> GetPlayerScriptInformation() { return infoPlayerScript_; }
+	void SetPlayerScriptInformation(std::shared_ptr<ScriptInformation> info) { infoPlayerScript_ = info; }
+	std::shared_ptr<StgPlayerInformation> GetPlayerObjectInformation() { return infoPlayerObject_; }
+	void SetPlayerObjectInformation(std::shared_ptr<StgPlayerInformation> info) { infoPlayerObject_ = info; }
+	std::shared_ptr<ReplayInformation::StageData> GetReplayData() { return replayStageData_; }
+	void SetReplayData(std::shared_ptr<ReplayInformation::StageData> data) { replayStageData_ = data; }
 
 	DxRect<LONG>* GetStgFrameRect() { return &rcStgFrame_; }
 	void SetStgFrameRect(const DxRect<LONG>& rect, bool bUpdateFocusResetValue = true);
@@ -168,10 +168,10 @@ public:
 //StgStageStartData
 //*******************************************************************
 struct StgStageStartData {
-	ref_count_ptr<StgStageInformation> infoStage_;
-	ref_count_ptr<ReplayInformation::StageData> replayStageData_;
-	ref_count_ptr<StgStageInformation> prevStageInfo_;
-	ref_count_ptr<StgPlayerInformation> prevPlayerInfo_;
+	std::shared_ptr<StgStageInformation> infoStage_;
+	std::shared_ptr<ReplayInformation::StageData> replayStageData_;
+	std::shared_ptr<StgStageInformation> prevStageInfo_;
+	std::shared_ptr<StgPlayerInformation> prevPlayerInfo_;
 };
 
 //*******************************************************************

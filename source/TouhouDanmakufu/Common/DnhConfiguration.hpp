@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -44,7 +44,7 @@ public:
 	D3DMULTISAMPLE_TYPE multiSamples_;
 
 	int16_t padIndex_;
-	std::map<int16_t, ref_count_ptr<VirtualKey>> mapKey_;
+	std::map<int16_t, std::shared_ptr<VirtualKey>> mapKey_;
 	LONG padResponse_;
 
 	std::wstring pathExeLaunch_;
@@ -63,7 +63,7 @@ public:
 	bool LoadConfigFile();
 	bool SaveConfigFile();
 
-	ref_count_ptr<VirtualKey> GetVirtualKey(int16_t id);
+	std::shared_ptr<VirtualKey> GetVirtualKey(int16_t id);
 };
 
 #endif

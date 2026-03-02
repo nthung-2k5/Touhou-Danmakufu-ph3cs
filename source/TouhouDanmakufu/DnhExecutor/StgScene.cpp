@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgScene.hpp"
 #include "System.hpp"
@@ -21,7 +21,7 @@ void EStgSystemController::DoRetry() {
 	SystemController* systemController = SystemController::GetInstance();
 	SceneManager* sceneManager = systemController->GetSceneManager();
 
-	ref_count_ptr<StgStageInformation> infoStage = stageController_->GetStageInformation();
+	std::shared_ptr<StgStageInformation> infoStage = stageController_->GetStageInformation();
 	sceneManager->TransStgScene(infoStage->GetMainScriptInformation(), infoStage->GetPlayerScriptInformation(), nullptr);
 	systemController->ResetWindowTitle();
 

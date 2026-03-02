@@ -25,7 +25,7 @@ namespace directx {
 		};
 	protected:
 		TextureManager* manager_;
-		volatile std::atomic_bool ready_;
+		std::atomic<bool> ready_;
 		
 		Type type_;
 		std::wstring name_;

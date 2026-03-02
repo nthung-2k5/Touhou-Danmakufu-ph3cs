@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../pch.h"
 
@@ -45,7 +45,7 @@ namespace gstd {
 			bool boolean_value;
 			int64_t int_value;
 			value* ptr_value;
-			ref_unsync_ptr<std::vector<value>> p_array_value;
+			std::shared_ptr<std::vector<value>> p_array_value;
 		};
 	public:
 		value() {}
@@ -78,7 +78,7 @@ namespace gstd {
 		value* set(type_data* t, bool v);
 		value* set(type_data* t, value* v);
 		value* set(type_data* t, std::vector<value>& v);
-		value* set(type_data* t, ref_unsync_ptr<std::vector<value>> v);
+		value* set(type_data* t, std::shared_ptr<std::vector<value>> v);
 		value* set(type_data* t);
 
 		void make_unique();
@@ -109,7 +109,7 @@ namespace gstd {
 		value* as_ptr() const { return ptr_value; }
 		std::wstring as_string() const;
 
-		ref_unsync_ptr<std::vector<value>> as_array_ptr() const;
+		std::shared_ptr<std::vector<value>> as_array_ptr() const;
 	};
 #pragma pack(pop)
 }

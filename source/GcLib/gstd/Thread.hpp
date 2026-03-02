@@ -16,9 +16,9 @@ namespace gstd {
 	private:
 		static DWORD __stdcall _StaticRun(LPVOID data);
 	protected:
-		volatile HANDLE hThread_;
-		volatile DWORD idThread_;
-		volatile Status status_;
+		std::atomic<HANDLE> hThread_;
+		std::atomic<DWORD> idThread_;
+		std::atomic<Status> status_;
 
 		virtual void _Run() = 0;
 	public:
@@ -38,8 +38,8 @@ namespace gstd {
 	//****************************************************************************
 	class CriticalSection {
 		CRITICAL_SECTION cs_;
-		volatile DWORD idThread_;
-		volatile int countLock_;
+		std::atomic<DWORD> idThread_;
+		std::atomic<int> countLock_;
 	public:
 		CriticalSection();
 		~CriticalSection();

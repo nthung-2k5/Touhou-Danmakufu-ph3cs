@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgShot.hpp"
 #include "StgSystem.hpp"
@@ -41,14 +41,14 @@ StgShotManager::StgShotManager(StgStageController* stageController) {
 	SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_TO_ITEM, true);
 }
 StgShotManager::~StgShotManager() {
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (obj)
 			obj->ClearShotObject();
 	}
 }
 void StgShotManager::Work() {
 	for (auto itr = listObj_.begin(); itr != listObj_.end(); ) {
-		ref_unsync_ptr<StgShotObject>& obj = *itr;
+		std::shared_ptr<StgShotObject>& obj = *itr;
 		if (obj->IsDeleted()) {
 			obj->ClearShotObject();
 			itr = listObj_.erase(itr);
@@ -137,7 +137,7 @@ void StgShotManager::LoadRenderQueue() {
 		listRenderQueueEnemy_[i].count = 0;
 	}
 
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
 
 		auto& [count, listShot] = (obj->GetOwnerType() == StgShotObject::OWNER_PLAYER ?
@@ -150,14 +150,14 @@ void StgShotManager::LoadRenderQueue() {
 }
 
 void StgShotManager::RegistIntersectionTarget() {
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (!obj->IsDeleted() && obj->IsActive()) {
 			obj->ClearIntersectedIdList();
 			obj->RegistIntersectionTarget();
 		}
 	}
 }
-void StgShotManager::AddShot(ref_unsync_ptr<StgShotObject> obj) {
+void StgShotManager::AddShot(std::shared_ptr<StgShotObject> obj) {
 	obj->SetOwnObjectReference();
 	listObj_.push_back(obj);
 }
@@ -168,7 +168,7 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
 
 	DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
 
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (obj->IsDeleted()) continue;
 		if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
 		if (typeDelete == DEL_TYPE_SHOT && obj->IsSpellResist()) continue;
@@ -195,7 +195,7 @@ std::vector<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy
 	DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
 
 	std::vector<int> res;
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (obj->IsDeleted()) continue;
 		if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
 
@@ -213,7 +213,7 @@ std::vector<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy
 size_t StgShotManager::GetShotCount(int typeOwner) {
 	size_t res = 0;
 
-	for (ref_unsync_ptr<StgShotObject>& obj : listObj_) {
+	for (std::shared_ptr<StgShotObject>& obj : listObj_) {
 		if (obj->IsDeleted()) continue;
 		if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
 		++res;
@@ -844,7 +844,7 @@ void StgShotObject::Clone(DxScriptObjectBase* _src) {
 }
 
 void StgShotObject::SetOwnObjectReference() {
-	auto ptr = ref_unsync_ptr<StgShotObject>::Cast(stageController_->GetMainRenderObject(idObject_));
+	auto ptr = std::dynamic_pointer_cast<StgShotObject>(stageController_->GetMainRenderObject(idObject_));
 	pOwnReference_ = ptr;
 }
 void StgShotObject::Work() {
@@ -949,18 +949,18 @@ void StgShotObject::_CommonWorkTask() {
 	}
 }
 
-bool StgShotObject::CheckEnemyHitCooldownExists(ref_unsync_weak_ptr<StgEnemyObject> obj) {
+bool StgShotObject::CheckEnemyHitCooldownExists(std::weak_ptr<StgEnemyObject> obj) {
 	if (mapEnemyHitCooldown_.empty()) return false;
 	return mapEnemyHitCooldown_.find(obj) != mapEnemyHitCooldown_.end();
 }
-void StgShotObject::AddEnemyHitCooldown(ref_unsync_weak_ptr<StgEnemyObject> obj, uint32_t time) {
-	if (obj) {
+void StgShotObject::AddEnemyHitCooldown(std::weak_ptr<StgEnemyObject> obj, uint32_t time) {
+	if (!obj.expired()) {
 		mapEnemyHitCooldown_[obj] = time;
 	}
 }
 
 void StgShotObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectionTarget* otherTarget) {
-	ref_unsync_weak_ptr<StgIntersectionObject> obj = otherTarget->GetObject();
+	std::weak_ptr<StgIntersectionObject> obj = otherTarget->GetObject();
 
 	StgIntersectionTarget::Type otherType = otherTarget->GetTargetType();
 	switch (otherType) {
@@ -973,8 +973,8 @@ void StgShotObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectionT
 	}
 	case StgIntersectionTarget::TYPE_PLAYER_SHOT:
 	{
-		if (obj) {
-			if (StgShotObject* shot = dynamic_cast<StgShotObject*>(obj.get())) {
+		if (auto _obj = obj.lock()) {
+			if (StgShotObject* shot = dynamic_cast<StgShotObject*>(_obj.get())) {
 				bool bEraseShot = shot->IsEraseShot();
 				if (bEraseShot && !bSpellResist_)
 					ConvertToItem();
@@ -984,8 +984,8 @@ void StgShotObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectionT
 	}
 	case StgIntersectionTarget::TYPE_PLAYER_SPELL:
 	{
-		if (obj) {
-			if (StgPlayerSpellObject* spell = dynamic_cast<StgPlayerSpellObject*>(obj.get())) {
+		if (auto _obj = obj.lock()) {
+			if (StgPlayerSpellObject* spell = dynamic_cast<StgPlayerSpellObject*>(_obj.get())) {
 				bool bEraseShot = spell->IsEraseShot();
 				if (bEraseShot && !bSpellResist_)
 					ConvertToItem();
@@ -997,7 +997,7 @@ void StgShotObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectionT
 	{
 		if (!bSpellResist_) {
 			//Register intersection only if the enemy is off hit cooldown
-			if (!CheckEnemyHitCooldownExists(ref_unsync_weak_ptr<StgEnemyObject>::Cast(obj)))
+			if (!CheckEnemyHitCooldownExists(std::weak_ptr<StgEnemyObject>(std::dynamic_pointer_cast<StgEnemyObject>(obj.lock()))))
 				--life_;
 		}
 		break;
@@ -1010,8 +1010,10 @@ void StgShotObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectionT
 	}
 	}
 
-	if (life_ == 0)
-		_RequestPlayerDeleteEvent(obj.IsExists() ? obj->GetDxScriptObjectID() : DxScript::ID_INVALID);
+	if (life_ == 0) {
+		auto _obj = obj.lock();
+		_RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : DxScript::ID_INVALID);
+	}
 }
 StgShotData* StgShotObject::_GetShotData(int id) {
 	StgShotManager* shotManager = stageController_->GetShotManager();
@@ -1737,7 +1739,7 @@ void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {
 			//Create default delete item
 			if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
 				if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-					ref_unsync_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+					std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
 					int id = objectManager->AddObject(obj);
 					if (id != DxScript::ID_INVALID) {
@@ -1763,7 +1765,7 @@ void StgNormalShotObject::SetShotDataID(int id) {
 		double avMin = shotData->GetAngularVelocityMin();
 		double avMax = shotData->GetAngularVelocityMax();
 		if (avMin != avMax) {
-			ref_count_ptr<StgStageInformation> stageInfo = stageController_->GetStageInformation();
+			std::shared_ptr<StgStageInformation> stageInfo = stageController_->GetStageInformation();
 			shared_ptr<RandProvider> rand = stageInfo->GetRandProvider();
 			newSpin = rand->GetReal(avMin, avMax);
 		}
@@ -2102,7 +2104,7 @@ void StgLooseLaserObject::_SendDeleteEvent(TypeDelete type) {
 			if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
 				if (delay_.time == 0 || bEnableMotionDelay_) {
 					if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-						ref_unsync_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+						std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
 						int id = objectManager->AddObject(obj);
 						if (id != DxScript::ID_INVALID) {
@@ -2378,7 +2380,7 @@ void StgStraightLaserObject::_SendDeleteEvent(TypeDelete type) {
 			if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
 				if (delay_.time == 0) {
 					if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-						ref_unsync_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+						std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
 						int id = objectManager->AddObject(obj);
 						if (id != DxScript::ID_INVALID) {
@@ -2847,7 +2849,7 @@ void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
 			if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
 				if (delay_.time == 0 || bEnableMotionDelay_) {
 					if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-						ref_unsync_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+						std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
 						int id = objectManager->AddObject(obj);
 						if (id != DxScript::ID_INVALID) {
@@ -2961,7 +2963,7 @@ void StgShotPatternGeneratorObject::FireSet(void* scriptData, StgStageController
 
 	StgStageScript* script = (StgStageScript*)scriptData;
 
-	ref_unsync_ptr<StgPlayerObject> objPlayer = controller->GetPlayerObject();
+	std::shared_ptr<StgPlayerObject> objPlayer = controller->GetPlayerObject();
 	auto objManager = controller->GetMainObjectManager();
 	StgShotManager* shotManager = controller->GetShotManager();
 
@@ -2988,29 +2990,29 @@ void StgShotPatternGeneratorObject::FireSet(void* scriptData, StgStageController
 	auto CreateShot = [&](float _x, float _y, double _ss, double _sa) -> bool {
 		if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return false;
 
-		ref_unsync_ptr<StgShotObject> objShot;
+		std::shared_ptr<StgShotObject> objShot;
 		switch (typeShot_) {
 			case TypeObject::Shot: {
-				ref_unsync_ptr<StgNormalShotObject> ptrShot(new StgNormalShotObject(controller));
+				std::shared_ptr<StgNormalShotObject> ptrShot(new StgNormalShotObject(controller));
 				objShot = ptrShot;
 				break;
 			}
 			case TypeObject::LooseLaser: {
-				ref_unsync_ptr<StgLooseLaserObject> ptrShot(new StgLooseLaserObject(controller));
+				std::shared_ptr<StgLooseLaserObject> ptrShot(new StgLooseLaserObject(controller));
 				ptrShot->SetLength(laserLength_);
 				ptrShot->SetRenderWidth(laserWidth_);
 				objShot = ptrShot;
 				break;
 			}
 			case TypeObject::StraightLaser: {
-				ref_unsync_ptr<StgStraightLaserObject> ptrShot(new StgStraightLaserObject(controller));
+				std::shared_ptr<StgStraightLaserObject> ptrShot(new StgStraightLaserObject(controller));
 				ptrShot->SetLength(laserLength_);
 				ptrShot->SetRenderWidth(laserWidth_);
 				objShot = ptrShot;
 				break;
 			}
 			case TypeObject::CurveLaser: {
-				ref_unsync_ptr<StgCurveLaserObject> ptrShot(new StgCurveLaserObject(controller));
+				std::shared_ptr<StgCurveLaserObject> ptrShot(new StgCurveLaserObject(controller));
 				ptrShot->SetLength(laserLength_);
 				ptrShot->SetRenderWidth(laserWidth_);
 				objShot = ptrShot;

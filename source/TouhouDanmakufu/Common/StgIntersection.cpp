@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgIntersection.hpp"
 #include "StgShot.hpp"
@@ -165,9 +165,9 @@ void StgIntersectionManager::RenderVisualizer() {
 	}
 #endif
 }
-void StgIntersectionManager::AddTarget(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddTarget(std::shared_ptr<StgIntersectionTarget> target) {
 	if (target == nullptr) return;
-	//if (auto obj = target->GetObject()) {
+	//if (auto obj = target->GetObject().lock()) {
 	{
 		StgIntersectionTarget::Type type = target->GetTargetType();
 		switch (type) {
@@ -180,7 +180,7 @@ void StgIntersectionManager::AddTarget(ref_unsync_ptr<StgIntersectionTarget> tar
 		case StgIntersectionTarget::TYPE_PLAYER_SPELL:
 		{
 			listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetA(target);
-			if (auto obj = target->GetObject()) {
+			if (auto obj = target->GetObject().lock()) {
 				bool bEraseShot = false;
 
 				if (type == StgIntersectionTarget::TYPE_PLAYER_SHOT) {
@@ -201,12 +201,12 @@ void StgIntersectionManager::AddTarget(ref_unsync_ptr<StgIntersectionTarget> tar
 		}
 		case StgIntersectionTarget::TYPE_ENEMY:
 		{
-			if (auto obj = target->GetObject()) {
+			if (auto obj = target->GetObject().lock()) {
 				listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
 				listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
 
-				if (auto circle = ref_unsync_ptr<StgIntersectionTarget_Circle>::Cast(target)) {
-					ref_unsync_weak_ptr<StgEnemyObject> objEnemy = ref_unsync_weak_ptr<StgEnemyObject>::Cast(obj);
+				if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
+					auto objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj);
 					if (objEnemy) {
 						POINT pos = { (int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY() };
 						StgIntersectionTargetPoint tp;
@@ -228,7 +228,7 @@ void StgIntersectionManager::AddTarget(ref_unsync_ptr<StgIntersectionTarget> tar
 		}
 	}
 }
-void StgIntersectionManager::AddEnemyTargetToShot(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectionTarget> target) {
 	//target->SetMortonNumber(-1);
 	//target->ClearObjectIntersectedIdList();
 
@@ -238,9 +238,9 @@ void StgIntersectionManager::AddEnemyTargetToShot(ref_unsync_ptr<StgIntersection
 	{
 		listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
 
-		if (auto circle = ref_unsync_ptr<StgIntersectionTarget_Circle>::Cast(target)) {
-			if (ref_unsync_ptr<StgIntersectionObject> obj = target->GetObject().Lock()) {
-				if (ref_unsync_ptr<StgEnemyObject> objEnemy = ref_unsync_ptr<StgEnemyObject>::Cast(obj)) {
+		if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
+			if (std::shared_ptr<StgIntersectionObject> obj = target->GetObject().lock()) {
+				if (std::shared_ptr<StgEnemyObject> objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj)) {
 					POINT pos = { (int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY() };
 					StgIntersectionTargetPoint tp;
 					tp.SetObjectRef(objEnemy);
@@ -254,7 +254,7 @@ void StgIntersectionManager::AddEnemyTargetToShot(ref_unsync_ptr<StgIntersection
 	}
 	}
 }
-void StgIntersectionManager::AddEnemyTargetToPlayer(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddEnemyTargetToPlayer(std::shared_ptr<StgIntersectionTarget> target) {
 	//target->SetMortonNumber(-1);
 	//target->ClearObjectIntersectedIdList();
 
@@ -306,7 +306,7 @@ lab_fail:
 	return false;
 }
 
-void StgIntersectionManager::AddVisualization(ref_unsync_ptr<StgIntersectionTarget>& target) {
+void StgIntersectionManager::AddVisualization(std::shared_ptr<StgIntersectionTarget>& target) {
 #ifdef ENABLE_VISUALIZER
 	if (!bRenderIntersection_ || target == nullptr) return;
 
@@ -396,8 +396,8 @@ void StgIntersectionManager::AddVisualization(ref_unsync_ptr<StgIntersectionTarg
 //*******************************************************************
 StgIntersectionCheckList::StgIntersectionCheckList() : count_(0) {}
 
-void StgIntersectionCheckList::AddTargetPair(ref_unsync_ptr<StgIntersectionTarget>& targetA, 
-	ref_unsync_ptr<StgIntersectionTarget>& targetB) 
+void StgIntersectionCheckList::AddTargetPair(std::shared_ptr<StgIntersectionTarget>& targetA, 
+	std::shared_ptr<StgIntersectionTarget>& targetB) 
 {
 	auto pair = std::make_pair(targetA, targetB);
 	if (listTargetPair_.size() <= count_) {
@@ -415,7 +415,7 @@ void StgIntersectionCheckList::AddTargetPair(ref_unsync_ptr<StgIntersectionTarge
 StgIntersectionSpace::StgIntersectionSpace(StgIntersectionManager* manager, DxRect<double> rect) 
 	: manager(manager), spaceRect_(rect) {}
 
-bool StgIntersectionSpace::RegistTarget(ListTarget* pVec, ref_unsync_ptr<StgIntersectionTarget>& target) {
+bool StgIntersectionSpace::RegistTarget(ListTarget* pVec, std::shared_ptr<StgIntersectionTarget>& target) {
 	if (!spaceRect_.IsIntersected(target->GetIntersectionSpaceRect()))
 		return false;
 	pVec->push_back(target);
@@ -503,7 +503,7 @@ void StgIntersectionObject::Copy(StgIntersectionObject* src) {
 	listIntersectedID_ = src->listIntersectedID_;
 	listRelativeTarget_ = src->listRelativeTarget_;
 }
-void StgIntersectionObject::AddIntersectionRelativeTarget(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgIntersectionObject::AddIntersectionRelativeTarget(std::shared_ptr<StgIntersectionTarget> target) {
 	IntersectionRelativeTarget newTarget;
 	{
 		DxShapeBase* pOrgShape = nullptr;
@@ -602,7 +602,7 @@ std::wstring StgIntersectionTarget::GetInfoAsString() {
 		res += L"NULL";
 	}
 	else {
-		auto dxObj = ref_unsync_ptr<DxScriptObjectBase>::Cast(obj_.Lock());
+		auto dxObj = std::dynamic_pointer_cast<DxScriptObjectBase>(obj_.lock());
 
 		if (dxObj == nullptr)
 			res += L"UNKNOWN";

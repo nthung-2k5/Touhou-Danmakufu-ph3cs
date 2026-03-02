@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -53,12 +53,12 @@ public:
 	void TransScriptSelectScene_Directory();
 	void TransScriptSelectScene_Last();
 
-	void TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
-		ref_count_ptr<ScriptInformation> infoPlayer, ref_count_ptr<ReplayInformation> infoReplay);
-	void TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
-		ref_count_ptr<ReplayInformation> infoReplay);
+	void TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
+		std::shared_ptr<ScriptInformation> infoPlayer, std::shared_ptr<ReplayInformation> infoReplay);
+	void TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
+		std::shared_ptr<ReplayInformation> infoReplay);
 
-	void TransPackageScene(ref_count_ptr<ScriptInformation> infoMain, bool bOnlyPackage = false);
+	void TransPackageScene(std::shared_ptr<ScriptInformation> infoMain, bool bOnlyPackage = false);
 };
 
 //*******************************************************************
@@ -94,8 +94,8 @@ class SystemInformation {
 	int lastSelectScriptSceneType_;
 
 	int lastPlayerSelectIndex_;
-	std::vector<ref_count_ptr<ScriptInformation>> listLastPlayerSelect_;
-	std::vector<ref_count_ptr<ScriptInformation>> listFreePlayer_;
+	std::vector<std::shared_ptr<ScriptInformation>> listLastPlayerSelect_;
+	std::vector<std::shared_ptr<ScriptInformation>> listFreePlayer_;
 
 	void _SearchFreePlayerScript(const std::wstring& dir);
 public:
@@ -112,14 +112,14 @@ public:
 	void SetLastSelectScriptSceneType(int type) { lastSelectScriptSceneType_ = type; }
 
 	int GetLastSelectedPlayerIndex() { return lastPlayerSelectIndex_; }
-	std::vector<ref_count_ptr<ScriptInformation>>& GetLastPlayerSelectedList() { return listLastPlayerSelect_; }
-	void SetLastSelectedPlayerIndex(int index, std::vector<ref_count_ptr<ScriptInformation>>& list) {
+	std::vector<std::shared_ptr<ScriptInformation>>& GetLastPlayerSelectedList() { return listLastPlayerSelect_; }
+	void SetLastSelectedPlayerIndex(int index, std::vector<std::shared_ptr<ScriptInformation>>& list) {
 		lastPlayerSelectIndex_ = index;
 		listLastPlayerSelect_ = list;
 	}
 
 	void UpdateFreePlayerScriptInformationList();
-	std::vector<ref_count_ptr<ScriptInformation>>& GetFreePlayerScriptInformationList() { return listFreePlayer_; }
+	std::vector<std::shared_ptr<ScriptInformation>>& GetFreePlayerScriptInformationList() { return listFreePlayer_; }
 };
 
 //*******************************************************************

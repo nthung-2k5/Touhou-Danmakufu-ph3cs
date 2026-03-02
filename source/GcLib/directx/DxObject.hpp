@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../pch.h"
 
@@ -97,7 +97,7 @@ namespace directx {
 		bool bVertexShaderMode_;
 		bool bEnableMatrix_;
 
-		gstd::ref_count_weak_ptr<DxScriptRenderObject, false> objRelative_;
+		std::weak_ptr<DxScriptRenderObject, false> objRelative_;
 	public:
 		DxScriptRenderObject();
 
@@ -143,7 +143,7 @@ namespace directx {
 		virtual shared_ptr<Shader> GetShader() { return nullptr; }
 		virtual void SetShader(shared_ptr<Shader> shader) {};
 
-		void SetRelativeObject(gstd::ref_count_weak_ptr<DxScriptRenderObject, false> id) {
+		void SetRelativeObject(std::weak_ptr<DxScriptRenderObject, false> id) {
 			objRelative_ = id;
 		}
 	};
@@ -663,14 +663,14 @@ namespace directx {
 		friend DxScriptObjectBase;
 	public:
 		struct RenderList {
-			std::vector<ref_unsync_ptr<DxScriptObjectBase>> list;
+			std::vector<std::shared_ptr<DxScriptObjectBase>> list;
 			size_t size = 0;
 
-			void Add(ref_unsync_ptr<DxScriptObjectBase>& ptr);
+			void Add(std::shared_ptr<DxScriptObjectBase>& ptr);
 			void Clear();
 
-			std::vector<ref_unsync_ptr<DxScriptObjectBase>>::const_iterator begin() { return list.cbegin(); }
-			std::vector<ref_unsync_ptr<DxScriptObjectBase>>::const_iterator end() { return begin() + size; }
+			std::vector<std::shared_ptr<DxScriptObjectBase>>::const_iterator begin() { return list.cbegin(); }
+			std::vector<std::shared_ptr<DxScriptObjectBase>>::const_iterator end() { return begin() + size; }
 		};
 		struct FogData {
 			bool enable;
@@ -688,8 +688,8 @@ namespace directx {
 		size_t totalObjectCreateCount_;
 		std::list<int> listUnusedIndex_;
 
-		std::vector<ref_unsync_ptr<DxScriptObjectBase>> obj_;
-		std::list<ref_unsync_ptr<DxScriptObjectBase>> listActiveObject_;
+		std::vector<std::shared_ptr<DxScriptObjectBase>> obj_;
+		std::list<std::shared_ptr<DxScriptObjectBase>> listActiveObject_;
 		std::vector<int> listDeleteObject_;
 
 		std::unordered_map<std::wstring, shared_ptr<SoundPlayer>> mapReservedSound_;
@@ -710,12 +710,12 @@ namespace directx {
 		size_t GetRenderBucketCapacity() { return listObjRender_.size(); }
 		void SetRenderBucketCapacity(size_t capacity);
 
-		virtual int AddObject(ref_unsync_ptr<DxScriptObjectBase> obj, bool bActivate = true);
+		virtual int AddObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate = true);
 		//void AddObject(int id, shared_ptr<DxScriptObjectBase> obj, bool bActivate = true);
 		void ActivateObject(int id, bool bActivate);
-		void ActivateObject(ref_unsync_ptr<DxScriptObjectBase> obj, bool bActivate);
+		void ActivateObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate);
 
-		ref_unsync_ptr<DxScriptObjectBase> GetObject(int id) {
+		std::shared_ptr<DxScriptObjectBase> GetObject(int id) {
 			return ((id < 0 || id >= obj_.size()) ? nullptr : obj_[id]); 
 		}
 
@@ -723,7 +723,7 @@ namespace directx {
 
 		DxScriptObjectBase* GetObjectPointer(int id);
 		virtual void DeleteObject(int id);
-		virtual void DeleteObject(ref_unsync_ptr<DxScriptObjectBase> obj);
+		virtual void DeleteObject(std::shared_ptr<DxScriptObjectBase> obj);
 		virtual void DeleteObject(DxScriptObjectBase* obj);
 
 		void ClearObject();
@@ -731,7 +731,7 @@ namespace directx {
 		void OrphanObjectByScriptID(int64_t idScript);
 		std::vector<int> GetObjectByScriptID(int64_t idScript);
 
-		void AddRenderObject(ref_unsync_ptr<DxScriptObjectBase> obj);
+		void AddRenderObject(std::shared_ptr<DxScriptObjectBase> obj);
 		void WorkObject();
 		virtual void RenderObject();
 		void CleanupObject();

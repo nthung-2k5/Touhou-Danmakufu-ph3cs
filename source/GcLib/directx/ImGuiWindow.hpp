@@ -81,9 +81,9 @@ namespace directx::imgui {
 
 		bool bInitialized_;
 		bool bImGuiInitialized_;
-		volatile bool bRun_;
+		std::atomic<bool> bRun_;
 
-		volatile bool bRendering_;
+		std::atomic<bool> bRendering_;
 	public:
 		ImVec4 defaultStyleColors[ImGuiCol_COUNT];
 	protected:

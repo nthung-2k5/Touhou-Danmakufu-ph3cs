@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -31,7 +31,7 @@ private:
 	SYSTEMTIME date_;
 
 	unique_ptr<ScriptCommonDataArea> userData_;
-	std::map<int, ref_count_ptr<StageData>> mapStageData_;
+	std::map<int, std::shared_ptr<StageData>> mapStageData_;
 public:
 	ReplayInformation();
 	virtual ~ReplayInformation();
@@ -60,13 +60,13 @@ public:
 	gstd::value GetUserData(const std::string& key);
 	bool IsUserDataExists(const std::string& key);
 
-	ref_count_ptr<StageData> GetStageData(int stage) { return mapStageData_[stage]; }
-	void SetStageData(int stage, ref_count_ptr<StageData> data) { mapStageData_[stage] = data; }
+	std::shared_ptr<StageData> GetStageData(int stage) { return mapStageData_[stage]; }
+	void SetStageData(int stage, std::shared_ptr<StageData> data) { mapStageData_[stage] = data; }
 	std::vector<int> GetStageIndexList();
 
 	bool SaveToFile(const std::wstring& scriptPath, int index);
-	static ref_count_ptr<ReplayInformation> CreateFromFile(const std::wstring& scriptPath, const std::wstring& fileName);
-	static ref_count_ptr<ReplayInformation> CreateFromFile(const std::wstring& path);
+	static std::shared_ptr<ReplayInformation> CreateFromFile(const std::wstring& scriptPath, const std::wstring& fileName);
+	static std::shared_ptr<ReplayInformation> CreateFromFile(const std::wstring& path);
 };
 
 class ReplayInformation::StageData {
@@ -154,11 +154,11 @@ public:
 //*******************************************************************
 class ReplayInformationManager {
 protected:
-	std::map<int, ref_count_ptr<ReplayInformation>> mapInfo_;
+	std::map<int, std::shared_ptr<ReplayInformation>> mapInfo_;
 public:
 	virtual ~ReplayInformationManager() = default;
 
 	void UpdateInformationList(const std::wstring& pathScript);
 	std::vector<int> GetIndexList();
-	ref_count_ptr<ReplayInformation> GetInformation(int index);
+	std::shared_ptr<ReplayInformation> GetInformation(int index);
 };

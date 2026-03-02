@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../pch.h"
 
@@ -460,7 +460,7 @@ namespace directx {
 	protected:
 		std::wstring name_;
 		DxMeshManager* manager_;
-		volatile bool bLoad_;
+		std::atomic<bool> bLoad_;
 	public:
 		DxMeshData();
 		virtual ~DxMeshData();
@@ -509,7 +509,7 @@ namespace directx {
 			color_ = (color_ & 0x00ffffff) | ((byte)alpha << 24);
 		}
 		
-		//gstd::ref_count_ptr<RenderBlocks> CreateRenderBlocks() { return nullptr; }
+		//std::shared_ptr<RenderBlocks> CreateRenderBlocks() { return nullptr; }
 		virtual D3DXMATRIX GetAnimationMatrix(const std::wstring& nameAnime, double time) {
 			D3DXMATRIX mat; 
 			D3DXMatrixIdentity(&mat); 

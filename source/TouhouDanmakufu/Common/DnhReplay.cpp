@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DnhReplay.hpp"
 #include "DnhGcLibImpl.hpp"
@@ -112,7 +112,7 @@ bool ReplayInformation::SaveToFile(const std::wstring& scriptPath, int index) {
 
 	return true;
 }
-ref_count_ptr<ReplayInformation> ReplayInformation::CreateFromFile(
+std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(
 	const std::wstring& scriptPath, const std::wstring& fileName)
 {
 	std::wstring dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
@@ -122,7 +122,7 @@ ref_count_ptr<ReplayInformation> ReplayInformation::CreateFromFile(
 
 	return CreateFromFile(path);
 }
-ref_count_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring& path) {
+std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring& path) {
 	RecordBuffer rec;
 	try {
 		shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
@@ -170,7 +170,7 @@ ref_count_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::ws
 		return nullptr;
 	}
 
-	ref_count_ptr<ReplayInformation> res(new ReplayInformation());
+	std::shared_ptr<ReplayInformation> res(new ReplayInformation());
 
 	res->path_ = path;
 	res->playerScriptID_ = *rec.GetRecordAsStringW("playerScriptID");
@@ -196,7 +196,7 @@ ref_count_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::ws
 	for (const int iStage : listStage) {
 		std::string key = StringUtility::Format("stage%d", iStage);
 
-		ref_count_ptr<StageData> data(new StageData());
+		std::shared_ptr<StageData> data(new StageData());
 
 		gstd::RecordBuffer recStage = *rec.GetRecordAsRecordBuffer(key);
 		data->ReadRecord(recStage);
@@ -337,7 +337,7 @@ void ReplayInformationManager::UpdateInformationList(const std::wstring& pathScr
 
 		if (fileName.find(fileNameHead) == std::wstring::npos) continue;
 
-		ref_count_ptr<ReplayInformation> info = ReplayInformation::CreateFromFile(pathScript, fileName);
+		std::shared_ptr<ReplayInformation> info = ReplayInformation::CreateFromFile(pathScript, fileName);
 		if (info == nullptr) continue;
 
 		std::wstring strKey = fileName.substr(fileNameHead.size());
@@ -365,7 +365,7 @@ std::vector<int> ReplayInformationManager::GetIndexList() {
 	}
 	return res;
 }
-ref_count_ptr<ReplayInformation> ReplayInformationManager::GetInformation(int index) {
+std::shared_ptr<ReplayInformation> ReplayInformationManager::GetInformation(int index) {
 	auto itr = mapInfo_.find(index);
 	if (itr == mapInfo_.end()) return nullptr;
 	return itr->second;

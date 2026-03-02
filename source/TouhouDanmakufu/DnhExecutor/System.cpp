@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "System.hpp"
 #include "TitleScene.hpp"
@@ -38,7 +38,7 @@ void SystemController::Reset() {
 		sceneManager_->TransTitleScene();
 	}
 	else {
-		ref_count_ptr<ScriptInformation> info = ScriptInformation::CreateScriptInformation(pathPackageScript, false);
+		std::shared_ptr<ScriptInformation> info = ScriptInformation::CreateScriptInformation(pathPackageScript, false);
 		if (info == nullptr)
 			ShowErrorDialog(L"ScriptReset: " + ErrorUtility::GetFileNotFoundErrorMessage(pathPackageScript, true));
 		else 
@@ -143,8 +143,8 @@ void SceneManager::TransScriptSelectScene_Last() {
 	int type = SystemController::GetInstance()->GetSystemInformation()->GetLastSelectScriptSceneType();
 	TransScriptSelectScene(type);
 }
-void SceneManager::TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
-	ref_count_ptr<ScriptInformation> infoPlayer, ref_count_ptr<ReplayInformation> infoReplay)
+void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
+	std::shared_ptr<ScriptInformation> infoPlayer, std::shared_ptr<ReplayInformation> infoReplay)
 {
 	EDirectSoundManager* soundManager = EDirectSoundManager::GetInstance();
 	soundManager->Clear();
@@ -159,7 +159,7 @@ void SceneManager::TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
 
 	try {
 		//STGシーン初期化
-		ref_count_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
+		std::shared_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
 		infoStgSystem->SetMainScriptInformation(infoMain);
 
 		shared_ptr<StgSystemController> task(new EStgSystemController());
@@ -194,16 +194,16 @@ void SceneManager::TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
 	}
 }
 
-void SceneManager::TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
-	ref_count_ptr<ReplayInformation> infoReplay)
+void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
+	std::shared_ptr<ReplayInformation> infoReplay)
 {
 	try {
 		const std::wstring& replayPlayerID = infoReplay->GetPlayerScriptID();
 		const std::wstring& replayPlayerScriptFileName = infoReplay->GetPlayerScriptFileName();
 
 		//自機を検索
-		ref_count_ptr<ScriptInformation> infoPlayer;
-		std::vector<ref_count_ptr<ScriptInformation>> listPlayer;
+		std::shared_ptr<ScriptInformation> infoPlayer;
+		std::vector<std::shared_ptr<ScriptInformation>> listPlayer;
 		
 		if (infoMain->listPlayer_.size() == 0) {
 			listPlayer = SystemController::GetInstance()->GetSystemInformation()->
@@ -244,7 +244,7 @@ void SceneManager::TransStgScene(ref_count_ptr<ScriptInformation> infoMain,
 	}
 
 }
-void SceneManager::TransPackageScene(ref_count_ptr<ScriptInformation> infoMain, bool bOnlyPackage) {
+void SceneManager::TransPackageScene(std::shared_ptr<ScriptInformation> infoMain, bool bOnlyPackage) {
 	EDirectSoundManager* soundManager = EDirectSoundManager::GetInstance();
 	soundManager->Clear();
 
@@ -258,7 +258,7 @@ void SceneManager::TransPackageScene(ref_count_ptr<ScriptInformation> infoMain, 
 
 	try {
 		//STGシーン初期化
-		ref_count_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
+		std::shared_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
 		infoStgSystem->SetMainScriptInformation(infoMain);
 
 		shared_ptr<StgSystemController> task = nullptr;
@@ -389,7 +389,7 @@ void SystemInformation::UpdateFreePlayerScriptInformationList() {
 
 	//ソート
 	std::sort(listFreePlayer_.begin(), listFreePlayer_.end(), 
-		[](const ref_count_ptr<ScriptInformation>& r, const ref_count_ptr<ScriptInformation>& l) {
+		[](const std::shared_ptr<ScriptInformation>& r, const std::shared_ptr<ScriptInformation>& l) {
 			return ScriptInformation::Sort::Compare(r, l);
 		});
 }

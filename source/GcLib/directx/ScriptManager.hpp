@@ -20,8 +20,8 @@ namespace directx {
 
 		gstd::CriticalSection lock_;
 
-		std::atomic_bool bCancelLoad_;
-		std::atomic_int nActiveScriptLoad_;
+		std::atomic<bool> bCancelLoad_;
+		std::atomic<int> nActiveScriptLoad_;
 		
 		bool bHasCloseScriptWork_;
 
@@ -119,16 +119,16 @@ namespace directx {
 	protected:
 		shared_ptr<ScriptManager> scriptManager_;
 
-		std::atomic_bool bBeginLoad_;
-		std::atomic_bool bLoad_;
+		std::atomic<bool> bBeginLoad_;
+		std::atomic<bool> bLoad_;
 
 		int typeScript_;
 		shared_ptr<ManagedScriptParameter> scriptParam_;
 		
 		bool bEndScript_;
 		bool bAutoDeleteObject_;
-		std::atomic_bool bRunning_;
-		std::atomic_bool bPaused_;
+		std::atomic<bool> bRunning_;
+		std::atomic<bool> bPaused_;
 
 		uint64_t runTime_;
 

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -52,7 +52,7 @@ protected:
 	unique_ptr<StgShotDataList> listPlayerShotData_;
 	unique_ptr<StgShotDataList> listEnemyShotData_;
 
-	std::list<ref_unsync_ptr<StgShotObject>> listObj_;
+	std::list<std::shared_ptr<StgShotObject>> listObj_;
 	std::vector<RenderQueue> listRenderQueuePlayer_;		//one for each render pri
 	std::vector<RenderQueue> listRenderQueueEnemy_;			//one for each render pri
 
@@ -77,7 +77,7 @@ public:
 
 	void RegistIntersectionTarget();
 
-	void AddShot(ref_unsync_ptr<StgShotObject> obj);
+	void AddShot(std::shared_ptr<StgShotObject> obj);
 
 	ID3DXEffect* GetEffect() { return effectShot_; }
 	D3DXMATRIX* GetProjectionMatrix() { return &matProj_; }
@@ -293,7 +293,7 @@ public:
 
 	};
 protected:
-	ref_unsync_weak_ptr<StgShotObject> pOwnReference_;
+	std::weak_ptr<StgShotObject> pOwnReference_;
 
 	int frameWork_;
 	int idShotData_;
@@ -315,13 +315,13 @@ protected:
 	weak_ptr<Texture> renderTarget_;
 private:
 	struct _WeakPtrHasher {
-		std::size_t operator()(const ref_unsync_weak_ptr<StgEnemyObject>& k) const {
-			return std::hash<StgEnemyObject*>{}(k.get());
+		std::size_t operator()(const std::weak_ptr<StgEnemyObject>& k) const {
+			return std::hash<StgEnemyObject*>{}(k.lock().get());
 		}
 	};
 public:
 	uint32_t frameEnemyHitInvalid_;
-	std::unordered_map<ref_unsync_weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher> mapEnemyHitCooldown_;
+	std::unordered_map<std::weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher> mapEnemyHitCooldown_;
 	
 	bool bRequestedPlayerDeleteEvent_;
 	double damage_;
@@ -420,8 +420,8 @@ public:
 	uint32_t GetEnemyIntersectionInvalidFrame() { return frameEnemyHitInvalid_;  }
 
 	//Returns true if obj is on hit cooldown
-	bool CheckEnemyHitCooldownExists(ref_unsync_weak_ptr<StgEnemyObject> obj);
-	void AddEnemyHitCooldown(ref_unsync_weak_ptr<StgEnemyObject> obj, uint32_t time);
+	bool CheckEnemyHitCooldownExists(std::weak_ptr<StgEnemyObject> obj);
+	void AddEnemyHitCooldown(std::weak_ptr<StgEnemyObject> obj, uint32_t time);
 
 	int GetDelay() { return delay_.time; }
 	void SetDelay(int delay) { delay_.time = delay; }
@@ -699,7 +699,7 @@ public:
 		BASEPOINT_RESET = -256 * 256,
 	};
 private:
-	ref_unsync_weak_ptr<StgMoveObject> parent_;
+	std::weak_ptr<StgMoveObject> parent_;
 
 	int idShotData_;
 	int typeOwner_;
@@ -745,7 +745,7 @@ public:
 	void SetTransformation(size_t off, StgShotPatternTransform& entry);
 	void ClearTransformation() { listTransformation_.clear(); }
 
-	void SetParent(ref_unsync_ptr<StgMoveObject> obj) { parent_ = obj; }
+	void SetParent(std::shared_ptr<StgMoveObject> obj) { parent_ = obj; }
 
 	void FireSet(void* scriptData, StgStageController* controller, std::vector<int>* idVector);
 

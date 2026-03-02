@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -26,7 +26,7 @@ public:
 		TASK_PRI_RENDER = 4,
 	};
 protected:
-	ref_count_ptr<StgSystemInformation> infoSystem_;
+	std::shared_ptr<StgSystemInformation> infoSystem_;
 	
 	unique_ptr<ScriptEngineCache> scriptEngineCache_;
 	unique_ptr<ScriptCommonDataManager> commonDataManager_;
@@ -50,8 +50,8 @@ public:
 	StgSystemController();
 	~StgSystemController();
 
-	void Initialize(ref_count_ptr<StgSystemInformation> infoSystem);
-	void Start(ref_count_ptr<ScriptInformation> infoPlayer, ref_count_ptr<ReplayInformation> infoReplay);
+	void Initialize(std::shared_ptr<StgSystemInformation> infoSystem);
+	void Start(std::shared_ptr<ScriptInformation> infoPlayer, std::shared_ptr<ReplayInformation> infoReplay);
 
 	void Work();
 	void Render();
@@ -63,7 +63,7 @@ public:
 
 	static StgSystemController* GetBase() { return base_; }
 
-	ref_count_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
+	std::shared_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
 
 	StgStageController* GetStageController() { return stageController_.get(); }
 	StgPackageController* GetPackageController() { return packageController_.get(); }
@@ -73,13 +73,13 @@ public:
 	ScriptEngineCache* GetScriptEngineCache() { return scriptEngineCache_.get(); }
 	ScriptCommonDataManager* GetCommonDataManager() { return commonDataManager_.get(); }
 
-	void StartStgScene(ref_count_ptr<StgStageInformation> infoStage, ref_count_ptr<ReplayInformation::StageData> replayStageData);
-	void StartStgScene(ref_count_ptr<StgStageStartData> startData);
+	void StartStgScene(std::shared_ptr<StgStageInformation> infoStage, std::shared_ptr<ReplayInformation::StageData> replayStageData);
+	void StartStgScene(std::shared_ptr<StgStageStartData> startData);
 
 	void TransStgEndScene();
 	void TransReplaySaveScene();
 
-	ref_count_ptr<ReplayInformation> CreateReplayInformation();
+	std::shared_ptr<ReplayInformation> CreateReplayInformation();
 	void TerminateScriptAll();
 	std::vector<weak_ptr<ScriptManager>> GetScriptManagers();
 };
@@ -107,8 +107,8 @@ private:
 	std::wstring pathReplaySaveSceneScript_;
 
 	std::list<std::wstring> listError_;
-	ref_count_ptr<ScriptInformation> infoMain_;
-	ref_count_ptr<ReplayInformation> infoReplayActive_;
+	std::shared_ptr<ScriptInformation> infoMain_;
+	std::shared_ptr<ReplayInformation> infoReplayActive_;
 
 	int invalidPriMin_;
 	int invalidPriMax_;
@@ -136,11 +136,11 @@ public:
 	std::wstring& GetReplaySaveSceneScriptPath() { return pathReplaySaveSceneScript_; }
 	void SetReplaySaveSceneScriptPath(const std::wstring& path) { pathReplaySaveSceneScript_ = path; }
 
-	ref_count_ptr<ScriptInformation> GetMainScriptInformation() { return infoMain_; }
-	void SetMainScriptInformation(ref_count_ptr<ScriptInformation> info) { infoMain_ = info; }
+	std::shared_ptr<ScriptInformation> GetMainScriptInformation() { return infoMain_; }
+	void SetMainScriptInformation(std::shared_ptr<ScriptInformation> info) { infoMain_ = info; }
 
-	ref_count_ptr<ReplayInformation> GetActiveReplayInformation() { return infoReplayActive_; }
-	void SetActiveReplayInformation(ref_count_ptr<ReplayInformation> info) { infoReplayActive_ = info; }
+	std::shared_ptr<ReplayInformation> GetActiveReplayInformation() { return infoReplayActive_; }
+	void SetActiveReplayInformation(std::shared_ptr<ReplayInformation> info) { infoReplayActive_ = info; }
 
 	void SetInvalidRenderPriority(int priMin, int priMax);
 	int GetInvalidRenderPriorityMin() { return invalidPriMin_; }

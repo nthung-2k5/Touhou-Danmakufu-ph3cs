@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgPackageController.hpp"
 #include "StgSystem.hpp"
@@ -17,7 +17,7 @@ void StgPackageController::Initialize() {
 	scriptManager_ = std::shared_ptr<StgPackageScriptManager>(new StgPackageScriptManager(systemController_));
 
 	auto infoSystem = systemController_->GetSystemInformation();
-	ref_count_ptr<ScriptInformation> infoScript = infoSystem->GetMainScriptInformation();
+	std::shared_ptr<ScriptInformation> infoScript = infoSystem->GetMainScriptInformation();
 	infoPackage_->SetMainScriptInformation(infoScript);
 
 	//メインスクリプト
@@ -73,8 +73,8 @@ void StgPackageInformation::InitializeStageData() {
 	nextStageStartData_->infoStage_.reset(new StgStageInformation());
 }
 void StgPackageInformation::FinishCurrentStage() {
-	ref_count_ptr<StgStageStartData> currentStageStartData = nextStageStartData_;
-	ref_count_ptr<StgStageInformation> currentStageInfo = currentStageStartData->infoStage_;
+	std::shared_ptr<StgStageStartData> currentStageStartData = nextStageStartData_;
+	std::shared_ptr<StgStageInformation> currentStageInfo = currentStageStartData->infoStage_;
 	listStageData_.push_back(currentStageStartData);
 
 	nextStageStartData_.reset(new StgStageStartData());

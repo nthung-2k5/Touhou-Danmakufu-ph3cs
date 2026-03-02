@@ -145,20 +145,28 @@
 
 #include <array>
 #include <list>
+#include <deque>
 #include <vector>
 #include <set>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <any>
 #include <bitset>
 #include <complex>
 #include <optional>
+#include <string_view>
+#if defined(__cpp_lib_expected) || _HAS_CXX23
+#include <expected>
+#endif
 
+#include <atomic>
 #include <memory>
 #include <algorithm>
 #include <numeric>
 #include <iterator>
 #include <future>
+#include <thread>
 
 #include <fstream>
 #include <sstream>
@@ -211,5 +219,6 @@
 namespace stdch = std::chrono;
 
 //------------------------------------------------------------------------------
-
+
 #include "Types.hpp"
+using namespace types;

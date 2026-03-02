@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
 
@@ -241,7 +241,7 @@ bool DnhConfiguration::SaveConfigFile() {
 
 	return record.WriteToFile(path, DATA_VERSION_CONFIG, "DNHCNFG\0", 8);
 }
-ref_count_ptr<VirtualKey> DnhConfiguration::GetVirtualKey(int16_t id) {
+std::shared_ptr<VirtualKey> DnhConfiguration::GetVirtualKey(int16_t id) {
 	auto itr = mapKey_.find(id);
 	if (itr == mapKey_.end()) return nullptr;
 	return itr->second;

@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "../GstdUtility.hpp"
 #include "Script.hpp"
@@ -189,7 +189,7 @@ bool script_machine::has_event(const std::string& event_name, std::map<std::stri
 	return res != engine->events.end();
 }
 int script_machine::get_current_line() {
-	//ref_unsync_ptr<environment>& current = *current_thread_index;
+	//std::shared_ptr<environment>& current = *current_thread_index;
 	//return (current->sub->codes[current->ip]).GetLine();
 	return error_line;
 }

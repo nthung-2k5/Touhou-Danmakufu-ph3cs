@@ -49,7 +49,7 @@ public:
 	void ReadRecord(gstd::RecordBuffer& record);
 	void WriteRecord(gstd::RecordBuffer& record);
 
-	volatile bool HashValid() const { return verifHash_ == DATA_HASH; }
+	bool HashValid() const { return verifHash_ == DATA_HASH; }
 };
 
 struct ScriptCommonData_Pointer {

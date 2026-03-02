@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -14,14 +14,14 @@ class StgEnemyBossSceneData;
 class StgEnemyManager : public FileManager::LoadThreadListener {
 private:
 	CriticalSection lock_;
-	std::atomic_bool bLoadThreadCancel_;
-	std::atomic_int countLoad_;
+	std::atomic<bool> bLoadThreadCancel_;
+	std::atomic<int> countLoad_;
 
 	StgStageController* stageController_;
 
-	std::list<ref_unsync_ptr<StgEnemyObject>> listEnemy_;
+	std::list<std::shared_ptr<StgEnemyObject>> listEnemy_;
 
-	ref_unsync_ptr<StgEnemyBossSceneObject> objBossScene_;
+	std::shared_ptr<StgEnemyBossSceneObject> objBossScene_;
 protected:
 	DxRect<LONG> rcDeleteClip_;
 public:
@@ -36,15 +36,15 @@ public:
 	void Work();
 	void RegistIntersectionTarget();
 
-	void AddEnemy(ref_unsync_ptr<StgEnemyObject> obj) { listEnemy_.push_back(obj); }
+	void AddEnemy(std::shared_ptr<StgEnemyObject> obj) { listEnemy_.push_back(obj); }
 	size_t GetEnemyCount() { return listEnemy_.size(); }
 
 	void SetEnemyDeleteClip(const DxRect<LONG>& clip) { rcDeleteClip_ = clip; }
 	DxRect<LONG>* GetEnemyDeleteClip() { return &rcDeleteClip_; }
 
-	void SetBossSceneObject(ref_unsync_ptr<StgEnemyBossSceneObject> obj);
-	ref_unsync_ptr<StgEnemyBossSceneObject> GetBossSceneObject();
-	std::list<ref_unsync_ptr<StgEnemyObject>>& GetEnemyList() { return listEnemy_; }
+	void SetBossSceneObject(std::shared_ptr<StgEnemyBossSceneObject> obj);
+	std::shared_ptr<StgEnemyBossSceneObject> GetBossSceneObject();
+	std::list<std::shared_ptr<StgEnemyObject>>& GetEnemyList() { return listEnemy_; }
 
 	void LoadBossSceneScriptsInThread(std::vector<shared_ptr<StgEnemyBossSceneData>>* listStepData);
 	virtual void CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event);
@@ -71,8 +71,8 @@ protected:
 
 	bool bEnableGetIntersectionPositionFetch_;
 
-	std::vector<ref_unsync_weak_ptr<StgIntersectionTarget>> ptrIntersectionToShot_;
-	std::vector<ref_unsync_weak_ptr<StgIntersectionTarget>> ptrIntersectionToPlayer_;
+	std::vector<std::weak_ptr<StgIntersectionTarget>> ptrIntersectionToShot_;
+	std::vector<std::weak_ptr<StgIntersectionTarget>> ptrIntersectionToPlayer_;
 
 	std::unordered_map<int, double> mapShotDamageRate_;
 
@@ -95,7 +95,7 @@ public:
 	virtual void SetX(double x) { position[0] = x; DxScriptRenderObject::SetX(x); }
 	virtual void SetY(double y) { position[1] = y; DxScriptRenderObject::SetY(y); }
 
-	ref_unsync_ptr<StgEnemyObject> GetOwnObject();
+	std::shared_ptr<StgEnemyObject> GetOwnObject();
 
 	void SetAutoDelete(bool b) { bAutoDelete_ = b; }
 	void SetAutoDeleteFrame(int frame) { frameAutoDelete_ = frame; }
@@ -122,10 +122,10 @@ public:
 	void SetEnableGetIntersectionPosition(bool flg) { bEnableGetIntersectionPositionFetch_ = flg; }
 	bool GetEnableGetIntersectionPosition() { return bEnableGetIntersectionPositionFetch_; }
 
-	void AddReferenceToShotIntersection(ref_unsync_ptr<StgIntersectionTarget> target);
-	void AddReferenceToPlayerIntersection(ref_unsync_ptr<StgIntersectionTarget> target);
-	std::vector<ref_unsync_weak_ptr<StgIntersectionTarget>>* GetIntersectionListShot() { return &ptrIntersectionToShot_; }
-	std::vector<ref_unsync_weak_ptr<StgIntersectionTarget>>* GetIntersectionListPlayer() { return &ptrIntersectionToPlayer_; }
+	void AddReferenceToShotIntersection(std::shared_ptr<StgIntersectionTarget> target);
+	void AddReferenceToPlayerIntersection(std::shared_ptr<StgIntersectionTarget> target);
+	std::vector<std::weak_ptr<StgIntersectionTarget>>* GetIntersectionListShot() { return &ptrIntersectionToShot_; }
+	std::vector<std::weak_ptr<StgIntersectionTarget>>* GetIntersectionListPlayer() { return &ptrIntersectionToPlayer_; }
 };
 
 //*******************************************************************
@@ -188,15 +188,15 @@ public:
 class StgEnemyBossSceneData {
 	friend StgEnemyManager;
 private:
-	volatile bool bLoad_;
+	std::atomic<bool> bLoad_;
 
 	std::wstring path_;
 	weak_ptr<ManagedScript> ptrScript_;
 
-	ref_unsync_weak_ptr<StgEnemyBossSceneObject> objBossSceneParent_;
+	std::weak_ptr<StgEnemyBossSceneObject> objBossSceneParent_;
 
 	std::vector<double> listLife_;
-	std::vector<ref_unsync_ptr<StgEnemyBossObject>> listEnemyObject_;
+	std::vector<std::shared_ptr<StgEnemyBossObject>> listEnemyObject_;
 	int countCreate_;			//The maximum amount of bosses allowed in listEnemyObject_
 	bool bReadyNext_;
 
@@ -222,15 +222,15 @@ public:
 	std::wstring& GetPath() { return path_; }
 	void SetPath(const std::wstring& path) { path_ = path; }
 
-	void SetParent(ref_unsync_ptr<StgEnemyBossSceneObject> parent) { objBossSceneParent_ = parent; }
+	void SetParent(std::shared_ptr<StgEnemyBossSceneObject> parent) { objBossSceneParent_ = parent; }
 
 	weak_ptr<ManagedScript> GetScriptPointer() { return ptrScript_; }
 	void SetScriptPointer(weak_ptr<ManagedScript> id) { ptrScript_ = id; }
 
 	std::vector<double>& GetLifeList() { return listLife_; }
 	void SetLifeList(std::vector<double>& list) { listLife_ = list; }
-	std::vector<ref_unsync_ptr<StgEnemyBossObject>>& GetEnemyObjectList() { return listEnemyObject_; }
-	void SetEnemyObjectList(std::vector<ref_unsync_ptr<StgEnemyBossObject>>& list) { listEnemyObject_ = list; }
+	std::vector<std::shared_ptr<StgEnemyBossObject>>& GetEnemyObjectList() { return listEnemyObject_; }
+	void SetEnemyObjectList(std::vector<std::shared_ptr<StgEnemyBossObject>>& list) { listEnemyObject_ = list; }
 	int GetEnemyBossIdInCreate();
 
 	bool IsReadyNext() { return bReadyNext_; }

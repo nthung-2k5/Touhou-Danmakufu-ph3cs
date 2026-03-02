@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgItem.hpp"
 #include "StgSystem.hpp"
@@ -267,8 +267,8 @@ void StgItemManager::LoadRenderQueue() {
 bool StgItemManager::LoadItemData(const std::wstring& path, bool bReload) {
 	return listItemData_->AddItemDataList(path, bReload);
 }
-ref_unsync_ptr<StgItemObject> StgItemManager::CreateItem(ItemType type) {
-	ref_unsync_ptr<StgItemObject> res;
+std::shared_ptr<StgItemObject> StgItemManager::CreateItem(ItemType type) {
+	std::shared_ptr<StgItemObject> res;
 	switch (type) {
 		case ItemType::OneUp:
 		case ItemType::OneUpSmall:
@@ -311,7 +311,7 @@ std::vector<int> StgItemManager::GetItemIdInCircle(int cx, int cy,
 	int rr = r * r;
 
 	std::vector<int> res;
-	for (ref_unsync_ptr<StgItemObject>& obj : listObj_) {
+	for (std::shared_ptr<StgItemObject>& obj : listObj_) {
 		if (obj->IsDeleted()) continue;
 		if (itemType.has_value() && (*itemType != obj->itemType)) continue;
 
@@ -913,7 +913,7 @@ void StgItemObject::_CreateScoreItem() {
 	StgItemManager* itemManager = stageController_->GetItemManager();
 
 	if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-		ref_unsync_ptr<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController_));
+		std::shared_ptr<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController_));
 
 		obj->SetX(position[0]);
 		obj->SetY(position[1]);
@@ -1074,7 +1074,7 @@ StgItemObject_Bonus::StgItemObject_Bonus(StgStageController* stageController) : 
 void StgItemObject_Bonus::Work() {
 	StgItemObject::Work();
 
-	ref_unsync_ptr<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
+	std::shared_ptr<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
 	if (objPlayer != nullptr && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) {
 		_CreateScoreItem();
 		stageController_->GetStageInformation()->AddScore(score);

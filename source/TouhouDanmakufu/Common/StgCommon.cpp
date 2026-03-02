@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgCommon.hpp"
 #include "StgSystem.hpp"
@@ -146,13 +146,13 @@ StgMovePattern::StgMovePattern(StgMoveObject* target) :
 	direction_(0),
 	shotDataId(NO_CHANGE) {}
 
-ref_unsync_ptr<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
+std::shared_ptr<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
 	if (id == DxScript::ID_INVALID) return nullptr;
 
-	ref_unsync_ptr<DxScriptObjectBase> base = _GetStageController()->GetMainRenderObject(id);
+	std::shared_ptr<DxScriptObjectBase> base = _GetStageController()->GetMainRenderObject(id);
 	if (base == nullptr || base->IsDeleted()) return nullptr;
 
-	return ref_unsync_ptr<StgMoveObject>::Cast(base);
+	return std::dynamic_pointer_cast<StgMoveObject>(base);
 }
 void StgMovePattern::_RegisterShotDataID() {
 	if (target_ == nullptr || shotDataId == NO_CHANGE) return;

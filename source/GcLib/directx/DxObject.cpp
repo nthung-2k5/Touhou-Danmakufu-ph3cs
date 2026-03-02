@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DxScript.hpp"
 #include "DxUtility.hpp"
@@ -1450,7 +1450,7 @@ void DxScriptObjectManager::SetRenderBucketCapacity(size_t capacity) {
 	listShader_.resize(capacity);
 }
 
-int DxScriptObjectManager::AddObject(ref_unsync_ptr<DxScriptObjectBase> obj, bool bActivate) {
+int DxScriptObjectManager::AddObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate) {
 	int res = DxScript::ID_INVALID;
 
 	auto ExpandContainerCapacity = [&]() -> bool {
@@ -1490,7 +1490,7 @@ int DxScriptObjectManager::AddObject(ref_unsync_ptr<DxScriptObjectBase> obj, boo
 void DxScriptObjectManager::ActivateObject(int id, bool bActivate) {
 	DxScriptObjectManager::ActivateObject(GetObject(id), bActivate);
 }
-void DxScriptObjectManager::ActivateObject(ref_unsync_ptr<DxScriptObjectBase> obj, bool bActivate) {
+void DxScriptObjectManager::ActivateObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate) {
 	if (obj == nullptr || obj->IsDeleted()) return;
 
 	if (bActivate && !obj->IsActive()) {
@@ -1521,7 +1521,7 @@ DxScriptObjectBase* DxScriptObjectManager::GetObjectPointer(int id) {
 void DxScriptObjectManager::_DeleteObject(int id) {
 	if (id < 0 || id >= obj_.size()) return;
 
-	ref_unsync_ptr<DxScriptObjectBase> pObj = obj_[id];
+	std::shared_ptr<DxScriptObjectBase> pObj = obj_[id];
 	if (pObj == nullptr) return;
 
 	pObj->bDelete_ = true;
@@ -1537,7 +1537,7 @@ void DxScriptObjectManager::DeleteObject(int id) {
 	if (id < 0 || id >= obj_.size()) return;
 	DeleteObject(obj_[id].get());
 }
-void DxScriptObjectManager::DeleteObject(ref_unsync_ptr<DxScriptObjectBase> obj) {
+void DxScriptObjectManager::DeleteObject(std::shared_ptr<DxScriptObjectBase> obj) {
 	DeleteObject(obj.get());
 }
 void DxScriptObjectManager::DeleteObject(DxScriptObjectBase* obj) {
@@ -1667,7 +1667,7 @@ void DxScriptObjectManager::CleanupObject() {
 	listDeleteObject_.clear();
 }
 
-void DxScriptObjectManager::RenderList::Add(ref_unsync_ptr<DxScriptObjectBase>& ptr) {
+void DxScriptObjectManager::RenderList::Add(std::shared_ptr<DxScriptObjectBase>& ptr) {
 	if (size >= list.size())
 		list.push_back(ptr);
 	else
@@ -1687,7 +1687,7 @@ void DxScriptObjectManager::PrepareRenderObject() {
 		AddRenderObject(obj);
 	}
 }
-void DxScriptObjectManager::AddRenderObject(ref_unsync_ptr<DxScriptObjectBase> obj) {
+void DxScriptObjectManager::AddRenderObject(std::shared_ptr<DxScriptObjectBase> obj) {
 	size_t renderSize = listObjRender_.size();
 
 	int tPri = obj->priRender_;

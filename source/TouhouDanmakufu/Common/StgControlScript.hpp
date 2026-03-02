@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -18,17 +18,17 @@ public:
 //StgControlScriptInformation
 //*******************************************************************
 class StgControlScriptInformation {
-	std::vector<ref_count_ptr<ScriptInformation>> listFreePlayer_;
-	ref_count_ptr<ReplayInformationManager> replayManager_;
+	std::vector<std::shared_ptr<ScriptInformation>> listFreePlayer_;
+	std::shared_ptr<ReplayInformationManager> replayManager_;
 public:
 	StgControlScriptInformation();
 	virtual ~StgControlScriptInformation();
 
 	void LoadFreePlayerList();
-	std::vector<ref_count_ptr<ScriptInformation>>& GetFreePlayerList() { return listFreePlayer_; }
+	std::vector<std::shared_ptr<ScriptInformation>>& GetFreePlayerList() { return listFreePlayer_; }
 
 	void LoadReplayInformation(std::wstring pathMainScript);
-	ref_count_ptr<ReplayInformationManager> GetReplayInformationManager() { return replayManager_; }
+	std::shared_ptr<ReplayInformationManager> GetReplayInformationManager() { return replayManager_; }
 };
 
 //*******************************************************************
@@ -82,7 +82,7 @@ public:
 protected:
 	StgSystemController* systemController_;
 
-	std::map<std::wstring, ref_count_ptr<ScriptInformation>> mapScriptInfo_;
+	std::map<std::wstring, std::shared_ptr<ScriptInformation>> mapScriptInfo_;
 public:
 	StgControlScript(StgSystemController* systemController);
 

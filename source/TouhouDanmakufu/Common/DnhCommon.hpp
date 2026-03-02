@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -42,16 +42,16 @@ public:
 	ScriptInformation() {}
 	virtual ~ScriptInformation() {}
 
-	std::vector<ref_count_ptr<ScriptInformation>> CreatePlayerScriptInformationList();
+	std::vector<std::shared_ptr<ScriptInformation>> CreatePlayerScriptInformationList();
 public:
-	static ref_count_ptr<ScriptInformation> CreateScriptInformation(const std::wstring& pathScript,
+	static std::shared_ptr<ScriptInformation> CreateScriptInformation(const std::wstring& pathScript,
 		bool bNeedHeader = true);
-	static ref_count_ptr<ScriptInformation> CreateScriptInformation(const std::wstring& pathScript,
+	static std::shared_ptr<ScriptInformation> CreateScriptInformation(const std::wstring& pathScript,
 		const std::wstring& pathArchive, const std::string& source, bool bNeedHeader = true);
 
-	static std::vector<ref_count_ptr<ScriptInformation>> CreateScriptInformationList(const std::wstring& path,
+	static std::vector<std::shared_ptr<ScriptInformation>> CreateScriptInformationList(const std::wstring& path,
 		bool bNeedHeader = true);
-	static std::vector<ref_count_ptr<ScriptInformation>> FindPlayerScriptInformationList(const std::wstring& dir);
+	static std::vector<std::shared_ptr<ScriptInformation>> FindPlayerScriptInformationList(const std::wstring& dir);
 	static bool IsExcludeExtension(const std::wstring& ext);
 
 private:
@@ -62,7 +62,7 @@ private:
 //Fuck?????
 class ScriptInformation::Sort {
 public:
-	static bool Compare(const ref_count_ptr<ScriptInformation>&lf, const ref_count_ptr<ScriptInformation>&rf) {
+	static bool Compare(const std::shared_ptr<ScriptInformation>&lf, const std::shared_ptr<ScriptInformation>&rf) {
 		const std::wstring& lPath = lf->pathScript_;
 		const std::wstring& rPath = lf->pathScript_;
 		int res = ::CompareStringW(LOCALE_SYSTEM_DEFAULT, NORM_IGNORECASE,

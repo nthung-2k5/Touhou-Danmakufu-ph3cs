@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgEnemy.hpp"
 #include "StgSystem.hpp"
@@ -17,7 +17,7 @@ StgEnemyManager::StgEnemyManager(StgStageController* stageController) {
 	FileManager::GetBase()->AddLoadThreadListener(this);
 }
 StgEnemyManager::~StgEnemyManager() {
-	for (ref_unsync_ptr<StgEnemyObject>& obj : listEnemy_) {
+	for (std::shared_ptr<StgEnemyObject>& obj : listEnemy_) {
 		if (obj)
 			obj->ClearEnemyObject();
 	}
@@ -27,7 +27,7 @@ StgEnemyManager::~StgEnemyManager() {
 }
 void StgEnemyManager::Work() {
 	for (auto itr = listEnemy_.begin(); itr != listEnemy_.end();) {
-		ref_unsync_ptr<StgEnemyObject>& obj = (*itr);
+		std::shared_ptr<StgEnemyObject>& obj = (*itr);
 		if (obj->IsDeleted()) {
 			obj->ClearEnemyObject();
 			itr = listEnemy_.erase(itr);
@@ -36,20 +36,20 @@ void StgEnemyManager::Work() {
 	}
 }
 void StgEnemyManager::RegistIntersectionTarget() {
-	for (ref_unsync_ptr<StgEnemyObject>& obj : listEnemy_) {
+	for (std::shared_ptr<StgEnemyObject>& obj : listEnemy_) {
 		if (!obj->IsDeleted()) {
 			obj->ClearIntersectedIdList();
 			obj->RegistIntersectionTarget();
 		}
 	}
 }
-void StgEnemyManager::SetBossSceneObject(ref_unsync_ptr<StgEnemyBossSceneObject> obj) {
+void StgEnemyManager::SetBossSceneObject(std::shared_ptr<StgEnemyBossSceneObject> obj) {
 	if (objBossScene_ != nullptr && !objBossScene_->IsDeleted())
 		throw gstd::wexception("ObjEnemyBossScene already exists.");
 	objBossScene_ = obj;
 }
-ref_unsync_ptr<StgEnemyBossSceneObject> StgEnemyManager::GetBossSceneObject() {
-	ref_unsync_ptr<StgEnemyBossSceneObject> res;
+std::shared_ptr<StgEnemyBossSceneObject> StgEnemyManager::GetBossSceneObject() {
+	std::shared_ptr<StgEnemyBossSceneObject> res;
 	if (objBossScene_ != nullptr && !objBossScene_->IsDeleted())
 		res = objBossScene_;
 	return res;
@@ -93,7 +93,7 @@ void StgEnemyManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent
 
 			if (!bLoadThreadCancel_) {
 				auto pManager = scriptManagerWeak.lock();
-				if (pManager && pData->objBossSceneParent_.IsExists()) {
+				if (pManager && !pData->objBossSceneParent_.expired()) {
 					try {
 						auto script = pManager->LoadScript(pManager, pData->GetPath(), StgStageScript::TYPE_STAGE);
 						if (script == nullptr)
@@ -234,7 +234,7 @@ void StgEnemyObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersection
 	if (auto ptrObj = otherTarget->GetObject()) {
 		if (otherTarget->GetTargetType() == StgIntersectionTarget::TYPE_PLAYER_SHOT) {
 			if (StgShotObject* shot = dynamic_cast<StgShotObject*>(ptrObj.get())) {
-				if (ref_unsync_weak_ptr<StgEnemyObject> self = ownTarget->GetObject()) {
+				if (std::weak_ptr<StgEnemyObject> self = ownTarget->GetObject()) {
 					//Register intersection only if the enemy is off hit cooldown
 					if (!shot->CheckEnemyHitCooldownExists(self)) {
 						damage = shot->GetDamage() * (shot->IsSpellFactor() ? rateDamageSpell_ : rateDamageShot_) 
@@ -258,8 +258,8 @@ void StgEnemyObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersection
 void StgEnemyObject::RegistIntersectionTarget() {
 	_AddRelativeIntersection();
 }
-ref_unsync_ptr<StgEnemyObject> StgEnemyObject::GetOwnObject() {
-	return ref_unsync_ptr<StgEnemyObject>::Cast(stageController_->GetMainRenderObject(idObject_));
+std::shared_ptr<StgEnemyObject> StgEnemyObject::GetOwnObject() {
+	return std::dynamic_pointer_cast<StgEnemyObject>(stageController_->GetMainRenderObject(idObject_));
 }
 void StgEnemyObject::AddLife(double inc) { 
 	life_ = std::max(life_ + inc, 0.0); 
@@ -270,10 +270,10 @@ void StgEnemyObject::AddLife2(double inc) {
 	damageAccumFrame_ -= inc;
 	AddLife(inc);
 }
-void StgEnemyObject::AddReferenceToShotIntersection(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgEnemyObject::AddReferenceToShotIntersection(std::shared_ptr<StgIntersectionTarget> target) {
 	ptrIntersectionToShot_.push_back(target);
 }
-void StgEnemyObject::AddReferenceToPlayerIntersection(ref_unsync_ptr<StgIntersectionTarget> target) {
+void StgEnemyObject::AddReferenceToPlayerIntersection(std::shared_ptr<StgIntersectionTarget> target) {
 	ptrIntersectionToPlayer_.push_back(target);
 }
 
@@ -405,7 +405,7 @@ bool StgEnemyBossSceneObject::_NextScript() {
 void StgEnemyBossSceneObject::Work() {
 	if (activeData_->IsReadyNext()) {
 		bool bEnemyExists = false;
-		for (ref_unsync_ptr<StgEnemyBossObject>& iEnemy : activeData_->GetEnemyObjectList())
+		for (std::shared_ptr<StgEnemyBossObject>& iEnemy : activeData_->GetEnemyObjectList())
 			bEnemyExists |= !iEnemy->IsDeleted();
 
 		if (!bEnemyExists) {
@@ -437,7 +437,7 @@ void StgEnemyBossSceneObject::Work() {
 		}
 
 		if (bZeroTimer || bEndLastSpell) {
-			for (ref_unsync_ptr<StgEnemyBossObject>& iEnemy : activeData_->GetEnemyObjectList())
+			for (std::shared_ptr<StgEnemyBossObject>& iEnemy : activeData_->GetEnemyObjectList())
 				iEnemy->SetLife(0);
 
 			if (bZeroTimer) {
@@ -446,7 +446,7 @@ void StgEnemyBossSceneObject::Work() {
 			}
 		}
 
-		std::vector<ref_unsync_ptr<StgEnemyBossObject>>& listEnemy = activeData_->GetEnemyObjectList();
+		std::vector<std::shared_ptr<StgEnemyBossObject>>& listEnemy = activeData_->GetEnemyObjectList();
 		bool bReadyNext = true;
 		if (activeData_->IsRequireAllDown()) {
 			for (auto& enemy : listEnemy) {
@@ -596,7 +596,7 @@ int StgEnemyBossSceneData::GetEnemyBossIdInCreate() {
 		throw gstd::wexception(log);
 	}
 
-	ref_unsync_ptr<StgEnemyBossObject> obj = listEnemyObject_[countCreate_];
+	std::shared_ptr<StgEnemyBossObject> obj = listEnemyObject_[countCreate_];
 	++countCreate_;
 
 	return obj->GetObjectID();
@@ -657,9 +657,9 @@ void StgEnemyBossSceneData::LoadSceneEvents(StgStageController* stageController)
 			if (vAllDown.has_data()) SetRequireAllDown(vAllDown.as_boolean());
 		}
 
-		std::vector<ref_unsync_ptr<StgEnemyBossObject>> listEnemyObject;
+		std::vector<std::shared_ptr<StgEnemyBossObject>> listEnemyObject;
 		for (size_t iEnemy = 0; iEnemy < listLife.size(); iEnemy++) {
-			ref_unsync_ptr<StgEnemyBossObject> obj(new StgEnemyBossObject(stageController));
+			std::shared_ptr<StgEnemyBossObject> obj(new StgEnemyBossObject(stageController));
 			int idEnemy = objectManager->AddObject(obj, false);
 			listEnemyObject.push_back(obj);
 		}

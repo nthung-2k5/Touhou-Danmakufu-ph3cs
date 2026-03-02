@@ -28,7 +28,7 @@ namespace directx {
 		std::wstring name_;
 		bool bText_;
 
-		volatile std::atomic_bool bLoad_;
+		std::atomic<bool> bLoad_;
 	public:
 		ShaderData();
 		virtual ~ShaderData();

@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "../GstdUtility.hpp"
 #include "Value.hpp"
@@ -72,7 +72,7 @@ value::~value() {
 void value::release() {
 	if (!has_data()) return;
 	if (kind == type_data::tk_array)
-		p_array_value.~ref_count_ptr();
+		std::destroy_at(&p_array_value);
 }
 
 value* value::reset(type_data* t, int64_t v) {
@@ -135,11 +135,11 @@ value* value::set(type_data* t, value* v) {
 value* value::set(type_data* t, std::vector<value>& v) {
 	kind = type_data::tk_array;
 	type = t;
-	ref_unsync_ptr<std::vector<value>> nv(new std::vector<value>(v));
+	std::shared_ptr<std::vector<value>> nv(new std::vector<value>(v));
 	new (&p_array_value) auto(nv);
 	return this;
 }
-value* value::set(type_data* t, ref_unsync_ptr<std::vector<value>> v) {
+value* value::set(type_data* t, std::shared_ptr<std::vector<value>> v) {
 	kind = type_data::tk_array;
 	type = t;
 	new (&p_array_value) auto(v);
@@ -348,7 +348,7 @@ std::wstring value::as_string() const {
 	}
 	return L"(INVALID-TYPE)";
 }
-ref_unsync_ptr<std::vector<value>> value::as_array_ptr() const {
+std::shared_ptr<std::vector<value>> value::as_array_ptr() const {
 	if (!has_data()) return nullptr;
 	if (kind == type_data::tk_array)
 		return p_array_value;

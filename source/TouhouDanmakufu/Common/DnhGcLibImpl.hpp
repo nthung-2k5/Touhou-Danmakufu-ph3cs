@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -95,7 +95,7 @@ public:
 class EFpsController : public Singleton<EFpsController> {
 private:
 	int16_t fastModeKey_;
-	ref_count_ptr<FpsController> controller_;
+	std::shared_ptr<FpsController> controller_;
 public:
 	EFpsController();
 

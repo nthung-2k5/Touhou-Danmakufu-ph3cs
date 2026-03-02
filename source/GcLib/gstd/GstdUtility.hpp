@@ -2,7 +2,6 @@
 
 #include "../pch.h"
 
-#include "SmartPointer.hpp"
 #include "VectorExtension.hpp"
 
 #include "GstdConstant.hpp"

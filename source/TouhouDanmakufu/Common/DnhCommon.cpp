@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DnhCommon.hpp"
 #include "DnhGcLibImpl.hpp"
@@ -9,7 +9,7 @@
 //*******************************************************************
 const std::wstring ScriptInformation::DEFAULT = L"DEFAULT";
 
-ref_count_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring& pathScript, bool bNeedHeader) {
+std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring& pathScript, bool bNeedHeader) {
 	shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(pathScript);
 	if (reader == nullptr || !reader->Open()) {
 		Logger::WriteError(L"CreateScriptInformation: " + ErrorUtility::GetFileNotFoundErrorMessage(pathScript, true));
@@ -21,10 +21,10 @@ ref_count_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(cons
 	return CreateScriptInformation(pathScript, L"", source, bNeedHeader);
 }
 
-ref_count_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring& pathScript,
+std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring& pathScript,
 	const std::wstring& pathArchive, const std::string& source, bool bNeedHeader) 
 {
-	ref_count_ptr<ScriptInformation> res;
+	std::shared_ptr<ScriptInformation> res;
 
 	Scanner scanner(source);
 	Encoding::Type encoding = scanner.GetEncoding();
@@ -192,8 +192,8 @@ std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner& scanner) {
 
 	return res;
 }
-std::vector<ref_count_ptr<ScriptInformation>> ScriptInformation::CreatePlayerScriptInformationList() {
-	std::vector<ref_count_ptr<ScriptInformation>> res;
+std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreatePlayerScriptInformationList() {
+	std::vector<std::shared_ptr<ScriptInformation>> res;
 
 	std::wstring dirInfo = PathProperty::GetFileDirectory(pathScript_);
 	for (const std::wstring& pathPlayer : listPlayer_) {
@@ -216,10 +216,10 @@ std::vector<ref_count_ptr<ScriptInformation>> ScriptInformation::CreatePlayerScr
 
 	return res;
 }
-std::vector<ref_count_ptr<ScriptInformation>> ScriptInformation::CreateScriptInformationList(
+std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptInformationList(
 	const std::wstring& path, bool bNeedHeader) 
 {
-	std::vector<ref_count_ptr<ScriptInformation>> res;
+	std::vector<std::shared_ptr<ScriptInformation>> res;
 
 	File file(path);
 	if (!file.Open())
@@ -273,8 +273,8 @@ std::vector<ref_count_ptr<ScriptInformation>> ScriptInformation::CreateScriptInf
 
 	return res;
 }
-std::vector<ref_count_ptr<ScriptInformation>> ScriptInformation::FindPlayerScriptInformationList(const std::wstring& dir) {
-	std::vector<ref_count_ptr<ScriptInformation>> res;
+std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::FindPlayerScriptInformationList(const std::wstring& dir) {
+	std::vector<std::shared_ptr<ScriptInformation>> res;
 
 	if (stdfs::exists(dir) && stdfs::is_directory(dir)) {
 		for (auto& itr : stdfs::directory_iterator(dir)) {

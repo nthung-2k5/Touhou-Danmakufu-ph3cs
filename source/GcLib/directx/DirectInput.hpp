@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../pch.h"
 #include "DxConstant.hpp"
@@ -173,7 +173,7 @@ namespace directx {
 
 	class VirtualKeyManager : public DirectInput {
 	protected:
-		std::map<int16_t, gstd::ref_count_ptr<VirtualKey>> mapKey_;
+		std::map<int16_t, std::shared_ptr<VirtualKey>> mapKey_;
 
 		DIKeyState _GetVirtualKeyState(int16_t id);
 	public:
@@ -183,11 +183,11 @@ namespace directx {
 		virtual void Update();
 		void ClearKeyState();
 
-		void AddKeyMap(int16_t id, gstd::ref_count_ptr<VirtualKey> key) { mapKey_[id] = key; }
+		void AddKeyMap(int16_t id, std::shared_ptr<VirtualKey> key) { mapKey_[id] = key; }
 		void DeleteKeyMap(int16_t id) { mapKey_.erase(id); };
 		void ClearKeyMap() { mapKey_.clear(); };
 		DIKeyState GetVirtualKeyState(int16_t id);
-		gstd::ref_count_ptr<VirtualKey> GetVirtualKey(int16_t id);
+		std::shared_ptr<VirtualKey> GetVirtualKey(int16_t id);
 		bool IsTargetKeyCode(int16_t key);
 	};
 

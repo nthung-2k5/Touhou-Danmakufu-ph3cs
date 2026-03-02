@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgPlayer.hpp"
 #include "StgSystem.hpp"
@@ -96,7 +96,7 @@ void StgPlayerObject::Work() {
 
 			bool bEnemyLastSpell = false;
 
-			ref_unsync_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+			std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
 			if (objBossScene) {
 				objBossScene->AddPlayerShootDownCount();
 				if (objBossScene->GetActiveData()->IsLastSpell())
@@ -237,7 +237,7 @@ void StgPlayerObject::CallSpell() {
 	}
 
 	StgEnemyManager* enemyManager = stageController_->GetEnemyManager();
-	ref_unsync_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+	std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
 	if (objBossScene) objBossScene->AddPlayerSpellCount();
 
 	auto scriptManager = stageController_->GetScriptManager();
@@ -327,8 +327,8 @@ void StgPlayerObject::Intersect(StgIntersectionTarget* ownTarget, StgIntersectio
 	}
 	}
 }
-ref_unsync_ptr<StgPlayerObject> StgPlayerObject::GetOwnObject() {
-	return ref_unsync_ptr<StgPlayerObject>::Cast(stageController_->GetMainRenderObject(idObject_));
+std::shared_ptr<StgPlayerObject> StgPlayerObject::GetOwnObject() {
+	return std::dynamic_pointer_cast<StgPlayerObject>(stageController_->GetMainRenderObject(idObject_));
 }
 bool StgPlayerObject::IsPermitShot() {
 	return !bForbidShot_;
@@ -336,7 +336,7 @@ bool StgPlayerObject::IsPermitShot() {
 bool StgPlayerObject::IsPermitSpell() {
 	StgEnemyManager* enemyManager = stageController_->GetEnemyManager();
 	bool bEnemyLastSpell = false;
-	ref_unsync_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+	std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
 	if (objBossScene) {
 		shared_ptr<StgEnemyBossSceneData> data = objBossScene->GetActiveData();
 		if (data != nullptr && data->IsLastSpell())

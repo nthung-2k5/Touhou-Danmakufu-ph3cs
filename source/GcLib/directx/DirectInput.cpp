@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DirectInput.hpp"
 
@@ -529,7 +529,7 @@ DIKeyState VirtualKeyManager::_GetVirtualKeyState(int16_t id) {
 	auto itrFind = mapKey_.find(id);
 	if (itrFind == mapKey_.end()) return KEY_FREE;
 
-	ref_count_ptr<VirtualKey> key = itrFind->second;
+	std::shared_ptr<VirtualKey> key = itrFind->second;
 
 	DIKeyState res = KEY_FREE;
 	if (key->keyboard_ >= 0 && key->keyboard_ < MAX_KEY)
@@ -546,11 +546,11 @@ DIKeyState VirtualKeyManager::_GetVirtualKeyState(int16_t id) {
 }
 
 DIKeyState VirtualKeyManager::GetVirtualKeyState(int16_t id) {
-	ref_count_ptr<VirtualKey> key = GetVirtualKey(id);
+	std::shared_ptr<VirtualKey> key = GetVirtualKey(id);
 	return key ? key->GetKeyState() : KEY_FREE;
 }
 
-ref_count_ptr<VirtualKey> VirtualKeyManager::GetVirtualKey(int16_t id) {
+std::shared_ptr<VirtualKey> VirtualKeyManager::GetVirtualKey(int16_t id) {
 	auto itrFind = mapKey_.find(id);
 	if (itrFind == mapKey_.end()) return nullptr;
 	return itrFind->second;
@@ -647,7 +647,7 @@ void KeyReplayManager::Update() {
 
 bool KeyReplayManager::IsTargetKeyCode(int16_t key) {
 	for (auto& [idKey, state] : mapKeyTarget_) {
-		ref_count_ptr<VirtualKey> vKey = input_->GetVirtualKey(idKey);
+		std::shared_ptr<VirtualKey> vKey = input_->GetVirtualKey(idKey);
 		if (key == vKey->GetKeyCode())
 			return true;
 	}

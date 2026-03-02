@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "../../GcLib/pch.h"
 
 #include "StgCommon.hpp"
@@ -48,8 +48,8 @@ public:
 protected:
 	StgStagePlayerScript* script_;
 
-	ref_count_ptr<StgPlayerInformation> infoPlayer_;
-	ref_unsync_ptr<StgPlayerSpellManageObject> objSpell_;
+	std::shared_ptr<StgPlayerInformation> infoPlayer_;
+	std::shared_ptr<StgPlayerSpellManageObject> objSpell_;
 
 	double speedFast_;
 	double speedSlow_;
@@ -61,7 +61,7 @@ protected:
 	int frameRebirthDiff_;	//Deathbomb frame reduction per hit
 	int frameStateDown_;
 
-	std::list<ref_unsync_weak_ptr<StgIntersectionObject>> listGrazedShot_;
+	std::list<std::weak_ptr<StgIntersectionObject>> listGrazedShot_;
 	int hitObjectID_;
 
 	double itemCircle_;
@@ -103,12 +103,12 @@ public:
 	virtual void SetX(double x) { position[0] = x; DxScriptRenderObject::SetX(x); }
 	virtual void SetY(double y) { position[1] = y; DxScriptRenderObject::SetY(y); }
 
-	ref_count_ptr<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
-	void SetPlayerInformation(ref_count_ptr<StgPlayerInformation> info) { infoPlayer_ = info; }
-	ref_unsync_ptr<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
+	std::shared_ptr<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
+	void SetPlayerInformation(std::shared_ptr<StgPlayerInformation> info) { infoPlayer_ = info; }
+	std::shared_ptr<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
 
 	StgStagePlayerScript* GetPlayerScript() { return script_; }
-	ref_unsync_ptr<StgPlayerObject> GetOwnObject();
+	std::shared_ptr<StgPlayerObject> GetOwnObject();
 	double GetX() { return position[0]; }
 	double GetY() { return position[1]; }
 	double GetFastSpeed() { return speedFast_; }

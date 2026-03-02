@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "StgStageController.hpp"
 #include "StgSystem.hpp"
@@ -15,7 +15,7 @@ StgStageController::~StgStageController() {
 		scriptManager_->OrphanAllScripts();
 	}
 }
-void StgStageController::Initialize(ref_count_ptr<StgStageStartData> startData) {
+void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData) {
 	ELogger* logger = ELogger::GetInstance();
 	auto infoLog = logger->GetInfoPanel();
 
@@ -83,8 +83,8 @@ void StgStageController::Initialize(ref_count_ptr<StgStageStartData> startData) 
 		if (infoLog)
 			infoLog->SetInfo(11, "Rand seed", StringUtility::Format("%08x", randSeed));
 
-		ref_count_ptr<ScriptInformation> infoParent = systemController_->GetSystemInformation()->GetMainScriptInformation();
-		ref_count_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
+		std::shared_ptr<ScriptInformation> infoParent = systemController_->GetSystemInformation()->GetMainScriptInformation();
+		std::shared_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
 		const std::wstring& pathParentScript = infoParent->pathScript_;
 		const std::wstring& pathMainScript = infoMain->pathScript_;
 		std::wstring filenameMainScript = PathProperty::GetFileName(pathMainScript);
@@ -137,7 +137,7 @@ void StgStageController::Initialize(ref_count_ptr<StgStageStartData> startData) 
 		ScriptManager::AddRelativeScriptManagerMutual(packageScriptManager, stageScriptManager);
 	}
 
-	ref_count_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
+	std::shared_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
 	std::wstring dirInfo = PathProperty::GetFileDirectory(infoMain->pathScript_);
 
 	ELogger::WriteTop(StringUtility::Format(L"Main script: [%s]", 
@@ -158,15 +158,15 @@ void StgStageController::Initialize(ref_count_ptr<StgStageStartData> startData) 
 		}
 	}
 
-	ref_unsync_ptr<StgPlayerObject> objPlayer = nullptr;
-	ref_count_ptr<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
+	std::shared_ptr<StgPlayerObject> objPlayer = nullptr;
+	std::shared_ptr<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
 	const std::wstring& pathPlayerScript = infoPlayer->pathScript_;
 
 	if (pathPlayerScript.size() > 0) {
 		ELogger::WriteTop(StringUtility::Format(L"Player script: [%s]", 
 			PathProperty::ReduceModuleDirectory(pathPlayerScript).c_str()));
 		int idPlayer = scriptManager_->GetObjectManager()->CreatePlayerObject();
-		objPlayer = ref_unsync_ptr<StgPlayerObject>::Cast(GetMainRenderObject(idPlayer));
+		objPlayer = std::dynamic_pointer_cast<StgPlayerObject>(GetMainRenderObject(idPlayer));
 
 		if (systemController_->GetSystemInformation()->IsPackageMode())
 			objPlayer->SetEnableStateEnd(false);
@@ -225,7 +225,7 @@ void StgStageController::Initialize(ref_count_ptr<StgStageStartData> startData) 
 	}
 
 	if (!infoStage_->IsReplay()) {
-		ref_unsync_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
+		std::shared_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
 		if (objPlayer) {
 			replayStageData->SetPlayerLife(objPlayer->GetLife());
 			replayStageData->SetPlayerBombCount(objPlayer->GetSpell());
@@ -249,7 +249,7 @@ void StgStageController::CloseScene() {
 		RecordBuffer recKey;
 		keyReplayManager_->WriteRecord(recKey);
 
-		ref_count_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
+		std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
 		replayStageData->SetReplayKeyRecord(MOVE(recKey));
 
 		//最終フレーム
@@ -268,7 +268,7 @@ void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScri
 	type_data::type_kind kindRes = res.get_type()->get_kind();
 	if (kindRes != type_data::type_kind::tk_array) return;
 
-	ref_count_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
+	std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
 	std::set<std::string> listArea;
 	
 	for (size_t iArray = 0; iArray < res.length_as_array(); ++iArray) {
@@ -335,7 +335,7 @@ void StgStageController::Work() {
 			scriptManager_->Work(StgStageScript::TYPE_SHOT);
 			scriptManager_->Work(StgStageScript::TYPE_ITEM);
 
-			ref_unsync_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
+			std::shared_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
 
 			//Move the player
 			if (objPlayer)

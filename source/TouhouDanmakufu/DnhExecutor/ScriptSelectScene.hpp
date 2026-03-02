@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -64,16 +64,16 @@ public:
 private:
 	int type_;
 	std::wstring path_;
-	ref_count_ptr<ScriptInformation> info_;
+	std::shared_ptr<ScriptInformation> info_;
 
 	ScriptSelectScene* _GetScriptSelectScene() { return (ScriptSelectScene*)menu_; }
 public:
-	ScriptSelectSceneMenuItem(int type, const std::wstring& path, ref_count_ptr<ScriptInformation> info);
+	ScriptSelectSceneMenuItem(int type, const std::wstring& path, std::shared_ptr<ScriptInformation> info);
 	~ScriptSelectSceneMenuItem();
 
 	int GetType() { return type_; }
 	std::wstring& GetPath() { return path_; }
-	ref_count_ptr<ScriptInformation> GetScriptInformation() { return info_; }
+	std::shared_ptr<ScriptInformation> GetScriptInformation() { return info_; }
 };
 
 class ScriptSelectScene::Sort {
@@ -131,7 +131,7 @@ protected:
 	virtual void _Run();
 	virtual void _SearchScript(const std::wstring& dir);
 	void _CreateMenuItem(const std::wstring& path);
-	bool _IsValidScriptInformation(ref_count_ptr<ScriptInformation> info);
+	bool _IsValidScriptInformation(std::shared_ptr<ScriptInformation> info);
 	int _ConvertTypeInfoToItem(int typeInfo);
 public:
 	ScriptSelectFileModel(int type, const std::wstring& dir);
@@ -156,10 +156,10 @@ public:
 		TASK_PRI_RENDER = 6,
 	};
 private:
-	ref_count_ptr<ScriptInformation> info_;
-	ref_count_ptr<ReplayInformationManager> replayInfoManager_;
+	std::shared_ptr<ScriptInformation> info_;
+	std::shared_ptr<ReplayInformationManager> replayInfoManager_;
 public:
-	PlayTypeSelectScene(ref_count_ptr<ScriptInformation> info);
+	PlayTypeSelectScene(std::shared_ptr<ScriptInformation> info);
 
 	void Work();
 	void Render();
@@ -189,27 +189,27 @@ public:
 private:
 	shared_ptr<Sprite2D> spriteBack_;
 	shared_ptr<Sprite2D> spriteImage_;
-	ref_count_ptr<ScriptInformation> info_;
-	std::vector<ref_count_ptr<ScriptInformation>> listPlayer_;
+	std::shared_ptr<ScriptInformation> info_;
+	std::vector<std::shared_ptr<ScriptInformation>> listPlayer_;
 	int frameSelect_;
 
 	virtual void _ChangePage() { frameSelect_ = 0; };
 public:
-	PlayerSelectScene(ref_count_ptr<ScriptInformation> info);
+	PlayerSelectScene(std::shared_ptr<ScriptInformation> info);
 
 	void Work();
 	void Render();
 };
 class PlayerSelectMenuItem : public TextLightUpMenuItem {
-	ref_count_ptr<ScriptInformation> info_;
+	std::shared_ptr<ScriptInformation> info_;
 
 	PlayerSelectScene* _GetTitleScene() { return (PlayerSelectScene*)menu_; }
 public:
-	PlayerSelectMenuItem(ref_count_ptr<ScriptInformation> info);
+	PlayerSelectMenuItem(std::shared_ptr<ScriptInformation> info);
 	virtual ~PlayerSelectMenuItem();
 
 	void Work();
 	void Render();
 
-	ref_count_ptr<ScriptInformation> GetScriptInformation() { return info_; }
+	std::shared_ptr<ScriptInformation> GetScriptInformation() { return info_; }
 };

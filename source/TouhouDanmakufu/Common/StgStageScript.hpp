@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "../../GcLib/pch.h"
 
@@ -46,7 +46,7 @@ class StgPlayerObject;
 class StgStageScriptObjectManager : public DxScriptObjectManager {
 	StgStageController* stageController_;
 
-	ref_unsync_ptr<StgPlayerObject> ptrObjPlayer_;
+	std::shared_ptr<StgPlayerObject> ptrObjPlayer_;
 	int idObjPlayer_;
 public:
 	StgStageScriptObjectManager(StgStageController* stageController);
@@ -58,7 +58,7 @@ public:
 	virtual void RenderObject(int priMin, int priMax);
 
 	int GetPlayerObjectID() { return idObjPlayer_; }
-	ref_unsync_ptr<StgPlayerObject> GetPlayerObject() { return ptrObjPlayer_; }
+	std::shared_ptr<StgPlayerObject> GetPlayerObject() { return ptrObjPlayer_; }
 	int CreatePlayerObject();
 };
 

@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 #include "ArchiveFile.hpp"
 
 #include "Logger.hpp"
@@ -538,14 +538,14 @@ unique_ptr<ByteBuffer> ArchiveFile::CreateEntryBuffer(ArchiveFileEntry* entry) {
 	return res;
 }
 /*
-ref_count_ptr<ByteBuffer> ArchiveFile::GetBuffer(std::string name)
+std::shared_ptr<ByteBuffer> ArchiveFile::GetBuffer(std::string name)
 {
 	if(!IsExists(name)) return NULL;
 
 	if(!file_->Open()) return NULL;
 
-	ref_count_ptr<ByteBuffer> res = new ByteBuffer();
-	ref_count_ptr<ArchiveFileEntry> entry = mapEntry_[name];
+	std::shared_ptr<ByteBuffer> res = new ByteBuffer();
+	std::shared_ptr<ArchiveFileEntry> entry = mapEntry_[name];
 	int offset = entry->GetOffset();
 	int size = entry->GetDataSize();
 

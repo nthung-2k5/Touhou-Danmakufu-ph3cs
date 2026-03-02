@@ -1,4 +1,4 @@
-#include "source/GcLib/pch.h"
+﻿#include "source/GcLib/pch.h"
 
 #include "DxUtility.hpp"
 #include "DirectGraphics.hpp"
@@ -820,7 +820,7 @@ DxScript::DxScript() {
 }
 DxScript::~DxScript() {
 }
-int DxScript::AddObject(ref_unsync_ptr<DxScriptObjectBase> obj, bool bActivate) {
+int DxScript::AddObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate) {
 	obj->idScript_ = idScript_;
 	return objManager_->AddObject(obj, bActivate);
 }
@@ -1205,7 +1205,7 @@ gstd::value DxScript::Func_SetVirtualKeyState(gstd::script_machine* machine, int
 	if (input) {
 		int16_t key = (int16_t)argv[0].as_int();
 		DIKeyState state = (DIKeyState)(argv[1].as_float());
-		ref_count_ptr<VirtualKey> vkey = input->GetVirtualKey(key);
+		std::shared_ptr<VirtualKey> vkey = input->GetVirtualKey(key);
 		if (vkey)
 			vkey->SetKeyState(state);
 	}
@@ -2446,7 +2446,7 @@ value DxScript::Func_Obj_Create(gstd::script_machine* machine, int argc, const v
 	DxScript* script = (DxScript*)machine->data;
 	script->CheckRunInMainThread();
 
-	ref_unsync_ptr<DxScriptObjectBase> obj(new DxScriptObjectBase());
+	std::shared_ptr<DxScriptObjectBase> obj(new DxScriptObjectBase());
 
 	int id = ID_INVALID;
 	if (obj) {
@@ -3072,7 +3072,7 @@ value DxScript::Func_ObjRender_SetRelativeObject(script_machine* machine, int ar
 	DxScriptRenderObject* obj = script->GetObjectPointerAs<DxScriptRenderObject>(id);
 	if (obj) {
 		int idRelative = argv[1].as_int();
-		auto objRelative = ref_unsync_ptr<DxScriptRenderObject>::Cast(script->GetObject(idRelative));
+		auto objRelative = std::dynamic_pointer_cast<DxScriptRenderObject>(script->GetObject(idRelative));
 		if (objRelative)
 			obj->SetRelativeObject(objRelative);
 	}
@@ -3325,7 +3325,7 @@ gstd::value DxScript::Func_ObjShader_Create(gstd::script_machine* machine, int a
 	DxScript* script = (DxScript*)machine->data;
 	script->CheckRunInMainThread();
 
-	ref_unsync_ptr<DxScriptShaderObject> obj(new DxScriptShaderObject());
+	std::shared_ptr<DxScriptShaderObject> obj(new DxScriptShaderObject());
 
 	int id = ID_INVALID;
 	if (obj) {
@@ -3786,7 +3786,7 @@ value DxScript::Func_ObjPrimitive_Create(script_machine* machine, int argc, cons
 	script->CheckRunInMainThread();
 	TypeObject type = (TypeObject)argv[0].as_int();
 
-	ref_unsync_ptr<DxScriptRenderObject> obj;
+	std::shared_ptr<DxScriptRenderObject> obj;
 
 #define DEF_CASE(_type, _class) case _type: obj.reset(new _class()); break;
 	switch (type) {
@@ -4264,7 +4264,7 @@ value DxScript::Func_ObjParticleList_Create(script_machine* machine, int argc, c
 	script->CheckRunInMainThread();
 	TypeObject type = (TypeObject)argv[0].as_int();
 
-	ref_unsync_ptr<DxScriptRenderObject> obj;
+	std::shared_ptr<DxScriptRenderObject> obj;
 	if (type == TypeObject::ParticleList2D) {
 		obj.reset(new DxScriptParticleListObject2D());
 	}
@@ -4421,7 +4421,7 @@ value DxScript::Func_ObjParticleList_ClearInstance(script_machine* machine, int 
 value DxScript::Func_ObjMesh_Create(script_machine* machine, int argc, const value* argv) {
 	DxScript* script = (DxScript*)machine->data;
 
-	ref_unsync_ptr<DxScriptMeshObject> obj(new DxScriptMeshObject());
+	std::shared_ptr<DxScriptMeshObject> obj(new DxScriptMeshObject());
 
 	int id = ID_INVALID;
 	if (obj) {
@@ -4534,7 +4534,7 @@ value DxScript::Func_ObjMesh_GetPath(script_machine* machine, int argc, const va
 value DxScript::Func_ObjText_Create(script_machine* machine, int argc, const value* argv) {
 	DxScript* script = (DxScript*)machine->data;
 
-	ref_unsync_ptr<DxScriptTextObject> obj(new DxScriptTextObject());
+	std::shared_ptr<DxScriptTextObject> obj(new DxScriptTextObject());
 
 	int id = ID_INVALID;
 	if (obj) {
@@ -4863,7 +4863,7 @@ gstd::value DxScript::Func_ObjSound_Create(gstd::script_machine* machine, int ar
 	DxScript* script = (DxScript*)machine->data;
 	DirectSoundManager* manager = DirectSoundManager::GetBase();
 
-	ref_unsync_ptr<DxSoundObject> obj(new DxSoundObject());
+	std::shared_ptr<DxSoundObject> obj(new DxSoundObject());
 	obj->manager_ = script->objManager_.get();
 
 	int id = script->AddObject(obj);
@@ -5204,7 +5204,7 @@ gstd::value DxScript::Func_ObjFile_Create(gstd::script_machine* machine, int arg
 	//	script->CheckRunInMainThread();
 	TypeObject type = (TypeObject)argv[0].as_int();
 
-	ref_unsync_ptr<DxFileObject> obj;
+	std::shared_ptr<DxFileObject> obj;
 	if (type == TypeObject::FileText) {
 		obj.reset(new DxTextFileObject());
 	}
