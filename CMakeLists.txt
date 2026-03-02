@@ -50,14 +50,6 @@ if(MSVC)
         $<$<CXX_COMPILER_ID:MSVC>:/experimental:module>
     )
 
-    # Enable C++ standard library module support (CMake 3.28+, MSVC)
-    # This causes CMake to pre-build the `std` and `std.compat` modules.
-    if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.28")
-        set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD
-            "0e5b6991-d74f-4b3d-a41c-cf096e0b2508" CACHE STRING "" FORCE)
-        set(CMAKE_CXX_MODULE_STD ON)
-    endif()
-
     add_compile_definitions(
         WIN32
         _WINDOWS
