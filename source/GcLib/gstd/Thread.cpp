@@ -8,107 +8,60 @@ using namespace gstd;
 //*******************************************************************
 //Thread
 //*******************************************************************
-Thread::Thread() {
-	hThread_ = nullptr;
-	idThread_ = 0;
-	status_ = STOP;
-}
 Thread::~Thread() {
 	this->Stop();
 	this->Join();
-	if (hThread_) {
-		::CloseHandle(hThread_);
-		hThread_ = nullptr;
-		idThread_ = 0;
-	}
 }
-DWORD __stdcall Thread::_StaticRun(LPVOID data) {
-	try {
-		Thread* thread = reinterpret_cast<Thread*>(data);
-		thread->status_ = RUN;
-		thread->_Run();
-		thread->status_ = STOP;
-	}
-	catch (...) {
-		//Errors unhandled
-	}
-	return 0;
-}
+
 void Thread::Start() {
 	if (status_ != STOP) {
 		this->Stop();
 		this->Join();
 	}
-	DWORD tmpId = 0;
-	hThread_ = CreateThread(nullptr, 0, _StaticRun, (void*)this, 0, &tmpId);
-	idThread_.store(tmpId);
-}
-void Thread::Stop() {
-	if (status_ == RUN) status_ = REQUEST_STOP;
-}
-bool Thread::IsStop() {
-	return hThread_ == nullptr || status_ == STOP;
-}
-DWORD Thread::Join(DWORD mills) {
-	DWORD res = WAIT_OBJECT_0;
-
-	if (hThread_) {
-		res = ::WaitForSingleObject(hThread_, mills);
-	}
-
-	if (hThread_) {
-		if (res != WAIT_TIMEOUT)
-			::CloseHandle(hThread_);
-		hThread_ = nullptr;
-		idThread_ = 0;
+	jthread_ = std::jthread([this](std::stop_token st) {
+		status_ = RUN;
+		try {
+			_Run();
+		}
+		catch (...) {
+			// Errors unhandled (preserves original behaviour)
+		}
 		status_ = STOP;
+	});
+}
+
+void Thread::Stop() {
+	if (status_ == RUN) {
+		status_ = REQUEST_STOP;
+		jthread_.request_stop();   // sets jthread stop_token for new-style subclasses
+	}
+}
+
+bool Thread::IsStop() {
+	return !jthread_.joinable() || status_ == STOP;
+}
+
+DWORD Thread::Join(DWORD mills) {
+	if (!jthread_.joinable())
+		return WAIT_OBJECT_0;
+
+	// Use the native Win32 handle for timed wait, then hand ownership back to jthread.
+	HANDLE h = jthread_.native_handle();
+	DWORD res = ::WaitForSingleObject(h, mills);
+	if (res != WAIT_TIMEOUT) {
+		jthread_.join();   // marks jthread as no longer joinable
 	}
 	return res;
-}
-
-//*******************************************************************
-//CriticalSection
-//*******************************************************************
-CriticalSection::CriticalSection() {
-	idThread_ = 0;
-	countLock_ = 0;
-	::InitializeCriticalSection(&cs_);
-}
-CriticalSection::~CriticalSection() {
-	::DeleteCriticalSection(&cs_);
-}
-void CriticalSection::Enter() {
-	if (::GetCurrentThreadId() == idThread_) {
-		countLock_++;
-		return;
-	}
-
-	::EnterCriticalSection(&cs_);
-	countLock_ = 1;
-	idThread_ = ::GetCurrentThreadId();
-}
-void CriticalSection::Leave() {
-	if (::GetCurrentThreadId() == idThread_) {
-		countLock_--;
-		if (countLock_ != 0) return;
-		if (countLock_ < 0)
-			throw std::exception("CriticalSection: Thread is not locked.");
-	}
-	else {
-		throw std::exception("CriticalSection: Thread cannot be locked.");
-	}
-	idThread_ = 0;
-	::LeaveCriticalSection(&cs_);
 }
 
 //*******************************************************************
 //StaticLock
 //*******************************************************************
 std::recursive_mutex* StaticLock::mtx_ = nullptr;
+
 StaticLock::StaticLock() {
-	if (mtx_ == nullptr) {
+	if (mtx_ == nullptr)
 		mtx_ = new std::recursive_mutex();
-	}
 	mtx_->lock();
 }
 StaticLock::~StaticLock() {
@@ -118,21 +71,30 @@ StaticLock::~StaticLock() {
 //*******************************************************************
 //ThreadSignal
 //*******************************************************************
-ThreadSignal::ThreadSignal(bool bManualReset) {
-	hEvent_ = ::CreateEventW(nullptr, bManualReset, false, nullptr);
-}
-ThreadSignal::~ThreadSignal() {
-	::CloseHandle(hEvent_);
-}
+ThreadSignal::ThreadSignal(bool bManualReset)
+	: manualReset_(bManualReset) {}
+
 DWORD ThreadSignal::Wait(int mills) {
-	DWORD res = WAIT_OBJECT_0;
-	if (hEvent_)
-		res = ::WaitForSingleObject(hEvent_, mills);
-	return res;
+	std::unique_lock<std::mutex> lock(mtx_);
+	bool signalled;
+	if (mills == INFINITE) {
+		cv_.wait(lock, [this] { return signaled_; });
+		signalled = true;
+	}
+	else {
+		signalled = cv_.wait_for(lock, std::chrono::milliseconds(mills),
+			[this] { return signaled_; });
+	}
+	if (signalled && !manualReset_)
+		signaled_ = false;   // auto-reset: consumed by this waiter
+	return signalled ? WAIT_OBJECT_0 : WAIT_TIMEOUT;
 }
+
 void ThreadSignal::SetSignal(bool bOn) {
+	{
+		std::lock_guard<std::mutex> lock(mtx_);
+		signaled_ = bOn;
+	}
 	if (bOn)
-		::SetEvent(hEvent_);
-	else
-		::ResetEvent(hEvent_);
+		cv_.notify_all();
 }
