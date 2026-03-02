@@ -9,6 +9,8 @@ if(DEFINED ENV{VCPKG_ROOT} AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
         CACHE STRING "vcpkg toolchain file")
 endif()
 
+set(CMAKE_CXX_MODULE_STD ON)
+
 project(GcProject VERSION 1.0.0 LANGUAGES CXX RC)
 
 # ---------------------------------------------------------------------------

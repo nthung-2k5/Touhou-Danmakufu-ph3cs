@@ -61,8 +61,9 @@ target_precompile_headers(DnhExecutor PRIVATE "${GCLIB_PCH_HEADER}")
 
 # Register the C++23 module interface (new code imports prelude; instead of pch.h)
 target_sources(DnhExecutor
-    PUBLIC FILE_SET CXX_MODULES FILES
-        "${CMAKE_SOURCE_DIR}/source/GcLib/prelude.ixx"
+    PUBLIC FILE_SET CXX_MODULES
+        BASE_DIRS "${CMAKE_SOURCE_DIR}/source/GcLib"
+        FILES "${CMAKE_SOURCE_DIR}/source/GcLib/prelude.ixx"
 )
 
 # DirectX SDK (removed in Phase 3/4)

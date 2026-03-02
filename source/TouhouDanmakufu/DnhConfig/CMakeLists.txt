@@ -42,8 +42,9 @@ target_include_directories(DnhConfig PRIVATE
 target_precompile_headers(DnhConfig PRIVATE "${GCLIB_PCH_HEADER}")
 
 target_sources(DnhConfig
-    PUBLIC FILE_SET CXX_MODULES FILES
-        "${CMAKE_SOURCE_DIR}/source/GcLib/prelude.ixx"
+    PUBLIC FILE_SET CXX_MODULES
+        BASE_DIRS "${CMAKE_SOURCE_DIR}/source/GcLib"
+        FILES "${CMAKE_SOURCE_DIR}/source/GcLib/prelude.ixx"
 )
 
 if(TARGET DXSDK::DX9)

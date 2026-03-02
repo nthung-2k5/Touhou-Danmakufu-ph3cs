@@ -6,41 +6,29 @@
 
   "dependencies": [
     {
-      "name": "sdl3",
-      "description": "Phase 3 — windowing and input (replaces Win32 + DirectInput)"
+      "name": "sdl3"
     },
     {
-      "name": "glbinding",
-      "description": "Phase 4 — OpenGL 4.6 DSA function bindings"
+      "name": "glbinding"
     },
     {
-      "name": "glm",
-      "description": "Phase 4 — mathematics library (vectors, matrices)"
+      "name": "glm"
     },
     {
-      "name": "miniaudio",
-      "description": "Phase 2 — audio backend (replaces DirectSound + libogg/libvorbis)"
+      "name": "miniaudio"
     },
     {
-      "name": "flecs",
-      "description": "Phase 5 — ECS world (replaces inheritance-based StgObject tree)"
+      "name": "flecs"
     },
     {
-      "name": "zstd",
-      "description": "Phase 1 — compression (replaces zlib)"
+      "name": "zstd"
     },
     {
-      "name": "libsodium",
-      "description": "Phase 1 — ChaCha20-Poly1305 encryption (replaces XOR cipher)"
+      "name": "libsodium"
     },
     {
       "name": "imgui",
-      "features": ["sdl3-binding", "opengl3-binding"],
-      "description": "Phase 4 — Dear ImGui with SDL3+OpenGL3 backend (replaces vendored imgui+DX9)"
+      "features": ["sdl3-binding", "opengl3-binding"]
     }
-  ],
-
-  "overrides": [],
-
-  "builtin-baseline": "2024-04-01"
+  ]
 }

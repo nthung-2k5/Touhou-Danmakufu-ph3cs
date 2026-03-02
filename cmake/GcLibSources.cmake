@@ -108,14 +108,14 @@ set(GCLIB_DIRECTX_ARCHIVER_SOURCES
 # ---------------------------------------------------------------------------
 # Dear ImGui (vendored in source/ext/)
 # ---------------------------------------------------------------------------
-set(GCLIB_IMGUI_SOURCES
-    "${_SRC}/ext/imgui/imgui.cpp"
-    "${_SRC}/ext/imgui/imgui_draw.cpp"
-    "${_SRC}/ext/imgui/imgui_tables.cpp"
-    "${_SRC}/ext/imgui/imgui_widgets.cpp"
-    "${_SRC}/ext/imgui/backends/imgui_impl_dx9.cpp"
-    "${_SRC}/ext/imgui/backends/imgui_impl_win32.cpp"
-)
+#set(GCLIB_IMGUI_SOURCES
+#    "${_SRC}/ext/imgui/imgui.cpp"
+#    "${_SRC}/ext/imgui/imgui_draw.cpp"
+#    "${_SRC}/ext/imgui/imgui_tables.cpp"
+#    "${_SRC}/ext/imgui/imgui_widgets.cpp"
+#    "${_SRC}/ext/imgui/backends/imgui_impl_dx9.cpp"
+#    "${_SRC}/ext/imgui/backends/imgui_impl_win32.cpp"
+#)
 
 # ---------------------------------------------------------------------------
 # Common include directories shared by all targets
