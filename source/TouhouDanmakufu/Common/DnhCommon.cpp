@@ -229,12 +229,8 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptI
 
 	char header[ArchiveFileHeader::MAGIC_LENGTH]{};
 	file.Read(&header, ArchiveFileHeader::MAGIC_LENGTH);
-	{
-		byte keyBase;
-		byte keyStep;
-		ArchiveEncryption::GetKeyHashHeader(ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, keyBase, keyStep);
-		ArchiveEncryption::ShiftBlock((byte*)header, ArchiveFileHeader::MAGIC_LENGTH, keyBase, keyStep);
-	}
+
+	// New format stores the magic in plaintext — no XOR decryption needed
 
 	// Found a .dat, open it to read script files within
 	if (memcmp(header, ArchiveEncryption::HEADER_ARCHIVEFILE, ArchiveFileHeader::MAGIC_LENGTH) == 0) {

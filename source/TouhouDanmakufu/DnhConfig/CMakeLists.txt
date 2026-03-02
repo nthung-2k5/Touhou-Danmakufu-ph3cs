@@ -52,6 +52,8 @@ endif()
 
 target_link_libraries(DnhConfig PRIVATE
     legacy_stdio_definitions.lib
+    $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
+    unofficial-sodium::sodium
 )
 
 unset(_SRC)

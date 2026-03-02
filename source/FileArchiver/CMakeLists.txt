@@ -43,10 +43,11 @@ if(TARGET DXSDK::DX9)
     target_link_libraries(FileArchiver PRIVATE DXSDK::DX9)
 endif()
 
-# zlib static is still used by the archive system (replaced in Phase 1)
+# zstd + libsodium (Phase 1, via vcpkg — replaces zlibstatic.lib)
 target_link_libraries(FileArchiver PRIVATE
     legacy_stdio_definitions.lib
-    zlibstatic.lib
+    $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
+    unofficial-sodium::sodium
 )
 
 unset(_SRC)

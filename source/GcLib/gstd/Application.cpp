@@ -25,6 +25,10 @@ bool Application::Initialize() {
 	hAppInstance_ = ::GetModuleHandle(NULL);
 	bAppRun_ = true;
 	bAppActive_ = true;
+
+	// TODO: call ArchiveEncryption::Init() here (Phase 1 — initialises libsodium)
+	// ArchiveEncryption::Init();
+
 	//return _Initialize();
 
 	return true;

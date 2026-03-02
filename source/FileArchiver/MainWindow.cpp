@@ -701,7 +701,7 @@ void ArchiverThread::_Run() {
 
 		std::wstring ext = PathProperty::GetFileExtension(entry->path);
 		bool bCompress = listCompressExclude_.find(ext) == listCompressExclude_.end();
-		entry->compressionType = bCompress ? ArchiveFileEntry::CT_ZLIB : ArchiveFileEntry::CT_NONE;
+		entry->compressionType = bCompress ? ArchiveFileEntry::CT_ZSTD : ArchiveFileEntry::CT_NONE;
 
 		archiver.AddEntry(MOVE(entry));
 	}

@@ -73,6 +73,8 @@ endif()
 # Win32 system libraries (the remainder are pulled via #pragma comment(lib,...))
 target_link_libraries(DnhExecutor PRIVATE
     legacy_stdio_definitions.lib
+    $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
+    unofficial-sodium::sodium
 )
 
 unset(_SRC)

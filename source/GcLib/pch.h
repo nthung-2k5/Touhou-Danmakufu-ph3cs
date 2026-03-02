@@ -175,18 +175,18 @@
 
 //-------------------------------External stuffs--------------------------------
 
-// zlib
-
+// zstd — replaces zlib (Phase 1)
 #if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
-	//#define ZLIB_WINAPI
-	#include <zlib/zlib.h>
-
-	#pragma comment(lib, "zlibstatic.lib")
-	//#pragma comment(lib, "zlibdynamic.lib")
+#  include <zstd.h>
 #endif
 
-// libogg + libvorbis
+// libsodium — ChaCha20-Poly1305 encryption (Phase 1)
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+#  include <sodium.h>
+#endif
 
+// libogg + libvorbis — to be replaced in Phase 2 (audio migration)
+/*
 #if defined(DNH_PROJ_EXECUTOR)
 	#include <vorbis/codec.h>
 	#include <vorbis/vorbisfile.h>
@@ -196,6 +196,7 @@
 	//#pragma comment(lib, "vorbis_dynamic.lib")
 	#pragma comment(lib, "vorbisfile_static.lib")
 #endif
+*/
 
 //------------------------------------------------------------------------------
 

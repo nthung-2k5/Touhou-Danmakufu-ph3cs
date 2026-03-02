@@ -827,7 +827,7 @@ ManagedFileReader::ManagedFileReader(shared_ptr<File> file, ArchiveFileEntry* en
 		switch (entry_->compressionType) {
 		case ArchiveFileEntry::CT_NONE:
 			type_ = TYPE_ARCHIVED; break;
-		case ArchiveFileEntry::CT_ZLIB:
+		case ArchiveFileEntry::CT_ZSTD:
 			type_ = TYPE_ARCHIVED_COMPRESSED; break;
 		}
 	}

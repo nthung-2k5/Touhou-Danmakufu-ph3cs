@@ -2,36 +2,87 @@
 #include "../pch.h"
 
 namespace gstd {
+	// Fixed-size constants that mirror libsodium values.
+	// Defined here so headers that include this file do not require sodium.h.
+	constexpr size_t ARCHIVE_SALT_SIZE  = 16;   // == crypto_secretbox_KEYBYTES used as BLAKE2b key
+	constexpr size_t ARCHIVE_NONCE_SIZE = 24;   // == crypto_secretbox_NONCEBYTES
+	constexpr size_t ARCHIVE_KEY_SIZE   = 32;   // == crypto_secretbox_KEYBYTES / crypto_kdf_KEYBYTES
+	constexpr size_t ARCHIVE_MAC_SIZE   = 16;   // == crypto_secretbox_MACBYTES
+
 	class ArchiveEncryption {
 	public:
-		static constexpr const char* HEADER_ARCHIVEFILE = "DNHARC\0\0";
-
-		//Change these to however you want.
+		static constexpr const char* HEADER_ARCHIVEFILE = "DNHA3\0\0\0";
 		static const std::string ARCHIVE_ENCRYPTION_KEY;
-		static void GetKeyHashHeader(const char* key, size_t keySize, byte& keyBase, byte& keyStep) {
-			uint32_t hash = std::_Hash_array_representation(key, keySize);
-			keyBase = (hash & 0x000000ff) ^ 0x55;
-			keyStep = ((hash & 0x0000ff00) >> 8) ^ 0xc8;
-		}
-		static inline void GetKeyHashHeader(const std::string& str, byte& keyBase, byte& keyStep) {
-			GetKeyHashHeader(str.c_str(), str.size(), keyBase, keyStep);
+
+		// Call once at engine startup; wraps sodium_init().
+		// TODO: call ArchiveEncryption::Init() in Application::Initialize() (or DxWindow startup)
+		static bool Init() {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			return sodium_init() >= 0;
+#else
+			return true;
+#endif
 		}
 
-		static void GetKeyHashFile(const char* key, size_t keySize, byte headerBase, byte headerStep,
-			byte& keyBase, byte& keyStep) {
-			uint32_t hash = std::_Hash_array_representation(key, keySize);
-			keyBase = ((hash & 0xff000000) >> 24) ^ 0x4a;
-			keyStep = ((hash & 0x00ff0000) >> 16) ^ 0xeb;
-		}
-		static inline void GetKeyHashFile(const std::string& str, byte headerBase, byte headerStep, byte& keyBase, byte& keyStep) {
-			GetKeyHashFile(str.c_str(), str.size(), headerBase, headerStep, keyBase, keyStep);
+		// Derive master key from password + salt using BLAKE2b.
+		// key   : output buffer of ARCHIVE_KEY_SIZE bytes
+		// salt  : input  buffer of ARCHIVE_SALT_SIZE bytes (used as BLAKE2b key)
+		static bool DeriveKey(uint8_t key[], const std::string& password, const uint8_t salt[]) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			return crypto_generichash(
+				key,   ARCHIVE_KEY_SIZE,
+				reinterpret_cast<const uint8_t*>(password.c_str()), password.size(),
+				salt,  ARCHIVE_SALT_SIZE) == 0;
+#else
+			return false;
+#endif
 		}
 
-		static void ShiftBlock(byte* data, size_t count, byte& base, byte step) {
-			for (size_t i = 0; i < count; ++i) {
-				data[i] ^= base;
-				base = (byte)(((uint32_t)base + (uint32_t)step) % 0x100);
-			}
+		// Derive a per-entry sub-key from masterKey + entryIndex using crypto_kdf.
+		// entryKey  : output buffer of ARCHIVE_KEY_SIZE bytes
+		// masterKey : input  buffer of ARCHIVE_KEY_SIZE bytes
+		static void DeriveEntryKey(uint8_t entryKey[], const uint8_t masterKey[], uint64_t entryIndex) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			// crypto_kdf context must be exactly 8 bytes
+			crypto_kdf_derive_from_key(entryKey, ARCHIVE_KEY_SIZE, entryIndex, "DNHADATA", masterKey);
+#endif
+		}
+
+		// Fill nonce with ARCHIVE_NONCE_SIZE random bytes.
+		static void GenerateNonce(uint8_t nonce[]) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			randombytes_buf(nonce, ARCHIVE_NONCE_SIZE);
+#endif
+		}
+
+		// Fill salt with ARCHIVE_SALT_SIZE random bytes.
+		static void GenerateSalt(uint8_t salt[]) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			randombytes_buf(salt, ARCHIVE_SALT_SIZE);
+#endif
+		}
+
+		// Encrypt srcLen bytes of src into dst using ChaCha20-Poly1305.
+		// dst must be at least srcLen + ARCHIVE_MAC_SIZE bytes.
+		static bool Encrypt(uint8_t* dst, const uint8_t* src, size_t srcLen,
+		                    const uint8_t nonce[], const uint8_t key[]) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			return crypto_secretbox_easy(dst, src, srcLen, nonce, key) == 0;
+#else
+			return false;
+#endif
+		}
+
+		// Decrypt srcLen bytes of src into dst using ChaCha20-Poly1305.
+		// dst must be at least srcLen - ARCHIVE_MAC_SIZE bytes.
+		// Returns false if authentication tag verification fails.
+		static bool Decrypt(uint8_t* dst, const uint8_t* src, size_t srcLen,
+		                    const uint8_t nonce[], const uint8_t key[]) {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
+			return crypto_secretbox_open_easy(dst, src, srcLen, nonce, key) == 0;
+#else
+			return false;
+#endif
 		}
 	};
 	inline const std::string ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY = "Mima for Touhou 18";

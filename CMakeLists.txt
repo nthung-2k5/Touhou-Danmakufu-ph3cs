@@ -79,7 +79,11 @@ endif()
 include(cmake/FindDirectXSDK.cmake)
 include(cmake/GcLibSources.cmake)
 
-# Legacy static libraries (ogg, vorbis, zlib) still live in library/
+# Phase 1 dependencies (via vcpkg)
+find_package(zstd CONFIG REQUIRED)
+find_package(unofficial-sodium CONFIG REQUIRED)
+
+# Legacy static libraries (ogg, vorbis) still live in library/
 # These will be removed phase by phase as the migration proceeds.
 link_directories("${CMAKE_SOURCE_DIR}/library")
 

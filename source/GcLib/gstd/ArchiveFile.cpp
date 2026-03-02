@@ -2,7 +2,6 @@
 #include "ArchiveFile.hpp"
 
 #include "Logger.hpp"
-
 #include "CompressorStream.hpp"
 
 using namespace gstd;
@@ -11,310 +10,192 @@ using namespace gstd;
 //ArchiveFileEntry
 //*******************************************************************
 void ArchiveFileEntry::_WriteEntryRecord(std::stringstream& buf) {
-	uint32_t nameSize = path.size();
+	uint32_t nameSize = (uint32_t)path.size();
 	buf.write((char*)&nameSize, sizeof(uint32_t));
-	buf.write((char*)path.c_str(), nameSize * sizeof(wchar_t));
+	buf.write((char*)path.data(), nameSize * sizeof(wchar_t));
 
 	buf.write((char*)&compressionType, sizeof(TypeCompression));
-	buf.write((char*)&sizeFull, sizeof(uint32_t));
+	buf.write((char*)&sizeFull,   sizeof(uint32_t));
 	buf.write((char*)&sizeStored, sizeof(uint32_t));
-	buf.write((char*)&offsetPos, sizeof(uint32_t));
-
-	buf.write((char*)&keyBase, sizeof(uint8_t));
-	buf.write((char*)&keyStep, sizeof(uint8_t));
+	buf.write((char*)&offsetPos,  sizeof(uint64_t));
+	buf.write((char*)nonce,       ARCHIVE_NONCE_SIZE);
+	// 'index' is runtime-only and is NOT serialised
 }
 void ArchiveFileEntry::_ReadEntryRecord(std::stringstream& buf) {
-	uint32_t pathSize = 0U;
+	uint32_t pathSize = 0;
 	buf.read((char*)&pathSize, sizeof(uint32_t));
 	path.resize(pathSize);
-	buf.read((char*)path.c_str(), pathSize * sizeof(wchar_t));
+	buf.read((char*)path.data(), pathSize * sizeof(wchar_t));
 
 	buf.read((char*)&compressionType, sizeof(TypeCompression));
-	buf.read((char*)&sizeFull, sizeof(uint32_t));
+	buf.read((char*)&sizeFull,   sizeof(uint32_t));
 	buf.read((char*)&sizeStored, sizeof(uint32_t));
-	buf.read((char*)&offsetPos, sizeof(uint32_t));
-
-	buf.read((char*)&keyBase, sizeof(uint8_t));
-	buf.read((char*)&keyStep, sizeof(uint8_t));
+	buf.read((char*)&offsetPos,  sizeof(uint64_t));
+	buf.read((char*)nonce,       ARCHIVE_NONCE_SIZE);
 }
 
 //*******************************************************************
 //FileArchiver
 //*******************************************************************
-FileArchiver::FileArchiver() {
-}
-FileArchiver::~FileArchiver() {
-}
+FileArchiver::FileArchiver() {}
+FileArchiver::~FileArchiver() {}
 
 bool FileArchiver::CreateArchiveFile(const std::wstring& baseDir, const std::wstring& pathArchive,
 	CbSetStatus cbStatus, CbSetProgress cbProgress)
 {
-	bool res = true;
+	if (cbStatus)   cbStatus(L"");
+	if (cbProgress) cbProgress(0.0f);
 
-	if (cbStatus)
-		cbStatus(L"");
-	if (cbProgress)
-		cbProgress(0.0f);
+	// 1. Generate random salt and derive master key
+	uint8_t salt[ARCHIVE_SALT_SIZE];
+	ArchiveEncryption::GenerateSalt(salt);
 
-	if (cbStatus)
-		cbStatus(L"Writing header");
+	uint8_t masterKey[ARCHIVE_KEY_SIZE];
+	if (!ArchiveEncryption::DeriveKey(masterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, salt))
+		throw gstd::wexception("Key derivation failed");
 
-	uint8_t headerKeyBase = 0;
-	uint8_t headerKeyStep = 0;
-	ArchiveEncryption::GetKeyHashHeader(ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, headerKeyBase, headerKeyStep);
-
-	std::wstring pathTmp = StringUtility::Format(L"%s_tmp", pathArchive.c_str());
-	std::fstream fileArchiveTmp;
-	fileArchiveTmp.open(pathTmp, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
-
-	if (!fileArchiveTmp.is_open()) {
-		throw gstd::wexception(StringUtility::Format(L"Cannot create an archive at [%s].",
-			pathArchive.c_str()).c_str());
+	// 2. Open output file directly (encryption is now inline)
+	std::fstream fileArchive;
+	fileArchive.open(pathArchive, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
+	if (!fileArchive.is_open()) {
+		throw gstd::wexception(StringUtility::Format(
+			L"Cannot create an archive at [%s].", pathArchive.c_str()).c_str());
 	}
 
 	try {
+		// 3. Write a placeholder header (will be overwritten at the end)
 		ArchiveFileHeader header{};
-
 		memcpy(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE, ArchiveFileHeader::MAGIC_LENGTH);
-		header.version = DATA_VERSION_ARCHIVE;
-		header.entryCount = listEntry_.size();
-		//header.headerCompressed = true;
-		header.headerOffset = 0U;
-		header.headerSize = 0U;
+		header.version    = DATA_VERSION_ARCHIVE;
+		header.entryCount = (uint32_t)listEntry_.size();
+		memcpy(header.salt, salt, ARCHIVE_SALT_SIZE);
+		fileArchive.write((char*)&header, sizeof(ArchiveFileHeader));
 
-		fileArchiveTmp.write((char*)&header, sizeof(ArchiveFileHeader));
-
-		if (cbProgress)
-			cbProgress(0.1f);
+		if (cbProgress) cbProgress(0.1f);
 		float progressStep = (0.75f - 0.10f) / (float)listEntry_.size();
 
-		std::streampos sDataBegin = fileArchiveTmp.tellp();
-
+		// 4. Compress and encrypt each file entry
 		size_t iEntry = 0;
-		//Write the files and record their information.
 		for (auto& entry : listEntry_) {
-			if (cbStatus) {
-				std::wstring name = entry->path;
-				cbStatus(StringUtility::Format(L"Processing [%s]", name.c_str()));
-			}
+			if (cbStatus)
+				cbStatus(StringUtility::Format(L"Processing [%s]", entry->path.c_str()));
 
 			std::wstring filePath = baseDir + entry->path;
-
-			std::ifstream file;
-			file.open(filePath, std::ios::binary);
+			std::ifstream file(filePath, std::ios::binary);
 			if (!file.is_open())
-				throw gstd::wexception(StringUtility::Format(L"Cannot open file for reading. [%s]", entry->path.c_str()));
+				throw gstd::wexception(StringUtility::Format(
+					L"Cannot open file for reading. [%s]", entry->path.c_str()));
 
 			file.seekg(0, std::ios::end);
-			entry->sizeFull = file.tellg();
-			entry->sizeStored = entry->sizeFull;
-			entry->offsetPos = fileArchiveTmp.tellp();
+			entry->sizeFull = (uint32_t)file.tellg();
 			file.seekg(0, std::ios::beg);
 
-			byte localKeyBase = 0;
-			byte localKeyStep = 0;
-			{
-				std::wstring strHash = StringUtility::Format(L"%s%u",
-					filePath.c_str(), entry->sizeFull ^ 0xe54f077a);
-				ArchiveEncryption::GetKeyHashFile(StringUtility::ConvertWideToMulti(strHash).c_str(),
-					headerKeyBase, headerKeyStep, localKeyBase, localKeyStep);
+			// Small files don't benefit from compression
+			if (entry->sizeFull < 0x100)
+				entry->compressionType = ArchiveFileEntry::CT_NONE;
+
+			// Compress
+			std::stringstream compBuf;
+			size_t sizeCompressed = entry->sizeFull;
+
+			if (entry->compressionType == ArchiveFileEntry::CT_ZSTD && entry->sizeFull > 0) {
+				if (auto oRes = CompressorStream::Deflate(file, compBuf, entry->sizeFull))
+					sizeCompressed = *oRes;
+				else
+					throw gstd::wexception("CompressorStream::Deflate failed");
 			}
-
-			entry->keyBase = localKeyBase;
-			entry->keyStep = localKeyStep;
-
-			if (entry->sizeFull > 0) {
-				//Small files actually get bigger upon compression.
-				if (entry->sizeFull < 0x100) entry->compressionType = ArchiveFileEntry::CT_NONE;
-
-				switch (entry->compressionType) {
-				case ArchiveFileEntry::CT_NONE:
-				{
-					fileArchiveTmp << file.rdbuf();
-					break;
-				}
-				case ArchiveFileEntry::CT_ZLIB:
-				{
-					size_t countByte = 0U;
-					if (auto oRes = CompressorStream::Deflate(file, fileArchiveTmp, entry->sizeFull)) {
-						countByte = *oRes;
-					}
-					else {
-						throw gstd::wexception("CompressorStream::Deflate failed");
-					}
-
-					entry->sizeStored = countByte;
-					break;
-				}
-				}
+			else {
+				entry->compressionType = ArchiveFileEntry::CT_NONE;
+				if (entry->sizeFull > 0)
+					compBuf << file.rdbuf();
 			}
-
 			file.close();
 
-			if (cbProgress)
-				cbProgress(0.1f + progressStep * iEntry);
+			entry->offsetPos = (uint64_t)fileArchive.tellp();
 
+			if (sizeCompressed > 0) {
+				// Derive per-entry key and generate a fresh nonce
+				uint8_t entryKey[ARCHIVE_KEY_SIZE];
+				ArchiveEncryption::DeriveEntryKey(entryKey, masterKey, (uint64_t)iEntry);
+				ArchiveEncryption::GenerateNonce(entry->nonce);
+
+				// Read compressed bytes
+				compBuf.seekg(0);
+				std::string compData(sizeCompressed, '\0');
+				compBuf.read(compData.data(), (std::streamsize)sizeCompressed);
+
+				// Encrypt and write
+				entry->sizeStored = (uint32_t)(sizeCompressed + ARCHIVE_MAC_SIZE);
+				auto encBuf = make_unique<uint8_t[]>(entry->sizeStored);
+				if (!ArchiveEncryption::Encrypt(encBuf.get(),
+					reinterpret_cast<const uint8_t*>(compData.data()),
+					sizeCompressed, entry->nonce, entryKey))
+					throw gstd::wexception("Encryption failed");
+
+				fileArchive.write(reinterpret_cast<char*>(encBuf.get()), entry->sizeStored);
+			}
+			else {
+				entry->sizeStored = 0;
+			}
+
+			if (cbProgress)
+				cbProgress(0.1f + progressStep * (float)iEntry);
 			++iEntry;
 		}
 
-		std::streampos sOffsetInfoBegin = fileArchiveTmp.tellp();
-		fileArchiveTmp.flush();
+		if (cbStatus)   cbStatus(L"Writing entry table");
+		if (cbProgress) cbProgress(0.75f);
 
-		if (cbStatus)
-			cbStatus(L"Writing entries info");
-		progressStep = (0.95f - 0.75f) / (float)listEntry_.size();
-
-		//Write the info header at the end, always compressed.
-		{
-			fileArchiveTmp.seekp(sOffsetInfoBegin, std::ios::beg);
-
-			std::stringstream buf;
-			size_t totalSize = 0U;
-
-			iEntry = 0;
-			for (auto& entry : listEntry_) {
-				uint32_t sz = entry->GetRecordSize();
-				buf.write((char*)&sz, sizeof(uint32_t));	//Write the size of the entry
-				entry->_WriteEntryRecord(buf);
-
-				totalSize += sz + sizeof(uint32_t);
-
-				if (cbProgress)
-					cbProgress(0.75f + progressStep * iEntry);
-
-				++iEntry;
-			}
-
-			size_t countByte = totalSize;
-			buf.seekg(0, std::ios::beg);
-
-			if (!CompressorStream::Deflate(buf, fileArchiveTmp, totalSize))
-				throw gstd::wexception("Failed to compress archive header.");
-			//fileArchiveTmp << buf.rdbuf();
-
-			header.headerSize = countByte;
-			//header.headerSize = totalSize;
-			header.headerOffset = sOffsetInfoBegin;
-		}
-
-		if (cbStatus)
-			cbStatus(L"Encrypting archive");
-		if (cbProgress)
-			cbProgress(0.95f);
-
-		fileArchiveTmp.seekp(offsetof(ArchiveFileHeader, headerOffset));
-		fileArchiveTmp.write((char*)&header.headerOffset, sizeof(uint32_t));
-		fileArchiveTmp.write((char*)&header.headerSize, sizeof(uint32_t));
-
-		/*
-		if (true) {
-			std::ofstream fileTestOutput(StringUtility::Format(L"%s_head.txt", pathArchive.c_str()), std::ios::trunc);
-
-			fileTestOutput << StringUtility::Format("File count:     %d\n", header.entryCount);
-			fileTestOutput << StringUtility::Format("Header offset:  %d\n", header.headerOffset);
-			fileTestOutput << StringUtility::Format("Header size:    %d\n\n", header.headerSize);
-
-			size_t i = 0;
-			for (auto itr = listEntry_.begin(); itr != listEntry_.end(); ++itr, ++i) {
-				shared_ptr<ArchiveFileEntry> entry = *itr;
-				fileTestOutput << StringUtility::Format("%d: %s\n", i,
-					StringUtility::ConvertWideToMulti(entry->path).c_str());
-				fileTestOutput << StringUtility::Format("\tCompression:  %d\n", entry->compressionType);
-				fileTestOutput << StringUtility::Format("\tFull size:    %d\n", entry->sizeFull);
-				fileTestOutput << StringUtility::Format("\tStored size:  %d\n", entry->sizeStored);
-				fileTestOutput << StringUtility::Format("\tOffset:       %d\n", entry->offsetPos);
-			}
-
-			fileTestOutput.close();
-		}
-		*/
-
-		res = EncryptArchive(fileArchiveTmp, pathArchive, &header, headerKeyBase, headerKeyStep);
-		fileArchiveTmp.close();
-	}
-	catch (std::exception& e) {
-		::DeleteFileW(pathTmp.c_str());
-		throw e;
-	}
-
-	//::DeleteFileW(pathTmp.c_str());
-
-	if (cbStatus)
-		cbStatus(L"Done");
-	if (cbProgress)
-		cbProgress(1.0f);
-
-	return res;
-}
-
-bool FileArchiver::EncryptArchive(std::fstream& inSrc, const std::wstring& pathOut, 
-	ArchiveFileHeader* header,
-	byte keyBase, byte keyStep) 
-{
-	if (!inSrc.is_open()) return false;
-	inSrc.clear();
-	inSrc.seekg(0);
-
-	std::ofstream dest;
-	dest.open(pathOut, std::ios::binary | std::ios::trunc);
-
-	constexpr size_t CHUNK = 16384U;
-	auto buf = make_unique<char[]>(CHUNK);
-	auto pBuf = buf.get();
-
-	size_t read = 0U;
-	byte headerBase = keyBase;
-
-	{
-		inSrc.read(pBuf, sizeof(ArchiveFileHeader));
-		ArchiveEncryption::ShiftBlock((byte*)pBuf, sizeof(ArchiveFileHeader), headerBase, keyStep);
-		dest.write(pBuf, sizeof(ArchiveFileHeader));
-	}
-
-	{
+		// 5. Serialise entry table, compress, encrypt, write
+		std::stringstream entryBuf;
+		size_t totalEntrySize = 0;
 		for (auto& entry : listEntry_) {
-			size_t count = entry->sizeStored;
-
-			byte localBase = entry->keyBase;
-
-			inSrc.clear();
-			inSrc.seekg(entry->offsetPos, std::ios::beg);
-			dest.seekp(entry->offsetPos, std::ios::beg);
-
-			do {
-				inSrc.read(pBuf, CHUNK);
-				read = inSrc.gcount();
-				if (read > count) read = count;
-
-				ArchiveEncryption::ShiftBlock((byte*)pBuf, read, localBase, entry->keyStep);
-
-				dest.write(pBuf, read);
-				count -= read;
-			} while (count > 0U && read > 0U);
+			uint32_t sz = (uint32_t)entry->GetRecordSize();
+			entryBuf.write((char*)&sz, sizeof(uint32_t));
+			entry->_WriteEntryRecord(entryBuf);
+			totalEntrySize += sz + sizeof(uint32_t);
 		}
+
+		// Compress the entry table
+		std::stringstream entryCompBuf;
+		entryBuf.seekg(0);
+		if (!CompressorStream::Deflate(entryBuf, entryCompBuf, totalEntrySize))
+			throw gstd::wexception("Failed to compress entry table.");
+
+		entryCompBuf.seekg(0, std::ios::end);
+		size_t entryCompSize = (size_t)entryCompBuf.tellg();
+		entryCompBuf.seekg(0);
+		std::string entryCompData(entryCompSize, '\0');
+		entryCompBuf.read(entryCompData.data(), (std::streamsize)entryCompSize);
+
+		// Encrypt the entry table with the master key
+		ArchiveEncryption::GenerateNonce(header.headerNonce);
+		header.headerSizeEncrypted = (uint32_t)(entryCompSize + ARCHIVE_MAC_SIZE);
+		header.headerSizeOriginal  = (uint32_t)totalEntrySize;
+		header.headerOffset        = (uint64_t)fileArchive.tellp();
+
+		auto encHeader = make_unique<uint8_t[]>(header.headerSizeEncrypted);
+		if (!ArchiveEncryption::Encrypt(encHeader.get(),
+			reinterpret_cast<const uint8_t*>(entryCompData.data()),
+			entryCompSize, header.headerNonce, masterKey))
+			throw gstd::wexception("Header encryption failed.");
+
+		fileArchive.write(reinterpret_cast<char*>(encHeader.get()), header.headerSizeEncrypted);
+
+		// 6. Overwrite the placeholder header with final values
+		fileArchive.seekp(0, std::ios::beg);
+		fileArchive.write((char*)&header, sizeof(ArchiveFileHeader));
+
+		fileArchive.close();
+	}
+	catch (...) {
+		fileArchive.close();
+		::DeleteFileW(pathArchive.c_str());
+		throw;
 	}
 
-	inSrc.clear();
-
-	{
-		size_t infoSize = header->headerSize;
-
-		inSrc.seekg(header->headerOffset, std::ios::beg);
-		dest.seekp(header->headerOffset, std::ios::beg);
-
-		do {
-			inSrc.read(pBuf, CHUNK);
-			read = inSrc.gcount();
-			if (read > infoSize) read = infoSize;
-
-			ArchiveEncryption::ShiftBlock((byte*)pBuf, read, headerBase, keyStep);
-
-			dest.write(pBuf, read);
-			infoSize -= read;
-		} while (infoSize > 0U && read > 0U);
-	}
-
-	dest.close();
+	if (cbStatus)   cbStatus(L"Done");
+	if (cbProgress) cbProgress(1.0f);
 
 	return true;
 }
@@ -326,11 +207,12 @@ ArchiveFile::ArchiveFile(const std::wstring& path, size_t readOffset) {
 	file_.reset(new File(path));
 
 	basePath_ = path;
-	baseDir_ = PathProperty::GetDirectoryWithoutModuleDirectory(path);
-	baseDir_ = PathProperty::ReplaceYenToSlash(baseDir_);
-	baseDir_ = PathProperty::AppendSlash(baseDir_);
+	baseDir_  = PathProperty::GetDirectoryWithoutModuleDirectory(path);
+	baseDir_  = PathProperty::ReplaceYenToSlash(baseDir_);
+	baseDir_  = PathProperty::AppendSlash(baseDir_);
 
 	globalReadOffset_ = readOffset;
+	memset(masterKey_, 0, sizeof(masterKey_));
 }
 ArchiveFile::~ArchiveFile() {
 	Close();
@@ -351,21 +233,12 @@ bool ArchiveFile::Open() {
 
 	std::fstream& stream = file_->GetFileHandle();
 
-	/*
-	std::wstring fileTestPath = StringUtility::Format(L"temp/%s_head_out.txt", PathProperty::GetFileName(basePath_));
-	File::CreateFileDirectory(fileTestPath);
-	std::ofstream fileTestOutput(fileTestPath, std::ios::trunc);
-	*/
-
 	bool res = true;
 	try {
-		ArchiveEncryption::GetKeyHashHeader(ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, keyBase_, keyStep_);
-
+		// Read and verify the archive header (stored in plaintext)
 		ArchiveFileHeader header{};
-
-		stream.seekg(globalReadOffset_, std::ios::beg);
+		stream.seekg((std::streamoff)globalReadOffset_, std::ios::beg);
 		stream.read((char*)&header, sizeof(ArchiveFileHeader));
-		ArchiveEncryption::ShiftBlock((byte*)&header, sizeof(ArchiveFileHeader), keyBase_, keyStep_);
 
 		if (memcmp(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE, ArchiveFileHeader::MAGIC_LENGTH) != 0) {
 			Logger::WriteError("File is not a ph3sx data archive");
@@ -376,57 +249,52 @@ bool ArchiveFile::Open() {
 			throw wexception();
 		}
 
-		uint32_t headerSizeTrue = 0U;
+		// Derive master key from the stored salt
+		if (!ArchiveEncryption::DeriveKey(masterKey_,
+			ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt))
+		{
+			Logger::WriteError("Archive key derivation failed");
+			throw wexception();
+		}
+
+		// Read the encrypted+compressed entry table
+		stream.seekg((std::streamoff)(globalReadOffset_ + header.headerOffset), std::ios::beg);
+		ByteBuffer encHeaderBuf(header.headerSizeEncrypted);
+		stream.read(encHeaderBuf.GetPointer(), (std::streamsize)header.headerSizeEncrypted);
+
+		// Decrypt
+		size_t decSize = header.headerSizeEncrypted - ARCHIVE_MAC_SIZE;
+		auto decHeaderBuf = make_unique<uint8_t[]>(decSize);
+		if (!ArchiveEncryption::Decrypt(decHeaderBuf.get(),
+			reinterpret_cast<const uint8_t*>(encHeaderBuf.GetPointer()),
+			header.headerSizeEncrypted, header.headerNonce, masterKey_))
+		{
+			Logger::WriteError("Failed to decrypt archive header");
+			throw wexception();
+		}
+
+		// Decompress
+		ByteBuffer compBuf(decSize);
+		memcpy(compBuf.GetPointer(), decHeaderBuf.get(), decSize);
 
 		std::stringstream bufInfo;
-		stream.seekg(globalReadOffset_ + header.headerOffset, std::ios::beg);
-		{
-			ByteBuffer tmpBufInfo(header.headerSize);
-			stream.read(tmpBufInfo.GetPointer(), header.headerSize);
-
-			ArchiveEncryption::ShiftBlock((byte*)tmpBufInfo.GetPointer(), header.headerSize, keyBase_, keyStep_);
-
-			if (auto oSize = CompressorStream::Inflate(tmpBufInfo, bufInfo, header.headerSize)) {
-				headerSizeTrue = *oSize;
-			}
-			else {
-				Logger::WriteError("Failed to decompress archive header");
-				throw wexception();
-			}
+		if (!CompressorStream::Inflate(compBuf, bufInfo, decSize)) {
+			Logger::WriteError("Failed to decompress archive header");
+			throw wexception();
 		}
 
 		bufInfo.clear();
 		bufInfo.seekg(0, std::ios::beg);
-
-		/*
-		{
-			fileTestOutput << StringUtility::Format("File count:     %d\n", header.entryCount);
-			fileTestOutput << StringUtility::Format("Header offset:  %d\n", header.headerOffset);
-			fileTestOutput << StringUtility::Format("Header size:    %d\n\n", header.headerSize);
-		}
-		*/
-
 		stream.clear();
 
-		for (size_t iEntry = 0U; iEntry < header.entryCount; ++iEntry) {
+		// Deserialise entries
+		for (uint32_t iEntry = 0; iEntry < header.entryCount; ++iEntry) {
 			ArchiveFileEntry entry;
 
-			uint32_t sizeEntry = 0U; 
+			uint32_t sizeEntry = 0;
 			bufInfo.read((char*)&sizeEntry, sizeof(uint32_t));
-
 			entry._ReadEntryRecord(bufInfo);
-
-			/*
-			{
-				fileTestOutput << StringUtility::Format("%d: [%s] [%s]\n", iEntry,
-					StringUtility::ConvertWideToMulti(entry->directory).c_str(),
-					StringUtility::ConvertWideToMulti(entry->name).c_str());
-				fileTestOutput << StringUtility::Format("\tCompression:  %d\n", entry->compressionType);
-				fileTestOutput << StringUtility::Format("\tFull size:    %d\n", entry->sizeFull);
-				fileTestOutput << StringUtility::Format("\tStored size:  %d\n", entry->sizeStored);
-				fileTestOutput << StringUtility::Format("\tOffset:       %d\n", entry->offsetPos);
-			}
-			*/
+			entry.index = iEntry;
 
 			mapEntry_.insert(std::make_pair(baseDir_ + entry.path, entry));
 		}
@@ -437,7 +305,6 @@ bool ArchiveFile::Open() {
 		res = false;
 	}
 
-	//fileTestOutput.close();
 	return res;
 }
 void ArchiveFile::Close() {
@@ -459,101 +326,77 @@ const ArchiveFileEntry* ArchiveFile::GetEntryByPath(const std::wstring& name) co
 }
 
 unique_ptr<ByteBuffer> ArchiveFile::CreateEntryBuffer(ArchiveFileEntry* entry) {
-	unique_ptr<ByteBuffer> res;
-
-	// Archive file somehow closed, try to reopen
+	// Archive file somehow closed; try to reopen
 	if (!file_->IsOpen())
 		OpenFile();
 
 	std::fstream& stream = file_->GetFileHandle();
-	if (stream.is_open()) {
-		switch (entry->compressionType) {
-		case ArchiveFileEntry::CT_NONE:
-		{
-			stream.seekg(globalReadOffset_ + entry->offsetPos, std::ios::beg);
-
-			res.reset(new ByteBuffer(entry->sizeFull));
-
-			stream.read(res->GetPointer(), entry->sizeFull);
-
-			byte keyBase = entry->keyBase;
-			ArchiveEncryption::ShiftBlock((byte*)res->GetPointer(), entry->sizeFull,
-				keyBase, entry->keyStep);
-
-			break;
-		}
-		case ArchiveFileEntry::CT_ZLIB:
-		{
-			stream.seekg(globalReadOffset_ + entry->offsetPos, std::ios::beg);
-
-			res.reset(new ByteBuffer());
-
-			ByteBuffer rawBuf(entry->sizeStored);
-			stream.read(rawBuf.GetPointer(), entry->sizeStored);
-
-			byte keyBase = entry->keyBase;
-			ArchiveEncryption::ShiftBlock((byte*)rawBuf.GetPointer(), entry->sizeStored,
-				keyBase, entry->keyStep);
-
-			{
-				size_t sizeVerif = 0U;
-
-				if (entry->sizeStored > 0) {
-					if (auto oSize = CompressorStream::Inflate(rawBuf, *res, entry->sizeStored)) {
-						sizeVerif = *oSize;
-					}
-				}
-
-				if (sizeVerif != entry->sizeFull) {
-					Logger::WriteError(StringUtility::Format(
-						L"CreateEntryBuffer: Archive entry not properly read; entry might be corrupted\r\n"
-						L"\t[%s] -> expected %d bytes, read %d bytes",
-						entry->path.c_str(), entry->sizeFull, sizeVerif));
-				}
-			}
-
-			res->Seek(0);
-			break;
-		}
-		}
-		stream.clear();
-
-		if (false) {
-			std::wstring nameTmp = entry->path;
-			std::wstring pathTest = StringUtility::Format(L"temp/arch_buf_%d_%s", entry->sizeFull, nameTmp.c_str());
-			File file(pathTest);
-			File::CreateFileDirectory(pathTest);
-			file.Open(File::WRITEONLY);
-			file.Write(res->GetPointer(), entry->sizeFull);
-			file.Close();
-		}
-	}
-	else {
+	if (!stream.is_open()) {
 		Logger::WriteError(StringUtility::Format(
 			L"CreateEntryBuffer: Cannot open archive file for reading.\r\n"
-			L"\t[%s] in [%s]", entry->fullPath.c_str(), 
+			L"\t[%s] in [%s]", entry->fullPath.c_str(),
 			PathProperty::ReduceModuleDirectory(GetPath()).c_str()));
+		return {};
 	}
 
+	// Empty file
+	if (entry->sizeStored == 0)
+		return make_unique<ByteBuffer>();
+
+	// Read encrypted bytes
+	stream.seekg((std::streamoff)(globalReadOffset_ + entry->offsetPos), std::ios::beg);
+	ByteBuffer encBuf(entry->sizeStored);
+	stream.read(encBuf.GetPointer(), (std::streamsize)entry->sizeStored);
+	stream.clear();
+
+	// Derive per-entry key and decrypt
+	uint8_t entryKey[ARCHIVE_KEY_SIZE];
+	ArchiveEncryption::DeriveEntryKey(entryKey, masterKey_, entry->index);
+
+	size_t decSize = entry->sizeStored - ARCHIVE_MAC_SIZE;
+	auto decBuf = make_unique<uint8_t[]>(decSize);
+	if (!ArchiveEncryption::Decrypt(decBuf.get(),
+		reinterpret_cast<const uint8_t*>(encBuf.GetPointer()),
+		entry->sizeStored, entry->nonce, entryKey))
+	{
+		Logger::WriteError(StringUtility::Format(
+			L"CreateEntryBuffer: Decryption failed for [%s]", entry->path.c_str()));
+		return {};
+	}
+
+	auto res = make_unique<ByteBuffer>();
+
+	switch (entry->compressionType) {
+	case ArchiveFileEntry::CT_NONE:
+	{
+		res.reset(new ByteBuffer(decSize));
+		memcpy(res->GetPointer(), decBuf.get(), decSize);
+		break;
+	}
+	case ArchiveFileEntry::CT_ZSTD:
+	{
+		ByteBuffer rawBuf(decSize);
+		memcpy(rawBuf.GetPointer(), decBuf.get(), decSize);
+
+		size_t sizeVerif = 0;
+		if (auto oSize = CompressorStream::Inflate(rawBuf, *res, decSize))
+			sizeVerif = *oSize;
+		else {
+			Logger::WriteError(StringUtility::Format(
+				L"CreateEntryBuffer: Decompression failed for [%s]", entry->path.c_str()));
+			return {};
+		}
+
+		if (sizeVerif != entry->sizeFull) {
+			Logger::WriteError(StringUtility::Format(
+				L"CreateEntryBuffer: Size mismatch; expected %d bytes, got %d bytes\r\n\t[%s]",
+				entry->sizeFull, sizeVerif, entry->path.c_str()));
+		}
+		break;
+	}
+	}
+
+	res->Seek(0);
 	return res;
 }
-/*
-std::shared_ptr<ByteBuffer> ArchiveFile::GetBuffer(std::string name)
-{
-	if(!IsExists(name)) return NULL;
 
-	if(!file_->Open()) return NULL;
-
-	std::shared_ptr<ByteBuffer> res = new ByteBuffer();
-	std::shared_ptr<ArchiveFileEntry> entry = mapEntry_[name];
-	int offset = entry->GetOffset();
-	int size = entry->GetDataSize();
-
-	res->SetSize(size);
-	file_->Seek(offset);
-	file_->Read(res->GetPointer(), size);
-
-	file_->Close();
-	return res;
-}
-*/
