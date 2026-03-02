@@ -3,407 +3,264 @@
 #include "../pch.h"
 #include "DxConstant.hpp"
 
+#if defined(DNH_PROJ_EXECUTOR)
+#include <miniaudio.h>
+#endif
+
 namespace directx {
-	class DirectSoundManager;
-	class SoundDivision;
-
-	class SoundInfoPanel;
-
-	class SoundSourceData;
-
-	class SoundPlayer;
-	class SoundStreamingPlayer;
-
-	class SoundPlayerWave;
-	class SoundStreamingPlayerWave;
-	class SoundStreamingPlayerMp3;
-	class SoundStreamingPlayerOgg;
-
-	class AcmBase;
-	class AcmMp3;
-	class AcmMp3Wave;
-
-	//*******************************************************************
-	//DirectSoundManager
-	//*******************************************************************
-	class DirectSoundManager {
-	public:
-		class SoundManageThread;
-		friend SoundManageThread;
-		friend SoundInfoPanel;
-	public:
-		enum {
-			SD_VOLUME_MIN = DSBVOLUME_MIN,
-			SD_VOLUME_MAX = DSBVOLUME_MAX,
-		};
-	private:
-		static DirectSoundManager* thisBase_;
-	protected:
-		DSCAPS dxSoundCaps_;
-
-		IDirectSound8* pDirectSound_;
-		IDirectSoundBuffer8* pDirectSoundPrimaryBuffer_;
-
-		gstd::CriticalSection lock_;
-		unique_ptr<SoundManageThread> threadManage_;
-
-		std::list<shared_ptr<SoundPlayer>> listManagedPlayer_;
-		std::map<std::wstring, shared_ptr<SoundSourceData>> mapSoundSource_;
-		std::map<int, unique_ptr<SoundDivision>> mapDivision_;
-
-		shared_ptr<SoundInfoPanel> panelInfo_;
-
-		shared_ptr<SoundSourceData> _GetSoundSource(const std::wstring& path);
-		shared_ptr<SoundSourceData> _CreateSoundSource(std::wstring path);
-	public:
-		DirectSoundManager();
-		virtual ~DirectSoundManager();
-
-		static DirectSoundManager* GetBase() { return thisBase_; }
-
-		virtual bool Initialize(HWND hWnd);
-		void Clear();
-
-		const DSCAPS* GetDeviceCaps() const { return &dxSoundCaps_; }
-
-		IDirectSound8* GetDirectSound() { return pDirectSound_; }
-		gstd::CriticalSection& GetLock() { return lock_; }
-
-		shared_ptr<SoundSourceData> GetSoundSource(const std::wstring& path, bool bCreate = false);
-		shared_ptr<SoundPlayer> CreatePlayer(shared_ptr<SoundSourceData> source);
-		shared_ptr<SoundPlayer> GetPlayer(const std::wstring& path);
-
-		SoundDivision* CreateSoundDivision(int index);
-		SoundDivision* GetSoundDivision(int index);
-
-		void SetInfoPanel(shared_ptr<SoundInfoPanel> panel) {
-			gstd::Lock lock(lock_); 
-			panelInfo_ = panel; 
-		}
-
-		void SetFadeDeleteAll();
-	};
-
-	class DirectSoundManager::SoundManageThread : public gstd::Thread, public gstd::InnerClass<DirectSoundManager> {
-		friend DirectSoundManager;
-	protected:
-		uint64_t timeCurrent_;
-		uint64_t timePrevious_;
-	protected:
-		SoundManageThread(DirectSoundManager* manager);
-
-		void _Run();
-		void _Arrange();
-		void _Fade();
-	};
-
-	//*******************************************************************
-	//SoundInfoPanel
-	//*******************************************************************
-	class SoundInfoPanel : public gstd::ILoggerPanel {
-		struct SoundDisplay {
-			enum Column {
-				Address,
-				Name, FullPath,
-				Uses, Format, Size,
-				_NoSort,
-			};
-
-			uintptr_t address;
-			std::string strAddress;
-			std::string fileName;
-			std::string fullPath;
-			int countRef;
-			SoundFileFormat format;
-			uint64_t audioSize;
-			WAVEFORMATEX waveFmt;
-
-			static const ImGuiTableSortSpecs* imguiSortSpecs;
-			static bool IMGUI_CDECL Compare(const SoundDisplay& a, const SoundDisplay& b);
-		};
-	protected:
-		std::vector<SoundDisplay> listDisplay_;
-		uint32_t soundMemAvail_;
-		uint32_t soundMem_;
-	public:
-		SoundInfoPanel();
-
-		virtual void Initialize(const std::string& name);
-
-		virtual void Update() {};
-		void Update(DirectSoundManager* manager);
-		virtual void ProcessGui();
-	};
-
-	//*******************************************************************
-	//SoundDivision
-	//*******************************************************************
-	class SoundDivision {
-	public:
-		enum {
-			DIVISION_BGM = 0,
-			DIVISION_SE,
-			DIVISION_VOICE,
-		};
-	protected:
-		double rateVolume_;		// 0~100
-	public:
-		SoundDivision();
-		virtual ~SoundDivision();
-
-		void SetVolumeRate(double rate) { rateVolume_ = rate; }
-		double GetVolumeRate() { return rateVolume_; }
-	};
-
-	//*******************************************************************
-	//SoundSourceData
-	//*******************************************************************
-	class SoundSourceData {
-	public:
-		std::wstring path_;
-		size_t pathHash_;
-
-		SoundFileFormat format_;
-		WAVEFORMATEX formatWave_;
-
-		shared_ptr<gstd::FileReader> reader_;
-
-		uint64_t audioSizeTotal_;		// In bytes
-	public:
-		SoundSourceData();
-		virtual ~SoundSourceData() {};
-
-		virtual void Release();
-		virtual bool Load(shared_ptr<gstd::FileReader> reader) = 0;
-	};
-	class SoundSourceDataWave : public SoundSourceData {
-	public:
-		uint64_t posWaveStart_;			// In bytes
-		uint64_t posWaveEnd_;			// In bytes
-		gstd::ByteBuffer bufWaveData_;
-	public:
-		SoundSourceDataWave();
-
-		virtual void Release();
-		virtual bool Load(shared_ptr<gstd::FileReader> reader);
-	};
-	class SoundSourceDataOgg : public SoundSourceData {
-	public:
-		static ov_callbacks oggCallBacks_;
-		OggVorbis_File* fileOgg_;
-	public:
-		static size_t _ReadOgg(void* ptr, size_t size, size_t nmemb, void* source);
-		static int _SeekOgg(void* source, ogg_int64_t offset, int whence);
-		static int _CloseOgg(void* source);
-		static long _TellOgg(void* source);
-	public:
-		SoundSourceDataOgg();
-		~SoundSourceDataOgg();
-
-		virtual void Release();
-		virtual bool Load(shared_ptr<gstd::FileReader> reader);
-	};
-
-	//*******************************************************************
-	//SoundPlayer
-	//*******************************************************************
-	class SoundPlayer {
-		friend DirectSoundManager;
-		friend DirectSoundManager::SoundManageThread;
-	public:
-		struct PlayStyle {
-			bool bLoop_;				//Loop enable
-			double timeLoopStart_;		//Loop start (in seconds)
-			double timeLoopEnd_;		//Loop end (in seconds)
-			double timeStart_;			//Starting time (in seconds)
-			bool bResume_;				//Resume playing after Stop and Play?
-		};
-	public:
-		enum {
-			FADE_DEFAULT = 20,
-
-			INFO_FORMAT = 0,
-			INFO_CHANNEL,
-			INFO_SAMPLE_RATE,
-			INFO_AVG_BYTE_PER_SEC,
-			INFO_BLOCK_ALIGN,
-			INFO_BIT_PER_SAMPLE,
-
-			INFO_POSITION,
-			INFO_POSITION_SAMPLE,
-			INFO_LENGTH,
-			INFO_LENGTH_SAMPLE,
-		};
-	protected:
-		DirectSoundManager* manager_;
-		gstd::CriticalSection lock_;
-
-		SoundDivision* division_;
-
-		std::wstring path_;
-		size_t pathHash_;
-
-		shared_ptr<SoundSourceData> soundSource_;
-		IDirectSoundBuffer8* pDirectSoundBuffer_;
-
-		PlayStyle playStyle_;
-
-		bool bPause_;
-
-		bool bDelete_;
-		bool bFadeDelete_;
-		bool bAutoDelete_;			//Allows deletion when the sound ends
-		double rateVolume_;			//0~100
-		double rateVolumeFadePerSec_;
-		
-		bool flgUpdateStreamOffset_;
-
-		virtual bool _CreateBuffer(shared_ptr<SoundSourceData> source) = 0;
-		static LONG _GetVolumeAsDirectSoundDecibel(float rate);
-
-		void _LoadSamples(byte* pWaveData, size_t dataSize, size_t nSamples, double* pRes);
-		void _DoFFT(const std::vector<double>& bufIn, std::vector<double>& bufOut, double multiplier, bool bAutoLog);
-	public:
-		SoundPlayer();
-		virtual ~SoundPlayer();
-
-		gstd::CriticalSection& GetLock() { return lock_; }
-
-		virtual void Restore() { pDirectSoundBuffer_->Restore(); }
-
-		void SetSoundDivision(SoundDivision* div);
-		void SetSoundDivision(int index);
-
-		std::wstring& GetPath() { return path_; }
-		size_t GetPathHash() const { return pathHash_; }
-
-		shared_ptr<SoundSourceData> GetSoundSource() { return soundSource_; }
-
-		virtual bool Play();
-		virtual bool Stop();
-		virtual bool IsPlaying();
-		void Delete() { bDelete_ = true; }
-
-		virtual bool Seek(double time) = 0;
-		virtual bool Seek(DWORD sample) = 0;
-		virtual void ResetStreamForSeek() {}
-
-		virtual bool SetVolumeRate(double rateVolume);
-		double GetVolumeRate();
-
-		bool SetPanRate(double ratePan);
-
-		void SetFade(double rateVolumeFadePerSec);
-		void SetFadeDelete(double rateVolumeFadePerSec);
-		double GetFadeVolumeRate();
-
-		void SetAutoDelete(bool bAuto = true) { bAutoDelete_ = bAuto; }
-
-		PlayStyle* GetPlayStyle() { return &playStyle_; }
-
-		virtual DWORD GetCurrentPosition();
-
-		void SetFrequency(DWORD freq);
-
-		virtual bool GetSamplesFFT(DWORD durationMs, size_t resolution, bool bAutoLog, std::vector<double>& res);
-	};
-
-	//*******************************************************************
-	//SoundStreamPlayer
-	//*******************************************************************
-	class SoundStreamingPlayer : public SoundPlayer {
-		class StreamingThread;
-		friend StreamingThread;
-	protected:
-		unique_ptr<IDirectSoundNotify> pDirectSoundNotify_;
-		unique_ptr<StreamingThread> thread_;
-
-		std::array<HANDLE, 3> hEvent_;
-
-		bool bStreaming_;
-		bool bStreamOver_;
-		int streamOverIndex_;
-
-		DWORD sizeCopy_;
-
-		std::array<DWORD, 2> lastStreamCopyPos_;
-		std::array<DWORD, 2> bufferPositionAtCopy_;
-
-		DWORD lastReadPointer_;
-	protected:
-		void _CreateSoundEvent(WAVEFORMATEX& formatWave);
-
-		virtual void _CopyStream(int indexCopy);
-		virtual DWORD _CopyBuffer(LPVOID pMem, DWORD dwSize) = 0;
-
-		void _SetStreamOver() { bStreamOver_ = true; }
-	public:
-		SoundStreamingPlayer();
-		virtual ~SoundStreamingPlayer();
-
-		virtual void ResetStreamForSeek();
-
-		virtual bool Play();
-		virtual bool Stop();
-		virtual bool IsPlaying();
-
-		virtual DWORD GetCurrentPosition();
-		auto DbgGetStreamCopyPos() const { return lastStreamCopyPos_; }
-
-		virtual bool GetSamplesFFT(DWORD durationMs, size_t resolution, bool bAutoLog, std::vector<double>& res);
-	};
-	class SoundStreamingPlayer::StreamingThread : public gstd::Thread, public gstd::InnerClass<SoundStreamingPlayer> {
-	public:
-		StreamingThread(SoundStreamingPlayer* player);
-
-		virtual void _Run();
-
-		void Notify(size_t index);
-	};
-
-	//*******************************************************************
-	//SoundPlayerWave
-	//*******************************************************************
-	class SoundPlayerWave : public SoundPlayer {
-	protected:
-		virtual bool _CreateBuffer(shared_ptr<SoundSourceData> source);
-	public:
-		SoundPlayerWave();
-		virtual ~SoundPlayerWave();
-
-		virtual bool Play();
-		virtual bool Stop();
-		virtual bool IsPlaying();
-		virtual bool Seek(double time);
-		virtual bool Seek(DWORD sample);
-	};
-
-	//*******************************************************************
-	//SoundStreamingPlayerWave
-	//*******************************************************************
-	class SoundStreamingPlayerWave : public SoundStreamingPlayer {
-	protected:
-		virtual bool _CreateBuffer(shared_ptr<SoundSourceData> source);
-		virtual DWORD _CopyBuffer(LPVOID pMem, DWORD dwSize);
-	public:
-		SoundStreamingPlayerWave();
-
-		virtual bool Seek(double time);
-		virtual bool Seek(DWORD sample);
-	};
-
-	//*******************************************************************
-	//SoundStreamingPlayerOgg
-	//*******************************************************************
-	class SoundStreamingPlayerOgg : public SoundStreamingPlayer {
-	protected:
-		virtual bool _CreateBuffer(shared_ptr<SoundSourceData> source);
-		virtual DWORD _CopyBuffer(LPVOID pMem, DWORD dwSize);
-	public:
-		SoundStreamingPlayerOgg();
-		~SoundStreamingPlayerOgg();
-
-		virtual bool Seek(double time);
-		virtual bool Seek(DWORD sample);
-	};
+class DirectSoundManager;
+class SoundDivision;
+class SoundInfoPanel;
+class SoundSourceData;
+class SoundPlayer;
+
+//*******************************************************************
+//DirectSoundManager
+//*******************************************************************
+class DirectSoundManager {
+public:
+class SoundManageThread;
+friend SoundManageThread;
+friend SoundInfoPanel;
+private:
+static DirectSoundManager* thisBase_;
+protected:
+ma_engine engine_;
+bool engineInitialized_;
+
+gstd::CriticalSection lock_;
+unique_ptr<SoundManageThread> threadManage_;
+
+std::list<shared_ptr<SoundPlayer>> listManagedPlayer_;
+std::map<std::wstring, shared_ptr<SoundSourceData>> mapSoundSource_;
+std::map<int, unique_ptr<SoundDivision>> mapDivision_;
+
+shared_ptr<SoundInfoPanel> panelInfo_;
+
+shared_ptr<SoundSourceData> _GetSoundSource(const std::wstring& path);
+shared_ptr<SoundSourceData> _CreateSoundSource(std::wstring path);
+public:
+DirectSoundManager();
+virtual ~DirectSoundManager();
+
+static DirectSoundManager* GetBase() { return thisBase_; }
+
+virtual bool Initialize(HWND hWnd);
+void Clear();
+
+ma_engine* GetEngine() { return &engine_; }
+gstd::CriticalSection& GetLock() { return lock_; }
+
+shared_ptr<SoundSourceData> GetSoundSource(const std::wstring& path, bool bCreate = false);
+shared_ptr<SoundPlayer> CreatePlayer(shared_ptr<SoundSourceData> source);
+shared_ptr<SoundPlayer> GetPlayer(const std::wstring& path);
+
+SoundDivision* CreateSoundDivision(int index);
+SoundDivision* GetSoundDivision(int index);
+
+void SetInfoPanel(shared_ptr<SoundInfoPanel> panel) {
+gstd::Lock lock(lock_);
+panelInfo_ = panel;
+}
+
+void SetFadeDeleteAll();
+};
+
+class DirectSoundManager::SoundManageThread : public gstd::Thread, public gstd::InnerClass<DirectSoundManager> {
+friend DirectSoundManager;
+protected:
+uint64_t timeCurrent_;
+uint64_t timePrevious_;
+protected:
+SoundManageThread(DirectSoundManager* manager);
+
+void _Run();
+void _Arrange();
+void _Fade();
+};
+
+//*******************************************************************
+//SoundInfoPanel
+//*******************************************************************
+class SoundInfoPanel : public gstd::ILoggerPanel {
+struct SoundDisplay {
+enum Column {
+Address,
+Name, FullPath,
+Uses, Format, Size,
+_NoSort,
+};
+
+uintptr_t address;
+std::string strAddress;
+std::string fileName;
+std::string fullPath;
+int countRef;
+SoundFileFormat format;
+uint64_t audioSize;
+uint32_t channels;
+uint32_t sampleRate;
+
+static const ImGuiTableSortSpecs* imguiSortSpecs;
+static bool IMGUI_CDECL Compare(const SoundDisplay& a, const SoundDisplay& b);
+};
+protected:
+std::vector<SoundDisplay> listDisplay_;
+public:
+SoundInfoPanel();
+
+virtual void Initialize(const std::string& name);
+
+virtual void Update() {};
+void Update(DirectSoundManager* manager);
+virtual void ProcessGui();
+};
+
+//*******************************************************************
+//SoundDivision
+//*******************************************************************
+class SoundDivision {
+public:
+enum {
+DIVISION_BGM = 0,
+DIVISION_SE,
+DIVISION_VOICE,
+};
+protected:
+double rateVolume_;// 0~100
+ma_sound_group group_;
+bool groupInitialized_;
+public:
+SoundDivision();
+virtual ~SoundDivision();
+
+bool Initialize(ma_engine* engine);
+
+void SetVolumeRate(double rate);
+double GetVolumeRate() { return rateVolume_; }
+
+ma_sound_group* GetGroup() { return groupInitialized_ ? &group_ : nullptr; }
+};
+
+//*******************************************************************
+//SoundSourceData
+//*******************************************************************
+class SoundSourceData {
+public:
+std::wstring path_;
+size_t pathHash_;
+
+SoundFileFormat format_;
+uint64_t audioSizeTotal_;// In bytes
+uint32_t channels_;
+uint32_t sampleRate_;
+public:
+SoundSourceData();
+~SoundSourceData() {}
+
+void Release();
+};
+
+//*******************************************************************
+//SoundPlayer
+//*******************************************************************
+class SoundPlayer {
+friend DirectSoundManager;
+friend DirectSoundManager::SoundManageThread;
+public:
+struct PlayStyle {
+bool bLoop_;//Loop enable
+double timeLoopStart_;//Loop start (in seconds)
+double timeLoopEnd_;//Loop end (in seconds)
+double timeStart_;//Starting time (in seconds)
+bool bResume_;//Resume playing after Stop and Play?
+};
+public:
+enum {
+FADE_DEFAULT = 20,
+
+INFO_FORMAT = 0,
+INFO_CHANNEL,
+INFO_SAMPLE_RATE,
+INFO_AVG_BYTE_PER_SEC,
+INFO_BLOCK_ALIGN,
+INFO_BIT_PER_SAMPLE,
+
+INFO_POSITION,
+INFO_POSITION_SAMPLE,
+INFO_LENGTH,
+INFO_LENGTH_SAMPLE,
+};
+protected:
+DirectSoundManager* manager_;
+gstd::CriticalSection lock_;
+
+SoundDivision* division_;
+
+std::wstring path_;
+size_t pathHash_;
+
+shared_ptr<SoundSourceData> soundSource_;
+shared_ptr<gstd::FileReader> reader_;
+
+ma_sound sound_;
+ma_decoder decoder_;
+bool soundInitialized_;
+
+ma_uint32 nativeSampleRate_;
+
+PlayStyle playStyle_;
+
+bool bPause_;
+
+bool bDelete_;
+bool bFadeDelete_;
+bool bAutoDelete_;//Allows deletion when the sound ends
+double rateVolume_;//0~100
+double rateVolumeFadePerSec_;
+
+void _ApplyVolume();
+static std::string _ToUtf8(const std::wstring& ws);
+public:
+SoundPlayer();
+virtual ~SoundPlayer();
+
+gstd::CriticalSection& GetLock() { return lock_; }
+
+void SetSoundDivision(SoundDivision* div);
+void SetSoundDivision(int index);
+
+std::wstring& GetPath() { return path_; }
+size_t GetPathHash() const { return pathHash_; }
+
+shared_ptr<SoundSourceData> GetSoundSource() { return soundSource_; }
+
+bool Play();
+bool Stop();
+bool IsPlaying();
+void Delete() { bDelete_ = true; }
+
+bool Seek(double time);
+bool Seek(DWORD sample);
+void ResetStreamForSeek() {}
+
+bool SetVolumeRate(double rateVolume);
+double GetVolumeRate();
+
+bool SetPanRate(double ratePan);
+
+void SetFade(double rateVolumeFadePerSec);
+void SetFadeDelete(double rateVolumeFadePerSec);
+double GetFadeVolumeRate();
+
+void SetAutoDelete(bool bAuto = true) { bAutoDelete_ = bAuto; }
+
+PlayStyle* GetPlayStyle() { return &playStyle_; }
+
+DWORD GetCurrentPosition();
+
+void SetFrequency(DWORD freq);
+
+bool GetSamplesFFT(DWORD durationMs, size_t resolution, bool bAutoLog, std::vector<double>& res);
+};
 }

@@ -4975,10 +4975,11 @@ gstd::value DxScript::Func_ObjSound_SetLoopSampleCount(gstd::script_machine* mac
 		shared_ptr<SoundPlayer> player = obj->GetPlayer();
 		if (player) {
 			if (auto soundSource = player->GetSoundSource()) {
-				WAVEFORMATEX* fmt = &soundSource->formatWave_;
+				uint32_t sampleRate = soundSource->sampleRate_;
+				if (sampleRate == 0) return value();
 
-				double startTime = argv[1].as_float() / (double)fmt->nSamplesPerSec;
-				double endTime = argv[2].as_float() / (double)fmt->nSamplesPerSec;;
+				double startTime = argv[1].as_float() / (double)sampleRate;
+				double endTime = argv[2].as_float() / (double)sampleRate;
 
 				SoundPlayer::PlayStyle* pStyle = player->GetPlayStyle();
 				pStyle->timeLoopStart_ = startTime;
@@ -5016,7 +5017,8 @@ gstd::value DxScript::Func_ObjSound_SeekSampleCount(gstd::script_machine* machin
 		shared_ptr<SoundPlayer> player = obj->GetPlayer();
 		if (player) {
 			if (auto soundSource = player->GetSoundSource()) {
-				WAVEFORMATEX* fmt = &soundSource->formatWave_;
+				uint32_t sampleRate = soundSource->sampleRate_;
+				if (sampleRate == 0) return value();
 
 				DWORD samp = argv[1].as_int();
 				if (player->IsPlaying()) {
@@ -5025,7 +5027,7 @@ gstd::value DxScript::Func_ObjSound_SeekSampleCount(gstd::script_machine* machin
 				}
 				else {
 					SoundPlayer::PlayStyle* pStyle = player->GetPlayStyle();
-					pStyle->timeStart_ = samp / (double)fmt->nSamplesPerSec;
+					pStyle->timeStart_ = samp / (double)sampleRate;
 				}
 			}
 		}
@@ -5128,28 +5130,31 @@ gstd::value DxScript::Func_ObjSound_GetInfo(gstd::script_machine* machine, int a
 		shared_ptr<SoundPlayer> player = obj->GetPlayer();
 		if (player) {
 			if (auto soundSource = player->GetSoundSource()) {
-				WAVEFORMATEX* fmt = &soundSource->formatWave_;
+				uint32_t ch = soundSource->channels_;
+				uint32_t sr = soundSource->sampleRate_;
+				uint32_t avgBytesPerSec = sr * ch * 2u;
+				uint32_t blockAlign = ch * 2u;
 				switch (type) {
 				case SoundPlayer::INFO_FORMAT:
 					return script->CreateIntValue((int)soundSource->format_);
 				case SoundPlayer::INFO_CHANNEL:
-					return script->CreateIntValue(fmt->nChannels);
+					return script->CreateIntValue((int)ch);
 				case SoundPlayer::INFO_SAMPLE_RATE:
-					return script->CreateIntValue(fmt->nSamplesPerSec);
+					return script->CreateIntValue((int)sr);
 				case SoundPlayer::INFO_AVG_BYTE_PER_SEC:
-					return script->CreateIntValue(fmt->nAvgBytesPerSec);
+					return script->CreateIntValue((int)avgBytesPerSec);
 				case SoundPlayer::INFO_BLOCK_ALIGN:
-					return script->CreateIntValue(fmt->nBlockAlign);
+					return script->CreateIntValue((int)blockAlign);
 				case SoundPlayer::INFO_BIT_PER_SAMPLE:
-					return script->CreateIntValue(fmt->wBitsPerSample);
+					return script->CreateIntValue(16);
 				case SoundPlayer::INFO_POSITION:
-					return script->CreateIntValue(player->GetCurrentPosition() / (double)fmt->nAvgBytesPerSec);
+					return script->CreateIntValue(sr > 0 ? player->GetCurrentPosition() / (double)sr : 0.0);
 				case SoundPlayer::INFO_POSITION_SAMPLE:
-					return script->CreateIntValue(player->GetCurrentPosition() / fmt->nBlockAlign);
+					return script->CreateIntValue((int)player->GetCurrentPosition());
 				case SoundPlayer::INFO_LENGTH:
-					return script->CreateIntValue(soundSource->audioSizeTotal_ / (double)fmt->nAvgBytesPerSec);
+					return script->CreateIntValue(avgBytesPerSec > 0 ? soundSource->audioSizeTotal_ / (double)avgBytesPerSec : 0.0);
 				case SoundPlayer::INFO_LENGTH_SAMPLE:
-					return script->CreateIntValue(soundSource->audioSizeTotal_ / fmt->nBlockAlign);
+					return script->CreateIntValue(blockAlign > 0 ? (int)(soundSource->audioSizeTotal_ / blockAlign) : 0);
 				}
 			}
 			return value();

@@ -52,7 +52,6 @@
 
 // Definition-inhibiting macros for windows.h
 #define NOMINMAX
-#define NOSOUND
 
 #include <windows.h>	// Obviously
 #include <commctrl.h>	// For a lot of stuff in Window.cpp
@@ -106,11 +105,7 @@
 
 #if defined(DNH_PROJ_EXECUTOR)
 
-	#include <mmreg.h>		// For some wave format constants
-	#include <dsound.h>
-
 	#pragma comment(lib, "d3dcompiler.lib")
-	#pragma comment(lib, "dsound.lib")
 
 #endif	// defined(DNH_PROJ_EXECUTOR)
 
@@ -185,18 +180,7 @@
 #  include <sodium.h>
 #endif
 
-// libogg + libvorbis — to be replaced in Phase 2 (audio migration)
-/*
-#if defined(DNH_PROJ_EXECUTOR)
-	#include <vorbis/codec.h>
-	#include <vorbis/vorbisfile.h>
-
-	#pragma comment(lib, "ogg_static.lib")
-	#pragma comment(lib, "vorbis_static.lib")
-	//#pragma comment(lib, "vorbis_dynamic.lib")
-	#pragma comment(lib, "vorbisfile_static.lib")
-#endif
-*/
+// libogg + libvorbis — replaced in Phase 2 (audio migration) by miniaudio (see DirectSound.cpp)
 
 //------------------------------------------------------------------------------
 

@@ -76,10 +76,7 @@ include(cmake/GcLibSources.cmake)
 # Phase 1 dependencies (via vcpkg)
 find_package(zstd CONFIG REQUIRED)
 find_package(unofficial-sodium CONFIG REQUIRED)
-
-# Legacy static libraries (ogg, vorbis) still live in library/
-# These will be removed phase by phase as the migration proceeds.
-link_directories("${CMAKE_SOURCE_DIR}/library")
+find_package(miniaudio CONFIG REQUIRED)
 
 # ---------------------------------------------------------------------------
 # Targets

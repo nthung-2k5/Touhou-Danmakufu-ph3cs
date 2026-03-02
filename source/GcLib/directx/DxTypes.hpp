@@ -65,9 +65,11 @@ namespace directx {
 	//DirectSound
 	//*******************************************************************
 	enum class SoundFileFormat : uint8_t {
-		Unknown,	//Invalid
-		Wave,		//WAVE RIFF
-		Ogg,		//Ogg Vorbis
+		Unknown,    //Invalid
+		Wave,       //WAVE RIFF
+		Ogg,        //Ogg Vorbis
+		Mp3,        //MPEG Audio Layer 3
+		Flac,       //FLAC lossless
 	};
 
 	//*******************************************************************
