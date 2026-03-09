@@ -71,12 +71,13 @@ if(TARGET DXSDK::DX9)
     target_link_libraries(DnhExecutor PRIVATE DXSDK::DX9)
 endif()
 
+target_include_directories(DnhExecutor PRIVATE ${MINIAUDIO_INCLUDE_DIRS})
+
 # Win32 system libraries (the remainder are pulled via #pragma comment(lib,...))
 target_link_libraries(DnhExecutor PRIVATE
     legacy_stdio_definitions.lib
     $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
     unofficial-sodium::sodium
-    miniaudio::miniaudio
 )
 
 unset(_SRC)

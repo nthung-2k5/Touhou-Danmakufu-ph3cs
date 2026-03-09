@@ -76,7 +76,7 @@ include(cmake/GcLibSources.cmake)
 # Phase 1 dependencies (via vcpkg)
 find_package(zstd CONFIG REQUIRED)
 find_package(unofficial-sodium CONFIG REQUIRED)
-find_package(miniaudio CONFIG REQUIRED)
+find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h")
 
 # ---------------------------------------------------------------------------
 # Targets

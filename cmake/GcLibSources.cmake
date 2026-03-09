@@ -121,6 +121,7 @@ set(GCLIB_DIRECTX_ARCHIVER_SOURCES
 # Common include directories shared by all targets
 # ---------------------------------------------------------------------------
 set(GCLIB_INCLUDE_DIRS
+    "${CMAKE_SOURCE_DIR}"
     "${_SRC}"
     "${_SRC}/ext"
     "${_SRC}/ext/imgui"
