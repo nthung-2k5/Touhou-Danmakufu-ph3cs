@@ -6,6 +6,7 @@ add_executable(DnhConfig WIN32
     # GcLib — core subset used by the config tool
     ${GCLIB_GSTD_CORE_SOURCES}
     ${GCLIB_DIRECTX_CORE_SOURCES}
+    ${GCLIB_SYSTEM_SOURCES}
     ${GCLIB_IMGUI_SOURCES}
 
     # TouhouDanmakufu common (config tool only uses DnhCommon + DnhConfiguration)
@@ -55,6 +56,7 @@ target_link_libraries(DnhConfig PRIVATE
     legacy_stdio_definitions.lib
     $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
     unofficial-sodium::sodium
+    SDL3::SDL3
 )
 
 unset(_SRC)

@@ -49,7 +49,9 @@ bool EApplication::_Initialize() {
 
 	//logger->ResetDevice();
 
-	HWND hWndDisplay = graphics->GetParentHWND();
+	HWND hWndDisplay = graphics->GetHWND();
+	if (!hWndDisplay)
+		hWndDisplay = graphics->GetParentHWND();  // fallback to D3D9 HWND
 	ErrorDialog::SetParentWindowHandle(hWndDisplay);
 
 	ETextureManager* textureManager = ETextureManager::CreateInstance();
@@ -157,11 +159,13 @@ bool EApplication::_Loop() {
 	EDirectGraphics* graphics = EDirectGraphics::GetInstance();
 	DnhConfiguration* config = DnhConfiguration::GetInstance();
 
-	HWND hWndFocused = ::GetForegroundWindow();
-	HWND hWndGraphics = graphics->GetWindowHandle();
-	HWND hWndLogger = logger->GetWindowHandle();
+	// Pump SDL events; returns false when the window is closed
+	if (!graphics->PollEvents()) {
+		End();
+		return false;
+	}
 
-	bWindowFocused_ = hWndFocused == hWndGraphics || hWndFocused == hWndLogger;
+	bWindowFocused_ = graphics->IsFocused();
 	bool bInputEnable = false;
 	if (!config->bEnableUnfocusedProcessing_) {
 		if (!bWindowFocused_) {
@@ -522,6 +526,9 @@ bool EDirectGraphics::Initialize(const std::wstring& windowTitle) {
 
 		ChangeScreenMode(screenMode, false);
 		SetWindowVisible(true);
+
+		// Also initialize SDL window (same dimensions, for input/event handling)
+		system::SDLWindow::Initialize(windowTitle, (int)windowedWidth, (int)windowedHeight, false);
 	}
 
 	return res;
@@ -547,6 +554,9 @@ LRESULT EDirectGraphics::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, L
 
 void EDirectGraphics::SetWindowTitle(const std::wstring& title) {
 	HWND hWndDisplay = GetParentHWND();
-	::SetWindowTextW(hWndDisplay, (title.size() > 0) 
+	::SetWindowTextW(hWndDisplay, (title.size() > 0)
 		? title.c_str() : defaultWindowTitle_.c_str());
+
+	const std::wstring& sdlTitle = (title.size() > 0) ? title : defaultWindowTitle_;
+	system::SDLWindow::SetTitle(sdlTitle);
 }

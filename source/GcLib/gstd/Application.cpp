@@ -13,7 +13,6 @@ using namespace gstd;
 //*******************************************************************
 Application* Application::thisBase_ = nullptr;
 Application::Application() {
-	::InitCommonControls();
 }
 Application::~Application() {
 	thisBase_ = nullptr;
@@ -34,6 +33,33 @@ bool Application::Initialize() {
 	return true;
 }
 bool Application::Run() {
+#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
+	// SDL3 path — event pumping is handled inside SDLWindow::PollEvents() called from _Loop()
+	while (bAppRun_) {
+		if (!bAppActive_) {
+			SDL_Delay(10);
+			continue;
+		}
+		try {
+			if (!_Loop()) break;
+		}
+		catch (std::exception& e) {
+#if defined(DNH_PROJ_EXECUTOR)
+			Logger::WriteError(e.what());
+			Logger::WriteError("Runtime failure.");
+#endif
+			throw;
+		}
+		catch (gstd::wexception& e) {
+#if defined(DNH_PROJ_EXECUTOR)
+			Logger::WriteError(e.what());
+			Logger::WriteError("Runtime failure.");
+#endif
+			throw;
+		}
+	}
+#else
+	// Win32 fallback path (FileArchiver and other non-SDL targets)
 	MSG msg;
 	while (true) {
 		if (bAppRun_ == false) break;
@@ -47,26 +73,18 @@ bool Application::Run() {
 				Sleep(10);
 				continue;
 			}
-
 			try {
 				if (!_Loop()) break;
 			}
 			catch (std::exception& e) {
-#if defined(DNH_PROJ_EXECUTOR)
-				Logger::WriteError(e.what());
-				Logger::WriteError("Runtime failure.");
-#endif
 				throw e;
 			}
 			catch (gstd::wexception& e) {
-#if defined(DNH_PROJ_EXECUTOR)
-				Logger::WriteError(e.what());
-				Logger::WriteError("Runtime failure.");
-#endif
 				throw e;
 			}
 		}
 	}
+#endif
 
 	bAppRun_ = false;
 	return true;

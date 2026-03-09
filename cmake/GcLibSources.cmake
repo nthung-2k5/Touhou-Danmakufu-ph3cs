@@ -69,7 +69,6 @@ set(GCLIB_GSTD_ARCHIVER_SOURCES
 set(GCLIB_DIRECTX_SOURCES
     "${_SRC}/GcLib/directx/DirectGraphics.cpp"
     "${_SRC}/GcLib/directx/DirectGraphicsBase.cpp"
-    "${_SRC}/GcLib/directx/DirectInput.cpp"
     "${_SRC}/GcLib/directx/DirectSound.cpp"
     "${_SRC}/GcLib/directx/DxCamera.cpp"
     "${_SRC}/GcLib/directx/DxObject.cpp"
@@ -94,8 +93,15 @@ set(GCLIB_DIRECTX_SOURCES
 # directx subset used by DnhConfig (no full D3D9 pipeline)
 set(GCLIB_DIRECTX_CORE_SOURCES
     "${_SRC}/GcLib/directx/DirectGraphicsBase.cpp"
-    "${_SRC}/GcLib/directx/DirectInput.cpp"
     "${_SRC}/GcLib/directx/ImGuiWindow.cpp"
+)
+
+# ---------------------------------------------------------------------------
+# system — SDL3 window and input (Phase 3+)
+# ---------------------------------------------------------------------------
+set(GCLIB_SYSTEM_SOURCES
+    "${_SRC}/GcLib/system/SDLWindow.cpp"
+    "${_SRC}/GcLib/system/SDLInput.cpp"
 )
 
 # directx subset used by FileArchiver

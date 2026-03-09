@@ -1,6 +1,20 @@
-﻿#pragma once
+#pragma once
+// Phase 3 compatibility shim — DirectInput8 replaced by system/SDLInput.hpp
+// All existing #include "DirectInput.hpp" sites continue to compile unchanged.
+#include "../system/SDLInput.hpp"
 
-#include "../pch.h"
+namespace directx {
+    using DirectInput   = system::SDLInput;
+    using VirtualKey    = system::VirtualKey;
+    using VirtualKeyManager = system::VirtualKeyManager;
+#if defined(DNH_PROJ_EXECUTOR)
+    using KeyReplayManager  = system::KeyReplayManager;
+#endif
+}
+
+// Keep the original header body below only for reference; it is no longer compiled.
+// The remainder of this file is intentionally left empty.
+#if 0  // legacy DirectInput8 declarations — disabled in Phase 3
 #include "DxConstant.hpp"
 
 namespace directx {
@@ -361,3 +375,4 @@ namespace directx {
 	0xDE DIK_POWER			Power
 	0xDF DIK_SLEEP			Sleep
 ****************************************************************************/
+#endif  // legacy DirectInput8 declarations — disabled in Phase 3

@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "../../GcLib/pch.h"
+#include "../../GcLib/system/SDLInput.hpp"
 
 #include "DnhConstant.hpp"
 
@@ -196,7 +197,7 @@ class EDirectSoundManager : public Singleton<EDirectSoundManager>, public Direct
 //*******************************************************************
 //EDirectInput
 //*******************************************************************
-class EDirectInput : public Singleton<EDirectInput>, public VirtualKeyManager {
+class EDirectInput : public Singleton<EDirectInput>, public system::VirtualKeyManager {
 public:
 	enum {
 		KEY_INVALID = -1,

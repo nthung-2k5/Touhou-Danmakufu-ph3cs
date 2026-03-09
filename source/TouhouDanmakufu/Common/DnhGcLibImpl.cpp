@@ -330,7 +330,7 @@ std::wstring ETextureManager::GetReservedRenderTargetName(int index) {
 bool EDirectInput::Initialize(HWND hWnd) {
 	padIndex_ = 0;
 
-	VirtualKeyManager::Initialize(hWnd);
+	system::VirtualKeyManager::Initialize(hWnd);
 
 	ResetVirtualKeyMap();
 

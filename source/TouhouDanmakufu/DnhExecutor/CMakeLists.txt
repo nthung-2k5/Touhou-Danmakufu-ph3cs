@@ -3,9 +3,10 @@
 set(_SRC "${CMAKE_SOURCE_DIR}/source")
 
 add_executable(DnhExecutor WIN32
-    # GcLib — full engine (gstd + directx)
+    # GcLib — full engine (gstd + directx + system)
     ${GCLIB_GSTD_SOURCES}
     ${GCLIB_DIRECTX_SOURCES}
+    ${GCLIB_SYSTEM_SOURCES}
     ${GCLIB_IMGUI_SOURCES}
 
     # TouhouDanmakufu common (STG subsystem)
@@ -78,6 +79,7 @@ target_link_libraries(DnhExecutor PRIVATE
     legacy_stdio_definitions.lib
     $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static>
     unofficial-sodium::sodium
+    SDL3::SDL3
 )
 
 unset(_SRC)

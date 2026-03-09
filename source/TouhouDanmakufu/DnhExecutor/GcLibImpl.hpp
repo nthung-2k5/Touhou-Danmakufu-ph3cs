@@ -3,6 +3,7 @@
 #include "../../GcLib/pch.h"
 
 #include "Constant.hpp"
+#include "../../GcLib/system/SDLWindow.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)
 #include "../Common/DnhGcLibImpl.hpp"
@@ -12,7 +13,7 @@
 //*******************************************************************
 class EDirectGraphics;
 class EApplication : public Singleton<EApplication>, public Application {
-	friend Singleton<EApplication>;
+	friend Singleton;
 protected:
 	EDirectGraphics* ptrGraphics;
 
@@ -39,12 +40,15 @@ public:
 //*******************************************************************
 //EDirectGraphics
 //*******************************************************************
-class EDirectGraphics : public Singleton<EDirectGraphics>, public DirectGraphicsPrimaryWindow {
+class EDirectGraphics : public Singleton<EDirectGraphics>,
+                        public DirectGraphicsPrimaryWindow,
+                        public system::SDLWindow {
 	friend Singleton<EDirectGraphics>;
 protected:
 	std::wstring defaultWindowTitle_;
 protected:
 	virtual LRESULT _WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+	virtual void OnQuit() override { system::SDLWindow::OnQuit(); End(); }
 public:
 	EDirectGraphics();
 	~EDirectGraphics();
@@ -54,6 +58,13 @@ public:
 
 	const std::wstring& GetDefaultWindowTitle() { return defaultWindowTitle_; }
 	void SetWindowTitle(const std::wstring& title);
+
+	// IsFocused checks the Win32 foreground window so input works with
+	// whichever of the two transitional windows the user is focused on.
+	virtual bool IsFocused() const override {
+		HWND hFg = ::GetForegroundWindow();
+		return hFg == const_cast<EDirectGraphics*>(this)->GetWindowHandle();
+	}
 };
 
 #endif

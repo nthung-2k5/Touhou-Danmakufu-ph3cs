@@ -96,10 +96,7 @@
 
 #if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
 
-	#define DIRECTINPUT_VERSION 0x0800
-
-	#include <dinput.h>
-	#pragma comment(lib, "dinput8.lib")
+    #include <SDL3/SDL.h>
 
 #endif	// defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
 
@@ -128,45 +125,7 @@
 	#define new __L_DBG_NEW__
 #endif
 
-#include <cwchar>
-#include <exception>
-#include <cassert>
-
-#include <cmath>
-#include <cctype>
-#include <cwctype>
-#include <cstdio>
-#include <string>
-
-#include <array>
-#include <list>
-#include <deque>
-#include <vector>
-#include <set>
-#include <map>
-#include <unordered_map>
-#include <unordered_set>
-#include <any>
-#include <bitset>
-#include <complex>
-#include <optional>
-#include <string_view>
-#if defined(__cpp_lib_expected) || _HAS_CXX23
-#include <expected>
-#endif
-
-#include <atomic>
-#include <memory>
-#include <algorithm>
-#include <numeric>
-#include <iterator>
-#include <future>
-#include <thread>
-
-#include <fstream>
-#include <sstream>
-
-#include <regex>
+import std;
 
 //-------------------------------External stuffs--------------------------------
 
@@ -204,6 +163,7 @@
 namespace stdch = std::chrono;
 
 //------------------------------------------------------------------------------
-
+
+
 #include "Types.hpp"
 using namespace types;
