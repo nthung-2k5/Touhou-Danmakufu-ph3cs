@@ -1,4 +1,42 @@
-# Touhou Danmakufu ph3sx
+# Touhou Danmakufu ph3cs
+
+# WARNING: It's not finished yet. Don't even try to build it. You have been warned.
+
+Don't ask what the "cs" stands for, I don't even know myself. It's just a name.
+
+This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of Touhou Danmakufu ph3.
+
+## Okay, but why?
+
+- **Cross-platform support.** ph3sx is Windows-only, and I want to be able to run it on Linux and maybe even macOS.
+- **Modern codebase.** Danmakufu is basically a palimpsest of old code, with new code being added on top of it without much refactoring throughout 20 years. I want to clean it up and make it more maintainable.
+- **C# scripting.** DNH scripts are a pain to write, and I want to be able to write them in C# instead.
+- **Better performance.** ph3sx is already optimized, but I want to see how much more I can squeeze out of it with a complete rewrite in C++ and C#.
+
+## What changed since ph3sx
+- Full modernization. The engine is in C++ from 98 to 20, while this project builds with C++ 23. This allows for better performance and more modern features.
+- New .dat archive format. Try to crack it with regular extractors, I dare you.
+- Move from native Windows APIs to cross-platform alternatives, more specifically:
+  - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
+  - Rendering: DirectX 9 → OpenGL Core Profile 3.3+
+  - Audio: DirectSound → miniaudio
+  - Scripting: Custom DNH scripting language → C# with Roslyn Scripting API
+  - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
+  - Compression: Zlib's DEFLATE algorithm → Zstd
+  - Encryption: Custom XOR-based encryption → ChaCha20-Poly1305 AEAD encryption
+  - Project build system: Visual Studio solution files → CMake
+  - Package management: Manual acquisition and linking of dependencies → vcpkg + CPM
+## What's the current status?
+- [x] Basic engine structure.
+- [x] DnhConfig build.
+- [x] FileArchiver build.
+- [x] Basic SDL window and input handling.
+- [ ] Basic OpenGL rendering.
+- [ ] Basic miniaudio integration.
+- [ ] Basic C# scripting integration with Roslyn.
+- [ ] DnhExecutor build and integration with the scripting engine.
+
+## Original ph3sx README:
 
 A modified version of Touhou Danmakufu ph3 geared towards optimization and availability of more complex features.<br>
 DnhViewer is not provided nor supported.
