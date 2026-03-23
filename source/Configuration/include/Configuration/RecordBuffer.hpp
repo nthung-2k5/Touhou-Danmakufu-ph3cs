@@ -1,0 +1,122 @@
+#pragma once
+#include <Util/Memory.hpp>
+#include <Util/Stream.hpp>
+
+//*******************************************************************
+// RecordEntry
+//*******************************************************************
+class RecordBuffer;
+class RecordEntry final {
+public:
+  RecordEntry() = default;
+  RecordEntry(const RecordEntry &other) : mKey{other.mKey}, mStream{MOVE(other.mStream.clone())} {}
+
+  RecordEntry &operator=(RecordEntry other) {
+    using std::swap;
+    swap(*this, other);
+    return *this;
+  }
+
+private:
+  friend RecordBuffer;
+
+  String mKey;
+  MemoryStream mStream;
+
+  void writeEntryRecord(BinaryWriter &writer);
+  void readEntryRecord(BinaryReader &reader);
+
+public:
+  void setKey(const String &key) { mKey = key; }
+  String &getKey() { return mKey; }
+
+  MemoryStream &getStreamRef() { return mStream; }
+};
+
+//*******************************************************************
+// RecordBuffer
+//*******************************************************************
+class RecordBuffer {
+public:
+  static inline const String HEADER = "RecordBufferFile";
+
+private:
+  HashMap<String, RecordEntry> mEntryMap;
+
+public:
+  RecordBuffer();
+  virtual ~RecordBuffer();
+
+  void clear();
+
+  size_t getEntryCount() const { return mEntryMap.size(); }
+  RecordEntry *getEntry(const String &key);
+  const RecordEntry *getEntry(const String &key) const;
+
+  bool exists(const String &key) const;
+  Vec<String> getKeyList() const;
+
+  void write(BinaryWriter &writer);
+  void read(BinaryReader &reader);
+
+  bool writeToFile(const path_t &path, uint32_t version, ReadOnlySpan<char> header);
+  bool readFromFile(const path_t &path, uint32_t version, ReadOnlySpan<char> header);
+
+  size_t getEntrySize(const String &key);
+
+  // --------------------------------------------------------------------------------
+  // Record get
+
+  bool getRecord(const String &key, Span<byte> buf);
+  template <typename T> bool getRecord(const String &key, T &data) {
+    return getRecord(key, { reinterpret_cast<byte*>(&data), sizeof(T) });
+  }
+  template <typename T>
+  requires std::is_default_constructible_v<T>
+  Option<T> getRecordAs(const String &key) {
+    if (T res{}; getRecord(key, res)) return res;
+    return {};
+  }
+
+  template <typename T>
+  T getRecordOr(const String &key, T def) {
+    getRecord(key, def);
+    return MOVE(def);
+  }
+
+  // --------------------------------------------------------------------------------
+
+  Option<bool> getRecordAsBoolean(const String &key) { return getRecordAs<bool>(key); }
+  Option<int> getRecordAsInteger(const String &key) { return getRecordAs<int>(key); }
+  Option<float> getRecordAsFloat(const String &key) { return getRecordAs<float>(key); }
+  Option<double> getRecordAsDouble(const String &key) { return getRecordAs<double>(key); }
+
+  bool getRecordAsBoolean(const String &key, const bool def) { return getRecordOr(key, def); }
+  int getRecordAsInteger(const String &key, const int def) { return getRecordOr(key, def); }
+  float getRecordAsFloat(const String &key, const float def) { return getRecordOr(key, def); }
+  double getRecordAsDouble(const String &key, const double def) { return getRecordOr(key, def); }
+
+  Option<String> getRecordAsString(const String &key);
+  String getRecordAsString(const String &key, String def) {
+    if (auto res = getRecordAsString(key)) return MOVE(*res);
+    return MOVE(def);
+  }
+
+  Option<RecordBuffer> getRecordAsRecordBuffer(const String &key);
+  Option<MemoryStream> getRecordAsByteBuffer(const String &key);
+
+  // --------------------------------------------------------------------------------
+  // Record set
+
+  void setRecord(const String &key, ReadOnlySpan<byte> buf);
+  template <typename T> void setRecord(const String &key, const T &data) {
+    setRecord(key, { reinterpret_cast<const byte*>(&data), sizeof(T) });
+  }
+
+  void setRecordAsString(const String &key, const String &data) {
+    setRecord(key, data);
+  }
+
+  void setRecordAsRecordBuffer(const String &key, RecordBuffer &record);
+  void setRecordAsByteBuffer(const String &key, MemoryStream &&buffer);
+};

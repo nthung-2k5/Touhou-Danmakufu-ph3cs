@@ -1,0 +1,29 @@
+#pragma once
+
+#define DNH_EXE_NAME "@DNH_EXECUTOR_NAME@.exe"
+#define DNH_VERSION "@GAME_VERSION_STRING@"
+
+#define GAME_VERSION_RESERVED @PROJECT_VERSION_VARIANT@ // OWO!!!!!
+#define GAME_VERSION_MAJOR    @PROJECT_VERSION_MAJOR@
+#define GAME_VERSION_SUBMAJOR @PROJECT_VERSION_MINOR@
+#define GAME_VERSION_MINOR    @PROJECT_VERSION_PATCH@
+#define GAME_VERSION_REVISION @PROJECT_VERSION_TWEAK@
+
+/**
+ * [63:52] (12 bits) Reserved
+ * [51:40] (12 bits) Major Version
+ * [39:24] (16 bits) Submajor Version
+ * [23:8 ] (16 bits) Minor Version
+ * [ 7:0 ] (8 bits)  Revision
+ */
+#define GAME_VERSION_NUM                                                                                               \
+    ((GAME_VERSION_RESERVED & 0xfff) << 52 | (GAME_VERSION_MAJOR & 0xfff) << 40 |                                      \
+    (GAME_VERSION_SUBMAJOR & 0xffff) << 24 | (GAME_VERSION_MINOR & 0xffff) << 8 | GAME_VERSION_REVISION & 0xff)        \
+
+// Version values for each of the engine's data formats
+#define GAME_VERSION_RESERVED_HIBYTE ((GAME_VERSION_RESERVED & 0xffff) << 16)
+
+#define DATA_VERSION_ARCHIVE (GAME_VERSION_RESERVED_HIBYTE | 6)
+#define DATA_VERSION_CONFIG  (GAME_VERSION_RESERVED_HIBYTE | 5)
+#define DATA_VERSION_CAREA   (GAME_VERSION_RESERVED_HIBYTE | 5)
+#define DATA_VERSION_REPLAY  (GAME_VERSION_RESERVED_HIBYTE | 5)

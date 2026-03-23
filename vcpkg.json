@@ -1,34 +1,46 @@
 {
-  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name": "gcproject",
-  "version": "1.0.0",
-  "description": "Touhou Danmakufu ph3cs — modernised engine",
-
-  "dependencies": [
+  "$schema" : "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name" : "gcproject",
+  "version" : "1.0.0",
+  "description" : "Touhou Danmakufu ph3cs — modernised engine",
+  "dependencies" : [ {
+    "name" : "miniaudio"
+  }, {
+    "name" : "glbinding"
+  }, {
+    "name" : "globjects"
+  }, {
+    "name" : "corrade",
+    "features" : [ "utility" ]
+  }, {
+    "name" : "sdl3",
+    "version>=" : "3.4.2"
+  }, {
+    "name" : "imgui",
+    "version>=" : "1.91.9",
+    "features" : [ "sdl3-binding", "opengl3-binding", "docking-experimental" ]
+  }, {
+    "name" : "zstd",
+    "version>=" : "1.5.7"
+  }, {
+    "name" : "libsodium",
+    "version>=" : "1.0.21"
+  }, {
+    "name" : "flecs",
+    "version>=" : "4.1.4"
+  }, {
+    "name" : "cpuid",
+    "version>=" : "0.8.1"
+  }, {
+    "name" : "glm",
+    "version>=" : "1.0.3"
+  }, "tomlplusplus" ],
+  "overrides": [
     {
-      "name": "sdl3"
-    },
-    {
-      "name": "glbinding"
-    },
-    {
-      "name": "glm"
-    },
-    {
-      "name": "miniaudio"
-    },
-    {
-      "name": "flecs"
-    },
-    {
-      "name": "zstd"
-    },
-    {
-      "name": "libsodium"
-    },
-    {
-      "name": "imgui",
-      "features": ["sdl3-binding", "opengl3-binding"]
+      "name": "tomlplusplus",
+      "version": "3.1.0",
+      "port-version": 0
     }
-  ]
+  ],
+  "builtin-baseline" : "4b77da7fed37817f124936239197833469f1b9a8"
 }
