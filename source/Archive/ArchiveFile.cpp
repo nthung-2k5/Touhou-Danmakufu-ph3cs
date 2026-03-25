@@ -1,5 +1,7 @@
 ﻿#include "ArchiveFile.hpp"
 #include "CompressorStream.hpp"
+#include "Util/Exception.hpp"
+
 #include <Version.hpp>
 
 #include <Util/Log.hpp>
@@ -28,19 +30,16 @@ bool ArchiveFile::open() {
     mFile->read(memory::asWritableBytes(header));
 
     if (ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
-      Log::Error() << "File is not a ph3sx data archive";
-      throw Exception();
+      throw Exception("File is not a ph3sx data archive");
     }
 
     if (header.version != DATA_VERSION_ARCHIVE) {
-      Log::Error() << "Archive version not compatible with engine version";
-      throw Exception();
+      throw Exception("Archive version not compatible with engine version");
     }
 
     // Derive master key from the stored salt
     if (!ArchiveEncryption::deriveKey(mMasterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt)) {
-      Log::Error() << "Archive key derivation failed";
-      throw Exception();
+      throw Exception("Archive key derivation failed");
     }
 
     // Read the encrypted+compressed entry table
@@ -54,8 +53,7 @@ bool ArchiveFile::open() {
     MemoryStream decHeaderBuf(decSize);
     if (!ArchiveEncryption::decrypt(decHeaderBuf.getBuffer(), encHeaderBuf.getBuffer(), header.headerNonce,
                                     mMasterKey)) {
-      Log::Error() << "Failed to decrypt archive header";
-      throw Exception();
+      throw Exception("Failed to decrypt archive header");
     }
 
     // Decompress
@@ -66,8 +64,7 @@ bool ArchiveFile::open() {
     compBuf.seek(0);
     MemoryStream bufInfo;
     if (!CompressorStream::inflate(compBuf, bufInfo, decSize)) {
-      Log::Error() << "Failed to decompress archive header";
-      throw Exception();
+      throw Exception("Failed to decompress archive header");
     }
 
     bufInfo.seek(0);

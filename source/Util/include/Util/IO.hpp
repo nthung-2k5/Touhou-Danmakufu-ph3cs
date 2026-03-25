@@ -1,7 +1,6 @@
 #pragma once
 #include "Memory.hpp"
 #include "Stream.hpp"
-#include "VLArray.hpp"
 
 template <std::unsigned_integral T>
 constexpr auto leb128_size(T value) noexcept {
@@ -56,12 +55,6 @@ public:
     }
     return *this;
   }
-
-  // template <memory::unmanaged T> BinaryWriter &operator<<(const Vec<T> &vec) { return *this << ReadOnlySpan<T>(vec); }
-  //
-  // template <memory::unmanaged T> BinaryWriter &operator<<(const VLArray<T> &vec) {
-  //   return *this << vec.asReadOnlySpan();
-  // }
 };
 
 // --- Reader ---
@@ -133,10 +126,6 @@ public:
     return *this;
   }
 
-  // template <memory::unmanaged T, usize N> BinaryReader &operator>>(Array<T, N> &arr) {
-  //   return *this >> arr;
-  // }
-
   // 4. std::vector
   template <memory::unmanaged T> BinaryReader &operator>>(Vec<T> &vec) {
     // Create a span over the resized vector and delegate the reading logic
@@ -148,6 +137,4 @@ public:
     }
     return *this;
   }
-
-  // template <memory::unmanaged T> BinaryReader &operator>>(VLArray<T> &arr) { return *this >> arr.asSpan(); }
 };

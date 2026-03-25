@@ -5,7 +5,7 @@
 #include "File.hpp"
 #include "GstdUtility.hpp"
 
-#include "../../Core/ImGuiWindow.ixx"
+#include "../../Windowing/ImGuiWindow.ixx"
 
 namespace gstd {
 class ILogger {

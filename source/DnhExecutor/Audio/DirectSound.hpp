@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../pch.h"
-#include "DxConstant.hpp"
+#include "../GcLib/directx/DxConstant.hpp"
+#include "../GcLib/pch.h"
 
 #if defined(DNH_PROJ_EXECUTOR)
 #include <miniaudio.h>

@@ -11,7 +11,7 @@
 # Libraries
 # ---------------------------------------------------------------------------
 add_subdirectory(Util)
-add_subdirectory(Core)
+add_subdirectory(Windowing)
 add_subdirectory(Archive)
 add_subdirectory(Main)
 add_subdirectory(Input)

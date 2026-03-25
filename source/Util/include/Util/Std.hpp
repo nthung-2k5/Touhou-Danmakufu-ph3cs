@@ -123,7 +123,6 @@ template <size_t Size> using BitArray = std::bitset<Size>;
 template <class T, size_t Size = std::dynamic_extent> using ReadOnlySpan = std::span<const T, Size>;
 template <typename... Args> using Action = std::function<void(Args...)>;
 template <typename R, typename... Args> using Func = std::function<R(Args...)>;
-using Exception = std::runtime_error;
 using Regex = std::regex;
 using Match = std::smatch;
 using byte = uint8_t;

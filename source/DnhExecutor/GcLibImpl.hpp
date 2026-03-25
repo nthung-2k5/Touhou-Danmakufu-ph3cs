@@ -2,7 +2,7 @@
 
 #include "../../GcLib/pch.h"
 
-#include "../../Core/SDLWindow.hpp"
+#include "../../Windowing/SDLWindow.hpp"
 #include "Constant.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)

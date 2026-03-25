@@ -1,6 +1,7 @@
 #include "FileArchiver.hpp"
 
 #include "CompressorStream.hpp"
+#include "Util/Exception.hpp"
 #include "Util/VLArray.hpp"
 
 #include <Util/Memory.hpp>

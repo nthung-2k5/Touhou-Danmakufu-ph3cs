@@ -1,7 +1,7 @@
 #define MINIAUDIO_IMPLEMENTATION
 #include "source/GcLib/pch.h"
 
-#include "DirectSound.hpp"
+#include "../GcLib/directx/DirectSound.hpp"
 
 using namespace gstd;
 using namespace directx;

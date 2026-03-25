@@ -1,9 +1,12 @@
 #include "Application.hpp"
 
+// You're going to run it through the executable anyway
+#define MAGNUM_MATH_IMPLEMENTATION
+// ReSharper disable once CppUnusedIncludeDirective
+#include <Util/MagnumMath.hpp>
+
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
-#include <exception>
-#include <iostream>
 
 using namespace danmakufu;
 
@@ -30,7 +33,7 @@ SDL_AppResult SDL_AppInit(void **/*appstate*/, int /*argc*/, char **/*argv*/) {
 
 SDL_AppResult SDL_AppIterate(void */*appstate*/) {
   if (!Application::instance().isActive()) {
-    SDL_Delay(10);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
     return SDL_APP_CONTINUE;
   }
 

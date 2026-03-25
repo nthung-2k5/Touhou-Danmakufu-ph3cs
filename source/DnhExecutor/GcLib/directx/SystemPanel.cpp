@@ -2,7 +2,7 @@
 
 #include "SystemPanel.hpp"
 
-#include "../../Core/ImGuiWindow.ixx"
+#include "../../Windowing/ImGuiWindow.ixx"
 #include "DirectGraphics.hpp"
 
 #include "../../TouhouDanmakufu/Common/DnhCommon.hpp"

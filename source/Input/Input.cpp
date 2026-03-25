@@ -1,6 +1,7 @@
 #include "Input.hpp"
-#include <Corrade/Utility/Debug.h>
-#include <Corrade/Utility/DebugStl.h>
+
+#include "Util/Exception.hpp"
+#include "Util/Log.hpp"
 
 #include <SDL3/SDL_init.h>
 
@@ -12,21 +13,19 @@ using namespace Corrade::Utility;
 // Input
 //*******************************************************************
 Input::Input() {
-  Debug{} << "Input: Initialize.";
+  Log::Debug() << "Input: Initialize.";
 
   if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD)) {
-    const String err = std::format("Input: Failed to initialize SDL joystick subsystem. [{}]", SDL_GetError());
-    Error{} << err;
-    throw Exception(err);
+    throw Exception(std::format("Input: Failed to initialize SDL joystick subsystem. [{}]", SDL_GetError()));
   }
 
-  Debug{} << "Input: Initialized.";
+  Log::Debug() << "Input: Initialized.";
 }
 
 Input::~Input() {
-  Debug{} << "Input: Finalizing:";
+  Log::Debug() << "Input: Finalizing:";
   SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
-  Debug{} << "Input: Finalized.";
+  Log::Debug() << "Input: Finalized.";
 }
 
 KeyState Input::getKeyboardKeyState(const SDL_Scancode code, const KeyState state) const {

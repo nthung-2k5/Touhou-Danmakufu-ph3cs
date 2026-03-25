@@ -18,8 +18,8 @@
 #include "FpsController.hpp"
 #endif
 
-#include "../../Core/Window.ixx"
 #include "../../Main/include/Main/Application.hpp"
+#include "../../Windowing/Window.ixx"
 
 #if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_FILEARCHIVER)
 #include "ArchiveFile.hpp"
