@@ -8,11 +8,11 @@
 #define TOML_EXCEPTIONS 0
 #include <toml++/toml.h>
 
-#include "Util/Memory.hpp"
-
 #include <Corrade/Utility/Debug.h>
 #include <Corrade/Utility/DebugStlStringView.h>
 #include <SDL3/SDL.h>
+
+#include <memory>
 
 using namespace Magnum;
 using namespace Corrade::Utility;
@@ -22,8 +22,8 @@ using namespace std::string_view_literals;
 // DnhConfiguration
 //*******************************************************************
 DnhConfiguration::DnhConfiguration() {
-  auto addKey = [&](const VirtualKey key, InputMapping &&pVk) {
-    keyMap[key] = std::make_shared<InputMapping>(MOVE(pVk));
+  auto addKey = [&](const VirtualKey key, InputMapping &&map) {
+    keyMap[key] = std::make_shared<InputMapping>(MOVE(map));
   };
 
   addKey(VirtualKey::KEY_LEFT, InputMapping(SDL_SCANCODE_LEFT, 0, SDL_GAMEPAD_BUTTON_DPAD_LEFT));
@@ -45,9 +45,6 @@ DnhConfiguration::DnhConfiguration() {
   for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
     windowSizeList.push_back({static_cast<int>(screenWidth * mult), static_cast<int>(screenHeight * mult)});
   }
-
-  loadConfigFile();
-  loadDefinitionFile();
 }
 
 bool DnhConfiguration::loadDefinitionFile() {
@@ -73,12 +70,12 @@ bool DnhConfiguration::loadDefinitionFile() {
   windowTitle = table.at_path("window.title").value_or("");
   screenWidth = table.at_path("window.width")
                     .value<int>()
-                    .transform([](const int w) { return std::clamp<int>(w, MinScreenWidth, MaxScreenWidth); })
+                    .transform([](const int w) { return std::clamp<int>(w, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH); })
                     .value_or(640);
 
   screenHeight = table.at_path("window.height")
                      .value<int>()
-                     .transform([](const int h) { return std::clamp<int>(h, MinScreenHeight, MaxScreenHeight); })
+                     .transform([](const int h) { return std::clamp<int>(h, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT); })
                      .value_or(480);
 
   standardFps =
@@ -92,8 +89,8 @@ bool DnhConfiguration::loadDefinitionFile() {
   enableUnfocusedProcessing = table.at_path("window.unfocusedProcessing").value_or(false);
 
   auto addWindowSize = [&](Vec<Vector2i> &listSize, const int width, const int height) {
-    const Vector2i size = {std::clamp<int>(width, MinScreenWidth, MaxScreenWidth),
-                           std::clamp<int>(height, MinScreenHeight, MaxScreenHeight)};
+    const Vector2i size = {std::clamp<int>(width, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH),
+                           std::clamp<int>(height, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT)};
     listSize.push_back(size);
   };
 
@@ -109,7 +106,7 @@ bool DnhConfiguration::loadDefinitionFile() {
     }
   }
 
-  if (windowSizeList.size() == 0) {
+  if (windowSizeList.empty()) {
     for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
       addWindowSize(windowSizeList, screenWidth * mult, screenHeight * mult);
     }
@@ -120,7 +117,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 
 bool DnhConfiguration::loadConfigFile() {
   RecordBuffer record;
-  if (!record.readFromFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG, "DNHCNFG\0")) {
+  if (!record.readFromFile(Path::getModuleDirectory() / "config.dat")) {
     Warning{} << "Failed to read saved config file config.dat";
     return false;
   }
@@ -141,7 +138,7 @@ bool DnhConfiguration::loadConfigFile() {
     executableLaunchPath = *data;
   }
 
-  if (executableLaunchPath.size() == 0) executableLaunchPath = DNH_EXE_NAME;
+  if (executableLaunchPath.empty()) executableLaunchPath = DNH_EXE_NAME;
 
   gamepadIndex = record.getRecordOr(nameof(gamepadIndex), gamepadIndex);
   gamepadResponse = record.getRecordOr(nameof(gamepadResponse), gamepadResponse);
@@ -154,28 +151,24 @@ bool DnhConfiguration::loadConfigFile() {
         MemoryStream keyMapBuffer = MOVE(*keyMappingRecord.getRecordAsByteBuffer("data"));
         BinaryReader reader{keyMapBuffer};
 
-        for (size_t iKey = 0; iKey < mapKeyCount; iKey++) {
-          VirtualKey id;
-          reader >> id;
+        for (size_t index = 0; index < mapKeyCount; index++) {
+          auto id = reader.read<VirtualKey>();
 
-          SDL_Scancode scancode;
-          reader >> scancode;
+          const auto scancode = reader.read<SDL_Scancode>();
 
-          int16_t index;
-          reader >> index;
+          const auto index = reader.read<int16_t>();
 
-          SDL_GamepadButton button;
-          reader >> button;
+          const auto button = reader.read<SDL_GamepadButton>();
 
-          keyMap[id].reset(new InputMapping(scancode, index, button));
+          keyMap[id] = std::make_shared<InputMapping>(scancode, index, button);
         }
       }
     }
   }
 
-  record.getRecord(nameof(showLogWindow), showLogWindow);
-  record.getRecordAsBoolean(nameof(writeLogToFile), writeLogToFile);
-  record.getRecordAsBoolean(nameof(showCursor), showCursor);
+  showLogWindow = record.getRecordAsBoolean(nameof(showLogWindow), showLogWindow);
+  writeLogToFile = record.getRecordAsBoolean(nameof(writeLogToFile), writeLogToFile);
+  showCursor = record.getRecordAsBoolean(nameof(showCursor), showCursor);
 
   return true;
 }
@@ -213,14 +206,14 @@ bool DnhConfiguration::saveConfigFile() {
 
     keyMappingRecord.setRecordAsByteBuffer("data", MOVE(bufData));
 
-    record.setRecordAsRecordBuffer("mapKey", keyMappingRecord);
+    record.setRecordAsRecordBuffer(nameof(keyMap), keyMappingRecord);
   }
 
   record.setRecord(nameof(showLogWindow), showLogWindow);
   record.setRecord(nameof(writeLogToFile), writeLogToFile);
   record.setRecord(nameof(showCursor), showCursor);
 
-  return record.writeToFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG, "DNHCNFG\0");
+  return record.writeToFile(Path::getModuleDirectory() / "config.dat");
 }
 
 Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) {

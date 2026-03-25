@@ -20,7 +20,7 @@ using namespace danmakufu;
 
 ImGuiAddFont::ImGuiAddFont(const String &name, const String &font, const float size, const GlyphRange &ranges)
     : ImGuiAddFont(name, font, size) {
-  for (auto &[from, to] : ranges) {
+  for (const auto &[from, to] : ranges) {
     rangesEx.push_back(from);
     rangesEx.push_back(to);
   }
@@ -72,7 +72,7 @@ void DnhImGuiWindow::resetFont() {
   mFontMap.clear();
 
   for (const auto &[name, font, size, rangesEx] : mUserFontData) {
-    const auto baseFont = mSystemFontPathMap[font].c_str();
+    const char* baseFont = mSystemFontPathMap[font].c_str();
 
     if (rangesEx.empty()) {
       mFontMap[name] = Io->Fonts->AddFontFromFileTTF(baseFont, size);
@@ -86,7 +86,7 @@ void DnhImGuiWindow::resetFont() {
 
 void DnhImGuiWindow::initializeSystemFonts() {
   if (mSystemFontPathMap.empty()) {
-    for (auto &i : {"Arial"}) {
+    for (const auto &i : {"Arial"}) {
       StringStream ss;
       ss <<
 #ifdef _WIN32

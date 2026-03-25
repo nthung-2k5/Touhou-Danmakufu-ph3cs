@@ -49,6 +49,9 @@ enum class KeyState : uint8_t {
 };
 
 struct InputMapping {
+  InputMapping(const SDL_Scancode scancode, const int16_t gamepadIndex, const SDL_GamepadButton gamepadButton)
+      : scancode{scancode}, gamepadIndex{gamepadIndex}, gamepadButton{gamepadButton} {}
+
   SDL_Scancode scancode;              // Keyboard key ID
   int16_t gamepadIndex;               // Gamepad object index
   SDL_GamepadButton gamepadButton;    // Gamepad key ID

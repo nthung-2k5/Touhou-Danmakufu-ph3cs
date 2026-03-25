@@ -1,8 +1,9 @@
 #pragma once
 
-#include "Std.hpp"
+#include <algorithm>
+#include <utility>
 
-enum class SeekOrigin { Begin, Current, End };
+enum class SeekOrigin : uint8_t { Begin, Current, End };
 
 // --- Base Stream Interface ---
 
@@ -17,11 +18,12 @@ public:
   Stream &operator=(const Stream &) = delete;
 
   // Core abstract methods
-  virtual int64_t getPosition() = 0;
-  virtual void setPosition(int64_t position) = 0;
-  virtual int64_t getLength() const = 0;
-  virtual void setLength(int64_t length) = 0;
-  virtual int64_t seek(int64_t offset, SeekOrigin origin = SeekOrigin::Begin) = 0;
+  virtual usize getPosition() = 0;
+  virtual void setPosition(usize position) = 0;
+  virtual usize getLength() const = 0;
+  virtual void setLength(usize length) = 0;
+
+  virtual usize seek(usize offset, SeekOrigin origin = SeekOrigin::Begin) = 0;
   virtual void flush() = 0;
 
   // Core read/write via span
@@ -29,20 +31,20 @@ public:
   virtual size_t write(ReadOnlySpan<byte> buffer) = 0;
 
   // Convenience methods with default implementations
-  virtual int readByte() {
-    byte c;
+  virtual byte readByte() {
+    byte c = 0;
     if (read(Span<byte>(&c, 1)) == 1) {
       return c;
     }
-    return -1; // -1 indicates End of Stream
+
+    throw std::runtime_error("Failed to read byte from stream");
   }
 
   virtual void writeByte(byte value) { write(ReadOnlySpan<byte>(&value, 1)); }
 
   virtual void copyTo(Stream &destination) {
-    Vec<byte> buffer(8192); // 8KB chunks
-    size_t bytesRead;
-    while ((bytesRead = read(buffer) > 0)) {
+    Array<byte, 8192> buffer; // 8KB chunks
+    while (read(buffer) > 0) {
       destination.write(buffer);
     }
   }
@@ -51,46 +53,44 @@ public:
 // --- Memory Stream ---
 
 class MemoryStream : public Stream {
-  Vec<char> mBuffer;
-  int64_t mPosition = 0;
+  Vec<byte> mBuffer;
+  usize mPosition = 0;
 
 public:
   MemoryStream() = default;
 
-  explicit MemoryStream(Vec<char> initialBuffer) : mBuffer(std::move(initialBuffer)) {}
+  explicit MemoryStream(const usize initialCapacity) { mBuffer.resize(initialCapacity); }
+
+  explicit MemoryStream(Vec<byte> initialBuffer) : mBuffer(std::move(initialBuffer)) {}
+
+  explicit MemoryStream(ReadOnlySpan<byte> initialBuffer) : mBuffer(initialBuffer.begin(), initialBuffer.end()) {}
 
   MemoryStream(MemoryStream &&) = default;
   MemoryStream &operator=(MemoryStream &&) = default;
 
   MemoryStream clone() const { return MemoryStream(mBuffer); }
 
-  Vec<char> toArray() const { return mBuffer; }
+  Vec<byte> toArray() const { return mBuffer; }
 
   // Returns a read-only view of the internal buffer without copying
-  ReadOnlySpan<char> getBuffer() const { return mBuffer; }
+  ReadOnlySpan<byte> getBuffer() const { return mBuffer; }
 
   // Returns a mutable view of the internal buffer without copying
-  Span<char> getBuffer() { return mBuffer; }
+  Span<byte> getBuffer() { return mBuffer; }
 
-  int64_t getPosition() override { return mPosition; }
+  usize getPosition() override { return mPosition; }
 
-  void setPosition(const int64_t position) override {
-    if (position < 0 || position > static_cast<int64_t>(mBuffer.size())) {
-      throw std::out_of_range("Position out of bounds");
-    }
-    mPosition = position;
+  void setPosition(const usize position) override { mPosition = std::min(position, mBuffer.size()); }
+
+  usize getLength() const override { return mBuffer.size(); }
+
+  void setLength(const usize length) override {
+    mBuffer.resize(length);
+    mPosition = std::min(mPosition, length);
   }
 
-  int64_t getLength() const override { return mBuffer.size(); }
-
-  void setLength(const int64_t length) override {
-    if (length < 0) throw std::invalid_argument("Length cannot be negative");
-    mBuffer.resize(static_cast<size_t>(length));
-    if (mPosition > length) mPosition = length;
-  }
-
-  int64_t seek(const int64_t offset, const SeekOrigin origin = SeekOrigin::Begin) override {
-    int64_t newPos = 0;
+  usize seek(const usize offset, const SeekOrigin origin = SeekOrigin::Begin) override {
+    usize newPos = 0;
     switch (origin) {
     case SeekOrigin::Begin:
       newPos = offset;
@@ -99,9 +99,10 @@ public:
       newPos = mPosition + offset;
       break;
     case SeekOrigin::End:
-      newPos = static_cast<int64_t>(mBuffer.size()) + offset;
+      newPos = mBuffer.size() + offset;
       break;
     }
+
     setPosition(newPos);
     return mPosition;
   }
@@ -109,9 +110,9 @@ public:
   void flush() override { /* No-op for memory */ }
 
   size_t read(Span<byte> buffer) override {
-    if (mPosition >= static_cast<int64_t>(mBuffer.size())) return 0;
+    if (std::cmp_greater_equal(mPosition, mBuffer.size())) return 0;
 
-    const size_t available = mBuffer.size() - static_cast<size_t>(mPosition);
+    const size_t available = mBuffer.size() - mPosition;
     const size_t bytesToRead = std::min(buffer.size(), available);
 
     ranges::copy_n(mBuffer.begin() + mPosition, bytesToRead, buffer.begin());
@@ -122,7 +123,7 @@ public:
   size_t write(ReadOnlySpan<byte> buffer) override {
     if (buffer.empty()) return 0;
 
-    if (const size_t requiredSize = static_cast<size_t>(mPosition) + buffer.size(); requiredSize > mBuffer.size()) {
+    if (const size_t requiredSize = mPosition + buffer.size(); requiredSize > mBuffer.size()) {
       mBuffer.resize(requiredSize);
     }
 
@@ -139,9 +140,7 @@ class FileInputStream : public Stream {
   path_t mPath;
 
 public:
-  explicit FileInputStream(const path_t &path) : mPath(path) {
-    mStream.open(mPath, std::ios::binary);
-  }
+  explicit FileInputStream(path_t path) : mPath(std::move(path)) { mStream.open(mPath, std::ios::binary); }
 
   FileInputStream(FileInputStream &&) = default;
   FileInputStream &operator=(FileInputStream &&) = default;
@@ -150,22 +149,34 @@ public:
 
   const path_t &getName() const { return mPath; }
 
-  int64_t getPosition() override { return mStream.tellg(); }
+  usize getPosition() override { return mStream.tellg(); }
 
   bool isOpen() const { return mStream.is_open(); }
 
   void close() { mStream.close(); }
 
-  void setPosition(const int64_t position) override { mStream.seekg(position, std::ios::beg); }
+  void setPosition(const usize position) override { mStream.seekg(position, std::ios::beg); }
 
-  int64_t getLength() const override { return static_cast<int64_t>(fs::file_size(mPath)); }
+  usize getLength() const override { return static_cast<int64_t>(fs::file_size(mPath)); }
 
-  void setLength(int64_t) override { throw std::logic_error("Cannot set length on a read-only stream"); }
+  void setLength(usize /*length*/) override { throw std::logic_error("Cannot set length on a read-only stream"); }
 
-  int64_t seek(const int64_t offset, const SeekOrigin origin = SeekOrigin::Begin) override {
-    const auto dir = origin == SeekOrigin::Begin     ? std::ios::beg
-                     : origin == SeekOrigin::Current ? std::ios::cur
-                                                     : std::ios::end;
+  usize seek(const usize offset, const SeekOrigin origin = SeekOrigin::Begin) override {
+    std::ios_base::seekdir dir;
+    switch (origin) {
+    case SeekOrigin::Begin:
+      dir = std::ios::beg;
+      break;
+    case SeekOrigin::Current:
+      dir = std::ios::cur;
+      break;
+    case SeekOrigin::End:
+      dir = std::ios::end;
+      break;
+    default:
+      std::unreachable();
+    }
+
     mStream.seekg(offset, dir);
     return getPosition();
   }
@@ -178,7 +189,7 @@ public:
     return static_cast<size_t>(mStream.gcount());
   }
 
-  size_t write(ReadOnlySpan<byte>) override { throw std::logic_error("Cannot write to a read-only stream"); }
+  size_t write(ReadOnlySpan<byte> /*buffer*/) override { throw std::logic_error("Cannot write to a read-only stream"); }
 };
 
 // --- File Output Stream ---
@@ -188,7 +199,7 @@ class FileOutputStream : public Stream {
   path_t mPath;
 
 public:
-  explicit FileOutputStream(const path_t &path, const bool append = false) : mPath(path) {
+  explicit FileOutputStream(path_t path, const bool append = false) : mPath(std::move(path)) {
     const auto mode = std::ios::binary | (append ? std::ios::app : std::ios::trunc);
     mStream.open(mPath, mode);
   }
@@ -200,26 +211,38 @@ public:
 
   const path_t &getName() const { return mPath; }
 
-  int64_t getPosition() override { return mStream.tellp(); }
+  usize getPosition() override { return mStream.tellp(); }
 
   bool isOpen() const { return mStream.is_open(); }
 
   void close() { mStream.close(); }
 
-  void setPosition(const int64_t position) override { mStream.seekp(position, std::ios::beg); }
+  void setPosition(const usize position) override { mStream.seekp(position, std::ios::beg); }
 
-  int64_t getLength() const override { return static_cast<int64_t>(fs::file_size(mPath)); }
+  usize getLength() const override { return fs::file_size(mPath); }
 
-  void setLength(const int64_t length) override {
+  void setLength(const usize length) override {
     mStream.close();
-    fs::resize_file(mPath, static_cast<uintmax_t>(length));
+    fs::resize_file(mPath, length);
     mStream.open(mPath, std::ios::binary | std::ios::app); // Reopen safely
   }
 
-  int64_t seek(const int64_t offset, const SeekOrigin origin = SeekOrigin::Begin) override {
-    const auto dir = origin == SeekOrigin::Begin     ? std::ios::beg
-                     : origin == SeekOrigin::Current ? std::ios::cur
-                                                     : std::ios::end;
+  usize seek(const usize offset, const SeekOrigin origin = SeekOrigin::Begin) override {
+    std::ios_base::seekdir dir;
+    switch (origin) {
+    case SeekOrigin::Begin:
+      dir = std::ios::beg;
+      break;
+    case SeekOrigin::Current:
+      dir = std::ios::cur;
+      break;
+    case SeekOrigin::End:
+      dir = std::ios::end;
+      break;
+    default:
+      std::unreachable();
+    }
+
     mStream.seekp(offset, dir);
     return getPosition();
   }
@@ -228,7 +251,7 @@ public:
     if (mStream) mStream.flush();
   }
 
-  size_t read(Span<byte>) override { throw std::logic_error("Cannot read from a write-only stream"); }
+  size_t read(Span<byte> /*buffer*/) override { throw std::logic_error("Cannot read from a write-only stream"); }
 
   size_t write(const ReadOnlySpan<byte> buffer) override {
     if (!mStream) return 0;
@@ -244,7 +267,7 @@ class FileStream : public Stream {
   path_t mPath;
 
 public:
-  explicit FileStream(const path_t &path, bool truncate = false) : mPath(path) {
+  explicit FileStream(path_t path, bool truncate = false) : mPath(std::move(path)) {
     auto mode = std::ios::binary | std::ios::in | std::ios::out;
     if (truncate) mode |= std::ios::trunc;
 
@@ -263,29 +286,41 @@ public:
 
   const path_t &getName() const { return mPath; }
 
-  int64_t getPosition() override { return mStream.tellg(); }
+  usize getPosition() override { return mStream.tellg(); }
 
   bool isOpen() const { return mStream.is_open(); }
 
   void close() { mStream.close(); }
 
-  void setPosition(const int64_t position) override {
+  void setPosition(const usize position) override {
     mStream.seekg(position, std::ios::beg);
     mStream.seekp(position, std::ios::beg);
   }
 
-  int64_t getLength() const override { return static_cast<int64_t>(fs::file_size(mPath)); }
+  usize getLength() const override { return fs::file_size(mPath); }
 
-  void setLength(const int64_t length) override {
+  void setLength(const usize length) override {
     mStream.close();
-    fs::resize_file(mPath, static_cast<uintmax_t>(length));
+    fs::resize_file(mPath, length);
     mStream.open(mPath, std::ios::binary | std::ios::in | std::ios::out);
   }
 
-  int64_t seek(const int64_t offset, const SeekOrigin origin = SeekOrigin::Begin) override {
-    const auto dir = origin == SeekOrigin::Begin     ? std::ios::beg
-                     : origin == SeekOrigin::Current ? std::ios::cur
-                                                     : std::ios::end;
+  usize seek(const usize offset, const SeekOrigin origin = SeekOrigin::Begin) override {
+    std::ios_base::seekdir dir;
+    switch (origin) {
+    case SeekOrigin::Begin:
+      dir = std::ios::beg;
+      break;
+    case SeekOrigin::Current:
+      dir = std::ios::cur;
+      break;
+    case SeekOrigin::End:
+      dir = std::ios::end;
+      break;
+    default:
+      std::unreachable();
+    }
+
     mStream.seekg(offset, dir);
     mStream.seekp(offset, dir);
     return getPosition();

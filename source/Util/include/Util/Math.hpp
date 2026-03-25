@@ -2,68 +2,79 @@
 #define CORRADE_STRUCTURED_BINDINGS
 #include "MagnumMath.hpp"
 
+// NOLINTBEGIN(readability-identifier-naming)
 namespace Math {
-static constexpr float DegreeToRadian(const float angle) { return angle * std::numbers::pi_v<float> / 180.f; }
+using namespace Magnum;
 
-static constexpr float RadianToDegree(const float angle) { return angle * 180.f / std::numbers::pi_v<float>; }
-
-static constexpr float NormalizeAngleDeg(float angle) {
-  angle = std::fmod(angle, 360.f);
-  return angle < 0.f ? angle + 360.f : angle;
+constexpr Deg NormalizeAngle(const Deg degrees) {
+  const float angle = std::fmod(static_cast<float>(degrees), 360.f);
+  return Deg(angle < 0.f ? angle + 360.f : angle);
 }
 
-static constexpr float NormalizeAngleRad(float angle) {
-  angle = std::fmod(angle, std::numbers::tau_v<float>);
-  return angle < 0.f ? angle + std::numbers::tau_v<float> : angle;
+constexpr Rad NormalizeAngle(const Rad radians) {
+  const float angle = std::fmod(static_cast<float>(radians), Constants::tau());
+  return Rad(angle < 0.f ? angle + Constants::tau() : angle);
 }
 
-static constexpr float AngleDifferenceDeg(const float a, const float b) {
-  const float dist = NormalizeAngleDeg(b - a);
-  return dist > 180.f ? dist - 360.f : dist;
+constexpr Deg AngleDifference(const Deg a, const Deg b) {
+  const float dist = static_cast<float>(NormalizeAngle(Deg(b - a)));
+  return Deg(dist > 180.f ? dist - 360.f : dist);
 }
 
-static float AngleDifferenceRad(const float a, const float b) {
-  const float dist = NormalizeAngleRad(b - a);
-  return dist > std::numbers::pi_v<float> ? dist - std::numbers::tau_v<float> : dist;
+constexpr Rad AngleDifference(const Rad a, const Rad b) {
+  const float dist = static_cast<float>(NormalizeAngle(Rad(b - a)));
+  return Rad(dist > Constants::tau() ? dist - Constants::tau() : dist);
 }
 
 template <typename T>
   requires std::is_arithmetic_v<T>
-[[nodiscard]] static constexpr T HypotSq(T x, T y) noexcept {
+constexpr T HypotSq(T x, T y) noexcept {
   return x * x + y * y;
 }
 
-static constexpr void Rotate2D(Span<float, 2> pos, const float s, const float c) {
+constexpr void Rotate2D(Span<float, 2> pos, const float s, const float c) {
   const float x = pos[0] * c - pos[1] * s;
   const float y = pos[0] * s + pos[1] * c;
   pos[0] = x;
   pos[1] = y;
 }
 
-static constexpr void Rotate2D(Magnum::Vector2 &pos, const float s, const float c) {
+constexpr void Rotate2D(Vector2 &pos, const float s, const float c) {
   const float x = pos.x() * c - pos.y() * s;
   const float y = pos.x() * s + pos.y() * c;
   pos.x() = x;
   pos.y() = y;
 }
 
-static constexpr void Rotate2D(Magnum::Vector2 &pos, const float ang, const Magnum::Vector2& origin) {
-  auto [sin, cos] = Magnum::Math::sincos(Magnum::Math::Rad(ang));
+constexpr void Rotate2D(Vector2 &pos, const Rad ang, const Vector2 &origin) {
+  auto [sin, cos] = sincos(ang);
   pos -= origin;
   Rotate2D(pos, sin, cos);
   pos += origin;
 }
 
-static constexpr void Rotate2D(const Span<float, 2> pos, const float ang, const Magnum::Vector2& origin) {
-  Magnum::Vector2 posVec {pos[0], pos[1]};
-  return Rotate2D(posVec, ang, origin);
+constexpr void Rotate2D(Vector2 &pos, const Deg ang, const Vector2 &origin) {
+  auto [sin, cos] = sincos(ang);
+  pos -= origin;
+  Rotate2D(pos, sin, cos);
+  pos += origin;
 }
 
-static constexpr void Rotate2D(Magnum::Vector2 &pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(const Span<float, 2> pos, const Deg ang, const Vector2 &origin) {
+  Vector2 posVec{pos[0], pos[1]};
+  Rotate2D(posVec, ang, origin);
+}
 
-static constexpr void Rotate2D(const Span<float, 2> pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(const Span<float, 2> pos, const Rad ang, const Vector2 &origin) {
+  Vector2 posVec{pos[0], pos[1]};
+  Rotate2D(posVec, ang, origin);
+}
 
-template <std::unsigned_integral T> [[nodiscard]] static constexpr T CeilBase(T val, T base) noexcept {
+constexpr void Rotate2D(Vector2 &pos, Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+
+constexpr void Rotate2D(const Span<float, 2> pos, Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+
+template <std::unsigned_integral T> constexpr T CeilBase(T val, T base) noexcept {
   if (val == 0 || base == 0) return 0;
   return (val + base - 1) / base * base;
 }
@@ -164,7 +175,7 @@ constexpr T SineOut(const T &a, const T &b, L x) {
 
 // --- Differentials (Derivatives) ---
 
-template <std::floating_point L = float> constexpr L DifferentialLinear(L) { return L(1); }
+template <std::floating_point L = float> constexpr L DifferentialLinear(L /*unused*/) { return L(1); }
 
 template <std::floating_point L = float> constexpr L DifferentialSmooth(L x) { return L(6) * x * (L(1) - x); }
 
@@ -242,3 +253,4 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
 }
 }; // namespace Lerp
 } // namespace Math
+// NOLINTEND(readability-identifier-naming)

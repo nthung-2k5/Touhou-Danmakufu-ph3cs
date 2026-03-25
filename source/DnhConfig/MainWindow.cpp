@@ -35,12 +35,12 @@ MainWindow::MainWindow()
   SDL_GetWindowMinimumSize(mWindow.get(), &w, nullptr);
   SDL_SetWindowMinimumSize(mWindow.get(), w + ImGui::GetStyle().ItemSpacing.x * 2 + 4, 320);
 
-  for (float size : {8.0f, 14.0f, 16.0f, 20.0f, 24.0f}) {
+  for (auto size : {8, 14, 16, 20, 24}) {
     const String key = std::format("Arial{}", size);
     addUserFont(ImGuiAddFont(key, "Arial", size));
   }
 
-  for (float size : {18.0f, 20.0f}) {
+  for (auto size : {18, 20}) {
     const String key = std::format("Arial{}_Ex", size);
     addUserFont(ImGuiAddFont(key, "Arial", size,
                              {
@@ -51,11 +51,17 @@ MainWindow::MainWindow()
 
   DnhImGuiWindow::resetFont();
   initializePanels();
+
+  DnhConfiguration::instance().loadConfigFile();
+  DnhConfiguration::instance().loadDefinitionFile();
+
+  loadConfig();
 }
 
 bool MainWindow::loop() {
-  for (const auto &iPanel : mPanelList)
-    iPanel->loop();
+  for (const auto &panel : mPanelList) {
+    panel->loop();
+  }
 
   return DnhImGuiWindow::loop();
 }
@@ -72,31 +78,32 @@ void MainWindow::initializePanels() {
     mPanelList.push_back(MOVE(panelOption));
   }
 
-  for (const auto &iPanel : mPanelList)
-    iPanel->initialize();
-
-  loadConfig();
+  for (const auto &panel : mPanelList) {
+    panel->initialize();
+  }
 
   mCurrentPanel = nullptr;
 }
 
 void MainWindow::loadConfig() const {
-  for (const auto &iPanel : mPanelList)
-    iPanel->loadConfiguration();
+  for (const auto &panel : mPanelList) {
+    panel->loadConfiguration();
+  }
 }
 
 void MainWindow::saveConfig() const {
-  for (const auto &iPanel : mPanelList)
-    iPanel->saveConfiguration();
+  for (const auto &panel : mPanelList) {
+    panel->saveConfiguration();
+  }
 
   auto &config = DnhConfiguration::instance();
   config.saveConfigFile();
 }
 
 void MainWindow::clearConfig() const {
-  for (const auto &iPanel : mPanelList) {
-    iPanel->defaultSettings();
-    iPanel->saveConfiguration();
+  for (const auto &panel : mPanelList) {
+    panel->defaultSettings();
+    panel->saveConfiguration();
   }
 
   auto &config = DnhConfiguration::instance();
@@ -161,8 +168,9 @@ void MainWindow::processGui() {
           if (mCurrentPanel) mCurrentPanel->defaultSettings();
         }
         if (ImGui::MenuItem("Restore all defaults")) {
-          for (const auto &iPanel : mPanelList)
-            iPanel->defaultSettings();
+          for (const auto &panel : mPanelList) {
+            panel->defaultSettings();
+          }
         }
         ImGui::EndMenu();
       }
@@ -173,10 +181,10 @@ void MainWindow::processGui() {
     if (const float ht = ImGui::GetContentRegionAvail().y - 32;
         ImGui::BeginChild("ChildW_Tabs", ImVec2(0, ht), false, 0)) {
       if (ImGui::BeginTabBar("TabBar_Tabs", ImGuiTabBarFlags_NoCloseWithMiddleMouseButton)) {
-        for (auto &iPanel : mPanelList) {
-          if (ImGui::BeginTabItem(iPanel->getTabName().c_str())) {
-            mCurrentPanel = iPanel.get();
-            iPanel->processGui();
+        for (auto &panel : mPanelList) {
+          if (ImGui::BeginTabItem(panel->getTabName().c_str())) {
+            mCurrentPanel = panel.get();
+            panel->processGui();
 
             ImGui::EndTabItem();
           }
@@ -319,10 +327,10 @@ void DevicePanel::processGui() {
 
       if (ImGui::BeginCombo("Window Size", windowSizeToString(mConfig.windowSizeIndex).c_str(), 0)) {
         for (int i = 0; i < mConfig.windowSizeList.size(); ++i) {
-          const bool bSelected = mConfig.windowSizeIndex == i;
-          if (ImGui::Selectable(windowSizeToString(i).c_str(), bSelected)) mConfig.windowSizeIndex = i;
+          const bool selected = mConfig.windowSizeIndex == i;
+          if (ImGui::Selectable(windowSizeToString(i).c_str(), selected)) mConfig.windowSizeIndex = i;
 
-          if (bSelected) ImGui::SetItemDefaultFocus();
+          if (selected) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
       }
@@ -366,10 +374,10 @@ void DevicePanel::processGui() {
       if (constexpr ImGuiComboFlags comboFlags = 0;
           ImGui::BeginCombo("##antialiaslist", mMSAAList.at(mSelectedMSAA).name.c_str(), comboFlags)) {
         for (int i = 0; i < mMSAAList.size(); ++i) {
-          const bool bSelected = i == mSelectedMSAA;
-          if (ImGui::Selectable(mMSAAList.at(i).name.c_str(), bSelected)) mSelectedMSAA = i;
+          const bool selected = i == mSelectedMSAA;
+          if (ImGui::Selectable(mMSAAList.at(i).name.c_str(), selected)) mSelectedMSAA = i;
 
-          if (bSelected) ImGui::SetItemDefaultFocus();
+          if (selected) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
       }
@@ -487,8 +495,8 @@ void KeyPanel::saveConfiguration() {
 
 void KeyPanel::setGamepadResponse() const {
   auto &input = Input::instance();
-  for (size_t iPad = 0; iPad < input.getGamepadDeviceCount(); ++iPad) {
-    input.getGamepadDevice(static_cast<int16_t>(iPad))->responseThreshold = mConfig.gamepadResponse;
+  for (size_t gamepadIndex = 0; gamepadIndex < input.getGamepadDeviceCount(); ++gamepadIndex) {
+    input.getGamepadDevice(static_cast<int16_t>(gamepadIndex))->responseThreshold = mConfig.gamepadResponse;
   }
 }
 
@@ -550,14 +558,14 @@ void KeyPanel::processGui() {
         if (const ImVec2 rgn = ImGui::GetContentRegionAvail();
             ImGui::BeginChild("ChildW_Key_Test_Buttons", ImVec2(rgn.x, rgn.y), false, 0)) {
           struct TmpPopupData1 {
-            bool bInit = true;
-            bool bOpen = false;
-            bool bKeyboard;
+            bool isInit = true;
+            bool open = false;
+            bool isKeyboard;
 
             VirtualKey action;
-            KeyBindData *pKeyBindData;
+            KeyBindData *keyBindData;
 
-            bool bAwaitingInput;
+            bool awaitingInput;
             stdch::milliseconds startTime;
             int16_t pressedKey;
           };
@@ -614,8 +622,8 @@ void KeyPanel::processGui() {
               ImGui::TableSetColumnIndex(1);
               {
                 const int64_t timerDiff = (getCurrentMs() - keyBindData.fadeTimer[0]).count();
-                const bool bColor = timerDiff < KeyBindData::FADE_DURATION;
-                if (bColor) {
+                const bool showColor = timerDiff < KeyBindData::FADE_DURATION;
+                if (showColor) {
                   const ImU32 color = calculateColor(timerDiff);
                   ImGui::PushStyleColor(ImGuiCol_Button, color);
                   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color);
@@ -625,14 +633,14 @@ void KeyPanel::processGui() {
                 String btnText = std::format("{}##{:02d}", bindKeyboardStr, static_cast<int>(action));
                 // String btnText = StringUtility::Format("{}##{}", cTimer, action);
                 if (ImGui::Button(btnText.c_str(), buttonSize)) {
-                  popupData1.bInit = true;
-                  popupData1.bOpen = true;
-                  popupData1.bKeyboard = true;
+                  popupData1.isInit = true;
+                  popupData1.open = true;
+                  popupData1.isKeyboard = true;
                   popupData1.action = action;
-                  popupData1.pKeyBindData = &keyBindData;
+                  popupData1.keyBindData = &keyBindData;
                 }
 
-                if (bColor) ImGui::PopStyleColor(2);
+                if (showColor) ImGui::PopStyleColor(2);
                 // if (bDuplicate)
                 //	ImGui::PopStyleColor();
               }
@@ -647,8 +655,8 @@ void KeyPanel::processGui() {
                 if (padButtonName.empty()) padButtonName = std::format("Button{:02d}", static_cast<int16_t>(bindPad));
 
                 const int64_t timerDiff = (getCurrentMs() - keyBindData.fadeTimer[1]).count();
-                const bool bColor = timerDiff < KeyBindData::FADE_DURATION;
-                if (bColor) {
+                const bool showColor = timerDiff < KeyBindData::FADE_DURATION;
+                if (showColor) {
                   const ImU32 color = calculateColor(timerDiff);
                   ImGui::PushStyleColor(ImGuiCol_Button, color);
                   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color);
@@ -656,14 +664,14 @@ void KeyPanel::processGui() {
 
                 String btnText = std::format("{}##pad{:02d}", padButtonName, static_cast<int>(action));
                 if (ImGui::Button(btnText.c_str(), buttonSize)) {
-                  popupData1.bInit = true;
-                  popupData1.bOpen = true;
-                  popupData1.bKeyboard = false;
+                  popupData1.isInit = true;
+                  popupData1.open = true;
+                  popupData1.isKeyboard = false;
                   popupData1.action = action;
-                  popupData1.pKeyBindData = &keyBindData;
+                  popupData1.keyBindData = &keyBindData;
                 }
 
-                if (bColor) {
+                if (showColor) {
                   ImGui::PopStyleColor(2);
                 }
               }
@@ -681,16 +689,16 @@ void KeyPanel::processGui() {
 
           // Another workaround, popups don't work properly inside tables or something
           {
-            if (popupData1.bOpen) {
-              const String popupTitle = std::format("Key remap: {}", popupData1.pKeyBindData->name);
+            if (popupData1.open) {
+              const String popupTitle = std::format("Key remap: {}", popupData1.keyBindData->name);
               ImGui::OpenPopup(popupTitle.c_str());
 
-              if (popupData1.bInit) {
-                popupData1.bAwaitingInput = true;
+              if (popupData1.isInit) {
+                popupData1.awaitingInput = true;
                 popupData1.startTime = stdch::milliseconds(0);
                 popupData1.pressedKey = -1;
 
-                popupData1.bInit = false;
+                popupData1.isInit = false;
               }
 
               ImGui::PushFont(mMainWindow.getFontMap()["Arial20_Ex"]);
@@ -720,15 +728,15 @@ void KeyPanel::processGui() {
                   if (ImGui::Button("Cancel", ImVec2(buttonSize, 0))) throw 0; // Jump to popup close
                 };
 
-                KeyBindData *pKeybindData = popupData1.pKeyBindData;
+                KeyBindData *keyBindData = popupData1.keyBindData;
 
                 try {
-                  if (popupData1.bAwaitingInput) {
-                    ImGui::Text("Press any key (%s)...", popupData1.bKeyboard ? "Keyboard" : "Controller");
+                  if (popupData1.awaitingInput) {
+                    ImGui::Text("Press any key (%s)...", popupData1.isKeyboard ? "Keyboard" : "Controller");
 
                     closeButton(80);
 
-                    if (popupData1.bKeyboard) {
+                    if (popupData1.isKeyboard) {
                       for (const SDL_Scancode keyId : views::iota(0, SDL_SCANCODE_COUNT) | views::transform([](int i) {
                                                         return static_cast<SDL_Scancode>(i);
                                                       })) {
@@ -738,10 +746,10 @@ void KeyPanel::processGui() {
                         }
                       }
                     } else {
-                      for (int16_t iButton = 0; iButton < SDL_GAMEPAD_BUTTON_COUNT; iButton++) {
-                        if (const KeyState state = input.getGamepadState(0, static_cast<SDL_GamepadButton>(iButton));
+                      for (int16_t button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++) {
+                        if (const KeyState state = input.getGamepadState(0, static_cast<SDL_GamepadButton>(button));
                             state == KeyState::KEY_PUSH) {
-                          popupData1.pressedKey = iButton;
+                          popupData1.pressedKey = button;
                           break;
                         }
                       }
@@ -749,7 +757,7 @@ void KeyPanel::processGui() {
 
                     if (popupData1.pressedKey >= 0) {
                       popupData1.startTime = getCurrentMs();
-                      popupData1.bAwaitingInput = false;
+                      popupData1.awaitingInput = false;
                     }
                   }
                   /*
@@ -804,17 +812,17 @@ void KeyPanel::processGui() {
                     ImGui::CloseCurrentPopup();
 
                     if (popupData1.pressedKey >= 0) {
-                      if (popupData1.bKeyboard) {
-                        pKeybindData->keyboardButton = static_cast<SDL_Scancode>(popupData1.pressedKey);
-                        pKeybindData->fadeTimer[0] = getCurrentMs();
+                      if (popupData1.isKeyboard) {
+                        keyBindData->keyboardButton = static_cast<SDL_Scancode>(popupData1.pressedKey);
+                        keyBindData->fadeTimer[0] = getCurrentMs();
                       } else {
-                        pKeybindData->gamepadDevice = 0;
-                        pKeybindData->gamepadButton = static_cast<SDL_GamepadButton>(popupData1.pressedKey);
-                        pKeybindData->fadeTimer[1] = getCurrentMs();
+                        keyBindData->gamepadDevice = 0;
+                        keyBindData->gamepadButton = static_cast<SDL_GamepadButton>(popupData1.pressedKey);
+                        keyBindData->fadeTimer[1] = getCurrentMs();
                       }
                     }
 
-                    popupData1.bOpen = false;
+                    popupData1.open = false;
                   }
                 }
 
@@ -901,7 +909,8 @@ void KeyPanel::processGui() {
       // if (!gamepadAvailable) ImGui::BeginDisabled();
       // if (ImGui::BeginTabItem("Controller Calibration")) {
       //   if (ImGui::BeginChild("ChildW_Key_ControllerCalibrate",
-      //                         ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y), false, 0)) {
+      //                         ImVec2(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y), false, 0))
+      //                         {
       //     ImGui::Dummy(ImVec2(0, 2));
       //
       //     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 2.0f);

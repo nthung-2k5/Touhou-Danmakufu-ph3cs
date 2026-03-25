@@ -90,8 +90,8 @@ bool Input::pollMouse() {
 }
 
 static Magnum::Vector2 getGamepadAxisVector(Magnum::Vector2i axis, const float deadzone) {
-  const float nx = static_cast<float>(axis.x()) / static_cast<float>(SDL_JOYSTICK_AXIS_MAX);
-  const float ny = static_cast<float>(axis.y()) / static_cast<float>(SDL_JOYSTICK_AXIS_MAX);
+  const float nx = static_cast<float>(axis.x()) / SDL_JOYSTICK_AXIS_MAX;
+  const float ny = static_cast<float>(axis.y()) / SDL_JOYSTICK_AXIS_MAX;
 
   const float magnitude = std::hypot(nx, ny);
 
@@ -296,7 +296,7 @@ Input::GamepadInputDevice *Input::getGamepadDevice(const int16_t padIndex) {
   return &mGamepadDeviceList.at(padIndex);
 }
 
-const Input::GamepadInputDevice *Input::getGamepadDevice(int16_t padIndex) const {
+const Input::GamepadInputDevice *Input::getGamepadDevice(const int16_t padIndex) const {
   if (padIndex >= mGamepadDeviceList.size()) return nullptr;
   return &mGamepadDeviceList.at(padIndex);
 }

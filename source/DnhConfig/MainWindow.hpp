@@ -73,7 +73,7 @@ class DevicePanel final : public Panel {
   };
 
   Vec<MultisampleInfo> mMSAAList;
-  int mSelectedMSAA;
+  int mSelectedMSAA{};
 
 public:
   explicit DevicePanel(MainWindow &window);
@@ -94,9 +94,7 @@ class KeyPanel final : public Panel {
   class KeyListView;
 
   struct KeyBindData {
-    enum {
-      FADE_DURATION = 1000,
-    };
+    static constexpr int FADE_DURATION = 1000;
 
     String name; // Action name
 
@@ -132,7 +130,7 @@ class KeyPanel final : public Panel {
 
   BTreeMap<VirtualKey, KeyBindData> mActionMap;
 
-  int mSelectedGamepad;
+  int mSelectedGamepad{};
 
   void setGamepadResponse() const;
 

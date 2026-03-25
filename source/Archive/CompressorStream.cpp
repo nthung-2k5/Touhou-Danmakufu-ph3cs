@@ -9,97 +9,100 @@ using namespace danmakufu;
 //*******************************************************************
 constexpr size_t CHUNK = 1U << 12;
 
-using FnRead = Func<size_t, Span<char>>;
-using FnWrite = Action<ReadOnlySpan<char>>;
+Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufOut, size_t count) {
+  using CCtxPtr = Box<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)>;
+  const CCtxPtr cctx(ZSTD_createCCtx(), ZSTD_freeCCtx);
+  if (!cctx) return {};
 
-// Compress: fnRead(buf, maxBytes) -> bytes_read; fnWrite(buf, bytes)
-Option<size_t> deflateImpl(const FnRead &fnRead, const FnWrite &fnWrite, size_t count) {
-  using CStreamPtr = Box<ZSTD_CStream, decltype(&ZSTD_freeCStream)>;
-  const CStreamPtr cstream(ZSTD_createCStream(), ZSTD_freeCStream);
-  if (!cstream) return {};
-  if (ZSTD_isError(ZSTD_initCStream(cstream.get(), ZSTD_CLEVEL_DEFAULT))) return {};
+  // Setup the context (reset is good practice, though strictly optional for a newly created context)
+  ZSTD_CCtx_reset(cctx.get(), ZSTD_reset_session_only);
+  ZSTD_CCtx_setParameter(cctx.get(), ZSTD_c_compressionLevel, 15);
 
-  Array<char, CHUNK> inBuf{};
-  Array<char, CHUNK> outBuf{};
+  Array<byte, CHUNK> inBuf{};
+  Array<byte, CHUNK> outBuf{};
   size_t totalOut = 0;
+  bool finished = false;
 
-  while (count > 0) {
-    const size_t nRead = fnRead({inBuf.data(), std::min(count, CHUNK)});
-    if (nRead == 0) break;
-    count -= nRead;
+  while (!finished) {
+    const size_t toRead = std::min(count, CHUNK);
+    size_t readCount = 0;
 
-    ZSTD_inBuffer input = {.src = inBuf.data(), .size = nRead, .pos = 0};
-    while (input.pos < input.size) {
+    if (toRead > 0) {
+      const usize pos = bufIn.baseStream().getPosition();
+      bufIn.readRawBytes(Span<byte>{inBuf.data(), toRead});
+      readCount = bufIn.baseStream().getPosition() - pos;
+      count -= readCount;
+    }
+
+    // If there's no more data to process, signal the end of the stream
+    const ZSTD_EndDirective mode = count == 0 || readCount == 0 ? ZSTD_e_end : ZSTD_e_continue;
+    ZSTD_inBuffer input = {.src = inBuf.data(), .size = readCount, .pos = 0};
+
+    bool chunkDone = false;
+    while (!chunkDone) {
       ZSTD_outBuffer output = {.dst = outBuf.data(), .size = CHUNK, .pos = 0};
-      if (ZSTD_isError(ZSTD_compressStream(cstream.get(), &output, &input))) return {};
+
+      const size_t remaining = ZSTD_compressStream2(cctx.get(), &output, &input, mode);
+      if (ZSTD_isError(remaining) != 0U) return {};
+
       if (output.pos > 0) {
-        fnWrite({outBuf.data(), output.pos});
+        bufOut.writeRawBytes(ReadOnlySpan<byte>{outBuf.data(), output.pos});
         totalOut += output.pos;
       }
-    }
-  }
 
-  // Flush end-of-frame
-  size_t ret;
-  do {
-    ZSTD_outBuffer output = {.dst = outBuf.data(), .size = CHUNK, .pos = 0};
-    ret = ZSTD_endStream(cstream.get(), &output);
-    if (ZSTD_isError(ret)) return {};
-    if (output.pos > 0) {
-      fnWrite({outBuf.data(), output.pos});
-      totalOut += output.pos;
-    }
-  } while (ret > 0);
-
-  return totalOut;
-}
-
-// Decompress: fnRead(buf, maxBytes) -> bytes_read; fnWrite(buf, bytes)
-Option<size_t> inflateImpl(const FnRead &fnRead, const FnWrite &fnWrite, size_t count) {
-  using DStreamPtr = Box<ZSTD_DStream, decltype(&ZSTD_freeDStream)>;
-  const DStreamPtr dstream(ZSTD_createDStream(), ZSTD_freeDStream);
-  if (!dstream) return {};
-  ZSTD_initDStream(dstream.get());
-
-  Array<char, CHUNK> inBuf{};
-  Array<char, CHUNK> outBuf{};
-  size_t totalOut = 0;
-
-  while (count > 0) {
-    const size_t nRead = fnRead({inBuf.data(), std::min(count, CHUNK)});
-    if (nRead == 0) break;
-    count -= nRead;
-
-    ZSTD_inBuffer input = {.src = inBuf.data(), .size = nRead, .pos = 0};
-    while (input.pos < input.size) {
-      ZSTD_outBuffer output = {.dst = outBuf.data(), .size = CHUNK, .pos = 0};
-      if (ZSTD_isError(ZSTD_decompressStream(dstream.get(), &output, &input))) return {};
-      if (output.pos > 0) {
-        fnWrite({outBuf.data(), output.pos});
-        totalOut += output.pos;
+      if (mode == ZSTD_e_end) {
+        // Stream is fully flushed and ended when remaining == 0
+        if (remaining == 0) {
+          finished = true;
+          chunkDone = true;
+        }
+      } else {
+        // Continue mode: chunk is done when input buffer is fully consumed
+        if (input.pos == input.size) {
+          chunkDone = true;
+        }
       }
     }
+
+    // Break out if we hit an unexpected EOF during a continue phase
+    if (readCount == 0 && mode != ZSTD_e_end) break;
   }
 
   return totalOut;
 }
 
-Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufOut, const size_t count) {
-  return deflateImpl(
-      [&](const Span<char> buf) -> size_t {
-        const int64_t pos = bufIn.baseStream().getPosition();
-        bufIn >> buf;
-        return static_cast<size_t>(bufIn.baseStream().getPosition() - pos);
-      },
-      [&](const ReadOnlySpan<char> buf) { bufOut << buf; }, count);
-}
+Option<size_t> CompressorStream::inflate(BinaryReader &bufIn, BinaryWriter &bufOut, size_t count) {
+  using DCtxPtr = Box<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)>;
+  const DCtxPtr dctx(ZSTD_createDCtx(), ZSTD_freeDCtx);
+  if (!dctx) return {};
 
-Option<size_t> CompressorStream::inflate(BinaryReader &bufIn, BinaryWriter &bufOut, const size_t count) {
-  return inflateImpl(
-      [&](const Span<char> buf) -> size_t {
-        const int64_t pos = bufIn.baseStream().getPosition();
-        bufIn >> buf;
-        return static_cast<size_t>(bufIn.baseStream().getPosition() - pos);
-      },
-      [&](const ReadOnlySpan<char> buf) { bufOut << buf; }, count);
+  ZSTD_DCtx_reset(dctx.get(), ZSTD_reset_session_only);
+
+  Array<byte, CHUNK> inBuf{};
+  Array<byte, CHUNK> outBuf{};
+  size_t totalOut = 0;
+
+  while (count > 0) {
+    const size_t toRead = std::min(count, CHUNK);
+    const usize pos = bufIn.baseStream().getPosition();
+    bufIn.readRawBytes(Span<byte>{inBuf.data(), toRead});
+    const size_t readCount = bufIn.baseStream().getPosition() - pos;
+
+    if (readCount == 0) break;
+    count -= readCount;
+
+    ZSTD_inBuffer input = {.src = inBuf.data(), .size = readCount, .pos = 0};
+    while (input.pos < input.size) {
+      ZSTD_outBuffer output = {.dst=outBuf.data(), .size=CHUNK, .pos=0};
+
+      if (const size_t ret = ZSTD_decompressStream(dctx.get(), &output, &input); ZSTD_isError(ret)) return {};
+
+      if (output.pos > 0) {
+        bufOut.writeRawBytes(ReadOnlySpan<byte>{outBuf.data(), output.pos});
+        totalOut += output.pos;
+      }
+    }
+  }
+
+  return totalOut;
 }

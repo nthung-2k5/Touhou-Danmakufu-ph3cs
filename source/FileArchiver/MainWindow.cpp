@@ -88,7 +88,7 @@ void MainWindow::loadEnvironment() {
 void MainWindow::saveEnvironment() const {
   const path_t path = Path::getModuleDirectory() / PathEnvironment;
 
-  FileOutputStream file(path, std::ios::binary);
+  FileOutputStream file(path);
   if (!file.isOpen()) return;
 
   BinaryWriter writer(file);
@@ -121,9 +121,8 @@ void MainWindow::processGui() {
   ImGui::SetNextWindowPos(viewport->WorkPos);
   ImGui::SetNextWindowSize(viewport->WorkSize);
 
-  static bool helpPopup, versionPopup;
-  helpPopup = false;
-  versionPopup = false;
+  static bool helpPopup = false;
+  static bool versionPopup = false;
 
   ImGui::PushFont(mFontMap["Arial16"]);
 
@@ -160,17 +159,17 @@ void MainWindow::processGui() {
       // WinAPI MessageBox would've been easier, but this looks way cooler
 
       // A workaround as BeginPopupModal doesn't work inside BeginMainMenuBar
-      auto createPopup = [&](bool *pPopupVar, const char *title, const Action<> &cbDisplay,
-                             const int widthOverride = -1) {
+      auto createPopup = [&](bool *requestPopup, const char *title, const Action<> &cbDisplay,
+                             const Option<float> widthOverride = None) {
         const float popupSize = viewport->WorkSize.x * 0.75f;
 
-        if (*pPopupVar) {
+        if (*requestPopup) {
           ImGui::OpenPopup(title);
-          *pPopupVar = false;
+          *requestPopup = false;
         }
 
         const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-        ImGui::SetNextWindowSize(ImVec2(widthOverride != -1 ? widthOverride : popupSize, 0), ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize(ImVec2(widthOverride.value_or(popupSize), 0), ImGuiCond_Appearing);
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
           cbDisplay();
@@ -206,12 +205,12 @@ void MainWindow::processGui() {
         ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 5.0f);
 
         if (const ImVec2 size(ImGui::GetContentRegionAvail().x - 120, ht);
-            ImGui::BeginChild("ChildW_FileTreeView", size, true, windowFlags)) {
+            ImGui::BeginChild("ChildW_FileTreeView", size, ImGuiChildFlags_Borders, windowFlags)) {
           if (ImGui::BeginMenuBar()) {
             ImGui::Text("Files");
             ImGui::EndMenuBar();
           }
-          processGui_FileTree();
+          processFileTree();
         }
         ImGui::EndChild();
         ImGui::PopStyleVar();
@@ -221,7 +220,7 @@ void MainWindow::processGui() {
 
       {
         constexpr ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-        ImGui::BeginChild("ChildW_SideButtons", ImVec2(0, ht), false, windowFlags);
+        ImGui::BeginChild("ChildW_SideButtons", ImVec2(0, ht), ImGuiChildFlags_None, windowFlags);
 
         const float availW = ImGui::GetContentRegionAvail().x;
         const ImVec2 size(availW, 0);
@@ -251,10 +250,10 @@ void MainWindow::processGui() {
 
       ImGui::PushFont(mFontMap["Arial24"]);
 
-      Func<size_t, const Box<FileEntryInfo> &> countIncluded = [&](const Box<FileEntryInfo> &pItem) -> size_t {
-        if (!pItem->isDirectory && pItem->included) return 1;
+      Func<size_t, const Box<FileEntryInfo> &> countIncluded = [&](const Box<FileEntryInfo> &entry) -> size_t {
+        if (!entry->isDirectory && entry->included) return 1;
         size_t res = 0;
-        for (auto &child : pItem->children) {
+        for (auto &child : entry->children) {
           res += countIncluded(child);
         }
         return res;
@@ -280,7 +279,7 @@ void MainWindow::processGui() {
     ImGui::OpenPopup(title);
 
     const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowSize(ImVec2(popupSize, 0), ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(ImVec2(popupSize, 0), ImGuiCond_Always);
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
       if (mArchiverWorkThread->getStatus() == Thread::Status::RUN) {
@@ -296,7 +295,7 @@ void MainWindow::processGui() {
         if (err.empty()) {
           // Success
 
-          ImGui::TextWrapped("Core creation successful.\n\n[%s]", mArchivePath.c_str());
+          ImGui::TextWrapped("Archive creation successful.\n\n[%s]", mArchivePath.string().c_str());
         } else {
           // Failed
 
@@ -330,162 +329,60 @@ void MainWindow::processGui() {
   ImGui::PopFont();
 }
 
-// void MainWindow::processGui_FileTree() {
-//   if (!mDirectoryRootNode) return;
-//
-//   static FileEntryInfo *g_pNSelected = mDirectoryRootNode.get();
-//
-//   constexpr ImGuiTreeNodeFlags baseFlags = ImGuiTreeNodeFlags_OpenOnArrow
-//                                            /* | ImGuiTreeNodeFlags_OpenOnDoubleClick*/
-//                                            | ImGuiTreeNodeFlags_SpanAvailWidth;
-//
-//   std::function<void(FileEntryInfo *)> addItems;
-//   std::function<void(FileEntryInfo *, bool)> setItemIncludedRecursive;
-//
-//   // float availH = ImGui::GetContentRegionAvail().y;
-//
-//   auto renderCheckBox = [&](FileEntryInfo *pItem) {
-//     ImGui::PushFont(FontMap["Arial8"]);
-//     if (ImGui::Checkbox("##checked", &pItem->included)) {
-//       setItemIncludedRecursive(pItem, pItem->included);
-//     }
-//     ImGui::PopFont();
-//   };
-//
-//   addItems = [&](const FileEntryInfo *pItem) {
-//     for (auto &iChild : pItem->children) {
-//       /*
-//       if (ImGui::GetCursorScreenPos().y > availH + 100) {
-//               return;
-//       }
-//       */
-//       ImGui::PushID(iChild.get());
-//       renderCheckBox(iChild.get());
-//       ImGui::SameLine();
-//
-//       ImGuiTreeNodeFlags nodeFlags = baseFlags;
-//       if (iChild->isDirectory)
-//         nodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
-//       else
-//         nodeFlags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
-//
-//       if (iChild.get() == g_pNSelected) nodeFlags |= ImGuiTreeNodeFlags_Selected;
-//
-//       String name = iChild->displayName;
-//       const bool open = ImGui::TreeNodeEx("##node", nodeFlags, name.c_str());
-//       if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) g_pNSelected = iChild.get();
-//
-//       if (open && iChild->isDirectory) {
-//         // Add children nodes
-//         addItems(iChild.get());
-//         ImGui::TreePop();
-//       }
-//       ImGui::PopID();
-//     }
-//   };
-//   setItemIncludedRecursive = [&](FileEntryInfo *pItem, const bool set) {
-//     pItem->included = set;
-//     for (auto &iChild : pItem->children) {
-//       setItemIncludedRecursive(iChild.get(), set);
-//     }
-//   };
-//
-//   {
-//     ImGuiTreeNodeFlags nodeFlags = baseFlags;
-//     if (mDirectoryRootNode.get() == g_pNSelected) nodeFlags |= ImGuiTreeNodeFlags_Selected;
-//     nodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
-//
-//     const float orgIndent = ImGui::GetStyle().IndentSpacing;
-//     ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, orgIndent + 6);
-//
-//     ImGui::PushID(mDirectoryRootNode.get());
-//
-//     float startX = ImGui::GetCursorPosX();
-//     ImGui::SetCursorPosX(startX + 35);
-//     renderCheckBox(mDirectoryRootNode.get());
-//     ImGui::SameLine();
-//     ImGui::SetCursorPosX(startX);
-//
-//     if (ImGui::TreeNodeEx("##root", nodeFlags, "")) {
-//       addItems(mDirectoryRootNode.get());
-//       ImGui::TreePop();
-//     }
-//     ImGui::PopID();
-//
-//     ImGui::PopStyleVar();
-//   }
-// }
-
-void MainWindow::processGui_FileTree() {
+void MainWindow::processFileTree() {
   if (!mDirectoryRootNode) return;
 
-  // Recommendation: Move this to a class member variable to avoid memory safety issues
-  static FileEntryInfo *g_pNSelected = mDirectoryRootNode.get();
+  static FileEntryInfo *selectedNode = mDirectoryRootNode.get();
 
-  // 1. Setup Table
-  // Flags: RowBg for alternating colors, SizingFixedFit to keep checkbox column small
   static ImGuiTableFlags tableFlags =
       ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersOuter;
 
   if (ImGui::BeginTable("FileTreeTable", 2, tableFlags)) {
-    // Column 0: Checkboxes (Fixed width)
     ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable,
                             ImGui::GetFrameHeight());
-    // Column 1: File Name (Stretches)
     ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_IndentEnable);
-    // ImGui::TableHeadersRow(); // Optional: Uncomment if you want a header bar
 
-    // Recursive function logic
-    Action<FileEntryInfo *> renderRow = [&](FileEntryInfo *pItem) {
-      ImGui::PushID(pItem);
+    Action<FileEntryInfo *> renderRow = [&](FileEntryInfo *item) {
+      ImGui::PushID(item);
       ImGui::TableNextRow();
 
-      // --- COLUMN 0: THE CHECKBOX ---
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
 
       ImGui::PushFont(mFontMap["Arial8"]);
-      // Center the checkbox vertically in the row
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + ImGui::GetStyle().FramePadding.y);
-      if (ImGui::Checkbox("##checked", &pItem->included)) {
-        // Lambda for recursive inclusion
+      if (ImGui::Checkbox("##checked", &item->included)) {
         Action<FileEntryInfo *, bool> syncDown = [&](FileEntryInfo *node, const bool val) {
           node->included = val;
           for (auto &child : node->children)
             syncDown(child.get(), val);
         };
-        syncDown(pItem, pItem->included);
+        syncDown(item, item->included);
       }
       ImGui::PopFont();
 
-      // --- COLUMN 1: THE TREE NODE ---
       ImGui::TableNextColumn();
 
-      ImGuiTreeNodeFlags nodeFlags =
-          ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAllColumns // Highlight covers both columns
-          ;
+      ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAllColumns;
 
-      if (pItem->children.empty()) {
+      if (item->children.empty()) {
         nodeFlags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
       }
-      if (pItem == g_pNSelected) {
+      if (item == selectedNode) {
         nodeFlags |= ImGuiTreeNodeFlags_Selected;
       }
-      if (pItem->isDirectory && pItem == mDirectoryRootNode.get()) {
+      if (item->isDirectory && item == mDirectoryRootNode.get()) {
         nodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
       }
 
-      // Render the actual node
-      const bool open = ImGui::TreeNodeEx("##node", nodeFlags, "%s", pItem->displayName.c_str());
+      const bool open = ImGui::TreeNodeEx("##node", nodeFlags, "%s", item->displayName.c_str());
 
-      // Handle selection
       if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) {
-        g_pNSelected = pItem;
+        selectedNode = item;
       }
 
-      // Recurse if open
-      if (open && !pItem->children.empty()) {
-        for (auto &child : pItem->children) {
+      if (open && !item->children.empty()) {
+        for (auto &child : item->children) {
           renderRow(child.get());
         }
         ImGui::TreePop();
@@ -494,7 +391,6 @@ void MainWindow::processGui_FileTree() {
       ImGui::PopID();
     };
 
-    // Start recursion from root
     renderRow(mDirectoryRootNode.get());
 
     ImGui::EndTable();
@@ -502,7 +398,7 @@ void MainWindow::processGui_FileTree() {
 }
 
 void MainWindow::addFileFromDialog() {
-  Option<String> defaultFolder{std::nullopt};
+  Option<String> defaultFolder{None};
 
   if (!mPathSaveBaseDir.empty()) {
     defaultFolder = path_t(mPathSaveBaseDir).make_preferred().string();
@@ -533,13 +429,13 @@ void MainWindow::addFilesInDirectory(const path_t &dirBase) {
 
     Action<FileEntryInfo *, const path_t &> addFiles;
     addFiles = [&](FileEntryInfo *parent, const path_t &dir) {
-      for (auto &itr : fs::directory_iterator(dir)) {
+      for (const auto &itr : fs::directory_iterator(dir)) {
         if (itr.is_directory()) {
-          const path_t &tDir = itr.path();
-          path_t relativePath = fs::relative(tDir, dirBase) / "";
+          const path_t &dirPath = itr.path();
+          path_t relativePath = fs::relative(dirPath, dirBase) / "";
           String relativePathStr = relativePath.generic_string();
 
-          const auto directory = new FileEntryInfo;
+          auto *const directory = new FileEntryInfo;
           directory->path = relativePathStr;
           directory->displayName = relativePathStr;
           directory->isDirectory = true;
@@ -547,12 +443,12 @@ void MainWindow::addFilesInDirectory(const path_t &dirBase) {
           parent->addChild(directory);
           mDirectoryNodeMap[relativePathStr] = directory;
 
-          addFiles(directory, tDir);
+          addFiles(directory, dirPath);
         } else {
-          const path_t &tPath = itr.path();
-          path_t relativePath = fs::relative(tPath, dirBase);
+          const path_t &path = itr.path();
+          path_t relativePath = fs::relative(path, dirBase);
 
-          auto file = new FileEntryInfo;
+          auto *file = new FileEntryInfo;
           file->path = relativePath.generic_string();
           file->displayName = relativePath.filename().generic_string();
           file->isDirectory = false;
@@ -581,10 +477,10 @@ void MainWindow::removeAllFiles() {
 }
 
 void MainWindow::startArchive() {
-  constexpr auto filters = std::to_array<SDL_DialogFileFilter>(
-      {{.name = ".dat archive", .pattern = "*.dat"}, {.name = "All files", .pattern = "*.*"}});
+  static constexpr auto FILTERS = std::to_array<SDL_DialogFileFilter>(
+      {{.name = ".dat archive", .pattern = "dat"}, {.name = "All files", .pattern = "*"}});
 
-  Option<String> defaultFolder{std::nullopt};
+  Option<String> defaultFolder{None};
 
   if (!mArchiveSavePath.empty()) {
     defaultFolder = path_t(mArchiveSavePath).make_preferred().string();
@@ -604,17 +500,12 @@ void MainWindow::startArchive() {
               views::filter([](const FileEntryInfo *file) { return !file->isDirectory && file->included; }) |
               ranges::to<std::vector>();
 
-          for (FileEntryInfo *pFile : window.mFilesList) {
-            if (pFile->isDirectory || !pFile->included) continue;
-            listFileArchive.push_back(pFile);
-          }
-
           window.mArchiverWorkThread =
               std::make_unique<ArchiverThread>(listFileArchive, window.mBasePath, window.mArchivePath);
           window.mArchiverWorkThread->start();
         }
       },
-      this, mWindow.get(), filters.data(), filters.size(),
+      this, mWindow.get(), FILTERS.data(), FILTERS.size(),
       defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr));
 }
 
@@ -637,7 +528,8 @@ void ArchiverThread::run(std::stop_token token) {
 
     String ext = path_t(file->path).extension().string();
     const bool shouldCompress = !CompressExcludeList.contains(ext);
-    entry->compressionType = shouldCompress ? ArchiveFileEntry::CT_ZSTD : ArchiveFileEntry::CT_NONE;
+    entry->compressionType =
+        shouldCompress ? ArchiveFileEntry::CompressionType::ZSTD : ArchiveFileEntry::CompressionType::NONE;
 
     archiver.addEntry(MOVE(entry));
   }

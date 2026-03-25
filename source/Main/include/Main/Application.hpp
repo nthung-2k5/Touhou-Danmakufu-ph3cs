@@ -6,8 +6,8 @@ namespace danmakufu {
 // Application
 //****************************************************************************
 class Application final {
-  bool Running{true};
-  bool Active{true};
+  bool mRunning{true};
+  bool mActive{true};
 
 protected:
   bool initializeImpl();
@@ -32,10 +32,10 @@ public:
   bool onEvent(SDL_Event &event);
   bool finalize();
 
-  [[nodiscard]] bool isActive() const { return this->Active; }
-  void setActive(const bool active) { this->Active = active; }
+  bool isActive() const { return this->mActive; }
+  void setActive(const bool active) { this->mActive = active; }
 
-  [[nodiscard]] bool isRunning() const { return Running; }
-  void end() { Running = false; }
+  bool isRunning() const { return mRunning; }
+  void end() { mRunning = false; }
 };
 } // namespace danmakufu

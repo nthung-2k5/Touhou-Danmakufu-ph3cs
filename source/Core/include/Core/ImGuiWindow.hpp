@@ -8,14 +8,14 @@
 
 namespace danmakufu {
 struct ImGuiAddFont {
-  using GlyphRange = Vec<Array<ImWchar, 2>>;
+  using GlyphRange = Vec<Pair<ImWchar, ImWchar>>;
 
   String name;
 
   String font;
   float size;
 
-  Vec<ImWchar> rangesEx{};
+  Vec<ImWchar> rangesEx;
 
   ImGuiAddFont(String name, String font, const float size) : name(MOVE(name)), font(MOVE(font)), size(size) {}
 

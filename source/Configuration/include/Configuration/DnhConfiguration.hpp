@@ -45,10 +45,10 @@ private:
   DnhConfiguration();
 public:
 
-  static constexpr size_t MinScreenWidth{150};
-  static constexpr size_t MinScreenHeight{150};
-  static constexpr size_t MaxScreenWidth{3840};
-  static constexpr size_t MaxScreenHeight{2160};
+  static constexpr size_t MIN_SCREEN_WIDTH{150};
+  static constexpr size_t MIN_SCREEN_HEIGHT{150};
+  static constexpr size_t MAX_SCREEN_WIDTH{3840};
+  static constexpr size_t MAX_SCREEN_HEIGHT{2160};
 
   ScreenMode screenMode{ScreenMode::SCREENMODE_WINDOW};
   ColorMode colorMode{ColorMode::COLOR_MODE_32BIT};

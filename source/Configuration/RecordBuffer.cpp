@@ -1,12 +1,15 @@
 #include "RecordBuffer.hpp"
 
+#include <Util/Memory.hpp>
+#include <Version.hpp>
+
 //*******************************************************************
 // RecordEntry
 //*******************************************************************
-void RecordEntry::writeEntryRecord(BinaryWriter &writer) { writer << mKey << mStream.getBuffer(); }
+void RecordEntry::writeEntryRecord(BinaryWriter &writer) const { writer << mKey << mStream.getBuffer(); }
 
 void RecordEntry::readEntryRecord(BinaryReader &reader) {
-  Vec<char> buffer;
+  Vec<byte> buffer;
   reader >> mKey >> buffer;
 
   mStream = MemoryStream(buffer);
@@ -15,9 +18,7 @@ void RecordEntry::readEntryRecord(BinaryReader &reader) {
 //*******************************************************************
 // RecordBuffer
 //*******************************************************************
-RecordBuffer::RecordBuffer() {}
-
-RecordBuffer::~RecordBuffer() { this->clear(); }
+RecordBuffer::RecordBuffer() = default;
 
 void RecordBuffer::clear() { mEntryMap.clear(); }
 
@@ -37,13 +38,14 @@ bool RecordBuffer::exists(const String &key) const { return mEntryMap.contains(k
 
 Vec<String> RecordBuffer::getKeyList() const {
   Vec<String> res;
-  for (const auto &key : mEntryMap | views::keys)
+  for (const auto &key : mEntryMap | views::keys) {
     res.push_back(key);
+  }
   return res;
 }
 
 void RecordBuffer::write(BinaryWriter &writer) {
-  writer << mEntryMap.size();
+  writer.writeLEB128(mEntryMap.size());
 
   for (auto &entry : mEntryMap | views::values) {
     entry.writeEntryRecord(writer);
@@ -53,50 +55,45 @@ void RecordBuffer::write(BinaryWriter &writer) {
 void RecordBuffer::read(BinaryReader &reader) {
   this->clear();
 
-  decltype(mEntryMap.size()) countEntry = 0;
-  reader >> countEntry;
+  auto countEntry = reader.readLEB128();
 
-  for ([[maybe_unused]] size_t _ : views::iota(0ULL, countEntry)) {
+  for ([[maybe_unused]] size_t i : views::iota(0ULL, countEntry)) {
     RecordEntry entry;
     entry.readEntryRecord(reader);
 
-    auto &key = entry.getKey();
-    mEntryMap[key] = MOVE(entry);
+    auto key = entry.getKey();
+    mEntryMap.emplace(key, MOVE(entry));
   }
 }
 
-bool RecordBuffer::writeToFile(const path_t &path, const uint32_t version, const ReadOnlySpan<char> header) {
+bool RecordBuffer::writeToFile(const path_t &path) {
   FileOutputStream file{path};
 
   if (!file.isOpen()) return false;
 
   BinaryWriter writer{file};
-  writer << header << version;
+  writer << HEADER << DATA_VERSION_CONFIG;
 
   write(writer);
 
   return true;
 }
 
-bool RecordBuffer::readFromFile(const path_t &path, const uint32_t version, const ReadOnlySpan<char> header) {
+bool RecordBuffer::readFromFile(const path_t &path) {
   FileInputStream file{path};
 
   if (!file.isOpen()) return false;
 
-  if (file.getLength() < header.size() + sizeof(version)) return false;
+  if (file.getLength() < HEADER.size() + sizeof(DATA_VERSION_CONFIG)) return false;
 
   BinaryReader reader{file};
 
-  const auto fHead = std::make_unique<char[]>(header.size());
-  const Span<char> fHeadSpan{fHead.get(), header.size()};
-  reader >> fHeadSpan;
+  Array<char, HEADER.size()> header;
+  reader >> header;
 
-  if (ranges::equal(header, fHeadSpan)) return false;
+  if (!ranges::equal(HEADER, header)) return false;
 
-  uint32_t fVersion;
-  reader >> fVersion;
-
-  if (fVersion != version) return false;
+  if (reader.read<uint32_t>() != DATA_VERSION_CONFIG) return false;
 
   read(reader);
   return true;
@@ -131,7 +128,7 @@ Option<String> RecordBuffer::getRecordAsString(const String &key) {
 
   res.resize(buffer.getLength());
   if (!res.empty()) {
-    buffer.read({reinterpret_cast<byte *>(res.data()), res.size()});
+    buffer.read(memory::asWritableBytes(res));
   }
 
   return MOVE(res);

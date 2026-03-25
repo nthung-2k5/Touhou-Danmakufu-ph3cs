@@ -63,9 +63,7 @@ template <class T> using Weak = std::weak_ptr<T>;
 template <class T> using Option = std::optional<T>;
 inline constexpr auto None = std::nullopt;
 
-#ifdef __cpp_lib_expected
 template <class T, class E> using Result = std::expected<T, E>;
-#endif
 
 //--------------------------------------------------------------------------
 // String types
@@ -73,9 +71,7 @@ template <class T, class E> using Result = std::expected<T, E>;
 //   String / WString — owned strings          (String in Rust)
 //--------------------------------------------------------------------------
 using Str = std::string_view;
-using WStr = std::wstring_view;
 using String = std::string;
-using WString = std::wstring;
 
 //--------------------------------------------------------------------------
 // Container types
@@ -88,6 +84,7 @@ template <class T> using BTreeSet = std::set<T>;
 template <class T, std::size_t N> using Arr = std::array<T, N>;
 template <class T> using Deque = std::deque<T>;
 template <class T> using LinkedList = std::list<T>;
+template <class First, class Second> using Pair = std::pair<First, Second>;
 
 //--------------------------------------------------------------------------
 // Atomic types
@@ -130,10 +127,7 @@ using Exception = std::runtime_error;
 using Regex = std::regex;
 using Match = std::smatch;
 using byte = uint8_t;
-using sbyte = int8_t;
-
-// Either it's gonna whoop my ass, or it won't, who knows? :)))
-// using namespace Magnum;
+using cbyte = uint8_t; // C-style byte (for APIs that use it), not const byte
 
 namespace {
 template <typename T>
@@ -149,6 +143,7 @@ template <typename T> constexpr auto to_value(T val) {
 } // namespace
 
 namespace std {
+
 template <bool ExclusiveUpper = false, IntegralOrEnum T, IntegralOrEnum U, IntegralOrEnum V>
 constexpr bool is_between(T val, U low, V high) {
   if constexpr (ExclusiveUpper) {
@@ -173,8 +168,6 @@ constexpr auto operator+(T e) noexcept {
 }
 
 using StringStream = std::stringstream;
-
-// Java-style type aliases
 
 //================================================================
 // Singleton
@@ -205,36 +198,8 @@ public:
   Singleton &operator=(Singleton &&) = delete;
 };
 
-// Concept to ensure T is derived from Singleton<T>
-template <typename T>
-concept IsSingleton = std::is_base_of_v<Singleton<T>, T>;
-
 #define SDL_PTR(type, name)                                                                                            \
   Box<type, decltype(&SDL_free)> name{nullptr, SDL_free};                                                              \
   name.reset
-
-#define DECL_PIMPL                                                                                                     \
-  struct Impl;                                                                                                         \
-  std::unique_ptr<Impl> impl;
-
-#define MAKE_ARRAY(name, type) auto name = std::to_array<type>
-#define MEYERS_SINGLETON(classname)                                                                                    \
-                                                                                                                       \
-public:                                                                                                                \
-  static classname &instance() {                                                                                       \
-    static_assert(std::is_final_v<classname>,                                                                          \
-                  "Singleton can only be instantiated with final classes to preserve the singleton property.");        \
-    static classname instance;                                                                                         \
-    return instance;                                                                                                   \
-  }                                                                                                                    \
-                                                                                                                       \
-  classname(const classname &) = delete;                                                                               \
-  classname(classname &&) = delete;                                                                                    \
-                                                                                                                       \
-  classname &operator=(const classname &) = delete;                                                                    \
-  classname &operator=(classname &&) = delete;                                                                         \
-                                                                                                                       \
-private:                                                                                                               \
-  classname()
 
 #define nameof(x) #x

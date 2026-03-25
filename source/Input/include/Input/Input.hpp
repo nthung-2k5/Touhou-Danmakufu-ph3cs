@@ -70,8 +70,8 @@ private:
   bool pollMouse();
   bool pollGamepad();
 
-  [[nodiscard]] KeyState getKeyboardKeyState(SDL_Scancode code, KeyState state) const;
-  [[nodiscard]] KeyState getMouseButtonState(MouseButton button, KeyState state) const;
+  KeyState getKeyboardKeyState(SDL_Scancode code, KeyState state) const;
+  KeyState getMouseButtonState(MouseButton button, KeyState state) const;
 
   static KeyState getGamepadButtonState(const GamepadInputDevice &device, int16_t button, KeyState state);
   static KeyState getGamepadAxisState(const GamepadInputDevice &device, Direction dir, KeyState state);
@@ -88,27 +88,27 @@ public:
   void update();
   void onEvent(const SDL_Event &event);
 
-  [[nodiscard]] KeyState getKeyState(SDL_Scancode key) const;
-  [[nodiscard]] KeyState getMouseState(MouseButton button) const;
-  [[nodiscard]] KeyState getGamepadState(int16_t padNo, SDL_GamepadButton button) const;
+  KeyState getKeyState(SDL_Scancode key) const;
+  KeyState getMouseState(MouseButton button) const;
+  KeyState getGamepadState(int16_t padNo, SDL_GamepadButton button) const;
 
-  [[nodiscard]] float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
+  float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
 
-  [[nodiscard]] Magnum::Vector2 getMousePosition() const { return mMouseDevice.position; }
+  Magnum::Vector2 getMousePosition() const { return mMouseDevice.position; }
 
   void resetInputState();
   void resetMouseState();
   void resetKeyState();
   void resetGamepadState(int16_t gamepadIndex = -1);
 
-  [[nodiscard]] const KeyboardInputDevice *getKeyboardDevice() const { return &mKeyboardDevice; }
+  const KeyboardInputDevice *getKeyboardDevice() const { return &mKeyboardDevice; }
 
-  [[nodiscard]] const MouseInputDevice *getMouseDevice() const { return &mMouseDevice; }
+  const MouseInputDevice *getMouseDevice() const { return &mMouseDevice; }
 
-  [[nodiscard]] size_t getGamepadDeviceCount() const { return mGamepadDeviceList.size(); }
+  size_t getGamepadDeviceCount() const { return mGamepadDeviceList.size(); }
 
-  [[nodiscard]] GamepadInputDevice *getGamepadDevice(int16_t padIndex);
-  [[nodiscard]] const GamepadInputDevice *getGamepadDevice(int16_t padIndex) const;
+  GamepadInputDevice *getGamepadDevice(int16_t padIndex);
+  const GamepadInputDevice *getGamepadDevice(int16_t padIndex) const;
 
   void clearKeyState();
 

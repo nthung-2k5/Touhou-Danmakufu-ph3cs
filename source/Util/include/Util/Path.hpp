@@ -1,6 +1,5 @@
 #pragma once
-#include "Std.hpp"
-#include <SDL3/SDL.h>
+#include <SDL3/SDL_filesystem.h>
 
 class Path {
 public:
@@ -23,7 +22,7 @@ public:
   // Returns the directory of the path relative to the executable's directory.
   // static String GetDirectoryWithoutModuleDirectory(const String &path);
   //
-  // // Returns the the path relative to the executable's directory.
+  // // Returns the path relative to the executable's directory.
   // static String GetPathWithoutModuleDirectory(const String &path);
   //
   // // Replaces the executable's directory with the specified string

@@ -1,8 +1,7 @@
 #pragma once
 #include "ArchiveEncryption.hpp"
 #include "ArchiveFileEntry.hpp"
-#include "Util/Memory.hpp"
-#include "Util/Stream.hpp"
+#include <Util/Stream.hpp>
 
 namespace danmakufu {
 //*******************************************************************
@@ -10,35 +9,33 @@ namespace danmakufu {
 //*******************************************************************
 class ArchiveFile {
   String mBasePath;
-  String mBaseDir;
+  path_t mBaseDir;
 
   Rc<FileInputStream> mFile;
   size_t mGlobalReadOffset;
-  uint8_t mMasterKey[ARCHIVE_KEY_SIZE]{};
+  Array<uint8_t, ARCHIVE_KEY_SIZE> mMasterKey;
 
-  BTreeMap<String, ArchiveFileEntry> mEntryMap;
+  BTreeMap<path_t, ArchiveFileEntry> mEntryMap;
 
 public:
-  ArchiveFile(const String &path, size_t readOffset);
+  ArchiveFile(String path, size_t readOffset);
 
-  bool OpenFile() const;
+  bool open();
+  void close();
 
-  bool Open();
-  void Close();
+  Rc<FileInputStream> getFile() { return mFile; }
 
-  Rc<FileInputStream> GetFile() { return mFile; }
+  const String &getPath() const { return mBasePath; }
 
-  const String &GetPath() const { return mBasePath; }
+  const path_t &getBaseDirectory() const { return mBaseDir; }
 
-  const String &GetBaseDirectory() const { return mBaseDir; }
+  auto &getEntryMap() { return mEntryMap; }
 
-  auto &GetEntryMap() { return mEntryMap; }
+  const auto &getEntryMap() const { return mEntryMap; }
 
-  const auto &GetEntryMap() const { return mEntryMap; }
+  BTreeSet<String> getFileList() const;
+  const ArchiveFileEntry *getEntryByPath(const String &name) const;
 
-  BTreeSet<String> GetFileList() const;
-  const ArchiveFileEntry *GetEntryByPath(const String &name) const;
-
-  Box<MemoryStream> CreateEntryBuffer(ArchiveFileEntry *entry);
+  Box<MemoryStream> createEntryBuffer(ArchiveFileEntry *entry);
 };
 } // namespace danmakufu

@@ -24,11 +24,13 @@ protected:
   bool mInitialized{true};
 
   static void quit();
+
 public:
   virtual ~BaseWindow() = default;
-  explicit BaseWindow(const WindowConfiguration& config);
+  explicit BaseWindow(const WindowConfiguration &config);
 
-  [[nodiscard]] bool isWindowVisible() const { return !(SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN); }
+  bool isWindowVisible() const { return !(SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN); }
+
   void setWindowVisible(const bool visible) const {
     if (visible) {
       SDL_ShowWindow(mWindow.get());
@@ -38,6 +40,7 @@ public:
   }
 
   virtual bool loop() { return true; }
+
   virtual bool onEvent(SDL_Event &event) {
     switch (event.type) {
     case SDL_EVENT_QUIT:
@@ -52,9 +55,9 @@ public:
 
   void moveWindowCenter() const;
 
-  [[nodiscard]] bool isInitialized() const { return mInitialized; }
+  bool isInitialized() const { return mInitialized; }
 
-  [[nodiscard]] SDL_Rect getActiveMonitorRect() const;
+  SDL_Rect getActiveMonitorRect() const;
   static SDL_Rect getPrimaryMonitorRect();
   static void setMouseVisible(bool visible);
 };

@@ -2,171 +2,162 @@
 #include "CompressorStream.hpp"
 #include <Version.hpp>
 
+#include <Util/Log.hpp>
+#include <Util/Memory.hpp>
+#include <Util/VLArray.hpp>
+#include <memory>
+
 using namespace danmakufu;
 
 //*******************************************************************
 // ArchiveFile
 //*******************************************************************
-ArchiveFile::ArchiveFile(const String &path, const size_t readOffset)
-    : mBasePath{path}, mFile{new FileInputStream}, mGlobalReadOffset{readOffset} {
-  mBaseDir = PathProperty::GetDirectoryWithoutModuleDirectory(path);
-  mBaseDir = PathProperty::ReplaceYenToSlash(mBaseDir);
-  mBaseDir = PathProperty::AppendSlash(mBaseDir);
+ArchiveFile::ArchiveFile(String path, const size_t readOffset)
+    : mBasePath{MOVE(path)}, mFile(new FileInputStream(mBasePath)), mGlobalReadOffset{readOffset} {
+  mBaseDir = fs::relative(mBasePath).parent_path().string();
 }
 
-bool ArchiveFile::OpenFile() const {
-  if (!mFile->is_open()) {
-    mFile->open(mBasePath, std::ios::in | std::ios::binary);
-    return mFile->is_open();
-  }
-  return true;
-}
+bool ArchiveFile::open() {
+  if (!mFile->isOpen()) return false;
+  if (!mEntryMap.empty()) return true;
 
-bool ArchiveFile::Open() {
-  if (!this->OpenFile()) return false;
-  if (mEntryMap.size() != 0) return true;
-
-  bool res = true;
   try {
     // Read and verify the archive header (stored in plaintext)
     ArchiveFileHeader header{};
-    mFile->seekg(static_cast<std::streamoff>(mGlobalReadOffset), std::ios::beg);
-    mFile->read(reinterpret_cast<char *>(&header), sizeof(ArchiveFileHeader));
+    mFile->seek(mGlobalReadOffset);
+    mFile->read(memory::asWritableBytes(header));
 
-    if (memcmp(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE, ArchiveFileHeader::MAGIC_LENGTH) != 0) {
-      Logger::WriteError("File is not a ph3sx data archive");
+    if (ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
+      Log::Error() << "File is not a ph3sx data archive";
       throw Exception();
     }
+
     if (header.version != DATA_VERSION_ARCHIVE) {
-      Logger::WriteError("Core version not compatible with engine version");
+      Log::Error() << "Archive version not compatible with engine version";
       throw Exception();
     }
 
     // Derive master key from the stored salt
-    if (!ArchiveEncryption::DeriveKey(mMasterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt)) {
-      Logger::WriteError("Core key derivation failed");
+    if (!ArchiveEncryption::deriveKey(mMasterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt)) {
+      Log::Error() << "Archive key derivation failed";
       throw Exception();
     }
 
     // Read the encrypted+compressed entry table
-    mFile->seekg(static_cast<std::streamoff>(mGlobalReadOffset + header.headerOffset), std::ios::beg);
-    ByteBuffer encHeaderBuf(header.headerSizeEncrypted);
-    mFile->read(encHeaderBuf.GetPointer(), static_cast<std::streamsize>(header.headerSizeEncrypted));
+    assert(mFile->getPosition() == mGlobalReadOffset + sizeof(ArchiveFileHeader));
+    mFile->seek(mGlobalReadOffset + header.headerOffset);
+    MemoryStream encHeaderBuf(header.headerSizeEncrypted);
+    mFile->copyTo(encHeaderBuf);
 
     // Decrypt
-    size_t decSize = header.headerSizeEncrypted - ARCHIVE_MAC_SIZE;
-    const auto decHeaderBuf = std::make_unique<uint8_t[]>(decSize);
-    if (!ArchiveEncryption::Decrypt(decHeaderBuf.get(), reinterpret_cast<const uint8_t *>(encHeaderBuf.GetPointer()),
-                                    header.headerSizeEncrypted, header.headerNonce, mMasterKey)) {
-      Logger::WriteError("Failed to decrypt archive header");
+    const size_t decSize = header.headerSizeEncrypted - ARCHIVE_MAC_SIZE;
+    MemoryStream decHeaderBuf(decSize);
+    if (!ArchiveEncryption::decrypt(decHeaderBuf.getBuffer(), encHeaderBuf.getBuffer(), header.headerNonce,
+                                    mMasterKey)) {
+      Log::Error() << "Failed to decrypt archive header";
       throw Exception();
     }
 
     // Decompress
-    ByteBuffer compBuf(decSize);
-    memcpy(compBuf.GetPointer(), decHeaderBuf.get(), decSize);
+    MemoryStream compBuf(decSize);
+    decHeaderBuf.seek(0);
+    decHeaderBuf.copyTo(compBuf);
 
-    std::stringstream bufInfo;
+    compBuf.seek(0);
+    MemoryStream bufInfo;
     if (!CompressorStream::inflate(compBuf, bufInfo, decSize)) {
-      Logger::WriteError("Failed to decompress archive header");
+      Log::Error() << "Failed to decompress archive header";
       throw Exception();
     }
 
-    bufInfo.clear();
-    bufInfo.seekg(0, std::ios::beg);
-    mFile->clear();
+    bufInfo.seek(0);
 
-    // Deserialise entries
-    Poco::BinaryReader reader{bufInfo};
-    for (uint32_t iEntry = 0; iEntry < header.entryCount; ++iEntry) {
+    // Deserialize entries
+    BinaryReader reader{bufInfo};
+    for (uint32_t index = 0; index < header.entryCount; ++index) {
       ArchiveFileEntry entry;
 
-      uint32_t sizeEntry = 0;
-      reader >> sizeEntry;
+      auto entrySize = reader.read<uint32_t>();
       entry.readEntryRecord(reader);
-      entry.index = iEntry;
+      entry.index = index;
 
-      mEntryMap.insert(std::make_pair(mBaseDir + entry.path, entry));
+      mEntryMap.insert(std::make_pair(mBaseDir / entry.path, entry));
     }
 
-    res = true;
+    return true;
   } catch (...) {
-    res = false;
+    return false;
   }
-
-  return res;
 }
 
-void ArchiveFile::Close() {
+void ArchiveFile::close() {
   mFile->close();
   mEntryMap.clear();
 }
 
-BTreeSet<String> ArchiveFile::GetFileList() const {
+BTreeSet<String> ArchiveFile::getFileList() const {
   BTreeSet<String> res;
-  for (const auto &entry : mEntryMap | views::values)
+  for (const auto &entry : mEntryMap | views::values) {
     res.insert(entry.path);
+  }
   return res;
 }
 
-const ArchiveFileEntry *ArchiveFile::GetEntryByPath(const String &name) const {
+const ArchiveFileEntry *ArchiveFile::getEntryByPath(const String &name) const {
   const auto itr = mEntryMap.find(name);
   if (itr != mEntryMap.end()) return &itr->second;
   return nullptr;
 }
 
-Box<MemoryStream> ArchiveFile::CreateEntryBuffer(ArchiveFileEntry *entry) {
-  // Core file somehow closed; try to reopen
-  if (!OpenFile()) {
-    Logger::WriteError(std::format("CreateEntryBuffer: Cannot open archive file for reading.\r\n"
+Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
+  // Archive file somehow closed; try to reopen
+  if (!mFile->isOpen()) {
+    Log::Error() << std::format("CreateEntryBuffer: Cannot open archive file for reading.\r\n"
                                    L"\t[{}] in [{}]",
-                                   entry->fullPath, PathProperty::ReduceModuleDirectory(GetPath()).c_str()));
-    return {};
+                                   entry->fullPath, PathProperty::ReduceModuleDirectory(getPath()).c_str()));
+    return nullptr;
   }
 
   // Empty file
   if (entry->sizeStored == 0) return std::make_unique<MemoryStream>();
 
   // Read encrypted bytes
-  mFile->seekg(static_cast<std::streamoff>(mGlobalReadOffset + entry->offsetPos), std::ios::beg);
-  MemoryStream encBuf(entry->sizeStored);
-  mFile->read(encBuf.getBuffer().data(), entry->sizeStored);
-  mFile->clear();
+  mFile->seek(mGlobalReadOffset + entry->offsetPos);
+  VLArray<byte> encBuf(entry->sizeStored);
+  mFile->read(encBuf);
 
   // Derive per-entry key and decrypt
-  uint8_t entryKey[ARCHIVE_KEY_SIZE];
+  Array<byte, ARCHIVE_KEY_SIZE> entryKey;
   ArchiveEncryption::deriveEntryKey(entryKey, mMasterKey, entry->index);
 
-  size_t decSize = entry->sizeStored - ARCHIVE_MAC_SIZE;
-  const auto decBuf = std::make_unique<uint8_t[]>(decSize);
-  if (!ArchiveEncryption::decrypt(decBuf.get(), encBuf.getBuffer(), entry->sizeStored, entry->nonce, entryKey)) {
-    Logger::WriteError(std::format(L"CreateEntryBuffer: Decryption failed for [{}]", entry->path));
+  const size_t decSize = entry->sizeStored - ARCHIVE_MAC_SIZE;
+  VLArray<byte> decBuf(decSize);
+  if (!ArchiveEncryption::decrypt(decBuf, encBuf, entry->nonce, entryKey)) {
+    Log::Error() << std::format("CreateEntryBuffer: Decryption failed for [{}]", entry->path);
     return {};
   }
 
   auto res = std::make_unique<MemoryStream>();
 
   switch (entry->compressionType) {
-  case ArchiveFileEntry::CT_NONE: {
-    res.reset(new MemoryStream(decSize));
-    memcpy(res->GetPointer(), decBuf.get(), decSize);
+  case ArchiveFileEntry::CompressionType::NONE: {
+    res = std::make_unique<MemoryStream>(decBuf);
     break;
   }
-  case ArchiveFileEntry::CT_ZSTD: {
-    ByteBuffer rawBuf(decSize);
-    memcpy(rawBuf.GetPointer(), decBuf.get(), decSize);
+  case ArchiveFileEntry::CompressionType::ZSTD: {
+    res = std::make_unique<MemoryStream>(decBuf);
 
     size_t sizeVerif = 0;
-    if (auto oSize = CompressorStream::inflate(rawBuf, *res, decSize))
+    if (const auto oSize = CompressorStream::inflate(*res, *res, decSize)) {
       sizeVerif = *oSize;
-    else {
-      Logger::WriteError(std::format(L"CreateEntryBuffer: Decompression failed for [%s]", entry->path.c_str()));
+    } else {
+      Log::Error() << std::format("CreateEntryBuffer: Decompression failed for [{}]", entry->path);
       return {};
     }
 
     if (sizeVerif != entry->sizeFull) {
-      Logger::WriteError(std::format(L"CreateEntryBuffer: Size mismatch; expected %d bytes, got %d bytes\r\n\t[%s]",
-                                     entry->sizeFull, sizeVerif, entry->path.c_str()));
+      Log::Error() << std::format("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
+                                entry->sizeFull, sizeVerif, entry->path);
     }
     break;
   }

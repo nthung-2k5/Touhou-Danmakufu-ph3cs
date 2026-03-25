@@ -61,7 +61,7 @@ private:
   void removeAllFiles();
 
   void processGui() override;
-  void processGui_FileTree();
+  void processFileTree();
 
   void startArchive();
 
@@ -92,7 +92,7 @@ public:
   ArchiverThread(const Vec<FileEntryInfo *> &listFile, path_t pathBaseDir, path_t archivePath);
 
   const String &getArchiverStatus() { return mArchiverStatus; }
-  [[nodiscard]] float getProgress() const { return mProgress; }
+  float getProgress() const { return mProgress; }
 
   String &getError() { return mErr; }
 };

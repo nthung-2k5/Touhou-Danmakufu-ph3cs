@@ -1,18 +1,28 @@
 #pragma once
-#include <Util/Memory.hpp>
+#include "Util/Memory.hpp"
+
+#include <Util/IO.hpp>
 #include <Util/Stream.hpp>
 
 //*******************************************************************
 // RecordEntry
 //*******************************************************************
 class RecordBuffer;
+
 class RecordEntry final {
 public:
   RecordEntry() = default;
   RecordEntry(const RecordEntry &other) : mKey{other.mKey}, mStream{MOVE(other.mStream.clone())} {}
+  RecordEntry(RecordEntry&&) = default;
+  ~RecordEntry() = default;
+
+  friend void swap(RecordEntry& first, RecordEntry& second) noexcept {
+    using std::swap;
+    swap(first.mKey,second.mKey);
+    swap(first.mStream, second.mStream);
+  }
 
   RecordEntry &operator=(RecordEntry other) {
-    using std::swap;
     swap(*this, other);
     return *this;
   }
@@ -23,11 +33,12 @@ private:
   String mKey;
   MemoryStream mStream;
 
-  void writeEntryRecord(BinaryWriter &writer);
+  void writeEntryRecord(BinaryWriter &writer) const;
   void readEntryRecord(BinaryReader &reader);
 
 public:
   void setKey(const String &key) { mKey = key; }
+
   String &getKey() { return mKey; }
 
   MemoryStream &getStreamRef() { return mStream; }
@@ -38,18 +49,18 @@ public:
 //*******************************************************************
 class RecordBuffer {
 public:
-  static inline const String HEADER = "RecordBufferFile";
+  static constexpr ReadOnlySpan<char, 8> HEADER{"DNHCNFG\0", 8};
 
 private:
   HashMap<String, RecordEntry> mEntryMap;
 
 public:
   RecordBuffer();
-  virtual ~RecordBuffer();
 
   void clear();
 
   size_t getEntryCount() const { return mEntryMap.size(); }
+
   RecordEntry *getEntry(const String &key);
   const RecordEntry *getEntry(const String &key) const;
 
@@ -59,8 +70,8 @@ public:
   void write(BinaryWriter &writer);
   void read(BinaryReader &reader);
 
-  bool writeToFile(const path_t &path, uint32_t version, ReadOnlySpan<char> header);
-  bool readFromFile(const path_t &path, uint32_t version, ReadOnlySpan<char> header);
+  bool writeToFile(const path_t &path);
+  bool readFromFile(const path_t &path);
 
   size_t getEntrySize(const String &key);
 
@@ -68,18 +79,19 @@ public:
   // Record get
 
   bool getRecord(const String &key, Span<byte> buf);
+
   template <typename T> bool getRecord(const String &key, T &data) {
-    return getRecord(key, { reinterpret_cast<byte*>(&data), sizeof(T) });
+    return getRecord(key, memory::asWritableBytes(data));
   }
+
   template <typename T>
-  requires std::is_default_constructible_v<T>
+    requires std::is_default_constructible_v<T>
   Option<T> getRecordAs(const String &key) {
     if (T res{}; getRecord(key, res)) return res;
     return {};
   }
 
-  template <typename T>
-  T getRecordOr(const String &key, T def) {
+  template <typename T> T getRecordOr(const String &key, T def) {
     getRecord(key, def);
     return MOVE(def);
   }
@@ -87,16 +99,23 @@ public:
   // --------------------------------------------------------------------------------
 
   Option<bool> getRecordAsBoolean(const String &key) { return getRecordAs<bool>(key); }
+
   Option<int> getRecordAsInteger(const String &key) { return getRecordAs<int>(key); }
+
   Option<float> getRecordAsFloat(const String &key) { return getRecordAs<float>(key); }
+
   Option<double> getRecordAsDouble(const String &key) { return getRecordAs<double>(key); }
 
   bool getRecordAsBoolean(const String &key, const bool def) { return getRecordOr(key, def); }
+
   int getRecordAsInteger(const String &key, const int def) { return getRecordOr(key, def); }
+
   float getRecordAsFloat(const String &key, const float def) { return getRecordOr(key, def); }
+
   double getRecordAsDouble(const String &key, const double def) { return getRecordOr(key, def); }
 
   Option<String> getRecordAsString(const String &key);
+
   String getRecordAsString(const String &key, String def) {
     if (auto res = getRecordAsString(key)) return MOVE(*res);
     return MOVE(def);
@@ -109,13 +128,10 @@ public:
   // Record set
 
   void setRecord(const String &key, ReadOnlySpan<byte> buf);
-  template <typename T> void setRecord(const String &key, const T &data) {
-    setRecord(key, { reinterpret_cast<const byte*>(&data), sizeof(T) });
-  }
 
-  void setRecordAsString(const String &key, const String &data) {
-    setRecord(key, data);
-  }
+  template <memory::unmanaged T> void setRecord(const String &key, const T &data) { setRecord(key, memory::asBytes(data)); }
+
+  void setRecordAsString(const String &key, const String &data) { setRecord(key, memory::asBytes(data)); }
 
   void setRecordAsRecordBuffer(const String &key, RecordBuffer &record);
   void setRecordAsByteBuffer(const String &key, MemoryStream &&buffer);
