@@ -1,10 +1,9 @@
 find_package(zstd CONFIG REQUIRED)
 find_package(unofficial-sodium CONFIG REQUIRED)
 
-add_library(DnhArchive_Common OBJECT CompressorStream.cpp
-    ArchiveEncryption.cpp)
+add_library(DnhArchive_Common OBJECT CompressorStream.cpp ArchiveEncryption.cpp)
 target_include_directories(DnhArchive_Common PRIVATE include/Archive)
-target_link_libraries(DnhArchive_Common PUBLIC DnhUtil PRIVATE zstd::libzstd unofficial-sodium::sodium)
+target_link_libraries(DnhArchive_Common PUBLIC DnhCore PRIVATE zstd::libzstd unofficial-sodium::sodium)
 
 add_library(DnhArchive_Reader STATIC $<TARGET_OBJECTS:DnhArchive_Common> ArchiveFile.cpp)
 target_link_libraries(DnhArchive_Reader PUBLIC DnhArchive_Common)

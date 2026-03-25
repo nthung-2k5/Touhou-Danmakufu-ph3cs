@@ -1,11 +1,7 @@
 #pragma once
 #include "Types.hpp"
 
-#include "Util/MagnumMath.hpp"
-
-#include <SDL3/SDL_events.h>
-#include <SDL3/SDL_keyboard.h>
-#include <SDL3/SDL_mouse.h>
+#include <Core/MagnumMath.hpp>
 
 class Input final : public Singleton<Input> {
   friend class Singleton;

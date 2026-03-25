@@ -1,6 +1,6 @@
 #pragma once
-#include "Core/ImGuiWindow.hpp"
-#include "Util/Thread.hpp"
+#include <Core/Thread.hpp>
+#include "Windowing/ImGuiWindow.hpp"
 
 //*******************************************************************
 // FileEntryInfo

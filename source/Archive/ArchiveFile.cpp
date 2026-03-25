@@ -1,12 +1,12 @@
 ﻿#include "ArchiveFile.hpp"
 #include "CompressorStream.hpp"
-#include "Util/Exception.hpp"
+#include <Core/Exception.hpp>
 
 #include <Version.hpp>
 
-#include <Util/Log.hpp>
-#include <Util/Memory.hpp>
-#include <Util/VLArray.hpp>
+#include <Core/Log.hpp>
+#include <Core/Memory.hpp>
+#include <Core/VLArray.hpp>
 #include <memory>
 
 using namespace danmakufu;

@@ -3,7 +3,7 @@
 #include <Version.hpp>
 #include "Input/Types.hpp"
 
-#include <Util/MagnumMath.hpp>
+#include <Core/MagnumMath.hpp>
 
 enum class ColorMode : uint8_t {
   COLOR_MODE_32BIT,

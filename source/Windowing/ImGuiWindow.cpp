@@ -1,6 +1,5 @@
 #include "ImGuiWindow.hpp"
 
-#include <SDL3/SDL.h>
 #include <glbinding/gl/gl.h>
 #include <imgui.h>
 #include <imgui_impl_opengl3.h>

@@ -2,7 +2,6 @@
 
 #include "Window.hpp"
 
-#include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 

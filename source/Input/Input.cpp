@@ -1,11 +1,7 @@
 #include "Input.hpp"
 
-#include "Util/Exception.hpp"
-#include "Util/Log.hpp"
-
-#include <SDL3/SDL_init.h>
-
-#include <algorithm>
+#include <Core/Exception.hpp>
+#include <Core/Log.hpp>
 
 using namespace Corrade::Utility;
 

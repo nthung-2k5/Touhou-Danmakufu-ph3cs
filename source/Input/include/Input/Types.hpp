@@ -1,6 +1,4 @@
 #pragma once
-#include <SDL3/SDL_gamepad.h>
-#include <SDL3/SDL_scancode.h>
 
 enum class VirtualKey : int16_t {
   KEY_INVALID = -1,

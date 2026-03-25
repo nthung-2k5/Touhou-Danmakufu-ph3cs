@@ -1,7 +1,7 @@
 #pragma once
 #include "ArchiveEncryption.hpp"
 #include "ArchiveFileEntry.hpp"
-#include <Util/Stream.hpp>
+#include <Core/Stream.hpp>
 
 namespace danmakufu {
 //*******************************************************************

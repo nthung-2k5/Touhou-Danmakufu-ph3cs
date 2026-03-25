@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Configuration/DnhConfiguration.hpp"
-#include "Core/ImGuiWindow.hpp"
 #include "Input/Types.hpp"
+#include "Windowing/ImGuiWindow.hpp"
 
 //*******************************************************************
 // MainWindow

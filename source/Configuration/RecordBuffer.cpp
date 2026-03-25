@@ -1,6 +1,6 @@
 #include "RecordBuffer.hpp"
 
-#include <Util/Memory.hpp>
+#include <Core/Memory.hpp>
 #include <Version.hpp>
 
 //*******************************************************************

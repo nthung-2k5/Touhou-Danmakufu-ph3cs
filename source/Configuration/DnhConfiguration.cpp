@@ -1,7 +1,7 @@
 ﻿#include "DnhConfiguration.hpp"
 
 #include "Input/Input.hpp"
-#include "Util/Path.hpp"
+#include <Core/Path.hpp>
 
 #include "RecordBuffer.hpp"
 
@@ -10,7 +10,6 @@
 
 #include <Corrade/Utility/Debug.h>
 #include <Corrade/Utility/DebugStlStringView.h>
-#include <SDL3/SDL.h>
 
 #include <memory>
 
@@ -151,13 +150,10 @@ bool DnhConfiguration::loadConfigFile() {
         MemoryStream keyMapBuffer = MOVE(*keyMappingRecord.getRecordAsByteBuffer("data"));
         BinaryReader reader{keyMapBuffer};
 
-        for (size_t index = 0; index < mapKeyCount; index++) {
+        for (size_t i = 0; i < mapKeyCount; i++) {
           auto id = reader.read<VirtualKey>();
-
           const auto scancode = reader.read<SDL_Scancode>();
-
           const auto index = reader.read<int16_t>();
-
           const auto button = reader.read<SDL_GamepadButton>();
 
           keyMap[id] = std::make_shared<InputMapping>(scancode, index, button);
