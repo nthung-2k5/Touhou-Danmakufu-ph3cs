@@ -1,9 +1,39 @@
-Checks: '-*,readability-identifier-naming'
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-throwing-static-initialization,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-owning-memory,
+  modernize-*, -modernize-use-trailing-return-type,
+  mpi-*,
+  performance-*,
+  readability-*,
+  -readability-magic-numbers,
+  -readability-braces-around-statements,
+  -readability-math-missing-parentheses,
+  -readability-enum-initial-value,
+  -*-avoid-const-or-ref-data-members,
+  -*-identifier-length,
+  -*-use-nodiscard,
+  google-default-arguments,google-runtime-operator,
+  misc-unconventional-assign-operator,misc-misplaced-const,misc-new-delete-overloads,misc-non-copyable-objects,misc-throw-by-value-catch-by-reference,misc-uniqueptr-reset-release,
+  openmp-use-default-none,
+  portability-std-allocator-const,
+  portability-simd-intrinsics'
 CheckOptions:
-  - key: readability-identifier-naming.GlobalConstexprVariableCase
-    value: UPPER_CASE
-  - key: readability-identifier-naming.StaticConstexprVariableCase
-    value: UPPER_CASE
+  - key: readability-uppercase-literal-suffix.NewSuffixes
+    value: 'L;LL;U;UL;ULL'
+  - key: readability-implicit-bool-conversion.AllowPointerConditions
+    value: true
+  - key: cppcoreguidelines-narrowing-conversions.WarnOnIntegerToFloatingPointNarrowingConversion
+    value: false
+  - key: cppcoreguidelines-narrowing-conversions.WarnOnIntegerNarrowingConversion
+    value: false
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
   - key: readability-identifier-naming.EnumCase
@@ -26,3 +56,7 @@ CheckOptions:
     value: CamelCase
   - key: readability-identifier-naming.NamespaceCase
     value: lower_case
+  - key: readability-identifier-naming.GlobalConstexprVariableCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.StaticConstexprVariableCase
+    value: UPPER_CASE
