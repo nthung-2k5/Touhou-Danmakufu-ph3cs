@@ -47,27 +47,13 @@ MainWindow::MainWindow()
                       .resizable = true}} {
   setImGuiStyle(1);
 
-  for (auto size : {8, 14, 16, 20, 24}) {
-    const String key = std::format("Arial{}", size);
-    addUserFont(ImGuiAddFont(key, "Arial", size));
-  }
-
-  for (auto size : {18, 20}) {
-    String key = std::format("Arial{}_Ex", size);
-    addUserFont(ImGuiAddFont(key, "Arial", size,
-                             {
-                                 {0x0020, 0x00FF}, // ASCII
-                                 {0x2190, 0x2199}, // Arrows
-                             }));
-  }
-
-  DnhImGuiWindow::resetFont();
-  moveWindowCenter();
-
   for (auto size : {8, 16, 24}) {
     const String key = std::format("Arial{}", size);
     addUserFont(ImGuiAddFont(key, "Arial", size));
   }
+
+  DnhImGuiWindow::resetFont();
+  moveWindowCenter();
 
   DnhImGuiWindow::resetFont();
 }

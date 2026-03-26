@@ -16,16 +16,6 @@ using namespace danmakufu;
   }
 
 // ------------------------------------------------------------------------
-
-ImGuiAddFont::ImGuiAddFont(const String &name, const String &font, const float size, const GlyphRange &ranges)
-    : ImGuiAddFont(name, font, size) {
-  for (const auto &[from, to] : ranges) {
-    rangesEx.push_back(from);
-    rangesEx.push_back(to);
-  }
-  rangesEx.push_back(0);
-}
-// ------------------------------------------------------------------------
 DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow(config) {
   if (!isInitialized()) return;
   IMGUI_CHECKVERSION();
@@ -33,7 +23,6 @@ DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow(c
   if (!ImGui::CreateContext()) NO_INIT
 
   Io = &ImGui::GetIO();
-  Io->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
   Io->IniFilename = nullptr;      // Disable default save/load of imgui.ini
   Io->ConfigDpiScaleFonts = true; // Enable automatic DPI-based font scaling (in docking branch: also scales non-font
   // sizes, but we bake a fixed style scale in resetFont() so it doesn't matter)
@@ -43,7 +32,7 @@ DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow(c
   // but we bake a fixed style scale in resetFont() so it doesn't matter)
 
   if (!ImGui_ImplSDL3_InitForOpenGL(mWindow.get(), mGLContext.get())) NO_INIT;
-  if (!ImGui_ImplOpenGL3_Init("#version 130")) NO_INIT;
+  if (!ImGui_ImplOpenGL3_Init("#version 330")) NO_INIT;
 
   initializeSystemFonts();
 }
@@ -70,14 +59,9 @@ void DnhImGuiWindow::resetFont() {
   Io->Fonts->Clear();
   mFontMap.clear();
 
-  for (const auto &[name, font, size, rangesEx] : mUserFontData) {
+  for (const auto &[name, font, size] : mUserFontData) {
     const char* baseFont = mSystemFontPathMap[font].c_str();
-
-    if (rangesEx.empty()) {
-      mFontMap[name] = Io->Fonts->AddFontFromFileTTF(baseFont, size);
-    } else {
-      mFontMap[name] = Io->Fonts->AddFontFromFileTTF(baseFont, size, nullptr, rangesEx.data());
-    }
+    mFontMap[name] = Io->Fonts->AddFontFromFileTTF(baseFont, size);
   }
 
   Io->Fonts->Build();

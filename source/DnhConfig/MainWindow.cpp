@@ -35,18 +35,9 @@ MainWindow::MainWindow()
   SDL_GetWindowMinimumSize(mWindow.get(), &w, nullptr);
   SDL_SetWindowMinimumSize(mWindow.get(), w + ImGui::GetStyle().ItemSpacing.x * 2 + 4, 320);
 
-  for (auto size : {8, 14, 16, 20, 24}) {
+  for (auto size : {14, 16, 18, 20}) {
     const String key = std::format("Arial{}", size);
     addUserFont(ImGuiAddFont(key, "Arial", size));
-  }
-
-  for (auto size : {18, 20}) {
-    const String key = std::format("Arial{}_Ex", size);
-    addUserFont(ImGuiAddFont(key, "Arial", size,
-                             {
-                                 {0x0020, 0x00FF}, // ASCII
-                                 {0x2190, 0x2199}, // Arrows
-                             }));
   }
 
   DnhImGuiWindow::resetFont();
@@ -588,7 +579,7 @@ void KeyPanel::processGui() {
           ImGui::PushStyleColor(ImGuiCol_TableBorderStrong, IM_COL32(8, 8, 8, 255));
           ImGui::PushStyleColor(ImGuiCol_TableBorderLight, IM_COL32(128, 128, 128, 255));
 
-          ImGui::PushFont(mMainWindow.getFontMap()["Arial18_Ex"]);
+          ImGui::PushFont(mMainWindow.getFontMap()["Arial18"]);
 
           constexpr ImGuiTableFlags tableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersOuter |
                                                  ImGuiTableFlags_BordersV | ImGuiTableFlags_BordersInnerH;
@@ -701,7 +692,7 @@ void KeyPanel::processGui() {
                 popupData1.isInit = false;
               }
 
-              ImGui::PushFont(mMainWindow.getFontMap()["Arial20_Ex"]);
+              ImGui::PushFont(mMainWindow.getFontMap()["Arial20"]);
 
               const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
