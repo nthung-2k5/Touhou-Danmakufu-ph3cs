@@ -1,4 +1,4 @@
-add_executable(FileArchiver
+add_executable(FileArchiver WIN32
     Application.cpp
     MainWindow.cpp
 )

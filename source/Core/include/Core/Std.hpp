@@ -1,25 +1,5 @@
 #pragma once
-// C++23 module interface for the engine prelude.
-//
-// New code should use:   import prelude;
-// Legacy code still uses: #include "pch.h"
-//
-// Migration strategy:
-//   - Platform/DirectX/third-party headers that are not yet modularized live in
-//     the global module fragment (before `export module prelude`).  They are
-//     included the old-fashioned way and their names are not automatically
-//     exported, but they are available to any translation unit that also
-//     includes the same headers or reaches them via pch.h.
-//   - The C++ Standard Library is consumed via `import std;` (C++23 §15.8).
-//   - `export { using namespace types; }` makes the Rust-style aliases available
-//     to every importer of this module without an extra `using` statement.
-//
-// Third-party headers that contain macros or implementation details are left in
-// pch.h until each migration phase replaces them:
-//   Phase 2  — miniaudio replaces dsound.h / vorbis headers
-//   Phase 3  — SDL3 replaces windows.h windowing surface + dinput.h
-//   Phase 4  — glbinding replaces d3d9.h / d3dx9.h
-//   Phase 1  — zstd replaces zlib.h
+
 #include <bits/stdc++.h>
 
 //==============================================================================
@@ -73,6 +53,9 @@ template <class T, class E> using Result = std::expected<T, E>;
 using Str = std::string_view;
 using String = std::string;
 
+using WStr = std::wstring_view;
+using WString = std::wstring;
+
 //--------------------------------------------------------------------------
 // Container types
 //--------------------------------------------------------------------------
@@ -96,6 +79,8 @@ using AtomicI64 = std::atomic<int64_t>;
 using AtomicU64 = std::atomic<uint64_t>;
 using AtomicISize = std::atomic<std::ptrdiff_t>;
 using AtomicUSize = std::atomic<std::size_t>;
+using AtomicF32 = std::atomic<float>;
+using AtomicF64 = std::atomic<double>;
 
 //--------------------------------------------------------------------------
 // Synchronisation primitives
@@ -103,6 +88,7 @@ using AtomicUSize = std::atomic<std::size_t>;
 //           semantics; recursive variant preserves existing Enter/Leave usage)
 //--------------------------------------------------------------------------
 using Mutex = std::mutex;
+using Lock = std::scoped_lock<Mutex>;
 
 // -----------------------------------------------------------------------
 // Exports

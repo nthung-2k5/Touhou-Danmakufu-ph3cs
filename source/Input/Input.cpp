@@ -9,19 +9,19 @@ using namespace Corrade::Utility;
 // Input
 //*******************************************************************
 Input::Input() {
-  Log::Debug() << "Input: Initialize.";
+  DNH_LOG_DEBUG("Input: Initializing");
 
   if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD)) {
     throw Exception(std::format("Input: Failed to initialize SDL joystick subsystem. [{}]", SDL_GetError()));
   }
 
-  Log::Debug() << "Input: Initialized.";
+  DNH_LOG_DEBUG("Input: Initialized");
 }
 
 Input::~Input() {
-  Log::Debug() << "Input: Finalizing:";
+  DNH_LOG_DEBUG("Input: Finalizing");
   SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
-  Log::Debug() << "Input: Finalized.";
+  DNH_LOG_DEBUG("Input: Finalized");
 }
 
 KeyState Input::getKeyboardKeyState(const SDL_Scancode code, const KeyState state) const {
@@ -202,7 +202,7 @@ void Input::onEvent(const SDL_Event &event) {
     GamepadInputDevice device;
     device.gamepad.reset(SDL_OpenGamepad(id));
     if (!device.gamepad) {
-      Warning{} << "Input: Failed to open gamepad device with ID" << id << ". [" << SDL_GetError() << "]";
+      DNH_LOG_WARNING("Input: Failed to open gamepad device with ID {}. [{}]", id, SDL_GetError());
       break;
     }
     device.id = id;

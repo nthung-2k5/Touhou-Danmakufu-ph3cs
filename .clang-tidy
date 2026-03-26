@@ -9,6 +9,7 @@ Checks: >
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
   -cppcoreguidelines-pro-type-vararg,
   -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-type-union-access,
   modernize-*, -modernize-use-trailing-return-type,
   mpi-*,
   performance-*,

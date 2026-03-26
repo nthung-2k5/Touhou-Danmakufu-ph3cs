@@ -6,10 +6,9 @@
 #include "RecordBuffer.hpp"
 
 #define TOML_EXCEPTIONS 0
-#include <toml++/toml.h>
+#include <Core/Log.hpp>
 
-#include <Corrade/Utility/Debug.h>
-#include <Corrade/Utility/DebugStlStringView.h>
+#include <toml++/toml.h>
 
 #include <memory>
 
@@ -49,13 +48,13 @@ DnhConfiguration::DnhConfiguration() {
 bool DnhConfiguration::loadDefinitionFile() {
   FileInputStream file{Path::getModuleDirectory() / "th_dnh.def"};
   if (!file.isOpen()) {
-    Error{} << "Failed to open definition file th_dnh.def";
+    DNH_LOG_WARNING("Failed to open definition file th_dnh.def");
     return false;
   }
 
   toml::parse_result result = toml::parse(file.baseStream());
   if (!result) {
-    Error{} << "Failed to parse definition file th_dnh.def" << result.error().description();
+    DNH_LOG_ERROR("Failed to parse definition file th_dnh.def: {}", result.error().description());
     return false;
   }
 
@@ -117,7 +116,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 bool DnhConfiguration::loadConfigFile() {
   RecordBuffer record;
   if (!record.readFromFile(Path::getModuleDirectory() / "config.dat")) {
-    Warning{} << "Failed to read saved config file config.dat";
+    DNH_LOG_WARNING("Failed to read saved config file config.dat");
     return false;
   }
 

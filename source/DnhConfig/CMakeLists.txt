@@ -1,4 +1,4 @@
-add_executable(DnhConfig
+add_executable(DnhConfig WIN32
     Application.cpp
     MainWindow.cpp
 )

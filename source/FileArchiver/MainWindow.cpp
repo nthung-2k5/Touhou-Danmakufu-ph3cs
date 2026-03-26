@@ -276,7 +276,7 @@ void MainWindow::processGui() {
   if (archiveInProgress) {
     ImGui::EndDisabled();
 
-    const char *title = mArchiverWorkThread->getStatus() == Thread::Status::RUN ? "Archiving..." : "Finished";
+    const char *title = mArchiverWorkThread->getStatus() == WorkerThread::Status::RUN ? "Archiving..." : "Finished";
     const float popupSize = viewport->WorkSize.x * 0.75f;
 
     ImGui::OpenPopup(title);
@@ -285,7 +285,7 @@ void MainWindow::processGui() {
     ImGui::SetNextWindowSize(ImVec2(popupSize, 0), ImGuiCond_Always);
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
-      if (mArchiverWorkThread->getStatus() == Thread::Status::RUN) {
+      if (mArchiverWorkThread->getStatus() == WorkerThread::Status::RUN) {
         const String &status = mArchiverWorkThread->getArchiverStatus();
         const float progress = mArchiverWorkThread->getProgress();
 

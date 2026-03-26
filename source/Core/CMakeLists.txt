@@ -1,11 +1,12 @@
-add_library(DnhCore INTERFACE)
+add_library(DnhCore STATIC
+    Log.cpp)
 
 find_package(SDL3 CONFIG REQUIRED)
-find_package(Corrade REQUIRED Utility)
+find_package(quill CONFIG REQUIRED)
 
-target_precompile_headers(DnhCore INTERFACE include/Core/Std.hpp <SDL3/SDL.h>)
-target_include_directories(DnhCore INTERFACE include)
+target_precompile_headers(DnhCore PUBLIC include/Core/Std.hpp <SDL3/SDL.h>)
+target_include_directories(DnhCore PUBLIC include PRIVATE include/Core)
 
-target_link_libraries(DnhCore INTERFACE Corrade::Utility SDL3::SDL3)
+target_link_libraries(DnhCore PUBLIC quill::quill SDL3::SDL3)
 
 target_optimize_binary(DnhCore)

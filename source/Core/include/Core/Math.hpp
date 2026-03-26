@@ -253,4 +253,5 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
 }
 }; // namespace Lerp
 } // namespace Math
+
 // NOLINTEND(readability-identifier-naming)

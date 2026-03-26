@@ -2,8 +2,7 @@
 #include "Memory.hpp"
 #include "Stream.hpp"
 
-template <std::unsigned_integral T>
-constexpr auto leb128_size(T value) noexcept {
+template <std::unsigned_integral T> constexpr auto leb128_size(T value) noexcept {
   return value == 0 ? 1 : (std::bit_width(value) + 6) / 7;
 }
 
@@ -31,9 +30,7 @@ public:
     return *this;
   }
 
-  template <memory::unmanaged T> void writeRawBytes(const ReadOnlySpan<T> sp) {
-    mStream.write(memory::asBytes<T>(sp));
-  }
+  template <memory::unmanaged T> void writeRawBytes(const ReadOnlySpan<T> sp) { mStream.write(memory::asBytes<T>(sp)); }
 
   // 2. std::string_view (This also automatically handles std::string via implicit conversion!)
   BinaryWriter &operator<<(const Str str) {
@@ -99,9 +96,7 @@ public:
   }
 
   // 1.2. Read directly into a span (for convenience)
-  template <memory::unmanaged T> void readRawBytes(Span<T> sp) {
-    mStream.read(memory::asWritableBytes(sp));
-  }
+  template <memory::unmanaged T> void readRawBytes(Span<T> sp) { mStream.read(memory::asWritableBytes(sp)); }
 
   // 2. std::string (Cannot use string_view here as we need memory allocation)
   BinaryReader &operator>>(String &str) {

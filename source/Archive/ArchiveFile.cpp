@@ -109,9 +109,9 @@ const ArchiveFileEntry *ArchiveFile::getEntryByPath(const String &name) const {
 Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
   // Archive file somehow closed; try to reopen
   if (!mFile->isOpen()) {
-    Log::Error() << std::format("CreateEntryBuffer: Cannot open archive file for reading.\r\n"
-                                   L"\t[{}] in [{}]",
-                                   entry->fullPath, PathProperty::ReduceModuleDirectory(getPath()).c_str()));
+    DNH_LOG_ERROR("CreateEntryBuffer: Cannot open archive file for reading.\r\n"
+                                   "\t[{}] in [{}]",
+                                   entry->fullPath, PathProperty::ReduceModuleDirectory(getPath()).c_str());
     return nullptr;
   }
 
@@ -130,7 +130,7 @@ Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
   const size_t decSize = entry->sizeStored - ARCHIVE_MAC_SIZE;
   VLArray<byte> decBuf(decSize);
   if (!ArchiveEncryption::decrypt(decBuf, encBuf, entry->nonce, entryKey)) {
-    Log::Error() << std::format("CreateEntryBuffer: Decryption failed for [{}]", entry->path);
+    DNH_LOG_ERROR("CreateEntryBuffer: Decryption failed for [{}]", entry->path);
     return {};
   }
 
@@ -148,12 +148,12 @@ Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
     if (const auto oSize = CompressorStream::inflate(*res, *res, decSize)) {
       sizeVerif = *oSize;
     } else {
-      Log::Error() << std::format("CreateEntryBuffer: Decompression failed for [{}]", entry->path);
+      DNH_LOG_ERROR("CreateEntryBuffer: Decompression failed for [{}]", entry->path);
       return {};
     }
 
     if (sizeVerif != entry->sizeFull) {
-      Log::Error() << std::format("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
+      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
                                 entry->sizeFull, sizeVerif, entry->path);
     }
     break;

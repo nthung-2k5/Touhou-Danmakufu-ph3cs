@@ -73,7 +73,7 @@ public:
 //*******************************************************************
 // ArchiverThread
 //*******************************************************************
-class ArchiverThread final : public danmakufu::Thread {
+class ArchiverThread final : public danmakufu::WorkerThread {
   // File formats excluded from compression
   static BTreeSet<String> CompressExcludeList;
 

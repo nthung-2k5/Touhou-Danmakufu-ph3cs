@@ -4,8 +4,10 @@
 #include "Log.hpp"
 
 class Exception : public std::runtime_error {
-  public:
-    explicit Exception(const std::string &message) : std::runtime_error(message) {
-      Log::Error() << message;
-    }
+public:
+  explicit Exception(const String &message) : std::runtime_error(message) { DNH_LOG_ERROR("{}", message); }
+
+  static Exception FileNotFound(const path_t &path) {
+    return Exception(std::format("File not found: {}", path.string()));
+  }
 };

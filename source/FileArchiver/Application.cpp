@@ -3,11 +3,14 @@
 #include "MainWindow.hpp"
 #include "Archive/ArchiveFile.hpp"
 
+#include <Core/Log.hpp>
+
 using namespace danmakufu;
 
 MainWindow* window;
 
 bool Application::initializeImpl() {
+  Log::initialize();
   if (!ArchiveEncryption::init()) return false;
   window = new MainWindow();
   return window->isInitialized();

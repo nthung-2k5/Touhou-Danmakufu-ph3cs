@@ -1,4 +1,5 @@
 #pragma once
+#include "Std.hpp"
 
 class Path {
 public:
@@ -10,7 +11,7 @@ public:
   // static String GetFileExtension(const String &path);
 
   // Returns the path of the executable.
-  // static String getModuleName();
+  static path_t getModuleName() {}
 
   // Returns the directory of the executable.
   static path_t getModuleDirectory() {
@@ -18,28 +19,21 @@ public:
     return path;
   }
 
-  // Returns the directory of the path relative to the executable's directory.
-  // static String GetDirectoryWithoutModuleDirectory(const String &path);
-  //
-  // // Returns the path relative to the executable's directory.
-  // static String GetPathWithoutModuleDirectory(const String &path);
-  //
+  // Returns the path relative to the executable's directory.
+  static Option<path_t> getRelativePath(const path_t &path, const path_t &baseDir = getModuleDirectory()) {
+    return fs::relative(path, baseDir);
+  }
+
   // // Replaces the executable's directory with the specified string
-  // static String ReduceModuleDirectory(const String &path, String rep = L"../");
-  //
+  static Option<path_t> ReduceModuleDirectory(const String &path, String replace = "../") {}
+
   // static String GetRelativeDirectory(const String &from, const String &to);
   // static String ExtendRelativeToFull(const String &dir, String path);
-  //
-  // // Replaces all the '\\' characters with '/'.
-  // static String ReplaceYenToSlash(const String &path);
-  //
-  // // Appends a '/' at the back if one doesn't already exist.
-  // static String AppendSlash(const String &path);
   //
   // static String Canonicalize(const String &srcPath);
   //
   // // Replaces all the '/' characters with '\\' (at the very least).
   // static String MakePreferred(const String &srcPath);
-  //
-  // static String GetUnique(const String &srcPath);
+
+  static path_t GetCanonical(const path_t &srcPath) { return fs::weakly_canonical(srcPath); }
 };
