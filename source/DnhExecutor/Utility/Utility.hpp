@@ -1,25 +1,12 @@
 #pragma once
 
-import prelude;
-
-#include "VectorExtension.hpp"
+#include "../GcLib/gstd/VectorExtension.hpp"
 
 #include "GstdConstant.hpp"
 
 #include "CpuInformation.hpp"
 
-namespace gstd {
-//================================================================
-// DebugUtility
-class DebugUtility {
-public:
-  static void DumpMemoryLeaksOnExit() {
-#ifdef _DEBUG
-    _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
-    _CrtDumpMemoryLeaks();
-#endif
-  }
-};
+namespace danmakufu {
 
 //================================================================
 // SystemUtility
@@ -41,34 +28,36 @@ public:
   // Get a font filepath from name and style in C++/Windows
   static std::wstring GetSystemFontFilePath(const std::wstring &faceName);
 
-  static inline float DpiToScalingFactor(UINT dpi) { return (float)dpi / USER_DEFAULT_SCREEN_DPI; }
+  static float DpiToScalingFactor(uint32_t dpi) { return static_cast<float>(dpi) / USER_DEFAULT_SCREEN_DPI; }
 };
 
 //================================================================
 // ThreadUtility
-template <class F> static void ParallelFor(size_t countLoop, F &&func) {
-  size_t countCore = std::max(std::thread::hardware_concurrency(), 1U);
+static void ParallelFor(const size_t loopCount, Action<usize> &func) {
+  // Only parallelize if we have multiple cores and enough work to justify overhead
+  if (const unsigned int coreCount = std::max(std::thread::hardware_concurrency(), 1U);
+      coreCount > 1 && loopCount >= coreCount * 64) {
+    Vec<std::future<void>> workers;
+    workers.reserve(coreCount);
 
-  if (countCore > 1 && countLoop >= countCore * 64) {
-    std::vector<std::future<void>> workers;
-    workers.reserve(countCore);
+    for (unsigned int core = 0; core < coreCount; ++core) {
+      workers.emplace_back(std::async(std::launch::async, [=, &func] {
+        const size_t begin =
+            loopCount / coreCount * core + std::min(loopCount % coreCount, static_cast<size_t>(core));
+        const size_t end =
+            loopCount / coreCount * (core + 1) + std::min(loopCount % coreCount, static_cast<size_t>(core) + 1);
 
-    auto coreTask = [&](size_t id) {
-      const size_t begin = countLoop / countCore * id + std::min(countLoop % countCore, id);
-      const size_t end = countLoop / countCore * (id + 1U) + std::min(countLoop % countCore, id + 1U);
-
-      for (size_t i = begin; i < end; ++i)
-        func(i);
-    };
-
-    for (size_t iCore = 0; iCore < countCore; ++iCore)
-      workers.emplace_back(std::async(std::launch::async | std::launch::deferred, coreTask, iCore));
-    for (const auto &worker : workers)
-      worker.wait();
-  } else {
-    for (size_t i = 0; i < countLoop; ++i) {
-      func(i);
+        for (size_t i = begin; i < end; ++i)
+          func(i);
+      }));
     }
+
+    for (auto &worker : workers) {
+      worker.get(); // Using get() instead of wait() to propagate exceptions
+    }
+  } else {
+    for (size_t i = 0; i < loopCount; ++i)
+      func(i);
   }
 }
 
@@ -76,32 +65,30 @@ template <class F> static void ParallelFor(size_t countLoop, F &&func) {
 // VersionUtility
 class VersionUtility {
 public:
-  static inline uint64_t ExtractMajor(uint64_t target) { return (target >> 40) & 0xfff; }
+  static uint64_t ExtractMajor(uint64_t target) { return (target >> 40) & 0xfff; }
 
-  static inline uint64_t ExtractSubmajor(uint64_t target) { return (target >> 24) & 0xffff; }
+  static uint64_t ExtractSubmajor(uint64_t target) { return (target >> 24) & 0xffff; }
 
-  static inline uint64_t ExtractMinor(uint64_t target) { return (target >> 8) & 0xffff; }
+  static uint64_t ExtractMinor(uint64_t target) { return (target >> 8) & 0xffff; }
 
-  static inline uint64_t ExtractRevision(uint64_t target) { return target & 0xff; }
+  static uint64_t ExtractRevision(uint64_t target) { return target & 0xff; }
 };
 
 //================================================================
 // AnyMap
 class AnyMap {
-private:
-  std::unordered_map<std::string, std::any> map_;
+  HashMap<String, std::any> mMap;
 
 public:
   AnyMap();
   virtual ~AnyMap();
 
-  template <typename T> inline void SetValue(const std::string &key, const T &value) { map_[key] = std::any(value); }
+  template <typename T> void SetValue(const String &key, const T &value) { mMap[key] = std::any(value); }
 
-  template <typename T> const T GetValue(const std::string &key, bool *bHasValue = nullptr) const {
+  template <typename T> T GetValue(const String &key, bool *bHasValue = nullptr) const {
     if (bHasValue) *bHasValue = false;
     try {
-      auto itr = map_.find(key);
-      if (itr != map_.end()) {
+      if (const auto itr = mMap.find(key); itr != mMap.end()) {
         if (bHasValue) *bHasValue = true;
         return std::any_cast<T>(itr->second);
       }
@@ -112,8 +99,7 @@ public:
 
   template <typename T> T *GetValuePtr(const std::string &key) const {
     try {
-      auto itr = map_.find(key);
-      if (itr != map_.end()) {
+      if (const auto itr = mMap.find(key); itr != mMap.end()) {
         return &std::any_cast<T>(itr->second);
       }
     } catch (const std::bad_any_cast &e) {
@@ -121,7 +107,7 @@ public:
     return nullptr;
   }
 
-  const size_t Count() { return map_.size(); }
+  size_t Count() const { return mMap.size(); }
 };
 
 //================================================================
@@ -136,12 +122,10 @@ public:
     UTF16BE,
   } Type;
 
-public:
   static const byte BOM_UTF16LE[];
   static const byte BOM_UTF16BE[];
   static const byte BOM_UTF8[];
 
-public:
   static Type Detect(const char *data, size_t dataSize);
   static size_t GetBomSize(const char *data, size_t dataSize);
   static size_t GetBomSize(Type encoding);
@@ -160,11 +144,6 @@ public:
 };
 
 #define BASIC_STR_TEMPL template <class E, class T = std::char_traits<E>, class A = std::allocator<E>>
-
-#define STR_WIDE gstd::StringUtility::ConvertMultiToWide
-#define STR_MULTI gstd::StringUtility::ConvertWideToMulti
-#define STR_FMT gstd::StringUtility::Format
-#define STR_FMT_W gstd::StringUtility::FormatToWide
 
 //================================================================
 // StringUtility
@@ -237,6 +216,7 @@ public:
   static std::wstring Join(const std::vector<std::wstring> &strs, const std::wstring &join);
 
   static size_t CountAsciiSizeCharacter(const std::wstring &str);
+
   BASIC_STR_TEMPL static size_t GetByteSize(const std::basic_string<E, T, A> &str) { return str.size() * sizeof(E); }
 };
 
@@ -251,7 +231,6 @@ public:
     ERROR_OUTOFRANGE_INDEX,
   };
 
-public:
   static std::wstring GetLastErrorMessage(DWORD error);
 
   static std::wstring GetLastErrorMessage() { return GetLastErrorMessage(GetLastError()); }
@@ -264,24 +243,6 @@ public:
   }
 
   static std::wstring GetParseErrorMessage(const std::wstring &path, int line, const std::wstring &what);
-};
-
-//================================================================
-// wexception
-class wexception {
-protected:
-  std::wstring message_;
-
-public:
-  wexception() {}
-
-  wexception(const std::wstring &msg) { message_ = msg; }
-
-  wexception(const std::string &msg) { message_ = StringUtility::ConvertMultiToWide(msg); }
-
-  const std::wstring &GetErrorMessage() const { return message_; }
-  std::wstring &GetErrorMessage() { return message_; }
-  const wchar_t *what() { return message_.c_str(); }
 };
 
 //================================================================
@@ -413,34 +374,13 @@ template <class T> class InnerClass {
 
 protected:
   T *_GetOuter() { return outer_; }
+
   void _SetOuter(T *outer) { outer_ = outer; }
 
 public:
   InnerClass(T *outer = nullptr) { outer_ = outer; }
 };
 #endif
-
-//================================================================
-// NonCopyable
-class NonCopyable {
-protected:
-  NonCopyable() = default;
-  ~NonCopyable() = default;
-
-  NonCopyable(const NonCopyable &) = delete;
-  NonCopyable &operator=(const NonCopyable &) = delete;
-};
-
-//================================================================
-// NonMovable
-class NonMovable {
-protected:
-  NonMovable() = default;
-  ~NonMovable() = default;
-
-  NonMovable(NonMovable &&) = delete;
-  NonMovable &operator=(NonMovable &&) = delete;
-};
 
 #if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
 //================================================================
@@ -510,10 +450,13 @@ public:
   virtual ~Token() {};
 
   Type GetType() { return type_; }
+
   std::wstring &GetElement() { return element_; }
+
   std::string GetElementA();
 
   int GetStartPointer() { return posStart_; }
+
   int GetEndPointer() { return posEnd_; }
 
   int GetInteger();
@@ -543,6 +486,7 @@ protected:
 
   virtual void _SkipComment(); // コメントをとばす
   virtual void _SkipSpace();   // 空白をとばす
+
   virtual void _RaiseError(const std::wstring &str) {
     // 例外を投げます
     throw gstd::wexception(str);
@@ -556,6 +500,7 @@ public:
   virtual ~Scanner();
 
   void SetPermitSignNumber(bool bEnable) { bPermitSignNumber_ = bEnable; }
+
   Encoding::Type GetEncoding() { return typeEncoding_; }
 
   Token &GetToken() {
@@ -570,8 +515,11 @@ public:
   int GetCurrentLine();
 
   int GetCurrentPointer() { return pointer_; }
+
   void SetCurrentPointer(int pos) { pointer_ = pos; }
+
   void SetPointerBegin() { pointer_ = textStartPointer_; }
+
   std::wstring GetString(int start, int end);
 
   bool CompareMemory(int start, int end, const char *data);
@@ -606,6 +554,7 @@ public:
 
   public:
     virtual ~Result() {};
+
     Type GetType() { return type_; }
 
     double GetReal() {
@@ -645,7 +594,9 @@ public:
     }
 
     bool IsReal() { return type_ == Type::TYPE_REAL; }
+
     bool IsBoolean() { return type_ == Type::TYPE_BOOLEAN; }
+
     bool IsString() { return type_ == Type::TYPE_STRING; }
   };
 
@@ -691,10 +642,12 @@ public:
   void Clear();
 
   HFONT GetHandle() const { return hFont_; }
+
   const LOGFONT &GetInfo() const { return info_; }
+
   const TEXTMETRICW &GetMetrics() const { return metrics_; }
 
   static BYTE DetectCharset(const wchar_t *type);
 };
 #endif
-} // namespace gstd
+} // namespace danmakufu

@@ -1,104 +1,6 @@
-#include "source/GcLib/pch.h"
+#include "Utility.hpp"
 
-#include "GstdUtility.hpp"
-#include "Logger.hpp"
-
-using namespace gstd;
-
-//*******************************************************************
-// SystemUtility
-//*******************************************************************
-// Vector compile checks
-#ifdef __L_MATH_VECTORIZE
-#if !defined(_XM_X64_) && !defined(_XM_X86_)
-#if defined(_M_AMD64) || defined(_AMD64_)
-#define _XM_X64_
-#elif defined(_M_IX86) || defined(_X86_)
-#define _XM_X86_
-#endif
-#endif
-
-#if (!defined(_XM_X86_) && !defined(_XM_X64_))
-#error Compilation on vectorized mode requires x86 intrinsics
-#endif
-#endif
-
-const CpuInformation SystemUtility::_cpuInfo = CpuInformation();
-
-void SystemUtility::TestCpuSupportSIMD() {
-#ifdef __L_MATH_VECTORIZE
-  auto &cpuInfo = GetCpuInfo();
-
-  bool hasSSE = cpuInfo.FlagSSE();
-  bool hasSSE2 = cpuInfo.FlagSSE2();
-  bool hasSSE3 = cpuInfo.FlagSSE3();
-  bool hasSSE41 = cpuInfo.FlagSSE41();
-
-  if (!hasSSE || !hasSSE2 || !hasSSE3 || !hasSSE41) {
-    std::string err = "The game cannot start because your CPU lacks the required vector instruction sets(s):\r\n  ";
-    if (!hasSSE) err += " SSE";
-    if (!hasSSE2) err += " SSE2";
-    if (!hasSSE3) err += " SSE3";
-    if (!hasSSE41) err += " SSE4.1";
-    throw wexception(err);
-  }
-#endif
-}
-
-std::wstring SystemUtility::GetSystemFontFilePath(const std::wstring &faceName) {
-  static const LPWSTR fontRegistryPath = L"Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
-
-  HKEY hKey;
-
-  LONG result = ::RegOpenKeyExW(HKEY_LOCAL_MACHINE, fontRegistryPath, 0, KEY_READ, &hKey);
-  if (result != ERROR_SUCCESS) return L"";
-
-  DWORD maxValueNameSize, maxValueDataSize;
-  result = ::RegQueryInfoKeyW(hKey, 0, 0, 0, 0, 0, 0, 0, &maxValueNameSize, &maxValueDataSize, 0, 0);
-  if (result != ERROR_SUCCESS) return L"";
-
-  std::wstring wsFontFile;
-  {
-    DWORD valueIndex = 0;
-    DWORD valueNameSize, valueDataSize, valueType;
-
-    std::wstring valueName;
-    valueName.resize(maxValueNameSize);
-
-    std::vector<byte> valueData(maxValueDataSize);
-
-    do {
-      wsFontFile.clear();
-      valueDataSize = maxValueDataSize;
-      valueNameSize = maxValueNameSize;
-
-      result = ::RegEnumValueW(hKey, valueIndex, (LPWSTR)valueName.c_str(), &valueNameSize, 0, &valueType,
-                               (LPBYTE)valueData.data(), &valueDataSize);
-      valueIndex++;
-      if (result != ERROR_SUCCESS || valueType != REG_SZ) continue;
-
-      // Found a match
-      if (valueName.find(faceName) != std::wstring::npos) {
-        // if (_wcsnicmp(faceName.c_str(), valueName.c_str(), faceName.length()) == 0) {
-        wsFontFile.assign((LPWSTR)valueData.data(), valueDataSize);
-        break;
-      }
-    } while (result != ERROR_NO_MORE_ITEMS);
-  }
-
-  ::RegCloseKey(hKey);
-
-  if (wsFontFile.empty()) return L"";
-
-  WCHAR winDir[MAX_PATH];
-  ::GetWindowsDirectoryW(winDir, MAX_PATH);
-
-  std::wstringstream ss;
-  ss << winDir << "\\Fonts\\" << wsFontFile;
-  wsFontFile = ss.str();
-
-  return std::wstring(wsFontFile.begin(), wsFontFile.end());
-}
+using namespace danmakufu;
 
 //*******************************************************************
 // AnyMap
@@ -116,9 +18,9 @@ Encoding::Type Encoding::Detect(const char *data, size_t dataSize) {
   if (dataSize < 2U) return Type::UTF8;
   if (memcmp(data, BOM_UTF16LE, 2) == 0)
     return Type::UTF16LE;
-  else if (memcmp(data, BOM_UTF16BE, 2) == 0)
+  if (memcmp(data, BOM_UTF16BE, 2) == 0)
     return Type::UTF16BE;
-  else if (dataSize > 2U) {
+  if (dataSize > 2U) {
     if (memcmp(data, BOM_UTF8, 3) == 0) return Type::UTF8BOM;
   }
   return Type::UTF8;
@@ -127,7 +29,7 @@ size_t Encoding::GetBomSize(const char *data, size_t dataSize) {
   if (dataSize < 2) return 0U;
   if (memcmp(data, BOM_UTF16LE, 2) == 0 || memcmp(data, BOM_UTF16BE, 2) == 0)
     return 2U;
-  else if (dataSize > 2U) {
+  if (dataSize > 2U) {
     if (memcmp(data, BOM_UTF8, 3) == 0) return 3U;
   }
   return 0U;
@@ -203,14 +105,13 @@ wchar_t Encoding::BytesToWChar(const char *data, Type encoding) {
 std::string Encoding::BytesToString(const char *pBegin, const char *pEnd, Type encoding) {
   if (GetCharSize(encoding) == 1) {
     return std::string(pBegin, pEnd);
-  } else {
-    std::wstring res;
-    while (pBegin < pEnd) {
-      res += BytesToWChar(pBegin, encoding);
-      pBegin += Encoding::GetCharSize(encoding);
-    }
-    return StringUtility::ConvertWideToMulti(res);
   }
+  std::wstring res;
+  while (pBegin < pEnd) {
+    res += BytesToWChar(pBegin, encoding);
+    pBegin += Encoding::GetCharSize(encoding);
+  }
+  return StringUtility::ConvertWideToMulti(res);
 }
 std::string Encoding::BytesToString(const char *pBegin, size_t count, Type encoding) {
   return BytesToString(pBegin, (const char *)(pBegin + count), encoding);
@@ -218,14 +119,13 @@ std::string Encoding::BytesToString(const char *pBegin, size_t count, Type encod
 std::wstring Encoding::BytesToWString(const char *pBegin, const char *pEnd, Type encoding) {
   if (GetCharSize(encoding) == 1) {
     return StringUtility::ConvertMultiToWide(std::string(pBegin, pEnd));
-  } else {
-    std::wstring res;
-    while (pBegin < pEnd) {
-      res += BytesToWChar(pBegin, encoding);
-      pBegin += Encoding::GetCharSize(encoding);
-    }
-    return res;
   }
+  std::wstring res;
+  while (pBegin < pEnd) {
+    res += BytesToWChar(pBegin, encoding);
+    pBegin += Encoding::GetCharSize(encoding);
+  }
+  return res;
 }
 std::wstring Encoding::BytesToWString(const char *pBegin, size_t count, Type encoding) {
   return BytesToWString(pBegin, (const char *)(pBegin + count), encoding);
