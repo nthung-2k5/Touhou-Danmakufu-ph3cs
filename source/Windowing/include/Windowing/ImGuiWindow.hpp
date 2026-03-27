@@ -2,36 +2,23 @@
 
 #include "Window.hpp"
 
+// #define IMGUI_DISABLE_OBSOLETE_FUNCTIONS // TODO: move from vcpkg to CPM to allow this
 #include <imgui.h>
 #include <imgui_internal.h>
 
 namespace danmakufu {
-struct ImGuiAddFont {
-  String name;
-  String font;
-  float size;
-
-  ImGuiAddFont(String name, String font, const float size) : name(MOVE(name)), font(MOVE(font)), size(size) {}
-};
-
 // ------------------------------------------------------------------------
-
-class DnhImGuiWindow : public BaseWindow {
+class BaseImGuiWindow {
 protected:
-  ImGuiIO *Io{nullptr};
-
-  HashMap<String, String> mSystemFontPathMap;
-  Vec<ImGuiAddFont> mUserFontData;
-  HashMap<String, ImFont *> mFontMap;
+  ImGuiIO *mIo{nullptr};
 
 public:
+  virtual ~BaseImGuiWindow() = default;
   Array<ImVec4, ImGuiCol_COUNT> defaultStyleColors;
 
 protected:
-  void addUserFont(const ImGuiAddFont &font);
+  bool initializeImGui();
   void initializeSystemFonts();
-
-  virtual void resetFont();
 
   virtual void setImGuiStyle(float scale) = 0;
 
@@ -40,15 +27,17 @@ protected:
   virtual void processGui() = 0;
 
 public:
+  virtual bool loop();
+  virtual bool onEvent(SDL_Event &event);
+};
+
+class DnhImGuiWindow : public BaseWindow, public BaseImGuiWindow {
+public:
   explicit DnhImGuiWindow(const WindowConfiguration &config);
   ~DnhImGuiWindow() override;
 
   bool loop() override;
   bool onEvent(SDL_Event &event) override;
-
-  HashMap<String, ImFont *> &getFontMap() { return mFontMap; }
-
-  ImFont *getFont(const String &name) { return mFontMap[name]; }
 };
 
 namespace ImGuiExt { // NOLINT(*-identifier-naming)

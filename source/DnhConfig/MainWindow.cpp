@@ -35,12 +35,6 @@ MainWindow::MainWindow()
   SDL_GetWindowMinimumSize(mWindow.get(), &w, nullptr);
   SDL_SetWindowMinimumSize(mWindow.get(), w + ImGui::GetStyle().ItemSpacing.x * 2 + 4, 320);
 
-  for (auto size : {14, 16, 18, 20}) {
-    const String key = std::format("Arial{}", size);
-    addUserFont(ImGuiAddFont(key, "Arial", size));
-  }
-
-  DnhImGuiWindow::resetFont();
   initializePanels();
 
   DnhConfiguration::instance().loadConfigFile();
@@ -117,7 +111,7 @@ void MainWindow::setImGuiStyle(const float scale) {
   style.Colors[ImGuiCol_ButtonHovered] = lightBlue;
   style.Colors[ImGuiCol_ButtonActive] = darkBlue;
 
-  style.Colors[ImGuiCol_TabActive] = ImVec4(0.70f, 0.70f, 1.00f, 1.00f);
+  style.Colors[ImGuiCol_TabSelected] = ImVec4(0.70f, 0.70f, 1.00f, 1.00f);
   style.Colors[ImGuiCol_TabHovered] = lightBlue;
 
   style.Colors[ImGuiCol_ScrollbarGrabHovered] = lightBlue;
@@ -136,7 +130,7 @@ void MainWindow::processGui() {
   ImGui::SetNextWindowPos(viewport->WorkPos);
   ImGui::SetNextWindowSize(viewport->WorkSize);
 
-  ImGui::PushFont(mFontMap["Arial16"]);
+  ImGui::PushFont(nullptr, 16);
 
   if (ImGui::Begin("MainWindow", nullptr, flags)) {
     if (ImGui::BeginMainMenuBar()) {
@@ -579,7 +573,7 @@ void KeyPanel::processGui() {
           ImGui::PushStyleColor(ImGuiCol_TableBorderStrong, IM_COL32(8, 8, 8, 255));
           ImGui::PushStyleColor(ImGuiCol_TableBorderLight, IM_COL32(128, 128, 128, 255));
 
-          ImGui::PushFont(mMainWindow.getFontMap()["Arial18"]);
+          ImGui::PushFont(nullptr, 18);
 
           constexpr ImGuiTableFlags tableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersOuter |
                                                  ImGuiTableFlags_BordersV | ImGuiTableFlags_BordersInnerH;
@@ -692,7 +686,7 @@ void KeyPanel::processGui() {
                 popupData1.isInit = false;
               }
 
-              ImGui::PushFont(mMainWindow.getFontMap()["Arial20"]);
+              ImGui::PushFont(nullptr, 20);
 
               const ImGuiViewport *viewport = ImGui::GetMainViewport();
 

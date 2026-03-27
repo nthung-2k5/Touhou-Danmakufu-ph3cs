@@ -3,27 +3,25 @@
 #include "MagnumMath.hpp"
 
 // NOLINTBEGIN(readability-identifier-naming)
-namespace Math {
-using namespace Magnum;
-
-constexpr Deg NormalizeAngle(const Deg degrees) {
+namespace Magnum::Math {
+constexpr Magnum::Deg NormalizeAngle(const Magnum::Deg degrees) {
   const float angle = std::fmod(static_cast<float>(degrees), 360.f);
   return Deg(angle < 0.f ? angle + 360.f : angle);
 }
 
-constexpr Rad NormalizeAngle(const Rad radians) {
-  const float angle = std::fmod(static_cast<float>(radians), Constants::tau());
-  return Rad(angle < 0.f ? angle + Constants::tau() : angle);
+constexpr Magnum::Rad NormalizeAngle(const Magnum::Rad radians) {
+  const float angle = std::fmod(static_cast<float>(radians), Magnum::Constants::tau());
+  return Magnum::Rad(angle < 0.f ? angle + Magnum::Constants::tau() : angle);
 }
 
-constexpr Deg AngleDifference(const Deg a, const Deg b) {
+constexpr Magnum::Deg AngleDifference(const Magnum::Deg a, const Magnum::Deg b) {
   const float dist = static_cast<float>(NormalizeAngle(Deg(b - a)));
   return Deg(dist > 180.f ? dist - 360.f : dist);
 }
 
-constexpr Rad AngleDifference(const Rad a, const Rad b) {
+constexpr Magnum::Rad AngleDifference(const Magnum::Rad a, const Magnum::Rad b) {
   const float dist = static_cast<float>(NormalizeAngle(Rad(b - a)));
-  return Rad(dist > Constants::tau() ? dist - Constants::tau() : dist);
+  return Rad(dist > Magnum::Constants::tau() ? dist - Magnum::Constants::tau() : dist);
 }
 
 template <typename T>
@@ -39,40 +37,40 @@ constexpr void Rotate2D(Span<float, 2> pos, const float s, const float c) {
   pos[1] = y;
 }
 
-constexpr void Rotate2D(Vector2 &pos, const float s, const float c) {
+constexpr void Rotate2D(Magnum::Vector2 &pos, const float s, const float c) {
   const float x = pos.x() * c - pos.y() * s;
   const float y = pos.x() * s + pos.y() * c;
   pos.x() = x;
   pos.y() = y;
 }
 
-constexpr void Rotate2D(Vector2 &pos, const Rad ang, const Vector2 &origin) {
+constexpr void Rotate2D(Magnum::Vector2 &pos, const Magnum::Rad ang, const Magnum::Vector2 &origin) {
   auto [sin, cos] = sincos(ang);
   pos -= origin;
   Rotate2D(pos, sin, cos);
   pos += origin;
 }
 
-constexpr void Rotate2D(Vector2 &pos, const Deg ang, const Vector2 &origin) {
+constexpr void Rotate2D(Magnum::Vector2 &pos, const Magnum::Deg ang, const Magnum::Vector2 &origin) {
   auto [sin, cos] = sincos(ang);
   pos -= origin;
   Rotate2D(pos, sin, cos);
   pos += origin;
 }
 
-constexpr void Rotate2D(const Span<float, 2> pos, const Deg ang, const Vector2 &origin) {
+constexpr void Rotate2D(const Span<float, 2> pos, const Magnum::Deg ang, const Magnum::Vector2 &origin) {
   Vector2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
 }
 
-constexpr void Rotate2D(const Span<float, 2> pos, const Rad ang, const Vector2 &origin) {
+constexpr void Rotate2D(const Span<float, 2> pos, const Magnum::Rad ang, const Magnum::Vector2 &origin) {
   Vector2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
 }
 
-constexpr void Rotate2D(Vector2 &pos, Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(Magnum::Vector2 &pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
 
-constexpr void Rotate2D(const Span<float, 2> pos, Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(const Span<float, 2> pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
 
 template <std::unsigned_integral T> constexpr T CeilBase(T val, T base) noexcept {
   if (val == 0 || base == 0) return 0;
@@ -252,6 +250,8 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
   std::unreachable();
 }
 }; // namespace Lerp
-} // namespace Math
+} // namespace Magnum
+
+using namespace Magnum;
 
 // NOLINTEND(readability-identifier-naming)

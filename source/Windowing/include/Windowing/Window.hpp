@@ -29,7 +29,7 @@ public:
   virtual ~BaseWindow() = default;
   explicit BaseWindow(const WindowConfiguration &config);
 
-  bool isWindowVisible() const { return !(SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN); }
+  bool isWindowVisible() const { return (SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) == 0U; }
 
   void setWindowVisible(const bool visible) const {
     if (visible) {

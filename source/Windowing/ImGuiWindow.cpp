@@ -16,76 +16,41 @@ using namespace danmakufu;
   }
 
 // ------------------------------------------------------------------------
-DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow(config) {
-  if (!isInitialized()) return;
+bool BaseImGuiWindow::initializeImGui() {
   IMGUI_CHECKVERSION();
 
-  if (!ImGui::CreateContext()) NO_INIT
+  if (!ImGui::CreateContext()) return false;
 
-  Io = &ImGui::GetIO();
-  Io->IniFilename = nullptr;      // Disable default save/load of imgui.ini
-  Io->ConfigDpiScaleFonts = true; // Enable automatic DPI-based font scaling (in docking branch: also scales non-font
+  mIo = &ImGui::GetIO();
+  mIo->IniFilename = nullptr;      // Disable default save/load of imgui.ini
+  mIo->ConfigDpiScaleFonts = true; // Enable automatic DPI-based font scaling (in docking branch: also scales non-font
   // sizes, but we bake a fixed style scale in resetFont() so it doesn't matter)
-  Io->ConfigDpiScaleViewports =
+  mIo->ConfigDpiScaleViewports =
       true; // Enable automatic DPI-based scaling of multi-viewports, so that on a 4K display the ImGui windows created
   // by other viewports are also scaled to be the right size (in docking branch: also scales non-font sizes,
   // but we bake a fixed style scale in resetFont() so it doesn't matter)
-
-  if (!ImGui_ImplSDL3_InitForOpenGL(mWindow.get(), mGLContext.get())) NO_INIT;
-  if (!ImGui_ImplOpenGL3_Init("#version 330")) NO_INIT;
-
-  initializeSystemFonts();
+  return true;
 }
 
-DnhImGuiWindow::~DnhImGuiWindow() {
-  ImGui_ImplOpenGL3_Shutdown();
-  ImGui_ImplSDL3_Shutdown();
-  ImGui::DestroyContext();
-}
+void BaseImGuiWindow::initializeSystemFonts() {
+  if (!mIo || !ImGui::GetCurrentContext()) return;
 
-void DnhImGuiWindow::addUserFont(const ImGuiAddFont &font) { mUserFontData.push_back(font); }
-
-void DnhImGuiWindow::resetFont() {
-  initializeSystemFonts();
-
-  if (!Io || !ImGui::GetCurrentContext()) return;
-
-  // Setup scaling
-  // const float scale = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(mWindow.get()));
-  // ImGuiStyle &style = ImGui::GetStyle();
-  // style.ScaleAllSizes(scale); // Bake a fixed style scale. (until we have a solution for dynamic style scaling,
-  // changing this requires resetting Style + calling this again)
-
-  Io->Fonts->Clear();
-  mFontMap.clear();
-
-  for (const auto &[name, font, size] : mUserFontData) {
-    const char* baseFont = mSystemFontPathMap[font].c_str();
-    mFontMap[name] = Io->Fonts->AddFontFromFileTTF(baseFont, size);
-  }
-
-  Io->Fonts->Build();
-}
-
-void DnhImGuiWindow::initializeSystemFonts() {
-  if (mSystemFontPathMap.empty()) {
-    for (const auto &i : {"Arial"}) {
-      StringStream ss;
-      ss <<
+  for (const auto &i : {"Arial"}) {
+    StringStream ss;
+    ss <<
 #ifdef _WIN32
-          R"(C:\Windows\Fonts\)"
+        R"(C:\Windows\Fonts\)"
 #elifdef __linux__
-          "/usr/share/fonts/truetype/"
+        "/usr/share/fonts/truetype/"
 #elifdef __APPLE__
-          "/System/Library/Fonts/"
+        "/System/Library/Fonts/"
 #endif
-         << i << ".ttf";
-      mSystemFontPathMap[i] = ss.str();
-    }
+       << i << ".ttf";
+    mIo->Fonts->AddFontFromFileTTF(ss.str().c_str());
   }
 }
 
-void DnhImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
+void BaseImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
   if (ImGui::GetCurrentContext() == nullptr) return;
 
   std::copy_n(style.Colors, defaultStyleColors.size(), defaultStyleColors.data());
@@ -93,7 +58,7 @@ void DnhImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
   ImGui::GetStyle() = style;
 }
 
-bool DnhImGuiWindow::loop() {
+bool BaseImGuiWindow::loop() {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
@@ -101,27 +66,64 @@ bool DnhImGuiWindow::loop() {
   processGui();
 
   ImGui::EndFrame();
-  glViewport(0, 0, static_cast<int>(Io->DisplaySize.x), static_cast<int>(Io->DisplaySize.y));
+  glViewport(0, 0, static_cast<int>(mIo->DisplaySize.x), static_cast<int>(mIo->DisplaySize.y));
   glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT);
   ImGui::Render();
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-  SDL_GL_SwapWindow(mWindow.get());
+
+  if (mIo->ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+    SDL_Window *backupCurrentWindow = SDL_GL_GetCurrentWindow();
+    const SDL_GLContext backupCurrentContext = SDL_GL_GetCurrentContext();
+    ImGui::UpdatePlatformWindows();
+    ImGui::RenderPlatformWindowsDefault();
+    SDL_GL_MakeCurrent(backupCurrentWindow, backupCurrentContext);
+  }
+
   return true;
 }
-bool DnhImGuiWindow::onEvent(SDL_Event &event) {
+
+bool BaseImGuiWindow::onEvent(SDL_Event &event) {
   switch (event.type) {
   case SDL_EVENT_KEY_DOWN:
     if (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) {
-      return true;
+      return true; // Prevent Alt key from triggering menu bar shortcuts (e.g. Alt+F for File menu)
     }
-  case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
-    resetFont();
-    break;
   default:
     break;
   }
   ImGui_ImplSDL3_ProcessEvent(&event);
+  return true;
+}
+
+DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config): BaseWindow{config} {
+  if (!isInitialized()) return;
+
+  if (!initializeImGui()) NO_INIT
+
+  if (!ImGui_ImplSDL3_InitForOpenGL(mWindow.get(), mGLContext.get())) NO_INIT;
+  if (!ImGui_ImplOpenGL3_Init("#version 330")) NO_INIT;
+
+  initializeSystemFonts();
+  ImGui::PushFont(mIo->Fonts->Fonts[0], 0);
+}
+
+DnhImGuiWindow::~DnhImGuiWindow() {
+  if (isInitialized()) {
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui::DestroyContext();
+  }
+}
+
+bool DnhImGuiWindow::loop() {
+  BaseImGuiWindow::loop();
+  SDL_GL_SwapWindow(mWindow.get());
+  return BaseWindow::loop();
+}
+
+bool DnhImGuiWindow::onEvent(SDL_Event &event) {
+  BaseImGuiWindow::onEvent(event);
   return BaseWindow::onEvent(event);
 }
 

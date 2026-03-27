@@ -46,16 +46,7 @@ MainWindow::MainWindow()
                       .maxHeight = None,
                       .resizable = true}} {
   setImGuiStyle(1);
-
-  for (auto size : {8, 16, 24}) {
-    const String key = std::format("Arial{}", size);
-    addUserFont(ImGuiAddFont(key, "Arial", size));
-  }
-
-  DnhImGuiWindow::resetFont();
   moveWindowCenter();
-
-  DnhImGuiWindow::resetFont();
 }
 
 void MainWindow::loadEnvironment() {
@@ -113,7 +104,7 @@ void MainWindow::processGui() {
   static bool helpPopup = false;
   static bool versionPopup = false;
 
-  ImGui::PushFont(mFontMap["Arial16"]);
+  ImGui::PushFont(nullptr, 16);
 
   const bool archiveInProgress = mArchiverWorkThread != nullptr;
 
@@ -237,7 +228,7 @@ void MainWindow::processGui() {
     {
       ImGui::Dummy(ImVec2(0, 8));
 
-      ImGui::PushFont(mFontMap["Arial24"]);
+      ImGui::PushFont(nullptr, 24);
 
       Func<size_t, const Box<FileEntryInfo> &> countIncluded = [&](const Box<FileEntryInfo> &entry) -> size_t {
         if (!entry->isDirectory && entry->included) return 1;
@@ -338,7 +329,7 @@ void MainWindow::processFileTree() {
       ImGui::TableNextColumn();
       ImGui::AlignTextToFramePadding();
 
-      ImGui::PushFont(mFontMap["Arial8"]);
+      ImGui::PushFont(nullptr, 8);
       ImGui::SetCursorPosY(ImGui::GetCursorPosY() + ImGui::GetStyle().FramePadding.y);
       if (ImGui::Checkbox("##checked", &item->included)) {
         Action<FileEntryInfo *, bool> syncDown = [&](FileEntryInfo *node, const bool val) {
