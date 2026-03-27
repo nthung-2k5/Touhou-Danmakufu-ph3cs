@@ -1,6 +1,5 @@
 ﻿#include "DnhConfiguration.hpp"
 
-#include "Input/Input.hpp"
 #include <Core/Path.hpp>
 
 #include "RecordBuffer.hpp"
@@ -46,13 +45,13 @@ DnhConfiguration::DnhConfiguration() {
 }
 
 bool DnhConfiguration::loadDefinitionFile() {
-  FileInputStream file{Path::getModuleDirectory() / "th_dnh.def"};
-  if (!file.isOpen()) {
+  std::ifstream file{Path::getModuleDirectory() / "th_dnh.def"};
+  if (!file) {
     DNH_LOG_WARNING("Failed to open definition file th_dnh.def");
     return false;
   }
 
-  toml::parse_result result = toml::parse(file.baseStream());
+  toml::parse_result result = toml::parse(file);
   if (!result) {
     DNH_LOG_ERROR("Failed to parse definition file th_dnh.def: {}", result.error().description());
     return false;
