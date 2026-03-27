@@ -55,3 +55,34 @@ struct InputMapping {
   SDL_GamepadButton gamepadButton;    // Gamepad key ID
   KeyState state{KeyState::KEY_FREE}; // Key state
 };
+
+enum class ColorMode : uint8_t {
+  COLOR_MODE_32BIT,
+  COLOR_MODE_16BIT,
+};
+
+enum class ScreenMode : uint8_t {
+  SCREENMODE_FULLSCREEN,
+  SCREENMODE_WINDOW,
+};
+
+enum class BlendMode : uint8_t {
+  MODE_BLEND_NONE,        // No blending
+  MODE_BLEND_ALPHA,       // Alpha blending
+  MODE_BLEND_ADD_RGB,     // Add blending, alpha ignored
+  MODE_BLEND_ADD_ARGB,    // Add blending
+  MODE_BLEND_MULTIPLY,    // Multiply blending
+  MODE_BLEND_SUBTRACT,    // Reverse-subtract blending
+  MODE_BLEND_SHADOW,      // Invert-multiply blending
+  MODE_BLEND_INV_DESTRGB, // Difference blending in Ph*tosh*p
+  MODE_BLEND_ALPHA_INV,   // Alpha blending, but the source color is inverted
+
+  RESET = 0xff,
+};
+
+enum class RefreshRate: uint8_t {
+  FPS_NORMAL = 0, // 1/1
+  FPS_HALF,       // 1/2
+  FPS_THIRD,      // 1/3
+  FPS_VARIABLE,
+};

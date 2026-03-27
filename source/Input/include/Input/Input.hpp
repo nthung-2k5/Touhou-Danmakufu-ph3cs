@@ -1,6 +1,5 @@
 #pragma once
-#include "Types.hpp"
-
+#include <Core/Types.hpp>
 #include <Core/MagnumMath.hpp>
 
 class Input final : public Singleton<Input> {
