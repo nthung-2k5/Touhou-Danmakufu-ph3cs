@@ -66,25 +66,25 @@ void RecordBuffer::read(BinaryReader &reader) {
   }
 }
 
-bool RecordBuffer::writeToFile(const path_t &path) {
+bool RecordBuffer::writeToFile(const path_t &path, const uint32_t version) {
   FileOutputStream file{path};
 
   if (!file.isOpen()) return false;
 
   BinaryWriter writer{file};
-  writer << HEADER << DATA_VERSION_CONFIG;
+  writer << HEADER << version;
 
   write(writer);
 
   return true;
 }
 
-bool RecordBuffer::readFromFile(const path_t &path) {
+bool RecordBuffer::readFromFile(const path_t &path, const uint32_t version) {
   FileInputStream file{path};
 
   if (!file.isOpen()) return false;
 
-  if (file.getLength() < HEADER.size() + sizeof(DATA_VERSION_CONFIG)) return false;
+  if (file.getLength() < HEADER.size() + sizeof(version)) return false;
 
   BinaryReader reader{file};
 
@@ -93,7 +93,7 @@ bool RecordBuffer::readFromFile(const path_t &path) {
 
   if (!ranges::equal(HEADER, header)) return false;
 
-  if (reader.read<uint32_t>() != DATA_VERSION_CONFIG) return false;
+  if (reader.read<uint32_t>() != version) return false;
 
   read(reader);
   return true;

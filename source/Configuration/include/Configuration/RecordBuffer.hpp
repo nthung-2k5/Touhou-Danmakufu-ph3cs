@@ -70,8 +70,8 @@ public:
   void write(BinaryWriter &writer);
   void read(BinaryReader &reader);
 
-  bool writeToFile(const path_t &path);
-  bool readFromFile(const path_t &path);
+  bool writeToFile(const path_t &path, uint32_t version);
+  bool readFromFile(const path_t &path, uint32_t version);
 
   size_t getEntrySize(const String &key);
 

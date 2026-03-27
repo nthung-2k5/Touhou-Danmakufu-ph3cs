@@ -115,7 +115,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 
 bool DnhConfiguration::loadConfigFile() {
   RecordBuffer record;
-  if (!record.readFromFile(Path::getModuleDirectory() / "config.dat")) {
+  if (!record.readFromFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG)) {
     DNH_LOG_WARNING("Failed to read saved config file config.dat");
     return false;
   }
@@ -208,7 +208,7 @@ bool DnhConfiguration::saveConfigFile() {
   record.setRecord(nameof(writeLogToFile), writeLogToFile);
   record.setRecord(nameof(showCursor), showCursor);
 
-  return record.writeToFile(Path::getModuleDirectory() / "config.dat");
+  return record.writeToFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG);
 }
 
 Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) {
