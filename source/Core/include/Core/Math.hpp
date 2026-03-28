@@ -1,6 +1,6 @@
 #pragma once
 #define CORRADE_STRUCTURED_BINDINGS
-#include "MagnumMath.hpp"
+#include "external/MagnumMath.hpp"
 
 // NOLINTBEGIN(readability-identifier-naming)
 namespace Magnum::Math {
@@ -250,7 +250,7 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
   std::unreachable();
 }
 }; // namespace Lerp
-} // namespace Magnum
+} // namespace Magnum::Math
 
 using namespace Magnum;
 
