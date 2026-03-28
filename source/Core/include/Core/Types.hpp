@@ -80,7 +80,7 @@ enum class BlendMode : uint8_t {
   RESET = 0xff,
 };
 
-enum class RefreshRate: uint8_t {
+enum class RefreshRate : uint8_t {
   FPS_NORMAL = 0, // 1/1
   FPS_HALF,       // 1/2
   FPS_THIRD,      // 1/3

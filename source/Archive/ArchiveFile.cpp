@@ -1,142 +1,116 @@
 ﻿#include "ArchiveFile.hpp"
 #include "CompressorStream.hpp"
-#include <Core/Exception.hpp>
 
 #include <Version.hpp>
 
 #include <Core/Log.hpp>
 #include <Core/Memory.hpp>
 #include <Core/VLArray.hpp>
-#include <memory>
+#include <Core/Exception.hpp>
 
 using namespace danmakufu;
 
 //*******************************************************************
 // ArchiveFile
 //*******************************************************************
-ArchiveFile::ArchiveFile(String path, const size_t readOffset)
-    : mBasePath{MOVE(path)}, mFile(new FileInputStream(mBasePath)), mGlobalReadOffset{readOffset} {
-  mBaseDir = fs::relative(mBasePath).parent_path().string();
-}
+Result<ArchiveFile, String> ArchiveFile::open(const path_t &path) {
+  if (!fs::is_regular_file(path)) return Err("File does not exist: " + path.string());
 
-bool ArchiveFile::open() {
-  if (!mFile->isOpen()) return false;
-  if (!mEntryMap.empty()) return true;
-
-  try {
-    // Read and verify the archive header (stored in plaintext)
-    ArchiveFileHeader header{};
-    mFile->seek(mGlobalReadOffset);
-    mFile->read(memory::asWritableBytes(header));
-
-    if (ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
-      throw Exception("File is not a ph3sx data archive");
-    }
-
-    if (header.version != DATA_VERSION_ARCHIVE) {
-      throw Exception("Archive version not compatible with engine version");
-    }
-
-    // Derive master key from the stored salt
-    if (!ArchiveEncryption::deriveKey(mMasterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt)) {
-      throw Exception("Archive key derivation failed");
-    }
-
-    // Read the encrypted+compressed entry table
-    assert(mFile->getPosition() == mGlobalReadOffset + sizeof(ArchiveFileHeader));
-    mFile->seek(mGlobalReadOffset + header.headerOffset);
-    MemoryStream encHeaderBuf(header.headerSizeEncrypted);
-    mFile->copyTo(encHeaderBuf);
-
-    // Decrypt
-    const size_t decSize = header.headerSizeEncrypted - ARCHIVE_MAC_SIZE;
-    MemoryStream decHeaderBuf(decSize);
-    if (!ArchiveEncryption::decrypt(decHeaderBuf.getBuffer(), encHeaderBuf.getBuffer(), header.headerNonce,
-                                    mMasterKey)) {
-      throw Exception("Failed to decrypt archive header");
-    }
-
-    // Decompress
-    MemoryStream compBuf(decSize);
-    decHeaderBuf.seek(0);
-    decHeaderBuf.copyTo(compBuf);
-
-    compBuf.seek(0);
-    MemoryStream bufInfo;
-    if (!CompressorStream::inflate(compBuf, bufInfo, decSize)) {
-      throw Exception("Failed to decompress archive header");
-    }
-
-    bufInfo.seek(0);
-
-    // Deserialize entries
-    BinaryReader reader{bufInfo};
-    for (uint32_t index = 0; index < header.entryCount; ++index) {
-      ArchiveFileEntry entry;
-
-      auto entrySize = reader.read<uint32_t>();
-      entry.readEntryRecord(reader);
-      entry.index = index;
-
-      mEntryMap.insert(std::make_pair(mBaseDir / entry.path, entry));
-    }
-
-    return true;
-  } catch (...) {
-    return false;
+  FileInputStream file{ path };
+  if (!file.isOpen()) {
+    return Err("Failed to open archive file: " + path.string());
   }
-}
 
-void ArchiveFile::close() {
-  mFile->close();
-  mEntryMap.clear();
-}
+  // Read and verify the archive header
+  ArchiveFileHeader header{};
+  file.read(memory::asWritableBytes(header));
 
-BTreeSet<String> ArchiveFile::getFileList() const {
-  BTreeSet<String> res;
-  for (const auto &entry : mEntryMap | views::values) {
-    res.insert(entry.path);
+  if (ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
+    return Err("File is not a ph3sx data archive");
   }
-  return res;
+
+  if (header.version != DATA_VERSION_ARCHIVE) {
+    return Err("Archive version not compatible with engine version");
+  }
+
+  MasterKey masterKey;
+  // Derive master key from the stored salt
+  if (!ArchiveEncryption::deriveKey(masterKey, ArchiveEncryption::ARCHIVE_ENCRYPTION_KEY, header.salt)) {
+    return Err("Archive key derivation failed");
+  }
+
+  // Read the encrypted+compressed entry table
+  assert(file.position() == sizeof(ArchiveFileHeader));
+  file.seek(header.headerOffset);
+  VLArray<byte> encodedHeader(header.headerSizeEncrypted);
+  file.read(encodedHeader);
+
+  // Decrypt
+  const size_t decSize = header.headerSizeEncrypted - ARCHIVE_MAC_SIZE;
+  VLArray<byte> decodedHeader(decSize);
+  if (!ArchiveEncryption::decrypt(decodedHeader, encodedHeader, header.headerNonce, masterKey)) {
+    return Err("Failed to decrypt archive header");
+  }
+
+  // Decompress
+  MemoryStream compressedHeader(decodedHeader);
+  MemoryStream bufInfo;
+  if (!CompressorStream::inflate(compressedHeader, bufInfo, decSize)) {
+    return Err("Failed to decompress archive header");
+  }
+
+  bufInfo.seek(0);
+
+  // Deserialize entries
+  BinaryReader reader{ bufInfo };
+  EntryMap entryMap;
+  for (uint32_t index = 0; index < header.entryCount; ++index) {
+    ArchiveFileEntry entry;
+
+    auto entrySize = reader.read<uint32_t>();
+    entry.readEntryRecord(reader);
+    entry.index = index;
+
+    entryMap.insert_or_assign(entry.path, entry);
+  }
+
+  return ArchiveFile{ std::make_shared<FileInputStream>(MOVE(file)), masterKey, MOVE(entryMap) };
 }
 
-const ArchiveFileEntry *ArchiveFile::getEntryByPath(const String &name) const {
-  const auto itr = mEntryMap.find(name);
-  if (itr != mEntryMap.end()) return &itr->second;
-  return nullptr;
+BTreeSet<String> ArchiveFile::fileList() const {
+  return mEntryMap | views::values | views::transform(&ArchiveFileEntry::path) | ranges::to<BTreeSet<String>>();
 }
 
-Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
+Option<Ref<const ArchiveFileEntry>> ArchiveFile::entryByPath(const String &name) const {
+  return findOptional(mEntryMap, name);
+}
+
+Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry& entry) {
   // Archive file somehow closed; try to reopen
-  if (!mFile->isOpen()) {
-    DNH_LOG_ERROR("CreateEntryBuffer: Cannot open archive file for reading.\r\n"
-                                   "\t[{}] in [{}]",
-                                   entry->fullPath, PathProperty::ReduceModuleDirectory(getPath()).c_str());
-    return nullptr;
-  }
+  assert(mFile->isOpen());
 
   // Empty file
-  if (entry->sizeStored == 0) return std::make_unique<MemoryStream>();
+  if (entry.sizeStored == 0) return std::make_unique<MemoryStream>();
 
   // Read encrypted bytes
-  mFile->seek(mGlobalReadOffset + entry->offsetPos);
-  VLArray<byte> encBuf(entry->sizeStored);
+  mFile->seek(entry.offsetPos);
+  VLArray<byte> encBuf(entry.sizeStored);
   mFile->read(encBuf);
 
   // Derive per-entry key and decrypt
   Array<byte, ARCHIVE_KEY_SIZE> entryKey;
-  ArchiveEncryption::deriveEntryKey(entryKey, mMasterKey, entry->index);
+  ArchiveEncryption::deriveEntryKey(entryKey, mMasterKey, entry.index);
 
-  const size_t decSize = entry->sizeStored - ARCHIVE_MAC_SIZE;
+  const size_t decSize = entry.sizeStored - ARCHIVE_MAC_SIZE;
   VLArray<byte> decBuf(decSize);
-  if (!ArchiveEncryption::decrypt(decBuf, encBuf, entry->nonce, entryKey)) {
-    DNH_LOG_ERROR("CreateEntryBuffer: Decryption failed for [{}]", entry->path);
+  if (!ArchiveEncryption::decrypt(decBuf, encBuf, entry.nonce, entryKey)) {
+    DNH_LOG_ERROR("CreateEntryBuffer: Decryption failed for [{}]", entry.path);
     return {};
   }
 
   auto res = std::make_unique<MemoryStream>();
 
-  switch (entry->compressionType) {
+  switch (entry.compressionType) {
   case ArchiveFileEntry::CompressionType::NONE: {
     res = std::make_unique<MemoryStream>(decBuf);
     break;
@@ -148,13 +122,13 @@ Box<MemoryStream> ArchiveFile::createEntryBuffer(ArchiveFileEntry *entry) {
     if (const auto oSize = CompressorStream::inflate(*res, *res, decSize)) {
       sizeVerif = *oSize;
     } else {
-      DNH_LOG_ERROR("CreateEntryBuffer: Decompression failed for [{}]", entry->path);
+      DNH_LOG_ERROR("CreateEntryBuffer: Decompression failed for [{}]", entry.path);
       return {};
     }
 
-    if (sizeVerif != entry->sizeFull) {
-      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
-                                entry->sizeFull, sizeVerif, entry->path);
+    if (sizeVerif != entry.sizeFull) {
+      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]", entry.sizeFull,
+                    sizeVerif, entry.path);
     }
     break;
   }

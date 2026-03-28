@@ -1,10 +1,9 @@
 ﻿#pragma once
 
-#include "Core/Types.hpp"
-
 #include <Version.hpp>
 
-#include <Core/MagnumMath.hpp>
+#include <Core/Math.hpp>
+#include <Core/Types.hpp>
 
 //*******************************************************************
 // DnhConfiguration
@@ -32,7 +31,7 @@ public:
   RefreshRate fpsType{RefreshRate::FPS_NORMAL};
   int fastModeSpeed{20};
 
-  Vec<Magnum::Vector2i> windowSizeList;
+  Vec<Vector2i> windowSizeList;
   int windowSizeIndex{0};
 
   bool useVSync{true};
@@ -56,5 +55,5 @@ public:
   bool loadConfigFile();
   bool saveConfigFile();
 
-  Rc<InputMapping> getVirtualKey(VirtualKey id);
+  Rc<InputMapping> getVirtualKey(VirtualKey id) const;
 };

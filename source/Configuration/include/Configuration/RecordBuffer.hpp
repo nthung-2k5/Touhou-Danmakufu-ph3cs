@@ -42,6 +42,8 @@ public:
   String &getKey() { return mKey; }
 
   MemoryStream &getStreamRef() { return mStream; }
+
+  const MemoryStream &getStreamRef() const { return mStream; }
 };
 
 //*******************************************************************
@@ -61,8 +63,8 @@ public:
 
   size_t getEntryCount() const { return mEntryMap.size(); }
 
-  RecordEntry *getEntry(const String &key);
-  const RecordEntry *getEntry(const String &key) const;
+  Option<Ref<RecordEntry>> getEntry(const String &key);
+  Option<Ref<const RecordEntry>> getEntry(const String &key) const;
 
   bool exists(const String &key) const;
   Vec<String> getKeyList() const;

@@ -1,7 +1,8 @@
 #pragma once
 
+#include <Core/Types.hpp>
+
 #include "Configuration/DnhConfiguration.hpp"
-#include "Input/Types.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
 //*******************************************************************

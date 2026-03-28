@@ -1,6 +1,6 @@
 #pragma once
+#include <Core/Math.hpp>
 #include <Core/Types.hpp>
-#include <Core/MagnumMath.hpp>
 
 class Input final : public Singleton<Input> {
   friend class Singleton;
@@ -25,7 +25,7 @@ public:
 
     Vec<Metadata> mouseList;
 
-    Magnum::Vector2 position;
+    Vector2 position;
     float deltaZ{};
     BitArray<MOUSE_BUTTON_COUNT> state{};
   };
@@ -39,8 +39,8 @@ public:
     uint16_t vendorID{};
     uint16_t productID{};
 
-    Magnum::Vector2i axisRaw{};    // Raw axis values (-32768 to 32767)
-    Magnum::Vector2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
+    Vector2i axisRaw{};    // Raw axis values (-32768 to 32767)
+    Vector2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
     BitArray<SDL_GAMEPAD_BUTTON_COUNT> buttons{};
 
     float responseThreshold;
@@ -89,7 +89,7 @@ public:
 
   float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
 
-  Magnum::Vector2 getMousePosition() const { return mMouseDevice.position; }
+  Vector2 getMousePosition() const { return mMouseDevice.position; }
 
   void resetInputState();
   void resetMouseState();

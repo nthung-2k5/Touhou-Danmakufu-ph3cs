@@ -6,7 +6,7 @@ template <typename T>
 concept unmanaged = std::is_standard_layout_v<T> && std::is_trivial_v<T>;
 
 template <unmanaged T> constexpr auto asBytes(const T &value) noexcept {
-  return ReadOnlySpan<byte, sizeof(T)>{reinterpret_cast<const byte *>(std::addressof(value)), sizeof(T)};
+  return ReadOnlySpan<byte, sizeof(T)>(reinterpret_cast<const byte *>(std::addressof(value)), sizeof(T));
 }
 
 template <unmanaged T> constexpr auto asBytes(const ReadOnlySpan<T> &span) noexcept {
@@ -18,11 +18,11 @@ template <unmanaged T, size_t N> constexpr auto asBytes(const ReadOnlySpan<T, N>
 }
 
 template <unmanaged T, size_t N> constexpr auto asBytes(const Array<T, N> &array) noexcept {
-  return ReadOnlySpan<byte, N * sizeof(T)>{reinterpret_cast<const byte *>(array.data()), array.size() * sizeof(T)};
+  return ReadOnlySpan<byte, N * sizeof(T)>(reinterpret_cast<const byte *>(array.data()), array.size() * sizeof(T));
 }
 
 template <unmanaged T> constexpr auto asBytes(const Vec<T> &vec) noexcept {
-  return ReadOnlySpan<byte>{reinterpret_cast<const byte *>(vec.data()), vec.size() * sizeof(T)};
+  return ReadOnlySpan<byte>(reinterpret_cast<const byte *>(vec.data()), vec.size() * sizeof(T));
 }
 
 constexpr ReadOnlySpan<byte> asBytes(const Str str) noexcept {

@@ -1,7 +1,6 @@
 #include "RecordBuffer.hpp"
 
 #include <Core/Memory.hpp>
-#include <Version.hpp>
 
 //*******************************************************************
 // RecordEntry
@@ -22,17 +21,9 @@ RecordBuffer::RecordBuffer() = default;
 
 void RecordBuffer::clear() { mEntryMap.clear(); }
 
-RecordEntry *RecordBuffer::getEntry(const String &key) {
-  const auto itr = mEntryMap.find(key);
-  if (itr != mEntryMap.end()) return &itr->second;
-  return nullptr;
-}
+Option<Ref<RecordEntry>> RecordBuffer::getEntry(const String &key) { return findOptional(mEntryMap, key); }
 
-const RecordEntry *RecordBuffer::getEntry(const String &key) const {
-  const auto itr = mEntryMap.find(key);
-  if (itr != mEntryMap.cend()) return &itr->second;
-  return nullptr;
-}
+Option<Ref<const RecordEntry>> RecordBuffer::getEntry(const String &key) const { return findOptional(mEntryMap, key); }
 
 bool RecordBuffer::exists(const String &key) const { return mEntryMap.contains(key); }
 
@@ -55,14 +46,12 @@ void RecordBuffer::write(BinaryWriter &writer) {
 void RecordBuffer::read(BinaryReader &reader) {
   this->clear();
 
-  auto countEntry = reader.readLEB128();
-
-  for ([[maybe_unused]] size_t i : views::iota(0ULL, countEntry)) {
+  for (auto countEntry = reader.readLEB128(); size_t i : views::iota(0ULL, countEntry)) {
     RecordEntry entry;
     entry.readEntryRecord(reader);
 
     auto key = entry.getKey();
-    mEntryMap.emplace(key, MOVE(entry));
+    mEntryMap.insert_or_assign(key, MOVE(entry));
   }
 }
 
@@ -84,7 +73,7 @@ bool RecordBuffer::readFromFile(const path_t &path, const uint32_t version) {
 
   if (!file.isOpen()) return false;
 
-  if (file.getLength() < HEADER.size() + sizeof(version)) return false;
+  if (file.length() < HEADER.size() + sizeof(version)) return false;
 
   BinaryReader reader{file};
 
@@ -100,62 +89,53 @@ bool RecordBuffer::readFromFile(const path_t &path, const uint32_t version) {
 }
 
 size_t RecordBuffer::getEntrySize(const String &key) {
-  const auto itr = mEntryMap.find(key);
-  if (itr == mEntryMap.end()) return 0U;
-
-  return itr->second.getStreamRef().getLength();
+  return findOptional(mEntryMap, key)
+      .transform([](const RecordEntry &entry) { return entry.getStreamRef().length(); })
+      .value_or(0U);
 }
 
 bool RecordBuffer::getRecord(const String &key, const Span<byte> buf) {
-  const auto itr = mEntryMap.find(key);
-  if (itr == mEntryMap.end()) return false;
+  if (const auto entry = findOptional(mEntryMap, key)) {
+    auto &buffer = entry->get().mStream;
+    buffer.seek(0);
+    buffer.read(buf);
 
-  auto &buffer = itr->second.getStreamRef();
-  buffer.seek(0);
-  buffer.read(buf);
-
-  return true;
+    return true;
+  }
+  return false;
 }
 
 Option<String> RecordBuffer::getRecordAsString(const String &key) {
-  const auto itr = mEntryMap.find(key);
-  if (itr == mEntryMap.end()) return None;
+  return findOptional(mEntryMap, key).transform([](RecordEntry &entry) {
+    auto &buffer = entry.mStream;
+    buffer.seek(0);
 
-  auto &buffer = itr->second.getStreamRef();
-  buffer.seek(0);
+    String res;
 
-  String res;
+    res.resize(buffer.length());
+    if (!res.empty()) {
+      buffer.read(memory::asWritableBytes(res));
+    }
 
-  res.resize(buffer.getLength());
-  if (!res.empty()) {
-    buffer.read(memory::asWritableBytes(res));
-  }
-
-  return MOVE(res);
+    return res;
+  });
 }
 
 Option<RecordBuffer> RecordBuffer::getRecordAsRecordBuffer(const String &key) {
-  const auto itr = mEntryMap.find(key);
-  if (itr == mEntryMap.end()) return {};
+  return findOptional(mEntryMap, key).transform([](RecordEntry &entry) {
+    auto &buffer = entry.mStream;
+    buffer.seek(0);
 
-  auto &buffer = itr->second.getStreamRef();
-  buffer.seek(0);
+    BinaryReader reader{buffer};
+    RecordBuffer res;
+    res.read(reader);
 
-  BinaryReader reader{buffer};
-  RecordBuffer res;
-  res.read(reader);
-
-  return MOVE(res);
+    return res;
+  });
 }
 
 Option<MemoryStream> RecordBuffer::getRecordAsByteBuffer(const String &key) {
-  const auto itr = mEntryMap.find(key);
-  if (itr == mEntryMap.end()) return None;
-
-  auto &buffer = itr->second.getStreamRef();
-  buffer.seek(0);
-
-  return MOVE(buffer);
+  return findOptional(mEntryMap, key).transform([](const RecordEntry &entry) { return entry.mStream; });
 }
 
 void RecordBuffer::setRecord(const String &key, const ReadOnlySpan<byte> buf) {
@@ -163,7 +143,7 @@ void RecordBuffer::setRecord(const String &key, const ReadOnlySpan<byte> buf) {
   entry.setKey(key);
 
   auto &buffer = entry.getStreamRef();
-  buffer.setLength(buf.size());
+  buffer.length(buf.size());
   buffer.write(buf);
 
   mEntryMap[key] = MOVE(entry);

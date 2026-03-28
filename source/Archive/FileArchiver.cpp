@@ -7,6 +7,7 @@
 #include <Core/Memory.hpp>
 
 #include <Version.hpp>
+#include <memory>
 
 using namespace danmakufu;
 
@@ -55,10 +56,10 @@ bool FileArchiver::createArchiveFile(const path_t &baseDir, const path_t &archiv
       if (cbStatus) cbStatus(std::format("Processing [{}]", entry->path));
 
       path_t filePath = baseDir / entry->path;
-      Box<FileInputStream> file{new FileInputStream(filePath)};
+      Box<FileInputStream> file = std::make_unique<FileInputStream>(filePath);
       if (!file->isOpen()) throw Exception(std::format("Cannot open file for reading. [{}]", entry->path));
 
-      entry->sizeFull = file->getLength();
+      entry->sizeFull = file->length();
 
       // Small files don't benefit from compression
       if (entry->sizeFull < 0x100) entry->compressionType = ArchiveFileEntry::CompressionType::NONE;
@@ -82,7 +83,7 @@ bool FileArchiver::createArchiveFile(const path_t &baseDir, const path_t &archiv
         if (entry->sizeFull > 0) compBuf = MOVE(file);
       }
 
-      entry->offsetPos = fileArchive.getPosition();
+      entry->offsetPos = fileArchive.position();
 
       if (sizeCompressed > 0) {
         // Derive per-entry key and generate a fresh nonce
@@ -141,7 +142,7 @@ bool FileArchiver::createArchiveFile(const path_t &baseDir, const path_t &archiv
     ArchiveEncryption::generateNonce(header.headerNonce);
     header.headerSizeEncrypted = static_cast<uint32_t>(entryCompData.size() + ARCHIVE_MAC_SIZE);
     header.headerSizeOriginal = static_cast<uint32_t>(totalEntrySize);
-    header.headerOffset = fileArchive.getPosition();
+    header.headerOffset = fileArchive.position();
 
     VLArray<byte> encHeader(header.headerSizeEncrypted);
     if (!ArchiveEncryption::encrypt(encHeader, entryCompData, header.headerNonce, masterKey))

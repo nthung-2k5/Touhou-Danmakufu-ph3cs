@@ -3,8 +3,6 @@
 #include <Core/Exception.hpp>
 #include <Core/Log.hpp>
 
-using namespace Corrade::Utility;
-
 //*******************************************************************
 // Input
 //*******************************************************************
@@ -84,7 +82,7 @@ bool Input::pollMouse() {
   return true;
 }
 
-static Magnum::Vector2 getGamepadAxisVector(Magnum::Vector2i axis, const float deadzone) {
+static Vector2 getGamepadAxisVector(Vector2i axis, const float deadzone) {
   const float nx = static_cast<float>(axis.x()) / SDL_JOYSTICK_AXIS_MAX;
   const float ny = static_cast<float>(axis.y()) / SDL_JOYSTICK_AXIS_MAX;
 
@@ -310,9 +308,7 @@ KeyState Input::getVirtualKeyState(const VirtualKey id) {
 }
 
 Rc<InputMapping> Input::getVirtualKey(const VirtualKey id) {
-  const auto itrFind = mKeyMap.find(id);
-  if (itrFind == mKeyMap.end()) return nullptr;
-  return itrFind->second;
+  return findOptional(mKeyMap, id);
 }
 
 bool Input::isTargetKeyCode(const int16_t keyCode) {

@@ -44,6 +44,7 @@ template <class T> using Option = std::optional<T>;
 inline constexpr auto None = std::nullopt;
 
 template <class T, class E> using Result = std::expected<T, E>;
+template <typename E> using Err = std::unexpected<E>;
 
 //--------------------------------------------------------------------------
 // String types
@@ -68,6 +69,7 @@ template <class T, std::size_t N> using Arr = std::array<T, N>;
 template <class T> using Deque = std::deque<T>;
 template <class T> using LinkedList = std::list<T>;
 template <class First, class Second> using Pair = std::pair<First, Second>;
+template <class T> using Ref = std::reference_wrapper<T>;
 
 //--------------------------------------------------------------------------
 // Atomic types
@@ -89,6 +91,7 @@ using AtomicF64 = std::atomic<double>;
 //--------------------------------------------------------------------------
 using Mutex = std::mutex;
 using Lock = std::scoped_lock<Mutex>;
+using Condvar = std::condition_variable;
 
 // -----------------------------------------------------------------------
 // Exports
@@ -152,6 +155,38 @@ constexpr auto operator+(T e) noexcept {
   return std::to_underlying(e);
 }
 
+#define FIND_OPTIONAL(mapType, valueType, returnType, transform, default)                                              \
+  template <typename K, typename V> returnType findOptional(mapType<K, valueType> &map, const K &key) {                \
+    if (auto it = map.find(key); it != map.end()) {                                                                    \
+      return transform;                                                                                                \
+    }                                                                                                                  \
+                                                                                                                       \
+    return default;                                                                                                       \
+  }
+
+FIND_OPTIONAL(BTreeMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
+FIND_OPTIONAL(BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
+FIND_OPTIONAL(const BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
+FIND_OPTIONAL(const BTreeMap, V, Option<Ref<const V>>, Option(std::ref(it->second)), None)
+
+FIND_OPTIONAL(HashMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
+FIND_OPTIONAL(HashMap, Rc<V>, Rc<V>, it->second, nullptr)
+FIND_OPTIONAL(const HashMap, Rc<V>, Rc<V>, it->second, nullptr)
+FIND_OPTIONAL(const HashMap, V, Option<Ref<const V>>, Option(std::ref(it->second)), None)
+
+#undef FIND_OPTIONAL
+
+template <ranges::forward_range R, typename Predicate>
+Option<Ref<ranges::range_value_t<R>>> findOptionalIf(R &range, Predicate pred) {
+  auto it = ranges::find_if(range, pred);
+
+  if (it != ranges::end(range)) {
+    return std::ref(*it);
+  }
+
+  return None;
+}
+
 using StringStream = std::stringstream;
 
 //================================================================
@@ -168,8 +203,9 @@ public:
   static T &instance()
     requires std::is_final_v<T>
   {
-    static_assert(std::is_final_v<T>,
-                  "Singleton<T> can only be instantiated with final classes to preserve the singleton property.");
+    static_assert(
+        std::is_final_v<T>,
+        "Singleton<T> can only be instantiated with final classes to preserve the singleton property.");
     static T instance;
     return instance;
   }
@@ -182,9 +218,5 @@ public:
   Singleton(Singleton &&) = delete;
   Singleton &operator=(Singleton &&) = delete;
 };
-
-#define SDL_PTR(type, name)                                                                                            \
-  Box<type, decltype(&SDL_free)> name{nullptr, SDL_free};                                                              \
-  name.reset
 
 #define nameof(x) #x

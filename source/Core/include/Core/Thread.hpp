@@ -5,7 +5,7 @@ namespace danmakufu {
 //****************************************************************************
 // WorkerThread
 //  Uses std::jthread (C++20) for cooperative cancellation.
-//  Subclasses override run(); check GetStatus() == REQUEST_STOP to yield.
+//  Subclasses override run(); check status() == REQUEST_STOP to yield.
 //****************************************************************************
 class WorkerThread {
 public:
@@ -15,14 +15,14 @@ public:
     REQUEST_STOP,
   };
 
-protected:
   std::jthread mThread;
   std::atomic<Status> mStatus{Status::STOP};
 
   Mutex mJoinMutex;
-  std::condition_variable joinCv;
+  Condvar mJoinCv;
   bool mFinished{true};
 
+protected:
   virtual void run(std::stop_token token) = 0;
 
 public:
@@ -54,7 +54,7 @@ public:
         Lock lock(mJoinMutex);
         mFinished = true;
       }
-      joinCv.notify_all();
+      mJoinCv.notify_all();
     });
   }
 
@@ -74,12 +74,12 @@ public:
 
     std::unique_lock lock(mJoinMutex);
     if (mills == 0) {
-      joinCv.wait(lock, [this] { return mFinished; });
+      mJoinCv.wait(lock, [this] { return mFinished; });
       if (mThread.joinable()) mThread.join();
       return true;
     }
 
-    if (joinCv.wait_for(lock, std::chrono::milliseconds(mills), [this] { return mFinished; })) {
+    if (mJoinCv.wait_for(lock, std::chrono::milliseconds(mills), [this] { return mFinished; })) {
       if (mThread.joinable()) mThread.join();
       return true;
     }
@@ -87,7 +87,7 @@ public:
     return false;
   }
 
-  Status getStatus() const { return mStatus.load(std::memory_order_acquire); }
+  Status status() const { return mStatus.load(std::memory_order_acquire); }
 };
 
 //****************************************************************************
@@ -115,12 +115,12 @@ public:
 //****************************************************************************
 class ThreadSignal {
   Mutex mMutex;
-  std::condition_variable cv;
+  Condvar mCv;
   bool mSignaled{false};
-  bool manualReset;
+  bool mManualReset;
 
 public:
-  explicit ThreadSignal(const bool manualReset = false) : manualReset(manualReset) {}
+  explicit ThreadSignal(const bool manualReset = false) : mManualReset(manualReset) {}
 
   virtual ~ThreadSignal() = default;
 
@@ -129,21 +129,21 @@ public:
     std::unique_lock lock(mMutex);
     bool signaled = false;
     if (mills == 0) {
-      cv.wait(lock, [this] { return mSignaled; });
+      mCv.wait(lock, [this] { return mSignaled; });
       signaled = true;
     } else {
-      signaled = cv.wait_for(lock, std::chrono::milliseconds(mills), [this] { return mSignaled; });
+      signaled = mCv.wait_for(lock, std::chrono::milliseconds(mills), [this] { return mSignaled; });
     }
-    if (signaled && !manualReset) mSignaled = false; // auto-reset: consumed by this waiter
+    if (signaled && !mManualReset) mSignaled = false; // auto-reset: consumed by this waiter
     return signaled;
   }
 
-  void setSignal(const bool on = true) {
+  void signal(const bool on = true) {
     {
       Lock lock(mMutex);
       mSignaled = on;
     }
-    if (on) cv.notify_all();
+    if (on) mCv.notify_all();
   }
 };
 } // namespace danmakufu

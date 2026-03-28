@@ -11,8 +11,6 @@
 
 #include <memory>
 
-using namespace Magnum;
-using namespace Corrade::Utility;
 using namespace std::string_view_literals;
 
 //*******************************************************************
@@ -210,8 +208,6 @@ bool DnhConfiguration::saveConfigFile() {
   return record.writeToFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG);
 }
 
-Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) {
-  const auto itr = keyMap.find(id);
-  if (itr == keyMap.end()) return nullptr;
-  return itr->second;
+Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) const {
+  return findOptional(keyMap, id);
 }

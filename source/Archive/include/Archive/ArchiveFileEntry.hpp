@@ -16,7 +16,7 @@ struct ArchiveFileHeader {
   Array<char, MAGIC_LENGTH> magic; // "DNHA3\0\0\0"
   uint32_t version;
   uint32_t entryCount;
-  uint64_t headerOffset;                          // file offset of the encrypted entry table
+  int64_t headerOffset;                           // file offset of the encrypted entry table
   uint32_t headerSizeEncrypted;                   // encrypted size (compressed + MAC)
   uint32_t headerSizeOriginal;                    // original (pre-compression) size
   Array<uint8_t, ARCHIVE_SALT_SIZE> salt;         // 16 bytes — BLAKE2b salt for key derivation
@@ -36,7 +36,7 @@ public:
   CompressionType compressionType;
   uint32_t sizeFull;                        // original uncompressed size
   uint32_t sizeStored;                      // encrypted size on disk (= compressed_size + ARCHIVE_MAC_SIZE)
-  usize offsetPos;                          // byte offset in the archive file
+  int64_t offsetPos;                        // byte offset in the archive file
   Array<uint8_t, ARCHIVE_NONCE_SIZE> nonce; // 24 bytes — per-entry encryption nonce
 
   uint32_t index; // entry index (populated during Open(), NOT serialized)

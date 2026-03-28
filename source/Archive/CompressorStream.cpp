@@ -9,7 +9,7 @@ using namespace danmakufu;
 //*******************************************************************
 constexpr size_t CHUNK = 1U << 12;
 
-Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufOut, size_t count) {
+Option<size_t> CompressorStream::deflate(Stream &bufIn, Stream &bufOut, size_t count) {
   using CCtxPtr = Box<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)>;
   const CCtxPtr cctx(ZSTD_createCCtx(), ZSTD_freeCCtx);
   if (!cctx) return {};
@@ -28,9 +28,7 @@ Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufO
     size_t readCount = 0;
 
     if (toRead > 0) {
-      const usize pos = bufIn.baseStream().getPosition();
-      bufIn.readRawBytes(Span<byte>{inBuf.data(), toRead});
-      readCount = bufIn.baseStream().getPosition() - pos;
+      readCount = bufIn.read(inBuf.data(), toRead);
       count -= readCount;
     }
 
@@ -46,7 +44,7 @@ Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufO
       if (ZSTD_isError(remaining) != 0U) return {};
 
       if (output.pos > 0) {
-        bufOut.writeRawBytes(ReadOnlySpan<byte>{outBuf.data(), output.pos});
+        bufOut.write(outBuf.data(), output.pos);
         totalOut += output.pos;
       }
 
@@ -71,7 +69,7 @@ Option<size_t> CompressorStream::deflate(BinaryReader &bufIn, BinaryWriter &bufO
   return totalOut;
 }
 
-Option<size_t> CompressorStream::inflate(BinaryReader &bufIn, BinaryWriter &bufOut, size_t count) {
+Option<size_t> CompressorStream::inflate(Stream &bufIn, Stream &bufOut, size_t count) {
   using DCtxPtr = Box<ZSTD_DCtx, decltype(&ZSTD_freeDCtx)>;
   const DCtxPtr dctx(ZSTD_createDCtx(), ZSTD_freeDCtx);
   if (!dctx) return {};
@@ -84,9 +82,7 @@ Option<size_t> CompressorStream::inflate(BinaryReader &bufIn, BinaryWriter &bufO
 
   while (count > 0) {
     const size_t toRead = std::min(count, CHUNK);
-    const usize pos = bufIn.baseStream().getPosition();
-    bufIn.readRawBytes(Span<byte>{inBuf.data(), toRead});
-    const size_t readCount = bufIn.baseStream().getPosition() - pos;
+    const size_t readCount = bufIn.read(inBuf.data(), toRead);
 
     if (readCount == 0) break;
     count -= readCount;
@@ -98,7 +94,7 @@ Option<size_t> CompressorStream::inflate(BinaryReader &bufIn, BinaryWriter &bufO
       if (const size_t ret = ZSTD_decompressStream(dctx.get(), &output, &input); ZSTD_isError(ret)) return {};
 
       if (output.pos > 0) {
-        bufOut.writeRawBytes(ReadOnlySpan<byte>{outBuf.data(), output.pos});
+        bufOut.write(outBuf.data(), output.pos);
         totalOut += output.pos;
       }
     }
