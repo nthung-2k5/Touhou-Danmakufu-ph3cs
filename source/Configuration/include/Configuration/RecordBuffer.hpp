@@ -1,8 +1,8 @@
 #pragma once
-#include <Core/Memory.hpp>
+#include "Core/Memory.hpp"
 
-#include <Core/IO.hpp>
-#include <Core/Stream.hpp>
+#include "Core/IO.hpp"
+#include "Core/Stream.hpp"
 
 //*******************************************************************
 // RecordEntry

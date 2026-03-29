@@ -1,10 +1,10 @@
 #include "FileArchiver.hpp"
 
 #include "CompressorStream.hpp"
-#include <Core/Exception.hpp>
-#include <Core/VLArray.hpp>
+#include "Core/Exception.hpp"
+#include "Core/VLArray.hpp"
 
-#include <Core/Memory.hpp>
+#include "Core/Memory.hpp"
 
 #include <Version.hpp>
 #include <memory>

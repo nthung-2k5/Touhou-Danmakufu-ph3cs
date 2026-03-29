@@ -1,11 +1,11 @@
 ﻿#include "DnhConfiguration.hpp"
 
-#include <Core/Path.hpp>
+#include "Core/Path.hpp"
 
 #include "RecordBuffer.hpp"
 
 #define TOML_EXCEPTIONS 0
-#include <Core/Log.hpp>
+#include "Core/Log.hpp"
 
 #include <toml++/toml.h>
 

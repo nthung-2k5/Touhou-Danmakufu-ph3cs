@@ -3,7 +3,7 @@
 #include "MainWindow.hpp"
 #include "Archive/ArchiveFile.hpp"
 
-#include <Core/Log.hpp>
+#include "Core/Log.hpp"
 
 using namespace danmakufu;
 

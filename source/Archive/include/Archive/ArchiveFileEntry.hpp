@@ -1,7 +1,7 @@
 #pragma once
 #include "ArchiveEncryption.hpp"
 
-#include <Core/IO.hpp>
+#include "Core/IO.hpp"
 #include <utility>
 
 namespace danmakufu {

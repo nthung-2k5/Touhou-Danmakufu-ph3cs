@@ -1,5 +1,5 @@
 #pragma once
-#include <Core/Thread.hpp>
+#include "Core/Thread.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
 //*******************************************************************

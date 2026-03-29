@@ -1,6 +1,6 @@
 #pragma once
-#include <Core/Math.hpp>
-#include <Core/Types.hpp>
+#include "Core/Math.hpp"
+#include "Core/Types.hpp"
 
 class Input final : public Singleton<Input> {
   friend class Singleton;

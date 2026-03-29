@@ -1,6 +1,6 @@
 #include "RecordBuffer.hpp"
 
-#include <Core/Memory.hpp>
+#include "Core/Memory.hpp"
 
 //*******************************************************************
 // RecordEntry

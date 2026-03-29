@@ -2,8 +2,8 @@
 
 #include <Version.hpp>
 
-#include <Core/Math.hpp>
-#include <Core/Types.hpp>
+#include "Core/Math.hpp"
+#include "Core/Types.hpp"
 
 //*******************************************************************
 // DnhConfiguration

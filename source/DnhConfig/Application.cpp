@@ -1,6 +1,6 @@
 #include "Main/Application.hpp"
 
-#include <Core/Log.hpp>
+#include "Core/Log.hpp"
 #include "Input/Input.hpp"
 #include "MainWindow.hpp"
 

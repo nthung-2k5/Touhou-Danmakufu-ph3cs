@@ -4,9 +4,9 @@
 
 #include <Version.hpp>
 
-#include <Core/Log.hpp>
-#include <Core/Memory.hpp>
-#include <Core/VLArray.hpp>
+#include "Core/Log.hpp"
+#include "Core/Memory.hpp"
+#include "Core/VLArray.hpp"
 
 using namespace danmakufu;
 

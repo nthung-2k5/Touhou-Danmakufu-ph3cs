@@ -1,7 +1,7 @@
 #include "Input.hpp"
 
-#include <Core/Exception.hpp>
-#include <Core/Log.hpp>
+#include "Core/Exception.hpp"
+#include "Core/Log.hpp"
 
 //*******************************************************************
 // Input

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Core/Types.hpp>
+#include "Core/Types.hpp"
 
 #include "Configuration/DnhConfiguration.hpp"
 #include "Windowing/ImGuiWindow.hpp"

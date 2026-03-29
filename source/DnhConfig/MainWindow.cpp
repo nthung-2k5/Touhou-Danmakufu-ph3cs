@@ -1,8 +1,8 @@
 #include "MainWindow.hpp"
 #include "Constant.hpp"
 #include "Input/Input.hpp"
-#include <Core/Math.hpp>
-#include <Core/Path.hpp>
+#include "Core/Math.hpp"
+#include "Core/Path.hpp"
 
 #include <glbinding/gl/gl.h>
 
