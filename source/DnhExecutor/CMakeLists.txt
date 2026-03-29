@@ -1,4 +1,6 @@
 add_executable(DnhExecutor
+    Application.cpp
+
     Audio/Audio.cpp
 
     Binding/src/ObjSound.cpp
@@ -13,6 +15,8 @@ add_executable(DnhExecutor
     Utility/RandProvider.cpp
     Utility/CpuInformation.cpp
     Utility/ImGuiLogWindow.cpp
+    MainWindow.cpp
+    MainWindow.hpp
 )
 
 set_target_properties(DnhExecutor PROPERTIES
