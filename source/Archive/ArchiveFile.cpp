@@ -1,24 +1,24 @@
 ﻿#include "ArchiveFile.hpp"
 #include "CompressorStream.hpp"
+#include "Core/Path.hpp"
 
 #include <Version.hpp>
 
 #include <Core/Log.hpp>
 #include <Core/Memory.hpp>
 #include <Core/VLArray.hpp>
-#include <Core/Exception.hpp>
 
 using namespace danmakufu;
 
 //*******************************************************************
 // ArchiveFile
 //*******************************************************************
-Result<ArchiveFile, String> ArchiveFile::open(const path_t &path) {
-  if (!fs::is_regular_file(path)) return Err("File does not exist: " + path.string());
+Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
+  if (!fs::is_regular_file(archivePath)) return Err("File does not exist: " + archivePath.string());
 
-  FileInputStream file{ path };
+  FileInputStream file{ archivePath };
   if (!file.isOpen()) {
-    return Err("Failed to open archive file: " + path.string());
+    return Err("Failed to open archive file: " + archivePath.string());
   }
 
   // Read and verify the archive header
@@ -64,12 +64,14 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &path) {
   // Deserialize entries
   BinaryReader reader{ bufInfo };
   EntryMap entryMap;
+  String normalizedArchivePath = Path::normalize(archivePath.parent_path()) + '/';
   for (uint32_t index = 0; index < header.entryCount; ++index) {
     ArchiveFileEntry entry;
 
-    auto entrySize = reader.read<uint32_t>();
+    (void)reader.read<uint32_t>(); // entry size
     entry.readEntryRecord(reader);
     entry.index = index;
+    entry.fullPath = normalizedArchivePath + entry.path;
 
     entryMap.insert_or_assign(entry.path, entry);
   }
@@ -81,7 +83,7 @@ BTreeSet<String> ArchiveFile::fileList() const {
   return mEntryMap | views::values | views::transform(&ArchiveFileEntry::path) | ranges::to<BTreeSet<String>>();
 }
 
-Option<Ref<const ArchiveFileEntry>> ArchiveFile::entryByPath(const String &name) const {
+Option<ConstRef<ArchiveFileEntry>> ArchiveFile::entryByPath(const String &name) const {
   return findOptional(mEntryMap, name);
 }
 

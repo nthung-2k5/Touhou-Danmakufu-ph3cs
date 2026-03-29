@@ -37,36 +37,39 @@ public:
   }
 
   /**
-   * Normalizes the given path by resolving any symbolic links, redundant separators, and relative components.
-   * For absolute paths, it checks if the path exists on the filesystem and returns its canonical form. For relative
-   * paths, it ensures that there are no parent references (../) and returns the normalized path. If the path is
-   * invalid, it returns an error message.
-   * @param path The path to normalize. It can be either absolute or relative. If it's absolute, it must exist on the
-   * filesystem. If it's relative, it must not contain any parent references (../).
-   * @return A Result containing the normalized path if successful, or an error message if the path is invalid.
+   * Normalizes the given path by removing redundant components such as "." and ".." and normalizing separators.
+   * The resulting path is absolute and does not contain any symbolic links.
+   * @param path The path to normalize. This can be either an absolute or relative path.
+   *             If it's relative, it will be resolved against the current working directory.
+   * @return The normalized path with redundant components removed. The result is an absolute path.
+   * @note This function does not resolve symbolic links. It only removes redundant "." and ".." components and
+   * normalizes separators. For example, "C:/Users/../Documents" would normalize to "C:/Documents", but if "C:/Users" is
+   * a symbolic link to another location, that link will not be resolved. If you need to resolve symbolic links,
+   * consider using fs::canonical instead, but be aware that it may throw exceptions if the path does not exist.
    */
-  static Result<path_t, String> normalize(const path_t &path) {
-    if (path.is_absolute()) {
-      if (fs::exists(path)) {
-        return fs::canonical(path);
-      }
+  static String normalize(const path_t &path) { return fs::weakly_canonical(path).generic_string(); }
 
-      return std::unexpected("Error: Absolute path does not exist.");
+  static constexpr Str getDirectoryName(const Str path) {
+    if (path.empty()) return {};
+
+    // Find the last occurrence of either slash
+    const size_t lastSlash = path.find_last_of("/\\");
+
+    // If no slash is found, there is no directory component
+    if (lastSlash == Str::npos) {
+      return {};
     }
 
-    for (const auto &part : path) {
-      if (part == "..") {
-        return std::unexpected("[Parent Relative] Error: Parent references (../) are not allowed.");
-      }
+    // If the path ends with a slash, we need to find the slash before that
+    // to mimic .NET behavior where GetDirectoryName("C:/Users/") returns "C:/Users"
+    if (lastSlash == path.size() - 1) {
+      const Str sub = path.substr(0, lastSlash);
+      const size_t secondLastSlash = sub.find_last_of("/\\");
+      if (secondLastSlash == Str::npos) return {};
+      return path.substr(0, secondLastSlash);
     }
 
-    const fs::path normalized = path.lexically_normal();
-
-    if (normalized == ".") {
-      return std::unexpected("Error: Path cannot be just '.'");
-    }
-
-    return fs::weakly_canonical(normalized);
+    return path.substr(0, lastSlash);
   }
 
   static bool isRelativeTo(const path_t &path, const path_t &base = getModuleDirectory()) {

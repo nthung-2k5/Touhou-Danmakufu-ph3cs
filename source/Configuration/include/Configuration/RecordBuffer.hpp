@@ -64,7 +64,7 @@ public:
   size_t getEntryCount() const { return mEntryMap.size(); }
 
   Option<Ref<RecordEntry>> getEntry(const String &key);
-  Option<Ref<const RecordEntry>> getEntry(const String &key) const;
+  Option<ConstRef<RecordEntry>> getEntry(const String &key) const;
 
   bool exists(const String &key) const;
   Vec<String> getKeyList() const;

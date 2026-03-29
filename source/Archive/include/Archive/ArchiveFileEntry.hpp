@@ -41,7 +41,7 @@ public:
 
   uint32_t index; // entry index (populated during Open(), NOT serialized)
 
-  path_t fullPath; // without module dir
+  String fullPath; // without module dir
 
   ArchiveFileEntry()
       : compressionType(CompressionType::NONE), sizeFull(0), sizeStored(0), offsetPos(0), nonce{}, index(0) {}

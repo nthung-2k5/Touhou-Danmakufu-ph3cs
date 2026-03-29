@@ -23,7 +23,7 @@ void RecordBuffer::clear() { mEntryMap.clear(); }
 
 Option<Ref<RecordEntry>> RecordBuffer::getEntry(const String &key) { return findOptional(mEntryMap, key); }
 
-Option<Ref<const RecordEntry>> RecordBuffer::getEntry(const String &key) const { return findOptional(mEntryMap, key); }
+Option<ConstRef<RecordEntry>> RecordBuffer::getEntry(const String &key) const { return findOptional(mEntryMap, key); }
 
 bool RecordBuffer::exists(const String &key) const { return mEntryMap.contains(key); }
 

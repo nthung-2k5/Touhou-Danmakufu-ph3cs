@@ -70,6 +70,7 @@ template <class T> using Deque = std::deque<T>;
 template <class T> using LinkedList = std::list<T>;
 template <class First, class Second> using Pair = std::pair<First, Second>;
 template <class T> using Ref = std::reference_wrapper<T>;
+template <class T> using ConstRef = std::reference_wrapper<const T>;
 
 //--------------------------------------------------------------------------
 // Atomic types
@@ -167,12 +168,12 @@ constexpr auto operator+(T e) noexcept {
 FIND_OPTIONAL(BTreeMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
 FIND_OPTIONAL(BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
 FIND_OPTIONAL(const BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const BTreeMap, V, Option<Ref<const V>>, Option(std::ref(it->second)), None)
+FIND_OPTIONAL(const BTreeMap, V, Option<ConstRef<V>>, Option(std::ref(it->second)), None)
 
 FIND_OPTIONAL(HashMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
 FIND_OPTIONAL(HashMap, Rc<V>, Rc<V>, it->second, nullptr)
 FIND_OPTIONAL(const HashMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const HashMap, V, Option<Ref<const V>>, Option(std::ref(it->second)), None)
+FIND_OPTIONAL(const HashMap, V, Option<ConstRef<V>>, Option(std::ref(it->second)), None)
 
 #undef FIND_OPTIONAL
 

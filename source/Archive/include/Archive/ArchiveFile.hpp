@@ -21,12 +21,12 @@ class ArchiveFile final {
       : mFile{ mFile }, mMasterKey{ mMasterKey }, mEntryMap{ std::move(mEntryMap) } {}
 
 public:
-  static Result<ArchiveFile, String> open(const path_t &path);
+  static Result<ArchiveFile, String> open(const path_t &archivePath);
 
   const EntryMap &getEntryMap() const { return mEntryMap; }
 
   BTreeSet<String> fileList() const;
-  Option<Ref<const ArchiveFileEntry>> entryByPath(const String &name) const;
+  Option<ConstRef<ArchiveFileEntry>> entryByPath(const String &name) const;
 
   Box<MemoryStream> entryBuffer(const ArchiveFileEntry &entry);
 };
