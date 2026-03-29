@@ -142,6 +142,15 @@ constexpr bool is_between(T val, U low, V high) {
          std::cmp_less_equal(::to_value(val), ::to_value(high));
 }
 
+template <typename T>
+struct is_rc : std::false_type {};
+
+template <typename V>
+struct is_rc<Rc<V>> : std::true_type {};
+
+template <typename T>
+inline constexpr bool is_rc_v = is_rc<T>::value;
+
 namespace numbers {
 inline constexpr double tau = pi * 2;
 
@@ -156,36 +165,34 @@ constexpr auto operator+(T e) noexcept {
   return std::to_underlying(e);
 }
 
-#define FIND_OPTIONAL(mapType, valueType, returnType, transform, default)                                              \
-  template <typename K, typename V> returnType findOptional(mapType<K, valueType> &map, const K &key) {                \
-    if (auto it = map.find(key); it != map.end()) {                                                                    \
-      return transform;                                                                                                \
-    }                                                                                                                  \
-                                                                                                                       \
-    return default;                                                                                                       \
+template <typename M, typename K>
+auto findOptional(M& map, const K& key) {
+  auto it = map.find(key);
+  bool found = it != map.end();
+
+  // Get the value type (the 'mapped_type' in std containers)
+  using V = M::mapped_type;
+
+  if constexpr (std::is_rc_v<V>) {
+    return found ? it->second : nullptr;
+  } else {
+    using ReturnType = Option<std::conditional_t<std::is_const_v<M>, ConstRef<V>, Ref<V>>>;
+    return found ? ReturnType(std::ref(it->second)) : None;
   }
-
-FIND_OPTIONAL(BTreeMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
-FIND_OPTIONAL(BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const BTreeMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const BTreeMap, V, Option<ConstRef<V>>, Option(std::ref(it->second)), None)
-
-FIND_OPTIONAL(HashMap, V, Option<Ref<V>>, Option(std::ref(it->second)), None)
-FIND_OPTIONAL(HashMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const HashMap, Rc<V>, Rc<V>, it->second, nullptr)
-FIND_OPTIONAL(const HashMap, V, Option<ConstRef<V>>, Option(std::ref(it->second)), None)
-
-#undef FIND_OPTIONAL
+}
 
 template <ranges::forward_range R, typename Predicate>
-Option<Ref<ranges::range_value_t<R>>> findOptionalIf(R &range, Predicate pred) {
+auto findOptionalIf(R &range, Predicate pred) {
   auto it = ranges::find_if(range, pred);
+  bool found = it != ranges::end(range);
 
-  if (it != ranges::end(range)) {
-    return std::ref(*it);
+  using T = ranges::range_value_t<R>;
+
+  if constexpr (std::is_rc_v<T>) {
+    return found ? *it : nullptr;
+  } else {
+    return found ? Option<Ref<T>>{std::ref(*it)} : None;
   }
-
-  return None;
 }
 
 using StringStream = std::stringstream;
