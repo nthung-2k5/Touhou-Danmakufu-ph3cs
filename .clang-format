@@ -5,3 +5,5 @@ AllowShortIfStatementsOnASingleLine: WithoutElse
 AllowShortFunctionsOnASingleLine: All
 SeparateDefinitionBlocks: Always
 EmptyLineBeforeAccessModifier: Always
+
+AlignAfterOpenBracket: AlwaysBreak
