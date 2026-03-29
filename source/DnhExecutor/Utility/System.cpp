@@ -1,6 +1,6 @@
 #include "System.hpp"
 
-#include <Core/Exception.hpp>
+#include "Core/Exception.hpp"
 
 #ifdef _WIN32
 #include <dwrite.h>
@@ -17,7 +17,6 @@
 // System
 //*******************************************************************
 // Vector compile checks
-#ifdef __L_MATH_VECTORIZE
 #if !defined(_XM_X64_) && !defined(_XM_X86_)
 #if defined(_M_AMD64) || defined(_AMD64_)
 #define _XM_X64_
@@ -29,10 +28,8 @@
 #if (!defined(_XM_X86_) && !defined(_XM_X64_))
 #error Compilation on vectorized mode requires x86 intrinsics
 #endif
-#endif
 
 void System::testSIMDSupport() {
-#ifdef __L_MATH_VECTORIZE
   const bool hasSSE = cpuInfo.FlagSSE();
   const bool hasSSE2 = cpuInfo.FlagSSE2();
   const bool hasSSE3 = cpuInfo.FlagPNI();
@@ -46,7 +43,6 @@ void System::testSIMDSupport() {
     if (!hasSSE41) err += " SSE4.1";
     throw Exception(err);
   }
-#endif
 }
 
 Result<path_t, String> System::getSystemFontFilePath(const String &faceName) {

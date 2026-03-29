@@ -4,16 +4,15 @@
 #include "Core/Math.hpp"
 #include "Core/Path.hpp"
 
-#include <glbinding/gl/gl.h>
-
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl3.h>
 
 #include <hwinfo/hwinfo.h>
 #include <hwinfo/utils/unit.h>
 
+#include <quill/Frontend.h>
+
 using namespace danmakufu;
-using namespace gl;
 
 //*******************************************************************
 // Logger
@@ -39,13 +38,15 @@ bool ImGuiLogWindow::initialize(SDL_Window *window, const SDL_GLContext glContex
 
   mTabInitialized = false;
 
-  mEventLogPanel.reset(new EventLogPanel);
-  mEventLogPanel->setDisplayName("Log");
-  this->addPanel(mEventLogPanel, "Log");
+  mEventLogPanel = std::static_pointer_cast<EventLogPanel>(
+    quill::Frontend::create_or_get_sink<EventLogPanel>("ImGuiLogWindow")
+  );
 
-  mInfoPanel.reset(new InfoPanel);
-  mInfoPanel->setDisplayName("Info");
-  this->addPanel(mInfoPanel, "Info");
+  mEventLogPanel = std::make_shared<EventLogPanel>();
+  this->addPanel(mEventLogPanel);
+
+  mInfoPanel = std::make_shared<InfoPanel>();
+  this->addPanel(mInfoPanel);
 
   return true;
 }
@@ -54,10 +55,11 @@ void ImGuiLogWindow::setImGuiStyle(const float scale) {
   ImGuiStyle style;
   ImGui::StyleColorsLight(&style);
 
-  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style.TabBorderSize = style.WindowBorderSize =
-      1.0f;
+  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style
+                                                                            .TabBorderSize = style
+                                                                                               .WindowBorderSize = 1.0f;
   style.ChildRounding = style.FrameRounding = style.GrabRounding = style.PopupRounding = style.ScrollbarRounding =
-      style.TabRounding = style.WindowRounding = 0.0f;
+    style.TabRounding = style.WindowRounding = 0.0f;
   style.ScaleAllSizes(scale);
 
   constexpr ImVec4 lightBlue(0.62f, 0.80f, 1.00f, 1.00f);
@@ -78,74 +80,45 @@ void ImGuiLogWindow::setImGuiStyle(const float scale) {
   BaseImGuiWindow::setImGuiStyle(style);
 }
 
-void ImGuiLogWindow::processGui() {
-  for (auto &logger : listLogger_)
-    logger->ProcessGui();
-}
+void ImGuiLogWindow::saveState() const {
+  const path_t path = Path::getExecutableDirectory() / "logger.dat";
 
-//*******************************************************************
-// FileLogger
-//*******************************************************************
-FileLogger::FileLogger() {
-  sizeMax_ = 10 * 1024 * 1024; // 10MB
-}
-
-void ImGuiLogWindow::SaveState() {
-  const path_t path = Path::getModuleDirectory() / "LogWindow.dat";
-
-  RecordBuffer recordMain;
-  recordMain.readFromFile(path, 0);
+  RecordBuffer record;
+  record.readFromFile(path, 0);
 
   if (mCurrentPanel) {
-    recordMain.setRecordAsString("panelIndex", mCurrentPanel->getName());
+    record.setRecordAsString("panelIndex", mCurrentPanel->name());
   }
 
-  {
-    Logger *parent = ImGuiLogWindow::GetTop();
-    const HWND hWnd = parent->GetWindowHandle();
+  const ImVec2 pos = ImGui::GetWindowPos();
+  const ImVec2 size = ImGui::GetWindowSize();
 
-    RECT rc{};
-    ::GetWindowRect(hWnd, &rc);
+  record.setRecord<ImVec2>("windowPositon", pos);
+  record.setRecord<ImVec2>("windowSize", size);
 
-    recordMain.setRecord("windowRect", rc);
-  }
-
-  /*
-  {
-          RecordBuffer recordPanel;
-
-          for (auto& iPanel : panels_) {
-                  iPanel->WriteRecord(recordPanel);
-          }
-
-          recordMain.SetRecordAsRecordBuffer("panel", recordPanel);
-  }
-  */
-
-  recordMain.writeToFile(path, 0);
+  record.writeToFile(path, 0);
 }
 
-void ImGuiLogWindow::LoadState() {
-  const path_t path = Path::getModuleDirectory() / "LogWindow.dat";
+void ImGuiLogWindow::loadState() {
+  const path_t path = Path::getExecutableDirectory() / "logger.dat";
 
-  RecordBuffer recordMain;
-  if (!recordMain.readFromFile(path, 0)) return;
+  RecordBuffer record;
+  if (!record.readFromFile(path, 0)) return;
 
-  if (const auto lastPanel = recordMain.getRecordAsString("panelIndex")) {
+  if (const auto lastPanel = record.getRecordAsString("panelIndex")) {
     initialPanel = *lastPanel;
   }
 
-  if (auto oRect = recordMain.getRecordAs<Range2D>("windowRect")) {
-    auto &rc = *oRect;
+  if (const auto position = record.getRecordAs<ImVec2>("windowPositon")) {
+    ImGui::SetNextWindowPos(*position);
+  }
 
-    Logger *parent = ImGuiLogWindow::GetTop();
-    const HWND hWnd = parent->GetWindowHandle();
-
-    ::MoveWindow(hWnd, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, true);
+  if (const auto size = record.getRecordAs<ImVec2>("windowSize")) {
+    ImGui::SetNextWindowSize(*size);
   }
 }
 
-void ImGuiLogWindow::ProcessGui() {
+void ImGuiLogWindow::processGui() {
   const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
   constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings;
@@ -158,22 +131,22 @@ void ImGuiLogWindow::ProcessGui() {
     // ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
     if (constexpr ImGuiWindowFlags windowFlags = 0; ImGui::BeginChild("ChildW_Tabs", ImVec2(0, 0), 0, windowFlags)) {
       constexpr ImGuiTabBarFlags tabBarFlags = ImGuiTabBarFlags_NoCloseWithMiddleMouseButton;
-      constexpr ImGuiTabItemFlags baseTabItemFlags =
-          ImGuiTabItemFlags_NoCloseWithMiddleMouseButton | ImGuiTabItemFlags_NoTooltip | ImGuiTabItemFlags_NoReorder;
+      constexpr ImGuiTabItemFlags baseTabItemFlags = ImGuiTabItemFlags_NoCloseWithMiddleMouseButton |
+                                                     ImGuiTabItemFlags_NoTooltip | ImGuiTabItemFlags_NoReorder;
 
       if (ImGui::BeginTabBar("TabBar_Tabs", tabBarFlags)) {
         mCurrentPanel = nullptr;
         for (const auto &iPanel : mPanels) {
           ImGuiTabItemFlags tabItemFlags = baseTabItemFlags;
           if (!mTabInitialized) {
-            if (initialPanel == iPanel->getName()) {
+            if (initialPanel == iPanel->name()) {
               tabItemFlags |= ImGuiTabItemFlags_SetSelected;
               mTabInitialized = true;
             }
           }
 
-          if (ImGui::BeginTabItem(iPanel->getDisplayName().c_str(), nullptr, tabItemFlags)) {
-            iPanel->setActive(true);
+          if (ImGui::BeginTabItem(iPanel->displayName().c_str(), nullptr, tabItemFlags)) {
+            iPanel->isActive(true);
 
             mCurrentPanel = iPanel;
 
@@ -184,7 +157,7 @@ void ImGuiLogWindow::ProcessGui() {
 
             ImGui::EndTabItem();
           } else {
-            iPanel->setActive(false);
+            iPanel->isActive(false);
           }
         }
 
@@ -199,38 +172,37 @@ void ImGuiLogWindow::ProcessGui() {
   ImGui::PopFont();
 }
 
-bool ImGuiLogWindow::addPanel(const Rc<ILoggerPanel> &panel, const String &name) {
-  panel->initialize(name);
-
-  {
-    Lock lock(mMutex);
-    mPanels.push_back(panel);
-  }
+bool ImGuiLogWindow::addPanel(const Rc<LogPanel> &panel) {
+  Lock lock(mMutex);
+  mPanels.push_back(panel);
 
   return true;
 }
 
-// ImGuiLogWindow::LogPanel
-ImGuiLogWindow::EventLogPanel::EventLogPanel() : mLogDirty(false) {}
+bool ImGuiLogWindow::loop() {
+  for (const auto &panel : mPanels) {
+    panel->update();
+  }
 
-ImGuiLogWindow::EventLogPanel::~EventLogPanel() = default;
+  return BaseImGuiWindow::loop();
+}
 
-void ImGuiLogWindow::EventLogPanel::initialize(const String &name) {
-  ILoggerPanel::initialize(name);
-
+ImGuiLogWindow::EventLogPanel::EventLogPanel() : LogPanel{"Log"}, mLogDirty(false) {
   mFilter.resize(256);
 
   mStartTime = stdch::high_resolution_clock::now();
 }
 
+ImGuiLogWindow::EventLogPanel::~EventLogPanel() = default;
+
 void ImGuiLogWindow::EventLogPanel::update() {
-  if (mLogDirty) {
+  if (mLogDirty.load(memory_order::acquire)) {
     // Copy logs for rendering, can't happen at the same time as AddEvent
     Lock lock(mMutex);
 
-    eventsCopy_ = Vec<LogEntry>(mEvents.begin(), mEvents.end());
+    mEventsCopy = Vec<LogEntry>(mEvents.begin(), mEvents.end());
 
-    mLogDirty = false;
+    mLogDirty.store(false, memory_order::release);
   }
 }
 
@@ -242,8 +214,8 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
   ImGui::SameLine();
 
   // TODO: Maybe implement filtering
-  ImGui::SetNextItemWidth(-100);
-  bool filterTextChanged = ImGui::InputText("Filter", mFilter.data(), mFilter.size() - 1);
+  // ImGui::SetNextItemWidth(-100);
+  // bool filterTextChanged = ImGui::InputText("Filter", mFilter.data(), mFilter.size() - 1);
 
   ImGui::Separator();
 
@@ -251,9 +223,9 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
       ImGui::BeginChild("plog_child_logscr", ImVec2(0, height), false, ImGuiWindowFlags_HorizontalScrollbar)) {
     static size_t prevCount = 0;
 
-    bool bScrollToBottom = false;
+    bool scrollToBottom = false;
     if (mEvents.size() > prevCount) {
-      bScrollToBottom = true;
+      scrollToBottom = true;
       prevCount = mEvents.size();
     }
 
@@ -267,90 +239,68 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
     ImGui::PushFont(nullptr, 16);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
 
-    float itemHeight = ImGui::GetTextLineHeightWithSpacing();
-
     {
-      const ImVec4 colorInfo = ImColor(0, 0, 64);
-      const ImVec4 colorWarn = ImColor(255, 128, 0);
-      const ImVec4 colorError = ImColor(255, 24, 24);
-      const ImVec4 colorUser1 = ImColor(0, 32, 192);
-
-      size_t count = eventsCopy_.size();
-
       // Clip display to only visible items
-      // TODO: CalcListClipping doesn't work properly due to some entries spanning multiple lines
+      ImGuiListClipper clipper;
+      clipper.Begin(static_cast<int>(mEventsCopy.size()));
+      while (clipper.Step()) {
+        for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+          const auto &[level, text] = mEventsCopy[i];
 
-      int dispStart = 0, dispEnd = count;
-      constexpr bool bClipping = false;
+          ImVec4 color = ImGui::GetStyleColorVec4(ImGuiCol_Text);
 
-      if constexpr (bClipping) {
-        // TODO: Replace with ImGuiListClipper
-        ImGui::CalcListClipping(count, itemHeight, &dispStart, &dispEnd);
+          switch (level) {
+          case quill::LogLevel::TraceL3:
+          case quill::LogLevel::TraceL2:
+          case quill::LogLevel::TraceL1:
+          case quill::LogLevel::Notice:
+            color = ImColor(255, 255, 255);
+            break;
+          case quill::LogLevel::Debug:
+            color = ImColor(0, 204, 204);
+            break;
+          case quill::LogLevel::Info:
+            color = ImColor(0, 204, 0);
+            break;
+          case quill::LogLevel::Warning:
+            color = ImColor(255, 255, 0);
+            break;
+          case quill::LogLevel::Error:
+            color = ImColor(255, 0, 0);
+            break;
+          case quill::LogLevel::Critical:
+            color = ImColor(255, 0, 0, 204);
+            break;
+          case quill::LogLevel::Backtrace:
+            color = ImColor(204, 0, 204);
+            break;
+          default:
+            break;
+          }
 
-        dispStart = std::max(0, dispStart - 3);
-        dispEnd = std::min<int>(count, dispEnd + 1);
+          ImGui::PushStyleColor(ImGuiCol_Text, color);
 
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + dispStart * itemHeight);
-      }
+          ImGui::TextUnformatted(text.c_str());
 
-      for (size_t i = dispStart; i < dispEnd; ++i) {
-        constexpr auto strError = "[error]";
-        constexpr auto strWarning = "[warn]";
-        const LogEntry &entry = eventsCopy_[i];
-
-        ImVec4 color = ImColor(0, 0, 64);
-        const char *label = "";
-        bool addIndent = false;
-
-        switch (entry.level) {
-        case LogType::Warning:
-          color = colorWarn;
-          label = strWarning;
-          addIndent = true;
-          break;
-        case LogType::Error:
-          color = colorError;
-          label = strError;
-          addIndent = true;
-          break;
-        case LogType::User1:
-          color = colorUser1;
-          break;
+          ImGui::PopStyleColor();
         }
-
-        ImGui::PushStyleColor(ImGuiCol_Text, color);
-
-        ImGui::TextUnformatted(entry.time.c_str());
-        ImGui::SameLine(92);
-
-        if (addIndent) {
-          ImGui::TextUnformatted(label);
-          ImGui::SameLine(92 + 48);
-        }
-        ImGui::TextUnformatted(entry.text.c_str());
-
-        ImGui::PopStyleColor();
       }
-
-      if constexpr (bClipping) {
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + (count - dispEnd) * itemHeight);
-      }
-    };
+    }
 
     ImGui::PopStyleVar();
     ImGui::PopFont();
 
     // Scroll to the bottom when getting new events
-    if (bScrollToBottom) ImGui::SetScrollHereY(1.0f);
+    if (scrollToBottom) ImGui::SetScrollHereY(1.0f);
+    ImGui::EndChild();
   }
-  ImGui::EndChild();
 
   ImGui::Dummy(ImVec2(0, 4));
   ImGui::Indent(6);
 
   {
-    const auto elapsedMs =
-        stdch::duration_cast<stdch::milliseconds>(stdch::high_resolution_clock::now() - mStartTime).count();
+    const auto elapsedMs = stdch::duration_cast<stdch::milliseconds>(stdch::high_resolution_clock::now() - mStartTime)
+                             .count();
 
     const size_t s = elapsedMs / 1000;
     const size_t m = s / 60;
@@ -361,46 +311,48 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
 }
 
 void ImGuiLogWindow::EventLogPanel::clearEvents() {
+  Lock lock(mMutex);
   mEvents.clear();
-  mLogDirty = true;
+  mLogDirty.store(true, memory_order::release);
 }
 
-void ImGuiLogWindow::EventLogPanel::copyEventsToClipboard() {
+void ImGuiLogWindow::EventLogPanel::copyEventsToClipboard() const {
   StringStream clipboardText;
-  for (auto &event : mEvents) {
-    clipboardText << std::format("{} {} \r\n", event.time, event.text);
+  for (const auto &[level, text] : mEvents) {
+    clipboardText << text << "\r\n";
   }
 
   SDL_SetClipboardText(clipboardText.str().c_str());
 }
 
-void ImGuiLogWindow::EventLogPanel::write_log(const quill::MacroMetadata *log_metadata, uint64_t log_timestamp,
-                                              Str thread_id, Str thread_name, const String &process_id, Str logger_name,
-                                              const quill::LogLevel log_level, Str log_level_description,
-                                              Str log_level_short_code, const Vec<Pair<String, String>> *named_args,
-                                              const Str log_message, Str log_statement) {
-  LogEntry entry;
-  entry.level = log_level;
-  entry.time = StringUtility::Format("%.2d:%.2d:%.2d.%.3d", data.time.wHour, data.time.wMinute, data.time.wSecond,
-                                     data.time.wMilliseconds);
-  entry.text = log_message;
+void ImGuiLogWindow::EventLogPanel::write_log(const quill::MacroMetadata * /*log_metadata*/, uint64_t /*log_timestamp*/,
+                                              Str /*thread_id*/, Str /*thread_name*/, const String & /*process_id*/,
+                                              Str /*logger_name*/, const quill::LogLevel log_level,
+                                              Str /*log_level_description*/, Str /*log_level_short_code*/,
+                                              const Vec<Pair<String, String>> * /*named_args*/,
+                                              const Str /*log_message*/, const Str log_statement) {
+  const LogEntry entry{.level = log_level, .text = String(log_statement)};
 
-  if (mEvents.size() >= 1000) {
-    mEvents.pop_front();
+  {
+    Lock lock(mMutex);
+    if (mEvents.size() >= 1000) {
+      mEvents.pop_front();
+    }
+
+    mEvents.push_back(entry);
   }
 
-  mEvents.push_back(entry);
-
-  mLogDirty = true;
+  mLogDirty.store(true, memory_order::release);
 }
 
 // ImGuiLogWindow::InfoPanel
-void ImGuiLogWindow::InfoPanel::processGui() {
-  const float ht = ImGui::GetContentRegionAvail().y - 32;
+ImGuiLogWindow::InfoPanel::InfoPanel() : LogPanel{"Info"} {}
 
-  if (ImGui::BeginChild("pinfo_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-    const ImGuiTableFlags flags = ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
-                                  ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_SizingStretchProp;
+void ImGuiLogWindow::InfoPanel::processGui() {
+  if (const float ht = ImGui::GetContentRegionAvail().y - 32;
+      ImGui::BeginChild("pinfo_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
+    constexpr ImGuiTableFlags flags = ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
+                                      ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_SizingStretchProp;
 
     if (ImGui::BeginTable("pinfo_table", 2, flags)) {
       ImGui::TableSetupScrollFreeze(1, 1);
@@ -409,21 +361,21 @@ void ImGuiLogWindow::InfoPanel::processGui() {
       ImGui::TableHeadersRow();
 
       auto itr = mInfoLines.begin();
-      for (size_t iRow = 0; itr != mInfoLines.end(); ++iRow) {
+      for (size_t row = 0; itr != mInfoLines.end(); ++row) {
         ImGui::TableNextRow();
 
-        auto _SetRow = [](const char *s0, const char *s1) {
+        auto setRow = [](const char *s0, const char *s1) {
           ImGui::TableSetColumnIndex(0);
           ImGui::Text(s0);
 
           if (ImGui::TableSetColumnIndex(1)) ImGui::Text(s1);
         };
 
-        if (iRow == itr->first) {
-          _SetRow(itr->second[0].c_str(), itr->second[1].c_str());
+        if (row == itr->first) {
+          setRow(itr->second.first.c_str(), itr->second.second.c_str());
           ++itr;
         } else {
-          _SetRow("", "");
+          setRow("", "");
         }
       }
 
@@ -436,12 +388,12 @@ void ImGuiLogWindow::InfoPanel::processGui() {
   ImGui::Indent(6);
 }
 
-void ImGuiLogWindow::InfoPanel::setInfo(const int row, const String &label, const String &text) {
+void ImGuiLogWindow::InfoPanel::info(const int row, const String &label, const String &text) {
   mInfoLines[row] = {label, text};
 }
 
-void ImGuiLogWindow::InfoPanel::updateUsageInfo() {
-  if (!mActive) return;
+void ImGuiLogWindow::InfoPanel::update() {
+  if (!isActive()) return;
 
   static hwinfo::Memory memory;
 
@@ -449,10 +401,7 @@ void ImGuiLogWindow::InfoPanel::updateUsageInfo() {
   mMaximumRAM = hwinfo::unit::bytes_to_MiB(memory.total_Bytes());
 
   // Get CPU info
-  mCpuUsageRate = std::clamp<double>(getCpuPerformance(), 0, 100);
-}
-
-double ImGuiLogWindow::InfoPanel::getCpuPerformance() {
   static Vec<hwinfo::CPU> cpus = hwinfo::getAllCPUs();
-  return cpus.front().currentUtilisation();
+
+  mCpuUsageRate = std::clamp<double>(cpus.front().currentUtilisation(), 0, 100);
 }

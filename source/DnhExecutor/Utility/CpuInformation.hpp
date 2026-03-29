@@ -2,27 +2,27 @@
 #include <libcpuid.h>
 
 class CpuInformation final {
-  cpu_id_t data{};
+  Box<cpu_id_t> data{};
 
 public:
   CpuInformation();
 
-  std::string_view vendor() const { return data.vendor_str; }
+  std::string_view vendor() const { return data->vendor_str; }
 
-  std::string_view brand() const { return data.brand_str; }
+  std::string_view brand() const { return data->brand_str; }
 
-  bool isIntel() const { return data.vendor == VENDOR_INTEL; }
+  bool isIntel() const { return data->vendor == VENDOR_INTEL; }
 
-  bool isAmd() const { return data.vendor == VENDOR_AMD; }
+  bool isAmd() const { return data->vendor == VENDOR_AMD; }
 
-  int family() const { return data.x86.ext_family; }
+  int family() const { return data->x86.ext_family; }
 
-  int model() const { return data.x86.ext_model; }
+  int model() const { return data->x86.ext_model; }
 
-  int stepping() const { return data.x86.stepping; }
+  int stepping() const { return data->x86.stepping; }
 
 #define D_FLAG(feature)                                                                                                \
-  bool Flag##feature() const { return data.flags[CPU_FEATURE_##feature]; }
+  bool Flag##feature() const { return data->flags[CPU_FEATURE_##feature]; }
   D_FLAG(FPU)           /*!< Floating point unit */
   D_FLAG(VME)           /*!< Virtual mode extension */
   D_FLAG(DE)            /*!< Debugging extension */

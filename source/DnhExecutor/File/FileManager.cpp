@@ -3,8 +3,8 @@
 // TODO: maybe consider PhysFS?
 // #include <physfs.h>
 
-#include <Core/Log.hpp>
-#include <Core/Path.hpp>
+#include "Core/Log.hpp"
+#include "Core/Path.hpp"
 
 using namespace danmakufu;
 

@@ -1,6 +1,6 @@
 #include "CpuInformation.hpp"
 
-#include <Core/Log.hpp>
+#include "Core/Log.hpp"
 
 CpuInformation::CpuInformation() {
   if (cpuid_present() == 0) {
@@ -14,7 +14,7 @@ CpuInformation::CpuInformation() {
     return;
   }
 
-  if (cpu_identify(&raw, &data) < 0) {
+  if (cpu_identify(&raw, data.get()) < 0) {
     DNH_LOG_ERROR("CPU identification failed. Error: {}", cpuid_error());
     return;
   }

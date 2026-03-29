@@ -3,8 +3,8 @@
 #include "Archive/ArchiveFile.hpp"
 #include "Configuration/RecordBuffer.hpp"
 
-#include <Core/Exception.hpp>
-#include <Core/Thread.hpp>
+#include "Core/Exception.hpp"
+#include "Core/Thread.hpp"
 
 namespace danmakufu {
 //*******************************************************************
