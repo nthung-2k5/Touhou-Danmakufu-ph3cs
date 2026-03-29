@@ -7,7 +7,7 @@ class Exception : public std::runtime_error {
 public:
   explicit Exception(const String &message) : std::runtime_error(message) { DNH_LOG_ERROR("{}", message); }
 
-  static Exception FileNotFound(const path_t &path) {
+  static Exception fileNotFound(const path_t &path) {
     return Exception(std::format("File not found: {}", path.string()));
   }
 };

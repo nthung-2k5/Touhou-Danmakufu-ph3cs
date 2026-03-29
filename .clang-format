@@ -6,4 +6,14 @@ AllowShortFunctionsOnASingleLine: All
 SeparateDefinitionBlocks: Always
 EmptyLineBeforeAccessModifier: Always
 
-AlignAfterOpenBracket: AlwaysBreak
+AlignAfterOpenBracket: true
+BreakBeforeCloseBracketFunction: true
+
+PenaltyBreakAssignment: 100000
+BinPackArguments: false
+AllowAllArgumentsOnNextLine: true
+
+ContinuationIndentWidth: 2
+
+PenaltyBreakFirstLessLess: 100000
+
