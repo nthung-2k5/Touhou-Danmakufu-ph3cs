@@ -43,7 +43,7 @@ DnhConfiguration::DnhConfiguration() {
 }
 
 bool DnhConfiguration::loadDefinitionFile() {
-  std::ifstream file{Path::getModuleDirectory() / "th_dnh.def"};
+  std::ifstream file{Path::getExecutableDirectory() / "th_dnh.def"};
   if (!file) {
     DNH_LOG_WARNING("Failed to open definition file th_dnh.def");
     return false;
@@ -59,7 +59,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 
   packageScriptPath = table.at_path("package.scriptPath")
                           .value<Str>()
-                          .transform([](const Str &path) { return Path::getModuleDirectory() / path; })
+                          .transform([](const Str &path) { return Path::getExecutableDirectory() / path; })
                           .value_or("");
 
   windowTitle = table.at_path("window.title").value_or("");
@@ -112,7 +112,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 
 bool DnhConfiguration::loadConfigFile() {
   RecordBuffer record;
-  if (!record.readFromFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG)) {
+  if (!record.readFromFile(Path::getExecutableDirectory() / "config.dat", DATA_VERSION_CONFIG)) {
     DNH_LOG_WARNING("Failed to read saved config file config.dat");
     return false;
   }
@@ -205,7 +205,7 @@ bool DnhConfiguration::saveConfigFile() {
   record.setRecord(nameof(writeLogToFile), writeLogToFile);
   record.setRecord(nameof(showCursor), showCursor);
 
-  return record.writeToFile(Path::getModuleDirectory() / "config.dat", DATA_VERSION_CONFIG);
+  return record.writeToFile(Path::getExecutableDirectory() / "config.dat", DATA_VERSION_CONFIG);
 }
 
 Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) const {

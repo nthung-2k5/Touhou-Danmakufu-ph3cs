@@ -1203,7 +1203,7 @@ void OptionPanel::browseExecutablePath() {
 
           try {
             const fs::path canonicalPath = fs::canonical(path);
-            const fs::path canonicalBase = fs::canonical(Path::getModuleDirectory());
+            const fs::path canonicalBase = fs::canonical(Path::getExecutableDirectory());
 
             if (fs::path relative = canonicalPath.lexically_relative(canonicalBase);
                 !relative.empty() && *relative.begin() != "..") {

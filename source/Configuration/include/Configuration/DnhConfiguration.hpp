@@ -8,7 +8,7 @@
 //*******************************************************************
 // DnhConfiguration
 //*******************************************************************
-struct DnhConfiguration final : Singleton<DnhConfiguration> {
+struct DnhConfiguration final : public Singleton<DnhConfiguration> {
 private:
   friend class Singleton;
   DnhConfiguration();

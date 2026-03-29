@@ -1,12 +1,41 @@
 #pragma once
-#include <algorithm>
-
-#include "Std.hpp"
+#ifdef _WIN32
+#include <windows.h>
+#elif __APPLE__
+#include <mach-o/dyld.h>
+#else
+#include <unistd.h>
+#endif
 
 class Path {
-  static path_t getModuleDirectoryImpl() {
-    const path_t path(SDL_GetBasePath());
-    return fs::canonical(path);
+  // static path_t getExecutableDirectoryImpl() {
+  //   const path_t path(SDL_GetBasePath());
+  //   return fs::canonical(path);
+  // }
+
+  static path_t getExecutablePathImpl() {
+#ifdef _WIN32
+    Array<wchar_t, MAX_PATH> buffer;
+    GetModuleFileNameW(nullptr, buffer.data(), buffer.size());
+    return buffer.data();
+
+#elif __APPLE__
+    Array<char, 1024> buffer;
+    uint32_t size = buffer.size();
+    if (_NSGetExecutablePath(buffer, &size) == 0) {
+      return buffer.data();
+    }
+
+    return "";
+#else // Linux / POSIX
+    Array<char, PATH_MAX> buffer;
+    ssize_t count = readlink("/proc/self/exe", buffer.data(), buffer.size());
+    if (count != -1) {
+      return String(buffer, count);
+    }
+
+    return "";
+#endif
   }
 
 public:
@@ -17,14 +46,29 @@ public:
   // static String GetFileExtension(const String &path);
 
   // Returns the directory of the executable.
-  static path_t getModuleDirectory() {
-    static path_t path(getModuleDirectoryImpl());
+  static path_t getExecutableDirectory() {
+    static path_t path(getExecutablePath().parent_path());
     return path;
+  }
+
+  static path_t getExecutablePath() {
+    static path_t path(fs::canonical(getExecutablePathImpl()));
+    return path;
+  }
+
+  static String getExecutableName() {
+    static String name(getExecutablePath().filename().string());
+    return name;
+  }
+
+  static String getExecutableNameWithoutExtension() {
+    static String name(getExecutablePath().stem().string());
+    return name;
   }
 
   // Like C# Path.Combine, but the beginning is the module directory
   static path_t makePath(const std::initializer_list<Str> paths) {
-    path_t res = getModuleDirectory();
+    path_t res = getExecutableDirectory();
     for (const path_t path : paths) {
       res /= path;
     }
@@ -32,7 +76,7 @@ public:
   }
 
   // Returns the path relative to the executable's directory.
-  static path_t getRelativePath(const path_t &path, const path_t &baseDir = getModuleDirectory()) {
+  static path_t getRelativePath(const path_t &path, const path_t &baseDir = getExecutableDirectory()) {
     return fs::relative(path, baseDir);
   }
 
@@ -72,7 +116,7 @@ public:
     return path.substr(0, lastSlash);
   }
 
-  static bool isRelativeTo(const path_t &path, const path_t &base = getModuleDirectory()) {
+  static bool isRelativeTo(const path_t &path, const path_t &base = getExecutableDirectory()) {
     if (!path.is_absolute() || !base.is_absolute()) {
       throw std::invalid_argument("Both target and base paths must be absolute.");
     }
@@ -92,7 +136,7 @@ public:
 
   // Replaces the executable's directory with the specified string
   static path_t ReduceModuleDirectory(const path_t &path, const path_t &prefix = "../") {
-    const path_t moduleDir = getModuleDirectory();
+    const path_t moduleDir = getExecutableDirectory();
     path_t res = getCanonical(path);
 
     // Check if 'path' is inside 'dirModule'

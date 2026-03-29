@@ -50,7 +50,7 @@ MainWindow::MainWindow()
 }
 
 void MainWindow::loadEnvironment() {
-  const path_t path = Path::getModuleDirectory() / PathEnvironment;
+  const path_t path = Path::getExecutableDirectory() / PathEnvironment;
 
   FileInputStream file(path);
   if (!file.isOpen()) return;
@@ -66,7 +66,7 @@ void MainWindow::loadEnvironment() {
 }
 
 void MainWindow::saveEnvironment() const {
-  const path_t path = Path::getModuleDirectory() / PathEnvironment;
+  const path_t path = Path::getExecutableDirectory() / PathEnvironment;
 
   FileOutputStream file(path);
   if (!file.isOpen()) return;
