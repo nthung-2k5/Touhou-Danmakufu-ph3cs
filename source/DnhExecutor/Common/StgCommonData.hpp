@@ -44,6 +44,7 @@ public:
   void Copy(ScriptCommonDataArea *source);
 
   auto begin() const { return mapValue_.cbegin(); }
+
   auto end() const { return mapValue_.cend(); }
 
   void ReadRecord(gstd::RecordBuffer &record);
@@ -57,6 +58,7 @@ struct ScriptCommonData_Pointer {
   gstd::value *data = nullptr;
 
   ScriptCommonData_Pointer() : area(nullptr), data(nullptr) {}
+
   ScriptCommonData_Pointer(ScriptCommonDataArea *area, gstd::value *data) : area(area), data(data) {}
 
   static optional<ScriptCommonData_Pointer> From(uint64_t ptr);
@@ -104,6 +106,7 @@ public:
   void SetArea(const std::string &name, DataArea_UPtr &&source);
 
   auto begin() const { return mapData_.cbegin(); }
+
   auto end() const { return mapData_.cend(); }
 };
 

@@ -6,6 +6,7 @@
 // StgObjectBase
 //*******************************************************************
 class StgStageController;
+
 class StgObjectBase {
 protected:
   StgStageController *stageController_;

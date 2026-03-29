@@ -7,9 +7,11 @@
 // ScriptCommonDataManager
 //****************************************************************************
 ScriptCommonDataManager::ScriptCommonDataManager() : defaultArea_(CreateArea(DEFAULT_AREA_NAME)) {}
+
 ScriptCommonDataManager::~ScriptCommonDataManager() { mapData_.clear(); }
 
 void ScriptCommonDataManager::Clear() { mapData_.clear(); }
+
 void ScriptCommonDataManager::Erase(const std::string &name) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
@@ -21,10 +23,12 @@ void ScriptCommonDataManager::Erase(const std::string &name) {
 ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name) {
   return CreateArea(name, make_unique<ScriptCommonDataArea>());
 }
+
 ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name,
                                                                        const DataArea &source) {
   return CreateArea(name, make_unique<ScriptCommonDataArea>(source));
 }
+
 ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name, DataArea_UPtr &&area) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
@@ -36,6 +40,7 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std
   auto &inserted = (mapData_[name] = MOVE(area));
   return inserted.get();
 }
+
 void ScriptCommonDataManager::CopyArea(const std::string &nameDest, const std::string &nameSrc) {
   auto &dataSrc = mapData_[nameSrc];
   auto dataDest = make_unique<ScriptCommonDataArea>();
@@ -52,9 +57,11 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::GetArea(const std::s
   }
   return nullptr;
 }
+
 void ScriptCommonDataManager::SetArea(const std::string &name, DataArea_UPtr &&source) {
   mapData_[name] = MOVE(source);
 }
+
 void ScriptCommonDataManager::SetArea(const std::string &name, const DataArea &source) {
   if (auto area = GetArea(name)) {
     *area = source;
@@ -67,6 +74,7 @@ void ScriptCommonDataManager::SetArea(const std::string &name, const DataArea &s
 // ScriptCommonDataArea
 //****************************************************************************
 ScriptCommonDataArea::ScriptCommonDataArea() : verifHash_(DATA_HASH) {}
+
 ScriptCommonDataArea::~ScriptCommonDataArea() {}
 
 void ScriptCommonDataArea::Clear() { mapValue_.clear(); }
@@ -81,18 +89,21 @@ value *ScriptCommonDataArea::GetValueRef(const std::string &name) {
   auto itr = mapValue_.find(name);
   return GetValueRef(itr);
 }
+
 value *ScriptCommonDataArea::GetValueRef(MapIter where) {
   if (where == mapValue_.end()) return nullptr;
   return &where->second;
 }
 
 void ScriptCommonDataArea::SetValue(const std::string &name, value v) { mapValue_[name] = v; }
+
 void ScriptCommonDataArea::SetValue(MapIter where, value v) {
   if (where == mapValue_.end()) return;
   where->second = v;
 }
 
 void ScriptCommonDataArea::DeleteValue(const std::string &name) { mapValue_.erase(name); }
+
 void ScriptCommonDataArea::Copy(ScriptCommonDataArea *source) {
   // Copy assign
   mapValue_ = source->mapValue_;
@@ -115,6 +126,7 @@ void ScriptCommonDataArea::ReadRecord(RecordBuffer &record) {
     mapValue_[key] = stored;
   }
 }
+
 value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
   script_type_manager *scriptTypeManager = script_type_manager::get_instance();
 
@@ -156,6 +168,7 @@ value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
 
   return value();
 }
+
 void ScriptCommonDataArea::WriteRecord(gstd::RecordBuffer &record) {
   for (auto &[key, value] : mapValue_) {
     gstd::ByteBuffer buffer;
@@ -166,6 +179,7 @@ void ScriptCommonDataArea::WriteRecord(gstd::RecordBuffer &record) {
     record.SetRecordAsByteBuffer(key, MOVE(buffer));
   }
 }
+
 void ScriptCommonDataArea::_WriteRecord(gstd::ByteBuffer &buffer, const gstd::value &comValue) {
   type_data::type_kind kind = comValue.get_type()->get_kind();
 
@@ -214,6 +228,7 @@ optional<ScriptCommonData_Pointer> ScriptCommonData_Pointer::From(uint64_t ptr) 
   if (res.IsValid()) return res;
   return {};
 }
+
 ScriptCommonData_Pointer::operator uint64_t() const {
   // TODO: Make this bitness-invariant
 
@@ -252,6 +267,7 @@ void ScriptCommonDataInfoPanel::Update() {
     }
   }
 }
+
 void ScriptCommonDataInfoPanel::ProcessGui() {
   Logger *parent = Logger::GetTop();
 

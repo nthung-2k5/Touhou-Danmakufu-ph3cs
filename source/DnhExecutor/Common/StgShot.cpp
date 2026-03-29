@@ -40,11 +40,13 @@ StgShotManager::StgShotManager(StgStageController *stageController) {
   SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_FADE, true);
   SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_TO_ITEM, true);
 }
+
 StgShotManager::~StgShotManager() {
   for (std::shared_ptr<StgShotObject> &obj : listObj_) {
     if (obj) obj->ClearShotObject();
   }
 }
+
 void StgShotManager::Work() {
   for (auto itr = listObj_.begin(); itr != listObj_.end();) {
     std::shared_ptr<StgShotObject> &obj = *itr;
@@ -62,6 +64,7 @@ std::array<BlendMode, StgShotManager::BLEND_COUNT> StgShotManager::blendTypeRend
     MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
     MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
 };
+
 void StgShotManager::Render(int targetPriority) {
   if (targetPriority < 0 || targetPriority >= listRenderQueueEnemy_.size()) return;
 
@@ -121,6 +124,7 @@ void StgShotManager::Render(int targetPriority) {
 
   if (bEnableFog) graphics->SetFogEnable(true);
 }
+
 void StgShotManager::LoadRenderQueue() {
   for (size_t i = 0; i < listRenderQueuePlayer_.size(); ++i) {
     listRenderQueuePlayer_[i].count = 0;
@@ -148,6 +152,7 @@ void StgShotManager::RegistIntersectionTarget() {
     }
   }
 }
+
 void StgShotManager::AddShot(std::shared_ptr<StgShotObject> obj) {
   obj->SetOwnObjectReference();
   listObj_.push_back(obj);
@@ -201,6 +206,7 @@ std::vector<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy
 
   return res;
 }
+
 size_t StgShotManager::GetShotCount(int typeOwner) {
   size_t res = 0;
 
@@ -224,6 +230,7 @@ int StgShotManager::_TypeDeleteToEventType(TypeDelete type) {
   }
   return StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE;
 }
+
 StgShotManager::TypeDelete StgShotManager::_EventTypeToTypeDelete(int type) {
   switch (type) {
   case StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE:
@@ -240,9 +247,11 @@ void StgShotManager::SetDeleteEventEnableByType(int type, bool bEnable) {
   int bit = (int)_EventTypeToTypeDelete(type);
   listDeleteEventEnable_.set(bit, bEnable);
 }
+
 bool StgShotManager::LoadPlayerShotData(const std::wstring &path, bool bReload) {
   return listPlayerShotData_->AddShotDataList(path, bReload);
 }
+
 bool StgShotManager::LoadEnemyShotData(const std::wstring &path, bool bReload) {
   return listEnemyShotData_->AddShotDataList(path, bReload);
 }
@@ -254,6 +263,7 @@ StgShotDataList::StgShotDataList() {
   defaultDelayData_ = -1;
   defaultDelayColor_ = 0xffffffff; // Solid white
 }
+
 StgShotDataList::~StgShotDataList() {}
 
 void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Texture> texture,
@@ -335,6 +345,7 @@ void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
     countFrame -= thisCountFrame;
   }
 }
+
 bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
   auto find = mapVertexBuffer_.find(path);
   if (find != mapVertexBuffer_.end()) {
@@ -442,6 +453,7 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
 
   return res;
 }
+
 void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
@@ -451,6 +463,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
     StgShotData *shotData;
     int id = -1;
   } data;
+
   data.shotData = new StgShotData(this);
   data.shotData->idDefaultDelay_ = defaultDelayData_;
   data.shotData->colorDelay_ = defaultDelayColor_;
@@ -581,6 +594,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
     mapData[data.id] = unique_ptr<StgShotData>(data.shotData);
   }
 }
+
 void StgShotDataList::_ScanAnimation(StgShotData *shotData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
@@ -623,6 +637,7 @@ StgShotDataFrame::StgShotDataFrame() {
   vertexOffset_ = 0;
   frame_ = 0;
 }
+
 DxRect<float> StgShotDataFrame::LoadDestRect(DxRect<LONG> *src) {
   float width = src->GetWidth() / 2.0f;
   float height = src->GetHeight() / 2.0f;
@@ -649,6 +664,7 @@ StgShotData::StgShotData(StgShotDataList *listShotData) {
   angularVelocityMax_ = 0;
   bFixedAngle_ = false;
 }
+
 StgShotData::~StgShotData() {}
 
 StgShotDataFrame *StgShotData::GetFrame(size_t frame) {
@@ -746,6 +762,7 @@ StgShotObject::StgShotObject(StgStageController *stageController) : StgMoveObjec
   int priShotI = stageController_->GetStageInformation()->GetShotObjectPriority();
   SetRenderPriorityI(priShotI);
 }
+
 StgShotObject::~StgShotObject() {}
 
 void StgShotObject::Clone(DxScriptObjectBase *_src) {
@@ -804,13 +821,16 @@ void StgShotObject::SetOwnObjectReference() {
   auto ptr = std::dynamic_pointer_cast<StgShotObject>(stageController_->GetMainRenderObject(idObject_));
   pOwnReference_ = ptr;
 }
+
 void StgShotObject::Work() {}
+
 void StgShotObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
 
   SetX(position[0]);
   SetY(position[1]);
 }
+
 void StgShotObject::_DeleteInLife() {
   if (IsDeleted() || life_ > 0) return;
 
@@ -820,6 +840,7 @@ void StgShotObject::_DeleteInLife() {
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
 }
+
 void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) { // A super ugly hack, but it'll do for now
   if (bRequestedPlayerDeleteEvent_) return;
   bRequestedPlayerDeleteEvent_ = true;
@@ -856,6 +877,7 @@ void StgShotObject::_DeleteInAutoClip() {
     objectManager->DeleteObject(this);
   }
 }
+
 void StgShotObject::_DeleteInFadeDelete() {
   if (IsDeleted()) return;
   if (frameFadeDelete_ == 0) {
@@ -865,6 +887,7 @@ void StgShotObject::_DeleteInFadeDelete() {
     objectManager->DeleteObject(this);
   }
 }
+
 void StgShotObject::_DeleteInAutoDeleteFrame() {
   if (IsDeleted() || delay_.time > 0) return;
 
@@ -883,6 +906,7 @@ void StgShotObject::_DeleteInAutoDeleteFrame() {
   } else
     --frameAutoDelete_;
 }
+
 void StgShotObject::_CommonWorkTask() {
   if (enableMovement) {
     ++frameWork_;
@@ -908,6 +932,7 @@ bool StgShotObject::CheckEnemyHitCooldownExists(std::weak_ptr<StgEnemyObject> ob
   if (mapEnemyHitCooldown_.empty()) return false;
   return mapEnemyHitCooldown_.find(obj) != mapEnemyHitCooldown_.end();
 }
+
 void StgShotObject::AddEnemyHitCooldown(std::weak_ptr<StgEnemyObject> obj, uint32_t time) {
   if (!obj.expired()) {
     mapEnemyHitCooldown_[obj] = time;
@@ -961,6 +986,7 @@ void StgShotObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionT
     _RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : DxScript::ID_INVALID);
   }
 }
+
 StgShotData *StgShotObject::_GetShotData(int id) {
   StgShotManager *shotManager = stageController_->GetShotManager();
   StgShotDataList *dataList =
@@ -979,15 +1005,19 @@ void StgShotObject::_SetVertexPosition(VERTEX_TLX *vertex, float x, float y, flo
   vertex->position.z = z;
   vertex->position.w = w;
 }
+
 void StgShotObject::_SetVertexUV(VERTEX_TLX *vertex, float u, float v) {
   vertex->texcoord.x = u;
   vertex->texcoord.y = v;
 }
+
 void StgShotObject::_SetVertexColorARGB(VERTEX_TLX *vertex, D3DCOLOR color) { vertex->diffuse_color = color; }
+
 void StgShotObject::SetAlpha(int alpha) {
   ColorAccess::ClampColor(alpha);
   color_ = (color_ & 0x00ffffff) | ((byte)alpha << 24);
 }
+
 void StgShotObject::SetColor(int r, int g, int b) {
   __m128i c = Vectorize::Set(color_ >> 24, r, g, b);
   color_ = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
@@ -1001,6 +1031,7 @@ void StgShotObject::ConvertToItem() {
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
 }
+
 void StgShotObject::DeleteImmediate() {
   if (IsDeleted()) return;
 
@@ -1357,6 +1388,7 @@ StgNormalShotObject::StgNormalShotObject(StgStageController *stageController) : 
   move_ = D3DXVECTOR2(1, 0);
   lastAngle_ = 0;
 }
+
 StgNormalShotObject::~StgNormalShotObject() {}
 
 void StgNormalShotObject::Clone(DxScriptObjectBase *_src) {
@@ -1417,6 +1449,7 @@ void StgNormalShotObject::_AddIntersectionRelativeTarget() {
     }
   }
 }
+
 StgIntersectionObject::IntersectionListType StgNormalShotObject::GetIntersectionTargetList() {
   if ((IsDeleted() || delay_.time > 0 || frameFadeDelete_ >= 0) || (bUserIntersectionMode_ || !bIntersectionEnable_) ||
       pOwnReference_.expired())
@@ -1430,6 +1463,7 @@ StgIntersectionObject::IntersectionListType StgNormalShotObject::GetIntersection
 
   return IntersectionListType();
 }
+
 bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   float intersectionScale = (hitboxScale_.x + hitboxScale_.y) / 2.0f;
   if (abs(intersectionScale) < 0.01f) return false;
@@ -1733,6 +1767,7 @@ void StgLaserObject::_AddIntersectionRelativeTarget() {
     }
   }
 }
+
 StgIntersectionObject::IntersectionListType StgLaserObject::GetIntersectionTargetList() {
   if ((IsDeleted() || (delay_.time > 0 && !bEnableMotionDelay_) || frameFadeDelete_ >= 0) ||
       (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ <= 0)
@@ -1794,6 +1829,7 @@ void StgLooseLaserObject::Work() {
   _CommonWorkTask();
   //	_AddIntersectionRelativeTarget();
 }
+
 void StgLooseLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
   DxScriptRenderObject::SetX(position[0]);
@@ -1814,6 +1850,7 @@ void StgLooseLaserObject::_Move() {
     move_ = D3DXVECTOR2(cosf(lastAngle_), sinf(lastAngle_));
   }
 }
+
 void StgLooseLaserObject::_DeleteInAutoClip() {
   if (IsDeleted() || !IsAutoDelete()) return;
 
@@ -2077,6 +2114,7 @@ void StgStraightLaserObject::_DeleteInAutoClip() {
     objectManager->DeleteObject(this);
   }
 }
+
 bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   if (scaleX_ < 1 && typeOwner_ != OWNER_PLAYER) return false;
 
@@ -2305,6 +2343,7 @@ void StgCurveLaserObject::Work() {
   _CommonWorkTask();
   //	_AddIntersectionRelativeTarget();
 }
+
 void StgCurveLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
   DxScriptRenderObject::SetX(position[0]);
@@ -2338,6 +2377,7 @@ StgCurveLaserObject::LaserNode StgCurveLaserObject::CreateNode(const D3DXVECTOR2
   node.color = col;
   return node;
 }
+
 bool StgCurveLaserObject::GetNode(size_t indexNode, std::list<LaserNode>::iterator &res) {
   // Search from whichever end is closer to the target node index
   size_t listSizeMax = listPosition_.size();
@@ -2348,6 +2388,7 @@ bool StgCurveLaserObject::GetNode(size_t indexNode, std::list<LaserNode>::iterat
     res = std::next(listPosition_.rbegin(), listSizeMax - indexNode).base();
   return res != listPosition_.end();
 }
+
 void StgCurveLaserObject::GetNodePointerList(std::vector<LaserNode *> *listRes) {
   listRes->resize(listPosition_.size(), nullptr);
   size_t i = 0;
@@ -2355,6 +2396,7 @@ void StgCurveLaserObject::GetNodePointerList(std::vector<LaserNode *> *listRes) 
     (*listRes)[i++] = &iNode;
   }
 }
+
 std::list<StgCurveLaserObject::LaserNode>::iterator StgCurveLaserObject::PushNode(const LaserNode &node) {
   listPosition_.push_front(node);
   while (listPosition_.size() > length_)
@@ -2381,6 +2423,7 @@ void StgCurveLaserObject::_DeleteInAutoClip() {
     objectManager->DeleteObject(this);
   }
 }
+
 bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   if (abs(hitboxScale_.x) < 0.01f || abs(hitboxScale_.y) < 0.01f) return false;
 

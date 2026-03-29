@@ -143,6 +143,7 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
 
   return res;
 }
+
 bool ScriptInformation::IsExcludeExtension(const std::wstring &ext) {
   static std::set<std::wstring> setExt = {
       L".dat",
@@ -157,6 +158,7 @@ bool ScriptInformation::IsExcludeExtension(const std::wstring &ext) {
   };
   return setExt.find(ext) != setExt.end();
 }
+
 std::wstring ScriptInformation::_GetString(Scanner &scanner) {
   std::wstring res = DEFAULT;
   scanner.CheckType(scanner.Next(), Token::Type::TK_OPENB);
@@ -167,6 +169,7 @@ std::wstring ScriptInformation::_GetString(Scanner &scanner) {
   scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEB);
   return res;
 }
+
 std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner &scanner) {
   std::vector<std::wstring> res;
 
@@ -184,6 +187,7 @@ std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner &scanner) {
 
   return res;
 }
+
 std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreatePlayerScriptInformationList() {
   std::vector<std::shared_ptr<ScriptInformation>> res;
 
@@ -208,6 +212,7 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreatePlayerS
 
   return res;
 }
+
 std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptInformationList(const std::wstring &path,
                                                                                                bool bNeedHeader) {
   std::vector<std::shared_ptr<ScriptInformation>> res;
@@ -253,6 +258,7 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptI
 
   return res;
 }
+
 std::vector<std::shared_ptr<ScriptInformation>>
 ScriptInformation::FindPlayerScriptInformationList(const std::wstring &dir) {
   std::vector<std::shared_ptr<ScriptInformation>> res;
@@ -286,7 +292,9 @@ ScriptInformation::FindPlayerScriptInformationList(const std::wstring &dir) {
 // ErrorDialog
 //*******************************************************************
 HWND ErrorDialog::hWndParentStatic_ = nullptr;
+
 ErrorDialog::ErrorDialog(HWND hParent) { hParent_ = hParent; }
+
 LRESULT ErrorDialog::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
   switch (uMsg) {
   case WM_DESTROY: {
@@ -329,6 +337,7 @@ LRESULT ErrorDialog::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
   }
   return _CallPreviousWindowProcedure(hWnd, uMsg, wParam, lParam);
 }
+
 bool ErrorDialog::ShowModal(std::wstring msg) {
   HINSTANCE hInst = ::GetModuleHandle(NULL);
   std::wstring wName = L"ErrorWindow";

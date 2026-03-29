@@ -6,6 +6,7 @@ using namespace danmakufu;
 // AnyMap
 //*******************************************************************
 AnyMap::AnyMap() {}
+
 AnyMap::~AnyMap() {}
 
 //*******************************************************************
@@ -14,26 +15,26 @@ AnyMap::~AnyMap() {}
 const byte Encoding::BOM_UTF16LE[] = {0xFF, 0xFE};
 const byte Encoding::BOM_UTF16BE[] = {0xFE, 0xFF};
 const byte Encoding::BOM_UTF8[] = {0xEF, 0xBB, 0xBF};
+
 Encoding::Type Encoding::Detect(const char *data, size_t dataSize) {
   if (dataSize < 2U) return Type::UTF8;
-  if (memcmp(data, BOM_UTF16LE, 2) == 0)
-    return Type::UTF16LE;
-  if (memcmp(data, BOM_UTF16BE, 2) == 0)
-    return Type::UTF16BE;
+  if (memcmp(data, BOM_UTF16LE, 2) == 0) return Type::UTF16LE;
+  if (memcmp(data, BOM_UTF16BE, 2) == 0) return Type::UTF16BE;
   if (dataSize > 2U) {
     if (memcmp(data, BOM_UTF8, 3) == 0) return Type::UTF8BOM;
   }
   return Type::UTF8;
 }
+
 size_t Encoding::GetBomSize(const char *data, size_t dataSize) {
   if (dataSize < 2) return 0U;
-  if (memcmp(data, BOM_UTF16LE, 2) == 0 || memcmp(data, BOM_UTF16BE, 2) == 0)
-    return 2U;
+  if (memcmp(data, BOM_UTF16LE, 2) == 0 || memcmp(data, BOM_UTF16BE, 2) == 0) return 2U;
   if (dataSize > 2U) {
     if (memcmp(data, BOM_UTF8, 3) == 0) return 3U;
   }
   return 0U;
 }
+
 size_t Encoding::GetBomSize(Type encoding) {
   switch (encoding) {
   case Type::UTF16LE:
@@ -44,6 +45,7 @@ size_t Encoding::GetBomSize(Type encoding) {
   }
   return 0U;
 }
+
 const byte *Encoding::GetBom(Type encoding) {
   switch (encoding) {
   case Type::UTF16LE:
@@ -55,6 +57,7 @@ const byte *Encoding::GetBom(Type encoding) {
   }
   return nullptr;
 }
+
 size_t Encoding::GetCharSize(Type encoding) {
   switch (encoding) {
   case Type::UTF16LE:
@@ -63,6 +66,7 @@ size_t Encoding::GetCharSize(Type encoding) {
   }
   return 1U;
 }
+
 const char *Encoding::StringRepresentation(Type encoding) {
   switch (encoding) {
   case Type::UTF16LE:
@@ -74,6 +78,7 @@ const char *Encoding::StringRepresentation(Type encoding) {
   }
   return "UTF-8";
 }
+
 const wchar_t *Encoding::WStringRepresentation(Type encoding) {
   switch (encoding) {
   case Type::UTF16LE:
@@ -85,6 +90,7 @@ const wchar_t *Encoding::WStringRepresentation(Type encoding) {
   }
   return L"UTF-8";
 }
+
 size_t Encoding::GetMultibyteSize(const char *data) {
   const char *begin = data;
   if (((byte)data[0] > 0xc0) && ((data[1] & 0xc0) == 0x80)) {
@@ -94,6 +100,7 @@ size_t Encoding::GetMultibyteSize(const char *data) {
   }
   return (data - begin);
 }
+
 wchar_t Encoding::BytesToWChar(const char *data, Type encoding) {
   if (encoding == Encoding::UTF16LE || encoding == Encoding::UTF16BE) {
     wchar_t res = *(wchar_t *)data;
@@ -102,6 +109,7 @@ wchar_t Encoding::BytesToWChar(const char *data, Type encoding) {
   }
   return (wchar_t)(*data);
 }
+
 std::string Encoding::BytesToString(const char *pBegin, const char *pEnd, Type encoding) {
   if (GetCharSize(encoding) == 1) {
     return std::string(pBegin, pEnd);
@@ -113,9 +121,11 @@ std::string Encoding::BytesToString(const char *pBegin, const char *pEnd, Type e
   }
   return StringUtility::ConvertWideToMulti(res);
 }
+
 std::string Encoding::BytesToString(const char *pBegin, size_t count, Type encoding) {
   return BytesToString(pBegin, (const char *)(pBegin + count), encoding);
 }
+
 std::wstring Encoding::BytesToWString(const char *pBegin, const char *pEnd, Type encoding) {
   if (GetCharSize(encoding) == 1) {
     return StringUtility::ConvertMultiToWide(std::string(pBegin, pEnd));
@@ -127,6 +137,7 @@ std::wstring Encoding::BytesToWString(const char *pBegin, const char *pEnd, Type
   }
   return res;
 }
+
 std::wstring Encoding::BytesToWString(const char *pBegin, size_t count, Type encoding) {
   return BytesToWString(pBegin, (const char *)(pBegin + count), encoding);
 }
@@ -146,6 +157,7 @@ std::wstring StringUtility::ConvertMultiToWide(const std::string &str, int code)
 
   return wstr;
 }
+
 std::string StringUtility::ConvertWideToMulti(const std::wstring &wstr, int code) {
   if (wstr.size() == 0) return "";
 
@@ -158,18 +170,21 @@ std::string StringUtility::ConvertWideToMulti(const std::wstring &wstr, int code
 
   return str;
 }
+
 std::wstring StringUtility::ConvertMultiToWide(std::vector<char> &buf, int code) {
   if (buf.size() == 0) return L"";
 
   std::string str = std::string(buf.data(), buf.data() + buf.size());
   return ConvertMultiToWide(str, code);
 }
+
 std::string StringUtility::ConvertWideToMulti(std::vector<char> &buf, int code) {
   if (buf.size() == 0) return "";
 
   std::wstring wstr = std::wstring((wchar_t *)buf.data(), buf.size() / 2U);
   return ConvertWideToMulti(wstr, code);
 }
+
 size_t StringUtility::ConvertMultiToWide(char *mbstr, size_t mbcount, std::vector<char> &wres, int code) {
   if (mbcount == 0) return 0;
 
@@ -181,6 +196,7 @@ size_t StringUtility::ConvertMultiToWide(char *mbstr, size_t mbcount, std::vecto
 
   return sizeWide;
 }
+
 size_t StringUtility::ConvertWideToMulti(wchar_t *wstr, size_t wcount, std::vector<char> &mbres, int code) {
   if (wcount == 0) return 0;
 
@@ -198,6 +214,7 @@ size_t StringUtility::ConvertWideToMulti(wchar_t *wstr, size_t wcount, std::vect
 #define CRET(x)                                                                                                        \
   res = x;                                                                                                             \
   break;
+
 char StringUtility::ParseEscapeSequence(const char *str, char **pEnd) {
   char res;
   if ((res = *(str++)) != '\\') goto lab_ret;
@@ -235,6 +252,7 @@ lab_ret:
   if (pEnd) *pEnd = (char *)str;
   return res;
 }
+
 wchar_t StringUtility::ParseEscapeSequence(const wchar_t *wstr, wchar_t **pEnd) {
   wchar_t res;
   if ((res = *(wstr++)) != '\\') goto lab_ret;
@@ -272,6 +290,7 @@ lab_ret:
   if (pEnd) *pEnd = (wchar_t *)wstr;
   return res;
 }
+
 #undef CRET
 
 std::string StringUtility::ParseStringWithEscape(const std::string &str) {
@@ -283,6 +302,7 @@ std::string StringUtility::ParseStringWithEscape(const std::string &str) {
   }
   return res;
 }
+
 std::wstring StringUtility::ParseStringWithEscape(const std::wstring &wstr) {
   std::wstring res;
   const wchar_t *pStr = wstr.data();
@@ -304,6 +324,7 @@ template <class T_STR> void StringUtility::Split(const T_STR &str, const T_STR &
   }
   res.push_back(str.substr(itrBegin));
 }
+
 template <class T_STR>
 void StringUtility::SplitPattern(const T_STR &str, const T_STR &pattern, std::vector<T_STR> &res) {
   size_t itrBegin = 0;
@@ -320,11 +341,13 @@ std::vector<std::string> StringUtility::Split(const std::string &str, const std:
   Split<std::string>(str, delim, res);
   return res;
 }
+
 std::vector<std::string> StringUtility::SplitPattern(const std::string &str, const std::string &pattern) {
   std::vector<std::string> res;
   SplitPattern<std::string>(str, pattern, res);
   return res;
 }
+
 std::string StringUtility::Format(const char *str, ...) {
   va_list vl;
   va_start(vl, str);
@@ -332,6 +355,7 @@ std::string StringUtility::Format(const char *str, ...) {
   va_end(vl);
   return res;
 }
+
 std::string StringUtility::FormatV(const char *str, va_list va) {
   std::vector<char> buf;
   buf.resize(256);
@@ -363,6 +387,7 @@ size_t StringUtility::CountCharacter(const std::string &str, char c) {
   }
   return count;
 }
+
 size_t StringUtility::CountCharacter(std::vector<char> &str, char c) {
   if (str.size() == 0) return 0;
 
@@ -377,12 +402,16 @@ size_t StringUtility::CountCharacter(std::vector<char> &str, char c) {
   }
   return count;
 }
+
 int StringUtility::ToInteger(const std::string &s) { return atoi(s.c_str()); }
+
 double StringUtility::ToDouble(const std::string &s) { return atof(s.c_str()); }
+
 std::string StringUtility::Replace(const std::string &source, const std::string &pattern,
                                    const std::string &placement) {
   return ReplaceAll(source, pattern, placement, 1);
 }
+
 std::string StringUtility::ReplaceAll(const std::string &source, const std::string &pattern,
                                       const std::string &placement, size_t replaceCount, size_t start, size_t end) {
   std::string result;
@@ -409,6 +438,7 @@ std::string StringUtility::ReplaceAll(const std::string &source, const std::stri
   result.append(source, pos_before, source.size() - pos_before);
   return result;
 }
+
 std::string StringUtility::ReplaceAll(const std::string &source, char pattern, char placement) {
   std::string result;
   if (placement != '\0') {
@@ -423,6 +453,7 @@ std::string StringUtility::ReplaceAll(const std::string &source, char pattern, c
   }
   return result;
 }
+
 std::string StringUtility::Slice(const std::string &s, size_t length) {
   if (s.size() > 0)
     length = std::min(s.size() - 1, length);
@@ -430,6 +461,7 @@ std::string StringUtility::Slice(const std::string &s, size_t length) {
     length = 0;
   return s.substr(0, length);
 }
+
 std::string StringUtility::Trim(const std::string &str) {
   if (str.size() == 0) return str;
 
@@ -452,6 +484,7 @@ template <class _Iter> std::string StringUtility::Join(_Iter begin, _Iter end, c
   }
   return res;
 }
+
 std::string StringUtility::Join(const std::vector<std::string> &strs, const std::string &join) {
   return Join(strs.begin(), strs.end(), join);
 }
@@ -460,6 +493,7 @@ std::string StringUtility::FromGuid(const GUID *guid) {
   return Format("{%08x-%04x-%04x-%04x-%04x%08x}", guid->Data1, guid->Data2, guid->Data3, ((uint16_t *)guid->Data4)[0],
                 ((uint16_t *)guid->Data4)[1], ((uint32_t *)guid->Data4)[1]);
 }
+
 std::string StringUtility::FromAddress(const uintptr_t addr) {
 #ifdef _WIN64
   return STR_FMT("%016x", addr);
@@ -475,11 +509,13 @@ std::vector<std::wstring> StringUtility::Split(const std::wstring &str, const st
   Split<std::wstring>(str, delim, res);
   return res;
 }
+
 std::vector<std::wstring> StringUtility::SplitPattern(const std::wstring &str, const std::wstring &pattern) {
   std::vector<std::wstring> res;
   SplitPattern<std::wstring>(str, pattern, res);
   return res;
 }
+
 std::wstring StringUtility::Format(const wchar_t *str, ...) {
   va_list vl;
   va_start(vl, str);
@@ -487,6 +523,7 @@ std::wstring StringUtility::Format(const wchar_t *str, ...) {
   va_end(vl);
   return res;
 }
+
 std::wstring StringUtility::FormatV(const wchar_t *str, va_list va) {
   std::vector<wchar_t> buf;
   buf.resize(256);
@@ -507,6 +544,7 @@ std::wstring StringUtility::FormatV(const wchar_t *str, va_list va) {
     buf.resize(buf.size() * 2);
   }
 }
+
 std::wstring StringUtility::FormatToWide(const char *str, ...) {
   va_list vl;
   va_start(vl, str);
@@ -524,16 +562,20 @@ size_t StringUtility::CountCharacter(const std::wstring &str, wchar_t c) {
   }
   return count;
 }
+
 int StringUtility::ToInteger(const std::wstring &s) { return _wtoi(s.c_str()); }
+
 double StringUtility::ToDouble(const std::wstring &s) {
   wchar_t *stopscan;
   return wcstod(s.c_str(), &stopscan);
   // return _wtof(s.c_str());
 }
+
 std::wstring StringUtility::Replace(const std::wstring &source, const std::wstring &pattern,
                                     const std::wstring &placement) {
   return ReplaceAll(source, pattern, placement, 1);
 }
+
 std::wstring StringUtility::ReplaceAll(const std::wstring &source, const std::wstring &pattern,
                                        const std::wstring &placement, size_t replaceCount, size_t start, size_t end) {
   std::wstring result;
@@ -555,6 +597,7 @@ std::wstring StringUtility::ReplaceAll(const std::wstring &source, const std::ws
   result.append(source, pos_before, source.size() - pos_before);
   return result;
 }
+
 std::wstring StringUtility::ReplaceAll(const std::wstring &source, wchar_t pattern, wchar_t placement) {
   std::wstring result;
   if (placement != L'\0') {
@@ -569,6 +612,7 @@ std::wstring StringUtility::ReplaceAll(const std::wstring &source, wchar_t patte
   }
   return result;
 }
+
 std::wstring StringUtility::Slice(const std::wstring &s, size_t length) {
   if (s.size() > 0)
     length = std::min(s.size() - 1, length);
@@ -576,6 +620,7 @@ std::wstring StringUtility::Slice(const std::wstring &s, size_t length) {
     length = 0;
   return s.substr(0, length);
 }
+
 std::wstring StringUtility::Trim(const std::wstring &str) {
   if (str.size() == 0) return str;
 
@@ -598,6 +643,7 @@ template <class _Iter> std::wstring StringUtility::Join(_Iter begin, _Iter end, 
   }
   return res;
 }
+
 std::wstring StringUtility::Join(const std::vector<std::wstring> &strs, const std::wstring &join) {
   return Join(strs.begin(), strs.end(), join);
 }
@@ -635,6 +681,7 @@ std::wstring ErrorUtility::GetLastErrorMessage(DWORD error) {
   ::LocalFree(lpMsgBuf);
   return res;
 }
+
 std::wstring ErrorUtility::GetErrorMessage(int type) {
   std::wstring res = L"Unknown error";
   if (type == ERROR_FILE_NOTFOUND)
@@ -647,6 +694,7 @@ std::wstring ErrorUtility::GetErrorMessage(int type) {
     res = L"Invalid index";
   return res;
 }
+
 std::wstring ErrorUtility::GetFileNotFoundErrorMessage(const std::wstring &path, bool bErrorExtended) {
   std::wstring res = GetErrorMessage(ERROR_FILE_NOTFOUND);
   res += StringUtility::Format(L" \"%s\"", path.c_str());
@@ -657,6 +705,7 @@ std::wstring ErrorUtility::GetFileNotFoundErrorMessage(const std::wstring &path,
   }
   return res;
 }
+
 std::wstring ErrorUtility::GetParseErrorMessage(const std::wstring &path, int line, const std::wstring &what) {
   std::wstring res = GetErrorMessage(ERROR_PARSE);
   res += StringUtility::Format(L" path[%s] line[%d] msg[%s]", path.c_str(), line, what.c_str());
@@ -697,6 +746,7 @@ std::wstring PathProperty::GetFileDirectory(const std::wstring &path) {
   return std::wstring(pDrive) + std::wstring(pDir);
 #endif
 }
+
 std::wstring PathProperty::GetDirectoryName(const std::wstring &path) {
   // Returns the name of the topmost directory.
 #ifdef __L_STD_FILESYSTEM
@@ -710,6 +760,7 @@ std::wstring PathProperty::GetDirectoryName(const std::wstring &path) {
   return strs[strs.size() - 1];
 #endif
 }
+
 std::wstring PathProperty::GetFileName(const std::wstring &path) {
 #ifdef __L_STD_FILESYSTEM
   path_t p(path);
@@ -721,6 +772,7 @@ std::wstring PathProperty::GetFileName(const std::wstring &path) {
   return std::wstring(pFileName) + std::wstring(pExt);
 #endif
 }
+
 std::wstring PathProperty::GetDriveName(const std::wstring &path) {
 #ifdef __L_STD_FILESYSTEM
   path_t p(path);
@@ -731,6 +783,7 @@ std::wstring PathProperty::GetDriveName(const std::wstring &path) {
   return std::wstring(pDrive);
 #endif
 }
+
 std::wstring PathProperty::GetFileNameWithoutExtension(const std::wstring &path) {
 #ifdef __L_STD_FILESYSTEM
   path_t p(path);
@@ -752,6 +805,7 @@ std::wstring PathProperty::GetFileExtension(const std::wstring &path) {
   return std::wstring(pExt);
 #endif
 }
+
 const std::wstring &PathProperty::GetModuleName() {
   static std::wstring moduleName;
   if (moduleName.size() == 0) {
@@ -762,6 +816,7 @@ const std::wstring &PathProperty::GetModuleName() {
   }
   return moduleName;
 }
+
 const std::wstring &PathProperty::GetModuleDirectory() {
 #ifdef __L_STD_FILESYSTEM
   static std::wstring moduleDir;
@@ -780,6 +835,7 @@ const std::wstring &PathProperty::GetModuleDirectory() {
   return GetFileDirectory(std::wstring(modulePath));
 #endif
 }
+
 std::wstring PathProperty::GetDirectoryWithoutModuleDirectory(const std::wstring &path) {
   std::wstring res = GetFileDirectory(path);
   const std::wstring &dirModule = GetModuleDirectory();
@@ -788,6 +844,7 @@ std::wstring PathProperty::GetDirectoryWithoutModuleDirectory(const std::wstring
   }
   return res;
 }
+
 std::wstring PathProperty::GetPathWithoutModuleDirectory(const std::wstring &path) {
   const std::wstring &dirModule = GetModuleDirectory();
   std::wstring res = GetUnique(path);
@@ -796,6 +853,7 @@ std::wstring PathProperty::GetPathWithoutModuleDirectory(const std::wstring &pat
   }
   return res;
 }
+
 std::wstring PathProperty::ReduceModuleDirectory(const std::wstring &path, std::wstring rep) {
   const std::wstring &dirModule = GetModuleDirectory();
   std::wstring res = GetUnique(path);
@@ -805,6 +863,7 @@ std::wstring PathProperty::ReduceModuleDirectory(const std::wstring &path, std::
   }
   return res;
 }
+
 std::wstring PathProperty::GetRelativeDirectory(const std::wstring &from, const std::wstring &to) {
 #ifdef __L_STD_FILESYSTEM
   std::error_code err;
@@ -823,6 +882,7 @@ std::wstring PathProperty::GetRelativeDirectory(const std::wstring &from, const 
 #endif
   return res;
 }
+
 std::wstring PathProperty::ExtendRelativeToFull(const std::wstring &dir, std::wstring path) {
   path = ReplaceYenToSlash(path);
   if (path.size() >= 2) {
@@ -839,13 +899,16 @@ std::wstring PathProperty::ExtendRelativeToFull(const std::wstring &dir, std::ws
 
   return path;
 }
+
 std::wstring PathProperty::ReplaceYenToSlash(const std::wstring &path) {
   return StringUtility::ReplaceAll(path, L'\\', L'/');
 }
+
 std::wstring PathProperty::AppendSlash(const std::wstring &path) {
   if (path.size() == 0 || path.back() == L'/') return path;
   return path + L'/';
 }
+
 std::wstring PathProperty::Canonicalize(const std::wstring &srcPath) {
 #ifdef __L_STD_FILESYSTEM
   path_t p(srcPath);
@@ -857,6 +920,7 @@ std::wstring PathProperty::Canonicalize(const std::wstring &srcPath) {
 #endif
   return res;
 }
+
 std::wstring PathProperty::MakePreferred(const std::wstring &srcPath) {
 #ifdef __L_STD_FILESYSTEM
   path_t p(srcPath);
@@ -866,6 +930,7 @@ std::wstring PathProperty::MakePreferred(const std::wstring &srcPath) {
 #endif
   return res;
 }
+
 std::wstring PathProperty::GetUnique(const std::wstring &srcPath) {
   std::wstring p = Canonicalize(srcPath);
   return ReplaceYenToSlash(p);
@@ -882,12 +947,14 @@ Scanner::Scanner(char *str, size_t size) {
   buf.push_back('\0');
   this->Scanner::Scanner(buf);
 }
+
 Scanner::Scanner(const std::string &str) {
   std::vector<char> buf;
   buf.resize(str.size() + 1);
   memcpy(&buf[0], str.c_str(), str.size() + 1);
   this->Scanner::Scanner(buf);
 }
+
 Scanner::Scanner(const std::wstring &wstr) {
   std::vector<char> buf;
   size_t textSize = wstr.size() * sizeof(wchar_t);
@@ -896,6 +963,7 @@ Scanner::Scanner(const std::wstring &wstr) {
   memcpy(&buf[2], wstr.c_str(), textSize + 2);
   this->Scanner::Scanner(buf);
 }
+
 Scanner::Scanner(std::vector<char> &buf) {
   bPermitSignNumber_ = true;
   buffer_ = buf;
@@ -916,7 +984,9 @@ Scanner::Scanner(std::vector<char> &buf) {
 
   SetPointerBegin();
 }
+
 Scanner::~Scanner() {}
+
 wchar_t Scanner::_CurrentChar() {
   wchar_t wch = Encoding::BytesToWChar(&buffer_[pointer_], typeEncoding_);
   return wch;
@@ -953,6 +1023,7 @@ wchar_t Scanner::_NextChar() {
 
   return _CurrentChar();
 }
+
 void Scanner::_SkipComment() {
   while (true) {
     int posStart = pointer_;
@@ -985,6 +1056,7 @@ void Scanner::_SkipComment() {
     if (posStart == pointer_) break;
   }
 }
+
 void Scanner::_SkipSpace() {
   wchar_t ch = _CurrentChar();
   while (true) {
@@ -1195,21 +1267,25 @@ Token &Scanner::Next() {
   listDebugToken_.push_back(token_);
   return token_;
 }
+
 bool Scanner::HasNext() {
   return pointer_ < buffer_.size() && _CurrentChar() != L'\0' && token_.GetType() != Token::Type::TK_EOF;
 }
+
 void Scanner::CheckType(Token &tok, Token::Type type) {
   if (tok.type_ != type) {
     std::wstring str = StringUtility::Format(L"CheckType error[%s]:", tok.element_.c_str());
     _RaiseError(str);
   }
 }
+
 void Scanner::CheckIdentifer(Token &tok, const std::wstring &id) {
   if (tok.type_ != Token::Type::TK_ID || tok.GetIdentifier() != id) {
     std::wstring str = StringUtility::Format(L"CheckID error[%s]:", tok.element_.c_str());
     _RaiseError(str);
   }
 }
+
 int Scanner::GetCurrentLine() {
   if (buffer_.size() == 0) return 0;
 
@@ -1224,11 +1300,13 @@ int Scanner::GetCurrentLine() {
 
   return line;
 }
+
 std::wstring Scanner::GetString(int start, int end) {
   std::wstring res = Encoding::BytesToWString(&buffer_[start], &buffer_[end], typeEncoding_);
   res = StringUtility::ParseStringWithEscape(res);
   return res;
 }
+
 bool Scanner::CompareMemory(int start, int end, const char *data) {
   if (end >= buffer_.size()) return false;
 
@@ -1236,6 +1314,7 @@ bool Scanner::CompareMemory(int start, int end, const char *data) {
   bool res = memcmp(&buffer_[start], data, bufSize) == 0;
   return res;
 }
+
 std::vector<std::wstring> Scanner::GetArgumentList(bool bRequireEqual) {
   std::vector<std::wstring> res;
 
@@ -1279,30 +1358,35 @@ const char *Token::Type_Str[] = {
     "TK_COMMA",   "TK_PERIOD",      "TK_EQUAL",   "TK_ASTERISK", "TK_SLASH", "TK_COLON",   "TK_SEMICOLON",
     "TK_TILDE",   "TK_EXCLAMATION", "TK_PLUS",    "TK_MINUS",    "TK_LESS",  "TK_GREATER",
 };
+
 std::wstring &Token::GetIdentifier() {
   if (type_ != Type::TK_ID) {
     throw gstd::wexception(L"Token::GetIdentifier: Incorrect token type");
   }
   return element_;
 }
+
 std::wstring Token::GetString() {
   if (type_ != Type::TK_STRING) {
     throw gstd::wexception(L"Token::GetString: Incorrect token type");
   }
   return element_.substr(1, element_.size() - 2);
 }
+
 int Token::GetInteger() {
   if (type_ != Type::TK_INT) {
     throw gstd::wexception(L"Token::GetInterger: Incorrect token type");
   }
   return StringUtility::ToInteger(element_);
 }
+
 double Token::GetReal() {
   if (type_ != Type::TK_REAL && type_ != Type::TK_INT) {
     throw gstd::wexception(L"Token::GetReal: Incorrect token type");
   }
   return StringUtility::ToDouble(element_);
 }
+
 bool Token::GetBoolean() {
   bool res = false;
   if (type_ == Type::TK_REAL || type_ == Type::TK_INT) {
@@ -1318,11 +1402,13 @@ std::string Token::GetElementA() {
   std::string res = StringUtility::ConvertWideToMulti(wstr);
   return res;
 }
+
 std::string Token::GetStringA() {
   std::wstring wstr = GetString();
   std::string res = StringUtility::ConvertWideToMulti(wstr);
   return res;
 }
+
 std::string Token::GetIdentifierA() {
   std::wstring wstr = GetIdentifier();
   std::string res = StringUtility::ConvertWideToMulti(wstr);
@@ -1335,7 +1421,9 @@ std::string Token::GetIdentifierA() {
 // TextParser
 //*******************************************************************
 TextParser::TextParser() : scan_(Scanner("")) {}
+
 TextParser::TextParser(const std::string &source) : TextParser() { SetSource(source); }
+
 TextParser::~TextParser() {}
 
 TextParser::Result TextParser::_ParseComparison(int pos) {
@@ -1415,6 +1503,7 @@ TextParser::Result TextParser::_ParseSum(int pos) {
 
   return res;
 }
+
 TextParser::Result TextParser::_ParseProduct(int pos) {
   Result res = _ParseTerm(pos);
   while (scan_.HasNext()) {
@@ -1484,6 +1573,7 @@ TextParser::Result TextParser::_ParseTerm(int pos) {
 
   return res;
 }
+
 TextParser::Result TextParser::_ParseIdentifer(int pos) {
   Result res;
   res.pos_ = scan_.GetCurrentPointer();
@@ -1511,12 +1601,14 @@ void TextParser::SetSource(const std::string &source) {
   scan_ = Scanner(buf);
   scan_.SetPermitSignNumber(false);
 }
+
 TextParser::Result TextParser::GetResult() {
   scan_.SetPointerBegin();
   Result res = _ParseComparison(scan_.GetCurrentPointer());
   if (scan_.HasNext()) _RaiseError(StringUtility::Format(L"不正なトークン:%s", scan_.GetToken().GetElement().c_str()));
   return res;
 }
+
 double TextParser::GetReal() {
   scan_.SetPointerBegin();
   Result res = _ParseSum(scan_.GetCurrentPointer());
@@ -1537,7 +1629,9 @@ Font::Font() {
   ZeroMemory(&info_, sizeof(info_));
   ZeroMemory(&metrics_, sizeof(metrics_));
 }
+
 Font::~Font() { this->Clear(); }
+
 void Font::Clear() {
   if (hFont_) {
     ::DeleteObject(hFont_);
@@ -1545,6 +1639,7 @@ void Font::Clear() {
     ZeroMemory(&info_, sizeof(LOGFONT));
   }
 }
+
 void Font::FCreateFont(const wchar_t *type, int size, bool bBold, bool bItalic, bool bLine) {
   ZeroMemory(&info_, sizeof(info_));
 
@@ -1558,6 +1653,7 @@ void Font::FCreateFont(const wchar_t *type, int size, bool bBold, bool bItalic, 
 
   this->FCreateFontIndirect(info_);
 }
+
 void Font::FCreateFontIndirect(LOGFONT &fontInfo) {
   if (hFont_) this->Clear();
 
@@ -1572,7 +1668,9 @@ void Font::FCreateFontIndirect(LOGFONT &fontInfo) {
   ::SelectObject(hDC, oldFont);
   ::ReleaseDC(nullptr, hDC);
 }
+
 #pragma warning(disable : 4129) // Unrecognized escape character
+
 BYTE Font::DetectCharset(const wchar_t *type) {
   std::wcmatch match;
   bool reg = std::regex_search(type, match, std::wregex(L"[^a-zA-Z0-9_ \-]"));

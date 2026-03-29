@@ -11,7 +11,9 @@ StgPackageScriptManager::StgPackageScriptManager(StgSystemController *controller
   systemController_ = controller;
   objectManager_ = std::shared_ptr<DxScriptObjectManager>(new DxScriptObjectManager);
 }
+
 StgPackageScriptManager::~StgPackageScriptManager() {}
+
 void StgPackageScriptManager::Work() {
   if (!IsError()) {
     objectManager_->CleanupObject();
@@ -21,7 +23,9 @@ void StgPackageScriptManager::Work() {
     systemController_->GetSystemInformation()->SetError(error_);
   }
 }
+
 void StgPackageScriptManager::Render() { objectManager_->RenderObject(); }
+
 shared_ptr<ManagedScript> StgPackageScriptManager::Create(shared_ptr<ScriptManager> manager, int type) {
   shared_ptr<ManagedScript> res;
   switch (type) {
@@ -79,6 +83,7 @@ StgPackageScript::StgPackageScript(StgPackageController *packageController)
   typeScript_ = TYPE_PACKAGE_MAIN;
   packageController_ = packageController;
 }
+
 void StgPackageScript::_CheckNextStageExists() {
   std::shared_ptr<StgPackageInformation> infoPackage = packageController_->GetPackageInformation();
   std::shared_ptr<StgStageStartData> nextStageData = infoPackage->GetNextStageData();
@@ -111,6 +116,7 @@ gstd::value StgPackageScript::Func_InitializeStageScene(gstd::script_machine *ma
 
   return value();
 }
+
 gstd::value StgPackageScript::Func_FinalizeStageScene(gstd::script_machine *machine, int argc,
                                                       const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -136,6 +142,7 @@ gstd::value StgPackageScript::Func_FinalizeStageScene(gstd::script_machine *mach
 
   return value();
 }
+
 gstd::value StgPackageScript::Func_StartStageScene(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
   StgPackageController *packageController = script->packageController_;
@@ -198,6 +205,7 @@ gstd::value StgPackageScript::Func_StartStageScene(gstd::script_machine *machine
 
   return value();
 }
+
 gstd::value StgPackageScript::Func_SetStageIndex(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
   StgPackageController *packageController = script->packageController_;
@@ -218,6 +226,7 @@ gstd::value StgPackageScript::Func_SetStageIndex(gstd::script_machine *machine, 
 
   return value();
 }
+
 gstd::value StgPackageScript::Func_SetStageMainScript(gstd::script_machine *machine, int argc,
                                                       const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -245,6 +254,7 @@ gstd::value StgPackageScript::Func_SetStageMainScript(gstd::script_machine *mach
 
   return value();
 }
+
 gstd::value StgPackageScript::Func_SetStagePlayerScript(gstd::script_machine *machine, int argc,
                                                         const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -269,6 +279,7 @@ gstd::value StgPackageScript::Func_SetStagePlayerScript(gstd::script_machine *ma
 
   return script->CreateBooleanValue(true);
 }
+
 gstd::value StgPackageScript::Func_SetStageReplayFile(gstd::script_machine *machine, int argc,
                                                       const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -286,6 +297,7 @@ gstd::value StgPackageScript::Func_SetStageReplayFile(gstd::script_machine *mach
   infoPackage->SetReplayInformation(infoReplay);
   return value();
 }
+
 gstd::value StgPackageScript::Func_GetStageSceneState(gstd::script_machine *machine, int argc,
                                                       const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -300,6 +312,7 @@ gstd::value StgPackageScript::Func_GetStageSceneState(gstd::script_machine *mach
 
   return script->CreateIntValue(res);
 }
+
 gstd::value StgPackageScript::Func_GetStageSceneResult(gstd::script_machine *machine, int argc,
                                                        const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
@@ -317,6 +330,7 @@ gstd::value StgPackageScript::Func_GetStageSceneResult(gstd::script_machine *mac
 
   return script->CreateIntValue(res);
 }
+
 gstd::value StgPackageScript::Func_PauseStageScene(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;
 
@@ -338,6 +352,7 @@ gstd::value StgPackageScript::Func_PauseStageScene(gstd::script_machine *machine
   }
   return value();
 }
+
 gstd::value StgPackageScript::Func_TerminateStageScene(gstd::script_machine *machine, int argc,
                                                        const gstd::value *argv) {
   StgPackageScript *script = (StgPackageScript *)machine->data;

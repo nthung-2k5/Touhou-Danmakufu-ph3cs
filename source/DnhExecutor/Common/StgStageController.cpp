@@ -10,11 +10,13 @@ StgStageController::StgStageController(StgSystemController *systemController) {
   systemController_ = systemController;
   infoSystem_ = systemController_->GetSystemInformation();
 }
+
 StgStageController::~StgStageController() {
   if (scriptManager_) {
     scriptManager_->OrphanAllScripts();
   }
 }
+
 void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData) {
   ELogger *logger = ELogger::GetInstance();
   auto infoLog = logger->GetInfoPanel();
@@ -222,6 +224,7 @@ void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData
 
   infoStage_->SetStageStartTime(SystemUtility::GetCpuTime2());
 }
+
 void StgStageController::CloseScene() {
   EFpsController::GetInstance()->RemoveFpsControlObject(infoSlow_);
 
@@ -240,6 +243,7 @@ void StgStageController::CloseScene() {
     replayStageData->SetLastScore(infoStage_->GetScore());
   }
 }
+
 void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScript> pScript) {
   auto script = std::dynamic_pointer_cast<StgStageScript>(pScript);
   if (script == nullptr) return;
@@ -360,6 +364,7 @@ void StgStageController::Work() {
   infoLog->SetInfo(7, "Enemy count", std::to_string(enemyManager_->GetEnemyCount()));
   infoLog->SetInfo(8, "Item count", std::to_string(itemManager_->GetItemCount()));
 }
+
 void StgStageController::Render() {
   bool bPause = infoStage_->IsPause();
   if (!bPause) {
@@ -373,6 +378,7 @@ void StgStageController::Render() {
     pauseManager_->Render();
   }
 }
+
 void StgStageController::RenderToTransitionTexture() {
   DirectGraphics *graphics = DirectGraphics::GetBase();
   TextureManager *textureManager = ETextureManager::GetInstance();
@@ -401,6 +407,7 @@ void StgStageController::RenderToTransitionTexture() {
   }
   */
 }
+
 /*
 shared_ptr<DxScriptObjectBase> StgStageController::GetMainRenderObject(int idObject) {
         return objectManagerMain_->GetObject(idObject);
@@ -440,7 +447,9 @@ StgStageInformation::StgStageInformation() {
 
   timeStart_ = 0;
 }
+
 StgStageInformation::~StgStageInformation() {}
+
 void StgStageInformation::SetStgFrameRect(const DxRect<LONG> &rect, bool bUpdateFocusResetValue) {
   rcStgFrame_ = rect;
   rcStgFrame_.left *= DirectGraphics::g_dxCoordsMul_;
@@ -475,11 +484,13 @@ uint32_t PseudoSlowInformation::GetFps() {
 
   return fps;
 }
+
 bool PseudoSlowInformation::IsValidFrame(int target) {
   auto itr = mapValid_.find(target);
   bool res = itr == mapValid_.end() || itr->second;
   return res;
 }
+
 void PseudoSlowInformation::Next() {
   const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
 
@@ -505,6 +516,7 @@ void PseudoSlowInformation::Next() {
 
   mapValid_[target] = bValid;
 }
+
 void PseudoSlowInformation::AddSlow(uint32_t fps, int owner, int target) {
   const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
 
@@ -520,6 +532,7 @@ void PseudoSlowInformation::AddSlow(uint32_t fps, int owner, int target) {
     break;
   }
 }
+
 void PseudoSlowInformation::RemoveSlow(int owner, int target) {
   switch (owner) {
   case OWNER_PLAYER:

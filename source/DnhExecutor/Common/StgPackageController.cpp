@@ -10,7 +10,9 @@ StgPackageController::StgPackageController(StgSystemController *systemController
   systemController_ = systemController;
   scriptManager_ = nullptr;
 }
+
 StgPackageController::~StgPackageController() {}
+
 void StgPackageController::Initialize() {
   infoPackage_.reset(new StgPackageInformation());
   scriptManager_ = std::shared_ptr<StgPackageScriptManager>(new StgPackageScriptManager(systemController_));
@@ -28,15 +30,18 @@ void StgPackageController::Initialize() {
 
   infoPackage_->SetPackageStartTime(SystemUtility::GetCpuTime2());
 }
+
 void StgPackageController::Work() {
   scriptManager_->Work();
   // スクリプトが閉じられた場合は再度実行(描画の継ぎ目を目立たなくする)
   // mkm why is this necessary
   if (scriptManager_->HasCloseScriptWork()) scriptManager_->Work();
 }
+
 void StgPackageController::Render() {
   // scriptManager_->Render();
 }
+
 void StgPackageController::RenderToTransitionTexture() {
   DirectGraphics *graphics = DirectGraphics::GetBase();
   TextureManager *textureManager = ETextureManager::GetInstance();
@@ -61,7 +66,9 @@ StgPackageInformation::StgPackageInformation() {
   bEndPackage_ = false;
   timeStart_ = 0;
 }
+
 StgPackageInformation::~StgPackageInformation() {}
+
 void StgPackageInformation::InitializeStageData() {
   infoReplay_ = nullptr;
   listStageData_.clear();
@@ -69,6 +76,7 @@ void StgPackageInformation::InitializeStageData() {
   nextStageStartData_.reset(new StgStageStartData());
   nextStageStartData_->infoStage_.reset(new StgStageInformation());
 }
+
 void StgPackageInformation::FinishCurrentStage() {
   std::shared_ptr<StgStageStartData> currentStageStartData = nextStageStartData_;
   std::shared_ptr<StgStageInformation> currentStageInfo = currentStageStartData->infoStage_;

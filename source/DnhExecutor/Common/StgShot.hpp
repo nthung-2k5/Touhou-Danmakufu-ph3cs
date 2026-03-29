@@ -10,6 +10,7 @@ class StgShotData;
 struct StgShotDataFrame;
 class StgShotVertexBufferContainer;
 class StgShotObject;
+
 //*******************************************************************
 // StgShotManager
 //*******************************************************************
@@ -44,6 +45,7 @@ public:
 
 protected:
   static std::array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
+
   struct RenderQueue {
     size_t count;
     std::vector<StgShotObject *> listShot;
@@ -85,15 +87,18 @@ public:
   void AddShot(std::shared_ptr<StgShotObject> obj);
 
   ID3DXEffect *GetEffect() { return effectShot_; }
+
   D3DXMATRIX *GetProjectionMatrix() { return &matProj_; }
 
   StgShotDataList *GetPlayerShotDataList() { return listPlayerShotData_.get(); }
+
   StgShotDataList *GetEnemyShotDataList() { return listEnemyShotData_.get(); }
 
   bool LoadPlayerShotData(const std::wstring &path, bool bReload = false);
   bool LoadEnemyShotData(const std::wstring &path, bool bReload = false);
 
   void SetShotDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+
   DxRect<LONG> *GetShotDeleteClip() { return &rcDeleteClip_; }
 
   void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
@@ -104,9 +109,11 @@ public:
   void DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, optional<int> radius);
   std::vector<int> GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius);
   size_t GetShotCount(int typeOwner);
+
   size_t GetShotCountAll() { return listObj_.size(); }
 
   void SetDeleteEventEnableByType(int type, bool bEnable);
+
   bool IsDeleteEventEnable(TypeDelete bit) { return listDeleteEventEnable_[(int)bit]; }
 };
 
@@ -169,22 +176,28 @@ public:
   StgShotDataList *GetShotDataList() { return listShotData_; }
 
   BlendMode GetRenderType() { return typeRender_; }
+
   BlendMode GetDelayRenderType() { return typeDelayRender_; }
 
   int GetAlpha() { return alpha_; }
 
   int GetDefaultDelayID() { return idDefaultDelay_; }
+
   D3DCOLOR GetDelayColor() { return colorDelay_; }
 
   StgShotDataFrame *GetFrame(size_t frame);
+
   size_t GetFrameCount() { return listFrame_.size(); }
 
   const std::vector<DxCircle> &GetIntersectionCircleList() { return listCol_; }
 
   double GetAngularVelocityMin() { return angularVelocityMin_; }
+
   double GetAngularVelocityMax() { return angularVelocityMax_; }
+
   bool IsFixedAngle() { return bFixedAngle_; }
 };
+
 struct StgShotDataFrame {
   StgShotDataList *listShotData_;
 
@@ -200,7 +213,9 @@ public:
   StgShotDataFrame();
 
   DxRect<LONG> *GetSourceRect() { return &rcSrc_; }
+
   DxRect<float> *GetDestRect() { return &rcDst_; }
+
   StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
 
   static DxRect<float> LoadDestRect(DxRect<LONG> *src);
@@ -232,11 +247,13 @@ public:
   HRESULT LoadData(const std::vector<VERTEX_TLX> &data, size_t countFrame);
 
   VertexBuffer *GetBufferObject() { return pVertexBuffer_; }
+
   IDirect3DVertexBuffer9 *GetD3DBuffer() { return pVertexBuffer_ ? pVertexBuffer_->GetBuffer() : nullptr; }
 
   size_t GetDataCount() const { return countData_; }
 
   void SetTexture(shared_ptr<Texture> texture) { texture_ = texture; }
+
   shared_ptr<Texture> GetTexture() { return texture_; }
 
   IDirect3DTexture9 *GetD3DTexture() { return texture_ ? texture_->GetD3DTexture() : nullptr; }
@@ -246,6 +263,7 @@ public:
 // StgShotObject
 //*******************************************************************
 struct StgShotPatternTransform;
+
 class StgShotObject : public DxScriptShaderObject, public StgMoveObject, public StgIntersectionObject {
 protected:
   using TypeDelete = StgShotManager::TypeDelete;
@@ -263,6 +281,7 @@ public:
 public:
   struct DelayParameter {
     using lerp_func = Math::Lerp::funcLerp<float, float>;
+
     enum {
       DELAY_DEFAULT,
       DELAY_LERP,
@@ -290,6 +309,7 @@ public:
       colorRep = 0x00000000;
       angle = D3DXVECTOR2(0, 0);
     }
+
     DelayParameter(float sMin, float sMax, float rate)
         : time(0), id(-1), blend(MODE_BLEND_NONE), type(0), colorMix(false), scaleMix(false) {
       scale = D3DXVECTOR3(sMin, sMax, rate);
@@ -299,10 +319,13 @@ public:
       colorRep = 0x00000000;
       angle = D3DXVECTOR2(0, 0);
     }
+
     DelayParameter &operator=(const DelayParameter &source) = default;
 
     inline float GetScale() { return _CalculateValue(&scale, scaleLerpFunc); }
+
     inline float GetAlpha() { return _CalculateValue(&alpha, alphaLerpFunc); }
+
     float _CalculateValue(D3DXVECTOR3 *param, lerp_func func);
   };
 
@@ -362,6 +385,7 @@ public:
 
 public:
   StgShotData *_GetShotData() { return _GetShotData(idShotData_); }
+
   inline StgShotData *_GetShotData(int id);
 
   static void _SetVertexPosition(VERTEX_TLX *vertex, float x, float y, float z = 1.0f, float w = 1.0f);
@@ -378,6 +402,7 @@ protected:
   virtual void _Move();
 
   virtual void _SendDeleteEvent(TypeDelete type) {}
+
   void _RequestPlayerDeleteEvent(int hitObjectID);
 
   inline void _DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, const D3DXMATRIX &matWorld,
@@ -399,6 +424,7 @@ public:
   virtual bool HasNormalRendering() { return false; }
 
   virtual void Work();
+
   virtual void Activate() {}
 
   virtual void Render() {};
@@ -410,19 +436,24 @@ public:
   virtual void ConvertToItem();
 
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
+
   virtual void ClearShotObject() { ClearIntersectionRelativeTarget(); }
+
   virtual void RegistIntersectionTarget() = 0;
 
   virtual void SetX(float x) {
     position[0] = x;
     DxScriptRenderObject::SetX(x);
   }
+
   virtual void SetY(float y) {
     position[1] = y;
     DxScriptRenderObject::SetY(y);
   }
+
   virtual void SetColor(int r, int g, int b);
   virtual void SetAlpha(int alpha);
+
   virtual void SetRenderState() {}
 
   void SetTransformList(const std::list<StgShotPatternTransform> &listTransform) {
@@ -432,19 +463,27 @@ public:
   void SetOwnObjectReference();
 
   int GetShotDataID() { return idShotData_; }
+
   virtual void SetShotDataID(int id) { idShotData_ = id; }
+
   int GetOwnerType() { return typeOwner_; }
+
   void SetOwnerType(int type) { typeOwner_ = type; }
 
   void SetGrazeInvalidFrame(int frame) { frameGrazeInvalidStart_ = frame; }
+
   int GetGrazeInvalidFrame() { return frameGrazeInvalidStart_; }
+
   void SetGrazeFrame(int frame) { frameGrazeInvalid_ = frame; }
+
   bool IsValidGraze() { return frameGrazeInvalid_ <= 0; }
 
   void SetPenetrateShotEnable(bool enable) { bPenetrateShot_ = enable; }
+
   bool GetPenetrateShotEnable() { return bPenetrateShot_; }
 
   void SetEnemyIntersectionInvalidFrame(uint32_t frame) { frameEnemyHitInvalid_ = frame; }
+
   uint32_t GetEnemyIntersectionInvalidFrame() { return frameEnemyHitInvalid_; }
 
   // Returns true if obj is on hit cooldown
@@ -452,46 +491,77 @@ public:
   void AddEnemyHitCooldown(std::weak_ptr<StgEnemyObject> obj, uint32_t time);
 
   int GetDelay() { return delay_.time; }
+
   void SetDelay(int delay) { delay_.time = delay; }
+
   int GetShotDataDelayID() { return delay_.id; }
+
   void SetShotDataDelayID(int id) { delay_.id = id; }
+
   BlendMode GetDelayBlendType() { return delay_.blend; }
+
   void SetDelayBlendType(BlendMode type) { delay_.blend = type; }
+
   DelayParameter *GetDelayParameter() { return &delay_; }
+
   void SetDelayParameter(DelayParameter &param) { delay_ = param; }
+
   void SetEnableDelayMotion(bool b) { bEnableMotionDelay_ = b; }
+
   void SetDelayAngularVelocity(float av) { delay_.angle.y = av; }
 
   double GetLife() { return life_; }
+
   void SetLife(double life) { life_ = life; }
+
   double GetDamage() { return damage_; }
+
   void SetDamage(double damage) { damage_ = damage; }
+
   virtual void SetFadeDelete() {
     if (frameFadeDelete_ < 0) frameFadeDelete_ = FRAME_FADEDELETE;
   }
+
   bool IsAutoDelete() { return bAutoDelete_; }
+
   void SetAutoDelete(bool b) { bAutoDelete_ = b; }
+
   void SetAutoDeleteFrame(int frame) { frameAutoDelete_ = frame; }
+
   void SetAutoDeleteType(int type) { typeAutoDelete_ = type; }
+
   bool IsEraseShot() { return bEraseShot_; }
+
   void SetEraseShot(bool bErase) { bEraseShot_ = bErase; }
+
   bool IsSpellFactor() { return bSpellFactor_; }
+
   void SetSpellFactor(bool bSpell) { bSpellFactor_ = bSpell; }
+
   bool IsSpellResist() { return bSpellResist_; }
+
   void SetSpellResist(bool bSpell) { bSpellResist_ = bSpell; }
 
   void SetUserIntersectionMode(bool b) { bUserIntersectionMode_ = b; }
+
   void SetIntersectionEnable(bool b) { bIntersectionEnable_ = b; }
+
   bool IsIntersectionEnable() { return bIntersectionEnable_; }
+
   void SetItemChangeEnable(bool b) { bChangeItemEnable_ = b; }
 
   void SetPositionRounding(bool b) { bRoundingPosition_ = b; }
+
   void SetAngleRounding(double a) { roundingAngle_ = a; }
 
   void SetHitboxScale(D3DXVECTOR2 &sc) { hitboxScale_ = sc; }
+
   void SetHitboxScaleX(float x) { hitboxScale_.x = x; }
+
   void SetHitboxScaleY(float y) { hitboxScale_.y = y; }
+
   float GetHitboxScaleX() { return hitboxScale_.x; }
+
   float GetHitboxScaleY() { return hitboxScale_.y; }
 };
 
@@ -518,14 +588,18 @@ public:
   virtual void Render(BlendMode targetBlend);
 
   virtual void ClearShotObject() { ClearIntersectionRelativeTarget(); }
+
   virtual void RegistIntersectionTarget() {
     if (!bUserIntersectionMode_) _AddIntersectionRelativeTarget();
   }
+
   virtual IntersectionListType GetIntersectionTargetList();
   virtual bool GetIntersectionTargetList_NoVector(StgShotData *shotData);
 
   virtual void SetShotDataID(int id);
+
   void SetGraphicAngularVelocity(double agv) { angularVelocity_ = agv; }
+
   void SetFixedAngle(bool fix) { bFixedAngle_ = fix; }
 };
 
@@ -554,22 +628,29 @@ public:
   virtual void Clone(DxScriptObjectBase *src);
 
   virtual void ClearShotObject() { ClearIntersectionRelativeTarget(); }
+
   virtual void RegistIntersectionTarget() {
     if (!bUserIntersectionMode_) _AddIntersectionRelativeTarget();
   }
 
   virtual IntersectionListType GetIntersectionTargetList();
+
   virtual bool GetIntersectionTargetList_NoVector(StgShotData *shotData) { return false; }
 
   int GetLength() { return length_; }
+
   void SetLength(int length) { length_ = length; }
+
   int GetRenderWidth() { return widthRender_; }
+
   void SetRenderWidth(int width) {
     width = std::max(width, 0);
     widthRender_ = width;
     if (widthIntersection_ < 0) widthIntersection_ = width / 4;
   }
+
   int GetIntersectionWidth() { return widthIntersection_; }
+
   void SetIntersectionWidth(int width) { widthIntersection_ = std::max(width, 0); }
 
   void SetInvalidLength(float start, float end) {
@@ -608,6 +689,7 @@ public:
     StgShotObject::SetX(x);
     posTail_[0] = x;
   }
+
   virtual void SetY(float y) {
     StgShotObject::SetY(y);
     posTail_[1] = y;
@@ -645,18 +727,23 @@ public:
   virtual bool GetIntersectionTargetList_NoVector(StgShotData *shotData);
 
   double GetLaserAngle() { return angLaser_; }
+
   void SetLaserAngle(double angle) { angLaser_ = angle; }
+
   void SetFadeDelete() {
     if (frameFadeDelete_ < 0) frameFadeDelete_ = FRAME_FADEDELETE_LASER;
   }
 
   void SetSourceEnable(bool bEnable) { bUseSouce_ = bEnable; }
+
   void SetEndEnable(bool bEnable) { bUseEnd_ = bEnable; }
+
   void SetEndGraphic(int gr) { idImageEnd_ = gr; }
 
   void SetSourceEndScale(const D3DXVECTOR2 &s) { delaySize_ = s; }
 
   void SetLaserExpand(bool b) { bLaserExpand_ = b; }
+
   bool GetLaserExpand() { return bLaserExpand_; }
 };
 
@@ -672,6 +759,7 @@ public:
     D3DCOLOR color;
     float widthMul = 1.0f;
   };
+
   enum { MAP_NORMAL, MAP_CAPPED };
 
 protected:
@@ -702,6 +790,7 @@ public:
   virtual bool GetIntersectionTargetList_NoVector(StgShotData *shotData);
 
   void SetTipDecrement(float dec) { tipDecrement_ = dec; }
+
   void SetTipCapping(bool enable) { bCap_ = enable; }
 
   LaserNode CreateNode(const D3DXVECTOR2 &pos, const D3DXVECTOR2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
@@ -779,10 +868,13 @@ public:
   virtual void Clone(DxScriptObjectBase *src);
 
   virtual void Render() {}
+
   virtual void SetRenderState() {}
 
   void AddTransformation(StgShotPatternTransform &entry) { listTransformation_.push_back(entry); }
+
   void SetTransformation(size_t off, StgShotPatternTransform &entry);
+
   void ClearTransformation() { listTransformation_.clear(); }
 
   void SetParent(std::shared_ptr<StgMoveObject> obj) { parent_ = obj; }
@@ -790,9 +882,13 @@ public:
   void FireSet(void *scriptData, StgStageController *controller, std::vector<int> *idVector);
 
   void SetGraphic(int id) { idShotData_ = id; }
+
   void SetTypeOwner(int type) { typeOwner_ = type; }
+
   void SetTypePattern(int type) { typePattern_ = type; }
+
   void SetTypeShot(TypeObject type) { typeShot_ = type; }
+
   void SetBlendType(BlendMode type) { iniBlendType_ = type; }
 
   void SetWayStack(size_t way, size_t stack) {
@@ -804,28 +900,33 @@ public:
     basePointX_ = bx;
     basePointY_ = by;
   }
+
   void SetOffsetFromBasePoint(float ox, float oy) {
     basePointOffsetX_ = ox;
     basePointOffsetY_ = oy;
   }
+
   void SetRadiusFromFirePoint(float r) { fireRadiusOffset_ = r; }
 
   void SetSpeed(double base, double arg) {
     speedBase_ = base;
     speedArgument_ = arg;
   }
+
   void SetAngle(double base, double arg) {
     angleBase_ = base;
     angleArgument_ = arg;
   }
 
   void SetDelay(int delay) { delay_ = delay; }
+
   // void SetDelayMotion(bool b) { delayMove_ = b; }
   void SetLaserArgument(int width, int length) {
     laserWidth_ = width;
     laserLength_ = length;
   }
 };
+
 struct StgShotPatternTransform {
   enum : uint8_t {
     TRANSFORM_WAIT,
@@ -843,6 +944,7 @@ struct StgShotPatternTransform {
     TRANSFORM_ADDPATTERN_C2,
     // TRANSFORM_,
   };
+
   uint8_t act = 0xff;
   double param[8]{};
 };

@@ -49,6 +49,7 @@ StgPlayerObject::StgPlayerObject(StgStageController *stageController) : StgMoveO
 
   _InitializeRebirth();
 }
+
 StgPlayerObject::~StgPlayerObject() {}
 
 void StgPlayerObject::Clone(DxScriptObjectBase *_src) {
@@ -67,6 +68,7 @@ void StgPlayerObject::_InitializeRebirth() {
   SetX((rebirthX_ == REBIRTH_DEFAULT) ? (rcStgFrame->right - rcStgFrame->left) / 2.0 : rebirthX_);
   SetY((rebirthY_ == REBIRTH_DEFAULT) ? rcStgFrame->bottom - 48 : rebirthY_);
 }
+
 void StgPlayerObject::Work() {
   EDirectInput *input = EDirectInput::GetInstance();
   auto scriptManager = stageController_->GetScriptManager();
@@ -139,6 +141,7 @@ void StgPlayerObject::Work() {
   frameInvincibility_ = std::max(frameInvincibility_, 0);
   hitObjectID_ = DxScript::ID_INVALID;
 }
+
 void StgPlayerObject::Move() {
   if (state_ == STATE_NORMAL && enableMovement) {
     ++frameMove_;
@@ -147,6 +150,7 @@ void StgPlayerObject::Move() {
     SetSpeed(0);
   }
 }
+
 void StgPlayerObject::_Move() {
   EDirectInput *input = EDirectInput::GetInstance();
   DIKeyState keyLeft = input->GetVirtualKeyState(EDirectInput::KEY_LEFT);
@@ -194,18 +198,21 @@ void StgPlayerObject::_Move() {
     SetY(std::clamp<double>(py, rcClip_.top, rcClip_.bottom));
   }
 }
+
 void StgPlayerObject::_AddIntersection() {
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
   UpdateIntersectionRelativeTarget(position[0], position[1], 0);
   RegistIntersectionRelativeTarget(intersectionManager);
 }
+
 bool StgPlayerObject::_IsValidSpell() {
   bool res = true;
   res &= (state_ == STATE_NORMAL) || (state_ == STATE_HIT && frameState_ > 0); // Normal or deathbombing -> yes
   res &= (objSpell_ == nullptr) || (objSpell_->IsDeleted());                   // A spell is already active -> no
   return res;
 }
+
 void StgPlayerObject::CallSpell() {
   if (!_IsValidSpell()) return;
   if (!IsPermitSpell()) return;
@@ -237,6 +244,7 @@ void StgPlayerObject::CallSpell() {
   auto scriptManager = stageController_->GetScriptManager();
   scriptManager->RequestEventAll(StgStageScript::EV_PLAYER_SPELL);
 }
+
 void StgPlayerObject::KillSelf(int hitObj) {
   if (state_ == STATE_NORMAL && frameInvincibility_ <= 0) {
     state_ = STATE_HIT;
@@ -246,6 +254,7 @@ void StgPlayerObject::KillSelf(int hitObj) {
     script_->RequestEvent(StgStagePlayerScript::EV_HIT, &valueHitObjectID, 1);
   }
 }
+
 void StgPlayerObject::SendGrazeEvent() {
   if (listGrazedShot_.size() == 0U) return;
 
@@ -316,10 +325,13 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
   }
   }
 }
+
 std::shared_ptr<StgPlayerObject> StgPlayerObject::GetOwnObject() {
   return std::dynamic_pointer_cast<StgPlayerObject>(stageController_->GetMainRenderObject(idObject_));
 }
+
 bool StgPlayerObject::IsPermitShot() { return !bForbidShot_; }
+
 bool StgPlayerObject::IsPermitSpell() {
   StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
   bool bEnemyLastSpell = false;
@@ -331,6 +343,7 @@ bool StgPlayerObject::IsPermitSpell() {
 
   return !bEnemyLastSpell && !bForbidSpell_;
 }
+
 bool StgPlayerObject::IsWaitLastSpell() {
   bool res = IsPermitSpell() && state_ == STATE_HIT;
   return res;
@@ -363,6 +376,7 @@ void StgPlayerSpellObject::Work() {
     objectManager->DeleteObject(this);
   }
 }
+
 void StgPlayerSpellObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   double damage = 0;
   StgIntersectionTarget::Type otherType = otherTarget->GetTargetType();

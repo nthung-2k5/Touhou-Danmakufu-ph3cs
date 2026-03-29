@@ -76,12 +76,14 @@ public:
   bool EAddPanelUpdateData(shared_ptr<ILoggerPanel> panel, uint32_t updateFreq);
 
   gstd::WindowLogger *GetWindowLogger() { return GetLogger<gstd::WindowLogger>("Window"); }
+
   gstd::FileLogger *GetFileLogger() { return GetLogger<gstd::FileLogger>("File"); }
 
   shared_ptr<gstd::WindowLogger::PanelEventLog> GetEventLog() {
     if (auto wLogger = GetWindowLogger()) return wLogger->GetLogPanel();
     return nullptr;
   }
+
   shared_ptr<gstd::WindowLogger::PanelInfo> GetInfoPanel() {
     if (auto wLogger = GetWindowLogger()) return wLogger->GetInfoPanel();
     return nullptr;
@@ -104,6 +106,7 @@ public:
   EFpsController();
 
   void SetFps(int fps) { controller_->SetFps(fps); }
+
   int GetFps() { return controller_->GetFps(); }
 
   std::array<bool, 2> Advance() { return controller_->Advance(); }
@@ -111,17 +114,23 @@ public:
   void SetCriticalFrame() { controller_->SetCriticalFrame(); }
 
   float GetCurrentFps() { return controller_->GetCurrentFps(); }
+
   float GetCurrentWorkFps() { return controller_->GetCurrentWorkFps(); }
+
   float GetCurrentRenderFps() { return controller_->GetCurrentRenderFps(); }
 
   bool IsFastMode() { return controller_->IsFastMode(); }
+
   void SetFastMode(bool b) { controller_->SetFastMode(b); }
+
   void SetFastModeRate(size_t rate) { controller_->SetFastModeRate(rate); }
 
   void AddFpsControlObject(unique_ptr<FpsControlObject> &&obj) { controller_->AddFpsControlObject(MOVE(obj)); }
+
   void RemoveFpsControlObject(FpsControlObject *obj) { controller_->RemoveFpsControlObject(obj); }
 
   int16_t GetFastModeKey() { return fastModeKey_; }
+
   void SetFastModeKey(int16_t key) { fastModeKey_ = key; }
 };
 #endif
@@ -150,8 +159,11 @@ public:
   bool Initialize();
 
   uint64_t GetRenderTime() { return timeSpentOnRender_; }
+
   void SetRenderTime(uint64_t t) { timeSpentOnRender_ = t; }
+
   uint64_t SetWorkTime() { return timeSpentOnWork_; }
+
   void SetWorkTime(uint64_t t) { timeSpentOnWork_ = t; }
 };
 

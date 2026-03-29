@@ -14,14 +14,17 @@ const std::wstring &EPathProperty::GetSystemResourceDirectory() {
   static std::wstring path = GetModuleDirectory() + L"resource/";
   return path;
 }
+
 const std::wstring &EPathProperty::GetSystemImageDirectory() {
   static std::wstring path = GetSystemResourceDirectory() + L"img/";
   return path;
 }
+
 const std::wstring &EPathProperty::GetSystemBgmDirectory() {
   static std::wstring path = GetSystemResourceDirectory() + L"bgm/";
   return path;
 }
+
 const std::wstring &EPathProperty::GetSystemSeDirectory() {
   static std::wstring path = GetSystemResourceDirectory() + L"se/";
   return path;
@@ -31,19 +34,23 @@ const std::wstring &EPathProperty::GetStgScriptRootDirectory() {
   static std::wstring path = GetModuleDirectory() + L"script/";
   return path;
 }
+
 const std::wstring &EPathProperty::GetStgDefaultScriptDirectory() {
   static std::wstring path = GetStgScriptRootDirectory() + L"default_system/";
   return path;
 }
+
 const std::wstring &EPathProperty::GetPlayerScriptRootDirectory() {
   static std::wstring path = GetModuleDirectory() + L"script/player/";
   return path;
 }
+
 std::wstring EPathProperty::GetReplaySaveDirectory(const std::wstring &scriptPath) {
   std::wstring scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
   std::wstring dir = PathProperty::GetFileDirectory(scriptPath) + L"replay/";
   return dir;
 }
+
 std::wstring EPathProperty::GetCommonDataPath(const std::wstring &scriptPath, const std::wstring &area) {
   std::wstring dirSave = PathProperty::GetFileDirectory(scriptPath) + L"data/";
   std::wstring nameMain = PathProperty::GetFileNameWithoutExtension(scriptPath);
@@ -55,9 +62,11 @@ std::wstring EPathProperty::GetCommonDataPath(const std::wstring &scriptPath, co
 // ELogger
 //*******************************************************************
 ELogger::ELogger() {}
+
 ELogger::~ELogger() { Close(); }
 
 bool ELogger::Initialize() { return Initialize(false, true); }
+
 bool ELogger::Initialize(bool bFile, bool bWindow) {
   Logger::SetTop(this);
 
@@ -86,10 +95,12 @@ void ELogger::LoadState() {
   for (auto &logger : listLogger_)
     logger->LoadState();
 }
+
 void ELogger::SaveState() {
   for (auto &logger : listLogger_)
     logger->SaveState();
 }
+
 void ELogger::Close() {
   _Close();
   if (threadWindow_) {
@@ -157,14 +168,17 @@ bool ELogger::_AddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name
   }
   return true;
 }
+
 bool ELogger::EAddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name, uint32_t updateFreq) {
   if (!_AddPanel(panel, name)) return false;
 
   return EAddPanelUpdateData(panel, updateFreq);
 }
+
 bool ELogger::EAddPanelNoUpdate(shared_ptr<ILoggerPanel> panel, const std::wstring &name) {
   return EAddPanel(panel, name, UINT_MAX);
 }
+
 bool ELogger::EAddPanelUpdateData(shared_ptr<ILoggerPanel> panel, uint32_t updateFreq) {
   {
     Lock lock(GetLock());
@@ -202,6 +216,7 @@ void ELogger::InsertOpenCommandInSystemMenu(HWND hWnd) {
 void ELogger::ResetDevice() { _ResetDevice(); }
 
 ELogger::WindowThread::WindowThread(ELogger *logger) { _SetOuter(logger); }
+
 void ELogger::WindowThread::_Run() {
   ELogger *logger = _GetOuter();
   logger->_Run();
@@ -246,6 +261,7 @@ ETaskManager::ETaskManager() {
   timeSpentOnRender_ = 0;
   timeSpentOnWork_ = 0;
 }
+
 bool ETaskManager::Initialize() {
   InitializeFunctionDivision(TASK_WORK_PRI_MAX, TASK_RENDER_PRI_MAX);
   return true;
@@ -305,6 +321,7 @@ bool ETextureManager::Initialize() {
 
   return res;
 }
+
 std::wstring ETextureManager::GetReservedRenderTargetName(int index) {
   return StringUtility::FormatToWide("__RESERVED_RENDER_TARGET__%d", index);
 }
@@ -322,6 +339,7 @@ bool EDirectInput::Initialize(HWND hWnd) {
 
   return true;
 }
+
 void EDirectInput::ResetVirtualKeyMap() {
   ClearKeyMap();
 

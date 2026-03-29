@@ -21,6 +21,7 @@ public:
     SHAPE_CIRCLE = 0,
     SHAPE_LINE = 1,
   } Shape;
+
   typedef enum : uint8_t {
     TYPE_PLAYER,
     TYPE_PLAYER_SHOT,
@@ -39,17 +40,23 @@ protected:
 
 public:
   StgIntersectionTarget();
+
   virtual ~StgIntersectionTarget() {}
 
   const DxRect<LONG> &GetIntersectionSpaceRect() const { return intersectionSpace_; }
+
   void SetIntersectionSpace(const DxRect<LONG> &rect) { intersectionSpace_ = rect; }
+
   virtual void SetIntersectionSpace() = 0;
 
   Type GetTargetType() const { return typeTarget_; }
+
   void SetTargetType(Type type) { typeTarget_ = type; }
+
   Shape GetShape() const { return shape_; }
 
   std::weak_ptr<StgIntersectionObject> GetObject() { return obj_; }
+
   void SetObject(std::weak_ptr<StgIntersectionObject> obj) {
     if (!obj.expired()) obj_ = obj;
   }
@@ -67,11 +74,13 @@ class StgIntersectionTarget_Circle : public StgIntersectionTarget {
 
 public:
   StgIntersectionTarget_Circle() { shape_ = Shape::SHAPE_CIRCLE; }
+
   virtual ~StgIntersectionTarget_Circle() {}
 
   virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(circle_.GetBounds()); }
 
   DxCircle &GetCircle() { return circle_; }
+
   void SetCircle(const DxCircle &circle) {
     circle_ = circle;
     SetIntersectionSpace();
@@ -84,11 +93,13 @@ class StgIntersectionTarget_Line : public StgIntersectionTarget {
 
 public:
   StgIntersectionTarget_Line() { shape_ = Shape::SHAPE_LINE; }
+
   virtual ~StgIntersectionTarget_Line() {}
 
   virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(line_.GetBounds()); }
 
   DxWidthLine &GetLine() { return line_; }
+
   void SetLine(const DxWidthLine &line) {
     line_ = line;
     SetIntersectionSpace();
@@ -132,13 +143,17 @@ public:
   void RenderVisualizer();
 
   void SetEnableVisualizer(bool b) { bRenderIntersection_ = b; }
+
   bool IsEnableVisualizer() const { return bRenderIntersection_; }
+
   void SetVisualizerRenderPriority(int pri) { visualizerRenderPri_ = pri; }
+
   int GetVisualizerRenderPriority() const { return visualizerRenderPri_; }
 
   void AddTarget(std::shared_ptr<StgIntersectionTarget> target);
   void AddEnemyTargetToShot(std::shared_ptr<StgIntersectionTarget> target);
   void AddEnemyTargetToPlayer(std::shared_ptr<StgIntersectionTarget> target);
+
   std::vector<StgIntersectionTargetPoint> *GetAllEnemyTargetPoint() { return &listEnemyTargetPoint_; }
 
   static bool IsIntersected(StgIntersectionTarget *target1, StgIntersectionTarget *target2);
@@ -159,11 +174,13 @@ public:
   StgIntersectionCheckList();
 
   void Clear() { count_ = 0; }
+
   size_t GetCheckCount() const { return count_; }
 
   void AddTargetPair(std::shared_ptr<StgIntersectionTarget> &targetA, std::shared_ptr<StgIntersectionTarget> &targetB);
 
   const std::shared_ptr<StgIntersectionTarget> GetTargetA(size_t index) const { return listTargetPair_[index].first; }
+
   const std::shared_ptr<StgIntersectionTarget> GetTargetB(size_t index) const { return listTargetPair_[index].second; }
 };
 
@@ -190,12 +207,15 @@ public:
   size_t CountTarget() const { return pairTargetList_.first.size() + pairTargetList_.second.size(); }
 
   bool RegistTarget(ListTarget *pVec, std::shared_ptr<StgIntersectionTarget> &target);
+
   bool RegistTargetA(std::shared_ptr<StgIntersectionTarget> &target) {
     return RegistTarget(&pairTargetList_.first, target);
   }
+
   bool RegistTargetB(std::shared_ptr<StgIntersectionTarget> &target) {
     return RegistTarget(&pairTargetList_.second, target);
   }
+
   void ClearTarget();
 
   std::vector<TargetCheckListPair> CreateIntersectionCheckList();
@@ -205,6 +225,7 @@ class StgIntersectionObject {
 public:
   using IntersectionPairType = std::pair<bool, std::shared_ptr<StgIntersectionTarget>>;
   using IntersectionListType = std::vector<IntersectionPairType>;
+
   static IntersectionPairType CreateEmptyIntersection() {
     return std::make_pair<bool, std::shared_ptr<StgIntersectionTarget>>(false, nullptr);
   }
@@ -225,6 +246,7 @@ protected:
 
 public:
   StgIntersectionObject();
+
   virtual ~StgIntersectionObject() {}
 
   void Copy(StgIntersectionObject *src);
@@ -235,19 +257,25 @@ public:
     bIntersected_ = false;
     intersectedCount_ = 0;
   }
+
   bool IsIntersected() { return bIntersected_; }
+
   void SetIntersected() {
     bIntersected_ = true;
     intersectedCount_++;
   }
 
   size_t GetIntersectedCount() { return intersectedCount_; }
+
   void ClearIntersectedIdList() { listIntersectedID_.clear(); }
+
   void AddIntersectedId(std::weak_ptr<StgIntersectionObject> obj) { listIntersectedID_.push_back(obj); }
+
   std::vector<std::weak_ptr<StgIntersectionObject>> &GetIntersectedIdList() { return listIntersectedID_; }
 
   void AddIntersectionRelativeTarget(std::shared_ptr<StgIntersectionTarget> target);
   void ClearIntersectionRelativeTarget();
+
   std::shared_ptr<StgIntersectionTarget> GetIntersectionRelativeTarget(size_t index) {
     return listRelativeTarget_[index].relTarget;
   }
@@ -270,6 +298,7 @@ inline void StgIntersectionTarget::ClearObjectIntersectedIdList() {
 // StgIntersectionTargetPoint
 //*******************************************************************
 class StgEnemyObject;
+
 class StgIntersectionTargetPoint {
 private:
   POINT pos_;
@@ -277,8 +306,10 @@ private:
 
 public:
   POINT &GetPoint() { return pos_; }
+
   void SetPoint(POINT &pos) { pos_ = pos; }
 
   std::weak_ptr<StgEnemyObject> GetObjectRef() { return ptrObject_; }
+
   void SetObjectRef(std::weak_ptr<StgEnemyObject> id) { ptrObject_ = id; }
 };

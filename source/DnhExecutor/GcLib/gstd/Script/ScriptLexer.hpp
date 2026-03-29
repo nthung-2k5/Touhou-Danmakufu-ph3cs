@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../../../Utility/GstdUtility.hpp"
 #include "../../pch.h"
-#include "../GstdUtility.hpp"
 
 namespace gstd {
 /* parser_error */

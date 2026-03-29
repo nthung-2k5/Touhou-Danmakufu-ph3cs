@@ -1,7 +1,7 @@
 #include "source/GcLib/pch.h"
 
+#include "../../Utility/GstdUtility.hpp"
 #include "FpsController.hpp"
-#include "GstdUtility.hpp"
 
 using namespace gstd;
 using namespace stdch;

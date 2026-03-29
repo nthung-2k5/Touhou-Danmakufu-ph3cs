@@ -100,6 +100,7 @@ void StgItemManager::Work() {
               StgItemObject::CollectType typeCollect;
               uint64_t eventParam;
             };
+
             optional<Param> moveToPlayer;
 
             if ((flags & StgItemObject::MoveToPlayerFlag_PlayerScope) && radius <= playerRadiusSq) {
@@ -162,6 +163,7 @@ std::array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRend
     MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
     MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
 };
+
 void StgItemManager::Render(int targetPriority) {
   if (targetPriority < 0 || targetPriority >= listRenderQueue_.size()) return;
 
@@ -228,6 +230,7 @@ void StgItemManager::Render(int targetPriority) {
 
   if (bEnableFog) graphics->SetFogEnable(true);
 }
+
 void StgItemManager::LoadRenderQueue() {
   for (size_t i = 0; i < listRenderQueue_.size(); ++i) {
     listRenderQueue_[i].count = 0;
@@ -247,6 +250,7 @@ void StgItemManager::LoadRenderQueue() {
 bool StgItemManager::LoadItemData(const std::wstring &path, bool bReload) {
   return listItemData_->AddItemDataList(path, bReload);
 }
+
 std::shared_ptr<StgItemObject> StgItemManager::CreateItem(ItemType type) {
   std::shared_ptr<StgItemObject> res;
   switch (type) {
@@ -274,8 +278,11 @@ std::shared_ptr<StgItemObject> StgItemManager::CreateItem(ItemType type) {
 
   return res;
 }
+
 void StgItemManager::CollectItemsAll() { bAllItemToPlayer_ = true; }
+
 void StgItemManager::CollectItemsInCircle(const DxCircle &circle) { listCircleToPlayer_.push_back(circle); }
+
 void StgItemManager::CancelCollectItems() { bCancelToPlayer_ = true; }
 
 std::vector<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType) {
@@ -376,6 +383,7 @@ void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
     countFrame -= thisCountFrame;
   }
 }
+
 bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
   auto find = mapVertexBuffer_.find(path);
   if (find != mapVertexBuffer_.end()) {
@@ -482,17 +490,20 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
 
   return res;
 }
+
 void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
 
   StgItemDataList *ptrThis = this;
+
   struct Data {
     StgItemData *itemData;
     int id = -1;
     // int typeItem = -1;
   } data;
+
   data.itemData = new StgItemData(this);
 
   //--------------------------------------------------------------
@@ -592,6 +603,7 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
     mapData[data.id] = unique_ptr<StgItemData>(data.itemData);
   }
 }
+
 void StgItemDataList::_ScanAnimation(StgItemData *itemData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
@@ -704,6 +716,7 @@ void StgItemObject::Work() {
 
   ++frameWork_;
 }
+
 void StgItemObject::RenderOnItemManager() {
   StgItemManager *itemManager = stageController_->GetItemManager();
   SpriteList2D *renderer =
@@ -824,6 +837,7 @@ void StgItemObject::RenderOnItemManager() {
     }
   }
 }
+
 void StgItemObject::_DeleteInAutoClip() {
   if (!canAutoDelete) return;
 
@@ -836,6 +850,7 @@ void StgItemObject::_DeleteInAutoClip() {
     stageController_->GetMainObjectManager()->DeleteObject(this);
   }
 }
+
 void StgItemObject::_CreateScoreItem() {
   auto objectManager = stageController_->GetMainObjectManager();
   StgItemManager *itemManager = stageController_->GetItemManager();
@@ -851,6 +866,7 @@ void StgItemObject::_CreateScoreItem() {
     itemManager->AddItem(obj);
   }
 }
+
 void StgItemObject::_NotifyEventToPlayerScript(gstd::value *listValue, size_t count) {
   auto player = stageController_->GetPlayerObject();
   if (player == nullptr) return;
@@ -859,6 +875,7 @@ void StgItemObject::_NotifyEventToPlayerScript(gstd::value *listValue, size_t co
     scriptPlayer->RequestEvent(StgStageItemScript::EV_GET_ITEM, listValue, count);
   }
 }
+
 void StgItemObject::_NotifyEventToItemScript(gstd::value *listValue, size_t count) {
   auto stageScriptManager = stageController_->GetScriptManager();
 
@@ -866,14 +883,17 @@ void StgItemObject::_NotifyEventToItemScript(gstd::value *listValue, size_t coun
     itemScript->RequestEvent(StgStageItemScript::EV_GET_ITEM, listValue, count);
   }
 }
+
 void StgItemObject::SetAlpha(int alpha) {
   ColorAccess::ClampColor(alpha);
   color_ = (color_ & 0x00ffffff) | ((byte)alpha << 24);
 }
+
 void StgItemObject::SetColor(int r, int g, int b) {
   __m128i c = Vectorize::Set(color_ >> 24, r, g, b);
   color_ = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
 }
+
 void StgItemObject::SetToPosition(const Math::DVec2 &pos) {
   if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) pattern->SetToPosition(pos);
 }
@@ -882,6 +902,7 @@ StgMovePattern_Item::ItemMoveType StgItemObject::GetMoveType() {
   if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) return pattern->itemMoveType;
   return StgMovePattern_Item::ItemMoveType::None;
 }
+
 void StgItemObject::SetMoveType(StgMovePattern_Item::ItemMoveType type) {
   if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) pattern->itemMoveType = type;
 }
@@ -898,6 +919,7 @@ void StgItemObject::NotifyItemCollectEvent(CollectType type, uint64_t eventParam
     itemScript->RequestEvent(StgStageItemScript::EV_COLLECT_ITEM, eventArg, 4U);
   }
 }
+
 void StgItemObject::NotifyItemCancelEvent(CancelType type) {
   auto stageScriptManager = stageController_->GetScriptManager();
   LOCK_WEAK(itemScript, stageScriptManager->GetItemScript()) {
@@ -915,6 +937,7 @@ StgItemObject_1UP::StgItemObject_1UP(StgStageController *stageController) : StgI
   itemType = ItemType::OneUp;
   SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
 }
+
 void StgItemObject_1UP::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
   _NotifyEventToPlayerScript(listValue, 2);
@@ -929,6 +952,7 @@ StgItemObject_Bomb::StgItemObject_Bomb(StgStageController *stageController) : St
   itemType = ItemType::Spell;
   SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
 }
+
 void StgItemObject_Bomb::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
   _NotifyEventToPlayerScript(listValue, 2);
@@ -945,6 +969,7 @@ StgItemObject_Power::StgItemObject_Power(StgStageController *stageController) : 
 
   score = 10;
 }
+
 void StgItemObject_Power::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
@@ -962,6 +987,7 @@ StgItemObject_Point::StgItemObject_Point(StgStageController *stageController) : 
   itemType = ItemType::Point;
   SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
 }
+
 void StgItemObject_Point::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
@@ -982,6 +1008,7 @@ StgItemObject_Bonus::StgItemObject_Bonus(StgStageController *stageController) : 
   int graze = stageController->GetStageInformation()->GetGraze();
   score = graze / 40.0 * 10 + 300;
 }
+
 void StgItemObject_Bonus::Work() {
   StgItemObject::Work();
 
@@ -994,6 +1021,7 @@ void StgItemObject_Bonus::Work() {
     objectManager->DeleteObject(this);
   }
 }
+
 void StgItemObject_Bonus::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
@@ -1013,6 +1041,7 @@ StgItemObject_ScoreText::StgItemObject_ScoreText(StgStageController *stageContro
 
   frameDelete_ = 0;
 }
+
 void StgItemObject_ScoreText::Work() {
   StgItemObject::Work();
   int alpha = 255 - frameDelete_ * 8;
@@ -1024,6 +1053,7 @@ void StgItemObject_ScoreText::Work() {
   }
   ++frameDelete_;
 }
+
 void StgItemObject_ScoreText::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {}
 
 // StgItemObject_User
@@ -1068,6 +1098,7 @@ void StgItemObject_User::SetImageID(int id) {
           itemType = data->GetItemType();
   }*/
 }
+
 StgItemData *StgItemObject_User::_GetItemData() {
   StgItemManager *itemManager = stageController_->GetItemManager();
 
@@ -1081,6 +1112,7 @@ void StgItemObject_User::Work() {
   StgItemObject::Work();
   ++frameWork_;
 }
+
 void StgItemObject_User::Render(BlendMode targetBlend) {
   // if (!IsVisible()) return;
   StgItemManager *itemManager = stageController_->GetItemManager();
@@ -1189,6 +1221,7 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
     }
   }
 }
+
 void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);

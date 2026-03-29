@@ -16,6 +16,7 @@ StgEnemyManager::StgEnemyManager(StgStageController *stageController) {
 
   FileManager::GetBase()->AddLoadThreadListener(this);
 }
+
 StgEnemyManager::~StgEnemyManager() {
   for (std::shared_ptr<StgEnemyObject> &obj : listEnemy_) {
     if (obj) obj->ClearEnemyObject();
@@ -24,6 +25,7 @@ StgEnemyManager::~StgEnemyManager() {
   this->WaitForCancel();
   FileManager::GetBase()->RemoveLoadThreadListener(this);
 }
+
 void StgEnemyManager::Work() {
   for (auto itr = listEnemy_.begin(); itr != listEnemy_.end();) {
     std::shared_ptr<StgEnemyObject> &obj = (*itr);
@@ -34,6 +36,7 @@ void StgEnemyManager::Work() {
       ++itr;
   }
 }
+
 void StgEnemyManager::RegistIntersectionTarget() {
   for (std::shared_ptr<StgEnemyObject> &obj : listEnemy_) {
     if (!obj->IsDeleted()) {
@@ -42,11 +45,13 @@ void StgEnemyManager::RegistIntersectionTarget() {
     }
   }
 }
+
 void StgEnemyManager::SetBossSceneObject(std::shared_ptr<StgEnemyBossSceneObject> obj) {
   if (objBossScene_ != nullptr && !objBossScene_->IsDeleted())
     throw gstd::wexception("ObjEnemyBossScene already exists.");
   objBossScene_ = obj;
 }
+
 std::shared_ptr<StgEnemyBossSceneObject> StgEnemyManager::GetBossSceneObject() {
   std::shared_ptr<StgEnemyBossSceneObject> res;
   if (objBossScene_ != nullptr && !objBossScene_->IsDeleted()) res = objBossScene_;
@@ -66,6 +71,7 @@ public:
       listData[i] = listStepData->at(i);
   }
 };
+
 void StgEnemyManager::LoadBossSceneScriptsInThread(std::vector<shared_ptr<StgEnemyBossSceneData>> *listStepData) {
   Lock lock(lock_);
   {
@@ -76,6 +82,7 @@ void StgEnemyManager::LoadBossSceneScriptsInThread(std::vector<shared_ptr<StgEne
     FileManager::GetBase()->AddLoadThreadEvent(event);
   }
 }
+
 void StgEnemyManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event) {
   shared_ptr<_ListBossSceneData> pListData = std::dynamic_pointer_cast<_ListBossSceneData>(event->GetSource());
   if (pListData == nullptr) return;
@@ -150,6 +157,7 @@ StgEnemyObject::StgEnemyObject(StgStageController *stageController) : StgMoveObj
 
   bEnableGetIntersectionPositionFetch_ = true;
 }
+
 StgEnemyObject::~StgEnemyObject() {}
 
 void StgEnemyObject::Clone(DxScriptObjectBase *_src) {
@@ -194,6 +202,7 @@ void StgEnemyObject::Work() {
   _DeleteInAutoClip();
   _DeleteInAutoDeleteFrame();
 }
+
 void StgEnemyObject::_DeleteInAutoClip() {
   if (!bAutoDelete_ || IsDeleted()) return;
 
@@ -206,6 +215,7 @@ void StgEnemyObject::_DeleteInAutoClip() {
     stageController_->GetMainObjectManager()->DeleteObject(this);
   }
 }
+
 void StgEnemyObject::_DeleteInAutoDeleteFrame() {
   if (IsDeleted()) return;
 
@@ -214,18 +224,22 @@ void StgEnemyObject::_DeleteInAutoDeleteFrame() {
   else
     --frameAutoDelete_;
 }
+
 void StgEnemyObject::_Move() {
   StgMoveObject::_Move();
   SetX(position[0]);
   SetY(position[1]);
 }
+
 void StgEnemyObject::_AddRelativeIntersection() {
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
   UpdateIntersectionRelativeTarget(position[0], position[1], 0);
   RegistIntersectionRelativeTarget(intersectionManager);
 }
+
 void StgEnemyObject::Activate() {}
+
 void StgEnemyObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   double damage = 0;
   if (auto ptrObj = otherTarget->GetObject()) {
@@ -250,19 +264,25 @@ void StgEnemyObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersection
   }
   AddLife2(-damage);
 }
+
 void StgEnemyObject::RegistIntersectionTarget() { _AddRelativeIntersection(); }
+
 std::shared_ptr<StgEnemyObject> StgEnemyObject::GetOwnObject() {
   return std::dynamic_pointer_cast<StgEnemyObject>(stageController_->GetMainRenderObject(idObject_));
 }
+
 void StgEnemyObject::AddLife(double inc) { life_ = std::max(life_ + inc, 0.0); }
+
 void StgEnemyObject::AddLife2(double inc) {
   if (damageAccumFrame_ - inc > maximumDamage_) inc = -(maximumDamage_ - damageAccumFrame_);
   damageAccumFrame_ -= inc;
   AddLife(inc);
 }
+
 void StgEnemyObject::AddReferenceToShotIntersection(std::shared_ptr<StgIntersectionTarget> target) {
   ptrIntersectionToShot_.push_back(target);
 }
+
 void StgEnemyObject::AddReferenceToPlayerIntersection(std::shared_ptr<StgIntersectionTarget> target) {
   ptrIntersectionToPlayer_.push_back(target);
 }
@@ -294,6 +314,7 @@ StgEnemyBossSceneObject::StgEnemyBossSceneObject(StgStageController *stageContro
   dataStep_ = 0;
   dataIndex_ = -1;
 }
+
 StgEnemyBossSceneObject::~StgEnemyBossSceneObject() {
   if (bEnableUnloadCache_) {
     auto pCache = stageController_->GetSystemController()->GetScriptEngineCache();
@@ -333,6 +354,7 @@ void StgEnemyBossSceneObject::_WaitForStepLoad(int iStep) {
     pData->LoadSceneEvents(stageController_);
   }
 }
+
 bool StgEnemyBossSceneObject::_NextScript() {
   if (dataStep_ >= listData_.size()) return false;
 
@@ -392,6 +414,7 @@ bool StgEnemyBossSceneObject::_NextScript() {
 
   return true;
 }
+
 void StgEnemyBossSceneObject::Work() {
   if (activeData_->IsReadyNext()) {
     bool bEnemyExists = false;
@@ -466,15 +489,18 @@ void StgEnemyBossSceneObject::Work() {
     }
   }
 }
+
 void StgEnemyBossSceneObject::Activate() {
   if (!bScriptsLoaded_) LoadAllScriptInThread();
 
   _NextScript();
 }
+
 void StgEnemyBossSceneObject::AddData(int step, shared_ptr<StgEnemyBossSceneData> data) {
   if (listData_.size() <= step) listData_.resize(step + 1);
   listData_[step].push_back(data);
 }
+
 void StgEnemyBossSceneObject::LoadAllScriptInThread() {
   for (std::vector<shared_ptr<StgEnemyBossSceneData>> &iStep : listData_) {
     stageController_->GetEnemyManager()->LoadBossSceneScriptsInThread(&iStep);
@@ -482,15 +508,18 @@ void StgEnemyBossSceneObject::LoadAllScriptInThread() {
 
   bScriptsLoaded_ = true;
 }
+
 size_t StgEnemyBossSceneObject::GetRemainStepCount() {
   int res = listData_.size() - dataStep_ - 1;
   res = std::max(res, 0);
   return res;
 }
+
 size_t StgEnemyBossSceneObject::GetActiveStepLifeCount() {
   if (dataStep_ >= listData_.size()) return 0;
   return listData_[dataStep_].size();
 }
+
 double StgEnemyBossSceneObject::GetActiveStepTotalMaxLife() {
   if (dataStep_ >= listData_.size()) return 0;
   double res = 0;
@@ -500,6 +529,7 @@ double StgEnemyBossSceneObject::GetActiveStepTotalMaxLife() {
   }
   return res;
 }
+
 double StgEnemyBossSceneObject::GetActiveStepTotalLife() {
   if (dataStep_ >= listData_.size()) return 0;
   double res = 0;
@@ -508,6 +538,7 @@ double StgEnemyBossSceneObject::GetActiveStepTotalLife() {
   }
   return res;
 }
+
 double StgEnemyBossSceneObject::GetActiveStepLife(size_t index) {
   if (dataStep_ >= listData_.size()) return 0;
   if (index < dataIndex_) return 0;
@@ -526,6 +557,7 @@ double StgEnemyBossSceneObject::GetActiveStepLife(size_t index) {
 
   return res;
 }
+
 std::vector<double> StgEnemyBossSceneObject::GetActiveStepLifeRateList() {
   std::vector<double> res;
   res.resize(GetActiveStepLifeCount());
@@ -546,10 +578,12 @@ std::vector<double> StgEnemyBossSceneObject::GetActiveStepLifeRateList() {
 
   return res;
 }
+
 void StgEnemyBossSceneObject::AddPlayerShootDownCount() {
   if (activeData_ == nullptr) return;
   activeData_->AddPlayerShootDownCount();
 }
+
 void StgEnemyBossSceneObject::AddPlayerSpellCount() {
   if (activeData_ == nullptr) return;
   activeData_->AddPlayerSpellCount();
@@ -572,6 +606,7 @@ StgEnemyBossSceneData::StgEnemyBossSceneData() {
   countPlayerShootDown_ = 0;
   countPlayerSpell_ = 0;
 }
+
 int StgEnemyBossSceneData::GetEnemyBossIdInCreate() {
   if (countCreate_ >= listEnemyObject_.size()) {
     std::string log = StringUtility::Format("Cannot create any more boss objects [Max=%d]\r\n"
@@ -585,6 +620,7 @@ int StgEnemyBossSceneData::GetEnemyBossIdInCreate() {
 
   return obj->GetObjectID();
 }
+
 int64_t StgEnemyBossSceneData::GetCurrentSpellScore() {
   int64_t res = scoreSpell_;
   if (!bDurable_) {

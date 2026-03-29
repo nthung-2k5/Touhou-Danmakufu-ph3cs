@@ -1,36 +1,6 @@
 #pragma once
 
-#include "../GcLib/gstd/VectorExtension.hpp"
-
-#include "GstdConstant.hpp"
-
-#include "CpuInformation.hpp"
-
 namespace danmakufu {
-
-//================================================================
-// SystemUtility
-class SystemUtility {
-  static const CpuInformation _cpuInfo;
-
-public:
-  static void TestCpuSupportSIMD();
-
-  static const CpuInformation &GetCpuInfo() { return _cpuInfo; }
-
-  static stdch::steady_clock::time_point GetCpuTime() { return stdch::steady_clock::now(); }
-
-  // In millis
-  static inline uint64_t GetCpuTime2() {
-    return stdch::duration_cast<stdch::milliseconds>(GetCpuTime().time_since_epoch()).count();
-  }
-
-  // Get a font filepath from name and style in C++/Windows
-  static std::wstring GetSystemFontFilePath(const std::wstring &faceName);
-
-  static float DpiToScalingFactor(uint32_t dpi) { return static_cast<float>(dpi) / USER_DEFAULT_SCREEN_DPI; }
-};
-
 //================================================================
 // ThreadUtility
 static void ParallelFor(const size_t loopCount, Action<usize> &func) {
@@ -42,8 +12,7 @@ static void ParallelFor(const size_t loopCount, Action<usize> &func) {
 
     for (unsigned int core = 0; core < coreCount; ++core) {
       workers.emplace_back(std::async(std::launch::async, [=, &func] {
-        const size_t begin =
-            loopCount / coreCount * core + std::min(loopCount % coreCount, static_cast<size_t>(core));
+        const size_t begin = loopCount / coreCount * core + std::min(loopCount % coreCount, static_cast<size_t>(core));
         const size_t end =
             loopCount / coreCount * (core + 1) + std::min(loopCount % coreCount, static_cast<size_t>(core) + 1);
 
@@ -350,7 +319,6 @@ public:
   }
 };
 
-#if defined(DNH_PROJ_EXECUTOR)
 //================================================================
 // IStringInfo
 class IStringInfo {
@@ -380,9 +348,7 @@ protected:
 public:
   InnerClass(T *outer = nullptr) { outer_ = outer; }
 };
-#endif
 
-#if defined(DNH_PROJ_EXECUTOR) || defined(DNH_PROJ_CONFIG)
 //================================================================
 // Scanner
 class Scanner;
@@ -526,9 +492,7 @@ public:
 
   std::vector<std::wstring> GetArgumentList(bool bRequireEqual = true);
 };
-#endif
 
-#if defined(DNH_PROJ_EXECUTOR)
 //================================================================
 // TextParser
 class TextParser {
@@ -649,5 +613,4 @@ public:
 
   static BYTE DetectCharset(const wchar_t *type);
 };
-#endif
 } // namespace danmakufu

@@ -2,7 +2,7 @@
 
 #include "../../pch.h"
 
-#include "../Logger.hpp"
+#include "../ImGuiSink.hpp"
 #include "Value.hpp"
 
 namespace gstd {

@@ -2,7 +2,7 @@
 
 #include "../../pch.h"
 
-#include "../GstdUtility.hpp"
+#include "../../../Utility/GstdUtility.hpp"
 #include "ScriptFunction.hpp"
 #include "ScriptLexer.hpp"
 

@@ -83,6 +83,7 @@ void StgMoveObject::AddPattern(uint32_t frameDelay, unique_ptr<StgMovePattern> p
 }
 
 double StgMoveObject::GetSpeed() { return pattern_ ? pattern_->GetSpeed() : 0; }
+
 double StgMoveObject::GetDirectionAngle() { return pattern_ ? pattern_->GetDirectionAngle() : 0; }
 
 void StgMoveObject::SetSpeed(double speed) {
@@ -94,6 +95,7 @@ void StgMoveObject::SetSpeed(double speed) {
 
   pattern->speed = speed;
 }
+
 void StgMoveObject::SetDirectionAngle(double angle) {
   auto pattern = dynamic_cast<StgMovePattern_Angle *>(pattern_.get());
   if (pattern == nullptr) {
@@ -113,6 +115,7 @@ void StgMoveObject::SetSpeedX(double speedX) {
 
   pattern->SetSpeedX(speedX);
 }
+
 void StgMoveObject::SetSpeedY(double speedY) {
   auto pattern = dynamic_cast<StgMovePattern_XY *>(pattern_.get());
   if (pattern == nullptr) {
@@ -137,6 +140,7 @@ std::shared_ptr<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
 
   return std::dynamic_pointer_cast<StgMoveObject>(base);
 }
+
 void StgMovePattern::_RegisterShotDataID() {
   if (target_ == nullptr || shotDataId == NO_CHANGE) return;
 
@@ -182,6 +186,7 @@ void StgMovePattern_Angle::Move() {
 
   ++frameWork_;
 }
+
 void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
   angularVelocity = 0;
   angularAcceleration = 0;
@@ -303,6 +308,7 @@ void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
 
   _RegisterShotDataID();
 }
+
 void StgMovePattern_Angle::SetDirectionAngle(double angle) {
   if (angle != StgMovePattern::NO_CHANGE) {
     angle = Math::NormalizeAngleRad(angle);
@@ -343,6 +349,7 @@ void StgMovePattern_XY::Move() {
 
   ++frameWork_;
 }
+
 void StgMovePattern_XY::Activate(StgMovePattern *_src) {
   if (_src) {
     if (_src->GetType() == MovePatternType::XY) {
@@ -479,6 +486,7 @@ void StgMovePattern_XY_Angle::Move() {
 
   ++frameWork_;
 }
+
 void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
   if (_src) {
     if (_src->GetType() == MovePatternType::XY_WithAngle) {
@@ -591,6 +599,7 @@ void StgMovePattern_Line::Move() {
 
   ++frameWork_;
 }
+
 void StgMovePattern_Line::Activate(StgMovePattern *src) {
   double tx = 0, ty = 0;
 
@@ -700,6 +709,7 @@ void StgMovePattern_Line_Frame::SetAtFrame(double tx, double ty, uint32_t frame,
   c_ = dx / dist;
   s_ = dy / dist;
 }
+
 void StgMovePattern_Line_Frame::Move() {
   if (frameWork_ < maxFrame_) {
     double rate = (frameWork_ + 1) / (double)maxFrame_;
@@ -737,6 +747,7 @@ void StgMovePattern_Line_Weight::SetAtWeight(double tx, double ty, double weight
   c_ = dx / dist_;
   s_ = dy / dist_;
 }
+
 void StgMovePattern_Line_Weight::Move() {
   if (dist_ < 0.1) {
     speed_ = 0;

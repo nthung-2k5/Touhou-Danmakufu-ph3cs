@@ -21,6 +21,7 @@ public:
 
     MAX_ID = 8,
   };
+
   const static std::wstring DEFAULT;
   class Sort;
   struct PlayerListSort;
@@ -42,6 +43,7 @@ public:
 
 public:
   ScriptInformation() {}
+
   virtual ~ScriptInformation() {}
 
   std::vector<std::shared_ptr<ScriptInformation>> CreatePlayerScriptInformationList();
@@ -93,6 +95,7 @@ public:
   bool ShowModal(std::wstring msg);
 
   static void SetParentWindowHandle(HWND hWndParent) { hWndParentStatic_ = hWndParent; }
+
   static void ShowErrorDialog(std::wstring msg) {
     ErrorDialog dialog(hWndParentStatic_);
     dialog.ShowModal(msg);

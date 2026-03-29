@@ -10,6 +10,7 @@
 // ReplayInformation
 //*******************************************************************
 ReplayInformation::ReplayInformation() { userData_ = make_unique<ScriptCommonDataArea>(); }
+
 ReplayInformation::~ReplayInformation() {}
 
 std::vector<int> ReplayInformation::GetStageIndexList() {
@@ -22,17 +23,21 @@ std::vector<int> ReplayInformation::GetStageIndexList() {
   std::sort(res.begin(), res.end());
   return res;
 }
+
 std::wstring ReplayInformation::GetDateAsString() {
   std::wstring res = StringUtility::Format(L"%04d/%02d/%02d %02d:%02d", date_.wYear, date_.wMonth, date_.wDay,
                                            date_.wHour, date_.wMinute);
 
   return res;
 }
+
 void ReplayInformation::SetUserData(const std::string &key, gstd::value val) { userData_->SetValue(key, val); }
+
 gstd::value ReplayInformation::GetUserData(const std::string &key) {
   if (auto v = userData_->GetValueRef(key)) return *v;
   return {};
 }
+
 bool ReplayInformation::IsUserDataExists(const std::string &key) { return userData_->GetValue(key).has_value(); }
 
 struct HeaderReplay {
@@ -101,6 +106,7 @@ bool ReplayInformation::SaveToFile(const std::wstring &scriptPath, int index) {
 
   return true;
 }
+
 std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring &scriptPath,
                                                                      const std::wstring &fileName) {
   std::wstring dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
@@ -110,6 +116,7 @@ std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::
 
   return CreateFromFile(path);
 }
+
 std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring &path) {
   RecordBuffer rec;
   try {
@@ -200,6 +207,7 @@ double ReplayInformation::StageData::GetFramePerSecondAverage() {
   if (listFramePerSecond_.size() > 0) totalFps /= listFramePerSecond_.size();
   return totalFps;
 }
+
 std::set<std::string> ReplayInformation::StageData::GetCommonDataAreaList() {
   std::set<std::string> res;
   for (auto &[name, _] : mapCommonData_) {
@@ -207,6 +215,7 @@ std::set<std::string> ReplayInformation::StageData::GetCommonDataAreaList() {
   }
   return res;
 }
+
 unique_ptr<ScriptCommonDataArea> ReplayInformation::StageData::GetCommonData(const std::string &area) {
   auto commonData = make_unique<ScriptCommonDataArea>();
 
@@ -217,6 +226,7 @@ unique_ptr<ScriptCommonDataArea> ReplayInformation::StageData::GetCommonData(con
 
   return MOVE(commonData);
 }
+
 void ReplayInformation::StageData::SetCommonData(const std::string &area, ScriptCommonDataArea *commonData) {
   RecordBuffer record;
   if (commonData) commonData->WriteRecord(record);
@@ -259,6 +269,7 @@ void ReplayInformation::StageData::ReadRecord(gstd::RecordBuffer &record) {
   playerPower_ = *record.GetRecordAsDouble("playerPower");
   playerRebirthFrame_ = *record.GetRecordAsInteger("playerRebirthFrame");
 }
+
 void ReplayInformation::StageData::WriteRecord(gstd::RecordBuffer &record) {
   record.SetRecordAsStringW("mainScriptID", mainScriptID_);
   record.SetRecordAsStringW("mainScriptName", mainScriptName_);
@@ -335,6 +346,7 @@ void ReplayInformationManager::UpdateInformationList(const std::wstring &pathScr
     mapInfo_[key] = MOVE(info);
   }
 }
+
 std::vector<int> ReplayInformationManager::GetIndexList() {
   std::vector<int> res;
   for (auto &[index, info] : mapInfo_) {
@@ -342,6 +354,7 @@ std::vector<int> ReplayInformationManager::GetIndexList() {
   }
   return res;
 }
+
 std::shared_ptr<ReplayInformation> ReplayInformationManager::GetInformation(int index) {
   auto itr = mapInfo_.find(index);
   if (itr == mapInfo_.end()) return nullptr;

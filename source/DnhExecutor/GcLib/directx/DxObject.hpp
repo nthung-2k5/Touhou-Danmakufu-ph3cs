@@ -4,7 +4,7 @@
 
 #include "../gstd/ScriptClient.hpp"
 
-#include "../../Audio/DirectSound.hpp"
+#include "../../Audio/Audio.hpp"
 #include "DxConstant.hpp"
 #include "DxText.hpp"
 #include "RenderObject.hpp"

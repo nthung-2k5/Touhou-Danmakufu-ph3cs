@@ -2,8 +2,8 @@
 
 #include "../pch.h"
 
-#include "GstdUtility.hpp"
-#include "Logger.hpp"
+#include "../../Utility/GstdUtility.hpp"
+#include "ImGuiSink.hpp"
 
 namespace gstd {
 class TaskBase;

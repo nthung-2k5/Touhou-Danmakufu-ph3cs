@@ -1,7 +1,7 @@
 #include "source/GcLib/pch.h"
 
 #include "File.hpp"
-#include "Logger.hpp"
+#include "ImGuiSink.hpp"
 #include "ScriptClient.hpp"
 
 using namespace gstd;

@@ -5,6 +5,7 @@
 #include "StgCommon.hpp"
 
 class StgControlScript;
+
 //*******************************************************************
 // StgControlScriptManager
 //*******************************************************************
@@ -26,9 +27,11 @@ public:
   virtual ~StgControlScriptInformation();
 
   void LoadFreePlayerList();
+
   std::vector<std::shared_ptr<ScriptInformation>> &GetFreePlayerList() { return listFreePlayer_; }
 
   void LoadReplayInformation(std::wstring pathMainScript);
+
   std::shared_ptr<ReplayInformationManager> GetReplayInformationManager() { return replayManager_; }
 };
 
@@ -243,6 +246,7 @@ class ScriptInfoPanel : public gstd::ILoggerPanel {
     static const ImGuiTableSortSpecs *imguiSortSpecs;
     static bool IMGUI_CDECL Compare(const ScriptDisplay &a, const ScriptDisplay &b);
   };
+
   class ManagerDisplay {
   public:
     struct DataPair {

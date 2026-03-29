@@ -28,4 +28,5 @@ static const std::vector<constant> dnhConstant = {
     constant("VK_USER_ID_STAGE", EDirectInput::VK_USER_ID_STAGE),
     constant("VK_USER_ID_PLAYER", EDirectInput::VK_USER_ID_PLAYER),
 };
+
 DnhScript::DnhScript() { _AddConstant(&dnhConstant); }

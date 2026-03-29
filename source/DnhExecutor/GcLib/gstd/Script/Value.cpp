@@ -1,6 +1,6 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GstdUtility.hpp"
+#include "../../../Utility/GstdUtility.hpp"
 #include "Value.hpp"
 
 using namespace gstd;

@@ -54,6 +54,7 @@ public:
   void SetSpeedY(double speedY);
 
   StgMovePattern *GetPattern() { return pattern_.get(); }
+
   void SetPattern(unique_ptr<StgMovePattern> pattern) { pattern_ = MOVE(pattern); }
 
   void AddPattern(uint32_t frameDelay, unique_ptr<StgMovePattern> pattern, bool mustSchedule = false);
@@ -99,6 +100,7 @@ protected:
   std::list<std::pair<int8_t, double>> listCommand_;
 
   StgStageController *_GetStageController() { return target_->GetStageController(); }
+
   std::shared_ptr<StgMoveObject> _GetMoveObject(int id);
   void _RegisterShotDataID();
 
@@ -117,17 +119,21 @@ public:
   virtual MovePatternType GetType() const { return MovePatternType::None; }
 
   void AddCommand(uint8_t command, double arg) { listCommand_.push_back({command, arg}); }
+
   void AddCommandChecked(uint8_t command, double arg) {
     if (arg != NO_CHANGE) listCommand_.push_back({command, arg});
   }
+
   void AddCommandChecked(uint8_t command, double argCheck, double arg) {
     if (argCheck != NO_CHANGE) listCommand_.push_back({command, arg});
   }
 
   virtual double GetSpeed() const = 0;
+
   virtual double GetDirectionAngle() const { return direction_; }
 
   virtual double GetSpeedX() const { return c_; }
+
   virtual double GetSpeedY() const { return s_; }
 };
 
@@ -186,9 +192,11 @@ public:
   void SetDirectionAngle(double angle);
 
   void SetRelativeObject(std::weak_ptr<StgMoveObject> obj) { objRelative_ = obj; }
+
   void SetRelativeObject(int id) { objRelative_ = _GetMoveObject(id); }
 
   double GetSpeedX() const override { return speed * c_; }
+
   double GetSpeedY() const override { return speed * s_; }
 };
 
@@ -224,13 +232,17 @@ public:
   MovePatternType GetType() const override { return MovePatternType::XY; }
 
   double GetSpeed() const override { return hypot(c_, s_); }
+
   double GetDirectionAngle() const override { return c_ != 0 || s_ != 0 ? atan2(s_, c_) : direction_; }
 
   double GetSpeedX() const override { return c_; }
+
   double GetSpeedY() const override { return s_; }
 
   void SetSpeedX(double x) { c_ = x; }
+
   void SetSpeedY(double y) { s_ = y; }
+
   virtual void SetSpeedXY(double x, double y) {
     SetSpeedX(x);
     SetSpeedY(x);
@@ -276,6 +288,7 @@ public:
   double GetDirectionAngle() const override { return c_ != 0 || s_ != 0 ? atan2(s_, c_) + angOffset : direction_; }
 
   double GetSpeedX() const override { return c_ * cos(angOffset) - s_ * sin(angOffset); }
+
   double GetSpeedY() const override { return c_ * sin(angOffset) + s_ * cos(angOffset); }
 
   void SetSpeedXY(double x, double y) override { // For proper de-rotation
@@ -320,12 +333,15 @@ public:
   void Move() override;
 
   MovePatternType GetType() const override { return MovePatternType::Line; }
+
   virtual LineType GetLineType() const = 0;
 
   double GetSpeed() const override { return speed_; }
+
   // virtual inline double GetDirectionAngle() { return angDirection_; }
 
   double GetSpeedX() const override { return speed_ * c_; }
+
   double GetSpeedY() const override { return speed_ * s_; }
 };
 

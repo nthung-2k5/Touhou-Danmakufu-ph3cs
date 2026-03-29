@@ -4940,7 +4940,7 @@ gstd::value DxScript::Func_ObjSound_DebugGetCopyPos(gstd::script_machine* machin
         int id = argv[0].as_int();
         DxSoundObject* obj = script->GetObjectPointerAs<DxSoundObject>(id);
         if (obj) {
-                shared_ptr<SoundPlayer> player = obj->GetPlayer();
+                shared_ptr<AudioPlayer> player = obj->GetPlayer();
                 if (auto streaming = dynamic_cast<SoundStreamingPlayer*>(player.get())) {
                         size_t* ptr = streaming->DbgGetStreamCopyPos();
                         size_t bps = player->GetWaveFormat()->nBlockAlign;

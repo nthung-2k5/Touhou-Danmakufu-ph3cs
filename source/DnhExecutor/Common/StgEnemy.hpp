@@ -8,6 +8,7 @@
 class StgEnemyObject;
 class StgEnemyBossSceneObject;
 class StgEnemyBossSceneData;
+
 //*******************************************************************
 // StgEnemyManager
 //*******************************************************************
@@ -31,6 +32,7 @@ public:
   virtual ~StgEnemyManager();
 
   virtual void CancelLoad() { bLoadThreadCancel_ = true; }
+
   virtual bool CancelLoadComplete() { return countLoad_ <= 0; }
 
   CriticalSection &GetLock() { return lock_; }
@@ -39,13 +41,16 @@ public:
   void RegistIntersectionTarget();
 
   void AddEnemy(std::shared_ptr<StgEnemyObject> obj) { listEnemy_.push_back(obj); }
+
   size_t GetEnemyCount() { return listEnemy_.size(); }
 
   void SetEnemyDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+
   DxRect<LONG> *GetEnemyDeleteClip() { return &rcDeleteClip_; }
 
   void SetBossSceneObject(std::shared_ptr<StgEnemyBossSceneObject> obj);
   std::shared_ptr<StgEnemyBossSceneObject> GetBossSceneObject();
+
   std::list<std::shared_ptr<StgEnemyObject>> &GetEnemyList() { return listEnemy_; }
 
   void LoadBossSceneScriptsInThread(std::vector<shared_ptr<StgEnemyBossSceneData>> *listStepData);
@@ -92,13 +97,16 @@ public:
   virtual void Work();
   virtual void Activate();
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
+
   virtual void ClearEnemyObject() { ClearIntersectionRelativeTarget(); }
+
   virtual void RegistIntersectionTarget();
 
   virtual void SetX(double x) {
     position[0] = x;
     DxScriptRenderObject::SetX(x);
   }
+
   virtual void SetY(double y) {
     position[1] = y;
     DxScriptRenderObject::SetY(y);
@@ -107,11 +115,15 @@ public:
   std::shared_ptr<StgEnemyObject> GetOwnObject();
 
   void SetAutoDelete(bool b) { bAutoDelete_ = b; }
+
   void SetAutoDeleteFrame(int frame) { frameAutoDelete_ = frame; }
 
   double GetLife() { return life_; }
+
   double GetLifeDelta() { return lifeDelta_; }
+
   void SetLife(double life) { life_ = lifePrev_ = life; }
+
   void AddLife(double inc);
   void AddLife2(double inc);
 
@@ -119,23 +131,32 @@ public:
     rateDamageShot_ = rateShot;
     rateDamageSpell_ = rateSpell;
   }
+
   double GetShotDamageRate() { return rateDamageShot_; }
+
   double GetSpellDamageRate() { return rateDamageSpell_; }
+
   void SetShotDamageRateByShotDataID(int id, double rate) { mapShotDamageRate_[id] = rate; }
+
   double GetShotDamageRateByShotDataID(int id) {
     return mapShotDamageRate_.size() > 0 ? (mapShotDamageRate_.count(id) > 0 ? mapShotDamageRate_[id] : 1) : 1;
   }
 
   void SetMaximumDamage(double dmg) { maximumDamage_ = dmg; }
+
   double GetMaximumDamage() { return maximumDamage_; }
 
   size_t GetIntersectedPlayerShotCount() { return intersectedPlayerShotCount_; }
+
   void SetEnableGetIntersectionPosition(bool flg) { bEnableGetIntersectionPositionFetch_ = flg; }
+
   bool GetEnableGetIntersectionPosition() { return bEnableGetIntersectionPositionFetch_; }
 
   void AddReferenceToShotIntersection(std::shared_ptr<StgIntersectionTarget> target);
   void AddReferenceToPlayerIntersection(std::shared_ptr<StgIntersectionTarget> target);
+
   std::vector<std::weak_ptr<StgIntersectionTarget>> *GetIntersectionListShot() { return &ptrIntersectionToShot_; }
+
   std::vector<std::weak_ptr<StgIntersectionTarget>> *GetIntersectionListPlayer() { return &ptrIntersectionToPlayer_; }
 };
 
@@ -176,11 +197,15 @@ public:
 
   virtual void Work();
   virtual void Activate();
+
   virtual void Render() {}
+
   virtual void SetRenderState() {}
 
   void AddData(int step, shared_ptr<StgEnemyBossSceneData> data);
+
   shared_ptr<StgEnemyBossSceneData> GetActiveData() { return activeData_; }
+
   void LoadAllScriptInThread();
 
   void SetUnloadCache(bool b) { bEnableUnloadCache_ = b; }
@@ -191,7 +216,9 @@ public:
   double GetActiveStepTotalLife();
   double GetActiveStepLife(size_t index);
   std::vector<double> GetActiveStepLifeRateList();
+
   int GetDataStep() { return dataStep_; }
+
   int GetDataIndex() { return dataIndex_; }
 
   void AddPlayerShootDownCount();
@@ -225,8 +252,10 @@ private:
   int timerSpell_;           // Current timer
   int countPlayerShootDown_; // Player death count
   int countPlayerSpell_;     // Player bomb count
+
 public:
   StgEnemyBossSceneData();
+
   virtual ~StgEnemyBossSceneData() {}
 
   void LoadSceneEvents(StgStageController *stageController);
@@ -234,44 +263,67 @@ public:
   bool IsLoad() { return bLoad_; }
 
   std::wstring &GetPath() { return path_; }
+
   void SetPath(const std::wstring &path) { path_ = path; }
 
   void SetParent(std::shared_ptr<StgEnemyBossSceneObject> parent) { objBossSceneParent_ = parent; }
 
   weak_ptr<ManagedScript> GetScriptPointer() { return ptrScript_; }
+
   void SetScriptPointer(weak_ptr<ManagedScript> id) { ptrScript_ = id; }
 
   std::vector<double> &GetLifeList() { return listLife_; }
+
   void SetLifeList(std::vector<double> &list) { listLife_ = list; }
+
   std::vector<std::shared_ptr<StgEnemyBossObject>> &GetEnemyObjectList() { return listEnemyObject_; }
+
   void SetEnemyObjectList(std::vector<std::shared_ptr<StgEnemyBossObject>> &list) { listEnemyObject_ = list; }
+
   int GetEnemyBossIdInCreate();
 
   bool IsReadyNext() { return bReadyNext_; }
+
   void SetReadyNext() { bReadyNext_ = true; }
 
   int64_t GetCurrentSpellScore();
+
   int64_t GetSpellScore() { return scoreSpell_; }
+
   void SetSpellScore(int64_t score) { scoreSpell_ = score; }
 
   int GetSpellTimer() { return timerSpell_; }
+
   void SetSpellTimer(int timer) { timerSpell_ = timer; }
+
   int GetOriginalSpellTimer() { return timerSpellOrg_; }
+
   void SetOriginalSpellTimer(int timer) {
     timerSpellOrg_ = timer;
     timerSpell_ = timer;
   }
+
   bool IsSpellCard() { return bSpell_; }
+
   void SetSpellCard(bool b) { bSpell_ = b; }
+
   bool IsLastSpell() { return bLastSpell_; }
+
   void SetLastSpell(bool b) { bLastSpell_ = b; }
+
   bool IsDurable() { return bDurable_; }
+
   void SetDurable(bool b) { bDurable_ = b; }
+
   bool IsRequireAllDown() { return bRequireAllShotdown_; }
+
   void SetRequireAllDown(bool b) { bRequireAllShotdown_ = b; }
 
   void AddPlayerShootDownCount() { countPlayerShootDown_++; }
+
   int GetPlayerShootDownCount() { return countPlayerShootDown_; }
+
   void AddPlayerSpellCount() { countPlayerSpell_++; }
+
   int GetPlayerSpellCount() { return countPlayerSpell_; }
 };

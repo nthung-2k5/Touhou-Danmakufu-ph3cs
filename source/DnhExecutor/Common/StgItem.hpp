@@ -42,6 +42,7 @@ public:
 
 protected:
   static std::array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
+
   struct RenderQueue {
     size_t count;
     std::vector<StgItemObject *> listItem;
@@ -85,12 +86,15 @@ public:
   void LoadRenderQueue();
 
   void AddItem(const std::shared_ptr<StgItemObject> &obj) { listObj_.push_back(obj); }
+
   _NODISCARD size_t GetItemCount() const { return listObj_.size(); }
 
   _NODISCARD ID3DXEffect *GetEffect() const { return effectItem_; }
+
   _NODISCARD D3DXMATRIX *GetProjectionMatrix() { return &matProj_; }
 
   _NODISCARD SpriteList2D *GetItemRenderer() const { return listSpriteItem_.get(); }
+
   _NODISCARD SpriteList2D *GetDigitRenderer() const { return listSpriteDigit_.get(); }
 
   _NODISCARD StgItemDataList *GetItemDataList() const { return listItemData_.get(); }
@@ -100,6 +104,7 @@ public:
   std::shared_ptr<StgItemObject> CreateItem(ItemType type);
 
   void SetItemDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+
   DxRect<LONG> *GetItemDeleteClip() { return &rcDeleteClip_; }
 
   void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
@@ -164,8 +169,10 @@ public:
   StgItemData *GetOutData() { return dataOut_.get(); }
 
   StgItemDataFrame *GetFrame(size_t frame);
+
   size_t GetFrameCount() const { return listFrame_.size(); }
 };
+
 struct StgItemDataFrame {
   StgItemDataList *listItemData_;
 
@@ -181,7 +188,9 @@ public:
   StgItemDataFrame();
 
   DxRect<LONG> *GetSourceRect() { return &rcSrc_; }
+
   DxRect<float> *GetDestRect() { return &rcDst_; }
+
   StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
 
   static DxRect<float> LoadDestRect(DxRect<LONG> *src);
@@ -216,9 +225,11 @@ public:
   StgMovePattern *Clone() const override { return new StgMovePattern_Item(*this); }
 
   void Activate(StgMovePattern *src) override {}
+
   void Move() override;
 
   double GetSpeed() const override { return speed_; }
+
   double GetDirectionAngle() const override { return angDirection_; }
 
   MovePatternType GetType() const override { return MovePatternType::Item; }
@@ -289,6 +300,7 @@ public:
   void Work() override;
 
   void SetRenderState() override {}
+
   void Render() override {};
 
   virtual void Render(BlendMode targetBlend) {};
@@ -298,10 +310,12 @@ public:
     position[0] = x;
     DxScriptRenderObject::SetX(x);
   }
+
   void SetY(float y) override {
     position[1] = y;
     DxScriptRenderObject::SetY(y);
   }
+
   void SetColor(int r, int g, int b) override;
   void SetAlpha(int alpha) override;
 

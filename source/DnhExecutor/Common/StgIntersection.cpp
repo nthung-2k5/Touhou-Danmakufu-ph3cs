@@ -92,6 +92,7 @@ StgIntersectionManager::StgIntersectionManager() {
   }
 #endif
 }
+
 StgIntersectionManager::~StgIntersectionManager() {}
 
 void StgIntersectionManager::Work() {
@@ -148,6 +149,7 @@ void StgIntersectionManager::Work() {
     infoLog->SetInfo(9, "Intersection count", StringUtility::Format("Total=%4d, Check=%4d", totalTarget, totalCheck));
   }
 }
+
 void StgIntersectionManager::RenderVisualizer() {
 #ifdef ENABLE_VISUALIZER
   if (!bRenderIntersection_) return;
@@ -160,6 +162,7 @@ void StgIntersectionManager::RenderVisualizer() {
   }
 #endif
 }
+
 void StgIntersectionManager::AddTarget(std::shared_ptr<StgIntersectionTarget> target) {
   if (target == nullptr) return;
   // if (auto obj = target->GetObject().lock()) {
@@ -215,6 +218,7 @@ void StgIntersectionManager::AddTarget(std::shared_ptr<StgIntersectionTarget> ta
     }
   }
 }
+
 void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectionTarget> target) {
   // target->SetMortonNumber(-1);
   // target->ClearObjectIntersectedIdList();
@@ -240,6 +244,7 @@ void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectio
   }
   }
 }
+
 void StgIntersectionManager::AddEnemyTargetToPlayer(std::shared_ptr<StgIntersectionTarget> target) {
   // target->SetMortonNumber(-1);
   // target->ClearObjectIntersectedIdList();
@@ -395,6 +400,7 @@ bool StgIntersectionSpace::RegistTarget(ListTarget *pVec, std::shared_ptr<StgInt
   pVec->push_back(target);
   return true;
 }
+
 void StgIntersectionSpace::ClearTarget() {
   pairTargetList_.first.clear();
   pairTargetList_.second.clear();
@@ -470,12 +476,14 @@ StgIntersectionObject::StgIntersectionObject() {
   bIntersected_ = false;
   intersectedCount_ = 0;
 }
+
 void StgIntersectionObject::Copy(StgIntersectionObject *src) {
   bIntersected_ = src->bIntersected_;
   intersectedCount_ = src->intersectedCount_;
   listIntersectedID_ = src->listIntersectedID_;
   listRelativeTarget_ = src->listRelativeTarget_;
 }
+
 void StgIntersectionObject::AddIntersectionRelativeTarget(std::shared_ptr<StgIntersectionTarget> target) {
   IntersectionRelativeTarget newTarget;
   {
@@ -496,11 +504,13 @@ void StgIntersectionObject::AddIntersectionRelativeTarget(std::shared_ptr<StgInt
   newTarget.relTarget = target; // Relative
   listRelativeTarget_.push_back(newTarget);
 }
+
 void StgIntersectionObject::ClearIntersectionRelativeTarget() {
   for (auto &iTargetPair : listRelativeTarget_)
     delete iTargetPair.orgShape;
   listRelativeTarget_.clear();
 }
+
 void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float posY, double angle) {
   // TODO: Make angle do something
   for (auto &iTargetList : listRelativeTarget_) {
@@ -530,11 +540,13 @@ void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float p
         DxRect<LONG>(pRectOrg.left + posX, pRectOrg.top + posY, pRectOrg.right + posX, pRectOrg.bottom + posY));
   }
 }
+
 void StgIntersectionObject::RegistIntersectionRelativeTarget(StgIntersectionManager *manager) {
   for (auto &iTargetList : listRelativeTarget_) {
     if (iTargetList.orgShape) manager->AddTarget(iTargetList.relTarget);
   }
 }
+
 int StgIntersectionObject::GetDxScriptObjectID() {
   int res = DxScript::ID_INVALID;
   DxScriptObjectBase *objBase = dynamic_cast<DxScriptObjectBase *>(this);
@@ -546,6 +558,7 @@ int StgIntersectionObject::GetDxScriptObjectID() {
 // StgIntersectionTarget
 //*******************************************************************
 StgIntersectionTarget::StgIntersectionTarget() {}
+
 std::wstring StgIntersectionTarget::GetInfoAsString() {
   std::wstring res;
   res += L"type[";
