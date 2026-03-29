@@ -230,7 +230,7 @@ public:
       }
 
       if (!isOpen()) {
-        throw Exception("Failed to open file for writing: " + path().string());
+        throw Exception("Failed to open file for writing: " + path.string());
       }
     }
   }
