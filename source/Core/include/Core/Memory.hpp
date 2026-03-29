@@ -3,7 +3,7 @@
 namespace memory {
 
 template <typename T>
-concept unmanaged = std::is_standard_layout_v<T> && std::is_trivial_v<T>;
+concept unmanaged = std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>;
 
 template <unmanaged T> constexpr auto asBytes(const T &value) noexcept {
   return ReadOnlySpan<byte, sizeof(T)>(reinterpret_cast<const byte *>(std::addressof(value)), sizeof(T));
