@@ -8,15 +8,15 @@ add_executable(DnhExecutor
     Utility/Utility.cpp
     # Resource file (version info, icon, manifest)
     DnhExecuter.rc
+
     Utility/System.cpp
-    Utility/System.hpp
+    Utility/FpsController.cpp
+
     File/FileManager.cpp
-    File/FileManager.hpp
     Utility/RandProvider.cpp
     Utility/CpuInformation.cpp
     Utility/ImGuiLogWindow.cpp
     MainWindow.cpp
-    MainWindow.hpp
 )
 
 set_target_properties(DnhExecutor PROPERTIES

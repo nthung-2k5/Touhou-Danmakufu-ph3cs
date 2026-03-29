@@ -99,6 +99,9 @@ using Condvar = std::condition_variable;
 // -----------------------------------------------------------------------
 // Chrono alias
 namespace stdch = std::chrono;
+using Clock = stdch::steady_clock;
+
+using namespace std::literals::chrono_literals;
 
 namespace ranges = std::ranges;
 namespace views = std::views;
