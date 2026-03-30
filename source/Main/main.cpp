@@ -44,10 +44,10 @@ SDL_AppResult SDL_AppIterate(void */*appstate*/) {
 SDL_AppResult SDL_AppEvent(void */*appstate*/, SDL_Event *event) {
   switch (event->type) {
   case SDL_EVENT_WINDOW_FOCUS_LOST:
-    Application::instance().setActive(false);
+    Application::instance().isActive(false);
     break;
   case SDL_EVENT_WINDOW_FOCUS_GAINED:
-    Application::instance().setActive(true);
+    Application::instance().isActive(true);
     break;
   default:
     break;

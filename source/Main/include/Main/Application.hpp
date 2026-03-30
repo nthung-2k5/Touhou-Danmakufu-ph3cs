@@ -32,7 +32,7 @@ public:
   bool finalize();
 
   bool isActive() const { return this->mActive; }
-  void setActive(const bool active) { this->mActive = active; }
+  void isActive(const bool active) { this->mActive = active; }
 
   bool isRunning() const { return mRunning; }
   void end() { mRunning = false; }
