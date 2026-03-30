@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DxUtility.hpp"
+#include "DxUtility.hpp"
 
 using namespace gstd;
 using namespace directx;

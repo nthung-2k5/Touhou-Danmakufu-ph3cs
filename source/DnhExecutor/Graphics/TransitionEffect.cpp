@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/TransitionEffect.hpp"
+#include "TransitionEffect.hpp"
 
 using namespace gstd;
 using namespace directx;

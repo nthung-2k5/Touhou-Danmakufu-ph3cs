@@ -1,7 +1,6 @@
 #pragma once
 
-#include "../GcLib/directx/RenderObject.hpp"
-#include "../pch.h"
+#include "RenderObject.hpp"
 
 namespace directx {
 //*******************************************************************

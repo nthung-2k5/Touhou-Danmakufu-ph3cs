@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/Shader.hpp"
+#include "Shader.hpp"
 #include "HLSL.hpp"
 
 using namespace gstd;

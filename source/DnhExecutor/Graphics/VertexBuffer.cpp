@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/VertexBuffer.hpp"
+#include "VertexBuffer.hpp"
 #include "DirectGraphics.hpp"
 
 using namespace gstd;

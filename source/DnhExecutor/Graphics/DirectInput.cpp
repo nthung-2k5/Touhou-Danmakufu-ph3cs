@@ -1,6 +1,6 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DirectInput.hpp"
+#include "DirectInput.hpp"
 
 using namespace gstd;
 using namespace directx;

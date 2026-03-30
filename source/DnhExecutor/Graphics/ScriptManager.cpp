@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/ScriptManager.hpp"
+#include "ScriptManager.hpp"
 
 using namespace gstd;
 using namespace directx;

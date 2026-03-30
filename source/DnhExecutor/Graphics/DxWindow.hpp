@@ -2,7 +2,7 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/RenderObject.hpp"
+#include "RenderObject.hpp"
 #include "DxText.hpp"
 #include "DxUtility.hpp"
 

@@ -1,9 +1,8 @@
 ﻿#pragma once
 
-#include "../GcLib/directx/DxConstant.hpp"
-#include "../pch.h"
+#include "DxConstant.hpp"
 
-#include "../GcLib/directx/DirectGraphicsBase.hpp"
+#include "DirectGraphicsBase.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)
 #include "VertexBuffer.hpp"

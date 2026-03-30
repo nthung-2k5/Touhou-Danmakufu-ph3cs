@@ -1,6 +1,6 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DxWindow.hpp"
+#include "DxWindow.hpp"
 #include "DirectGraphics.hpp"
 #include "DirectInput.hpp"
 

@@ -2,8 +2,8 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/Shader.hpp"
-#include "../GcLib/directx/Texture.hpp"
+#include "Shader.hpp"
+#include "Texture.hpp"
 #include "DxCamera.hpp"
 #include "DxConstant.hpp"
 #include "DxUtility.hpp"

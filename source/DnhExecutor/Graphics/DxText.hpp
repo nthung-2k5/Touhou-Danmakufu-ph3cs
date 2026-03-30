@@ -2,8 +2,8 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/RenderObject.hpp"
-#include "../GcLib/directx/Texture.hpp"
+#include "RenderObject.hpp"
+#include "Texture.hpp"
 #include "DxConstant.hpp"
 
 namespace directx {

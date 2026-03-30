@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/HLSL.hpp"
+#include "HLSL.hpp"
 #include "DirectGraphics.hpp"
 
 using namespace gstd;

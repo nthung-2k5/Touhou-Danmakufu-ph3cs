@@ -1,8 +1,8 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DxScript.hpp"
-#include "../GcLib/directx/DxUtility.hpp"
-#include "../GcLib/directx/MetasequoiaMesh.hpp"
+#include "DxScript.hpp"
+#include "DxUtility.hpp"
+#include "MetasequoiaMesh.hpp"
 #include "DirectGraphics.hpp"
 #include "DirectInput.hpp"
 #include "DxCamera.hpp"

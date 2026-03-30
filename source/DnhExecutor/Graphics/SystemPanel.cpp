@@ -1,6 +1,6 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/SystemPanel.hpp"
+#include "SystemPanel.hpp"
 
 #include "../../Windowing/ImGuiWindow.ixx"
 #include "DirectGraphics.hpp"

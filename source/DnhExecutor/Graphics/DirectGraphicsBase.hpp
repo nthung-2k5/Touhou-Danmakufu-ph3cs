@@ -2,7 +2,7 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/DxTypes.hpp"
+#include "DxTypes.hpp"
 
 namespace directx {
 //*******************************************************************

@@ -2,7 +2,7 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/DxUtility.hpp"
+#include "DxUtility.hpp"
 #include "DxConstant.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)

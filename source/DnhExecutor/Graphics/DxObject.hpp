@@ -5,9 +5,9 @@
 #include "../GcLib/gstd/ScriptClient.hpp"
 
 #include "../Audio/Audio.hpp"
-#include "../GcLib/directx/DxText.hpp"
-#include "../GcLib/directx/RenderObject.hpp"
-#include "../GcLib/directx/Texture.hpp"
+#include "DxText.hpp"
+#include "RenderObject.hpp"
+#include "Texture.hpp"
 #include "DxConstant.hpp"
 
 namespace directx {

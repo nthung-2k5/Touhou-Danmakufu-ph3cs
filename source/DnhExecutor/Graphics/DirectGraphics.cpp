@@ -1,9 +1,9 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DirectGraphics.hpp"
+#include "DirectGraphics.hpp"
 
-#include "../GcLib/directx/DxCamera.hpp"
-#include "../GcLib/directx/DxUtility.hpp"
+#include "DxCamera.hpp"
+#include "DxUtility.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)
 

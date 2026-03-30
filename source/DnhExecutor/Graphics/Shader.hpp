@@ -2,7 +2,7 @@
 
 #include "../pch.h"
 
-#include "../GcLib/directx/Texture.hpp"
+#include "Texture.hpp"
 #include "DirectGraphics.hpp"
 #include "DxConstant.hpp"
 

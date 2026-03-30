@@ -1,4 +1,4 @@
-﻿#include "../GcLib/directx/EventScript.hpp"
+﻿#include "EventScript.hpp"
 #include "DirectGraphics.hpp"
 #include "DirectInput.hpp"
 

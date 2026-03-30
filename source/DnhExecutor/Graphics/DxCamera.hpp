@@ -1,7 +1,6 @@
 #pragma once
 
-#include "../GcLib/directx/DxConstant.hpp"
-#include "../pch.h"
+#include "DxConstant.hpp"
 
 namespace directx {
 //*******************************************************************

@@ -1,8 +1,8 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DxText.hpp"
-#include "../GcLib/directx/DxUtility.hpp"
-#include "../GcLib/directx/RenderObject.hpp"
+#include "DxText.hpp"
+#include "DxUtility.hpp"
+#include "RenderObject.hpp"
 #include "DirectGraphics.hpp"
 
 using namespace gstd;

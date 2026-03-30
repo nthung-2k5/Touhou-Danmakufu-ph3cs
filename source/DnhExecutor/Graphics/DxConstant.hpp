@@ -1,9 +1,8 @@
 #pragma once
 
 #include "../GcLib/gstd/GstdLib.hpp"
-#include "../pch.h"
 
-#include "../GcLib/directx/DxTypes.hpp"
+#include "DxTypes.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)
 #include "Vertex.hpp"

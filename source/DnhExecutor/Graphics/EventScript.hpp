@@ -1,8 +1,8 @@
 ﻿#ifndef __DIRECTX_EVENTSCRIPT__
 #define __DIRECTX_EVENTSCRIPT__
 
-#include "../GcLib/directx/RenderObject.hpp"
-#include "../GcLib/directx/TransitionEffect.hpp"
+#include "RenderObject.hpp"
+#include "TransitionEffect.hpp"
 #include "DxScript.hpp"
 #include "DxText.hpp"
 #include "DxWindow.hpp"

@@ -1,7 +1,7 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DirectGraphicsBase.hpp"
-#include "../GcLib/directx/DxConstant.hpp"
+#include "DirectGraphicsBase.hpp"
+#include "DxConstant.hpp"
 
 using namespace gstd;
 using namespace directx;

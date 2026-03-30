@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/Texture.hpp"
+#include "Texture.hpp"
 #include "DirectGraphics.hpp"
 
 using namespace gstd;

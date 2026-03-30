@@ -1,8 +1,8 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/RenderObject.hpp"
+#include "RenderObject.hpp"
 
-#include "../GcLib/directx/Shader.hpp"
+#include "Shader.hpp"
 #include "DirectGraphics.hpp"
 
 #include "MetasequoiaMesh.hpp"

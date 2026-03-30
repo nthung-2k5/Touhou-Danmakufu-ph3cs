@@ -1,8 +1,8 @@
 ﻿#include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/DxCamera.hpp"
+#include "DxCamera.hpp"
 
-#include "../GcLib/directx/DxUtility.hpp"
+#include "DxUtility.hpp"
 #include "DirectGraphics.hpp"
 
 using namespace directx;

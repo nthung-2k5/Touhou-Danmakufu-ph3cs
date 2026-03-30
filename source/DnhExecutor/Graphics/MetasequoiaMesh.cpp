@@ -1,6 +1,6 @@
 #include "source/GcLib/pch.h"
 
-#include "../GcLib/directx/MetasequoiaMesh.hpp"
+#include "MetasequoiaMesh.hpp"
 #include "DirectGraphics.hpp"
 #include "DxUtility.hpp"
 
