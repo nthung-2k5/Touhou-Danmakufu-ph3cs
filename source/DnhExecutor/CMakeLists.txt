@@ -5,7 +5,6 @@ add_executable(DnhExecutor
 
     Binding/src/ObjSound.cpp
 
-    Graphics/DirectInput.cpp
     Graphics/DxScriptObjClone.cpp
     Graphics/DxText.cpp
     Graphics/DxObject.cpp
@@ -13,7 +12,7 @@ add_executable(DnhExecutor
     Graphics/DirectGraphics.cpp
     Graphics/DxWindow.cpp
     Graphics/DxScript.cpp
-    Graphics/DxCamera.cpp
+    Graphics/Camera.cpp
     Graphics/DxUtility.cpp
     Graphics/EventScript.cpp
     Graphics/DxUtilityIntersection.cpp
@@ -26,6 +25,8 @@ add_executable(DnhExecutor
     Graphics/Texture.cpp
     Graphics/TransitionEffect.cpp
     Graphics/VertexBuffer.cpp
+
+    Input/ReplayInputManager.cpp
 
     Utility/Utility.cpp
     # Resource file (version info, icon, manifest)
