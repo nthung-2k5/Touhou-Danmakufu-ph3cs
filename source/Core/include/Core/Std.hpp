@@ -145,14 +145,11 @@ constexpr bool is_between(T val, U low, V high) {
          std::cmp_less_equal(::to_value(val), ::to_value(high));
 }
 
-template <typename T>
-struct is_rc : std::false_type {};
+template <typename T> struct is_rc : std::false_type {};
 
-template <typename V>
-struct is_rc<Rc<V>> : std::true_type {};
+template <typename V> struct is_rc<Rc<V>> : std::true_type {};
 
-template <typename T>
-inline constexpr bool is_rc_v = is_rc<T>::value;
+template <typename T> inline constexpr bool is_rc_v = is_rc<T>::value;
 
 namespace numbers {
 inline constexpr double tau = pi * 2;
@@ -168,8 +165,7 @@ constexpr auto operator+(T e) noexcept {
   return std::to_underlying(e);
 }
 
-template <typename M, typename K>
-auto findOptional(M& map, const K& key) {
+template <typename M, typename K> auto findOptional(M &map, const K &key) {
   auto it = map.find(key);
   bool found = it != map.end();
 
@@ -184,8 +180,7 @@ auto findOptional(M& map, const K& key) {
   }
 }
 
-template <ranges::forward_range R, typename Predicate>
-auto findOptionalIf(R &range, Predicate pred) {
+template <ranges::forward_range R, typename Predicate> auto findOptionalIf(R &range, Predicate pred) {
   auto it = ranges::find_if(range, pred);
   bool found = it != ranges::end(range);
 
@@ -202,10 +197,10 @@ using StringStream = std::stringstream;
 
 //================================================================
 // Singleton
-template <class T>
-// C++23: We can use std::is_final_v to enforce that T is not
-// further inherited from, which preserves the Singleton property.
-class Singleton {
+template <typename T>
+concept HasInitialize = requires { &T::initialize; } || requires(T t) { t.initialize; };
+
+template <class T> class Singleton {
 protected:
   Singleton() = default;
   virtual ~Singleton() = default;
@@ -214,15 +209,18 @@ public:
   static T &instance()
     requires std::is_final_v<T>
   {
-    static_assert(
-        std::is_final_v<T>,
-        "Singleton<T> can only be instantiated with final classes to preserve the singleton property.");
+    static_assert(std::is_final_v<T>,
+                  "Singleton<T> can only be instantiated with final classes to preserve the singleton property.");
     static T instance;
     return instance;
   }
 
   // Optional: Eager initialization method to ensure the singleton is created at a specific time.
-  static void initialize() { instance(); }
+  static void initialize()
+    requires(!HasInitialize<T>)
+  {
+    instance();
+  }
 
   Singleton(const Singleton &) = delete;
   Singleton &operator=(const Singleton &) = delete;
@@ -231,3 +229,7 @@ public:
 };
 
 #define nameof(x) #x
+
+#define PROPERTY(methodName, propertyName)                                                                       \
+  auto methodName() const { return propertyName; }                                                                     \
+  void methodName(auto value) { propertyName = value; }
