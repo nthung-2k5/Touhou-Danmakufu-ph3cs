@@ -1,0 +1,895 @@
+#include "source/GcLib/pch.h"
+
+#include "../GcLib/directx/Texture.hpp"
+#include "DirectGraphics.hpp"
+
+using namespace gstd;
+using namespace directx;
+
+//****************************************************************************
+// TextureData
+//****************************************************************************
+TextureData::TextureData() {
+  manager_ = nullptr;
+
+  pTexture_ = nullptr;
+  lpRenderSurface_ = nullptr;
+  lpRenderZ_ = nullptr;
+
+  bReady_ = true;
+
+  useMipMap_ = false;
+  useNonPowerOfTwo_ = false;
+
+  resourceSize_ = 0U;
+
+  ZeroMemory(&infoImage_, sizeof(D3DXIMAGE_INFO));
+  type_ = Type::TYPE_TEXTURE;
+}
+TextureData::~TextureData() {
+  ptr_release(pTexture_);
+  ptr_release(lpRenderSurface_);
+  ptr_release(lpRenderZ_);
+}
+
+void TextureData::CalculateResourceSize() {
+  size_t size = infoImage_.Width * infoImage_.Height;
+  if (useMipMap_) {
+    UINT wd = infoImage_.Width;
+    UINT ht = infoImage_.Height;
+    while (wd > 1U && ht > 1U) {
+      wd /= 2U;
+      ht /= 2U;
+      size += wd * ht;
+    }
+  }
+  resourceSize_ = size * Texture::GetFormatBPP(infoImage_.Format);
+}
+
+//****************************************************************************
+// Texture
+//****************************************************************************
+Texture::Texture() {}
+Texture::Texture(Texture *texture) {
+  {
+    Lock lock(TextureManager::GetBase()->GetLock());
+
+    data_ = texture->data_;
+  }
+}
+Texture::~Texture() { Release(); }
+void Texture::Release() {
+  {
+    Lock lock(TextureManager::GetBase()->GetLock());
+
+    if (data_) {
+      if (auto manager = data_->manager_) {
+        // If no other uses than in data_ and in manager, dispose data
+        // TODO: Switch to automatic deletion with smart pointers
+        if (data_.use_count() <= 2) {
+          manager->_ReleaseTextureData(data_->GetName());
+        }
+      }
+      data_ = nullptr;
+    }
+  }
+}
+
+std::wstring Texture::GetName() const { return data_ ? data_->GetName() : L""; }
+
+bool Texture::CreateFromData(const std::wstring &name) {
+  if (data_) Release();
+
+  TextureManager *manager = TextureManager::GetBase();
+
+  auto data = manager->GetData(name);
+  if (data) data_ = data;
+
+  return data_ != nullptr;
+}
+bool Texture::CreateFromData(shared_ptr<TextureData> data) {
+  if (data_) Release();
+  if (data) data_ = data;
+  return data_ != nullptr;
+}
+bool Texture::CreateFromFile(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo) {
+  // path = PathProperty::GetUnique(path);
+  if (data_) Release();
+
+  TextureManager *manager = TextureManager::GetBase();
+  shared_ptr<Texture> texture = manager->CreateFromFile(path, genMipmap, flgNonPowerOfTwo);
+  if (texture) data_ = texture->data_;
+  return data_ != nullptr;
+}
+bool Texture::CreateRenderTarget(const std::wstring &name, size_t width, size_t height) {
+  if (data_) Release();
+
+  TextureManager *manager = TextureManager::GetBase();
+  shared_ptr<Texture> texture = manager->CreateRenderTarget(name, width, height);
+  if (texture) data_ = texture->data_;
+  return data_ != nullptr;
+}
+bool Texture::CreateFromFileInLoadThread(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo,
+                                         bool bLoadImageInfo) {
+  // path = PathProperty::GetUnique(path);
+
+  if (data_) Release();
+
+  TextureManager *manager = TextureManager::GetBase();
+  shared_ptr<Texture> texture = manager->CreateFromFileInLoadThread(path, bLoadImageInfo, genMipmap, flgNonPowerOfTwo);
+  if (texture) data_ = texture->data_;
+  return data_ != nullptr;
+}
+void Texture::SetTexture(IDirect3DTexture9 *pTexture) {
+  if (data_) Release();
+
+  auto textureData = make_shared<TextureData>();
+  textureData->pTexture_ = pTexture;
+
+  D3DSURFACE_DESC desc;
+  pTexture->GetLevelDesc(0, &desc);
+
+  auto &infoImage = textureData->infoImage_;
+  infoImage.Width = desc.Width;
+  infoImage.Height = desc.Height;
+  infoImage.Format = desc.Format;
+  infoImage.ImageFileFormat = D3DXIFF_BMP;
+  infoImage.ResourceType = D3DRTYPE_TEXTURE;
+
+  data_ = textureData;
+}
+
+IDirect3DTexture9 *Texture::GetD3DTexture() {
+  IDirect3DTexture9 *res = nullptr;
+  if (data_) {
+    Lock lock(TextureManager::GetBase()->GetLock());
+
+    uint64_t timeOrg = SystemUtility::GetCpuTime2();
+    while (true) {
+      if (data_->bReady_) {
+        res = data_->GetD3DTexture();
+        break;
+      } else if (SystemUtility::GetCpuTime2() - timeOrg > 200) { // 0.2 second timer
+        const std::wstring &path = data_->GetName();
+        Logger::WriteError(
+            StringUtility::Format(L"GetTexture timed out. (%s)", PathProperty::ReduceModuleDirectory(path).c_str()));
+        break;
+      }
+      ::Sleep(10);
+    }
+  }
+  return res;
+}
+IDirect3DSurface9 *Texture::GetD3DSurface() {
+  IDirect3DSurface9 *res = nullptr;
+  {
+#ifdef __L_TEXTURE_THREADSAFE
+    Lock lock(TextureManager::GetBase()->GetLock());
+#endif
+    if (data_) res = data_->GetD3DSurface();
+  }
+  return res;
+}
+IDirect3DSurface9 *Texture::GetD3DZBuffer() {
+  IDirect3DSurface9 *res = nullptr;
+  {
+#ifdef __L_TEXTURE_THREADSAFE
+    Lock lock(TextureManager::GetBase()->GetLock());
+#endif
+    if (data_) res = data_->GetD3DZBuffer();
+  }
+  return res;
+}
+UINT Texture::GetWidth() {
+  UINT res = 0U;
+  {
+#ifdef __L_TEXTURE_THREADSAFE
+    Lock lock(TextureManager::GetBase()->GetLock());
+#endif
+    if (data_) res = data_->infoImage_.Width;
+  }
+  return res;
+}
+UINT Texture::GetHeight() {
+  UINT res = 0U;
+  {
+#ifdef __L_TEXTURE_THREADSAFE
+    Lock lock(TextureManager::GetBase()->GetLock());
+#endif
+    if (data_) res = data_->infoImage_.Height;
+  }
+  return res;
+}
+TextureData::Type Texture::GetType() {
+  TextureData::Type res = TextureData::Type::TYPE_TEXTURE;
+  {
+#ifdef __L_TEXTURE_THREADSAFE
+    Lock lock(TextureManager::GetBase()->GetLock());
+#endif
+    if (data_) res = data_->type_;
+  }
+  return res;
+}
+size_t Texture::GetFormatBPP(D3DFORMAT format) {
+  switch (format) {
+  case D3DFMT_R5G6B5:
+  case D3DFMT_X1R5G5B5:
+  case D3DFMT_A1R5G5B5:
+  case D3DFMT_A8R3G3B2:
+  case D3DFMT_X4R4G4B4:
+    return 2U;
+  case D3DFMT_R8G8B8:
+    return 3U;
+  case D3DFMT_A8R8G8B8:
+  case D3DFMT_X8R8G8B8:
+  case D3DFMT_A2B10G10R10:
+  case D3DFMT_A8B8G8R8:
+  case D3DFMT_X8B8G8R8:
+  case D3DFMT_G16R16:
+  case D3DFMT_A2R10G10B10:
+    return 4U;
+  case D3DFMT_A16B16G16R16:
+    return 8U;
+  case D3DFMT_R3G3B2:
+  case D3DFMT_A8:
+  default:
+    return 1U;
+  }
+}
+
+//****************************************************************************
+// TextureManager
+//****************************************************************************
+const std::wstring TextureManager::TARGET_TRANSITION = L"__RENDERTARGET_TRANSITION__";
+TextureManager *TextureManager::thisBase_ = nullptr;
+TextureManager::TextureManager() {}
+TextureManager::~TextureManager() {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+  graphics->RemoveDirectGraphicsListener(this);
+  this->Clear();
+
+  FileManager::GetBase()->RemoveLoadThreadListener(this);
+
+  panelInfo_ = nullptr;
+  thisBase_ = nullptr;
+}
+bool TextureManager::Initialize() {
+  if (thisBase_) return false;
+
+  thisBase_ = this;
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+  graphics->AddDirectGraphicsListener(this);
+
+  shared_ptr<Texture> texTransition(new Texture());
+  bool res = texTransition->CreateRenderTarget(TARGET_TRANSITION);
+  Add(TARGET_TRANSITION, texTransition);
+
+  FileManager::GetBase()->AddLoadThreadListener(this);
+
+  return res;
+}
+
+void TextureManager::Clear() {
+  {
+    Lock lock(lock_);
+
+    mapTexture_.clear();
+    mapTextureData_.clear();
+  }
+}
+void TextureManager::_ReleaseTextureData(const std::wstring &name) {
+  Lock lock(lock_);
+
+  auto itr = mapTextureData_.find(name);
+  if (itr == mapTextureData_.end()) return;
+
+  auto &data = itr->second;
+  data->bReady_ = true;
+
+  mapTextureData_.erase(itr);
+
+  Logger::WriteTop(StringUtility::Format(L"TextureManager: Texture released. [%s]",
+                                         PathProperty::ReduceModuleDirectory(name).c_str()));
+}
+
+void TextureManager::ReleaseDxResource() {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+  IDirect3DDevice9 *device = graphics->GetDevice();
+
+  HRESULT deviceHr = graphics->GetDeviceStatus();
+  if (deviceHr != D3DERR_DEVICELOST) {
+    Lock lock(GetLock());
+
+    for (auto &[name, data] : mapTextureData_) {
+      if (data->type_ == TextureData::Type::TYPE_RENDER_TARGET) {
+        D3DXIMAGE_INFO *infoImage = data->GetImageInfo();
+
+        // TODO: Figure out a way to actually restore lost render target data
+        //       GetRenderTargetData just returns failure as the device is already lost at this point
+
+        /*
+        // IDirect3DDevice9::Reset requires all D3DPOOL_DEFAULT resources to be released
+        // Releasing render targets causes the surface data to be lost
+        //    so this is used to restore original texture data when they are restored
+
+        IDirect3DSurface9* pSurfaceCopy = nullptr;
+        HRESULT hr = device->CreateOffscreenPlainSurface(infoImage->Width, infoImage->Height, infoImage->Format,
+                D3DPOOL_SYSTEMMEM, &pSurfaceCopy, nullptr);
+        if (SUCCEEDED(hr)) {
+                hr = device->GetRenderTargetData(data->lpRenderSurface_, pSurfaceCopy);
+                if (SUCCEEDED(hr)) {
+                        listRefreshSurface_[name] = { data, pSurfaceCopy };
+                }
+                else {
+                        std::wstring err = StringUtility::Format(L"TextureManager::ReleaseDxResource: "
+                                "Failed to create temporary surface [%s]\r\n    %s: %s",
+                                PathProperty::ReduceModuleDirectory(name).c_str(),
+                                DXGetErrorString(hr), DXGetErrorDescription(hr));
+                        Logger::WriteError(err);
+
+                        pSurfaceCopy->Release();
+                }
+        }
+        */
+
+        ptr_release(data->pTexture_);
+        ptr_release(data->lpRenderSurface_);
+        ptr_release(data->lpRenderZ_);
+      }
+    }
+  } else {
+    std::wstring err =
+        StringUtility::Format(L"TextureManager::ReleaseDxResource: "
+                              "D3D device abnormal. Render target surfaces cannot be saved.\r\n    %s: %s",
+                              DXGetErrorString(deviceHr), DXGetErrorDescription(deviceHr));
+    Logger::WriteError(err);
+  }
+}
+void TextureManager::RestoreDxResource() {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+
+  {
+    Lock lock(GetLock());
+
+    for (auto &[name, data] : mapTextureData_) {
+      if (data->type_ == TextureData::Type::TYPE_RENDER_TARGET) {
+        UINT width = data->infoImage_.Width;
+        UINT height = data->infoImage_.Height;
+
+        D3DMULTISAMPLE_TYPE typeSample = graphics->GetMultiSampleType();
+
+        HRESULT hr;
+
+        hr = graphics->GetDevice()->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, data->GetImageInfo()->Format,
+                                                  D3DPOOL_DEFAULT, &data->pTexture_, nullptr);
+        if (FAILED(hr)) {
+          auto err = STR_FMT(L"TextureManager::RestoreDxResource: Failed to restore texture for \"%s\" [%s]\n\t%s",
+                             name.c_str(), DXGetErrorString(hr), DXGetErrorDescription(hr));
+          throw wexception(err);
+        }
+
+        hr = data->pTexture_->GetSurfaceLevel(0, &data->lpRenderSurface_);
+        if (FAILED(hr)) {
+          auto err = STR_FMT(L"TextureManager::RestoreDxResource: Failed to restore surface for \"%s\" [%s]\n\t%s",
+                             name.c_str(), DXGetErrorString(hr), DXGetErrorDescription(hr));
+          throw wexception(err);
+        }
+
+        hr = graphics->GetDevice()->CreateDepthStencilSurface(width, height, D3DFMT_D16, typeSample, 0, FALSE,
+                                                              &data->lpRenderZ_, nullptr);
+        if (FAILED(hr)) {
+          auto err =
+              STR_FMT(L"TextureManager::RestoreDxResource: Failed to restore depth stencil for \"%s\" [%s]\n\t%s",
+                      name.c_str(), DXGetErrorString(hr), DXGetErrorDescription(hr));
+          throw wexception(err);
+        }
+      }
+    }
+
+    /*
+    for (auto& [name, data] : listRefreshSurface_) {
+            auto& [textureData, surfaceData] = data;
+
+            D3DXIMAGE_INFO* info = textureData->GetImageInfo();
+
+            IDirect3DSurface9* surfaceDst = textureData->lpRenderSurface_;
+            if (surfaceData == nullptr)
+                    continue;
+
+            HRESULT hr = graphics->GetDevice()->UpdateSurface(surfaceData, nullptr, surfaceDst, nullptr);
+            if (FAILED(hr)) {
+                    std::wstring err = StringUtility::Format(L"TextureManager::RestoreDxResource: "
+                            "Render target restoration failed [%s]\r\n    %s: %s",
+                            PathProperty::ReduceModuleDirectory(name).c_str(),
+                            DXGetErrorString(hr), DXGetErrorDescription(hr));
+                    Logger::WriteError(err);
+            }
+
+            ptr_release(surfaceData);
+    }
+    listRefreshSurface_.clear();
+    */
+  }
+}
+
+void TextureManager::__CreateFromFile(shared_ptr<TextureData> &dst, const std::wstring &path, bool genMipmap,
+                                      bool flgNonPowerOfTwo) {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+
+  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
+  if (reader == nullptr || !reader->Open())
+    throw wexception(ErrorUtility::GetFileNotFoundErrorMessage(PathProperty::ReduceModuleDirectory(path), true));
+
+  std::string source = reader->ReadToString();
+
+  dst->useMipMap_ = genMipmap;
+  dst->useNonPowerOfTwo_ = flgNonPowerOfTwo;
+
+  HRESULT hr = D3DXCreateTextureFromFileInMemoryEx(
+      DirectGraphics::GetBase()->GetDevice(), source.c_str(), source.size(),
+      dst->useNonPowerOfTwo_ ? D3DX_DEFAULT_NONPOW2 : D3DX_DEFAULT,
+      dst->useNonPowerOfTwo_ ? D3DX_DEFAULT_NONPOW2 : D3DX_DEFAULT, dst->useMipMap_ ? D3DX_DEFAULT : 1, 0,
+      D3DFMT_UNKNOWN, D3DPOOL_MANAGED, D3DX_FILTER_BOX, D3DX_DEFAULT, 0x00000000, nullptr, nullptr, &(dst->pTexture_));
+  if (FAILED(hr)) throw wexception("D3DXCreateTextureFromFileInMemoryEx failure.");
+
+  hr = D3DXGetImageInfoFromFileInMemory(source.c_str(), source.size(), &dst->infoImage_);
+  if (FAILED(hr)) throw wexception("D3DXGetImageInfoFromFileInMemory failure.");
+  dst->CalculateResourceSize();
+
+  dst->manager_ = this;
+  dst->name_ = path;
+  dst->type_ = TextureData::Type::TYPE_TEXTURE;
+}
+bool TextureManager::_CreateFromFile(shared_ptr<TextureData> &dst, const std::wstring &path, bool genMipmap,
+                                     bool flgNonPowerOfTwo) {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+
+  bool res = true;
+  shared_ptr<TextureData> data;
+
+  std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+  try {
+    data.reset(new TextureData());
+    __CreateFromFile(data, path, genMipmap, flgNonPowerOfTwo);
+
+    Logger::WriteTop(StringUtility::Format(L"TextureManager: Texture loaded. [%s]", pathReduce.c_str()));
+  } catch (wexception &e) {
+    std::wstring str =
+        StringUtility::Format(L"TextureManager: Failed to load texture \"%s\"\r\n    %s", pathReduce.c_str(), e.what());
+    Logger::WriteError(str);
+
+    res = false;
+  }
+
+  if (res) mapTextureData_[path] = data;
+  dst = data;
+
+  return res;
+}
+bool TextureManager::_CreateRenderTarget(shared_ptr<TextureData> &dst, const std::wstring &name, size_t width,
+                                         size_t height) {
+  DirectGraphics *graphics = DirectGraphics::GetBase();
+  IDirect3DDevice9 *device = graphics->GetDevice();
+
+  bool res = true;
+  shared_ptr<TextureData> data;
+
+  try {
+    if (width == 0U) {
+      size_t screenWidth = graphics->GetScreenWidth();
+      width = Math::GetNextPow2(screenWidth);
+    }
+    if (height == 0U) {
+      size_t screenHeight = graphics->GetScreenHeight();
+      height = Math::GetNextPow2(screenHeight);
+    }
+    {
+      size_t maxWidth = std::min<DWORD>(graphics->GetDeviceCaps()->MaxTextureWidth, 10000);
+      size_t maxHeight = std::min<DWORD>(graphics->GetDeviceCaps()->MaxTextureHeight, 10000);
+      width = std::min(width, maxWidth);
+      height = std::min(height, maxHeight);
+    }
+
+    data.reset(new TextureData());
+
+    D3DMULTISAMPLE_TYPE typeSample = graphics->GetMultiSampleType();
+
+    ColorMode colorMode = graphics->GetGraphicsConfig().colorMode;
+
+    D3DFORMAT fmt = colorMode == ColorMode::COLOR_MODE_32BIT ? D3DFMT_A8R8G8B8 : D3DFMT_A4R4G4B4;
+
+    HRESULT hr;
+
+    hr =
+        device->CreateTexture(width, height, 1, D3DUSAGE_RENDERTARGET, fmt, D3DPOOL_DEFAULT, &data->pTexture_, nullptr);
+    if (FAILED(hr)) throw wexception("CreateTexture failure.");
+
+    hr = data->pTexture_->GetSurfaceLevel(0, &data->lpRenderSurface_);
+    if (FAILED(hr)) throw wexception("GetSurfaceLevel failure.");
+
+    hr = device->CreateDepthStencilSurface(width, height, D3DFMT_D16, typeSample, 0, FALSE, &data->lpRenderZ_, nullptr);
+    if (FAILED(hr)) throw wexception("CreateDepthStencilSurface failure.");
+
+    data->manager_ = this;
+    data->name_ = name;
+    data->type_ = TextureData::Type::TYPE_RENDER_TARGET;
+    data->infoImage_.Width = width;
+    data->infoImage_.Height = height;
+    data->infoImage_.Format = fmt;
+    data->resourceSize_ = width * height * Texture::GetFormatBPP(fmt);
+
+    Logger::WriteTop(StringUtility::Format(L"TextureManager: Render target created. [%s]", name.c_str()));
+  } catch (wexception &e) {
+    Logger::WriteError(StringUtility::Format(L"TextureManager: Failed to create render target \"%s\"\r\n    %s",
+                                             name.c_str(), e.what()));
+    res = false;
+  }
+
+  if (res) mapTextureData_[name] = data;
+  dst = data;
+
+  return res;
+}
+shared_ptr<Texture> TextureManager::CreateFromFile(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo) {
+  // path = PathProperty::GetUnique(path);
+  shared_ptr<Texture> res;
+  {
+    Lock lock(lock_);
+
+    auto itr = mapTexture_.find(path);
+    if (itr != mapTexture_.end()) {
+      res = itr->second;
+    } else {
+      shared_ptr<TextureData> data;
+
+      auto itrFind = mapTextureData_.find(path);
+      if (itrFind != mapTextureData_.end()) {
+        data = itrFind->second;
+      } else {
+        if (!_CreateFromFile(data, path, genMipmap, flgNonPowerOfTwo)) data = nullptr;
+      }
+
+      if (data) {
+        res = make_shared<Texture>();
+        res->data_ = data;
+      }
+    }
+  }
+  return res;
+}
+
+shared_ptr<Texture> TextureManager::CreateRenderTarget(const std::wstring &name, size_t width, size_t height) {
+  shared_ptr<Texture> res;
+  {
+    Lock lock(lock_);
+
+    auto itr = mapTexture_.find(name);
+    if (itr != mapTexture_.end()) {
+      res = itr->second;
+    } else {
+      shared_ptr<TextureData> data;
+
+      auto itrFind = mapTextureData_.find(name);
+      if (itrFind != mapTextureData_.end()) {
+        data = itrFind->second;
+      } else {
+        if (!_CreateRenderTarget(data, name, width, height)) data = nullptr;
+      }
+
+      if (data) {
+        res = make_shared<Texture>();
+        res->data_ = data;
+      }
+    }
+  }
+  return res;
+}
+shared_ptr<Texture> TextureManager::CreateFromFileInLoadThread(const std::wstring &path, bool genMipmap,
+                                                               bool flgNonPowerOfTwo, bool bLoadImageInfo) {
+  // path = PathProperty::GetUnique(path);
+  shared_ptr<Texture> res;
+  {
+    // Lock lock(lock_);
+
+    auto itr = mapTexture_.find(path);
+    if (itr != mapTexture_.end()) {
+      res = itr->second;
+    } else {
+      res = make_shared<Texture>();
+
+      if (GetData(path) == nullptr) {
+        std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+
+        shared_ptr<TextureData> data(new TextureData());
+
+        data->manager_ = this;
+        data->name_ = path;
+        data->bReady_ = false;
+        data->useMipMap_ = genMipmap;
+        data->useNonPowerOfTwo_ = flgNonPowerOfTwo;
+        data->type_ = TextureData::Type::TYPE_TEXTURE;
+
+        if (bLoadImageInfo) {
+          try {
+            shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
+            if (reader == nullptr || !reader->Open())
+              throw wexception(ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
+
+            std::string source = reader->ReadToString();
+
+            D3DXIMAGE_INFO info;
+            HRESULT hr = D3DXGetImageInfoFromFileInMemory(source.c_str(), source.size(), &info);
+            if (FAILED(hr)) throw wexception("D3DXGetImageInfoFromFileInMemory failure.");
+
+            data->infoImage_ = info;
+            data->CalculateResourceSize();
+          } catch (wexception &e) {
+            std::wstring str = StringUtility::Format(L"TextureManager(LT): Failed to load texture \"%s\"\r\n    %s",
+                                                     pathReduce.c_str(), e.what());
+            Logger::WriteError(str);
+            data->bReady_ = true;
+
+            return nullptr;
+          }
+        }
+
+        res->data_ = data;
+        mapTextureData_[path] = data;
+        {
+          shared_ptr<FileManager::LoadObject> source = res;
+          shared_ptr<FileManager::LoadThreadEvent> event(new FileManager::LoadThreadEvent(this, path, res));
+          FileManager::GetBase()->AddLoadThreadEvent(event);
+        }
+      }
+    }
+  }
+  return res;
+}
+void TextureManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event) {
+  const std::wstring &path = event->GetPath();
+  {
+    // Lock lock(lock_);
+
+    shared_ptr<Texture> texture = std::dynamic_pointer_cast<Texture>(event->GetSource());
+    if (texture == nullptr) return;
+
+    shared_ptr<TextureData> data = texture->data_;
+    if (data == nullptr || data->bReady_) return;
+
+    long countRef = data.use_count();
+    if (countRef <= 2) {
+      data->bReady_ = true;
+      return;
+    }
+
+    std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+    try {
+      __CreateFromFile(data, path, data->useMipMap_, data->useNonPowerOfTwo_);
+
+      data->bReady_ = true;
+
+      Logger::WriteTop(StringUtility::Format(L"TextureManager(LT): Texture loaded. [%s]", pathReduce.c_str()));
+    } catch (wexception &e) {
+      std::wstring str = StringUtility::Format(L"TextureManager(LT): Failed to load texture \"%s\"\r\n    %s",
+                                               pathReduce.c_str(), e.what());
+      Logger::WriteError(str);
+      data->bReady_ = true;
+      texture->data_ = nullptr;
+      mapTextureData_.erase(path);
+    }
+  }
+}
+
+shared_ptr<TextureData> TextureManager::GetTextureData(const std::wstring &name) {
+  auto itr = mapTextureData_.find(name);
+  if (itr != mapTextureData_.end()) return itr->second;
+  return nullptr;
+}
+
+shared_ptr<Texture> TextureManager::GetTexture(const std::wstring &name) {
+  auto itr = mapTexture_.find(name);
+  if (itr != mapTexture_.end()) return itr->second;
+  return nullptr;
+}
+
+void TextureManager::Add(const std::wstring &name, shared_ptr<Texture> texture) {
+  {
+    Lock lock(lock_);
+
+    bool bExist = mapTexture_.find(name) != mapTexture_.end();
+    if (!bExist) {
+      mapTexture_[name] = texture;
+    }
+  }
+}
+void TextureManager::Release(const std::wstring &name) {
+  {
+    Lock lock(lock_);
+
+    mapTexture_.erase(name);
+  }
+}
+shared_ptr<TextureData> TextureManager::GetData(const std::wstring &name) {
+  auto res = mapTextureData_.find(name);
+  if (res != mapTextureData_.end()) return res->second;
+  return nullptr;
+}
+
+//****************************************************************************
+// TextureInfoPanel
+//****************************************************************************
+TextureInfoPanel::TextureInfoPanel() : videoMem_(0) {}
+
+void TextureInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+
+void TextureInfoPanel::Update() {
+  TextureManager *manager = TextureManager::GetBase();
+  if (manager == nullptr) {
+    listDisplay_.clear();
+    return;
+  }
+
+  {
+    Lock lock(Logger::GetTop()->GetLock());
+
+    listDisplay_.clear();
+    for (auto &[path, data] : manager->mapTextureData_) {
+      listDisplay_.push_back(TextureDisplay(data, path, &data->infoImage_));
+    }
+
+    // Sort new data as well
+    if (TextureDisplay::imguiSortSpecs) {
+      if (listDisplay_.size() > 1) {
+        std::sort(listDisplay_.begin(), listDisplay_.end(), TextureDisplay::Compare);
+      }
+    }
+  }
+
+  {
+    IDirect3DDevice9 *device = DirectGraphics::GetBase()->GetDevice();
+
+    UINT texMem = device->GetAvailableTextureMem();
+    videoMem_ = texMem / (1024U * 1024U);
+  }
+}
+void TextureInfoPanel::ProcessGui() {
+  Logger *parent = Logger::GetTop();
+
+  float ht = ImGui::GetContentRegionAvail().y - 32;
+
+  if (ImGui::BeginChild("ptexture_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
+    ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
+                            ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
+                            ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
+
+    if (ImGui::BeginTable("ptexture_table", 7, flags)) {
+      ImGui::TableSetupScrollFreeze(0, 1);
+
+      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort, sortNone = ImGuiTableColumnFlags_NoSort;
+      constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
+      ImGui::TableSetupColumn("Address", sortDef, 0, TextureDisplay::Address);
+      ImGui::TableSetupColumn("Name", colFlags | sortDef, 160, TextureDisplay::Name);
+      ImGui::TableSetupColumn("Path", colFlags | sortDef, 200, TextureDisplay::FullPath);
+      ImGui::TableSetupColumn("Uses", sortDef, 0, TextureDisplay::Uses);
+      ImGui::TableSetupColumn("Width", sortNone, 0, TextureDisplay::_NoSort);
+      ImGui::TableSetupColumn("Height", sortNone, 0, TextureDisplay::_NoSort);
+      ImGui::TableSetupColumn("Size", colFlags | sortDef, 100, TextureDisplay::Size);
+
+      ImGui::TableHeadersRow();
+
+      if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
+        if (specs->SpecsDirty) {
+          TextureDisplay::imguiSortSpecs = specs;
+          if (listDisplay_.size() > 1) {
+            std::sort(listDisplay_.begin(), listDisplay_.end(), TextureDisplay::Compare);
+          }
+          // TextureDisplay::imguiSortSpecs = nullptr;
+
+          specs->SpecsDirty = false;
+        }
+      }
+
+      {
+        ImGui::PushFont(parent->GetFont("Arial15"));
+
+#define _SETCOL(_i, _s)                                                                                                \
+  ImGui::TableSetColumnIndex(_i);                                                                                      \
+  ImGui::Text((_s).c_str());
+
+        ImGuiListClipper clipper;
+        clipper.Begin(listDisplay_.size());
+        while (clipper.Step()) {
+          for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+            const TextureDisplay &item = listDisplay_[i];
+
+            ImGui::TableNextRow();
+
+            SetCol(0, item.strAddress);
+
+            SetCol(1, item.fileName);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fileName.c_str());
+
+            SetCol(2, item.fullPath);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fullPath.c_str());
+
+            SetCol(3, std::to_string(item.countRef));
+            SetCol(4, std::to_string(item.wd));
+            SetCol(5, std::to_string(item.ht));
+            SetCol(6, std::to_string(item.size));
+          }
+        }
+
+        ImGui::PopFont();
+      }
+
+      ImGui::EndTable();
+    }
+  }
+  ImGui::EndChild();
+
+  ImGui::Dummy(ImVec2(0, 4));
+  ImGui::Indent(6);
+
+  {
+    ImGui::Text("Available Video Memory: %u MB", videoMem_);
+  }
+}
+
+// --------------------------------------------------------------------------------------------
+
+const ImGuiTableSortSpecs *TextureInfoPanel::TextureDisplay::imguiSortSpecs = nullptr;
+
+TextureInfoPanel::TextureDisplay::TextureDisplay(const shared_ptr<TextureData> &data, const std::wstring &path,
+                                                 D3DXIMAGE_INFO *infoImage) {
+  address = (uintptr_t)data.get();
+  strAddress = StringUtility::FromAddress(address);
+
+  fileName = STR_MULTI(PathProperty::GetFileName(path));
+  fullPath = STR_MULTI(PathProperty::ReduceModuleDirectory(path));
+
+  countRef = data.use_count();
+
+  wd = infoImage->Width;
+  ht = infoImage->Height;
+  size = data->GetResourceSize();
+
+  dataRef = data;
+  textureType = data->type_;
+}
+
+bool TextureInfoPanel::TextureDisplay::Compare(const TextureDisplay &a, const TextureDisplay &b) {
+  for (int i = 0; i < imguiSortSpecs->SpecsCount; ++i) {
+    const ImGuiTableColumnSortSpecs *spec = &imguiSortSpecs->Specs[i];
+
+    int rcmp = 0;
+
+#define CASE_SORT(_id, _l, _r)                                                                                         \
+  case _id:                                                                                                            \
+    if ((_l) != (_r)) {                                                                                                \
+      rcmp = ((_l) < (_r)) ? 1 : -1;                                                                                   \
+    }                                                                                                                  \
+    break;
+
+    switch ((Column)spec->ColumnUserID) {
+      CASE_SORT(Column::Address, a.address, b.address);
+      CASE_SORT(Column::Uses, a.countRef, b.countRef);
+      CASE_SORT(Column::Size, a.size, b.size);
+    case Column::Name:
+      rcmp = a.fileName.compare(b.fileName);
+      break;
+    case Column::FullPath:
+      rcmp = a.fullPath.compare(b.fullPath);
+      break;
+    default:
+      break;
+    }
+
+#undef CASE_SORT
+
+    if (rcmp != 0) {
+      return spec->SortDirection == ImGuiSortDirection_Ascending ? rcmp < 0 : rcmp > 0;
+    }
+  }
+
+  return a.address < b.address;
+}
