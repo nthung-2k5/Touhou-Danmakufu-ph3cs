@@ -1,13 +1,13 @@
 #include "Main/Application.hpp"
 
-#include "MainWindow.hpp"
 #include "Archive/ArchiveFile.hpp"
+#include "MainWindow.hpp"
 
 #include "Core/Log.hpp"
 
 using namespace danmakufu;
 
-MainWindow* window;
+MainWindow *window;
 
 bool Application::initializeImpl() {
   Log::initialize();
@@ -16,13 +16,9 @@ bool Application::initializeImpl() {
   return window->isInitialized();
 }
 
-bool Application::loop() {
-  return window->loop();
-}
+bool Application::loop() { return window->loop(); }
 
-bool Application::onEvent(SDL_Event &event) {
-  return window->onEvent(event);
-}
+bool Application::onEvent(SDL_Event &event) { return window->onEvent(event); }
 
 bool Application::finalize() {
   delete window;

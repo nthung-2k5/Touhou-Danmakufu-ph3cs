@@ -6,7 +6,7 @@
 
 using namespace danmakufu;
 
-MainWindow* window;
+MainWindow *window;
 
 bool Application::initializeImpl() {
   Log::initialize();

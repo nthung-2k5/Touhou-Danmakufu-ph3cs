@@ -89,7 +89,7 @@ Option<size_t> CompressorStream::inflate(Stream &bufIn, Stream &bufOut, size_t c
 
     ZSTD_inBuffer input = {.src = inBuf.data(), .size = readCount, .pos = 0};
     while (input.pos < input.size) {
-      ZSTD_outBuffer output = {.dst=outBuf.data(), .size=CHUNK, .pos=0};
+      ZSTD_outBuffer output = {.dst = outBuf.data(), .size = CHUNK, .pos = 0};
 
       if (const size_t ret = ZSTD_decompressStream(dctx.get(), &output, &input); ZSTD_isError(ret)) return {};
 

@@ -32,9 +32,11 @@ public:
   bool finalize();
 
   bool isActive() const { return this->mActive; }
+
   void isActive(const bool active) { this->mActive = active; }
 
   bool isRunning() const { return mRunning; }
+
   void end() { mRunning = false; }
 };
 } // namespace danmakufu

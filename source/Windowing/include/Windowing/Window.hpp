@@ -26,39 +26,19 @@ protected:
   static void quit();
 
 public:
-  virtual ~BaseWindow() = default;
   explicit BaseWindow(const WindowConfiguration &config);
+  virtual ~BaseWindow() = default;
 
-  bool isWindowVisible() const { return (SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) == 0U; }
+  bool isWindowVisible() const;
 
-  void setWindowVisible(const bool visible) const {
-    if (visible) {
-      SDL_ShowWindow(mWindow.get());
-    } else {
-      SDL_HideWindow(mWindow.get());
-    }
-  }
+  void setWindowVisible(bool visible) const;
 
-  virtual bool loop() { return true; }
+  virtual bool loop();
 
-  virtual bool onEvent(SDL_Event &event) {
-    switch (event.type) {
-    case SDL_EVENT_QUIT:
-      return false;
-    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-      if (event.window.windowID == SDL_GetWindowID(mWindow.get())) return false;
-    default:
-      break;
-    }
-    return true;
-  }
+  virtual bool onEvent(SDL_Event &event);
 
   void moveWindowCenter() const;
 
   bool isInitialized() const { return mInitialized; }
-
-  SDL_Rect getActiveMonitorRect() const;
-  static SDL_Rect getPrimaryMonitorRect();
-  static void setMouseVisible(bool visible);
 };
 } // namespace danmakufu

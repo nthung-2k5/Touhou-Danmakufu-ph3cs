@@ -12,13 +12,15 @@ class RecordBuffer;
 class RecordEntry final {
 public:
   RecordEntry() = default;
+
   RecordEntry(const RecordEntry &other) : mKey{other.mKey}, mStream{MOVE(other.mStream.clone())} {}
-  RecordEntry(RecordEntry&&) = default;
+
+  RecordEntry(RecordEntry &&) = default;
   ~RecordEntry() = default;
 
-  friend void swap(RecordEntry& first, RecordEntry& second) noexcept {
+  friend void swap(RecordEntry &first, RecordEntry &second) noexcept {
     using std::swap;
-    swap(first.mKey,second.mKey);
+    swap(first.mKey, second.mKey);
     swap(first.mStream, second.mStream);
   }
 
@@ -131,7 +133,9 @@ public:
 
   void setRecord(const String &key, ReadOnlySpan<byte> buf);
 
-  template <memory::unmanaged T> void setRecord(const String &key, const T &data) { setRecord(key, memory::asBytes(data)); }
+  template <memory::unmanaged T> void setRecord(const String &key, const T &data) {
+    setRecord(key, memory::asBytes(data));
+  }
 
   void setRecordAsString(const String &key, const String &data) { setRecord(key, memory::asBytes(data)); }
 

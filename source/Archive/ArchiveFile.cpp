@@ -16,7 +16,7 @@ using namespace danmakufu;
 Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   if (!fs::is_regular_file(archivePath)) return Err("File does not exist: " + archivePath.string());
 
-  FileInputStream file{ archivePath };
+  FileInputStream file{archivePath};
   if (!file.isOpen()) {
     return Err("Failed to open archive file: " + archivePath.string());
   }
@@ -62,7 +62,7 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   bufInfo.seek(0);
 
   // Deserialize entries
-  BinaryReader reader{ bufInfo };
+  BinaryReader reader{bufInfo};
   EntryMap entryMap;
   String normalizedArchivePath = Path::normalize(archivePath.parent_path()) + '/';
   for (uint32_t index = 0; index < header.entryCount; ++index) {
@@ -76,7 +76,7 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
     entryMap.insert_or_assign(entry.path, entry);
   }
 
-  return ArchiveFile{ std::make_shared<FileInputStream>(MOVE(file)), masterKey, MOVE(entryMap) };
+  return ArchiveFile{std::make_shared<FileInputStream>(MOVE(file)), masterKey, MOVE(entryMap)};
 }
 
 BTreeSet<String> ArchiveFile::fileList() const {
@@ -87,7 +87,7 @@ Option<ConstRef<ArchiveFileEntry>> ArchiveFile::entryByPath(const String &name) 
   return findOptional(mEntryMap, name);
 }
 
-Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry& entry) {
+Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry &entry) {
   // Archive file somehow closed; try to reopen
   assert(mFile->isOpen());
 
@@ -129,8 +129,10 @@ Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry& entry) {
     }
 
     if (sizeVerif != entry.sizeFull) {
-      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]", entry.sizeFull,
-                    sizeVerif, entry.path);
+      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
+                    entry.sizeFull,
+                    sizeVerif,
+                    entry.path);
     }
     break;
   }

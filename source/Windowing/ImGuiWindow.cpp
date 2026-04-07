@@ -25,8 +25,8 @@ bool BaseImGuiWindow::initializeImGui() {
   mIo->IniFilename = nullptr;      // Disable default save/load of imgui.ini
   mIo->ConfigDpiScaleFonts = true; // Enable automatic DPI-based font scaling (in docking branch: also scales non-font
   // sizes, but we bake a fixed style scale in resetFont() so it doesn't matter)
-  mIo->ConfigDpiScaleViewports =
-      true; // Enable automatic DPI-based scaling of multi-viewports, so that on a 4K display the ImGui windows created
+  mIo->ConfigDpiScaleViewports = true; // Enable automatic DPI-based scaling of multi-viewports, so that on a 4K display
+                                       // the ImGui windows created
   // by other viewports are also scaled to be the right size (in docking branch: also scales non-font sizes,
   // but we bake a fixed style scale in resetFont() so it doesn't matter)
   return true;
@@ -39,11 +39,11 @@ void BaseImGuiWindow::initializeSystemFonts() {
     StringStream ss;
     ss <<
 #ifdef _WIN32
-        R"(C:\Windows\Fonts\)"
+      R"(C:\Windows\Fonts\)"
 #elifdef __linux__
-        "/usr/share/fonts/truetype/"
+      "/usr/share/fonts/truetype/"
 #elifdef __APPLE__
-        "/System/Library/Fonts/"
+      "/System/Library/Fonts/"
 #endif
        << i << ".ttf";
     mIo->Fonts->AddFontFromFileTTF(ss.str().c_str());
@@ -96,7 +96,7 @@ bool BaseImGuiWindow::onEvent(SDL_Event &event) {
   return true;
 }
 
-DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config): BaseWindow{config} {
+DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow{config} {
   if (!isInitialized()) return;
 
   if (!initializeImGui()) NO_INIT
@@ -171,6 +171,7 @@ void ImGuiExt::BeginGroupPanel(ImVector<ImRect> *stack, const char *name, const 
 
   stack->push_back(ImRect(labelMin, labelMax));
 }
+
 void ImGuiExt::EndGroupPanel(ImVector<ImRect> *stack) {
   ImGui::PopItemWidth();
 
@@ -231,8 +232,9 @@ void ImGuiExt::EndGroupPanel(ImVector<ImRect> *stack) {
       break;
     }
 
-    ImGui::GetWindowDrawList()->AddRect(frameRect.Min, frameRect.Max,
-                                        ImColor(ImGui::GetStyleColorVec4(ImGuiCol_Border)), halfFrame.x);
+    ImGui::GetWindowDrawList()->AddRect(
+      frameRect.Min, frameRect.Max, ImColor(ImGui::GetStyleColorVec4(ImGuiCol_Border)), halfFrame.x
+    );
 
     ImGui::PopClipRect();
   }

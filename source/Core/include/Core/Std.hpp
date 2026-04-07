@@ -68,9 +68,28 @@ template <class T> using BTreeSet = std::set<T>;
 template <class T, std::size_t N> using Arr = std::array<T, N>;
 template <class T> using Deque = std::deque<T>;
 template <class T> using LinkedList = std::list<T>;
-template <class First, class Second> using Pair = std::pair<First, Second>;
+template <class First, class Second = First> using Pair = std::pair<First, Second>;
 template <class T> using Ref = std::reference_wrapper<T>;
 template <class T> using ConstRef = std::reference_wrapper<const T>;
+
+//--------------------------------------------------------------------------
+// Specialized string container types (with heterogeneous lookup)
+//--------------------------------------------------------------------------
+template <class V> using SortedDictionary = std::map<String, V, std::less<>>;
+using SortedStringSet = std::set<String, std::less<>>;
+
+struct string_hash {
+  using is_transparent = void; // Enables heterogeneous lookup
+
+  size_t operator()(const char *txt) const { return std::hash<Str>{}(txt); }
+
+  size_t operator()(const Str txt) const { return std::hash<Str>{}(txt); }
+
+  size_t operator()(const String &txt) const { return std::hash<String>{}(txt); }
+};
+
+template <class V> using Dictionary = std::unordered_map<String, V, string_hash, std::equal_to<>>;
+template <class V> using StringSet = std::unordered_set<String, string_hash, std::equal_to<>>;
 
 //--------------------------------------------------------------------------
 // Atomic types
@@ -230,6 +249,11 @@ public:
 
 #define nameof(x) #x
 
-#define PROPERTY(methodName, propertyName)                                                                       \
-  auto methodName() const { return propertyName; }                                                                     \
+#define GETTER(methodName, propertyName)                                                                               \
+  auto methodName() const { return propertyName; }
+#define SETTER(methodName, propertyName)                                                                               \
   void methodName(auto value) { propertyName = value; }
+
+#define PROPERTY(methodName, propertyName)                                                                             \
+  GETTER(methodName, propertyName)                                                                                     \
+  SETTER(methodName, propertyName)

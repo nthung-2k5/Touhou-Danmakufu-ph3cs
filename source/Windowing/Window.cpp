@@ -20,8 +20,9 @@ void BaseWindow::quit() {
 //****************************************************************************
 BaseWindow::BaseWindow(const WindowConfiguration &config)
     : mWindow{nullptr, &SDL_DestroyWindow}, mGLContext{nullptr, &SDL_GL_DestroyContext} {
-  mWindow.reset(SDL_CreateWindow(config.title.c_str(), config.width, config.height,
-                                 SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY));
+  mWindow.reset(SDL_CreateWindow(
+    config.title.c_str(), config.width, config.height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY
+  ));
   if (!mWindow) NO_INIT
 
   SDL_SetWindowMinimumSize(mWindow.get(), config.minWidth.value_or(0), config.minHeight.value_or(0));
@@ -33,7 +34,30 @@ BaseWindow::BaseWindow(const WindowConfiguration &config)
   glbinding::initialize(SDL_GL_GetProcAddress);
 
   if (!mGLContext) NO_INIT
+}
 
+bool BaseWindow::isWindowVisible() const { return (SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) == 0U; }
+
+void BaseWindow::setWindowVisible(const bool visible) const {
+  if (visible) {
+    SDL_ShowWindow(mWindow.get());
+  } else {
+    SDL_HideWindow(mWindow.get());
+  }
+}
+
+bool BaseWindow::loop() { return true; }
+
+bool BaseWindow::onEvent(SDL_Event &event) {
+  switch (event.type) {
+  case SDL_EVENT_QUIT:
+    return false;
+  case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+    if (event.window.windowID == SDL_GetWindowID(mWindow.get())) return false;
+  default:
+    break;
+  }
+  return true;
 }
 
 void BaseWindow::moveWindowCenter() const {
@@ -44,16 +68,4 @@ static SDL_Rect getMonitorRect(const SDL_DisplayID id) {
   SDL_Rect rect;
   SDL_GetDisplayBounds(id, &rect);
   return rect;
-}
-
-SDL_Rect BaseWindow::getActiveMonitorRect() const { return getMonitorRect(SDL_GetDisplayForWindow(mWindow.get())); }
-
-SDL_Rect BaseWindow::getPrimaryMonitorRect() { return getMonitorRect(SDL_GetPrimaryDisplay()); }
-
-void BaseWindow::setMouseVisible(const bool visible) {
-  if (visible) {
-    SDL_ShowCursor();
-  } else {
-    SDL_HideCursor();
-  }
 }

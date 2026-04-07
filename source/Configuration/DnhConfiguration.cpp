@@ -38,7 +38,7 @@ DnhConfiguration::DnhConfiguration() {
   addKey(VirtualKey::KEY_PAUSE, InputMapping(SDL_SCANCODE_ESCAPE, 0, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
 
   for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
-    windowSizeList.push_back({static_cast<int>(screenWidth * mult), static_cast<int>(screenHeight * mult)});
+    windowSizeList.push_back({static_cast<int>(renderWidth * mult), static_cast<int>(renderHeight * mult)});
   }
 }
 
@@ -58,34 +58,36 @@ bool DnhConfiguration::loadDefinitionFile() {
   auto table = MOVE(result).table();
 
   packageScriptPath = table.at_path("package.scriptPath")
-                          .value<Str>()
-                          .transform([](const Str &path) { return Path::getExecutableDirectory() / path; })
-                          .value_or("");
+                        .value<Str>()
+                        .transform([](const Str &path) { return Path::getExecutableDirectory() / path; })
+                        .value_or("");
 
   windowTitle = table.at_path("window.title").value_or("");
-  screenWidth = table.at_path("window.width")
-                    .value<int>()
-                    .transform([](const int w) { return std::clamp<int>(w, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH); })
-                    .value_or(640);
+  renderWidth = table.at_path("window.width")
+                  .value<int>()
+                  .transform([](const int w) { return std::clamp<int>(w, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH); })
+                  .value_or(640);
 
-  screenHeight = table.at_path("window.height")
-                     .value<int>()
-                     .transform([](const int h) { return std::clamp<int>(h, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT); })
-                     .value_or(480);
+  renderHeight = table.at_path("window.height")
+                   .value<int>()
+                   .transform([](const int h) { return std::clamp<int>(h, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT); })
+                   .value_or(480);
 
-  standardFps =
-      table.at_path("window.fps").value<int>().transform([](const int fps) { return std::max(fps, 1); }).value_or(60);
+  standardFps = table.at_path("window.fps")
+                  .value<int>()
+                  .transform([](const int fps) { return std::max(fps, 1); })
+                  .value_or(60);
 
   fastModeSpeed = table.at_path("window.skipRate")
-                      .value<int>()
-                      .transform([](const int speed) { return std::clamp<int>(speed, 1, 50); })
-                      .value_or(20);
+                    .value<int>()
+                    .transform([](const int speed) { return std::clamp<int>(speed, 1, 50); })
+                    .value_or(20);
 
   enableUnfocusedProcessing = table.at_path("window.unfocusedProcessing").value_or(false);
 
-  auto addWindowSize = [&](Vec<Vector2i> &listSize, const int width, const int height) {
-    const Vector2i size = {std::clamp<int>(width, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH),
-                           std::clamp<int>(height, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT)};
+  auto addWindowSize = [&](Vec<ivec2> &listSize, const int width, const int height) {
+    const ivec2 size = {std::clamp<int>(width, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH),
+                        std::clamp<int>(height, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT)};
     listSize.push_back(size);
   };
 
@@ -103,7 +105,7 @@ bool DnhConfiguration::loadDefinitionFile() {
 
   if (windowSizeList.empty()) {
     for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
-      addWindowSize(windowSizeList, screenWidth * mult, screenHeight * mult);
+      addWindowSize(windowSizeList, renderWidth * mult, renderHeight * mult);
     }
   }
 
@@ -208,6 +210,6 @@ bool DnhConfiguration::saveConfigFile() {
   return record.writeToFile(Path::getExecutableDirectory() / "config.dat", DATA_VERSION_CONFIG);
 }
 
-Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) const {
-  return findOptional(keyMap, id);
-}
+Rc<InputMapping> DnhConfiguration::getVirtualKey(const VirtualKey id) const { return findOptional(keyMap, id); }
+
+ivec2 DnhConfiguration::windowSize() const { return windowSizeList.at(windowSizeIndex); }

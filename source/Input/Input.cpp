@@ -37,13 +37,13 @@ KeyState Input::getGamepadButtonState(const GamepadInputDevice &device, const in
 KeyState Input::getGamepadAxisState(const GamepadInputDevice &device, const Direction dir, const KeyState state) {
   switch (dir) {
   case Direction::DIR_UP:
-    return getKeyState(device.axisVector.y() < 0, state);
+    return getKeyState(device.axisVector.y < 0, state);
   case Direction::DIR_DOWN:
-    return getKeyState(device.axisVector.y() > 0, state);
+    return getKeyState(device.axisVector.y > 0, state);
   case Direction::DIR_LEFT:
-    return getKeyState(device.axisVector.x() < 0, state);
+    return getKeyState(device.axisVector.x < 0, state);
   case Direction::DIR_RIGHT:
-    return getKeyState(device.axisVector.x() > 0, state);
+    return getKeyState(device.axisVector.x > 0, state);
   }
 
   std::unreachable();
@@ -73,7 +73,7 @@ bool Input::pollKeyboard() {
 }
 
 bool Input::pollMouse() {
-  const BitArray<32> state = SDL_GetMouseState(&mMouseDevice.position.x(), &mMouseDevice.position.y());
+  const BitArray<32> state = SDL_GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
 
   for (const size_t i : views::iota(0ULL, mMouseDevice.state.size())) {
     mMouseDevice.state.set(i, state.test(i));
@@ -82,9 +82,9 @@ bool Input::pollMouse() {
   return true;
 }
 
-static Vector2 getGamepadAxisVector(Vector2i axis, const float deadzone) {
-  const float nx = static_cast<float>(axis.x()) / SDL_JOYSTICK_AXIS_MAX;
-  const float ny = static_cast<float>(axis.y()) / SDL_JOYSTICK_AXIS_MAX;
+static ivec2 getGamepadAxisVector(const ivec2 axis, const float deadzone) {
+  const float nx = static_cast<float>(axis.x) / SDL_JOYSTICK_AXIS_MAX;
+  const float ny = static_cast<float>(axis.y) / SDL_JOYSTICK_AXIS_MAX;
 
   const float magnitude = std::hypot(nx, ny);
 
@@ -134,8 +134,9 @@ void Input::update() {
     auto &[device, state] = gamepad;
 
 #define GET_AXIS_STATE(dir)                                                                                            \
-  state.axisState.at(+Direction::DIR_##dir) =                                                                          \
-      getGamepadAxisState(device, Direction::DIR_##dir, state.axisState.at(+Direction::DIR_##dir))
+  state.axisState.at(+Direction::DIR_##dir) = getGamepadAxisState(device,                                              \
+                                                                  Direction::DIR_##dir,                                \
+                                                                  state.axisState.at(+Direction::DIR_##dir))
 
     GET_AXIS_STATE(UP);
     GET_AXIS_STATE(DOWN);
@@ -144,8 +145,9 @@ void Input::update() {
 #undef GET_AXIS_STATE
 
 #define GET_DPAD_STATE(dir)                                                                                            \
-  state.dPadState.at(+Direction::DIR_##dir) =                                                                          \
-      getGamepadDPadDirection(device, Direction::DIR_##dir, state.dPadState.at(+Direction::DIR_##dir))
+  state.dPadState.at(+Direction::DIR_##dir) = getGamepadDPadDirection(device,                                          \
+                                                                      Direction::DIR_##dir,                            \
+                                                                      state.dPadState.at(+Direction::DIR_##dir))
 
     GET_DPAD_STATE(UP);
     GET_DPAD_STATE(DOWN);
@@ -176,8 +178,8 @@ void Input::onEvent(const SDL_Event &event) {
   switch (event.type) {
   case SDL_EVENT_KEYBOARD_ADDED: {
     const auto id = event.kdevice.which;
-    mKeyboardDevice.keyboardList.push_back(
-        KeyboardInputDevice::Metadata{.id = id, .name = SDL_GetKeyboardNameForID(id)});
+    mKeyboardDevice.keyboardList.push_back(KeyboardInputDevice::Metadata{.id = id,
+                                                                         .name = SDL_GetKeyboardNameForID(id)});
     break;
   }
   case SDL_EVENT_KEYBOARD_REMOVED: {
@@ -307,9 +309,7 @@ KeyState Input::getVirtualKeyState(const VirtualKey id) {
   return key ? key->state : KeyState::KEY_FREE;
 }
 
-Rc<InputMapping> Input::getVirtualKey(const VirtualKey id) {
-  return findOptional(mKeyMap, id);
-}
+Rc<InputMapping> Input::getVirtualKey(const VirtualKey id) { return findOptional(mKeyMap, id); }
 
 bool Input::isTargetKeyCode(const int16_t keyCode) {
   return ranges::any_of(mKeyMap | views::values, [&](const Rc<InputMapping> &key) { return keyCode == key->scancode; });

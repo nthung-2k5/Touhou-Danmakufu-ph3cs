@@ -18,7 +18,7 @@ class ArchiveFile final {
   EntryMap mEntryMap;
 
   ArchiveFile(const Rc<FileInputStream> &mFile, const MasterKey &mMasterKey, EntryMap mEntryMap)
-      : mFile{ mFile }, mMasterKey{ mMasterKey }, mEntryMap{ std::move(mEntryMap) } {}
+      : mFile{mFile}, mMasterKey{mMasterKey}, mEntryMap{std::move(mEntryMap)} {}
 
 public:
   static Result<ArchiveFile, String> open(const path_t &archivePath);

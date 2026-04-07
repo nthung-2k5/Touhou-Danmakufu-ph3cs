@@ -80,18 +80,33 @@ public:
     return fs::relative(path, baseDir);
   }
 
+  static String absolute(const String &path, const bool mustExists = false) {
+    const path_t fsPath = mustExists ? fs::canonical(path) : fs::weakly_canonical(path);
+    return fsPath.generic_string();
+  }
+
+  static String relative(const String &path, const bool mustExists = false) {
+    const path_t fsPath = mustExists ? fs::relative(path) : fs::proximate(path);
+    return fsPath.generic_string();
+  }
+
   /**
-   * Normalizes the given path by removing redundant components such as "." and ".." and normalizing separators.
-   * The resulting path is absolute and does not contain any symbolic links.
-   * @param path The path to normalize. This can be either an absolute or relative path.
-   *             If it's relative, it will be resolved against the current working directory.
-   * @return The normalized path with redundant components removed. The result is an absolute path.
-   * @note This function does not resolve symbolic links. It only removes redundant "." and ".." components and
-   * normalizes separators. For example, "C:/Users/../Documents" would normalize to "C:/Documents", but if "C:/Users" is
-   * a symbolic link to another location, that link will not be resolved. If you need to resolve symbolic links,
-   * consider using fs::canonical instead, but be aware that it may throw exceptions if the path does not exist.
+   * Sanitizes a path by ensuring it's relative, doesn't contain parent directory references, and is in a portable
+   * (forward slashes separator) format. Returns None if the path is invalid or unsafe.
    */
-  static String normalize(const path_t &path) { return fs::weakly_canonical(path).generic_string(); }
+  static Option<String> sanitize(const String &path) {
+    try {
+      const path_t fsPath = fs::proximate(path);
+      if (fsPath.is_absolute()) return None;
+
+      String genericPath = fsPath.generic_string();
+      if (genericPath.starts_with("../")) return None;
+
+      return genericPath;
+    } catch (const fs::filesystem_error &) {
+      return None;
+    }
+  }
 
   static constexpr Str getDirectoryName(const Str path) {
     if (path.empty()) return {};

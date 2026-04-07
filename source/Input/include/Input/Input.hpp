@@ -9,7 +9,7 @@ public:
   struct KeyboardInputDevice {
     struct Metadata {
       SDL_KeyboardID id{};
-      const char* name{};
+      const char *name{};
     };
 
     Vec<Metadata> keyboardList;
@@ -20,12 +20,12 @@ public:
   struct MouseInputDevice {
     struct Metadata {
       SDL_MouseID id{};
-      const char* name{};
+      const char *name{};
     };
 
     Vec<Metadata> mouseList;
 
-    Vector2 position;
+    vec2 position;
     float deltaZ{};
     BitArray<MOUSE_BUTTON_COUNT> state{};
   };
@@ -34,13 +34,13 @@ public:
     SDL_JoystickID id{};
     Box<SDL_Gamepad, decltype(&SDL_CloseGamepad)> gamepad{nullptr, &SDL_CloseGamepad};
 
-    const char* name{};
+    const char *name{};
     SDL_GUID productGuid{};
     uint16_t vendorID{};
     uint16_t productID{};
 
-    Vector2i axisRaw{};    // Raw axis values (-32768 to 32767)
-    Vector2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
+    ivec2 axisRaw{};   // Raw axis values (-32768 to 32767)
+    vec2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
     BitArray<SDL_GAMEPAD_BUTTON_COUNT> buttons{};
 
     float responseThreshold;
@@ -89,7 +89,7 @@ public:
 
   float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
 
-  Vector2 getMousePosition() const { return mMouseDevice.position; }
+  vec2 getMousePosition() const { return mMouseDevice.position; }
 
   void resetInputState();
   void resetMouseState();

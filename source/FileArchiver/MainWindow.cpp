@@ -80,10 +80,11 @@ void MainWindow::setImGuiStyle(const float scale) {
   ImGuiStyle style;
   ImGui::StyleColorsLight(&style);
 
-  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style.TabBorderSize = style.WindowBorderSize =
-      1.0f;
+  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style
+                                                                            .TabBorderSize = style
+                                                                                               .WindowBorderSize = 1.0f;
   style.ChildRounding = style.FrameRounding = style.GrabRounding = style.PopupRounding = style.ScrollbarRounding =
-      style.TabRounding = style.WindowRounding = 0.0f;
+    style.TabRounding = style.WindowRounding = 0.0f;
   // style.ScaleAllSizes(scale);
 
   style.Colors[ImGuiCol_Button] = ImVec4(0.73f, 0.73f, 0.73f, 0.40f);
@@ -96,8 +97,8 @@ void MainWindow::setImGuiStyle(const float scale) {
 void MainWindow::processGui() {
   const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
-  constexpr ImGuiWindowFlags flags =
-      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+  constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                     ImGuiWindowFlags_NoSavedSettings;
   ImGui::SetNextWindowPos(viewport->WorkPos);
   ImGui::SetNextWindowSize(viewport->WorkSize);
 
@@ -139,7 +140,9 @@ void MainWindow::processGui() {
       // WinAPI MessageBox would've been easier, but this looks way cooler
 
       // A workaround as BeginPopupModal doesn't work inside BeginMainMenuBar
-      auto createPopup = [&](bool *requestPopup, const char *title, const Action<> &cbDisplay,
+      auto createPopup = [&](bool *requestPopup,
+                             const char *title,
+                             const Action<> &cbDisplay,
                              const Option<float> widthOverride = None) {
         const float popupSize = viewport->WorkSize.x * 0.75f;
 
@@ -167,12 +170,13 @@ void MainWindow::processGui() {
 
       createPopup(&helpPopup, "Help", [] {
         ImGui::TextWrapped(
-            "Select the base directory with the \"Add\" button. All files in the directory will be added.\n"
-            "Toggle file/directory inclusion with the checkboxes.\n"
-            "To rescan the directory for file changes without having to browse again, use the \"Rescan\" button.\n"
-            "To clear all files, use the \"Clear\" button.\n"
-            "To start archiving the selected files, use the \"Start Archive\" button.",
-            "Help");
+          "Select the base directory with the \"Add\" button. All files in the directory will be added.\n"
+          "Toggle file/directory inclusion with the checkboxes.\n"
+          "To rescan the directory for file changes without having to browse again, use the \"Rescan\" button.\n"
+          "To clear all files, use the \"Clear\" button.\n"
+          "To start archiving the selected files, use the \"Start Archive\" button.",
+          "Help"
+        );
       });
       createPopup(&versionPopup, "Version", [] { ImGui::TextUnformatted(FILE_ARCHIVER_VERSION_STRING.c_str()); }, 0);
     }
@@ -314,11 +318,12 @@ void MainWindow::processFileTree() {
 
   static FileEntryInfo *selectedNode = mDirectoryRootNode.get();
 
-  static ImGuiTableFlags tableFlags =
-      ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersOuter;
+  static ImGuiTableFlags tableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
+                                      ImGuiTableFlags_BordersOuter;
 
   if (ImGui::BeginTable("FileTreeTable", 2, tableFlags)) {
-    ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable,
+    ImGui::TableSetupColumn("",
+                            ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable,
                             ImGui::GetFrameHeight());
     ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_IndentEnable);
 
@@ -385,17 +390,20 @@ void MainWindow::addFileFromDialog() {
   }
 
   SDL_ShowOpenFolderDialog(
-      [](void *userdata, const char *const *filelist, int /*filter*/) {
-        MainWindow &window = *static_cast<MainWindow *>(userdata);
-        if (*filelist) {
-          const path_t dirBase{*filelist};
-          window.mPathSaveBaseDir = dirBase;
-          window.mBasePath = dirBase;
-          window.addFilesInDirectory(dirBase);
-        }
-      },
-      this, mWindow.get(),
-      defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr), false);
+    [](void *userdata, const char *const *filelist, int /*filter*/) {
+      MainWindow &window = *static_cast<MainWindow *>(userdata);
+      if (*filelist) {
+        const path_t dirBase{*filelist};
+        window.mPathSaveBaseDir = dirBase;
+        window.mBasePath = dirBase;
+        window.addFilesInDirectory(dirBase);
+      }
+    },
+    this,
+    mWindow.get(),
+    defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr),
+    false
+  );
 }
 
 void MainWindow::addFilesInDirectory(const path_t &dirBase) {
@@ -457,8 +465,8 @@ void MainWindow::removeAllFiles() {
 }
 
 void MainWindow::startArchive() {
-  static constexpr auto FILTERS = std::to_array<SDL_DialogFileFilter>(
-      {{.name = ".dat archive", .pattern = "dat"}, {.name = "All files", .pattern = "*"}});
+  static constexpr auto FILTERS = std::to_array<SDL_DialogFileFilter>({{.name = ".dat archive", .pattern = "dat"},
+                                                                       {.name = "All files", .pattern = "*"}});
 
   Option<String> defaultFolder{None};
 
@@ -467,26 +475,31 @@ void MainWindow::startArchive() {
   }
 
   SDL_ShowSaveFileDialog(
-      [](void *userdata, const char *const *filelist, int /*filter*/) {
-        MainWindow &window = *static_cast<MainWindow *>(userdata);
-        if (*filelist) {
-          const path_t path{*filelist};
+    [](void *userdata, const char *const *filelist, int /*filter*/) {
+      MainWindow &window = *static_cast<MainWindow *>(userdata);
+      if (*filelist) {
+        const path_t path{*filelist};
 
-          window.mArchiveSavePath = path.parent_path();
-          window.mArchivePath = path;
+        window.mArchiveSavePath = path.parent_path();
+        window.mArchivePath = path;
 
-          Vec<FileEntryInfo *> listFileArchive =
-              window.mFilesList |
-              views::filter([](const FileEntryInfo *file) { return !file->isDirectory && file->included; }) |
-              ranges::to<std::vector>();
+        Vec<FileEntryInfo *> listFileArchive = window.mFilesList | views::filter([](const FileEntryInfo *file) {
+                                                 return !file->isDirectory && file->included;
+                                               }) |
+                                               ranges::to<std::vector>();
 
-          window.mArchiverWorkThread =
-              std::make_unique<ArchiverThread>(listFileArchive, window.mBasePath, window.mArchivePath);
-          window.mArchiverWorkThread->start();
-        }
-      },
-      this, mWindow.get(), FILTERS.data(), FILTERS.size(),
-      defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr));
+        window.mArchiverWorkThread = std::make_unique<ArchiverThread>(listFileArchive,
+                                                                      window.mBasePath,
+                                                                      window.mArchivePath);
+        window.mArchiverWorkThread->start();
+      }
+    },
+    this,
+    mWindow.get(),
+    FILTERS.data(),
+    FILTERS.size(),
+    defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr)
+  );
 }
 
 //*******************************************************************
@@ -497,8 +510,8 @@ ArchiverThread::ArchiverThread(const Vec<FileEntryInfo *> &listFile, path_t path
 
 using namespace std::literals::chrono_literals;
 
-BTreeSet<String> ArchiverThread::CompressExcludeList = {".png", ".jpg", ".jpeg", ".ogg",
-                                                        ".mp3", ".mp4", ".zip",  ".rar"};
+BTreeSet<String> ArchiverThread::CompressExcludeList = {
+  ".png", ".jpg", ".jpeg", ".ogg", ".mp3", ".mp4", ".zip", ".rar"};
 
 void ArchiverThread::run(std::stop_token token) {
   FileArchiver archiver;
@@ -508,8 +521,8 @@ void ArchiverThread::run(std::stop_token token) {
 
     String ext = path_t(file->path).extension().string();
     const bool shouldCompress = !CompressExcludeList.contains(ext);
-    entry->compressionType =
-        shouldCompress ? ArchiveFileEntry::CompressionType::ZSTD : ArchiveFileEntry::CompressionType::NONE;
+    entry->compressionType = shouldCompress ? ArchiveFileEntry::CompressionType::ZSTD
+                                            : ArchiveFileEntry::CompressionType::NONE;
 
     archiver.addEntry(MOVE(entry));
   }

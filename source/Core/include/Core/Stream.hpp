@@ -17,17 +17,15 @@ public:
   virtual isize seek(isize offset, SeekOrigin origin = SeekOrigin::Begin) = 0;
   virtual void flush() = 0;
 
+  virtual SDL_IOStream *baseStream() = 0;
+
   // Core read/write via span
   virtual usize read(Span<byte> buffer) = 0;
   virtual usize write(ReadOnlySpan<byte> buffer) = 0;
 
-  usize read(byte* buffer, const usize length) {
-    return read(Span<byte>(buffer, length));
-  }
+  usize read(byte *buffer, const usize length) { return read(Span<byte>(buffer, length)); }
 
-  usize write(const byte* buffer, const usize length) {
-    return write(ReadOnlySpan<byte>(buffer, length));
-  }
+  usize write(const byte *buffer, const usize length) { return write(ReadOnlySpan<byte>(buffer, length)); }
 
   // Convenience methods with default implementations
   byte readByte() {
@@ -51,7 +49,6 @@ public:
 
 // --- Memory Stream ---
 class MemoryStream : public Stream {
-private:
   Vec<byte> mBuffer;
   isize mPosition = 0;
 
@@ -141,6 +138,8 @@ public:
     mPosition += static_cast<isize>(buffer.size());
     return static_cast<isize>(buffer.size());
   }
+
+  SDL_IOStream *baseStream() override { return SDL_IOFromMem(mBuffer.data(), mBuffer.size()); }
 };
 
 // --- Base File Stream ---
@@ -156,7 +155,7 @@ protected:
   explicit BaseFileStream(path_t path, SDL_IOStream *stream) : mPath(MOVE(path)), mStream{stream, SDL_CloseIO} {}
 
 public:
-  SDL_IOStream *baseStream() const { return mStream.get(); }
+  SDL_IOStream *baseStream() override { return mStream.get(); }
 
   const path_t &path() const { return mPath; }
 
@@ -208,6 +207,7 @@ public:
   ~FileInputStream() override = default;
 
   using BaseFileStream::length;
+
   void length(usize /*length*/) override { throw std::logic_error("Cannot set length on a read-only stream"); }
 
   usize read(Span<byte> buffer) override {
@@ -244,6 +244,7 @@ public:
   ~FileOutputStream() override = default;
 
   using BaseFileStream::length;
+
   void length(const usize length) override {
     mStream.reset(); // Close current stream before resizing
     fs::resize_file(path(), length);

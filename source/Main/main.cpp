@@ -18,7 +18,7 @@ bool Application::initialize() {
   return initializeImpl();
 }
 
-SDL_AppResult SDL_AppInit(void **/*appstate*/, int /*argc*/, char **/*argv*/) {
+SDL_AppResult SDL_AppInit(void ** /*appstate*/, int /*argc*/, char ** /*argv*/) {
   if (!Application::instance().initialize()) {
     return SDL_APP_FAILURE;
   }
@@ -26,7 +26,7 @@ SDL_AppResult SDL_AppInit(void **/*appstate*/, int /*argc*/, char **/*argv*/) {
   return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppIterate(void */*appstate*/) {
+SDL_AppResult SDL_AppIterate(void * /*appstate*/) {
   if (!Application::instance().isActive()) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     return SDL_APP_CONTINUE;
@@ -34,14 +34,14 @@ SDL_AppResult SDL_AppIterate(void */*appstate*/) {
 
   try {
     if (!Application::instance().loop()) return SDL_APP_SUCCESS;
-  } catch (const std::exception & e) {
+  } catch (const std::exception &e) {
     std::cout << e.what() << '\n';
     return SDL_APP_FAILURE;
   }
   return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppEvent(void */*appstate*/, SDL_Event *event) {
+SDL_AppResult SDL_AppEvent(void * /*appstate*/, SDL_Event *event) {
   switch (event->type) {
   case SDL_EVENT_WINDOW_FOCUS_LOST:
     Application::instance().isActive(false);
@@ -56,7 +56,7 @@ SDL_AppResult SDL_AppEvent(void */*appstate*/, SDL_Event *event) {
   return Application::instance().onEvent(*event) ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
 }
 
-void SDL_AppQuit(void */*appstate*/, SDL_AppResult /*result*/) {
+void SDL_AppQuit(void * /*appstate*/, SDL_AppResult /*result*/) {
   Application::instance().finalize();
   SDL_Quit();
 }

@@ -8,30 +8,30 @@
 //*******************************************************************
 // DnhConfiguration
 //*******************************************************************
-struct DnhConfiguration final : public Singleton<DnhConfiguration> {
+struct DnhConfiguration final : Singleton<DnhConfiguration> {
 private:
   friend class Singleton;
   DnhConfiguration();
-public:
 
+public:
   static constexpr size_t MIN_SCREEN_WIDTH{150};
   static constexpr size_t MIN_SCREEN_HEIGHT{150};
   static constexpr size_t MAX_SCREEN_WIDTH{3840};
   static constexpr size_t MAX_SCREEN_HEIGHT{2160};
 
-  ScreenMode screenMode{ScreenMode::SCREENMODE_WINDOW};
+  ScreenMode screenMode{ScreenMode::WINDOWED};
   ColorMode colorMode{ColorMode::COLOR_MODE_32BIT};
 
   String windowTitle;
-  int screenWidth{640};
-  int screenHeight{480};
+  int renderWidth{640};
+  int renderHeight{480};
   bool enableUnfocusedProcessing{false};
 
   uint32_t standardFps{60};
   RefreshRate fpsType{RefreshRate::FPS_NORMAL};
   int fastModeSpeed{20};
 
-  Vec<Vector2i> windowSizeList;
+  Vec<ivec2> windowSizeList;
   int windowSizeIndex{0};
 
   bool useVSync{true};
@@ -56,4 +56,6 @@ public:
   bool saveConfigFile();
 
   Rc<InputMapping> getVirtualKey(VirtualKey id) const;
+
+  ivec2 windowSize() const;
 };

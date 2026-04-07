@@ -1,8 +1,8 @@
 #include "MainWindow.hpp"
 #include "Constant.hpp"
-#include "Input/Input.hpp"
 #include "Core/Math.hpp"
 #include "Core/Path.hpp"
+#include "Input/Input.hpp"
 
 #include <glbinding/gl/gl.h>
 
@@ -99,10 +99,11 @@ void MainWindow::setImGuiStyle(const float scale) {
   ImGuiStyle style;
   ImGui::StyleColorsLight(&style);
 
-  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style.TabBorderSize = style.WindowBorderSize =
-      1.0f;
+  style.ChildBorderSize = style.FrameBorderSize = style.PopupBorderSize = style
+                                                                            .TabBorderSize = style
+                                                                                               .WindowBorderSize = 1.0f;
   style.ChildRounding = style.FrameRounding = style.GrabRounding = style.PopupRounding = style.ScrollbarRounding =
-      style.TabRounding = style.WindowRounding = 0.0f;
+    style.TabRounding = style.WindowRounding = 0.0f;
 
   constexpr ImVec4 lightBlue(0.62f, 0.80f, 1.00f, 1.00f);
   constexpr ImVec4 darkBlue(0.06f, 0.53f, 0.98f, 1.00f);
@@ -125,8 +126,8 @@ void MainWindow::setImGuiStyle(const float scale) {
 void MainWindow::processGui() {
   const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
-  constexpr ImGuiWindowFlags flags =
-      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings;
+  constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                     ImGuiWindowFlags_NoSavedSettings;
   ImGui::SetNextWindowPos(viewport->WorkPos);
   ImGui::SetNextWindowSize(viewport->WorkSize);
 
@@ -251,10 +252,11 @@ bool DevicePanel::initialize() {
   mMSAAList.emplace_back(0, "None (Default)");
 
   if (samples > 1) {
-    mMSAAList.append_range(
-        views::iota(1) | views::transform([](const int n) { return 1 << n; }) |
-        views::take_while([=](const int val) { return val <= samples; }) |
-        views::transform([](const int s) { return MultisampleInfo{s, std::format("MSAA {}x", s)}; }));
+    mMSAAList.append_range(views::iota(1) | views::transform([](const int n) { return 1 << n; }) |
+                           views::take_while([=](const int val) { return val <= samples; }) |
+                           views::transform([](const int s) {
+                             return MultisampleInfo{s, std::format("MSAA {}x", s)};
+                           }));
   }
 
   defaultSettings();
@@ -263,7 +265,7 @@ bool DevicePanel::initialize() {
 }
 
 void DevicePanel::defaultSettings() {
-  mConfig.screenMode = ScreenMode::SCREENMODE_WINDOW;
+  mConfig.screenMode = ScreenMode::WINDOWED;
 
   mConfig.fpsType = RefreshRate::FPS_NORMAL;
   mConfig.colorMode = ColorMode::COLOR_MODE_32BIT;
@@ -304,8 +306,8 @@ void DevicePanel::processGui() {
     {
       auto windowSizeToString = [&](const int idx) -> String {
         if (idx >= mConfig.windowSizeList.size()) return "";
-        const Magnum::Vector2i &pt = mConfig.windowSizeList.at(idx);
-        return std::format("{}x{}", pt.x(), pt.y());
+        const ivec2 &pt = mConfig.windowSizeList.at(idx);
+        return std::format("{}x{}", pt.x, pt.y);
       };
 
       ImGui::PushItemWidth(300 - ImGui::GetCursorPosX());
@@ -328,9 +330,9 @@ void DevicePanel::processGui() {
     ImGui::Dummy(ImVec2(0, 2));
 
     {
-      ImGuiExt::EnumRadioButton("Fullscreen", &mConfig.screenMode, ScreenMode::SCREENMODE_FULLSCREEN);
+      ImGuiExt::EnumRadioButton("Fullscreen", &mConfig.screenMode, ScreenMode::FULLSCREEN);
       ImGui::SameLine();
-      ImGuiExt::EnumRadioButton("Windowed", &mConfig.screenMode, ScreenMode::SCREENMODE_WINDOW);
+      ImGuiExt::EnumRadioButton("Windowed", &mConfig.screenMode, ScreenMode::WINDOWED);
     }
 
     ImGui::NewLine();
@@ -561,9 +563,10 @@ void KeyPanel::processGui() {
 
           const char *name = selectedDevice ? SDL_GetGamepadName(selectedDevice->gamepad.get()) : nullptr;
           ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(16, 16, 192, 255));
-          ImGui::Text("Controller button layout: %s", !gamepadAvailable ? "(No gamepad detected)"
-                                                      : name            ? name
-                                                                        : "(Unknown controller model)");
+          ImGui::Text("Controller button layout: %s",
+                      !gamepadAvailable ? "(No gamepad detected)"
+                      : name            ? name
+                                        : "(Unknown controller model)");
           ImGui::PopStyleColor();
 
           ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 2.0f);
@@ -578,9 +581,10 @@ void KeyPanel::processGui() {
           constexpr ImGuiTableFlags tableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersOuter |
                                                  ImGuiTableFlags_BordersV | ImGuiTableFlags_BordersInnerH;
           if (ImGui::BeginTable("Table_ActionKeys", 3, tableFlags)) {
-            ImGui::TableSetupColumn(
-                "Action",
-                ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_NoResize | ImGuiTableColumnFlags_WidthFixed, 96);
+            ImGui::TableSetupColumn("Action",
+                                    ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_NoResize |
+                                      ImGuiTableColumnFlags_WidthFixed,
+                                    96);
             ImGui::TableSetupColumn("Keyboard", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("Gamepad", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableHeadersRow();
@@ -698,7 +702,8 @@ void KeyPanel::processGui() {
               ImGui::SetNextWindowSize(ImVec2(popupSizeX, popupSizeY), ImGuiCond_Appearing);
               ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
-              if (ImGui::BeginPopupModal(popupTitle.c_str(), nullptr,
+              if (ImGui::BeginPopupModal(popupTitle.c_str(),
+                                         nullptr,
                                          ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse)) {
                 auto closeButton = [&popupSizeY](const float buttonSize) {
                   const float wd = ImGui::GetContentRegionAvail().x;
@@ -826,9 +831,13 @@ void KeyPanel::processGui() {
       if (ImGui::BeginTabItem("Input Devices")) {
         if (const ImVec2 rgn = ImGui::GetContentRegionAvail();
             ImGui::BeginChild("ChildW_Key_InputDevices", ImVec2(rgn.x, rgn.y), false, 0)) {
-          auto displayDevice = [&](const char *title, const Option<const char *> productString,
-                                   const Option<SDL_GUID> &productGuid, const uint32_t instanceID,
-                                   const uint16_t vendorID, const uint16_t productID) {
+          auto displayDevice = [&](const char *title,
+                                   const Option<const char *>
+                                     productString,
+                                   const Option<SDL_GUID> &productGuid,
+                                   const uint32_t instanceID,
+                                   const uint16_t vendorID,
+                                   const uint16_t productID) {
             ImGui::Text(title);
             ImGui::Indent(32);
 
@@ -881,8 +890,9 @@ void KeyPanel::processGui() {
           for (int i = 0; i < input.getGamepadDeviceCount(); ++i) {
             String title = std::format("Controller {}", i);
             const auto device = input.getGamepadDevice(i);
-            displayDevice(title.c_str(), device->name, device->productGuid, device->id, device->vendorID,
-                          device->productID);
+            displayDevice(
+              title.c_str(), device->name, device->productGuid, device->id, device->vendorID, device->productID
+            );
           }
         }
 
@@ -1165,8 +1175,9 @@ void OptionPanel::processGui() {
       const float inputWidth = ImGui::GetContentRegionAvail().x - buttonWidth - style.ItemSpacing.x;
       ImGui::SetNextItemWidth(inputWidth);
 
-      ImGui::InputTextWithHint("##exepath", "Select the game executable path", &mExecutablePath,
-                               ImGuiInputTextFlags_ReadOnly);
+      ImGui::InputTextWithHint(
+        "##exepath", "Select the game executable path", &mExecutablePath, ImGuiInputTextFlags_ReadOnly
+      );
     }
 
     ImGui::SameLine();
@@ -1196,22 +1207,28 @@ void OptionPanel::processGui() {
 
 void OptionPanel::browseExecutablePath() {
   SDL_ShowOpenFileDialog(
-      [](void *userdata, const char *const *filelist, int /*filter*/) {
-        OptionPanel &panel = *static_cast<OptionPanel *>(userdata);
-        if (*filelist) {
-          const path_t path{*filelist};
+    [](void *userdata, const char *const *filelist, int /*filter*/) {
+      OptionPanel &panel = *static_cast<OptionPanel *>(userdata);
+      if (*filelist) {
+        const path_t path{*filelist};
 
-          try {
-            const fs::path canonicalPath = fs::canonical(path);
-            const fs::path canonicalBase = fs::canonical(Path::getExecutableDirectory());
+        try {
+          const fs::path canonicalPath = fs::canonical(path);
+          const fs::path canonicalBase = fs::canonical(Path::getExecutableDirectory());
 
-            if (fs::path relative = canonicalPath.lexically_relative(canonicalBase);
-                !relative.empty() && *relative.begin() != "..") {
-              panel.mExecutablePath = relative.string();
-            }
-          } catch (...) {
+          if (fs::path relative = canonicalPath.lexically_relative(canonicalBase);
+              !relative.empty() && *relative.begin() != "..") {
+            panel.mExecutablePath = relative.string();
           }
+        } catch (...) {
         }
-      },
-      this, mMainWindow.mWindow.get(), nullptr, 0, nullptr, false);
+      }
+    },
+    this,
+    mMainWindow.mWindow.get(),
+    nullptr,
+    0,
+    nullptr,
+    false
+  );
 }

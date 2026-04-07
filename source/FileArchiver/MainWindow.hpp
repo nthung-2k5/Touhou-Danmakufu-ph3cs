@@ -28,6 +28,7 @@ struct FileEntryInfo {
 // MainWindow
 //*******************************************************************
 class ArchiverThread;
+
 class MainWindow final : public danmakufu::DnhImGuiWindow {
   enum {
     COL_FILENAME = 0,
@@ -92,6 +93,7 @@ public:
   ArchiverThread(const Vec<FileEntryInfo *> &listFile, path_t pathBaseDir, path_t archivePath);
 
   const String &getArchiverStatus() { return mArchiverStatus; }
+
   float getProgress() const { return mProgress; }
 
   String &getError() { return mErr; }

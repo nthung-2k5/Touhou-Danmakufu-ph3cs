@@ -90,8 +90,8 @@ bool RecordBuffer::readFromFile(const path_t &path, const uint32_t version) {
 
 size_t RecordBuffer::getEntrySize(const String &key) {
   return findOptional(mEntryMap, key)
-      .transform([](const RecordEntry &entry) { return entry.getStreamRef().length(); })
-      .value_or(0U);
+    .transform([](const RecordEntry &entry) { return entry.getStreamRef().length(); })
+    .value_or(0U);
 }
 
 bool RecordBuffer::getRecord(const String &key, const Span<byte> buf) {

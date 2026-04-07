@@ -18,6 +18,6 @@ void Log::initialize(const Span<Rc<quill::Sink>> additionalSinks) {
     if (sink) sinks.push_back(sink);
   }
 
-  auto* logger = quill::Frontend::create_or_get_logger("Danmakufu", sinks);
+  auto *logger = quill::Frontend::create_or_get_logger("Danmakufu", sinks);
   logger->set_log_level(quill::LogLevel::TraceL3);
 }

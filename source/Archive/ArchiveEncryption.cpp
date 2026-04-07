@@ -17,8 +17,13 @@ bool ArchiveEncryption::init() {
 
 bool ArchiveEncryption::deriveKey(Span<byte, ARCHIVE_KEY_SIZE> key, const String &password,
                                   const ReadOnlySpan<byte, ARCHIVE_SALT_SIZE> salt) {
-  return crypto_pwhash(key.data(), key.size(), password.c_str(), password.size(), salt.data(),
-                       crypto_pwhash_OPSLIMIT_MIN, crypto_pwhash_MEMLIMIT_MIN,
+  return crypto_pwhash(key.data(),
+                       key.size(),
+                       password.c_str(),
+                       password.size(),
+                       salt.data(),
+                       crypto_pwhash_OPSLIMIT_MIN,
+                       crypto_pwhash_MEMLIMIT_MIN,
                        crypto_pwhash_ALG_ARGON2ID13) == 0;
 }
 
