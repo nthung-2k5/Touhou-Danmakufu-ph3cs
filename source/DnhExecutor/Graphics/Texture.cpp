@@ -115,8 +115,8 @@ bool Texture::RenderTargetLoader::finalizeOnMainThread() {
 
   // 2. Create Depth Attachment (Renderbuffer)
   asset().mRbo = std::make_unique<Renderbuffer>();
-  asset().mRbo->storage(GL_DEPTH24_STENCIL8, mWidth, mHeight);
-  asset().mFbo->attachRenderBuffer(GL_DEPTH_STENCIL_ATTACHMENT, asset().mRbo.get());
+  asset().mRbo->storage(GL_DEPTH_COMPONENT16, mWidth, mHeight);
+  asset().mFbo->attachRenderBuffer(GL_DEPTH_ATTACHMENT, asset().mRbo.get());
 
   if (asset().mFbo->checkStatus() != GL_FRAMEBUFFER_COMPLETE) {
     DNH_LOG_ERROR("Failed to create render target [{}]: Framebuffer is incomplete", asset().name());
