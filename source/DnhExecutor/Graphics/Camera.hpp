@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/Math.hpp"
-#include "DirectGraphics.hpp"
+#include "Graphics.hpp"
 
 namespace danmakufu {
 //*******************************************************************
@@ -12,105 +12,110 @@ public:
   enum class Mode : uint8_t { NORMAL, LOOKAT };
 
 private:
-  DirectGraphics& mGraphics;
+  Graphics &mGraphics;
 
-  Vector3 mFocusPosition;
-  Vector3 mCameraPosition;
+  vec3 mFocusPosition{};
+  vec3 mCameraPosition{};
 
-  // Vector3 laPosEye_;
-  Vector3 mLookAtPosition;
+  // vec3 laPosEye_;
+  vec3 mLookAtPosition{};
 
   float mRadius{500.f};
-  Rad mAzimuth;
-  Rad mElevation;
+  Magnum::Rad mAzimuth;
+  Magnum::Rad mElevation;
 
-  Rad mYaw;
-  Rad mPitch;
-  Rad mRoll;
+  Magnum::Rad mYaw;
+  Magnum::Rad mPitch;
+  Magnum::Rad mRoll;
 
   float mProjectionWidth{384.f};
   float mProjectionHeight{448.f};
   float mNearClip{10.f};
   float mFarClip{2000.f};
 
-  Matrix4 mViewMatrix;
-  Matrix4 mProjectionMatrix;
+  CameraData mCameraData{
+    .viewProjectionMatrix = mat4{1.f},
+    .viewMatrix = mat4{1.f},
+    .projectionMatrix = mat4{1.f},
+    .viewPosition = vec3{},
+  };
 
-  Matrix4 mViewProjectionMatrix;
-  Matrix4 mInverseViewMatrix;
-  Matrix4 mTransposeViewMatrix;
-  Matrix4 mInverseProjectionMatrix;
+  mat4 mInverseViewMatrix{1.f};
+  mat4 mTransposeViewMatrix{1.f};
+  mat4 mInverseProjectionMatrix{1.f};
 
-  Matrix4 mIdentityMatrix;
+  mat4 mIdentityMatrix{1.f};
 
   Mode mCameraMode{Mode::NORMAL};
 
-  LinkedList<Matrix4> mMatrixStateList;
+  LinkedList<Pair<mat4>> mMatrixStateList;
+
+  bool mViewMatrixChanged;
+  bool mProjectionMatrixChanged;
 
 public:
-  bool thisViewChanged_;
-  bool thisProjectionChanged_;
-
-  WorldCamera();
-  virtual ~WorldCamera();
+  explicit WorldCamera(Graphics &graphics);
 
   void reset();
 
-  Vector3 cameraPosition() const { return mCameraPosition; }
+  GETTER(isViewMatrixChanged, mViewMatrixChanged)
+  GETTER(isProjectionMatrixChanged, mProjectionMatrixChanged)
+
+  GETTER(cameraPosition, mCameraPosition)
 
   PROPERTY(focusPosition, mFocusPosition)
-  PROPERTY(focusX, mFocusPosition.x())
-  PROPERTY(focusY, mFocusPosition.y())
-  PROPERTY(focusZ, mFocusPosition.z())
+  PROPERTY(focusX, mFocusPosition.x)
+  PROPERTY(focusY, mFocusPosition.y)
+  PROPERTY(focusZ, mFocusPosition.z)
 
   PROPERTY(radius, mRadius)
 
   PROPERTY(azimuth, mAzimuth)
   PROPERTY(elevation, mElevation)
 
-  void SetCameraLookAtVector(const Vector3 vec) { mLookAtPosition = vec; }
+  GETTER(uniform, mCameraData)
 
-  // void SetCameraEyeVector(Vector3 vec) { laPosEye_ = vec; }
+  SETTER(lookAtVector, mLookAtPosition)
+
+  // void SetCameraEyeVector(vec3 vec) { laPosEye_ = vec; }
 
   PROPERTY(yaw, mYaw)
   PROPERTY(pitch, mPitch)
   PROPERTY(roll, mRoll)
 
-  void perspectiveWidth(const float w) { mProjectionWidth = w; }
-
-  void perspectiveHeight(const float h) { mProjectionHeight = h; }
+  SETTER(perspectiveWidth, mProjectionWidth)
+  SETTER(perspectiveHeight, mProjectionHeight)
 
   void perspectiveClip(const float near, const float far) {
     mNearClip = std::max(near, 1.0f);
     mFarClip = std::max(far, 1.0f);
   }
 
-  float nearClip() const { return mNearClip; }
-
-  float farClip() const { return mFarClip; }
+  GETTER(nearClip, mNearClip)
+  GETTER(farClip, mFarClip)
 
   PROPERTY(cameraMode, mCameraMode)
 
-  Matrix4 getLookAtMatrix();
-  void setWorldViewMatrix();
-  void setProjectionMatrix();
+  mat4 lookAtMatrix();
+  void updateWorldViewMatrix();
+  void updateProjectionMatrix();
   void updateViewProjectionMatrix();
 
-  Vector2 worldCoordinateToScreen(Vector3 pos);
+  vec2 worldCoordinateToScreen(vec3 pos) const;
 
-  const Matrix4 &GetViewMatrix() const { return mViewMatrix; }
+  const mat4 &viewMatrix() const { return mCameraData.viewMatrix; }
 
-  const Matrix4 &GetViewProjectionMatrix() const { return mViewProjectionMatrix; }
+  const mat4 &viewProjectionMatrix() const { return mCameraData.viewProjectionMatrix; }
 
-  const Matrix4 &GetViewInverseMatrix() const { return mInverseViewMatrix; }
+  const mat4 &viewInverseMatrix() const { return mInverseViewMatrix; }
 
-  const Matrix4 &GetViewTransposedMatrix() const { return mTransposeViewMatrix; }
+  const mat4 &viewTransposedMatrix() const { return mTransposeViewMatrix; }
 
-  const Matrix4 &GetProjectionMatrix() const { return mProjectionMatrix; }
+  const mat4 &projectionMatrix() const { return mCameraData.projectionMatrix; }
 
-  const Matrix4 &GetProjectionInverseMatrix() const { return mInverseProjectionMatrix; }
+  const mat4 &projectionInverseMatrix() const { return mInverseProjectionMatrix; }
 
-  const Matrix4 &GetIdentity() const { return mIdentityMatrix; }
+  const mat4 &getIdentity() const { return mIdentityMatrix; }
 
   void pushMatrixState();
   void popMatrixState();
@@ -120,54 +125,56 @@ public:
 // ScreenCamera
 //*******************************************************************
 class ScreenCamera {
-  DirectGraphics& mGraphics;
+  Graphics &mGraphics;
 
   bool mEnabled{false};
 
-  Vector2 mFocusPosition{400, 300};
+  vec2 mFocusPosition{400, 300};
 
-  Vector2 mRatio{1.f, 1.f};
-  Rad mRotation{0};
+  vec2 mRatio{1.f, 1.f};
+  Magnum::Rad mRotation{0};
 
-  Range2Di mClipRange;
+  irect mClipRange;
 
-  Option<Vector2> mResetPosition;
+  Option<vec2> mResetPosition;
 
-  Matrix4 mCameraMatrix;
-  Matrix4 mIdentityMatrix;
+  mat4 mCameraMatrix{1.f};
+  mat4 mIdentityMatrix{1.f};
 
 public:
+  explicit ScreenCamera(Graphics &graphics) : mGraphics{graphics} {}
+
   PROPERTY(isEnabled, mEnabled)
   PROPERTY(focusPosition, mFocusPosition)
 
   void focusPosition(const float x, const float y) { mFocusPosition = {x, y}; }
-  PROPERTY(focusX, mFocusPosition.x())
-  PROPERTY(focusY, mFocusPosition.y())
+  PROPERTY(focusX, mFocusPosition.x)
+  PROPERTY(focusY, mFocusPosition.y)
 
-  float ratio() const { return mRatio.min(); }
+  float ratio() const { return std::min(mRatio.x, mRatio.y); }
 
   void ratio(const float ratio) {
-    mRatio.x() = ratio;
-    mRatio.y() = ratio;
+    mRatio.x = ratio;
+    mRatio.y = ratio;
   }
 
-  PROPERTY(ratioX, mRatio.x())
-  PROPERTY(ratioY, mRatio.y())
+  PROPERTY(ratioX, mRatio.x)
+  PROPERTY(ratioY, mRatio.y)
   PROPERTY(rotation, mRotation)
   PROPERTY(clip, mClipRange)
 
-  void resetFocus(const Vector2 &pos) { mResetPosition = pos; }
+  void resetFocus(const vec2 pos) { mResetPosition = pos; }
 
   void reset();
   void resetAll();
 
-  inline Vector2 getTopLeftPosition() const;
-  inline Vector2 getTopLeftPosition(Vector2 focus, float ratio);
-  inline Vector2 getTopLeftPosition(Vector2 focus, Vector2 ratio);
-  inline static Vector2 getTopLeftPosition(Vector2 focus, Vector2 ratio, Range2Di clip);
+  inline vec2 topLeft() const;
+  inline vec2 topLeft(vec2 focus, float ratio) const;
+  inline vec2 topLeft(vec2 focus, vec2 ratio) const;
+  inline static vec2 topLeft(vec2 focus, vec2 ratio, irect clip);
 
   void updateMatrix();
 
-  const Matrix4 &matrix() const { return mEnabled ? mCameraMatrix : mIdentityMatrix; }
+  const mat4 &matrix() const { return mEnabled ? mCameraMatrix : mIdentityMatrix; }
 };
 } // namespace danmakufu

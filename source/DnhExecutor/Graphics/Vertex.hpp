@@ -1,125 +1,166 @@
 #pragma once
+#include "Core/Math.hpp"
 
-#include "../pch.h"
+#include <glbinding/gl33/gl.h>
+#include <globjects/Buffer.h>
+#include <globjects/VertexArray.h>
+#include <globjects/VertexAttributeBinding.h>
 
-#include "DxConstant.hpp"
+using namespace gl;
 
-namespace directx {
-//*******************************************************************
-// Docs for FVF (Flexible Vertex Format)
-// https://docs.microsoft.com/en-us/windows/win32/direct3d9/d3dfvf
-//*******************************************************************
-
-static const D3DVERTEXELEMENT9 ELEMENTS_TL[] = {
-    {0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITIONT, 0},
-    {0, 16, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    D3DDECL_END()};
-struct VERTEX_TL {
-  VERTEX_TL() {}
-  VERTEX_TL(const D3DXVECTOR4 &pos, D3DCOLOR dcol) : position(pos), diffuse_color(dcol) {}
-  D3DXVECTOR4 position;
-  D3DCOLOR diffuse_color;
-  enum { fvf = (D3DFVF_XYZRHW | D3DFVF_DIFFUSE) };
+namespace danmakufu {
+struct VertexAttribute {
+  int location;
+  int components;
+  GLenum type; // e.g., GL_FLOAT
+  bool normalized;
+  uint32_t offset;
+  int stream = 0; // 0 for vertex data, 1 for instance data
 };
 
-static const D3DVERTEXELEMENT9 ELEMENTS_TLX[] = {
-    {0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 16, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    {0, 20, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
-    D3DDECL_END()};
-static const D3DVERTEXELEMENT9 ELEMENTS_TLX_INSTANCED[] = {
-    {0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 16, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    {0, 20, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
-    // ARGB Vertex color
-    {1, 0, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 1},
-    // XYZ Position + X Scale
-    {1, 4, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1},
-    // YZ Scale + XY Angle
-    {1, 20, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 2},
-    // Z angle + extra data
-    {1, 36, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 3},
-    D3DDECL_END()};
-struct VERTEX_TLX {
-  VERTEX_TLX() {}
-  VERTEX_TLX(const D3DXVECTOR4 &pos, D3DCOLOR diffcol, const D3DXVECTOR2 &tex)
-      : position(pos), diffuse_color(diffcol), texcoord(tex) {}
-  D3DXVECTOR4 position;
-  D3DCOLOR diffuse_color;
-  D3DXVECTOR2 texcoord;
-  enum { fvf = (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1) };
-};
-struct VERTEX_INSTANCE {
-  D3DCOLOR diffuse_color;
-  D3DXVECTOR4 xyz_pos_x_scale;
-  D3DXVECTOR4 yz_scale_xy_ang;
-  D3DXVECTOR4 z_ang_extra;
+#pragma pack(push, 1)
+
+struct Vertex2D {
+  vec3 position; // x, y, z
+  u8color4 color{255};
+  vec2 texCoord;
+
+  static constexpr auto getLayout() {
+    return Array{
+      VertexAttribute{
+        .location = 0,
+        .components = 3,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex2D, position),
+      },
+      VertexAttribute{
+        .location = 1,
+        .components = 4,
+        .type = GL_UNSIGNED_BYTE,
+        .normalized = true,
+        .offset = offsetof(Vertex2D, color),
+      },
+      VertexAttribute{
+        .location = 2,
+        .components = 2,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex2D, texCoord),
+      },
+    };
+  }
 };
 
-static const D3DVERTEXELEMENT9 ELEMENTS_L[] = {
-    {0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 12, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    D3DDECL_END()};
-struct VERTEX_L {
-  VERTEX_L() {}
-  VERTEX_L(const D3DXVECTOR3 &pos, D3DCOLOR col) : position(pos), diffuse_color(col) {}
-  D3DXVECTOR3 position;
-  D3DCOLOR diffuse_color;
-  enum { fvf = (D3DFVF_XYZ | D3DFVF_DIFFUSE) };
+struct Vertex3D {
+  vec3 position;
+  vec3 normal;
+  u8color4 color{255};
+  vec2 texCoord;
+
+  static constexpr auto getLayout() {
+    return Array{
+      VertexAttribute{
+        .location = 0,
+        .components = 3,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex3D, position),
+      },
+      VertexAttribute{
+        .location = 1,
+        .components = 3,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex3D, normal),
+      },
+      VertexAttribute{
+        .location = 2,
+        .components = 4,
+        .type = GL_UNSIGNED_BYTE,
+        .normalized = true,
+        .offset = offsetof(Vertex3D, color),
+      },
+      VertexAttribute{
+        .location = 3,
+        .components = 2,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex3D, texCoord),
+      },
+    };
+  }
 };
 
-static const D3DVERTEXELEMENT9 ELEMENTS_LX[] = {
-    {0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 12, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    {0, 16, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
-    D3DDECL_END()};
-static const D3DVERTEXELEMENT9 ELEMENTS_LX_INSTANCED[] = {
-    {0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 12, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0},
-    {0, 16, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
-    // ARGB Vertex color
-    {1, 0, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 1},
-    // XYZ Position + X Scale
-    {1, 4, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1},
-    // YZ Scale + XY Angle
-    {1, 20, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 2},
-    // Z angle + extra data
-    {1, 36, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 3},
-    D3DDECL_END()};
-struct VERTEX_LX {
-  VERTEX_LX() {}
-  VERTEX_LX(const D3DXVECTOR3 &pos, D3DCOLOR diffcol, const D3DXVECTOR2 &tex)
-      : position(pos), diffuse_color(diffcol), texcoord(tex) {}
-  D3DXVECTOR3 position;
-  D3DCOLOR diffuse_color;
-  D3DXVECTOR2 texcoord;
-  enum { fvf = (D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1) };
+struct InstanceData {
+  u8color4 color{255};
+  vec4 posEx;   // position, extraX
+  vec4 scaleEx; // scale, extraY
+  vec4 angleEx; // angle, extraZ
+
+  static constexpr auto getLayout() {
+    return Array{
+      // Note the stream = 1, and locations starting where Vertex ends
+      VertexAttribute{
+        .location = 4,
+        .components = 4,
+        .type = GL_UNSIGNED_BYTE,
+        .normalized = true,
+        .offset = offsetof(InstanceData, color),
+        .stream = 1,
+      },
+      VertexAttribute{
+        .location = 5,
+        .components = 4,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(InstanceData, posEx),
+        .stream = 1,
+      },
+      VertexAttribute{
+        .location = 6,
+        .components = 4,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(InstanceData, scaleEx),
+        .stream = 1,
+      },
+      VertexAttribute{
+        .location = 7,
+        .components = 4,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(InstanceData, angleEx),
+        .stream = 1,
+      },
+    };
+  }
 };
 
-static const D3DVERTEXELEMENT9 ELEMENTS_N[] = {
-    {0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 12, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL, 0},
-    D3DDECL_END()};
-struct VERTEX_N {
-  VERTEX_N() {}
-  VERTEX_N(const D3DXVECTOR3 &pos, D3DXVECTOR3 &n) : position(pos), normal(n) {}
-  D3DXVECTOR3 position;
-  D3DXVECTOR3 normal;
-  enum { fvf = (D3DFVF_XYZ | D3DFVF_NORMAL) };
-};
+#pragma pack(pop)
 
-static const D3DVERTEXELEMENT9 ELEMENTS_NX[] = {
-    {0, 0, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0},
-    {0, 12, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL, 0},
-    {0, 24, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0},
-    D3DDECL_END()};
-struct VERTEX_NX {
-  VERTEX_NX() {}
-  VERTEX_NX(const D3DXVECTOR3 &pos, const D3DXVECTOR3 &n, const D3DXVECTOR2 &tc)
-      : position(pos), normal(n), texcoord(tc) {}
-  D3DXVECTOR3 position;
-  D3DXVECTOR3 normal;
-  D3DXVECTOR2 texcoord;
-  enum { fvf = (D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1) };
-};
-} // namespace directx
+template <typename T>
+concept IsVertexType = std::is_standard_layout_v<T> && requires(T t) { t.position; };
+
+template<IsVertexType V>
+void setupVAO(globjects::VertexArray& vao, const globjects::Buffer& vbo) {
+  for (constexpr auto attributes = V::getLayout(); const VertexAttribute& attr : attributes) {
+    globjects::VertexAttributeBinding *binding = vao.binding(attr.location);
+
+    binding->setBuffer(&vbo, 0, sizeof(V));
+    binding->setFormat(
+        attr.components,
+        attr.type,
+        attr.normalized,
+        attr.offset
+    );
+
+    if (attr.stream > 0) {
+      // This makes it "instanced" data
+      binding->setDivisor(attr.stream);
+    }
+
+    vao.enable(attr.location);
+  }
+}
+} // namespace danmakufu

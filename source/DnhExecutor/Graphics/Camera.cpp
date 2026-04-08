@@ -1,107 +1,92 @@
 ﻿#include "Camera.hpp"
 
-#include "DirectGraphics.hpp"
-#include "DxUtility.hpp"
+#include "Graphics.hpp"
+
+#include <glm/gtx/euler_angles.hpp>
 
 using namespace danmakufu;
-using namespace Math::Literals;
+using namespace Magnum::Math::Literals;
 
 //*******************************************************************
 // WorldCamera
 //*******************************************************************
-WorldCamera::WorldCamera() { reset(); }
-
-WorldCamera::~WorldCamera() = default;
+WorldCamera::WorldCamera(Graphics &graphics) : mGraphics{graphics} { reset(); }
 
 void WorldCamera::reset() {
   mAzimuth = 15.0_degf;
   mElevation = 45.0_degf;
 
-  thisViewChanged_ = true;
-  thisProjectionChanged_ = true;
+  mViewMatrixChanged = true;
+  mProjectionMatrixChanged = true;
 }
 
-Matrix4 WorldCamera::getLookAtMatrix() {
-  Vector3 upVector{0, 1, 0};
+mat4 WorldCamera::lookAtMatrix() {
+  vec3 upVector{0, 1, 0};
   {
-    const Matrix4 matRot = Matrix4::rotationY(mYaw) * Matrix4::rotationX(mPitch) * Matrix4::rotationZ(mRoll);
-    upVector = matRot.transformPoint(upVector);
+    const mat4 matRot = glm::yawPitchRoll(*mYaw, *mPitch, *mRoll);
+    upVector = {matRot * vec4{upVector, 1.0f}};
   }
 
   if (mCameraMode == Mode::LOOKAT) {
-    return Matrix4::lookAt(mFocusPosition, mLookAtPosition, upVector);
+    return glm::lookAt(mFocusPosition, mLookAtPosition, upVector);
   }
 
   // Standard Spherical to Cartesian:
-  mCameraPosition = mFocusPosition + mRadius * Vector3{cos(mElevation) * cos(mAzimuth),
-                                                       sin(mElevation),
-                                                       cos(mElevation) * sin(mAzimuth)};
+  mCameraPosition = mFocusPosition +
+                    mRadius * vec3{cos(mElevation) * cos(mAzimuth), sin(mElevation), cos(mElevation) * sin(mAzimuth)};
 
-  Vector3 posTo = mFocusPosition;
+  vec3 posTo = mFocusPosition;
 
-  const Matrix4 matRot = Matrix4::rotationY(mYaw) * Matrix4::rotationX(mPitch);
+  const mat4 matRot = glm::yawPitchRoll(*mYaw, *mPitch, 0.0f);
 
-  const Matrix4 mat = Matrix4::translation(mCameraPosition) * matRot * Matrix4::translation(-mCameraPosition);
-  posTo = mat.transformPoint(posTo);
+  const mat4 mat = glm::translate(mat4{1.f}, mCameraPosition) * matRot * glm::translate(mat4{1.f}, -mCameraPosition);
+  posTo = vec3(mat * vec4(posTo, 1.0f));
 
-  return Matrix4::lookAt(mCameraPosition, posTo, upVector);
+  return glm::lookAt(mCameraPosition, posTo, upVector);
 }
 
-void WorldCamera::setWorldViewMatrix() {
-  mViewMatrix = getLookAtMatrix();
-  mInverseViewMatrix = mViewMatrix.inverted();
-  mTransposeViewMatrix = mViewMatrix.transposed();
-  {
-    mTransposeViewMatrix._11 = mViewMatrix._11;
-    mTransposeViewMatrix._12 = mViewMatrix._21;
-    mTransposeViewMatrix._13 = mViewMatrix._31;
-    mTransposeViewMatrix._21 = mViewMatrix._12;
-    mTransposeViewMatrix._22 = mViewMatrix._22;
-    mTransposeViewMatrix._23 = mViewMatrix._32;
-    mTransposeViewMatrix._31 = mViewMatrix._13;
-    mTransposeViewMatrix._32 = mViewMatrix._23;
-    mTransposeViewMatrix._33 = mViewMatrix._33;
-    mTransposeViewMatrix._14 = 0.0f;
-    mTransposeViewMatrix._24 = 0.0f;
-    mTransposeViewMatrix._34 = 0.0f;
-    mTransposeViewMatrix._44 = 1.0f;
-  }
+void WorldCamera::updateWorldViewMatrix() {
+  mCameraData.viewMatrix = lookAtMatrix();
+  mInverseViewMatrix = glm::inverse(mCameraData.viewMatrix);
 
-  // UpdateDeviceProjectionMatrix();
+  mTransposeViewMatrix = mat4(glm::transpose(mat3(mCameraData.viewMatrix)));
+  mTransposeViewMatrix[3] = vec4(0, 0, 0, 1);
+
+  // updateViewProjectionMatrix();
 }
 
-void WorldCamera::setProjectionMatrix() {
-  static Rad fov{45.0_degf};
+void WorldCamera::updateProjectionMatrix() {
+  static constexpr float FOV = glm::radians(45.f);
+
   const float aspect = mProjectionWidth / mProjectionHeight;
-  mProjectionMatrix = Matrix4::perspectiveProjection(fov, aspect, mNearClip, mFarClip);
-  mInverseProjectionMatrix = mProjectionMatrix.inverted();
-  // updateDeviceProjectionMatrix();
+  mCameraData.projectionMatrix = glm::perspective(FOV, aspect, mNearClip, mFarClip);
+  mInverseProjectionMatrix = glm::inverse(mCameraData.projectionMatrix);
+
+  // updateViewProjectionMatrix();
 }
 
 void WorldCamera::updateViewProjectionMatrix() {
-  IDirect3DDevice9 *device = graph->GetDevice();
+  mCameraData.viewProjectionMatrix = mCameraData.projectionMatrix * mCameraData.viewMatrix;
 
-  mViewProjectionMatrix = mProjectionMatrix * mViewMatrix;
-  device->SetTransform(D3DTS_VIEW, &mViewProjectionMatrix);
-  device->SetTransform(D3DTS_PROJECTION, &mIdentityMatrix);
+  mViewMatrixChanged = false;
+  mProjectionMatrixChanged = false;
 }
 
-Vector2 WorldCamera::worldCoordinateToScreen(const Vector3 pos) {
-  Vector2i size = mGraphics.getScreenSize();
-  Vector2 ndc = mViewProjectionMatrix.transformPoint(pos).xy();
-  return Vector2{(ndc.x() + 1) * size.x() / 2.0f, (1 - ndc.x()) * size.x() / 2.0f};
+vec2 WorldCamera::worldCoordinateToScreen(const vec3 pos) const {
+  const ivec2 size = mGraphics.screenSize();
+  const vec2 screenPos = glm::project(pos, mCameraData.viewMatrix, mCameraData.projectionMatrix, vec4{0, 0, size});
+  return vec2{screenPos.x, static_cast<float>(size.y) - screenPos.y};
 }
 
-void WorldCamera::pushMatrixState() { mMatrixStateList.push_back(mViewProjectionMatrix); }
+void WorldCamera::pushMatrixState() {
+  mMatrixStateList.emplace_back(mCameraData.viewMatrix, mCameraData.projectionMatrix);
+}
 
 void WorldCamera::popMatrixState() {
   if (mMatrixStateList.empty()) return;
 
-  mViewProjectionMatrix = mMatrixStateList.back();
-
-  device->SetTransform(D3DTS_VIEW, mViewProjectionMatrix);
-  device->SetTransform(D3DTS_PROJECTION, &mIdentityMatrix);
-
+  std::tie(mCameraData.viewMatrix, mCameraData.projectionMatrix) = mMatrixStateList.back();
+  mCameraData.viewProjectionMatrix = mCameraData.projectionMatrix * mCameraData.viewMatrix;
   mMatrixStateList.pop_back();
 }
 
@@ -109,12 +94,10 @@ void WorldCamera::popMatrixState() {
 // ScreenCamera
 //*******************************************************************
 void ScreenCamera::reset() {
-  const DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  Vector2i size = graphics->getScreenSize();
+  ivec2 size = mGraphics.screenSize();
 
   if (!mResetPosition) {
-    mFocusPosition = static_cast<Vector2>(size) / 2;
+    mFocusPosition = static_cast<vec2>(size) / 2.f;
   } else {
     mFocusPosition = *mResetPosition;
   }
@@ -130,42 +113,36 @@ void ScreenCamera::resetAll() {
   reset();
 }
 
-Vector2 ScreenCamera::getTopLeftPosition() const { return getTopLeftPosition(mFocusPosition, mRatio, mClipRange); }
+vec2 ScreenCamera::topLeft() const { return topLeft(mFocusPosition, mRatio, mClipRange); }
 
-Vector2 ScreenCamera::getTopLeftPosition(const Vector2 focus, const float ratio) {
-  return getTopLeftPosition(focus, {ratio, ratio});
+vec2 ScreenCamera::topLeft(const vec2 focus, const float ratio) const { return topLeft(focus, {ratio, ratio}); }
+
+vec2 ScreenCamera::topLeft(const vec2 focus, const vec2 ratio) const {
+  const irect clip{{0, 0}, mGraphics.screenSize()};
+  return topLeft(focus, ratio, clip);
 }
 
-Vector2 ScreenCamera::getTopLeftPosition(const Vector2 focus, const Vector2 ratio) {
-  const Range2Di clip{{0, 0}, mGraphics.getScreenSize()};
-  return getTopLeftPosition(focus, ratio, clip);
-}
-
-Vector2 ScreenCamera::getTopLeftPosition(const Vector2 focus, const Vector2 ratio, const Range2Di clip) {
-  return static_cast<Vector2>(clip.center()) - (focus - static_cast<Vector2>(clip.topLeft())) * ratio;
+vec2 ScreenCamera::topLeft(const vec2 focus, const vec2 ratio, const irect clip) {
+  return static_cast<vec2>(clip.center()) - (focus - static_cast<vec2>(clip.top_left())) * ratio;
 }
 
 void ScreenCamera::updateMatrix() {
-  const Vector2 pos = getTopLeftPosition();
+  const vec2 pos = topLeft();
 
-  mCameraMatrix = Matrix4::translation(Vector3::pad(pos));
-  const Vector3 pivotOffset = Vector3::pad(mFocusPosition - pos);
+  mCameraMatrix = mat4{1.f};
 
-  mCameraMatrix = mCameraMatrix * Matrix4::translation(pivotOffset) // Move to focus point
-                  * Matrix4::rotationZ(mRotation)                   // Rotate
-                  * Matrix4::translation(-pivotOffset)              // Move back
-                  * Matrix4::scaling({mRatio, 1.0f});               // Scale
+  if (*mRotation != 0.0f) {
+    const vec3 pivot{mFocusPosition - pos, 0};
 
-  if (mRotation != 0.0_radf) {
-    float c = cosf(angleZ_);
-    float s = sinf(angleZ_);
-    float x = pos_.x - ltPos.x;
-    float y = pos_.y - ltPos.y;
-
-    matCamera_[3][0] = -(x * c) - (y * s) + x + ltPos.x;
-    matCamera_[3][1] = (x * s) - (y * c) + y + ltPos.y;
-  } else {
-    matCamera_[3][0] = ltPos.x;
-    matCamera_[3][1] = ltPos.y;
+    // To rotate around a specific point:
+    // 1. Translate pivot to origin
+    // 2. Rotate
+    // 3. Translate pivot back
+    mCameraMatrix = glm::translate(mat4{1.f}, pivot);
+    mCameraMatrix = glm::rotate(mCameraMatrix, *mRotation, {0, 0, 1});
+    mCameraMatrix = glm::translate(mCameraMatrix, -pivot);
   }
+
+  mCameraMatrix = glm::scale(mCameraMatrix, {mRatio, 1});
+  mCameraMatrix = glm::translate(mat4{1.f}, {pos, 0.0f}) * mCameraMatrix;
 }
