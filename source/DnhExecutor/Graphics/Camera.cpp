@@ -10,7 +10,7 @@ using namespace Magnum::Math::Literals;
 //*******************************************************************
 // WorldCamera
 //*******************************************************************
-WorldCamera::WorldCamera(Graphics &graphics) : mGraphics{graphics} { reset(); }
+WorldCamera::WorldCamera(Graphics &graphics) : mGraphics{graphics}, mCameraData{graphics.mCameraData} { reset(); }
 
 void WorldCamera::reset() {
   mAzimuth = 15.0_degf;
@@ -21,7 +21,7 @@ void WorldCamera::reset() {
 }
 
 mat4 WorldCamera::lookAtMatrix() {
-  vec3 upVector{0, 1, 0};
+  vec3 upVector{0, -1, 0};
   {
     const mat4 matRot = glm::yawPitchRoll(*mYaw, *mPitch, *mRoll);
     upVector = {matRot * vec4{upVector, 1.0f}};
@@ -52,6 +52,8 @@ void WorldCamera::updateWorldViewMatrix() {
   mTransposeViewMatrix = mat4(glm::transpose(mat3(mCameraData.viewMatrix)));
   mTransposeViewMatrix[3] = vec4(0, 0, 0, 1);
 
+  mViewMatrixChanged = false;
+
   // updateViewProjectionMatrix();
 }
 
@@ -62,18 +64,17 @@ void WorldCamera::updateProjectionMatrix() {
   mCameraData.projectionMatrix = glm::perspective(FOV, aspect, mNearClip, mFarClip);
   mInverseProjectionMatrix = glm::inverse(mCameraData.projectionMatrix);
 
+  mProjectionMatrixChanged = false;
+
   // updateViewProjectionMatrix();
 }
 
 void WorldCamera::updateViewProjectionMatrix() {
   mCameraData.viewProjectionMatrix = mCameraData.projectionMatrix * mCameraData.viewMatrix;
-
-  mViewMatrixChanged = false;
-  mProjectionMatrixChanged = false;
 }
 
 vec2 WorldCamera::worldCoordinateToScreen(const vec3 pos) const {
-  const ivec2 size = mGraphics.screenSize();
+  const ivec2 size = mGraphics.renderSize();
   const vec2 screenPos = glm::project(pos, mCameraData.viewMatrix, mCameraData.projectionMatrix, vec4{0, 0, size});
   return vec2{screenPos.x, static_cast<float>(size.y) - screenPos.y};
 }
@@ -94,7 +95,7 @@ void WorldCamera::popMatrixState() {
 // ScreenCamera
 //*******************************************************************
 void ScreenCamera::reset() {
-  ivec2 size = mGraphics.screenSize();
+  ivec2 size = mGraphics.renderSize();
 
   if (!mResetPosition) {
     mFocusPosition = static_cast<vec2>(size) / 2.f;
@@ -118,7 +119,7 @@ vec2 ScreenCamera::topLeft() const { return topLeft(mFocusPosition, mRatio, mCli
 vec2 ScreenCamera::topLeft(const vec2 focus, const float ratio) const { return topLeft(focus, {ratio, ratio}); }
 
 vec2 ScreenCamera::topLeft(const vec2 focus, const vec2 ratio) const {
-  const irect clip{{0, 0}, mGraphics.screenSize()};
+  const irect clip{{0, 0}, mGraphics.renderSize()};
   return topLeft(focus, ratio, clip);
 }
 

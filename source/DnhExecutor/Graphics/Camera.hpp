@@ -4,10 +4,13 @@
 #include "Graphics.hpp"
 
 namespace danmakufu {
+class Graphics;
+
 //*******************************************************************
 // WorldCamera
 //*******************************************************************
 class WorldCamera {
+  friend class Graphics;
 public:
   enum class Mode : uint8_t { NORMAL, LOOKAT };
 
@@ -33,12 +36,7 @@ private:
   float mNearClip{10.f};
   float mFarClip{2000.f};
 
-  CameraData mCameraData{
-    .viewProjectionMatrix = mat4{1.f},
-    .viewMatrix = mat4{1.f},
-    .projectionMatrix = mat4{1.f},
-    .viewPosition = vec3{},
-  };
+  CameraData& mCameraData;
 
   mat4 mInverseViewMatrix{1.f};
   mat4 mTransposeViewMatrix{1.f};

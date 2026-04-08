@@ -29,7 +29,7 @@ struct alignas(16) FogData {
 
 struct alignas(16) LightData {
   alignas(16) vec3 direction; // Offset: 0   | Size: 12
-  float _padding0;            // Offset: 12  | Size: 4 (vec3 leaves 4 bytes empty)
+  alignas(4) int enable;      // Offset: 12  | Size: 16
 
   alignas(16) vec4 ambient;  // Offset: 16  | Size: 16
   alignas(16) vec4 diffuse;  // Offset: 32  | Size: 16
