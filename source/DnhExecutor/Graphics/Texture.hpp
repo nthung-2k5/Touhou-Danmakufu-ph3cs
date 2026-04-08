@@ -1,172 +1,149 @@
 #pragma once
 
-#include "../pch.h"
+#include "Assets/AssetManager.hpp"
+#include "File/FileManager.hpp"
+#include "Graphics.hpp"
+#include "Utility/ImGuiLogWindow.hpp"
 
-#include "DirectGraphics.hpp"
-#include "DxConstant.hpp"
+#include <globjects/Framebuffer.h>
+#include <globjects/Renderbuffer.h>
+#include <globjects/Texture.h>
 
-namespace directx {
+namespace danmakufu {
 class TextureData;
-class Texture;
-class TextureManager;
 class TextureInfoPanel;
+
+enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
 //****************************************************************************
 // Texture
 //****************************************************************************
-class TextureData {
-  friend Texture;
-  friend TextureManager;
-  friend TextureInfoPanel;
-
+class Texture final : public Asset {
 public:
-  enum class Type : uint8_t {
-    TYPE_TEXTURE,
-    TYPE_RENDER_TARGET,
-  };
+  class Loader;
+  class RenderTargetLoader;
 
-protected:
-  TextureManager *manager_;
-  std::atomic<bool> ready_;
+  explicit Texture(const String &name) : Asset{name} {}
 
-  Type type_;
-  std::wstring name_;
-  D3DXIMAGE_INFO infoImage_;
-  size_t resourceSize_;
+  ~Texture() override = default;
 
-  bool useMipMap_;
-  bool useNonPowerOfTwo_;
+  // --- Logic ---
+  [[nodiscard]] globjects::Texture *texture() const {
+    return readyOrElse<globjects::Texture *>(mTexture.get(), nullptr);
+  }
 
-  IDirect3DTexture9 *pTexture_;
-  IDirect3DSurface9 *lpRenderSurface_;
-  IDirect3DSurface9 *lpRenderZ_;
+  [[nodiscard]] globjects::Framebuffer *framebuffer() const {
+    return readyOrElse<globjects::Framebuffer *>(mFbo.get(), nullptr);
+  }
 
-public:
-  TextureData();
-  virtual ~TextureData();
+  [[nodiscard]] globjects::Renderbuffer *renderbuffer() const {
+    return readyOrElse<globjects::Renderbuffer *>(mRbo.get(), nullptr);
+  }
 
-  std::wstring &GetName() { return name_; }
-  const std::wstring &GetName() const { return name_; }
+  [[nodiscard]] uvec2 size() const { return readyOrElse(uvec2{mWidth, mHeight}, {}); }
 
-  D3DXIMAGE_INFO *GetImageInfo() { return &infoImage_; }
-  const D3DXIMAGE_INFO *GetImageInfo() const { return &infoImage_; }
+  [[nodiscard]] u32 width() const { return readyOrElse(mWidth, 0U); }
 
-  _NODISCARD IDirect3DTexture9 *GetD3DTexture() { return pTexture_; }
-  _NODISCARD IDirect3DSurface9 *GetD3DSurface() { return lpRenderSurface_; }
-  _NODISCARD IDirect3DSurface9 *GetD3DZBuffer() { return lpRenderZ_; }
+  [[nodiscard]] u32 height() const { return readyOrElse(mHeight, 0U); }
 
-  _NODISCARD size_t GetResourceSize() const { return resourceSize_; }
-  void CalculateResourceSize();
+  [[nodiscard]] TextureType type() const { return mType; }
+
+  [[nodiscard]] usize resourceSize() const;
+
+private:
+  TextureType mType{TextureType::TEXTURE};
+
+  // OpenGL Resources
+  Box<globjects::Texture> mTexture{nullptr};
+
+  Box<globjects::Framebuffer> mFbo{nullptr};  // Only for Render Targets
+  Box<globjects::Renderbuffer> mRbo{nullptr}; // Depth/Stencil buffer
+
+  u32 mWidth = 0;
+  u32 mHeight = 0;
+  GLenum mInternalFormat = GL_RGBA8;
+  GLenum mPixelFormat = GL_RGBA;
+  u32 mMipLevels = 1;
 };
 
-class Texture : public gstd::FileManager::LoadObject {
-  friend TextureData;
-  friend TextureManager;
-  friend TextureInfoPanel;
+class Texture::Loader : public AssetLoader<Texture> {
+public:
+  explicit Loader(const Rc<Texture> &asset, const bool generateMipmap)
+      : AssetLoader{asset}, mGenerateMipmap{generateMipmap} {}
+
+private:
+  Vec<byte> mRawData; // Only used during loading, released after finalization
+  bool mGenerateMipmap;
 
 protected:
-  shared_ptr<TextureData> data_;
+  bool loadInBackground(const Rc<Stream> &stream) override;
 
+  bool finalizeOnMainThread() override;
+
+  void fallback() override {
+    // TODO: No fallback method for textures (yet), just log the error
+    DNH_LOG_ERROR("Failed to load texture [{}]", name());
+  }
+};
+
+class Texture::RenderTargetLoader : public AssetLoader<Texture> {
 public:
-  Texture();
-  Texture(Texture *texture);
-  virtual ~Texture();
+  explicit RenderTargetLoader(const Rc<Texture> &asset, const u32 width, const u32 height)
+      : AssetLoader{asset}, mWidth{width}, mHeight{height} {}
 
-  void Release();
+protected:
+  bool loadInBackground(const Rc<Stream> &) override;
 
-  std::wstring GetName() const;
+  bool finalizeOnMainThread() override;
 
-  bool CreateFromData(const std::wstring &name);
-  bool CreateFromData(shared_ptr<TextureData> data);
-  bool CreateFromFile(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo);
-  bool CreateRenderTarget(const std::wstring &name, size_t width = 0U, size_t height = 0U);
-  bool CreateFromFileInLoadThread(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo,
-                                  bool bLoadImageInfo = false);
+  void fallback() override {
+    // TODO: No fallback method for textures (yet), just log the error
+    DNH_LOG_ERROR("Failed to load texture [{}]", name());
+  }
 
-  auto GetTextureData() { return data_; }
-  void SetTexture(IDirect3DTexture9 *pTexture);
-
-  IDirect3DTexture9 *GetD3DTexture();
-  IDirect3DSurface9 *GetD3DSurface();
-  IDirect3DSurface9 *GetD3DZBuffer();
-
-  TextureData::Type GetType();
-
-  UINT GetWidth();
-  UINT GetHeight();
-  bool IsLoad() const { return data_ != nullptr && data_->bReady_; }
-
-  static size_t GetFormatBPP(D3DFORMAT format);
+private:
+  u32 mWidth;
+  u32 mHeight;
 };
 
 //****************************************************************************
 // TextureManager
 //****************************************************************************
-class TextureManager : public DirectGraphicsListener, public gstd::FileManager::LoadThreadListener {
-  friend Texture;
-  friend TextureData;
+class TextureManager final : public AssetManager<Texture>, public Singleton<TextureManager> {
+  friend class Singleton;
   friend TextureInfoPanel;
 
-private:
-  static TextureManager *thisBase_;
+  TextureManager();
+  ~TextureManager() override = default;
 
 public:
-  static const std::wstring TARGET_TRANSITION;
+  static const String TARGET_TRANSITION;
 
 protected:
-  gstd::CriticalSection lock_;
+  Mutex mMutex;
 
-  std::map<std::wstring, shared_ptr<Texture>> mapTexture_;
-  std::map<std::wstring, shared_ptr<TextureData>> mapTextureData_;
-
-  // std::map<std::wstring, std::pair<shared_ptr<TextureData>, IDirect3DSurface9*>> listRefreshSurface_;
-
-  shared_ptr<TextureInfoPanel> panelInfo_;
-
-  void _ReleaseTextureData(const std::wstring &name);
-
-  void __CreateFromFile(shared_ptr<TextureData> &dst, const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo);
-  bool _CreateFromFile(shared_ptr<TextureData> &dst, const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo);
-  bool _CreateRenderTarget(shared_ptr<TextureData> &dst, const std::wstring &name, size_t width = 0U,
-                           size_t height = 0U);
+  Rc<TextureInfoPanel> mInfoPanel;
 
 public:
-  TextureManager();
-  virtual ~TextureManager();
+  Mutex &lock() { return mMutex; }
 
-  static TextureManager *GetBase() { return thisBase_; }
+  Rc<Texture> texture(const String &name);
+  void release(const String &name);
 
-  virtual bool Initialize();
-  gstd::CriticalSection &GetLock() { return lock_; }
+  // --- Creation Methods ---
+  Rc<Texture> createFromFile(const String &path, bool genMipmap);
+  Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
+  Rc<Texture> createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U);
 
-  virtual void Clear();
-
-  virtual void Add(const std::wstring &name, shared_ptr<Texture> texture);
-  virtual void Release(const std::wstring &name);
-  virtual shared_ptr<TextureData> GetData(const std::wstring &name);
-
-  virtual void ReleaseDxResource();
-  virtual void RestoreDxResource();
-
-  shared_ptr<TextureData> GetTextureData(const std::wstring &name);
-  shared_ptr<Texture> GetTexture(const std::wstring &name);
-
-  shared_ptr<Texture> CreateFromFile(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo);
-  shared_ptr<Texture> CreateRenderTarget(const std::wstring &name, size_t width = 0U, size_t height = 0U);
-
-  shared_ptr<Texture> CreateFromFileInLoadThread(const std::wstring &path, bool genMipmap, bool flgNonPowerOfTwo,
-                                                 bool bLoadImageInfo = false);
-  virtual void CallFromLoadThread(shared_ptr<gstd::FileManager::LoadThreadEvent> event);
-
-  void SetInfoPanel(shared_ptr<TextureInfoPanel> panel) { panelInfo_ = panel; }
+  void infoPanel(const Rc<TextureInfoPanel> &panel) { mInfoPanel = panel; }
 };
 
 //****************************************************************************
 // TextureInfoPanel
 //****************************************************************************
-class TextureInfoPanel : public gstd::ILoggerPanel {
+class TextureInfoPanel : public LogPanel {
   struct TextureDisplay {
-    enum Column {
+    enum class Column : u8 {
       Address,
       Name,
       FullPath,
@@ -176,35 +153,30 @@ class TextureInfoPanel : public gstd::ILoggerPanel {
     };
 
     uintptr_t address;
-    std::string strAddress;
-    std::string fileName;
-    std::string fullPath;
+    String strAddress;
+    String fileName;
+    String fullPath;
     int countRef;
-    uint32_t wd;
-    uint32_t ht;
-    uint32_t size;
+    u32 wd;
+    u32 ht;
+    u32 size;
 
-    weak_ptr<TextureData> dataRef;
-    TextureData::Type textureType;
+    Weak<Texture> dataRef;
+    TextureType textureType;
 
-  public:
-    TextureDisplay(const shared_ptr<TextureData> &data, const std::wstring &path, D3DXIMAGE_INFO *infoImage);
+    explicit TextureDisplay(const Rc<Texture> &data);
 
-  public:
     static const ImGuiTableSortSpecs *imguiSortSpecs;
-    static bool IMGUI_CDECL Compare(const TextureDisplay &a, const TextureDisplay &b);
+    static bool IMGUI_CDECL compare(const TextureDisplay &a, const TextureDisplay &b);
   };
 
 protected:
-  std::vector<TextureDisplay> listDisplay_;
-  uint32_t videoMem_;
+  Vec<TextureDisplay> mDisplayList;
 
 public:
   TextureInfoPanel();
 
-  virtual void Initialize(const std::string &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
+  void update() override;
+  void processGui() override;
 };
-} // namespace directx
+} // namespace danmakufu
