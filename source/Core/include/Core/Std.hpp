@@ -153,6 +153,8 @@ template <typename T> constexpr auto to_value(T val) {
 }
 } // namespace
 
+template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+
 namespace std {
 
 template <bool ExclusiveUpper = false, IntegralOrEnum T, IntegralOrEnum U, IntegralOrEnum V>

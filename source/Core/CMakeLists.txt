@@ -1,6 +1,7 @@
 add_library(DnhCore STATIC
     Log.cpp
-    MagnumMath.cpp)
+    MagnumMath.cpp
+    Path.cpp)
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(quill CONFIG REQUIRED)
