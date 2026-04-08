@@ -15,52 +15,41 @@ FileManager::FileManager() {
   // if (PHYSFS_init(nullptr) == 0) {
   //   throw Exception("PHYSFS_init() failed");
   // }
-
-  mLoadThread = std::make_shared<LoadThread>();
-  mLoadThread->start();
 }
 
 FileManager::~FileManager() {
-  Lock lock(mMutex);
-  if (mLoadThread) {
-    mLoadThread->stop();
-    mLoadThread->join();
-    mLoadThread = nullptr;
-  }
-
   // if (PHYSFS_deinit() == 0) {
   //   DNH_LOG_ERROR("PHYSFS_deinit() failed");
   // }
 }
 
-bool FileManager::addArchiveFile(path_t archivePath) {
+bool FileManager::addArchiveFile(const String& archivePath) {
+  String path;
   try {
-    archivePath = fs::canonical(archivePath);
+    path = Path::relative(archivePath, true);
   } catch (const fs::filesystem_error &e) {
-    DNH_LOG_ERROR("Failed to resolve archive path [{}]: {}", archivePath.string(), e.what());
+    DNH_LOG_ERROR("Failed to resolve archive path [{}]: {}", archivePath, e.what());
     return false;
   }
 
-  String archivePathString = archivePath.generic_string();
-
   // Archive already loaded
-  if (mArchives.contains(archivePath)) {
-    DNH_LOG_WARNING("Archive already loaded [{}]", archivePathString);
+  if (mLoadedArchives.contains(path)) {
+    DNH_LOG_WARNING("Archive already loaded [{}]", path);
     return true;
   }
 
-  if (!archivePathString.starts_with(mBaseDirectory)) {
-    DNH_LOG_ERROR("Archive file [{}] is not located in the base directory [{}]", archivePathString, mBaseDirectory);
+  if (path.starts_with("../")) {
+    DNH_LOG_ERROR("Archive file [{}] is not located in the base directory", path);
     return false;
   }
 
-  auto archiveFile = ArchiveFile::open(archivePath);
+  auto archiveFile = ArchiveFile::open(path);
   if (!archiveFile) {
-    DNH_LOG_ERROR("Failed to open archive file [{}]: {}", archivePathString, archiveFile.error());
+    DNH_LOG_ERROR("Failed to open archive file [{}]: {}", path, archiveFile.error());
     return false;
   }
 
-  Box<ArchiveFile> archive{&*archiveFile};
+  const Box<ArchiveFile> archive{&*archiveFile};
 
   for (const auto &entry : archive->getEntryMap() | views::values) {
     if (mArchiveEntries.contains(entry.fullPath)) {
@@ -68,239 +57,69 @@ bool FileManager::addArchiveFile(path_t archivePath) {
     }
 
     ArchiveEntryStore entryStore = {
-        .archive = archive.get(),
-        .entry = &entry,
-        .dataStream = archive->entryBuffer(entry),
+      .archive = archive.get(),
+      .entry = &entry,
+      .dataStream = archive->entryBuffer(entry),
     };
 
     mArchiveEntries.insert_or_assign(entry.fullPath, MOVE(entryStore));
   }
 
-  mArchives.insert_or_assign(archivePath, MOVE(archive));
+  assert(mLoadedArchives.emplace(path).second);
   return true;
 }
 
-bool FileManager::removeArchiveFile(const path_t &archivePath) {
-  return mArchives.erase(fs::canonical(archivePath)) > 0;
+bool FileManager::fileExists(const String &path) const {
+  const auto simplePath = Path::sanitize(path);
+  if (!simplePath) return false;
+
+  return mDirectoryTree.isFile(*simplePath);
 }
 
-Option<ConstRef<Box<ArchiveFile>>> FileManager::getArchiveFile(const path_t &archivePath) const {
-  return findOptional(mArchives, fs::canonical(archivePath));
+bool FileManager::directoryExists(const String &path) const {
+  const auto simplePath = Path::sanitize(path);
+  if (!simplePath) return false;
+
+  return mDirectoryTree.isDirectory(*simplePath);
 }
 
-Option<ConstRef<FileManager::ArchiveEntryStore>> FileManager::getArchiveFileEntry(const path_t &path) const {
-  return findOptional(mArchiveEntries, Path::normalize(path));
-}
-
-Vec<String> FileManager::getArchiveFilesInDirectory(const String &directory, const bool searchRecursive) const {
-  const String normalizedDirectory = Path::normalize(directory);
-
-  return mArchiveEntries | views::values | views::filter([&](const ArchiveEntryStore &entryStore) {
-           const Str parentPath = Path::getDirectoryName(entryStore.entry->fullPath);
-           return parentPath == normalizedDirectory ||
-                  (searchRecursive && parentPath.starts_with(normalizedDirectory + "/"));
-         }) |
-         views::transform([](const ArchiveEntryStore &entryStore) { return entryStore.entry->fullPath; }) |
-         ranges::to<Vec<String>>();
-}
-
-BTreeSet<String> FileManager::getArchiveSubDirectoriesInDirectory(const String &dir) const {
-  BTreeSet<String> res;
-
-  String dirNoModule = Path::GetPathWithoutModuleDirectory(dir);
-  dirNoModule = Path::AppendSlash(dirNoModule);
-
-  for (const auto &entryData : mArchiveEntries | views::values) {
-    ArchiveFileEntry *pEntry = entryData.entry;
-
-    if (pEntry->fullPath._Starts_with(dirNoModule)) {
-      size_t pos = pEntry->fullPath.find_first_of(L"/", dirNoModule.size());
-
-      if (pos != String::npos) { // If the substr is a directory
-        String subDir = pEntry->fullPath.substr(0, pos);
-        subDir = Path::AppendSlash(subDir);
-
-        res.insert(subDir);
-      }
-    }
-  }
-
-  return res;
-}
-
-bool FileManager::isArchiveFileExists(const path_t &path) const {
-  const auto entry = getArchiveFileEntry(path);
-  return entry && entry->get().entry != nullptr;
-}
-
-bool FileManager::isArchiveDirectoryExists(const path_t &dir) const {
-  String moduleDir = Path::GetModuleDirectory();
-  if (dir.find(moduleDir) != String::npos) {
-    String dir = Path::AppendSlash(dir.substr(moduleDir.size()));
-
-    for (auto &[path, _] : mArchiveEntries) {
-      String entryDir = Path::GetFileDirectory(path);
-      if (entryDir._Starts_with(dir)) return true;
-    }
-  }
-  return false;
-}
-
-bool FileManager::clearArchiveFileCache() {
-  mArchives.clear();
-  mArchiveEntries.clear();
-  return true;
-}
-
-Rc<Stream> FileManager::getFileStream(const path_t &path) const {
-  const auto normalizedPath = Path::normalize(path);
-
-  Rc<Stream> res = nullptr;
+Rc<Stream> FileManager::getFileStream(const String &path) const {
   // Find physical file first
-  if (std::error_code ec; fs::is_regular_file(normalizedPath, ec)) {
-    res = std::make_shared<FileInputStream>(normalizedPath);
-  } else {
-    // Cannot find a physical file, search in the archive entries.
-    if (const auto entry = getArchiveFileEntry(normalizedPath)) {
-      res = std::make_shared<MemoryStream>(*entry->get().dataStream);
-    } else {
-      DNH_LOG_ERROR("File not found in physical storage or archives [{}]", normalizedPath);
-    }
+  if (std::error_code ec; fs::is_regular_file(path, ec)) {
+    return std::make_shared<FileInputStream>(path);
   }
 
-  return res;
+  const Option<String> normalizedPath = Path::sanitize(path);
+  if (!normalizedPath) {
+    DNH_LOG_ERROR("Failed to normalize file path [{}]", path);
+    return nullptr;
+  }
+
+  // Cannot find a physical file, search in the archive entries.
+  if (const auto entry = findOptional(mArchiveEntries, *normalizedPath)) {
+    return std::make_shared<MemoryStream>(*entry->get().dataStream);
+  }
+
+  DNH_LOG_ERROR("File not found in physical storage or archives [{}]", *normalizedPath);
+  return nullptr;
 }
 
-void FileManager::setBaseDirectory(const path_t &path) {
+void FileManager::reset(const path_t &path, const bool updateDirectoryTree) {
   fs::current_path(fs::canonical(path));
-  mBaseDirectory = fs::current_path().generic_string() + "/";
-}
 
-void FileManager::addLoadThreadEvent(const Rc<LoadThreadEvent> &event) {
-  Lock lock(mMutex);
-  if (mLoadThread) mLoadThread->addEvent(event);
-}
+  mLoadedArchives.clear();
+  mArchiveEntries.clear();
 
-void FileManager::addLoadThreadListener(LoadThreadListener *listener) {
-  Lock lock(mMutex);
-  if (mLoadThread) mLoadThread->addListener(listener);
-}
+  mDirectoryTree.clear();
 
-void FileManager::removeLoadThreadListener(LoadThreadListener *listener) {
-  Lock lock(mMutex);
-  if (mLoadThread) mLoadThread->removeListener(listener);
-}
-
-void FileManager::waitForLoadThreadComplete() {
-  while (!mLoadThread->isLoadThreadComplete())
-    ::Sleep(1);
-}
-
-// FileManager::LoadThread
-FileManager::LoadThread::LoadThread() = default;
-
-FileManager::LoadThread::~LoadThread() = default;
-
-void FileManager::LoadThread::run(const std::stop_token token) {
-  while (!token.stop_requested()) {
-    mSignal.wait(10);
-
-    while (!token.stop_requested()) {
-      Rc<LoadThreadEvent> event = nullptr;
-      {
-        Lock lock(mEventMutex);
-
-        if (mEvents.empty()) break;
-        event = mEvents.front();
-        mEvents.pop_front();
-      }
-      if (event) {
-        Lock lock(mListenerMutex);
-
-        for (const auto &listener : mListeners) {
-          if (event->listener() == listener) listener->CallFromLoadThread(event);
-        }
-      }
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  }
-
-  {
-    Lock lock(mListenerMutex);
-    mListeners.clear();
+  if (updateDirectoryTree) {
+    mDirectoryTree.insertAll(fs::directory_iterator(path) |
+                             views::filter([](const fs::directory_entry &entry) { return entry.is_regular_file(); }) |
+                             views::transform([](const fs::directory_entry &entry) {
+                               return entry.path().lexically_relative(fs::current_path()).generic_string();
+                             }));
   }
 }
-
-void FileManager::LoadThread::stop() {
-  WorkerThread::stop();
-  mSignal.signal();
-}
-
-bool FileManager::LoadThread::isLoadThreadComplete() {
-  bool res = false;
-  {
-    Lock lock(mEventMutex);
-    res = mEvents.empty();
-  }
-  return res;
-}
-
-bool FileManager::LoadThread::isLoadThreadExists(const String &path) {
-  const bool res = false;
-  {
-    Lock lock(mEventMutex);
-    // res = listPath_.find(path) != listPath_.end();
-  }
-  return res;
-}
-
-void FileManager::LoadThread::addEvent(const Rc<LoadThreadEvent> &event) {
-  Lock lock(mEventMutex);
-  if (const String path = event->path(); isLoadThreadExists(path)) return;
-  mEvents.push_back(event);
-  // listPath_.insert(path);
-  mSignal.signal();
-  mSignal.signal(false);
-}
-
-void FileManager::LoadThread::addListener(LoadThreadListener *listener) {
-  Lock lock(mListenerMutex);
-
-  if (const auto find = ranges::find(mListeners, listener); find != mListeners.end()) return;
-
-  mListeners.push_back(listener);
-}
-
-void FileManager::LoadThread::removeListener(LoadThreadListener *listener) {
-  Lock lock(mListenerMutex);
-
-  std::erase(mListeners, listener);
-}
-
-//*******************************************************************
-// ManagedFileInputStream
-//*******************************************************************
-// ManagedFileInputStream::ManagedFileInputStream(const Rc<Stream> &stream, ArchiveFileEntry *entry)
-//     : mStream(stream), mEntry(entry) {
-//   if (mEntry == nullptr) {
-//     mType = Type::NORMAL;
-//   } else {
-//     switch (mEntry->compressionType) {
-//     case ArchiveFileEntry::CompressionType::NONE:
-//       mType = Type::ARCHIVED;
-//       break;
-//     case ArchiveFileEntry::CompressionType::ZSTD:
-//       mType = Type::ARCHIVED_COMPRESSED;
-//       break;
-//     }
-//   }
-// }
-//
-// ManagedFileInputStream::~ManagedFileInputStream() { ManagedFileInputStream::close(); }
-//
-// bool ManagedFileInputStream::isArchived() { return mType != Type::NORMAL; }
-//
-// bool ManagedFileInputStream::isCompressed() { return mType == Type::ARCHIVED_COMPRESSED; }
 
 //*******************************************************************
 // SystemValueManager
