@@ -173,30 +173,25 @@ Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 wid
 }
 
 //****************************************************************************
-// TextureInfoPanel
+// TextureManager::InfoPanel
 //****************************************************************************
-TextureInfoPanel::TextureInfoPanel() : mVideoMemory(0) {}
+TextureManager::InfoPanel::InfoPanel() : LogPanel{"Texture"} {}
 
-void TextureInfoPanel::update() {
-  TextureManager &manager = TextureManager::instance();
-  {
-    Lock lock(Logger::GetTop()->GetLock());
+void TextureManager::InfoPanel::update() {
+  mDisplayList.clear();
+  for (auto &data : mManager.validAssets()) {
+    mDisplayList.emplace_back(data);
+  }
 
-    mDisplayList.clear();
-    for (auto &data : manager.mTextures | views::values) {
-      mDisplayList.push_back(TextureDisplay(data));
-    }
-
-    // Sort new data as well
-    if (TextureDisplay::imguiSortSpecs) {
-      if (mDisplayList.size() > 1) {
-        ranges::sort(mDisplayList, TextureDisplay::compare);
-      }
+  // Sort new data as well
+  if (TextureDisplay::imguiSortSpecs) {
+    if (mDisplayList.size() > 1) {
+      ranges::sort(mDisplayList, TextureDisplay::compare);
     }
   }
 }
 
-void TextureInfoPanel::processGui() {
+void TextureManager::InfoPanel::processGui() {
   if (const float ht = ImGui::GetContentRegionAvail().y - 32;
       ImGui::BeginChild("ptexture_child_table", ImVec2(0, ht), 0, ImGuiWindowFlags_HorizontalScrollbar)) {
     constexpr ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable |
@@ -236,7 +231,7 @@ void TextureInfoPanel::processGui() {
 
 #define SETCOL(_i, _s)                                                                                                 \
   ImGui::TableSetColumnIndex(_i);                                                                                      \
-  ImGui::Text((_s).c_str());
+  ImGui::TextUnformatted((_s).c_str());
 
         ImGuiListClipper clipper;
         clipper.Begin(mDisplayList.size());
@@ -255,8 +250,8 @@ void TextureInfoPanel::processGui() {
             if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fullPath.c_str());
 
             SETCOL(3, std::to_string(item.countRef));
-            SETCOL(4, std::to_string(item.wd));
-            SETCOL(5, std::to_string(item.ht));
+            SETCOL(4, std::to_string(item.width));
+            SETCOL(5, std::to_string(item.height));
             SETCOL(6, std::to_string(item.size));
           }
         }
@@ -275,25 +270,25 @@ void TextureInfoPanel::processGui() {
 
 // --------------------------------------------------------------------------------------------
 
-const ImGuiTableSortSpecs *TextureInfoPanel::TextureDisplay::imguiSortSpecs = nullptr;
+const ImGuiTableSortSpecs *TextureManager::InfoPanel::TextureDisplay::imguiSortSpecs = nullptr;
 
-TextureInfoPanel::TextureDisplay::TextureDisplay(const Rc<Texture> &data)
-    : address(reinterpret_cast<uintptr_t>(data.get())), strAddress(std::format("{}", address)) {
+TextureManager::InfoPanel::TextureDisplay::TextureDisplay(const Rc<Texture> &data)
+    : address(data.get()), strAddress(std::format("{}", address)) {
 
   fileName = path_t{data->name()}.filename().string();
   fullPath = data->name();
 
   countRef = data.use_count();
 
-  wd = data->width();
-  ht = data->height();
+  width = data->width();
+  height = data->height();
   size = data->resourceSize();
 
   dataRef = data;
   textureType = data->type();
 }
 
-bool TextureInfoPanel::TextureDisplay::compare(const TextureDisplay &a, const TextureDisplay &b) {
+bool TextureManager::InfoPanel::TextureDisplay::compare(const TextureDisplay &a, const TextureDisplay &b) {
   for (const auto specs = Span{imguiSortSpecs->Specs, static_cast<size_t>(imguiSortSpecs->SpecsCount)};
        const auto &spec : specs) {
     std::strong_ordering rcmp = std::strong_ordering::equal;

@@ -54,9 +54,9 @@ struct Vertex2D {
 
 struct Vertex3D {
   vec3 position;
-  vec3 normal;
   u8color4 color{255};
   vec2 texCoord;
+  vec3 normal{0, 0, 1};
 
   static constexpr auto getLayout() {
     return Array{
@@ -66,13 +66,6 @@ struct Vertex3D {
         .type = GL_FLOAT,
         .normalized = false,
         .offset = offsetof(Vertex3D, position),
-      },
-      VertexAttribute{
-        .location = 1,
-        .components = 3,
-        .type = GL_FLOAT,
-        .normalized = false,
-        .offset = offsetof(Vertex3D, normal),
       },
       VertexAttribute{
         .location = 2,
@@ -87,6 +80,13 @@ struct Vertex3D {
         .type = GL_FLOAT,
         .normalized = false,
         .offset = offsetof(Vertex3D, texCoord),
+      },
+      VertexAttribute{
+        .location = 1,
+        .components = 3,
+        .type = GL_FLOAT,
+        .normalized = false,
+        .offset = offsetof(Vertex3D, normal),
       },
     };
   }

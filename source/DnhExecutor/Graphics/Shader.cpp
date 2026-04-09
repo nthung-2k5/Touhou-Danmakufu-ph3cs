@@ -1,787 +1,246 @@
-#include "source/GcLib/pch.h"
-
 #include "Shader.hpp"
-#include "HLSL.hpp"
+#include "GLSL.hpp"
 
-using namespace gstd;
-using namespace directx;
+#include "Utility/ShaderParser.hpp"
+#include "Utility/Utility.hpp"
 
-//*******************************************************************
-// ShaderData
-//*******************************************************************
-ShaderData::ShaderData() {
-  manager_ = nullptr;
-  effect_ = nullptr;
-  bLoad_ = false;
-  bText_ = false;
-}
-ShaderData::~ShaderData() {
-  if (manager_) {
-    ptr_release(effect_);
-  }
-  bLoad_ = false;
-}
-void ShaderData::ReleaseDxResource() {
-  if (effect_ == nullptr) return;
-  effect_->OnLostDevice();
-}
-void ShaderData::RestoreDxResource() {
-  if (effect_ == nullptr) return;
-  effect_->OnResetDevice();
-}
+#include <globjects/base/StaticStringSource.h>
+
+using namespace danmakufu;
 
 //*******************************************************************
-// ShaderParameter
+// Program
 //*******************************************************************
-ShaderParameter::ShaderParameter(D3DXHANDLE handle) {
-  handle_ = handle;
-  type_ = ShaderParameterType::Unknown;
-  texture_ = nullptr;
-}
-ShaderParameter::~ShaderParameter() {}
 
-void ShaderParameter::SubmitData(ID3DXEffect *effect) {
-  if (effect == nullptr) return;
-  switch (type_) {
-  case ShaderParameterType::Texture:
-    if (texture_)
-      effect->SetTexture(handle_, texture_->GetD3DTexture());
-    else
-      effect->SetTexture(handle_, nullptr);
+bool Program::Loader::loadInBackground(const Rc<Stream> &stream) {
+  String vertexSource{ShaderLibrary::UBERSHADER};
+  String fragmentSource{ShaderLibrary::UBERSHADER};
+
+  // TODO: optimize this
+  Vec vertexDefines = {ShaderLibrary::VERTEX_SHADER_DEFINES};
+  Vec fragmentDefines = {ShaderLibrary::FRAGMENT_SHADER_DEFINES};
+
+  vertexDefines.reserve(5);
+  fragmentDefines.reserve(5);
+
+#define COMMON_DEFINE(x)                                                                                               \
+  vertexDefines.emplace_back(ShaderLibrary::x##_DEFINES);                                                              \
+  fragmentDefines.emplace_back(ShaderLibrary::x##_DEFINES);
+
+  switch (mFormat) {
+  case ShaderFormat::SHADER_2D:
+    COMMON_DEFINE(RENDER_2D)
     break;
-  case ShaderParameterType::Int:
-  case ShaderParameterType::IntArray:
-  case ShaderParameterType::Float:
-  case ShaderParameterType::FloatArray:
-  case ShaderParameterType::Vector:
-  case ShaderParameterType::Matrix:
-  case ShaderParameterType::MatrixArray:
-    effect->SetRawValue(handle_, value_.data(), 0, value_.size());
+  case ShaderFormat::SHADER_3D:
+    COMMON_DEFINE(RENDER_3D)
     break;
+  case ShaderFormat::SHADER_2D_INSTANCING:
+    COMMON_DEFINE(RENDER_2D)
+    COMMON_DEFINE(INSTANCING)
+    break;
+  case ShaderFormat::SHADER_3D_INSTANCING:
+    COMMON_DEFINE(RENDER_3D)
+    COMMON_DEFINE(INSTANCING)
+    break;
+  case ShaderFormat::VISUAL_INTERSECTION_A:
+    COMMON_DEFINE(VISUAL_INTERSECTION_A)
+    break;
+  case ShaderFormat::VISUAL_INTERSECTION_B:
+    COMMON_DEFINE(VISUAL_INTERSECTION_B)
+    break;
+  default:
+    DNH_LOG_ERROR("Unknown shader format for [{}]", name());
+    return false;
   }
-}
+#undef COMMON_DEFINE
 
-void ShaderParameter::SetInt(const int32_t value) {
-  type_ = ShaderParameterType::Int;
+  if (stream != nullptr) {
+    String source(stream->length(), '\0');
 
-  value_.resize(sizeof(int32_t));
-  memcpy(value_.data(), &value, sizeof(int32_t));
-}
-void ShaderParameter::SetIntArray(const std::vector<int32_t> &values) {
-  type_ = ShaderParameterType::IntArray;
+    stream->read(memory::asWritableBytes(source));
+    if (source.empty()) return false;
 
-  value_.resize(values.size() * sizeof(int32_t));
-  memcpy(value_.data(), values.data(), values.size() * sizeof(int32_t));
-}
-void ShaderParameter::SetFloat(const float value) {
-  type_ = ShaderParameterType::Float;
+    auto parseResult = ShaderParser::parse(source);
 
-  value_.resize(sizeof(float));
-  memcpy(value_.data(), &value, sizeof(float));
-}
-void ShaderParameter::SetFloatArray(const std::vector<float> &values) {
-  type_ = ShaderParameterType::FloatArray;
+    if (!parseResult) {
+      DNH_LOG_ERROR("Failed to parse shader [{}]: {}", name(), parseResult.error());
+      return false;
+    }
 
-  value_.resize(values.size() * sizeof(float));
-  memcpy(value_.data(), values.data(), values.size() * sizeof(float));
-}
-void ShaderParameter::SetVector(const D3DXVECTOR4 &vector) {
-  type_ = ShaderParameterType::Vector;
+    auto &[vertex, fragment] = *parseResult;
 
-  value_.resize(sizeof(D3DXVECTOR4));
-  memcpy(value_.data(), &vector, sizeof(D3DXVECTOR4));
-}
-void ShaderParameter::SetMatrix(const D3DXMATRIX &matrix) {
-  type_ = ShaderParameterType::Matrix;
+    if (!vertex.code.empty()) {
+      vertexDefines.emplace_back(ShaderLibrary::USER_VERTEX_DEFINES);
 
-  value_.resize(sizeof(D3DXMATRIX));
-  memcpy(value_.data(), &matrix, sizeof(D3DXMATRIX));
-}
-void ShaderParameter::SetMatrixArray(const std::vector<D3DXMATRIX> &listMatrix) {
-  type_ = ShaderParameterType::MatrixArray;
+      Array<Str, 2> userVertexCode = {vertex.headers, vertex.code};
+      vertexSource = StringUtils::replace(vertexSource,
+                                          ShaderLibrary::USER_VERTEX_PLACEHOLDER,
+                                          StringUtils::join('\n', userVertexCode));
+    }
 
-  value_.resize(listMatrix.size() * sizeof(D3DXMATRIX));
-  memcpy(value_.data(), listMatrix.data(), listMatrix.size() * sizeof(D3DXMATRIX));
-}
-void ShaderParameter::SetTexture(shared_ptr<Texture> texture) {
-  type_ = ShaderParameterType::Texture;
+    if (!fragment.code.empty()) {
+      fragmentDefines.emplace_back(ShaderLibrary::USER_FRAGMENT_DEFINES);
 
-  texture_ = texture;
-}
-
-int32_t ShaderParameter::GetInt() { return *(int32_t *)(value_.data()); }
-std::vector<int32_t> ShaderParameter::GetIntArray() {
-  std::vector<int32_t> res;
-  res.resize(value_.size() / sizeof(int32_t));
-  memcpy(res.data(), value_.data(), res.size() * sizeof(int32_t));
-  return res;
-}
-float ShaderParameter::GetFloat() { return *(float *)(value_.data()); }
-std::vector<float> ShaderParameter::GetFloatArray() {
-  std::vector<float> res;
-  res.resize(value_.size() / sizeof(float));
-  memcpy(res.data(), value_.data(), res.size() * sizeof(float));
-  return res;
-}
-D3DXVECTOR4 ShaderParameter::GetVector() { return *(D3DXVECTOR4 *)(value_.data()); }
-D3DXMATRIX ShaderParameter::GetMatrix() { return *(D3DXMATRIX *)(value_.data()); }
-std::vector<D3DXMATRIX> ShaderParameter::GetMatrixArray() {
-  std::vector<D3DXMATRIX> res;
-  res.resize(value_.size() / sizeof(D3DXMATRIX));
-  memcpy(res.data(), value_.data(), res.size() * sizeof(D3DXMATRIX));
-  return res;
-}
-shared_ptr<Texture> ShaderParameter::GetTexture() { return texture_; }
-
-//*******************************************************************
-// Shader
-//*******************************************************************
-Shader::Shader() { data_ = nullptr; }
-Shader::Shader(shared_ptr<ShaderData> data) : data_(data) {}
-
-Shader::~Shader() { Release(); }
-
-void Shader::Release() {
-  {
-    Lock lock(ShaderManager::GetBase()->GetLock());
-    if (data_) {
-      if (auto manager = data_->manager_) {
-        // If no other uses than in data_ and in manager, dispose data
-        // TODO: Switch to automatic deletion with smart pointers
-        if (data_.use_count() <= 2) {
-          manager->_ReleaseShaderData(data_->GetName());
-        }
-      }
-      data_ = nullptr;
+      Array<Str, 2> userFragmentCode = {fragment.headers, fragment.code};
+      fragmentSource = StringUtils::replace(fragmentSource,
+                                            ShaderLibrary::USER_VERTEX_PLACEHOLDER,
+                                            StringUtils::join('\n', userFragmentCode));
     }
   }
+
+  vertexSource = StringUtils::replace(vertexSource,
+                                      ShaderLibrary::DEFINES_PLACEHOLDER,
+                                      StringUtils::join('\n', vertexDefines));
+
+  fragmentSource = StringUtils::replace(fragmentSource,
+                                        ShaderLibrary::DEFINES_PLACEHOLDER,
+                                        StringUtils::join('\n', fragmentDefines));
+
+  auto vertexStringSource = globjects::Shader::sourceFromString(vertexSource);
+  auto fragmentStringSource = globjects::Shader::sourceFromString(fragmentSource);
+
+  ManagedShader vertexShader = {std::make_unique<globjects::Shader>(GL_VERTEX_SHADER, vertexStringSource.get()),
+                                MOVE(vertexStringSource)};
+  ManagedShader fragmentShader = {std::make_unique<globjects::Shader>(GL_FRAGMENT_SHADER, fragmentStringSource.get()),
+                                  MOVE(fragmentStringSource)};
+
+  asset().mVertexShader = MOVE(vertexShader);
+  asset().mFragmentShader = MOVE(fragmentShader);
+
+  return true;
 }
 
-ID3DXEffect *Shader::GetEffect() {
-  ID3DXEffect *res = nullptr;
-  if (data_) res = data_->effect_;
-  return res;
-}
-
-bool Shader::CreateFromFile(const std::wstring &path) {
-  bool res = false;
-  {
-    Lock lock(ShaderManager::GetBase()->GetLock());
-    if (data_) Release();
-
-    ShaderManager *manager = ShaderManager::GetBase();
-    shared_ptr<Shader> shader = manager->CreateFromFile(path);
-    if (shader) data_ = shader->data_;
-    res = data_ != nullptr;
-  }
-  return res;
-}
-bool Shader::CreateFromText(const std::wstring &name, const std::string &source) {
-  bool res = false;
-  {
-    Lock lock(ShaderManager::GetBase()->GetLock());
-    if (data_) Release();
-
-    ShaderManager *manager = ShaderManager::GetBase();
-    shared_ptr<Shader> shader = manager->CreateFromText(name, source);
-    if (shader) data_ = shader->data_;
-    res = data_ != nullptr;
-  }
-  return res;
-}
-bool Shader::CreateFromData(shared_ptr<ShaderData> data) {
-  bool res = false;
-  {
-    Lock lock(ShaderManager::GetBase()->GetLock());
-    if (data_) Release();
-
-    ShaderManager *manager = ShaderManager::GetBase();
-    shared_ptr<Shader> shader = manager->CreateFromData(data);
-    if (shader) data_ = shader->data_;
-    res = data_ != nullptr;
-  }
-  return res;
-}
-
-bool Shader::LoadTechnique() {
-  ID3DXEffect *effect = GetEffect();
-  if (effect == nullptr) return false;
-
-  D3DXHANDLE hTechnique = effect->GetTechniqueByName(technique_.c_str());
-
-  HRESULT hr = effect->SetTechnique(hTechnique);
-  if (FAILED(hr)) {
-    hr = effect->ValidateTechnique(hTechnique);
-    if (FAILED(hr)) {
-      const char *err = DXGetErrorStringA(hr);
-      const char *desc = DXGetErrorDescriptionA(hr);
-      std::string log = StringUtility::Format("Shader: Invalid technique [%s]\r\n\t%s", err, desc);
-      Logger::WriteError(log);
-    }
+bool Program::Loader::finalizeOnMainThread() {
+  if (!asset().mVertexShader.first->compile()) {
+    DNH_LOG_ERROR("Failed to compile vertex shader [{}]: {}", name(), asset().mVertexShader.first->infoLog());
     return false;
   }
 
-  return true;
-}
-bool Shader::LoadParameter() {
-  ID3DXEffect *effect = GetEffect();
-  if (effect == nullptr) return false;
-
-  HRESULT hr = S_OK;
-
-  for (auto &[name, param] : mapParam_) {
-    param.SubmitData(effect);
+  if (!asset().mFragmentShader.first->compile()) {
+    DNH_LOG_ERROR("Failed to compile fragment shader [{}]: {}", name(), asset().mFragmentShader.first->infoLog());
+    return false;
   }
 
-  return true;
-}
-ShaderParameter *Shader::_GetParameter(const std::string &name, bool bCreate) {
-  if (data_ == nullptr || data_->effect_ == nullptr) return nullptr;
-  D3DXHANDLE handle = data_->effect_->GetParameterByName(nullptr, name.c_str());
-  if (handle) {
-    auto itr = mapParam_.find(handle);
-    if (itr != mapParam_.end()) {
-      return &itr->second;
-    } else if (bCreate) {
-      auto itrInsert = mapParam_.insert({handle, ShaderParameter(handle)});
-      return &itrInsert.first->second;
-    }
-  }
-  return nullptr;
-}
+  asset().attach(asset().mVertexShader.first.get(), asset().mFragmentShader.first.get());
 
-bool Shader::SetTechnique(const std::string &name) {
-  technique_ = name;
   return true;
-}
-bool Shader::ValidateTechnique(const std::string &name) {
-  ID3DXEffect *effect = GetEffect();
-  if (effect == nullptr) return false;
-
-  D3DXHANDLE hTechnique = effect->GetTechniqueByName(technique_.c_str());
-  HRESULT hr = effect->ValidateTechnique(hTechnique);
-
-  return SUCCEEDED(hr);
-}
-
-bool Shader::SetInt(const std::string &name, const int32_t value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetInt(value);
-  return true;
-}
-bool Shader::SetIntArray(const std::string &name, const std::vector<int32_t> &value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetIntArray(value);
-  return true;
-}
-bool Shader::SetFloat(const std::string &name, const float value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetFloat(value);
-  return true;
-}
-bool Shader::SetFloatArray(const std::string &name, const std::vector<float> &value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetFloatArray(value);
-  return true;
-}
-bool Shader::SetVector(const std::string &name, const D3DXVECTOR4 &value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetVector(value);
-  return true;
-}
-bool Shader::SetMatrix(const std::string &name, const D3DXMATRIX &value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetMatrix(value);
-  return true;
-}
-bool Shader::SetMatrixArray(const std::string &name, const std::vector<D3DXMATRIX> &value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetMatrixArray(value);
-  return true;
-}
-bool Shader::SetTexture(const std::string &name, shared_ptr<Texture> value) {
-  ShaderParameter *param = _GetParameter(name, true);
-  if (param) param->SetTexture(value);
-  return true;
-}
-
-optional<int32_t> directx::Shader::GetInt(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetInt();
-  }
-  return {};
-}
-optional<std::vector<int32_t>> directx::Shader::GetIntArray(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetIntArray();
-  }
-  return {};
-}
-optional<float> directx::Shader::GetFloat(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetFloat();
-  }
-  return {};
-}
-optional<std::vector<float>> directx::Shader::GetFloatArray(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetFloatArray();
-  }
-  return {};
-}
-optional<D3DXVECTOR4> directx::Shader::GetVector(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetVector();
-  }
-  return {};
-}
-optional<D3DXMATRIX> directx::Shader::GetMatrix(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetMatrix();
-  }
-  return {};
-}
-optional<std::vector<D3DXMATRIX>> directx::Shader::GetMatrixArray(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetMatrixArray();
-  }
-  return {};
-}
-optional<shared_ptr<Texture>> directx::Shader::GetTexture(const std::string &name) {
-  if (ShaderParameter *param = _GetParameter(name)) {
-    return param->GetTexture();
-  }
-  return {};
 }
 
 //*******************************************************************
 // ShaderManager
 //*******************************************************************
-ShaderManager *ShaderManager::thisBase_ = nullptr;
+ShaderManager::ShaderManager() = default;
 
-ShaderManager::ShaderManager() {}
-ShaderManager::~ShaderManager() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  graphics->RemoveDirectGraphicsListener(this);
+Rc<Program> ShaderManager::program(const String &name) { return fetchCache(name); }
 
-  Clear();
-}
+Rc<Program> ShaderManager::createFromFile(const String &path, const ShaderFormat format) {
+  Lock lock(mMutex);
 
-bool ShaderManager::Initialize() {
-  if (thisBase_) return false;
-  thisBase_ = this;
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  graphics->AddDirectGraphicsListener(this);
-
-  renderShaderManager_.reset(new RenderShaderLibrary());
-
-  return true;
-}
-
-void ShaderManager::Clear() {
-  {
-    Lock lock(lock_);
-    mapShaderData_.clear();
-  }
-}
-void ShaderManager::_ReleaseShaderData(const std::wstring &name) {
-  Lock lock(lock_);
-
-  auto itr = mapShaderData_.find(name);
-  if (itr == mapShaderData_.end()) return;
-
-  auto &data = itr->second;
-  data->bLoad_ = false;
-
-  mapShaderData_.erase(itr);
-
-  Logger::WriteTop(
-      StringUtility::Format(L"ShaderManager: Shader released [%s]", PathProperty::ReduceModuleDirectory(name).c_str()));
-}
-
-void ShaderManager::ReleaseDxResource() {
-  for (auto &[_, data] : mapShaderData_) {
-    data->ReleaseDxResource();
-  }
-  renderShaderManager_->OnLostDevice();
-}
-void ShaderManager::RestoreDxResource() {
-  for (auto &[_, data] : mapShaderData_) {
-    data->RestoreDxResource();
-  }
-  renderShaderManager_->OnResetDevice();
-}
-
-shared_ptr<ShaderData> ShaderManager::GetShaderData(const std::wstring &name) {
-  shared_ptr<ShaderData> res;
-  {
-    Lock lock(lock_);
-    auto itr = mapShaderData_.find(name);
-    if (itr != mapShaderData_.end()) {
-      res = itr->second;
-    }
-  }
-  return res;
-}
-
-static std::wstring BufferToString(ID3DXBuffer *buffer) {
-  char *cText = reinterpret_cast<char *>(buffer->GetBufferPointer());
-  return StringUtility::ConvertMultiToWide(cText);
-}
-
-shared_ptr<Shader> ShaderManager::CreateFromFile(const std::wstring &path) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  lastError_ = L"";
-
-  auto data = GetShaderData(path);
-  if (data == nullptr) {
-    data = make_shared<ShaderData>();
-
-    // path = PathProperty::GetUnique(path);
-    std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
-
-    try {
-      shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-      if (reader == nullptr || !reader->Open()) {
-        std::wstring err = ErrorUtility::GetFileNotFoundErrorMessage(path, true);
-        throw wexception(err);
-      }
-
-      std::string source = reader->ReadToString();
-
-      ShaderIncludeCallback includeCallback(PathProperty::GetFileDirectory(path));
-
-      ID3DXBuffer *err = nullptr;
-      HRESULT hr = D3DXCreateEffect(graphics->GetDevice(), source.c_str(), source.size(), nullptr, &includeCallback, 0,
-                                    nullptr, &data->effect_, &err);
-
-      if (SUCCEEDED(hr)) {
-        data->manager_ = this;
-        data->name_ = path;
-        data->bLoad_ = true;
-
-        {
-          Lock lock(lock_);
-
-          mapShaderData_[path] = data;
-        }
-
-        std::wstring log = StringUtility::Format(L"ShaderManager: Shader loaded [%s]", pathReduce.c_str());
-        Logger::WriteTop(log);
-      } else {
-        std::wstring errStr = err ? BufferToString(err) : L"unknown error";
-
-        std::wstring err = StringUtility::Format(L"%s\r\n\t%s", DXGetErrorStringW(hr), errStr.c_str());
-        throw wexception(err);
-      }
-    } catch (wexception &e) {
-      std::wstring err =
-          StringUtility::Format(L"ShaderManager: Shader compile failed [%s]\r\n\t%s", pathReduce.c_str(), e.what());
-
-      Logger::WriteError(err);
-      lastError_ = err;
-
-      return nullptr;
-    }
+  if (const auto shader = program(path)) {
+    return shader;
   }
 
-  return data ? make_shared<Shader>(data) : nullptr;
+  return loadFromFile<Program::Loader>(path, format);
 }
 
-shared_ptr<Shader> ShaderManager::CreateFromText(const std::wstring &name, const std::string &source) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+Rc<Program> ShaderManager::createFromFileAsync(const String &path, const ShaderFormat format) {
+  Lock lock(mMutex);
 
-  lastError_ = L"";
-
-  auto data = GetShaderData(name);
-  if (data == nullptr) {
-    data = make_shared<ShaderData>();
-
-    try {
-      ID3DXBuffer *err = nullptr;
-      HRESULT hr = D3DXCreateEffect(graphics->GetDevice(), source.c_str(), source.size(), nullptr, nullptr, 0, nullptr,
-                                    &data->effect_, &err);
-
-      if (SUCCEEDED(hr)) {
-        data->manager_ = this;
-        data->name_ = name;
-        data->bLoad_ = true;
-
-        {
-          Lock lock(lock_);
-
-          mapShaderData_[name] = data;
-        }
-
-        std::wstring log = StringUtility::Format(L"ShaderManager: Shader loaded [%s]", name.c_str());
-        Logger::WriteTop(log);
-      } else {
-        std::wstring errStr = err ? BufferToString(err) : L"unknown error";
-
-        std::wstring err = StringUtility::Format(L"%s\r\n\t%s", DXGetErrorStringW(hr), errStr.c_str());
-        throw wexception(err);
-      }
-    } catch (wexception &e) {
-      std::wstring err =
-          StringUtility::Format(L"ShaderManager: Shader compile failed [%s]\r\n\t%s", name.c_str(), e.what());
-
-      Logger::WriteError(err);
-      lastError_ = err;
-
-      return nullptr;
-    }
+  if (const auto shader = program(path)) {
+    return shader;
   }
 
-  return data ? make_shared<Shader>(data) : nullptr;
+  return loadFromFileAsync<Program::Loader>(path, format);
 }
 
-shared_ptr<Shader> ShaderManager::CreateFromData(shared_ptr<ShaderData> data) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+Rc<Program> ShaderManager::createFromText(const String &name, const String &source, const ShaderFormat format) {
+  Lock lock(mMutex);
 
-  lastError_ = L"";
-
-  return data ? make_shared<Shader>(data) : nullptr;
-}
-
-shared_ptr<Shader> ShaderManager::CreateUnmanagedFromEffect(ID3DXEffect *effect) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  lastError_ = L"";
-
-  auto data = make_shared<ShaderData>();
-  {
-    std::wstring name = StringUtility::Format(L"[%08x]", (uintptr_t)effect);
-
-    data->manager_ = nullptr;
-    data->name_ = name;
-    data->effect_ = effect;
-    data->bLoad_ = true;
-
-    std::wstring log = StringUtility::Format(L"ShaderManager: Unmanaged shader created [%s]", name.c_str());
-    Logger::WriteTop(log);
+  if (const auto shader = program(name)) {
+    return shader;
   }
 
-  return data ? make_shared<Shader>(data) : nullptr;
+  const auto stream = std::make_shared<MemoryStream>(memory::asBytes(source));
+  return load<Program::Loader>(name, stream, format);
 }
 
-shared_ptr<Shader> ShaderManager::CreateFromFileInLoadThread(const std::wstring &path) { return false; }
-void ShaderManager::CallFromLoadThread(shared_ptr<gstd::FileManager::LoadThreadEvent> event) {}
+Rc<Program> ShaderManager::createFromTextAsync(const String &name, const String &source, const ShaderFormat format) {
+  Lock lock(mMutex);
 
-//*******************************************************************
-// ShaderIncludeCallback
-//*******************************************************************
-ShaderIncludeCallback::ShaderIncludeCallback(const std::wstring &localDir) {
-  includeLocalDir_ = PathProperty::ReplaceYenToSlash(localDir);
-  if (includeLocalDir_.back() != '/') includeLocalDir_ += '/';
-}
-ShaderIncludeCallback::~ShaderIncludeCallback() {}
-
-HRESULT __stdcall ShaderIncludeCallback::Open(D3DXINCLUDE_TYPE type, LPCSTR pFileName, LPCVOID pParentData,
-                                              LPCVOID *ppData, UINT *pBytes) {
-  std::wstring sPath = StringUtility::ConvertMultiToWide(pFileName);
-  sPath = PathProperty::ReplaceYenToSlash(sPath);
-
-  if (!sPath._Starts_with(L"./")) sPath = L"./" + sPath;
-
-  if (type == D3DXINC_LOCAL) {
-    sPath = includeLocalDir_ + sPath.substr(2);
-  } else {
-    sPath = PathProperty::GetModuleDirectory() + sPath.substr(2);
-  }
-  sPath = PathProperty::GetUnique(sPath);
-
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(sPath);
-  if (reader == nullptr || !reader->Open()) {
-    std::wstring error = StringUtility::Format(L"Shader Compiler: Include file is not found [%s]\r\n", sPath.c_str());
-    Logger::WriteError(error);
-    return E_FAIL;
+  if (const auto shader = program(name)) {
+    return shader;
   }
 
-  buffer_.resize(reader->GetSize());
-  if (buffer_.size() > 0) {
-    reader->Read(buffer_.data(), reader->GetSize());
-
-    *ppData = buffer_.data();
-    *pBytes = buffer_.size();
-  } else {
-    *ppData = nullptr;
-    *pBytes = 0;
-  }
-
-  return S_OK;
-}
-HRESULT __stdcall ShaderIncludeCallback::Close(LPCVOID pData) {
-  buffer_.clear();
-  return S_OK;
+  const auto stream = std::make_shared<MemoryStream>(memory::asBytes(source));
+  return loadAsync<Program::Loader>(name, stream, format);
 }
 
 //****************************************************************************
-// TextureInfoPanel
+// ShaderManager::InfoPanel
 //****************************************************************************
-ShaderInfoPanel::ShaderInfoPanel() {}
+ShaderManager::InfoPanel::InfoPanel() : LogPanel{"Shader"} {}
 
-void ShaderInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+void ShaderManager::InfoPanel::update() {
+  // Add built-in shaders
+#define ADD_BUILTIN(_eff, _name) addData(_name, (size_t)(_eff), nullptr);
 
-void ShaderInfoPanel::Update() {
-  ShaderManager *manager = ShaderManager::GetBase();
-  if (manager == nullptr) {
-    listDisplay_.clear();
-    return;
+  ADD_BUILTIN(renderLib->GetRender2DShader(), ShaderSource::nameRender2D_);
+  ADD_BUILTIN(renderLib->GetInstancing2DShader(), ShaderSource::nameHwInstance2D_);
+  ADD_BUILTIN(renderLib->GetInstancing3DShader(), ShaderSource::nameHwInstance3D_);
+  ADD_BUILTIN(renderLib->GetIntersectVisualShader1(), ShaderSource::nameIntersectVisual1_);
+  ADD_BUILTIN(renderLib->GetIntersectVisualShader2(), ShaderSource::nameIntersectVisual2_);
+
+#undef ADD_BUILTIN
+
+  // Add user shaders
+  for (auto &shader : mManager.validAssets()) {
+    mDisplayList.emplace_back(shader->name(), shader.get(), shader);
   }
 
-  RenderShaderLibrary *renderLib = manager->GetRenderLib();
-
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    auto &mapData = manager->mapShaderData_;
-
-    size_t iDataAdd = 0;
-    {
-      size_t size = mapData.size();
-      if (renderLib) size += renderLib->GetShaderCount();
-      listDisplay_.resize(size);
-    }
-
-    auto _AddData = [&](ID3DXEffect *pEffect, const std::string &name, size_t dataAddress, shared_ptr<ShaderData> ref) {
-      ShaderDisplay displayData(pEffect, name, dataAddress, ref);
-      listDisplay_[iDataAdd++] = displayData;
-    };
-
-    // Add built-in shaders
-    if (renderLib) {
-#define _ADD_BUILTIN(_eff, _name) _AddData(_eff, _name, (size_t)(_eff), nullptr);
-
-      _ADD_BUILTIN(renderLib->GetRender2DShader(), ShaderSource::nameRender2D_);
-      _ADD_BUILTIN(renderLib->GetInstancing2DShader(), ShaderSource::nameHwInstance2D_);
-      _ADD_BUILTIN(renderLib->GetInstancing3DShader(), ShaderSource::nameHwInstance3D_);
-      _ADD_BUILTIN(renderLib->GetIntersectVisualShader1(), ShaderSource::nameIntersectVisual1_);
-      _ADD_BUILTIN(renderLib->GetIntersectVisualShader2(), ShaderSource::nameIntersectVisual2_);
-
-#undef _ADD_BUILTIN
-    }
-
-    // Add user shaders
-    {
-      for (auto &[name, data] : mapData) {
-        std::string nameReduce = STR_MULTI(PathProperty::ReduceModuleDirectory(name));
-        _AddData(data->effect_, nameReduce, (size_t)data.get(), data);
-      }
-    }
-
-    // Sort new data as well
-    if (ShaderDisplay::imguiSortSpecs) {
-      if (listDisplay_.size() > 1) {
-        std::sort(listDisplay_.begin(), listDisplay_.end(), ShaderDisplay::Compare);
-      }
+  // Sort new data as well
+  if (ShaderDisplay::imguiSortSpecs) {
+    if (mDisplayList.size() > 1) {
+      ranges::sort(mDisplayList, ShaderDisplay::compare);
     }
   }
 }
 
-const char *ShaderParamClassToString(D3DXPARAMETER_CLASS type) {
-  switch (type) {
-  case D3DXPC_SCALAR:
-    return "scalar";
-  case D3DXPC_VECTOR:
-    return "vector";
-  case D3DXPC_MATRIX_ROWS:
-  case D3DXPC_MATRIX_COLUMNS:
-    return "matrix";
-  case D3DXPC_OBJECT:
-    return "object";
-  case D3DXPC_STRUCT:
-    return "struct";
-  }
-  return "other";
-}
-const char *ShaderParamTypeToString(D3DXPARAMETER_TYPE type) {
-  switch (type) {
-  case D3DXPT_VOID:
-    return "void";
-  case D3DXPT_BOOL:
-    return "bool";
-  case D3DXPT_INT:
-    return "int";
-  case D3DXPT_FLOAT:
-    return "float";
-  case D3DXPT_STRING:
-    return "string";
-  case D3DXPT_TEXTURE:
-    return "texture";
-  case D3DXPT_TEXTURE1D:
-    return "texture1d";
-  case D3DXPT_TEXTURE2D:
-    return "texture2d";
-  case D3DXPT_TEXTURE3D:
-    return "texture3d";
-  case D3DXPT_TEXTURECUBE:
-    return "texture_cube";
-  case D3DXPT_SAMPLER:
-    return "sampler";
-  case D3DXPT_SAMPLER1D:
-    return "sampler1d";
-  case D3DXPT_SAMPLER2D:
-    return "sampler2d";
-  case D3DXPT_SAMPLER3D:
-    return "sampler3d";
-  case D3DXPT_SAMPLERCUBE:
-    return "sampler_cube";
-  case D3DXPT_PIXELSHADER:
-    return "pixel_shader";
-  case D3DXPT_VERTEXSHADER:
-    return "vertex_shader";
-  case D3DXPT_PIXELFRAGMENT:
-    return "pixel_fragment";
-  case D3DXPT_VERTEXFRAGMENT:
-    return "vertex_fragment";
-  }
-  return "other";
-}
-
-void ShaderInfoPanel::ProcessGui() {
-  Logger *parent = Logger::GetTop();
-
+void ShaderManager::InfoPanel::processGui() {
   auto &orgTextColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
 
-  auto _Tooltip = [&orgTextColor](std::function<void()> gui) {
-    ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePreviousTooltip, ImGuiWindowFlags_None);
+  auto tooltip = [&orgTextColor](const Action<> &gui) {
+    if (ImGui::BeginItemTooltip()) {
+      ImGui::PushStyleColor(ImGuiCol_Text, orgTextColor);
+      gui();
+      ImGui::PopStyleColor();
 
-    ImGui::PushStyleColor(ImGuiCol_Text, orgTextColor);
-    gui();
-    ImGui::PopStyleColor();
-
-    ImGui::EndTooltip();
+      ImGui::EndTooltip();
+    }
   };
 
-  float ht = ImGui::GetContentRegionAvail().y;
-
-  if (ImGui::BeginChild("pshader_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-    ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                            ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
-                            ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
+  if (const float ht = ImGui::GetContentRegionAvail().y;
+      ImGui::BeginChild("pshader_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
+    constexpr ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable |
+                                      ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY |
+                                      ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
+                                      ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
 
     if (ImGui::BeginTable("pshader_table", 7, flags)) {
       ImGui::TableSetupScrollFreeze(0, 1);
 
-      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort, sortNone = ImGuiTableColumnFlags_NoSort;
+      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort;
       constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-      ImGui::TableSetupColumn("Address", sortDef, 0, ShaderDisplay::Address);
-      ImGui::TableSetupColumn("Name", colFlags | sortDef, 220, ShaderDisplay::Name);
-      ImGui::TableSetupColumn("Effect", sortDef, 0, ShaderDisplay::Effect);
-      ImGui::TableSetupColumn("Uses", sortDef, 0, ShaderDisplay::Uses);
-      ImGui::TableSetupColumn("Parameters", colFlags | sortNone, 80, ShaderDisplay::_NoSort);
-      ImGui::TableSetupColumn("Techniques", colFlags | sortNone, 80, ShaderDisplay::_NoSort);
-      ImGui::TableSetupColumn("Functions", colFlags | sortNone, 80, ShaderDisplay::_NoSort);
+      ImGui::TableSetupColumn("Address", sortDef, 0, +ShaderDisplay::Column::Address);
+      ImGui::TableSetupColumn("Name", colFlags | sortDef, 220, +ShaderDisplay::Column::Name);
+      ImGui::TableSetupColumn("Uses", sortDef, 0, +ShaderDisplay::Column::Uses);
 
       ImGui::TableHeadersRow();
 
       if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
         if (specs->SpecsDirty) {
           ShaderDisplay::imguiSortSpecs = specs;
-          if (listDisplay_.size() > 1) {
-            std::sort(listDisplay_.begin(), listDisplay_.end(), ShaderDisplay::Compare);
+          if (mDisplayList.size() > 1) {
+            ranges::sort(mDisplayList, ShaderDisplay::compare);
           }
           // ShaderDisplay::imguiSortSpecs = nullptr;
 
@@ -790,81 +249,42 @@ void ShaderInfoPanel::ProcessGui() {
       }
 
       {
-        ImGui::PushFont(parent->GetFont("Arial15"));
+        ImGui::PushFont(nullptr, 15);
 
-#define _SETCOL(_i, _s)                                                                                                \
+#define SETCOL(_i, _s)                                                                                                 \
   ImGui::TableSetColumnIndex(_i);                                                                                      \
-  ImGui::Text((_s).c_str());
+  ImGui::TextUnformatted((_s).c_str());
 
         ImGuiListClipper clipper;
-        clipper.Begin(listDisplay_.size());
+        clipper.Begin(mDisplayList.size());
         while (clipper.Step()) {
           for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-            ShaderDisplay &item = listDisplay_[i];
-            bool bBuiltin = !item.refData.has_value();
+            ShaderDisplay &item = mDisplayList[i];
+            const bool builtin = !item.dataRef.has_value();
 
             ImGui::TableNextRow();
 
-            if (bBuiltin) ImGui::PushStyleColor(ImGuiCol_Text, (ImVec4)ImColor(32, 32, 192));
+            if (builtin) ImGui::PushStyleColor(ImGuiCol_Text, static_cast<ImVec4>(ImColor(32, 32, 192)));
 
-            _SETCOL(0, item.strAddress);
+            SETCOL(0, item.strAddress);
 
-            _SETCOL(1, item.name);
-            if (ImGui::IsItemHovered()) _Tooltip([&]() { ImGui::TextUnformatted(item.name.c_str()); });
+            SETCOL(1, item.name);
+            if (ImGui::IsItemHovered()) tooltip([&] { ImGui::TextUnformatted(item.name.c_str()); });
 
-            _SETCOL(2, item.strAddrEffect);
-            if (ImGui::IsItemHovered()) _Tooltip([&]() { ImGui::TextUnformatted(item.descEffect.Creator); });
-
-            if (!bBuiltin) {
-              _SETCOL(3, std::to_string(item.countRef));
+            if (!builtin) {
+              SETCOL(2, std::to_string(item.countRef));
             } else {
-              ImGui::TableSetColumnIndex(3);
+              ImGui::TableSetColumnIndex(2);
               ImGui::Text("[internal]");
             }
 
-            _SETCOL(4, std::to_string(item.descEffect.Parameters));
-            if (ImGui::IsItemHovered()) {
-              item.LoadDescParameters();
-              if (item.descParams.has_value() && !item.descParams->empty()) {
-                _Tooltip([&]() {
-                  for (auto &param : *item.descParams) {
-                    ImGui::TextUnformatted(param.c_str());
-                  }
-                });
-              }
-            }
-
-            _SETCOL(5, std::to_string(item.descEffect.Techniques));
-            if (ImGui::IsItemHovered()) {
-              item.LoadDescTechniques();
-              if (item.descTechs.has_value() && !item.descTechs->empty()) {
-                _Tooltip([&]() {
-                  for (auto &tech : *item.descTechs) {
-                    ImGui::TextUnformatted(tech.c_str());
-                  }
-                });
-              }
-            }
-
-            _SETCOL(6, std::to_string(item.descEffect.Functions));
-            if (ImGui::IsItemHovered()) {
-              item.LoadDescFunctions();
-              if (item.descFuncs.has_value() && !item.descFuncs->empty()) {
-                _Tooltip([&]() {
-                  for (auto &func : *item.descFuncs) {
-                    ImGui::TextUnformatted(func.c_str());
-                  }
-                });
-              }
-            }
-
-            if (bBuiltin) ImGui::PopStyleColor();
+            if (builtin) ImGui::PopStyleColor();
           }
         }
 
         ImGui::PopFont();
 
-#undef _SETCOL
+#undef SETCOL
       }
 
       ImGui::EndTable();
@@ -873,121 +293,43 @@ void ShaderInfoPanel::ProcessGui() {
   ImGui::EndChild();
 }
 
-ShaderInfoPanel::ShaderDisplay::ShaderDisplay(ID3DXEffect *pEffect, const std::string &name, uintptr_t dataAddress,
-                                              shared_ptr<ShaderData> ref)
-    : pEffect(pEffect), address(dataAddress), name(name) {
+ShaderManager::InfoPanel::ShaderDisplay::ShaderDisplay(const String &name, void *dataAddress, Rc<Program> ref)
+    : address{dataAddress}, strAddress{std::format("{}", address)}, name{name} {
   if (ref) {
-    this->refData = ref;
-    this->countRef = ref.use_count() - 1;
-  }
-
-  strAddress = StringUtility::FromAddress(dataAddress);
-  strAddrEffect = StringUtility::FromAddress((uintptr_t)pEffect);
-
-  pEffect->GetDesc(&descEffect);
-}
-void ShaderInfoPanel::ShaderDisplay::LoadDescParameters() {
-  if (descParams.has_value()) return;
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    // If refData is not empty (not a builtin), shader must not have already been released
-    if (!refData.has_value() || !refData->expired()) {
-      std::vector<std::string> res(descEffect.Parameters);
-
-      for (size_t i = 0; i < res.size(); ++i) {
-        D3DXPARAMETER_DESC desc;
-        D3DXHANDLE hParam = pEffect->GetParameter(nullptr, i);
-        pEffect->GetParameterDesc(hParam, &desc);
-
-        res[i] = STR_FMT("%s %s %s : %s", ShaderParamClassToString(desc.Class), ShaderParamTypeToString(desc.Type),
-                         desc.Name, desc.Semantic);
-      }
-
-      descParams = res;
-    }
-  }
-}
-void ShaderInfoPanel::ShaderDisplay::LoadDescTechniques() {
-  if (descTechs.has_value()) return;
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    // If refData is not empty (not a builtin), shader must not have already been released
-    if (!refData.has_value() || !refData->expired()) {
-      std::vector<std::string> res(descEffect.Techniques);
-
-      for (size_t i = 0; i < res.size(); ++i) {
-        D3DXHANDLE hTech = pEffect->GetTechnique(i);
-
-        D3DXTECHNIQUE_DESC desc;
-        pEffect->GetTechniqueDesc(hTech, &desc);
-
-        /*
-        std::vector<D3DXPASS_DESC> passes(desc.Passes);
-        for (size_t iPass = 0; iPass < passes.size(); ++iPass) {
-                D3DXHANDLE hPass = pEffect->GetPass(hTech, iPass);
-                pEffect->GetPassDesc(hPass, &passes[i]);
-        }
-        */
-
-        res[i] = STR_FMT("%s : %u pass", desc.Name, desc.Passes);
-      }
-
-      descTechs = res;
-    }
-  }
-}
-void ShaderInfoPanel::ShaderDisplay::LoadDescFunctions() {
-  if (descFuncs.has_value()) return;
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    // If refData is not empty (not a builtin), shader must not have already been released
-    if (!refData.has_value() || !refData->expired()) {
-      std::vector<std::string> res(descEffect.Functions);
-
-      for (size_t i = 0; i < res.size(); ++i) {
-        D3DXFUNCTION_DESC desc;
-        D3DXHANDLE hFunc = pEffect->GetFunction(i);
-        pEffect->GetFunctionDesc(hFunc, &desc);
-
-        res[i] = STR_FMT("%s", desc.Name);
-      }
-
-      descFuncs = res;
-    }
+    dataRef = ref;
+    countRef = ref.use_count() - 1;
   }
 }
 
-const ImGuiTableSortSpecs *ShaderInfoPanel::ShaderDisplay::imguiSortSpecs = nullptr;
-bool ShaderInfoPanel::ShaderDisplay::Compare(const ShaderDisplay &a, const ShaderDisplay &b) {
-  for (int i = 0; i < imguiSortSpecs->SpecsCount; ++i) {
-    const ImGuiTableColumnSortSpecs *spec = &imguiSortSpecs->Specs[i];
+const ImGuiTableSortSpecs *ShaderManager::InfoPanel::ShaderDisplay::imguiSortSpecs = nullptr;
 
-    int rcmp = 0;
+bool ShaderManager::InfoPanel::ShaderDisplay::compare(const ShaderDisplay &a, const ShaderDisplay &b) {
+  for (const auto specs = Span{imguiSortSpecs->Specs, static_cast<size_t>(imguiSortSpecs->SpecsCount)};
+       const auto &spec : specs) {
+    std::strong_ordering rcmp = std::strong_ordering::equal;
 
-#define CASE_SORT(_id, _l, _r)                                                                                         \
-  case _id: {                                                                                                          \
-    if (_l != _r) rcmp = (_l < _r) ? 1 : -1;                                                                           \
-    break;                                                                                                             \
-  }
-
-    switch ((Column)spec->ColumnUserID) {
-      CASE_SORT(Column::Address, a.address, b.address);
-    case Column::Name:
-      rcmp = a.name.compare(b.name);
+    switch (static_cast<Column>(spec.ColumnUserID)) {
+    case Column::Address:
+      rcmp = a.address <=> b.address;
       break;
-      CASE_SORT(Column::Uses, a.countRef, b.countRef);
-      CASE_SORT(Column::Effect, a.pEffect, b.pEffect);
+    case Column::Uses:
+      rcmp = a.countRef <=> b.countRef;
+      break;
+    case Column::Name:
+      rcmp = a.name <=> b.name;
+      break;
+    default:
+      break;
     }
-
-#undef CASE_SORT
 
     if (rcmp != 0) {
-      return spec->SortDirection == ImGuiSortDirection_Ascending ? rcmp < 0 : rcmp > 0;
+      if (spec.SortDirection == ImGuiSortDirection_Ascending) {
+        return rcmp < 0;
+      }
+      return rcmp > 0;
     }
   }
 
+  // Final fallback
   return a.address < b.address;
 }

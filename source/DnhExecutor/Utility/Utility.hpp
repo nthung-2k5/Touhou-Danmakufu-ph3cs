@@ -1,32 +1,45 @@
+#include "Core/Exception.hpp"
+#include "Core/VLArray.hpp"
+
+#include <numbers>
+#include <utility>
+
 #pragma once
 
 namespace danmakufu {
 //================================================================
 // ThreadUtility
-static void ParallelFor(const size_t loopCount, Action<usize> &func) {
-  // Only parallelize if we have multiple cores and enough work to justify overhead
-  if (const unsigned int coreCount = std::max(std::thread::hardware_concurrency(), 1U);
-      coreCount > 1 && loopCount >= coreCount * 64) {
-    Vec<std::future<void>> workers;
-    workers.reserve(coreCount);
+static void parallelFor(const size_t loopCount, auto &&func) {
+  const size_t coreCount = std::max(static_cast<size_t>(std::thread::hardware_concurrency()), 1ULL);
 
-    for (unsigned int core = 0; core < coreCount; ++core) {
-      workers.emplace_back(std::async(std::launch::async, [=, &func] {
-        const size_t begin = loopCount / coreCount * core + std::min(loopCount % coreCount, static_cast<size_t>(core));
-        const size_t end =
-            loopCount / coreCount * (core + 1) + std::min(loopCount % coreCount, static_cast<size_t>(core) + 1);
-
-        for (size_t i = begin; i < end; ++i)
-          func(i);
-      }));
-    }
-
-    for (auto &worker : workers) {
-      worker.get(); // Using get() instead of wait() to propagate exceptions
-    }
-  } else {
+  // Threshold check: avoids overhead for small tasks
+  if (coreCount <= 1 || loopCount < coreCount * 64) {
     for (size_t i = 0; i < loopCount; ++i)
       func(i);
+    return;
+  }
+
+  // Determine chunk size (rounding up)
+  const size_t chunkSize = (loopCount + coreCount - 1) / coreCount;
+  VLArray<std::future<void>> workers(coreCount);
+
+  for (size_t core = 0; core < coreCount; ++core) {
+    size_t start = core * chunkSize;
+    size_t end = std::min(start + chunkSize, loopCount);
+
+    if (start >= loopCount) break;
+
+    workers.at(core) = std::async(std::launch::async, [start, end, &func] {
+      for (size_t i = start; i < end; ++i) {
+        func(i);
+      }
+    });
+  }
+
+  // Futures will block on destruction, but calling get() is still
+  // best practice to rethrow exceptions caught in the thread.
+  for (auto &f : workers) {
+    f.get();
   }
 }
 
@@ -34,13 +47,15 @@ static void ParallelFor(const size_t loopCount, Action<usize> &func) {
 // VersionUtility
 class VersionUtility {
 public:
-  static uint64_t ExtractMajor(uint64_t target) { return (target >> 40) & 0xfff; }
+  VersionUtility() = delete; // Static-only class
 
-  static uint64_t ExtractSubmajor(uint64_t target) { return (target >> 24) & 0xffff; }
+  static uint64_t extractMajor(const uint64_t target) { return target >> 40 & 0xfff; }
 
-  static uint64_t ExtractMinor(uint64_t target) { return (target >> 8) & 0xffff; }
+  static uint64_t extractSubmajor(const uint64_t target) { return target >> 24 & 0xffff; }
 
-  static uint64_t ExtractRevision(uint64_t target) { return target & 0xff; }
+  static uint64_t extractMinor(const uint64_t target) { return target >> 8 & 0xffff; }
+
+  static uint64_t extractRevision(const uint64_t target) { return target & 0xff; }
 };
 
 //================================================================
@@ -49,144 +64,207 @@ class AnyMap {
   HashMap<String, std::any> mMap;
 
 public:
-  AnyMap();
-  virtual ~AnyMap();
+  template <typename T> void value(const String &key, const T &value) { mMap[key] = std::any(value); }
 
-  template <typename T> void SetValue(const String &key, const T &value) { mMap[key] = std::any(value); }
-
-  template <typename T> T GetValue(const String &key, bool *bHasValue = nullptr) const {
-    if (bHasValue) *bHasValue = false;
+  template <typename T> Option<T> value(const String &key) const {
     try {
       if (const auto itr = mMap.find(key); itr != mMap.end()) {
-        if (bHasValue) *bHasValue = true;
         return std::any_cast<T>(itr->second);
       }
-    } catch (const std::bad_any_cast &e) {
+    } catch (const std::bad_any_cast &) {
     }
-    return T();
+    return None;
   }
 
-  template <typename T> T *GetValuePtr(const std::string &key) const {
+  template <typename T> T *valuePointer(const String &key) const {
     try {
       if (const auto itr = mMap.find(key); itr != mMap.end()) {
         return &std::any_cast<T>(itr->second);
       }
-    } catch (const std::bad_any_cast &e) {
+    } catch (const std::bad_any_cast &) {
     }
     return nullptr;
   }
 
-  size_t Count() const { return mMap.size(); }
+  size_t count() const { return mMap.size(); }
 };
 
 //================================================================
 // Encoding
 class Encoding {
 public:
-  typedef enum : int8_t {
-    UNKNOWN = -1,
-    UTF8 = 1,
-    UTF8BOM,
-    UTF16LE,
-    UTF16BE,
-  } Type;
+  virtual ~Encoding() = default;
 
-  static const byte BOM_UTF16LE[];
-  static const byte BOM_UTF16BE[];
-  static const byte BOM_UTF8[];
+  [[nodiscard]] virtual VLArray<byte> getPreamble() const = 0;
 
-  static Type Detect(const char *data, size_t dataSize);
-  static size_t GetBomSize(const char *data, size_t dataSize);
-  static size_t GetBomSize(Type encoding);
-  static const byte *GetBom(Type encoding);
-  static size_t GetCharSize(Type encoding);
+  [[nodiscard]] virtual size_t getByteCount(Str text) const = 0;
+  [[nodiscard]] virtual Vec<byte> getBytes(Str text) const = 0;
 
-  static const char *StringRepresentation(Type encoding);
-  static const wchar_t *WStringRepresentation(Type encoding);
+  [[nodiscard]] virtual size_t getCharCount(ReadOnlySpan<byte> bytes) const = 0;
+  [[nodiscard]] virtual String getString(ReadOnlySpan<byte> bytes) const = 0;
 
-  static size_t GetMultibyteSize(const char *data);
-  static wchar_t BytesToWChar(const char *data, Type encoding);
-  static std::string BytesToString(const char *pBegin, const char *pEnd, Type encoding);
-  static std::string BytesToString(const char *pBegin, size_t count, Type encoding);
-  static std::wstring BytesToWString(const char *pBegin, const char *pEnd, Type encoding);
-  static std::wstring BytesToWString(const char *pBegin, size_t count, Type encoding);
+  [[nodiscard]] static Vec<byte> convert(const Encoding &srcEncoding, const Encoding &dstEncoding,
+                                         ReadOnlySpan<byte> bytes);
+};
+
+class ASCIIEncoding final : public Encoding {
+public:
+  [[nodiscard]] VLArray<byte> getPreamble() const override { return {}; }
+
+  [[nodiscard]] size_t getByteCount(Str text) const override;
+
+  [[nodiscard]] Vec<byte> getBytes(Str text) const override;
+
+  [[nodiscard]] size_t getCharCount(ReadOnlySpan<byte> bytes) const override;
+
+  [[nodiscard]] String getString(ReadOnlySpan<byte> bytes) const override;
+};
+
+class UTF8Encoding final : public Encoding {
+  bool mEmitIdentifier;
+
+public:
+  explicit UTF8Encoding(const bool encoderShouldEmitUTF8Identifier = false)
+      : mEmitIdentifier(encoderShouldEmitUTF8Identifier) {}
+
+  [[nodiscard]] VLArray<byte> getPreamble() const override {
+    if (mEmitIdentifier) return {0xEF, 0xBB, 0xBF};
+    return {};
+  }
+
+  [[nodiscard]] size_t getByteCount(Str text) const override;
+
+  [[nodiscard]] Vec<byte> getBytes(Str text) const override;
+
+  [[nodiscard]] size_t getCharCount(ReadOnlySpan<byte> bytes) const override;
+
+  [[nodiscard]] String getString(ReadOnlySpan<byte> bytes) const override;
+};
+
+class UnicodeEncoding final : public Encoding {
+  bool mIsBigEndian;
+  bool mEmitBOM;
+
+public:
+  explicit UnicodeEncoding(const bool bigEndian = false, const bool byteOrderMark = true)
+      : mIsBigEndian(bigEndian), mEmitBOM(byteOrderMark) {}
+
+  [[nodiscard]] VLArray<byte> getPreamble() const override {
+    if (!mEmitBOM) return {};
+    return mIsBigEndian ? VLArray<byte>{0xFE, 0xFF} : VLArray<byte>{0xFF, 0xFE};
+  }
+
+  [[nodiscard]] size_t getByteCount(Str text) const override;
+
+  [[nodiscard]] Vec<byte> getBytes(Str text) const override;
+
+  [[nodiscard]] size_t getCharCount(ReadOnlySpan<byte> bytes) const override;
+
+  [[nodiscard]] String getString(ReadOnlySpan<byte> bytes) const override;
+};
+
+class UTF32Encoding final : public Encoding {
+  bool mIsBigEndian;
+  bool mEmitBOM;
+
+public:
+  explicit UTF32Encoding(const bool bigEndian = false, const bool byteOrderMark = true)
+      : mIsBigEndian(bigEndian), mEmitBOM(byteOrderMark) {}
+
+  [[nodiscard]] VLArray<byte> getPreamble() const override {
+    if (!mEmitBOM) return {};
+    return mIsBigEndian ? VLArray<byte>{0x00, 0x00, 0xFE, 0xFF} : VLArray<byte>{0xFF, 0xFE, 0x00, 0x00};
+  }
+
+  [[nodiscard]] size_t getByteCount(Str text) const override;
+
+  [[nodiscard]] Vec<byte> getBytes(Str text) const override;
+
+  [[nodiscard]] size_t getCharCount(ReadOnlySpan<byte> bytes) const override;
+
+  [[nodiscard]] String getString(ReadOnlySpan<byte> bytes) const override;
+};
+
+class Encodings {
+public:
+  Encodings() = delete; // Static-only class
+
+  [[nodiscard]] static const Encoding &ascii() {
+    static const ASCIIEncoding instance;
+    return instance;
+  }
+
+  [[nodiscard]] static const Encoding &unicode() {
+    // C# Encoding.Unicode defaults to Little-Endian, emits BOM
+    static const UnicodeEncoding instance(false, true);
+    return instance;
+  }
+
+  [[nodiscard]] static const Encoding &bigEndianUnicode() {
+    // C# Encoding.BigEndianUnicode defaults to Big-Endian, emits BOM
+    static const UnicodeEncoding instance(true, true);
+    return instance;
+  }
+
+  [[nodiscard]] static const Encoding &utf8() {
+    // C# Encoding.UTF8 defaults to emitting a BOM
+    static const UTF8Encoding instance(true);
+    return instance;
+  }
+
+  [[nodiscard]] static const Encoding &utf32() {
+    // C# Encoding.UTF32 defaults to Little-Endian, emits BOM
+    static const UTF32Encoding instance(false, true);
+    return instance;
+  }
 };
 
 #define BASIC_STR_TEMPL template <class E, class T = std::char_traits<E>, class A = std::allocator<E>>
 
+enum class StringSplitOptions : u8 { None = 0, RemoveEmptyEntries = 1 };
+
 //================================================================
-// StringUtility
-class StringUtility {
+
+struct ParseResult {
+  char value;
+  Str remaining;
+};
+
+// StringUtils
+class StringUtils {
 public:
-  static std::wstring ConvertMultiToWide(const std::string &str, int code = CP_UTF8);
-  static std::string ConvertWideToMulti(const std::wstring &wstr, int code = CP_UTF8);
-  static std::wstring ConvertMultiToWide(std::vector<char> &buf, int code = CP_UTF8);
-  static std::string ConvertWideToMulti(std::vector<char> &buf, int code = CP_UTF8);
-  static size_t ConvertMultiToWide(char *mbstr, size_t mbcount, std::vector<char> &wres, int code);
-  static size_t ConvertWideToMulti(wchar_t *mbstr, size_t wcount, std::vector<char> &mbres, int code);
+  StringUtils() = delete;
 
   //----------------------------------------------------------------
-
-  static char ParseEscapeSequence(const char *str, char **pEnd);
-  static wchar_t ParseEscapeSequence(const wchar_t *wstr, wchar_t **pEnd);
-  static std::string ParseStringWithEscape(const std::string &str);
-  static std::wstring ParseStringWithEscape(const std::wstring &wstr);
+  static ParseResult parseEscapeSequence(Str sv);
+  static String parseStringWithEscape(Str str);
 
   //----------------------------------------------------------------
-
-  template <class T_STR> static void Split(const T_STR &str, const T_STR &delim, std::vector<T_STR> &res);
-  template <class T_STR> static void SplitPattern(const T_STR &str, const T_STR &pattern, std::vector<T_STR> &res);
-
-  static std::vector<std::string> Split(const std::string &str, const std::string &delim);
-  static std::vector<std::string> SplitPattern(const std::string &str, const std::string &pattern);
-  static std::string Format(const char *str, ...);
-  static std::string FormatV(const char *str, va_list va);
-
-  static size_t CountCharacter(const std::string &str, char c);
-  static size_t CountCharacter(std::vector<char> &str, char c);
-
-  static int ToInteger(const std::string &s);
-  static double ToDouble(const std::string &s);
-
-  static std::string Replace(const std::string &source, const std::string &pattern, const std::string &placement);
-  static std::string ReplaceAll(const std::string &source, const std::string &pattern, const std::string &placement,
-                                size_t replaceCount = UINT_MAX, size_t start = 0, size_t end = 0);
-  static std::string ReplaceAll(const std::string &source, char pattern, char placement);
-  static std::string Slice(const std::string &s, size_t length);
-  static std::string Trim(const std::string &str);
-
-  template <class _Iter> static std::string Join(_Iter begin, _Iter end, const std::string &join);
-  static std::string Join(const std::vector<std::string> &strs, const std::string &join);
-
-  static std::string FromGuid(const GUID *guid);
-  static std::string FromAddress(const uintptr_t addr);
+  static String join(Str separator, ReadOnlySpan<Str> values);
+  static String join(char separator, ReadOnlySpan<Str> values);
 
   //----------------------------------------------------------------
+  static String replace(Str input, Str oldValue, Str newValue);
+  static String replace(Str input, char oldChar, char newChar);
 
-  static std::vector<std::wstring> Split(const std::wstring &str, const std::wstring &delim);
-  static std::vector<std::wstring> SplitPattern(const std::wstring &str, const std::wstring &pattern);
-  static std::wstring Format(const wchar_t *str, ...);
-  static std::wstring FormatV(const wchar_t *str, va_list va);
-  static std::wstring FormatToWide(const char *str, ...);
+  //----------------------------------------------------------------
+  static Vec<String> split(Str input, char separator, StringSplitOptions options = StringSplitOptions::None);
+  static Vec<String> split(Str input, Str separator, StringSplitOptions options = StringSplitOptions::None);
 
-  static size_t CountCharacter(const std::wstring &str, wchar_t c);
+  //----------------------------------------------------------------
+  static String trim(const Str input) { return trimEnd(trimStart(input)); }
 
-  static int ToInteger(const std::wstring &s);
-  static double ToDouble(const std::wstring &s);
+  static String trim(const Str input, const char trimChar) { return trimEnd(trimStart(input, trimChar), trimChar); }
 
-  static std::wstring Replace(const std::wstring &source, const std::wstring &pattern, const std::wstring &placement);
-  static std::wstring ReplaceAll(const std::wstring &source, const std::wstring &pattern, const std::wstring &placement,
-                                 size_t replaceCount = UINT_MAX, size_t start = 0, size_t end = 0);
-  static std::wstring ReplaceAll(const std::wstring &source, wchar_t pattern, wchar_t placement);
-  static std::wstring Slice(const std::wstring &s, size_t length);
-  static std::wstring Trim(const std::wstring &str);
+  static String trimStart(Str input);
+  static String trimStart(Str input, char trimChar);
 
-  template <class _Iter> static std::wstring Join(_Iter begin, _Iter end, const std::wstring &join);
-  static std::wstring Join(const std::vector<std::wstring> &strs, const std::wstring &join);
+  static String trimEnd(Str input);
+  static String trimEnd(Str input, char trimChar);
 
-  static size_t CountAsciiSizeCharacter(const std::wstring &str);
-
-  BASIC_STR_TEMPL static size_t GetByteSize(const std::basic_string<E, T, A> &str) { return str.size() * sizeof(E); }
+  //----------------------------------------------------------------
+  static String toUpper(Str input);
+  static String toLower(Str input);
 };
 
 //================================================================
@@ -200,23 +278,23 @@ public:
     ERROR_OUTOFRANGE_INDEX,
   };
 
-  static std::wstring GetLastErrorMessage(DWORD error);
+  static String GetLastErrorMessage(DWORD error);
 
-  static std::wstring GetLastErrorMessage() { return GetLastErrorMessage(GetLastError()); }
+  static String GetLastErrorMessage() { return GetLastErrorMessage(GetLastError()); }
 
-  static std::wstring GetErrorMessage(int type);
-  static std::wstring GetFileNotFoundErrorMessage(const std::wstring &path, bool bErrorExtended = false);
+  static String GetErrorMessage(int type);
+  static String GetFileNotFoundErrorMessage(const String &path, bool bErrorExtended = false);
 
-  static std::wstring GetParseErrorMessage(int line, const std::wstring &what) {
-    return GetParseErrorMessage(L"", line, what);
+  static String GetParseErrorMessage(const int line, const String &what) {
+    return GetParseErrorMessage("", line, what);
   }
 
-  static std::wstring GetParseErrorMessage(const std::wstring &path, int line, const std::wstring &what);
+  static String GetParseErrorMessage(const String &path, int line, const String &what);
 };
 
 //================================================================
 // Math
-constexpr double GM_PI = 3.14159265358979323846;
+constexpr double GM_PI = std::numbers::pi;
 constexpr double GM_PI_X2 = GM_PI * 2.0;
 constexpr double GM_PI_X4 = GM_PI * 4.0;
 constexpr double GM_PI_2 = GM_PI / 2.0;
@@ -226,127 +304,71 @@ constexpr double GM_2_PI = 2.0 / GM_PI;
 constexpr double GM_SQRTP = 1.772453850905516027298;
 constexpr double GM_1_SQRTP = 1.0 / GM_SQRTP;
 constexpr double GM_2_SQRTP = 2.0 / GM_SQRTP;
-constexpr double GM_SQRT2 = 1.41421356237309504880;
+constexpr double GM_SQRT2 = std::numbers::sqrt2;
 constexpr double GM_SQRT2_2 = GM_SQRT2 / 2.0;
 constexpr double GM_SQRT2_X2 = GM_SQRT2 * 2.0;
-constexpr double GM_E = 2.71828182845904523536;
-constexpr double GM_LOG2E = 1.44269504088896340736;   // log2(e)
-constexpr double GM_LOG10E = 0.434294481903251827651; // log10(e)
-constexpr double GM_LN2 = 0.693147180559945309417;    // ln(2)
-constexpr double GM_LN10 = 2.30258509299404568402;    // ln(10)
-constexpr double GM_PHI = 1.618033988749894848205;    // Golden ratio
-constexpr double GM_1_PHI = 1.0 / GM_PHI;             // The other golden ratio
-
-//================================================================
-// ByteOrder
-class ByteOrder {
-public:
-  enum {
-    ENDIAN_LITTLE,
-    ENDIAN_BIG,
-  };
-
-public:
-  static void Reverse(LPVOID buf, DWORD size);
-};
+constexpr double GM_E = std::numbers::e;
+constexpr double GM_LOG2E = std::numbers::log2e;   // log2(e)
+constexpr double GM_LOG10E = std::numbers::log10e; // log10(e)
+constexpr double GM_LN2 = std::numbers::ln2;       // ln(2)
+constexpr double GM_LN10 = std::numbers::ln10;     // ln(10)
+constexpr double GM_PHI = std::numbers::phi;       // Golden ratio
+constexpr double GM_1_PHI = 1.0 / GM_PHI;          // The other golden ratio
 
 //================================================================
 // PathProperty
 class PathProperty {
 public:
-  static std::wstring GetFileDirectory(const std::wstring &path);
-  static std::wstring GetDirectoryName(const std::wstring &path);
-  static std::wstring GetFileName(const std::wstring &path);
-  static std::wstring GetDriveName(const std::wstring &path);
-  static std::wstring GetFileNameWithoutExtension(const std::wstring &path);
-  static std::wstring GetFileExtension(const std::wstring &path);
+  static String GetFileDirectory(const String &path);
+  static String GetDirectoryName(const String &path);
+  static String GetFileName(const String &path);
+  static String GetDriveName(const String &path);
+  static String GetFileNameWithoutExtension(const String &path);
+  static String GetFileExtension(const String &path);
 
   // Returns the path of the executable.
-  static const std::wstring &GetModuleName();
+  static const String &GetModuleName();
 
   // Returns the directory of the executable.
-  static const std::wstring &GetModuleDirectory();
+  static const String &GetModuleDirectory();
 
   // Returns the directory of the path relative to the executable's directory.
-  static std::wstring GetDirectoryWithoutModuleDirectory(const std::wstring &path);
+  static String GetDirectoryWithoutModuleDirectory(const String &path);
 
   // Returns the the path relative to the executable's directory.
-  static std::wstring GetPathWithoutModuleDirectory(const std::wstring &path);
+  static String GetPathWithoutModuleDirectory(const String &path);
 
   // Replaces the executable's directory with the specified string
-  static std::wstring ReduceModuleDirectory(const std::wstring &path, std::wstring rep = L"../");
+  static String ReduceModuleDirectory(const String &path, String rep = "../");
 
-  static std::wstring GetRelativeDirectory(const std::wstring &from, const std::wstring &to);
-  static std::wstring ExtendRelativeToFull(const std::wstring &dir, std::wstring path);
+  static String GetRelativeDirectory(const String &from, const String &to);
+  static String ExtendRelativeToFull(const String &dir, String path);
 
   // Replaces all the '\\' characters with '/'.
-  static std::wstring ReplaceYenToSlash(const std::wstring &path);
+  static String ReplaceYenToSlash(const String &path);
 
   // Appends a '/' at the back if one doesn't already exist.
-  static std::wstring AppendSlash(const std::wstring &path);
+  static String AppendSlash(const String &path);
 
-  static std::wstring Canonicalize(const std::wstring &srcPath);
+  static String Canonicalize(const String &srcPath);
 
   // Replaces all the '/' characters with '\\' (at the very least).
-  static std::wstring MakePreferred(const std::wstring &srcPath);
+  static String MakePreferred(const String &srcPath);
 
-  static std::wstring GetUnique(const std::wstring &srcPath);
-};
-
-//================================================================
-// BitAccess
-class BitAccess {
-public:
-  template <typename T> static bool GetBit(T value, size_t bit) {
-    T mask = (T)1 << bit;
-    return (value & mask) != 0;
-  }
-
-  template <typename T> static T &SetBit(T &value, size_t bit, bool b) {
-    T mask = (T)1 << bit;
-    T write = (T)b << bit;
-    value &= ~mask;
-    value |= write;
-    return value;
-  }
-
-  template <typename T> static byte GetByte(T value, size_t bit) { return (byte)(value >> bit); }
-
-  template <typename T> static T &SetByte(T &value, size_t bit, byte c) {
-    T mask = (T)0xff << bit;
-    value = (value & (~mask)) | ((T)c << bit);
-    return value;
-  }
+  static String GetUnique(const String &srcPath);
 };
 
 //================================================================
 // IStringInfo
 class IStringInfo {
 public:
-  virtual ~IStringInfo() {}
+  virtual ~IStringInfo() = default;
 
-  virtual std::wstring GetInfoAsString() {
-    int address = (int)this;
-    char *name = (char *)typeid(*this).name();
-    std::string str = StringUtility::Format("%s[%08x]", name, address);
-    std::wstring res = StringUtility::ConvertMultiToWide(str);
-    return res;
+  virtual String infoAsString() {
+    const char *mangledName = typeid(*this).name();
+    auto address = reinterpret_cast<uintptr_t>(this);
+    return std::format("{}[{:08x}]", mangledName, address);
   }
-};
-
-//================================================================
-// InnerClass
-// C++には内部クラスがないので、外部クラスアクセス用
-template <class T> class InnerClass {
-  T *outer_;
-
-protected:
-  T *_GetOuter() { return outer_; }
-
-  void _SetOuter(T *outer) { outer_ = outer; }
-
-public:
-  InnerClass(T *outer = nullptr) { outer_ = outer; }
 };
 
 //================================================================
@@ -357,7 +379,7 @@ class Token {
   friend Scanner;
 
 public:
-  enum class Type : uint8_t {
+  enum class Type : byte {
     TK_UNKNOWN,
     TK_EOF,
     TK_NEWLINE,
@@ -394,52 +416,39 @@ public:
   static const char *Type_Str[];
 
 protected:
-  Type type_;
-  std::wstring element_;
-  int posStart_;
-  int posEnd_;
+  Type mType{Type::TK_UNKNOWN};
+  String mElement;
+  int mStart{0};
+  int mEnd{0};
 
 public:
-  Token() {
-    type_ = Type::TK_UNKNOWN;
-    posStart_ = 0;
-    posEnd_ = 0;
-  }
+  Token() = default;
 
-  Token(Type type, const std::wstring &element, int start, int end) {
-    type_ = type;
-    element_ = element;
-    posStart_ = start;
-    posEnd_ = end;
-  }
+  Token(const Type type, String element, const int start, const int end)
+      : mType{type}, mElement(MOVE(element)), mStart(start), mEnd(end) {}
 
-  virtual ~Token() {};
+  virtual ~Token() = default;
 
-  Type GetType() { return type_; }
+  Type type() const { return mType; }
 
-  std::wstring &GetElement() { return element_; }
+  String &element() { return mElement; }
 
-  std::string GetElementA();
+  int startPointer() const { return mStart; }
 
-  int GetStartPointer() { return posStart_; }
+  int endPointer() const { return mEnd; }
 
-  int GetEndPointer() { return posEnd_; }
-
-  int GetInteger();
-  double GetReal();
-  bool GetBoolean();
-  std::wstring GetString();
-  std::wstring &GetIdentifier();
-
-  std::string GetStringA();
-  std::string GetIdentifierA();
+  int asInteger() const;
+  float asReal() const;
+  bool asBoolean() const;
+  String asString() const;
+  String &GetIdentifier();
 };
 
 class Scanner {
 protected:
   Encoding::Type typeEncoding_;
   int textStartPointer_;
-  std::vector<char> buffer_;
+  Vec<char> buffer_;
   int pointer_; // 今の位置
   Token token_; // 現在のトークン
   bool bPermitSignNumber_;
@@ -453,19 +462,18 @@ protected:
   virtual void _SkipComment(); // コメントをとばす
   virtual void _SkipSpace();   // 空白をとばす
 
-  virtual void _RaiseError(const std::wstring &str) {
+  virtual void _RaiseError(const String &str) {
     // 例外を投げます
-    throw gstd::wexception(str);
+    throw Exception(str);
   }
 
 public:
   Scanner(char *str, size_t size);
-  Scanner(const std::string &str);
-  Scanner(const std::wstring &wstr);
-  Scanner(std::vector<char> &buf);
+  explicit Scanner(const String &str);
+  explicit Scanner(Vec<char> &buf);
   virtual ~Scanner();
 
-  void SetPermitSignNumber(bool bEnable) { bPermitSignNumber_ = bEnable; }
+  void SetPermitSignNumber(const bool bEnable) { bPermitSignNumber_ = bEnable; }
 
   Encoding::Type GetEncoding() { return typeEncoding_; }
 
@@ -477,30 +485,30 @@ public:
   Token &Next();
   bool HasNext();
   void CheckType(Token &tok, Token::Type type);
-  void CheckIdentifer(Token &tok, const std::wstring &id);
+  void CheckIdentifer(Token &tok, const String &id);
   int GetCurrentLine();
 
   int GetCurrentPointer() { return pointer_; }
 
-  void SetCurrentPointer(int pos) { pointer_ = pos; }
+  void SetCurrentPointer(const int pos) { pointer_ = pos; }
 
   void SetPointerBegin() { pointer_ = textStartPointer_; }
 
-  std::wstring GetString(int start, int end);
+  String GetString(int start, int end);
 
   bool CompareMemory(int start, int end, const char *data);
 
-  std::vector<std::wstring> GetArgumentList(bool bRequireEqual = true);
+  Vec<String> GetArgumentList(bool bRequireEqual = true);
 };
 
 //================================================================
 // TextParser
 class TextParser {
 public:
-  enum class Type : uint8_t {
-    TYPE_REAL,
-    TYPE_BOOLEAN,
-    TYPE_STRING,
+  enum class Type : byte {
+    REAL,
+    BOOLEAN,
+    STRING,
   };
 
   class Result {
@@ -509,7 +517,7 @@ public:
   protected:
     Type type_;
     int pos_;
-    std::wstring valueString_;
+    String valueString_;
 
     union {
       double valueReal_;
@@ -524,64 +532,64 @@ public:
     double GetReal() {
       double res = valueReal_;
       if (IsBoolean()) res = valueBoolean_ ? 1.0 : 0.0;
-      if (IsString()) res = StringUtility::ToDouble(valueString_);
+      if (IsString()) res = StringUtils::ToDouble(valueString_);
       return res;
     }
 
-    void SetReal(double value) {
-      type_ = Type::TYPE_REAL;
+    void SetReal(const double value) {
+      type_ = Type::REAL;
       valueReal_ = value;
     }
 
     bool GetBoolean() {
       bool res = valueBoolean_;
-      if (IsReal()) res = (valueReal_ != 0.0 ? true : false);
-      if (IsString()) res = (valueString_ == L"true" ? true : false);
+      if (IsReal()) res = valueReal_ != 0.0 ? true : false;
+      if (IsString()) res = valueString_ == "true" ? true : false;
       return res;
     }
 
-    void SetBoolean(bool value) {
-      type_ = Type::TYPE_BOOLEAN;
+    void SetBoolean(const bool value) {
+      type_ = Type::BOOLEAN;
       valueBoolean_ = value;
     }
 
-    std::wstring GetString() {
-      std::wstring res = valueString_;
-      if (IsReal()) res = gstd::StringUtility::Format(L"%f", valueReal_);
-      if (IsBoolean()) res = (valueBoolean_ ? L"true" : L"false");
+    String GetString() {
+      String res = valueString_;
+      if (IsReal()) res = std::to_string(valueReal_);
+      if (IsBoolean()) res = valueBoolean_ ? "true" : "false";
       return res;
     }
 
-    void SetString(const std::wstring &value) {
-      type_ = Type::TYPE_STRING;
+    void SetString(const String &value) {
+      type_ = Type::STRING;
       valueString_ = value;
     }
 
-    bool IsReal() { return type_ == Type::TYPE_REAL; }
+    bool IsReal() { return type_ == Type::REAL; }
 
-    bool IsBoolean() { return type_ == Type::TYPE_BOOLEAN; }
+    bool IsBoolean() { return type_ == Type::BOOLEAN; }
 
-    bool IsString() { return type_ == Type::TYPE_STRING; }
+    bool IsString() { return type_ == Type::STRING; }
   };
 
 protected:
   Scanner scan_;
 
-  void _RaiseError(const std::wstring &message) { throw gstd::wexception(message); }
+  static void raiseError(const String &message) { throw Exception(message); }
 
-  Result _ParseComparison(int pos);
-  Result _ParseSum(int pos);
-  Result _ParseProduct(int pos);
-  Result _ParseTerm(int pos);
-  virtual Result _ParseIdentifer(int pos);
+  Result parseComparison(int pos);
+  Result parseSum(int pos);
+  Result parseProduct(int pos);
+  Result parseTerm(int pos);
+  virtual Result parseIdentifier(int pos);
 
 public:
   TextParser();
-  TextParser(const std::string &source);
+  explicit TextParser(const String &src);
   virtual ~TextParser();
 
-  void SetSource(const std::string &source);
-  Result GetResult();
+  void source(const String &source);
+  Result result();
   double GetReal();
 };
 
@@ -589,8 +597,10 @@ public:
 // Font
 class Font {
 public:
-  const static wchar_t *GOTHIC;
-  const static wchar_t *MINCHOH;
+  // static constexpr auto GOTHIC  = "標準ゴシック";
+  // static constexpr auto MINCHO = "標準明朝";
+  static constexpr auto GOTHIC = "MS Gothic";
+  static constexpr auto MINCHO = "MS Mincho";
 
 protected:
   HFONT hFont_;
@@ -610,7 +620,5 @@ public:
   const LOGFONT &GetInfo() const { return info_; }
 
   const TEXTMETRICW &GetMetrics() const { return metrics_; }
-
-  static BYTE DetectCharset(const wchar_t *type);
 };
 } // namespace danmakufu

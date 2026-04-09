@@ -1,271 +1,119 @@
 #pragma once
 
-#include "../pch.h"
-
+#include "Graphics.hpp"
 #include "Texture.hpp"
-#include "DirectGraphics.hpp"
-#include "DxConstant.hpp"
 
-namespace directx {
-class ShaderManager;
-class Shader;
-class ShaderData;
-class ShaderIncludeCallback;
-class ShaderInfoPanel;
+#include <globjects/Program.h>
+#include <globjects/Shader.h>
+#include <globjects/base/AbstractStringSource.h>
+
+namespace danmakufu {
+enum class ShaderFormat : uint8_t {
+  SHADER_2D,
+  SHADER_3D,
+  SHADER_2D_INSTANCING,
+  SHADER_3D_INSTANCING,
+  VISUAL_INTERSECTION_A,
+  VISUAL_INTERSECTION_B,
+};
 
 //*******************************************************************
-// ShaderData
+// Program
 //*******************************************************************
-class ShaderData {
-  friend Shader;
-  friend ShaderManager;
-  friend ShaderInfoPanel;
+class Program final : public globjects::Program, public Asset {
+public:
+  explicit Program(const String &name) : Asset{name} {}
 
 private:
-  ShaderManager *manager_;
+  using ManagedShader = Pair<Box<globjects::Shader>, Box<globjects::AbstractStringSource>>;
 
-  ID3DXEffect *effect_;
-
-  std::wstring name_;
-  bool bText_;
-
-  std::atomic<bool> bLoad_;
+  ManagedShader mVertexShader;
+  ManagedShader mFragmentShader;
 
 public:
-  ShaderData();
-  virtual ~ShaderData();
+  class Loader;
+  using Asset::name;
+};
 
-  const std::wstring &GetName() const { return name_; }
+class Program::Loader final : public AssetLoader<Program> {
+  const ShaderFormat mFormat;
 
-  void ReleaseDxResource();
-  void RestoreDxResource();
+protected:
+  bool loadInBackground(const Rc<Stream> &stream) override;
+  bool finalizeOnMainThread() override;
+
+  void fallback() override {
+    // TODO: Handle fallback
+  }
+
+public:
+  Loader(const Rc<Program> &asset, const ShaderFormat format) : AssetLoader{asset}, mFormat{format} {}
+
+  ~Loader() noexcept override = default;
 };
 
 //*******************************************************************
 // ShaderManager
 //*******************************************************************
-class RenderShaderLibrary;
-class ShaderManager : public DirectGraphicsListener, public gstd::FileManager::LoadThreadListener {
-  friend Shader;
-  friend ShaderData;
-  friend ShaderInfoPanel;
+class ShaderManager final : public AssetManager<Program>, public Singleton<ShaderManager> {
+  friend class Singleton;
 
-private:
-  static ShaderManager *thisBase_;
-
-protected:
-  gstd::CriticalSection lock_;
-
-  shared_ptr<ShaderInfoPanel> panelInfo_;
-
-  std::map<std::wstring, shared_ptr<ShaderData>> mapShaderData_;
-  std::wstring lastError_;
-
-  unique_ptr<RenderShaderLibrary> renderShaderManager_;
-
-  void _ReleaseShaderData(const std::wstring &name);
-
-public:
-  static ShaderManager *GetBase() { return thisBase_; }
-
-  gstd::CriticalSection &GetLock() { return lock_; }
-
-  RenderShaderLibrary *GetRenderLib() { return renderShaderManager_.get(); }
-
-public:
   ShaderManager();
-  virtual ~ShaderManager();
-
-  virtual bool Initialize();
-  void Clear();
-
-  const std::wstring &GetLastError() const { return lastError_; }
-
-  virtual void ReleaseDxResource();
-  virtual void RestoreDxResource();
-
-  shared_ptr<ShaderData> GetShaderData(const std::wstring &name);
-
-  shared_ptr<Shader> CreateFromFile(const std::wstring &path);
-  shared_ptr<Shader> CreateFromText(const std::wstring &name, const std::string &source);
-  shared_ptr<Shader> CreateFromData(shared_ptr<ShaderData> data);
-  shared_ptr<Shader> CreateUnmanagedFromEffect(ID3DXEffect *effect);
-
-  shared_ptr<Shader> CreateFromFileInLoadThread(const std::wstring &path);
-  virtual void CallFromLoadThread(shared_ptr<gstd::FileManager::LoadThreadEvent> event) override;
-
-  void SetInfoPanel(shared_ptr<ShaderInfoPanel> panel) { panelInfo_ = panel; }
-};
-
-//*******************************************************************
-// ShaderParameter
-//*******************************************************************
-class ShaderParameter {
-  D3DXHANDLE handle_;
-  ShaderParameterType type_;
-  std::vector<byte> value_;
-  shared_ptr<Texture> texture_;
+  ~ShaderManager() override = default;
 
 public:
-  ShaderParameter(D3DXHANDLE handle);
-  virtual ~ShaderParameter();
+  class InfoPanel;
 
-  void SubmitData(ID3DXEffect *effect);
+  Mutex &lock() { return mMutex; }
 
-  D3DXHANDLE GetHandle() const { return handle_; }
-  ShaderParameterType GetType() const { return type_; }
+  Rc<Program> program(const String &name);
 
-  void SetInt(const int32_t value);
-  void SetIntArray(const std::vector<int32_t> &values);
-  void SetFloat(const float value);
-  void SetFloatArray(const std::vector<float> &values);
-  void SetVector(const D3DXVECTOR4 &vector);
-  void SetMatrix(const D3DXMATRIX &matrix);
-  void SetMatrixArray(const std::vector<D3DXMATRIX> &matrix);
-  void SetTexture(shared_ptr<Texture> texture);
+  Rc<Program> createFromFile(const String &path, ShaderFormat format);
+  Rc<Program> createFromFileAsync(const String &path, ShaderFormat format);
 
-  inline int32_t GetInt();
-  std::vector<int32_t> GetIntArray();
-  inline float GetFloat();
-  std::vector<float> GetFloatArray();
-  inline D3DXVECTOR4 GetVector();
-  inline D3DXMATRIX GetMatrix();
-  std::vector<D3DXMATRIX> GetMatrixArray();
-  inline shared_ptr<Texture> GetTexture();
+  Rc<Program> createFromText(const String &name, const String &source, ShaderFormat format);
+  Rc<Program> createFromTextAsync(const String &name, const String &source, ShaderFormat format);
 
-  inline std::vector<byte> *GetRaw() { return &value_; }
-};
+  Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
 
-//*******************************************************************
-// Shader
-//*******************************************************************
-class Shader {
-  friend ShaderManager;
-
-protected:
-  shared_ptr<ShaderData> data_;
-
-  std::string technique_;
-  std::map<D3DXHANDLE, ShaderParameter> mapParam_;
-
-  ShaderData *_GetShaderData() { return data_.get(); }
-  ShaderParameter *_GetParameter(const std::string &name, bool bCreate = false);
-
-public:
-  Shader();
-  Shader(shared_ptr<ShaderData> data);
-  virtual ~Shader();
-
-  void Release();
-
-  bool LoadTechnique();
-  bool LoadParameter();
-
-  shared_ptr<ShaderData> GetData() { return data_; }
-  ID3DXEffect *GetEffect();
-
-  bool CreateFromFile(const std::wstring &path);
-  bool CreateFromText(const std::wstring &name, const std::string &source);
-  bool CreateFromData(shared_ptr<ShaderData> data);
-
-  bool IsLoad() const { return data_ != nullptr && data_->bLoad_; }
-
-  bool SetTechnique(const std::string &name);
-  bool ValidateTechnique(const std::string &name);
-
-  bool SetInt(const std::string &name, const int32_t value);
-  bool SetIntArray(const std::string &name, const std::vector<int32_t> &value);
-  bool SetFloat(const std::string &name, const float value);
-  bool SetFloatArray(const std::string &name, const std::vector<float> &value);
-  bool SetVector(const std::string &name, const D3DXVECTOR4 &value);
-  bool SetMatrix(const std::string &name, const D3DXMATRIX &value);
-  bool SetMatrixArray(const std::string &name, const std::vector<D3DXMATRIX> &value);
-  bool SetTexture(const std::string &name, shared_ptr<Texture> value);
-
-public:
-  optional<int32_t> GetInt(const std::string &name);
-  optional<std::vector<int32_t>> GetIntArray(const std::string &name);
-  optional<float> GetFloat(const std::string &name);
-  optional<std::vector<float>> GetFloatArray(const std::string &name);
-  optional<D3DXVECTOR4> GetVector(const std::string &name);
-  optional<D3DXMATRIX> GetMatrix(const std::string &name);
-  optional<std::vector<D3DXMATRIX>> GetMatrixArray(const std::string &name);
-  optional<shared_ptr<Texture>> GetTexture(const std::string &name);
-};
-
-//*******************************************************************
-// ShaderIncludeCallback
-//*******************************************************************
-class ShaderIncludeCallback : public ID3DXInclude {
 private:
-  std::wstring includeLocalDir_;
-  std::vector<char> buffer_;
-
-public:
-  ShaderIncludeCallback(const std::wstring &localDir);
-  virtual ~ShaderIncludeCallback();
-
-  HRESULT __stdcall Open(D3DXINCLUDE_TYPE type, LPCSTR pFileName, LPCVOID pParentData, LPCVOID *ppData,
-                         UINT *pBytes) override;
-  HRESULT __stdcall Close(LPCVOID pData) override;
+  Mutex mMutex;
+  Rc<InfoPanel> mInfoPanel;
 };
 
 //****************************************************************************
-// ShaderInfoPanel
+// ShaderManager::InfoPanel
 //****************************************************************************
-class ShaderInfoPanel : public gstd::ILoggerPanel {
-protected:
+class ShaderManager::InfoPanel final : public LogPanel {
   class ShaderDisplay {
   public:
-    enum Column {
+    enum class Column : u8 {
       Address,
       Name,
       Uses,
-      Effect,
-      Params,
-      Techniques,
-      Functions,
       _NoSort,
     };
 
-  public:
-    ID3DXEffect *pEffect;
-
-    uintptr_t address;
-    std::string strAddress;
-    std::string name;
+    void *address;
+    String strAddress;
+    String name;
     int countRef;
-    std::string strAddrEffect;
-    D3DXEFFECT_DESC descEffect;
 
-    optional<weak_ptr<ShaderData>> refData;
+    Option<Weak<Program>> dataRef;
 
-    ShaderDisplay() {};
-    ShaderDisplay(ID3DXEffect *pEffect, const std::string &name, uintptr_t dataAddress, shared_ptr<ShaderData> ref);
+    ShaderDisplay(const String &name, void *dataAddress, Rc<Program> ref);
 
-  public:
-    // Lazy-loaded as they're only visible on hover
-    optional<std::vector<std::string>> descParams;
-    optional<std::vector<std::string>> descTechs;
-    optional<std::vector<std::string>> descFuncs;
-    void LoadDescParameters();
-    void LoadDescTechniques();
-    void LoadDescFunctions();
-
-  public:
     static const ImGuiTableSortSpecs *imguiSortSpecs;
-    static bool IMGUI_CDECL Compare(const ShaderDisplay &a, const ShaderDisplay &b);
+    static bool IMGUI_CDECL compare(const ShaderDisplay &a, const ShaderDisplay &b);
   };
 
-protected:
-  std::vector<ShaderDisplay> listDisplay_;
+  Vec<ShaderDisplay> mDisplayList;
+  ShaderManager &mManager{instance()};
 
 public:
-  ShaderInfoPanel();
+  InfoPanel();
 
-  virtual void Initialize(const std::string &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
+  void update() override;
+  void processGui() override;
 };
-} // namespace directx
+} // namespace danmakufu

@@ -10,9 +10,6 @@
 #include <globjects/Texture.h>
 
 namespace danmakufu {
-class TextureData;
-class TextureInfoPanel;
-
 enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
 //****************************************************************************
@@ -111,37 +108,35 @@ private:
 //****************************************************************************
 class TextureManager final : public AssetManager<Texture>, public Singleton<TextureManager> {
   friend class Singleton;
-  friend TextureInfoPanel;
 
   TextureManager();
   ~TextureManager() override = default;
 
 public:
-  static const String TARGET_TRANSITION;
+  class InfoPanel;
 
-protected:
-  Mutex mMutex;
-
-  Rc<TextureInfoPanel> mInfoPanel;
-
-public:
   Mutex &lock() { return mMutex; }
 
   Rc<Texture> texture(const String &name);
-  void release(const String &name);
 
   // --- Creation Methods ---
   Rc<Texture> createFromFile(const String &path, bool genMipmap);
   Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
   Rc<Texture> createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U);
 
-  void infoPanel(const Rc<TextureInfoPanel> &panel) { mInfoPanel = panel; }
+  Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
+
+private:
+  Mutex mMutex;
+  Rc<InfoPanel> mInfoPanel;
+
+  static const String TARGET_TRANSITION;
 };
 
 //****************************************************************************
-// TextureInfoPanel
+// TextureManager::InfoPanel
 //****************************************************************************
-class TextureInfoPanel : public LogPanel {
+class TextureManager::InfoPanel final : public LogPanel {
   struct TextureDisplay {
     enum class Column : u8 {
       Address,
@@ -152,13 +147,13 @@ class TextureInfoPanel : public LogPanel {
       _NoSort,
     };
 
-    uintptr_t address;
+    void *address;
     String strAddress;
     String fileName;
     String fullPath;
     int countRef;
-    u32 wd;
-    u32 ht;
+    u32 width;
+    u32 height;
     u32 size;
 
     Weak<Texture> dataRef;
@@ -170,11 +165,11 @@ class TextureInfoPanel : public LogPanel {
     static bool IMGUI_CDECL compare(const TextureDisplay &a, const TextureDisplay &b);
   };
 
-protected:
   Vec<TextureDisplay> mDisplayList;
+  TextureManager &mManager{instance()};
 
 public:
-  TextureInfoPanel();
+  InfoPanel();
 
   void update() override;
   void processGui() override;
