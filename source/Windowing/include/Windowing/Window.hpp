@@ -10,6 +10,7 @@ struct WindowConfiguration {
   Option<int> minHeight;
   Option<int> maxWidth;
   Option<int> maxHeight;
+  Option<int> multiSamples;
   bool resizable;
 };
 

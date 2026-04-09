@@ -20,6 +20,16 @@ void BaseWindow::quit() {
 //****************************************************************************
 BaseWindow::BaseWindow(const WindowConfiguration &config)
     : mWindow{nullptr, &SDL_DestroyWindow}, mGLContext{nullptr, &SDL_GL_DestroyContext} {
+  // TODO: create a hidden window to cap the MSAA samples
+  if (config.multiSamples) {
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, *config.multiSamples);
+  }
+
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+
   mWindow.reset(SDL_CreateWindow(
     config.title.c_str(), config.width, config.height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY
   ));

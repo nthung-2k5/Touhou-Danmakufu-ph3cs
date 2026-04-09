@@ -106,7 +106,7 @@ public:
 template <class T>
   requires std::derived_from<T, Asset>
 class AssetManager {
-  FileManager *mFileManager{nullptr};
+  static FileManager *mFileManager;
 
   tf::Executor mExecutor;
 
@@ -115,7 +115,7 @@ class AssetManager {
 
   // --- The Cache ---
   // Maps the asset's name to a weak_ptr.
-  HashMap<String, Weak<T>> mCache;
+  Dictionary<Weak<T>> mCache;
   Mutex mCacheMutex; // Protects concurrent reads/writes to the map
 
   std::variant<Pair<String, Rc<Stream>>, Rc<T>> streamOrCache(const String &name) {
@@ -140,6 +140,12 @@ class AssetManager {
 
 protected:
   virtual ~AssetManager() { mExecutor.wait_for_all(); }
+
+  Vec<Rc<T>> validAssets() {
+    Lock lock(mCacheMutex);
+    return mCache | views::values | std::views::filter([](const Weak<T> &pair) { return !pair.expired(); }) |
+           std::views::transform([](const Weak<T> &pair) { return pair.lock(); }) | ranges::to<Vec<Rc<T>>>();
+  }
 
   Rc<T> fetchCache(const String &name) {
     Lock lock(mCacheMutex);
@@ -218,7 +224,7 @@ protected:
   }
 
 public:
-  void initialize(FileManager *fileManager) { mFileManager = fileManager; }
+  static void initialize(FileManager *fileManager) { mFileManager = fileManager; }
 
   void clear() {
     Lock lock(mCacheMutex);
