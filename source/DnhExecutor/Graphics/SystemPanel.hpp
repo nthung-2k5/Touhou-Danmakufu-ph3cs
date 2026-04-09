@@ -1,89 +1,33 @@
 #pragma once
 
-#include "../pch.h"
-#include "DxConstant.hpp"
+#include "Utility/ImGuiLogWindow.hpp"
 
-namespace directx {
-//****************************************************************************
-// WmiQuery
-//****************************************************************************
-class WmiQuery {
-  IWbemLocator *pWbemLocator;
-  IWbemServices *pWbemService;
+#include <hwinfo/cpu.h>
+#include <hwinfo/mainboard.h>
+#include <hwinfo/os.h>
+#include <hwinfo/ram.h>
 
-public:
-  class Result {
-    unique_ptr_fd<IEnumWbemClassObject> pClsObj;
-    std::vector<std::map<std::wstring, VARIANT>> values;
-
-  public:
-    Result(IEnumWbemClassObject *pEnumerator);
-    virtual ~Result();
-
-    size_t Count() const { return values.size(); }
-    optional<const VARIANT *> Get(size_t i, const std::wstring &name) const;
-  };
-
-public:
-  WmiQuery();
-  virtual ~WmiQuery();
-
-  bool Initialize();
-
-  optional<Result> MakeQuery(const wchar_t *query);
-};
-
+namespace danmakufu {
 //****************************************************************************
 // SystemInfoPanel
 //****************************************************************************
-class SystemInfoPanel : public gstd::ILoggerPanel {
+class SystemInfoPanel final : public LogPanel {
   struct SystemData {
-    struct System {
-      std::string manufacturer;
-      std::string model;
-      std::string name;
-    };
-    struct Bios {
-      std::string manufacturer;
-      std::string name;
-    };
-    struct OS {
-      uint32_t major;
-      uint32_t minor;
-      uint32_t build;
-    };
-    struct SoundDevice {
-      std::string manufacturer;
-      std::string name;
-    };
+
     struct VideoController {
-      std::string name;
-      std::string compatibility;
+      String name;
+      String compatibility;
       uint64_t ram;
-      std::string driverVersion;
+      String driverVersion;
     };
 
-    // Win32_ComputerSystem
-    optional<System> system;
+    Vec<String> soundDevices;
 
-    // Win32_BIOS
-    optional<Bios> bios;
-
-    // Win32_OperatingSystem
-    optional<OS> os;
-
-    // Win32_SoundDevice
-    std::vector<SoundDevice> soundDevices;
-
-    // Win32_VideoController
-    std::vector<VideoController> videoControllers;
+    Vec<VideoController> videoControllers;
   };
-  struct Counter {
-    std::wstring path;
-    HCOUNTER handle;
-  };
-  struct CounterProcessor {
-    Counter counters[3];
+
+  struct Processor {
+    hwinfo::CPU info;
 
     // \Processor Information(*)\Processor Frequency
     // \Processor Information(*)\% of Maximum Frequency
@@ -93,58 +37,20 @@ class SystemInfoPanel : public gstd::ILoggerPanel {
     double time;
 
     double prevRender = 0;
-    std::vector<double> history;
-    void AddHistory(double value);
+    Vec<double> utilizationHistory;
+    void addHistory(double value);
   };
-  /*
-  struct D3dQueryStats {
-          D3DDEVINFO_D3D9BANDWIDTHTIMINGS bandwidthTimings;
-          D3DDEVINFO_D3D9CACHEUTILIZATION cacheUtilization;
-          D3DDEVINFO_D3D9PIPELINETIMINGS pipelineTimings;
-          D3DDEVINFO_D3DVERTEXSTATS vertexStats;
-  };
-  */
 
-private:
-  D3DADAPTER_IDENTIFIER9 d3dAdapterInfo;
-  D3DDISPLAYMODE d3dDisplayMode;
-  // optional<D3dQueryStats> d3dQueryStats;
-
-  std::vector<IDirect3DQuery9 *> d3dQueries;
-  bool d3dQueryCollecting;
-
-  HANDLE hOwnProcess;
-  SYSTEM_INFO sysInfo;
-  OSVERSIONINFOEXA osInfo;
-  BOOL is64bit;
-
-  SystemData wmiData;
-
-  HANDLE hQueryProcess;
-  HQUERY hQuery;
-
-  Counter counterThermalZone; // \Thermal Zone Information(*)\Temperature
-  double valueThermalZone;
-  std::vector<CounterProcessor> processors;
-
-  MEMORYSTATUSEX memoryStatus;
-
-private:
-  void _InitializeD3D();
-  void _InitializeWMI();
-  void _InitializeCounters();
+  hwinfo::OS mOperatingSystem;
+  hwinfo::MainBoard mMotherboard;
+  hwinfo::Memory mMemory;
+  Vec<hwinfo::CPU> mProcessors;
+  Vec<String> mSoundDevices;
 
 public:
   SystemInfoPanel();
-  ~SystemInfoPanel();
 
-  virtual void Initialize(const std::string &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
-
-  void CreateD3DQueries();
-  void StartD3DQuery();
-  void EndD3DQuery();
+  void update() override;
+  void processGui() override;
 };
-} // namespace directx
+} // namespace danmakufu
