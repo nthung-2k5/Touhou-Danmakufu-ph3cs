@@ -12,7 +12,7 @@ using namespace danmakufu;
 // Program
 //*******************************************************************
 
-bool Program::Loader::loadInBackground(const Rc<Stream> &stream) {
+bool Program::Loader::loadInBackground() {
   String vertexSource{ShaderLibrary::UBERSHADER};
   String fragmentSource{ShaderLibrary::UBERSHADER};
 
@@ -54,10 +54,10 @@ bool Program::Loader::loadInBackground(const Rc<Stream> &stream) {
   }
 #undef COMMON_DEFINE
 
-  if (stream != nullptr) {
-    String source(stream->length(), '\0');
+  if (mStream != nullptr) {
+    String source(mStream->length(), '\0');
 
-    stream->read(memory::asWritableBytes(source));
+    mStream->read(memory::asWritableBytes(source));
     if (source.empty()) return false;
 
     auto parseResult = ShaderParser::parse(source);
@@ -134,7 +134,7 @@ ShaderManager::ShaderManager() = default;
 Rc<Program> ShaderManager::program(const String &name) { return fetchCache(name); }
 
 Rc<Program> ShaderManager::createFromFile(const String &path, const ShaderFormat format) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto shader = program(path)) {
     return shader;
@@ -144,7 +144,7 @@ Rc<Program> ShaderManager::createFromFile(const String &path, const ShaderFormat
 }
 
 Rc<Program> ShaderManager::createFromFileAsync(const String &path, const ShaderFormat format) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto shader = program(path)) {
     return shader;
@@ -154,7 +154,7 @@ Rc<Program> ShaderManager::createFromFileAsync(const String &path, const ShaderF
 }
 
 Rc<Program> ShaderManager::createFromText(const String &name, const String &source, const ShaderFormat format) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto shader = program(name)) {
     return shader;
@@ -165,7 +165,7 @@ Rc<Program> ShaderManager::createFromText(const String &name, const String &sour
 }
 
 Rc<Program> ShaderManager::createFromTextAsync(const String &name, const String &source, const ShaderFormat format) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto shader = program(name)) {
     return shader;
@@ -181,6 +181,7 @@ Rc<Program> ShaderManager::createFromTextAsync(const String &name, const String 
 ShaderManager::InfoPanel::InfoPanel() : LogPanel{"Shader"} {}
 
 void ShaderManager::InfoPanel::update() {
+  mDisplayList.clear();
   // Add built-in shaders
 #define ADD_BUILTIN(_eff, _name) addData(_name, (size_t)(_eff), nullptr);
 
@@ -192,9 +193,12 @@ void ShaderManager::InfoPanel::update() {
 
 #undef ADD_BUILTIN
 
-  // Add user shaders
-  for (auto &shader : mManager.validAssets()) {
-    mDisplayList.emplace_back(shader->name(), shader.get(), shader);
+  {
+    Lock lock(mManager.lock());
+
+    // Add user shaders
+    mDisplayList.append_range(mManager.validAssets() |
+                              views::transform([](const Rc<Program> &data) { return ShaderDisplay(data); }));
   }
 
   // Sort new data as well
@@ -272,7 +276,7 @@ void ShaderManager::InfoPanel::processGui() {
             if (ImGui::IsItemHovered()) tooltip([&] { ImGui::TextUnformatted(item.name.c_str()); });
 
             if (!builtin) {
-              SETCOL(2, std::to_string(item.countRef));
+              SETCOL(2, std::to_string(item.usageCount));
             } else {
               ImGui::TableSetColumnIndex(2);
               ImGui::Text("[internal]");
@@ -293,13 +297,9 @@ void ShaderManager::InfoPanel::processGui() {
   ImGui::EndChild();
 }
 
-ShaderManager::InfoPanel::ShaderDisplay::ShaderDisplay(const String &name, void *dataAddress, Rc<Program> ref)
-    : address{dataAddress}, strAddress{std::format("{}", address)}, name{name} {
-  if (ref) {
-    dataRef = ref;
-    countRef = ref.use_count() - 1;
-  }
-}
+ShaderManager::InfoPanel::ShaderDisplay::ShaderDisplay(const Rc<Program> &data)
+    : address{data.get()}, strAddress{std::format("{}", address)}, name{data->name()}, usageCount{data.use_count() - 1},
+      dataRef{data} {}
 
 const ImGuiTableSortSpecs *ShaderManager::InfoPanel::ShaderDisplay::imguiSortSpecs = nullptr;
 
@@ -313,7 +313,7 @@ bool ShaderManager::InfoPanel::ShaderDisplay::compare(const ShaderDisplay &a, co
       rcmp = a.address <=> b.address;
       break;
     case Column::Uses:
-      rcmp = a.countRef <=> b.countRef;
+      rcmp = a.usageCount <=> b.usageCount;
       break;
     case Column::Name:
       rcmp = a.name <=> b.name;

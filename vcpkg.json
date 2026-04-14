@@ -40,6 +40,21 @@
   }, {
     "name" : "physfs",
     "version>=" : "3.2.0#1"
+  }, {
+    "name" : "sdl3-image",
+    "version>=" : "3.4.0"
+  }, {
+    "name" : "taskflow",
+    "version>=" : "4.0.0#1"
+  }, {
+    "name" : "ctre",
+    "version>=" : "3.10.0"
+  }, {
+    "name" : "sdl3-ttf",
+    "version>=" : "3.2.2#1"
+  }, {
+    "name" : "assimp",
+    "version>=" : "6.0.4"
   } ],
   "overrides" : [ {
     "name" : "tomlplusplus",

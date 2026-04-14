@@ -15,7 +15,7 @@ enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 //****************************************************************************
 // Texture
 //****************************************************************************
-class Texture final : public Asset {
+class  Texture final : public Asset {
 public:
   class Loader;
   class RenderTargetLoader;
@@ -25,25 +25,19 @@ public:
   ~Texture() override = default;
 
   // --- Logic ---
-  [[nodiscard]] globjects::Texture *texture() const {
-    return readyOrElse<globjects::Texture *>(mTexture.get(), nullptr);
-  }
+  [[nodiscard]] GETTER(texture, mTexture.get())
 
-  [[nodiscard]] globjects::Framebuffer *framebuffer() const {
-    return readyOrElse<globjects::Framebuffer *>(mFbo.get(), nullptr);
-  }
+  [[nodiscard]] GETTER(framebuffer, mFbo.get()) // Only for Render Targets
 
-  [[nodiscard]] globjects::Renderbuffer *renderbuffer() const {
-    return readyOrElse<globjects::Renderbuffer *>(mRbo.get(), nullptr);
-  }
+  [[nodiscard]] GETTER(renderbuffer, mRbo.get()) // Only for Render Targets
 
-  [[nodiscard]] uvec2 size() const { return readyOrElse(uvec2{mWidth, mHeight}, {}); }
+  [[nodiscard]] GETTER(size, (uvec2{mWidth, mHeight}))
 
-  [[nodiscard]] u32 width() const { return readyOrElse(mWidth, 0U); }
+  [[nodiscard]] GETTER(width, mWidth)
 
-  [[nodiscard]] u32 height() const { return readyOrElse(mHeight, 0U); }
+  [[nodiscard]] GETTER(height, mHeight)
 
-  [[nodiscard]] TextureType type() const { return mType; }
+  [[nodiscard]] GETTER(type, mType)
 
   [[nodiscard]] usize resourceSize() const;
 
@@ -65,15 +59,16 @@ private:
 
 class Texture::Loader : public AssetLoader<Texture> {
 public:
-  explicit Loader(const Rc<Texture> &asset, const bool generateMipmap)
-      : AssetLoader{asset}, mGenerateMipmap{generateMipmap} {}
+  explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap)
+      : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap} {}
 
 private:
   Vec<byte> mRawData; // Only used during loading, released after finalization
+  Rc<Stream> mStream;
   bool mGenerateMipmap;
 
 protected:
-  bool loadInBackground(const Rc<Stream> &stream) override;
+  bool loadInBackground() override;
 
   bool finalizeOnMainThread() override;
 
@@ -89,7 +84,7 @@ public:
       : AssetLoader{asset}, mWidth{width}, mHeight{height} {}
 
 protected:
-  bool loadInBackground(const Rc<Stream> &) override;
+  bool loadInBackground() override;
 
   bool finalizeOnMainThread() override;
 
@@ -115,8 +110,6 @@ class TextureManager final : public AssetManager<Texture>, public Singleton<Text
 public:
   class InfoPanel;
 
-  Mutex &lock() { return mMutex; }
-
   Rc<Texture> texture(const String &name);
 
   // --- Creation Methods ---
@@ -127,7 +120,6 @@ public:
   Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
 
 private:
-  Mutex mMutex;
   Rc<InfoPanel> mInfoPanel;
 
   static const String TARGET_TRANSITION;
@@ -151,7 +143,7 @@ class TextureManager::InfoPanel final : public LogPanel {
     String strAddress;
     String fileName;
     String fullPath;
-    int countRef;
+    long usageCount;
     u32 width;
     u32 height;
     u32 size;

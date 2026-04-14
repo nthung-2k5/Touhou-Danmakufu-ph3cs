@@ -60,6 +60,16 @@ public:
     return fsPath.generic_string();
   }
 
+  static String fileName(const String &path) {
+    const size_t last_slash = path.find_last_of("/\\");
+
+    if (last_slash == std::string_view::npos) {
+      return path; // No slash found, the whole thing is the filename
+    }
+
+    return path.substr(last_slash + 1);
+  }
+
   /**
    * Sanitizes a path by ensuring it's relative, doesn't contain parent directory references, and is in a portable
    * (forward slashes separator) format. Returns None if the path is invalid or unsafe.

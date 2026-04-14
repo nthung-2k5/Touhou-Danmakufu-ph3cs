@@ -306,7 +306,7 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
     const size_t m = s / 60;
     const size_t h = m / 60;
 
-    ImGui::Text("Time elapsed: %u:%u:%u.%04u", h, m % 60, s % 60, elapsedMs % 1000);
+    ImGui::Text("Time elapsed: %llu:%llu:%llu.%04llu", h, m % 60, s % 60, elapsedMs % 1000);
   }
 }
 
@@ -366,9 +366,9 @@ void ImGuiLogWindow::InfoPanel::processGui() {
 
         auto setRow = [](const char *s0, const char *s1) {
           ImGui::TableSetColumnIndex(0);
-          ImGui::Text(s0);
+          ImGui::TextUnformatted(s0);
 
-          if (ImGui::TableSetColumnIndex(1)) ImGui::Text(s1);
+          if (ImGui::TableSetColumnIndex(1)) ImGui::TextUnformatted(s1);
         };
 
         if (row == itr->first) {

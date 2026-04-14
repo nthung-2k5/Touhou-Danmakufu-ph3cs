@@ -1,5 +1,4 @@
 #include "Texture.hpp"
-#include "Core/Path.hpp"
 #include "Graphics.hpp"
 
 #include <SDL3_image/SDL_image.h>
@@ -43,9 +42,9 @@ usize Texture::resourceSize() const {
 //****************************************************************************
 // Texture
 //****************************************************************************
-bool Texture::Loader::loadInBackground(const Rc<Stream> &stream) {
+bool Texture::Loader::loadInBackground() {
   const Box<SDL_Surface, decltype(&SDL_DestroySurface)> surface{
-    IMG_Load_IO(stream->baseStream(), false),
+    IMG_Load_IO(mStream->baseStream(), false),
     SDL_DestroySurface,
   };
   if (!surface) {
@@ -99,7 +98,7 @@ bool Texture::Loader::finalizeOnMainThread() {
   return true;
 }
 
-bool Texture::RenderTargetLoader::loadInBackground(const Rc<Stream> &) { return true; }
+bool Texture::RenderTargetLoader::loadInBackground() { return true; }
 
 bool Texture::RenderTargetLoader::finalizeOnMainThread() {
   asset().mType = TextureType::RENDER_TARGET;
@@ -134,12 +133,11 @@ const String TextureManager::TARGET_TRANSITION = "__RENDERTARGET_TRANSITION__";
 TextureManager::TextureManager() { createRenderTarget(TARGET_TRANSITION); }
 
 Rc<Texture> TextureManager::texture(const String &name) {
-  Lock lock(mMutex);
   return fetchCache(name);
 }
 
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto tex = texture(path)) {
     assert(tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
@@ -150,7 +148,7 @@ Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMip
 }
 
 Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto tex = texture(path)) {
     assert(tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
@@ -161,7 +159,7 @@ Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool g
 }
 
 Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 width, const u32 height) {
-  Lock lock(mMutex);
+  Lock lock(this->lock());
 
   if (const auto tex = texture(name)) {
     assert(tex->type() == TextureType::RENDER_TARGET);        // Should not already exist as a texture
@@ -169,7 +167,7 @@ Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 wid
     return tex;
   }
 
-  return load<Texture::RenderTargetLoader>(name, nullptr, width, height);
+  return load<Texture::RenderTargetLoader>(name, width, height);
 }
 
 //****************************************************************************
@@ -179,8 +177,11 @@ TextureManager::InfoPanel::InfoPanel() : LogPanel{"Texture"} {}
 
 void TextureManager::InfoPanel::update() {
   mDisplayList.clear();
-  for (auto &data : mManager.validAssets()) {
-    mDisplayList.emplace_back(data);
+
+  {
+    Lock lock(mManager.lock());
+    mDisplayList.assign_range(mManager.validAssets() |
+                              views::transform([](const Rc<Texture> &tex) { return TextureDisplay{tex}; }));
   }
 
   // Sort new data as well
@@ -244,12 +245,12 @@ void TextureManager::InfoPanel::processGui() {
             SETCOL(0, item.strAddress);
 
             SETCOL(1, item.fileName);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fileName.c_str());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fileName.c_str());
 
             SETCOL(2, item.fullPath);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fullPath.c_str());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fullPath.c_str());
 
-            SETCOL(3, std::to_string(item.countRef));
+            SETCOL(3, std::to_string(item.usageCount));
             SETCOL(4, std::to_string(item.width));
             SETCOL(5, std::to_string(item.height));
             SETCOL(6, std::to_string(item.size));
@@ -278,13 +279,12 @@ TextureManager::InfoPanel::TextureDisplay::TextureDisplay(const Rc<Texture> &dat
   fileName = path_t{data->name()}.filename().string();
   fullPath = data->name();
 
-  countRef = data.use_count();
+  usageCount = data.use_count() - 1;
 
   width = data->width();
   height = data->height();
   size = data->resourceSize();
 
-  dataRef = data;
   textureType = data->type();
 }
 
@@ -298,12 +298,11 @@ bool TextureManager::InfoPanel::TextureDisplay::compare(const TextureDisplay &a,
       rcmp = a.address <=> b.address;
       break;
     case Column::Uses:
-      rcmp = a.countRef <=> b.countRef;
+      rcmp = a.usageCount <=> b.usageCount;
       break;
     case Column::Size:
       rcmp = a.size <=> b.size;
       break;
-
     case Column::Name:
       rcmp = a.fileName <=> b.fileName;
       break;

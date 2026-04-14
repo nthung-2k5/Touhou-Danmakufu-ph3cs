@@ -13,7 +13,6 @@ add_executable(DnhExecutor
     Graphics/DxScript.cpp
     Graphics/Camera.cpp
     Graphics/DxUtility.cpp
-    Graphics/EventScript.cpp
     Graphics/DxUtilityIntersection.cpp
     Graphics/GLSL.cpp
     Graphics/MetasequoiaMesh.cpp
@@ -42,6 +41,12 @@ add_executable(DnhExecutor
     Assets/AssetManager.hpp
     Utility/ShaderParser.cpp
     Utility/ShaderParser.hpp
+    Audio/AudioGroup.cpp
+    Audio/AudioGroup.hpp
+    Audio/AudioPlayer.cpp
+    Audio/AudioPlayer.hpp
+    Audio/AudioSource.cpp
+    Audio/AudioSource.hpp
 )
 
 set_target_properties(DnhExecutor PROPERTIES

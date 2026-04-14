@@ -58,7 +58,7 @@ protected:
   T &asset() const { return *mAsset; }
 
   // Stage 1: Heavy lifting (Runs on Taskflow Worker). Returns true on success, false on error
-  virtual bool loadInBackground(const Rc<Stream> &stream) = 0;
+  virtual bool loadInBackground() = 0;
 
   // Stage 2: Engine API calls (Runs on Main Thread). Returns true on success, false on error
   virtual bool finalizeOnMainThread() = 0;
@@ -72,12 +72,12 @@ public:
 
   const String &name() const { return mAsset->name(); }
 
-  bool load(const Rc<Stream> &stream) {
+  bool load() {
     if (mAsset->state() != AssetState::Loading) {
       return false;
     }
 
-    if (!loadInBackground(stream)) {
+    if (!loadInBackground()) {
       mAsset->state(AssetState::Error);
       fallback();
       return false;
@@ -141,10 +141,11 @@ class AssetManager {
 protected:
   virtual ~AssetManager() { mExecutor.wait_for_all(); }
 
-  Vec<Rc<T>> validAssets() {
-    Lock lock(mCacheMutex);
-    return mCache | views::values | std::views::filter([](const Weak<T> &pair) { return !pair.expired(); }) |
-           std::views::transform([](const Weak<T> &pair) { return pair.lock(); }) | ranges::to<Vec<Rc<T>>>();
+  Mutex& lock() { return mCacheMutex; }
+
+  auto validAssets() {
+    return mCache | views::values | std::views::filter([](const Weak<T> &ptr) { return !ptr.expired(); })
+                  | std::views::transform([](const Weak<T> &ptr) { return ptr.lock(); });
   }
 
   Rc<T> fetchCache(const String &name) {
@@ -166,10 +167,10 @@ protected:
 
   template <class L, typename... Args>
     requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> load(const String &name, const Rc<Stream> &stream, Args &&...args) {
+  Rc<T> load(const String &name, Args &&...args) {
     Rc<T> asset = std::make_shared<T>(name);
 
-    if (L loader(asset, std::forward<Args>(args)...); loader.load(stream) && loader.finalize()) {
+    if (L loader(asset, std::forward<Args>(args)...); loader.load() && loader.finalize()) {
       Lock lock(mCacheMutex);
       mCache.insert_or_assign(name, MOVE(asset));
     }
@@ -179,7 +180,7 @@ protected:
 
   template <class L, typename... Args>
     requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> loadAsync(const String &name, const Rc<Stream> &stream, Args &&...args) {
+  Rc<T> loadAsync(const String &name, Args &&...args) {
     Rc<T> asset = std::make_shared<T>(name);
 
     {
@@ -187,8 +188,8 @@ protected:
       mCache.insert_or_assign(name, asset);
     }
 
-    mExecutor.silent_async([this, asset, ... args = std::forward<Args>(args), stream] mutable {
-      if (Box<AssetLoader<T>> loader = std::make_unique<L>(asset, std::forward<Args>(args)...); loader->load(stream)) {
+    mExecutor.silent_async([this, asset, ... args = std::forward<Args>(args)] mutable  {
+      if (Box<AssetLoader<T>> loader = std::make_unique<L>(asset, std::forward<Args>(args)...); loader->load()) {
         Lock lock(mQueueMutex);
         mPendingFinalization.emplace_back(MOVE(loader));
       }
@@ -200,27 +201,27 @@ protected:
   template <class L, typename... Args>
     requires std::derived_from<L, AssetLoader<T>>
   Rc<T> loadFromFile(const String &name, Args &&...args) {
-    return std::visit<Rc<T>>(overloaded{
-                               [this, ... args = std::forward<Args>(args)](const Pair<String, Rc<Stream>> &data) {
-                                 const auto &[sanitizedName, fileStream] = data;
-                                 return load<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
-                               },
-                               [](const Rc<T> &cache) { return cache; },
-                             },
-                             streamOrCache(name));
+    auto result = streamOrCache(name);
+
+    if (Rc<T>* cache = std::get_if<Rc<T>>(&result)) { // Cache hit
+      return *cache;
+    }
+
+    const auto& [sanitizedName, fileStream] = std::get<0>(result);
+    return load<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
   }
 
   template <class L, typename... Args>
     requires std::derived_from<L, AssetLoader<T>>
   Rc<T> loadFromFileAsync(const String &name, Args &&...args) {
-    return std::visit<Rc<T>>(overloaded{
-                               [this, ... args = std::forward<Args>(args)](const Pair<String, Rc<Stream>> &data) {
-                                 const auto &[sanitizedName, fileStream] = data;
-                                 return loadAsync<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
-                               },
-                               [](const Rc<T> &cache) { return cache; },
-                             },
-                             streamOrCache(name));
+    auto result = streamOrCache(name);
+
+    if (Rc<T>* cache = std::get_if<Rc<T>>(&result)) { // Cache hit
+      return *cache;
+    }
+
+    const auto& [sanitizedName, fileStream] = std::get<0>(result);
+    return loadAsync<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
   }
 
 public:

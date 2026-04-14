@@ -36,10 +36,11 @@ public:
 };
 
 class Program::Loader final : public AssetLoader<Program> {
+  Rc<Stream> mStream;
   const ShaderFormat mFormat;
 
 protected:
-  bool loadInBackground(const Rc<Stream> &stream) override;
+  bool loadInBackground() override;
   bool finalizeOnMainThread() override;
 
   void fallback() override {
@@ -47,7 +48,8 @@ protected:
   }
 
 public:
-  Loader(const Rc<Program> &asset, const ShaderFormat format) : AssetLoader{asset}, mFormat{format} {}
+  Loader(const Rc<Program> &asset, const Rc<Stream> &stream, const ShaderFormat format)
+      : AssetLoader{asset}, mStream{stream}, mFormat{format} {}
 
   ~Loader() noexcept override = default;
 };
@@ -64,8 +66,6 @@ class ShaderManager final : public AssetManager<Program>, public Singleton<Shade
 public:
   class InfoPanel;
 
-  Mutex &lock() { return mMutex; }
-
   Rc<Program> program(const String &name);
 
   Rc<Program> createFromFile(const String &path, ShaderFormat format);
@@ -77,7 +77,6 @@ public:
   Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
 
 private:
-  Mutex mMutex;
   Rc<InfoPanel> mInfoPanel;
 };
 
@@ -97,11 +96,11 @@ class ShaderManager::InfoPanel final : public LogPanel {
     void *address;
     String strAddress;
     String name;
-    int countRef;
+    long usageCount;
 
     Option<Weak<Program>> dataRef;
 
-    ShaderDisplay(const String &name, void *dataAddress, Rc<Program> ref);
+    explicit ShaderDisplay(const Rc<Program> &data);
 
     static const ImGuiTableSortSpecs *imguiSortSpecs;
     static bool IMGUI_CDECL compare(const ShaderDisplay &a, const ShaderDisplay &b);
