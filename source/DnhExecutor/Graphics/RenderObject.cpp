@@ -1,629 +1,638 @@
-#include "source/GcLib/pch.h"
 
 #include "RenderObject.hpp"
 
+#include "Graphics.hpp"
 #include "Shader.hpp"
-#include "DirectGraphics.hpp"
 
 #include "MetasequoiaMesh.hpp"
 // #include "ElfreinaMesh.hpp"
 
 #include "DxScript.hpp"
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/gtx/euler_angles.hpp>
 
-#include "HLSL.hpp"
+#include "GLSL.hpp"
 
 using namespace gstd;
-using namespace directx;
+using namespace danmakufu;
+using namespace Magnum::Math::Literals;
+
+//
+// //****************************************************************************
+// // DirectionalLightingState
+// //****************************************************************************
+// void DirectionalLightingState::apply() {
+//   IDirect3DDevice9 *device = Graphics::GetBase()->GetDevice();
+//   device->SetRenderState(D3DRS_LIGHTING, mEnable);
+//   device->SetRenderState(D3DRS_SPECULARENABLE, mEnable ? bSpecularEnable_ : false);
+//   device->LightEnable(0, mEnable);
+//   if (mEnable) device->SetLight(0, &mLight);
+// }
+//
+// //****************************************************************************
+// // RenderObject
+// //****************************************************************************
+// RenderObject::RenderObject() {
+//   bCoordinate2D_ = false;
+//   disableMatrixTransform_ = false;
+//   bVertexShaderMode_ = false;
+//   flgUseVertexBufferMode_ = true;
+// }
+//
+// void RenderObject::Copy(RenderObject *src) {
+//   mLight = src->mLight;
+//
+//   mTexture = src->mTexture;
+//   renderTarget_ = src->renderTarget_;
+//
+//   mPosition = src->mPosition;
+//   mAngle = src->mAngle;
+//   mScale = src->mScale;
+//
+//   mRelativeMatrix = nullptr;
+//   if (src->mRelativeMatrix) {
+//     mRelativeMatrix = shared_ptr<D3DXMATRIX>(new D3DXMATRIX(*src->mRelativeMatrix));
+//   }
+//
+//   mShader = nullptr;
+//   if (src->mShader) {
+//     ShaderManager *manager = ShaderManager::GetBase();
+//     mShader = manager->CreateFromData(src->mShader->GetData());
+//   }
+//
+//   bCoordinate2D_ = src->bCoordinate2D_;
+//   disableMatrixTransform_ = src->disableMatrixTransform_;
+//   bVertexShaderMode_ = src->bVertexShaderMode_;
+//   flgUseVertexBufferMode_ = src->flgUseVertexBufferMode_;
+// }
+//
+// void RenderObject::SetPosition(float x, float y, float z) {
+//   mPosition = D3DXVECTOR3(x, y, z);
+//   D3DXVec3Scale(&mPosition, &mPosition, Graphics::g_dxCoordsMul_);
+// }
+//
+// void RenderObject::SetX(const float x) { mPosition.x = x * Graphics::g_dxCoordsMul_; }
+//
+// void RenderObject::SetY(const float y) { mPosition.y = y * Graphics::g_dxCoordsMul_; }
+//
+// void RenderObject::SetZ(const float z) { mPosition.z = z * Graphics::g_dxCoordsMul_; }
+//
+// void RenderObject::SetScaleXYZ(float sx, float sy, float sz) {
+//   mScale = D3DXVECTOR3(sx, sy, sz);
+//   D3DXVec3Scale(&mScale, &mScale, Graphics::g_dxCoordsMul_);
+// }
+//
+// //---------------------------------------------------------------------
+//
+// D3DXMATRIX RenderObject::CreateWorldMatrix(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
+//                                            const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
+//                                            const D3DXVECTOR2 &angleZ, const D3DXMATRIX *matRelative,
+//                                            const bool bCoordinate2D) {
+//   D3DXMATRIX mat;
+//   D3DXMatrixIdentity(&mat);
+//
+//   DxMath::ConstructRotationMatrix(&mat, angleX, angleY, angleZ);
+//
+//   bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
+//   bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
+//
+//   if (bScale || bPos) {
+//     if (bScale) {
+//       DxMath::MatrixApplyScaling(&mat, scale);
+//     }
+//     if (bPos) {
+//       mat._41 = position.x;
+//       mat._42 = position.y;
+//       mat._43 = position.z;
+//     }
+//   }
+//   if (matRelative) D3DXMatrixMultiply(&mat, &mat, matRelative);
+//
+//   if (bCoordinate2D) {
+//     Graphics *graphics = Graphics::GetBase();
+//     IDirect3DDevice9 *device = graphics->GetDevice();
+//
+//     D3DVIEWPORT9 viewPort;
+//     device->GetViewport(&viewPort);
+//     float width = viewPort.Width * 0.5f;
+//     float height = viewPort.Height * 0.5f;
+//
+//     auto &camera = graphics->camera();
+//     auto &camera2D = graphics->camera2D();
+//     if (camera2D->isEnabled()) {
+//       D3DXMATRIX matCamera = camera2D->matrix();
+//       mat = mat * matCamera;
+//     }
+//
+//     D3DXMATRIX matTrans;
+//     D3DXMatrixTranslation(&matTrans, -width, -height, 0);
+//
+//     D3DXMATRIX matScale;
+//     D3DXMatrixScaling(&matScale, 200.0f, 200.0f, -0.002f);
+//
+//     const D3DXMATRIX &matInvView = camera->GetViewInverseMatrix();
+//     const D3DXMATRIX &matInvProj = camera->GetProjectionInverseMatrix();
+//     D3DXMATRIX matInvViewPort;
+//     D3DXMatrixIdentity(&matInvViewPort);
+//     matInvViewPort._11 = 1.0f / width;
+//     matInvViewPort._22 = -1.0f / height;
+//     matInvViewPort._41 = -1.0f;
+//     matInvViewPort._42 = 1.0f;
+//
+//     mat = mat * matTrans * matScale * matInvViewPort * matInvProj * matInvView;
+//     mat._43 *= -1;
+//   }
+//
+//   return mat;
+// }
+//
+// D3DXMATRIX RenderObject::CreateWorldMatrix(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
+//                                            const D3DXVECTOR3 &angle, const D3DXMATRIX *matRelative,
+//                                            const bool bCoordinate2D) {
+//   D3DXMATRIX mat;
+//   D3DXMatrixIdentity(&mat);
+//
+//   {
+//     D3DXMATRIX matSRT;
+//     D3DXMatrixIdentity(&matSRT);
+//
+//     D3DXMatrixRotationYawPitchRoll(&matSRT, angle.y, angle.x, angle.z);
+//
+//     const bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
+//     const bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
+//
+//     if (bScale) {
+//       DxMath::MatrixApplyScaling(&matSRT, scale);
+//     }
+//     if (bPos) {
+//       matSRT._41 = position.x;
+//       matSRT._42 = position.y;
+//       matSRT._43 = position.z;
+//     }
+//
+//     D3DXMatrixMultiply(&mat, &mat, &matSRT);
+//   }
+//   if (matRelative) D3DXMatrixMultiply(&mat, &mat, matRelative);
+//
+//   if (bCoordinate2D) {
+//     Graphics *graphics = Graphics::GetBase();
+//     IDirect3DDevice9 *device = graphics->GetDevice();
+//
+//     D3DVIEWPORT9 viewPort;
+//     device->GetViewport(&viewPort);
+//     float width = viewPort.Width * 0.5f;
+//     float height = viewPort.Height * 0.5f;
+//
+//     auto &camera = graphics->camera();
+//     auto &camera2D = graphics->camera2D();
+//     if (camera2D->isEnabled()) {
+//       D3DXMatrixMultiply(&mat, &mat, &camera2D->matrix());
+//     }
+//
+//     D3DXMATRIX matTrans;
+//     D3DXMatrixTranslation(&matTrans, -width, -height, 0);
+//
+//     D3DXMATRIX matScale;
+//     D3DXMatrixScaling(&matScale, 200.0f, 200.0f, -0.002f);
+//
+//     const D3DXMATRIX &matInvView = camera->GetViewInverseMatrix();
+//     const D3DXMATRIX &matInvProj = camera->GetProjectionInverseMatrix();
+//     D3DXMATRIX matInvViewPort;
+//     D3DXMatrixIdentity(&matInvViewPort);
+//     matInvViewPort._11 = 1.0f / width;
+//     matInvViewPort._22 = -1.0f / height;
+//     matInvViewPort._41 = -1.0f;
+//     matInvViewPort._42 = 1.0f;
+//
+//     mat = mat * matTrans * matScale * matInvViewPort * matInvProj * matInvView;
+//     mat._43 *= -1;
+//   }
+//
+//   return mat;
+// }
+//
+// mat4 RenderObject::CreateWorldMatrixSprite3D(const vec3 position, const vec3 scale,
+//                                                    const Magnum::Rad angleX, const Magnum::Rad angleY,
+//                                                    const Magnum::Rad angleZ, const mat4 *relativeMatrix,
+//                                                    const bool billboard) {
+//   mat4 mat = glm::yawPitchRoll(*angleY, *angleX, *angleZ);
+//
+//   if (scale != vec3{1.f}) {
+//     mat = glm::scale(mat, scale);
+//   }
+//
+//   if (billboard) {
+//     Graphics& graphics = Graphics::instance();
+//     mat = graphics.camera()->viewTransposedMatrix() * mat;
+//   }
+//
+//   if (position != vec3{0.f}) {
+//     mat = glm::translate(mat4{1.f}, position) * mat;
+//   }
+//
+//   if (relativeMatrix) {
+//     if (billboard) {
+//       const auto relativePosition = vec3{(*relativeMatrix)[3]}; // Extract translation column
+//       mat = glm::translate(mat4{1.f}, relativePosition) * mat;
+//     } else {
+//       mat = *relativeMatrix * mat;
+//     }
+//   }
+//
+//   return mat;
+// }
+//
+// D3DXMATRIX RenderObject::CreateWorldMatrix2D(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
+//                                              const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
+//                                              const D3DXVECTOR2 &angleZ, const D3DXMATRIX *matCamera) {
+//   D3DXMATRIX mat;
+//   D3DXMatrixIdentity(&mat);
+//
+//   DxMath::ConstructRotationMatrix(&mat, angleX, angleY, angleZ);
+//
+//   bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
+//   bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
+//
+//   if (bScale || bPos) {
+//     if (bScale) {
+//       DxMath::MatrixApplyScaling(&mat, scale);
+//     }
+//     if (bPos) {
+//       mat._41 = position.x;
+//       mat._42 = position.y;
+//       mat._43 = position.z;
+//     }
+//   }
+//   if (matCamera) D3DXMatrixMultiply(&mat, &mat, matCamera);
+//
+//   return mat;
+// }
+//
+// D3DXMATRIX RenderObject::CreateWorldMatrixText2D(const D3DXVECTOR2 &centerPosition, const D3DXVECTOR3 &scale,
+//                                                  const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
+//                                                  const D3DXVECTOR2 &angleZ, const D3DXVECTOR2 &objectPosition,
+//                                                  const D3DXVECTOR2 &biasPosition, const D3DXMATRIX *matCamera) {
+//   D3DXMATRIX mat;
+//   D3DXMatrixTranslation(&mat, -centerPosition.x, -centerPosition.y, 0.0f);
+//
+//   {
+//     D3DXMATRIX matSRT;
+//     D3DXMatrixIdentity(&matSRT);
+//
+//     DxMath::ConstructRotationMatrix(&matSRT, angleX, angleY, angleZ);
+//
+//     if (scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f) {
+//       DxMath::MatrixApplyScaling(&matSRT, scale);
+//     }
+//     if (objectPosition.x != 0.0f || objectPosition.y != 0.0f) {
+//       matSRT._41 = objectPosition.x;
+//       matSRT._42 = objectPosition.y;
+//       matSRT._43 = 0.0f;
+//     }
+//
+//     D3DXMatrixMultiply(&matSRT, &mat, &matSRT);
+//     D3DXMatrixTranslation(&mat, centerPosition.x + biasPosition.x, centerPosition.y + biasPosition.y, 0.0f);
+//     D3DXMatrixMultiply(&mat, &matSRT, &mat);
+//   }
+//   if (matCamera) D3DXMatrixMultiply(&mat, &mat, matCamera);
+//
+//   return mat;
+// }
+//
+// //---------------------------------------------------------------------
+//
+// void RenderObject::SetCoordinate2dDeviceMatrix() {
+//   Graphics *graphics = Graphics::GetBase();
+//   IDirect3DDevice9 *device = graphics->GetDevice();
+//   float width = graphics->renderWidth();
+//   float height = graphics->renderHeight();
+//
+//   D3DVIEWPORT9 viewPort;
+//   device->GetViewport(&viewPort);
+//
+//   D3DXMATRIX viewMat;
+//   D3DXMATRIX persMat;
+//   D3DVECTOR viewFrom = D3DXVECTOR3(0, 0, -100);
+//   D3DXMatrixLookAtLH(&viewMat, (D3DXVECTOR3 *)&viewFrom, &D3DXVECTOR3(0, 0, 0), &D3DXVECTOR3(0, 1, 0));
+//   D3DXMatrixPerspectiveFovLH(&persMat, D3DXToRadian(180), (float)viewPort.Width / (float)viewPort.Height, 1, 2000);
+//
+//   viewMat = viewMat * persMat;
+//
+//   device->SetTransform(D3DTS_VIEW, &viewMat);
+// }
+//
+// //****************************************************************************
+// // RenderObjectPrimitive
+// //****************************************************************************
+// RenderObjectPrimitive::RenderObjectPrimitive() {
+//   typePrimitive_ = D3DPT_TRIANGLELIST;
+//
+//   strideVertexStreamZero_ = 0;
+// }
+//
+// RenderObjectPrimitive::~RenderObjectPrimitive() {}
+//
+// void RenderObjectPrimitive::Copy(RenderObject *_src) {
+//   RenderObject::Copy(_src);
+//
+//   auto src = (RenderObjectPrimitive *)_src;
+//
+//   typePrimitive_ = src->typePrimitive_;
+//
+//   strideVertexStreamZero_ = src->strideVertexStreamZero_;
+//   vertex_ = src->vertex_;
+//   vertexIndices_ = src->vertexIndices_;
+// }
+//
+// size_t RenderObjectPrimitive::GetPrimitiveCount() { return GetPrimitiveCount(typePrimitive_, GetVertexCount()); }
+//
+// size_t RenderObjectPrimitive::GetPrimitiveCount(D3DPRIMITIVETYPE typePrim, const size_t count) {
+//   switch (typePrim) {
+//   case D3DPT_POINTLIST:
+//     return count;
+//   case D3DPT_LINELIST:
+//     return count / 2U;
+//   case D3DPT_LINESTRIP:
+//     return (count > 0U ? count - 1U : 0U);
+//   case D3DPT_TRIANGLELIST:
+//     return count / 3U;
+//   case D3DPT_TRIANGLESTRIP:
+//   case D3DPT_TRIANGLEFAN:
+//     return (count > 1U ? count - 2U : 0U);
+//   }
+//   return 0U;
+// }
 
 //****************************************************************************
-// DirectionalLightingState
+// RenderObject2D
 //****************************************************************************
-DirectionalLightingState::DirectionalLightingState() {
-  bLightEnable_ = false;
-  bSpecularEnable_ = false;
-
-  ZeroMemory(&light_, sizeof(D3DLIGHT9));
-  light_.Type = D3DLIGHT_DIRECTIONAL;
-  light_.Diffuse = {0.5f, 0.5f, 0.5f, 0.0f};
-  light_.Specular = {0.0f, 0.0f, 0.0f, 0.0f};
-  light_.Ambient = {0.5f, 0.5f, 0.5f, 0.0f};
-  light_.Direction = D3DXVECTOR3(-1, -1, -1);
-}
-void DirectionalLightingState::Apply() {
-  IDirect3DDevice9 *device = DirectGraphics::GetBase()->GetDevice();
-  device->SetRenderState(D3DRS_LIGHTING, bLightEnable_);
-  device->SetRenderState(D3DRS_SPECULARENABLE, bLightEnable_ ? bSpecularEnable_ : false);
-  device->LightEnable(0, bLightEnable_);
-  if (bLightEnable_) device->SetLight(0, &light_);
-}
-
-//****************************************************************************
-// RenderObject
-//****************************************************************************
-RenderObject::RenderObject() {
-  position_ = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-  angle_ = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-  scale_ = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
-  posWeightCenter_ = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
-
-  bCoordinate2D_ = false;
-  disableMatrixTransform_ = false;
-  bVertexShaderMode_ = false;
-  flgUseVertexBufferMode_ = true;
-}
-RenderObject::~RenderObject() {}
-
-void RenderObject::Copy(RenderObject *src) {
-  lightParameter_ = src->lightParameter_;
-
-  texture_ = src->texture_;
-  renderTarget_ = src->renderTarget_;
-
-  posWeightCenter_ = src->posWeightCenter_;
-  position_ = src->position_;
-  angle_ = src->angle_;
-  scale_ = src->scale_;
-
-  matRelative_ = nullptr;
-  if (src->matRelative_) {
-    matRelative_ = shared_ptr<D3DXMATRIX>(new D3DXMATRIX(*src->matRelative_));
-  }
-
-  shader_ = nullptr;
-  if (src->shader_) {
-    ShaderManager *manager = ShaderManager::GetBase();
-    shader_ = manager->CreateFromData(src->shader_->GetData());
-  }
-
-  bCoordinate2D_ = src->bCoordinate2D_;
-  disableMatrixTransform_ = src->disableMatrixTransform_;
-  bVertexShaderMode_ = src->bVertexShaderMode_;
-  flgUseVertexBufferMode_ = src->flgUseVertexBufferMode_;
-}
-
-void RenderObject::SetPosition(float x, float y, float z) {
-  position_ = D3DXVECTOR3(x, y, z);
-  D3DXVec3Scale(&position_, &position_, DirectGraphics::g_dxCoordsMul_);
-}
-void RenderObject::SetX(float x) { position_.x = x * DirectGraphics::g_dxCoordsMul_; }
-void RenderObject::SetY(float y) { position_.y = y * DirectGraphics::g_dxCoordsMul_; }
-void RenderObject::SetZ(float z) { position_.z = z * DirectGraphics::g_dxCoordsMul_; }
-void RenderObject::SetScaleXYZ(float sx, float sy, float sz) {
-  scale_ = D3DXVECTOR3(sx, sy, sz);
-  D3DXVec3Scale(&scale_, &scale_, DirectGraphics::g_dxCoordsMul_);
-}
-
-//---------------------------------------------------------------------
-
-D3DXMATRIX RenderObject::CreateWorldMatrix(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
-                                           const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
-                                           const D3DXVECTOR2 &angleZ, const D3DXMATRIX *matRelative,
-                                           bool bCoordinate2D) {
-  D3DXMATRIX mat;
-  D3DXMatrixIdentity(&mat);
-
-  DxMath::ConstructRotationMatrix(&mat, angleX, angleY, angleZ);
-
-  bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
-  bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
-
-  if (bScale || bPos) {
-    if (bScale) {
-      DxMath::MatrixApplyScaling(&mat, scale);
-    }
-    if (bPos) {
-      mat._41 = position.x;
-      mat._42 = position.y;
-      mat._43 = position.z;
-    }
-  }
-  if (matRelative) D3DXMatrixMultiply(&mat, &mat, matRelative);
-
-  if (bCoordinate2D) {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
-    IDirect3DDevice9 *device = graphics->GetDevice();
-
-    D3DVIEWPORT9 viewPort;
-    device->GetViewport(&viewPort);
-    float width = viewPort.Width * 0.5f;
-    float height = viewPort.Height * 0.5f;
-
-    auto &camera = graphics->GetCamera();
-    auto &camera2D = graphics->GetCamera2D();
-    if (camera2D->IsEnable()) {
-      D3DXMATRIX matCamera = camera2D->GetMatrix();
-      mat = mat * matCamera;
-    }
-
-    D3DXMATRIX matTrans;
-    D3DXMatrixTranslation(&matTrans, -width, -height, 0);
-
-    D3DXMATRIX matScale;
-    D3DXMatrixScaling(&matScale, 200.0f, 200.0f, -0.002f);
-
-    const D3DXMATRIX &matInvView = camera->GetViewInverseMatrix();
-    const D3DXMATRIX &matInvProj = camera->GetProjectionInverseMatrix();
-    D3DXMATRIX matInvViewPort;
-    D3DXMatrixIdentity(&matInvViewPort);
-    matInvViewPort._11 = 1.0f / width;
-    matInvViewPort._22 = -1.0f / height;
-    matInvViewPort._41 = -1.0f;
-    matInvViewPort._42 = 1.0f;
-
-    mat = mat * matTrans * matScale * matInvViewPort * matInvProj * matInvView;
-    mat._43 *= -1;
-  }
-
-  return mat;
-}
-D3DXMATRIX RenderObject::CreateWorldMatrix(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
-                                           const D3DXVECTOR3 &angle, const D3DXMATRIX *matRelative,
-                                           bool bCoordinate2D) {
-  D3DXMATRIX mat;
-  D3DXMatrixIdentity(&mat);
-
-  {
-    D3DXMATRIX matSRT;
-    D3DXMatrixIdentity(&matSRT);
-
-    D3DXMatrixRotationYawPitchRoll(&matSRT, angle.y, angle.x, angle.z);
-
-    bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
-    bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
-
-    if (bScale) {
-      DxMath::MatrixApplyScaling(&matSRT, scale);
-    }
-    if (bPos) {
-      matSRT._41 = position.x;
-      matSRT._42 = position.y;
-      matSRT._43 = position.z;
-    }
-
-    D3DXMatrixMultiply(&mat, &mat, &matSRT);
-  }
-  if (matRelative) D3DXMatrixMultiply(&mat, &mat, matRelative);
-
-  if (bCoordinate2D) {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
-    IDirect3DDevice9 *device = graphics->GetDevice();
-
-    D3DVIEWPORT9 viewPort;
-    device->GetViewport(&viewPort);
-    float width = viewPort.Width * 0.5f;
-    float height = viewPort.Height * 0.5f;
-
-    auto &camera = graphics->GetCamera();
-    auto &camera2D = graphics->GetCamera2D();
-    if (camera2D->IsEnable()) {
-      D3DXMatrixMultiply(&mat, &mat, &camera2D->GetMatrix());
-    }
-
-    D3DXMATRIX matTrans;
-    D3DXMatrixTranslation(&matTrans, -width, -height, 0);
-
-    D3DXMATRIX matScale;
-    D3DXMatrixScaling(&matScale, 200.0f, 200.0f, -0.002f);
-
-    const D3DXMATRIX &matInvView = camera->GetViewInverseMatrix();
-    const D3DXMATRIX &matInvProj = camera->GetProjectionInverseMatrix();
-    D3DXMATRIX matInvViewPort;
-    D3DXMatrixIdentity(&matInvViewPort);
-    matInvViewPort._11 = 1.0f / width;
-    matInvViewPort._22 = -1.0f / height;
-    matInvViewPort._41 = -1.0f;
-    matInvViewPort._42 = 1.0f;
-
-    mat = mat * matTrans * matScale * matInvViewPort * matInvProj * matInvView;
-    mat._43 *= -1;
-  }
-
-  return mat;
-}
-
-D3DXMATRIX RenderObject::CreateWorldMatrixSprite3D(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
-                                                   const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
-                                                   const D3DXVECTOR2 &angleZ, const D3DXMATRIX *matRelative,
-                                                   bool bBillboard) {
-  D3DXMATRIX mat;
-  D3DXMatrixIdentity(&mat);
-
-  DxMath::ConstructRotationMatrix(&mat, angleX, angleY, angleZ);
-
-  bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
-  bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
-
-  if (bScale) {
-    DxMath::MatrixApplyScaling(&mat, scale);
-  }
-  if (bBillboard) {
-    DirectGraphics *graph = DirectGraphics::GetBase();
-    D3DXMatrixMultiply(&mat, &mat, &graph->GetCamera()->GetViewTransposedMatrix());
-  }
-  if (bPos) {
-    D3DXMATRIX matTrans;
-    D3DXMatrixTranslation(&matTrans, position.x, position.y, position.z);
-    D3DXMatrixMultiply(&mat, &mat, &matTrans);
-  }
-
-  if (matRelative) {
-    if (bBillboard) {
-      D3DXMATRIX matRelativeE;
-      D3DXVECTOR3 pos;
-      D3DXVec3TransformCoord(&pos, &D3DXVECTOR3(0, 0, 0), matRelative);
-      D3DXMatrixTranslation(&matRelativeE, pos.x, pos.y, pos.z);
-      D3DXMatrixMultiply(&mat, &mat, &matRelativeE);
-    } else {
-      D3DXMatrixMultiply(&mat, &mat, matRelative);
-    }
-  }
-
-  return mat;
-}
-
-D3DXMATRIX RenderObject::CreateWorldMatrix2D(const D3DXVECTOR3 &position, const D3DXVECTOR3 &scale,
-                                             const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
-                                             const D3DXVECTOR2 &angleZ, const D3DXMATRIX *matCamera) {
-  D3DXMATRIX mat;
-  D3DXMatrixIdentity(&mat);
-
-  DxMath::ConstructRotationMatrix(&mat, angleX, angleY, angleZ);
-
-  bool bScale = scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f;
-  bool bPos = position.x != 0.0f || position.y != 0.0f || position.z != 0.0f;
-
-  if (bScale || bPos) {
-    if (bScale) {
-      DxMath::MatrixApplyScaling(&mat, scale);
-    }
-    if (bPos) {
-      mat._41 = position.x;
-      mat._42 = position.y;
-      mat._43 = position.z;
-    }
-  }
-  if (matCamera) D3DXMatrixMultiply(&mat, &mat, matCamera);
-
-  return mat;
-}
-D3DXMATRIX RenderObject::CreateWorldMatrixText2D(const D3DXVECTOR2 &centerPosition, const D3DXVECTOR3 &scale,
-                                                 const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
-                                                 const D3DXVECTOR2 &angleZ, const D3DXVECTOR2 &objectPosition,
-                                                 const D3DXVECTOR2 &biasPosition, const D3DXMATRIX *matCamera) {
-  D3DXMATRIX mat;
-  D3DXMatrixTranslation(&mat, -centerPosition.x, -centerPosition.y, 0.0f);
-
-  {
-    D3DXMATRIX matSRT;
-    D3DXMatrixIdentity(&matSRT);
-
-    DxMath::ConstructRotationMatrix(&matSRT, angleX, angleY, angleZ);
-
-    if (scale.x != 1.0f || scale.y != 1.0f || scale.z != 1.0f) {
-      DxMath::MatrixApplyScaling(&matSRT, scale);
-    }
-    if (objectPosition.x != 0.0f || objectPosition.y != 0.0f) {
-      matSRT._41 = objectPosition.x;
-      matSRT._42 = objectPosition.y;
-      matSRT._43 = 0.0f;
-    }
-
-    D3DXMatrixMultiply(&matSRT, &mat, &matSRT);
-    D3DXMatrixTranslation(&mat, centerPosition.x + biasPosition.x, centerPosition.y + biasPosition.y, 0.0f);
-    D3DXMatrixMultiply(&mat, &matSRT, &mat);
-  }
-  if (matCamera) D3DXMatrixMultiply(&mat, &mat, matCamera);
-
-  return mat;
-}
-
-//---------------------------------------------------------------------
-
-void RenderObject::SetCoordinate2dDeviceMatrix() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-  float width = graphics->GetScreenWidth();
-  float height = graphics->GetScreenHeight();
-
-  D3DVIEWPORT9 viewPort;
-  device->GetViewport(&viewPort);
-
-  D3DXMATRIX viewMat;
-  D3DXMATRIX persMat;
-  D3DVECTOR viewFrom = D3DXVECTOR3(0, 0, -100);
-  D3DXMatrixLookAtLH(&viewMat, (D3DXVECTOR3 *)&viewFrom, &D3DXVECTOR3(0, 0, 0), &D3DXVECTOR3(0, 1, 0));
-  D3DXMatrixPerspectiveFovLH(&persMat, D3DXToRadian(180), (float)viewPort.Width / (float)viewPort.Height, 1, 2000);
-
-  viewMat = viewMat * persMat;
-
-  device->SetTransform(D3DTS_VIEW, &viewMat);
-}
+// RenderObject2D::RenderObject2D() {
+//   strideVertexStreamZero_ = sizeof(VERTEX_TLX);
+//   mCameraSensitive = true;
+// }
+//
+// RenderObject2D::~RenderObject2D() {}
+//
+// void RenderObject2D::Render() { RenderObject2D::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+//
+// void RenderObject2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
+//   Graphics *graphics = Graphics::GetBase();
+//   auto &camera = graphics->camera2D();
+//   bool bCamera = camera->isEnabled() && mCameraSensitive;
+//
+//   D3DXMATRIX matWorld;
+//   if (!disableMatrixTransform_) {
+//     matWorld = RenderObject::CreateWorldMatrix2D(
+//       mPosition, mScale, angX, angY, angZ, bCamera ? &camera->matrix() : nullptr
+//     );
+//   } else {
+//     matWorld = camera->matrix();
+//   }
+//
+//   RenderObject2D::Render(matWorld);
+// }
+//
+// void RenderObject2D::Render(const D3DXMATRIX &matTransform) {
+//   Graphics *graphics = Graphics::GetBase();
+//   IDirect3DDevice9 *device = graphics->GetDevice();
+//   auto &camera = graphics->camera2D();
+//   auto &camera3D = graphics->camera();
+//
+//   if (graphics->IsAllowRenderTargetChange()) {
+//     if (auto pRT = renderTarget_.lock())
+//       graphics->renderTarget(pRT);
+//     else
+//       graphics->renderTarget(nullptr);
+//   }
+//
+//   device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
+//   device->SetFVF(VERTEX_TLX::fvf);
+//
+//   {
+//     bool bUseIndex = vertexIndices_.size() > 0;
+//     size_t countVertex = std::min(GetVertexCount(), 65536U);
+//     size_t countIndex = std::min(vertexIndices_.size(), 65536U);
+//     size_t countPrim = std::min(GetPrimitiveCount(bUseIndex ? countIndex : countVertex), 65536U);
+//
+//     if (!bVertexShaderMode_) {
+//       mVertexCopy = vertex_;
+//       for (size_t iVert = 0; iVert < countVertex; ++iVert) {
+//         size_t pos = iVert * strideVertexStreamZero_;
+//         VERTEX_TLX *vertex = (VERTEX_TLX *)&mVertexCopy[pos];
+//         D3DXVECTOR4 *vPos = &vertex->position;
+//         D3DXVec3TransformCoord((D3DXVECTOR3 *)vPos, (D3DXVECTOR3 *)vPos, &matTransform);
+//       }
+//     }
+//
+//     ShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
+//
+//     VertexBufferManager *vbManager = VertexBufferManager::GetBase();
+//     auto vertexBuffer = vbManager->GetVertexBufferTLX();
+//     auto indexBuffer = vbManager->GetIndexBuffer();
+//
+//     if (flgUseVertexBufferMode_ || bVertexShaderMode_) {
+//       BufferLockParameter lockParam(D3DLOCK_DISCARD);
+//
+//       lockParam.SetSource(bVertexShaderMode_ ? vertex_ : mVertexCopy, countVertex, sizeof(VERTEX_TLX));
+//       vertexBuffer->UpdateBuffer(&lockParam);
+//
+//       if (bUseIndex) {
+//         lockParam.SetSource(vertexIndices_, countIndex, sizeof(uint16_t));
+//         indexBuffer->UpdateBuffer(&lockParam);
+//       }
+//     }
+//
+//     device->SetStreamSource(0, vertexBuffer->GetBuffer(), 0, sizeof(VERTEX_TLX));
+//     device->SetIndices(indexBuffer->GetBuffer());
+//
+//     {
+//       UINT countPass = 1;
+//       ID3DXEffect *effect = nullptr;
+//       if (mShader) {
+//         effect = mShader->GetEffect();
+//
+//         if (mShader->LoadTechnique()) {
+//           mShader->LoadParameter();
+//
+//           if (bVertexShaderMode_) {
+//             device->SetVertexDeclaration(shaderLib->GetVertexDeclarationTLX());
+//
+//             D3DXHANDLE handle = nullptr;
+//             if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) effect->SetMatrix(handle, &matTransform);
+//             if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
+//               effect->SetMatrix(handle, &graphics->viewportMatrix());
+//             }
+//           }
+//         }
+//
+//         effect->Begin(&countPass, 0);
+//       }
+//       for (UINT iPass = 0; iPass < countPass; ++iPass) {
+//         if (effect) effect->BeginPass(iPass);
+//
+//         if (flgUseVertexBufferMode_ || bVertexShaderMode_) {
+//           if (bUseIndex)
+//             device->DrawIndexedPrimitive(typePrimitive_, 0, 0, countVertex, 0, countPrim);
+//           else
+//             device->DrawPrimitive(typePrimitive_, 0, countPrim);
+//         } else {
+//           if (bUseIndex)
+//             device->DrawIndexedPrimitiveUP(typePrimitive_,
+//                                            0,
+//                                            countVertex,
+//                                            countPrim,
+//                                            vertexIndices_.data(),
+//                                            D3DFMT_INDEX16,
+//                                            mVertexCopy.data(),
+//                                            strideVertexStreamZero_);
+//           else
+//             device->DrawPrimitiveUP(typePrimitive_, countPrim, mVertexCopy.data(), strideVertexStreamZero_);
+//         }
+//
+//         if (effect) effect->EndPass();
+//       }
+//       if (effect) effect->End();
+//     }
+//
+//     device->SetIndices(nullptr);
+//     device->SetVertexDeclaration(nullptr);
+//   }
+// }
+//
+// void RenderObject2D::Copy(RenderObject *_src) {
+//   RenderObjectPrimitive::Copy(_src);
+//
+//   const auto src = (RenderObject2D *)_src;
+//
+//   mCameraSensitive = src->mCameraSensitive;
+// }
+//
+// void RenderObject2D::SetVertexCount(size_t count) {
+//   RenderObjectPrimitive::SetVertexCount(count);
+//   SetColorRGB(D3DCOLOR_ARGB(255, 255, 255, 255));
+//   alpha(255);
+// }
+//
+// VERTEX_TLX *RenderObject2D::vertex(size_t index) {
+//   size_t pos = index * strideVertexStreamZero_;
+//   if (pos >= vertex_.size()) return nullptr;
+//   return (VERTEX_TLX *)&vertex_[pos];
+// }
+//
+// void RenderObject2D::SetVertex(size_t index, const VERTEX_TLX &vertex) {
+//   size_t pos = index * strideVertexStreamZero_;
+//   if (pos >= vertex_.size()) return;
+//   memcpy(&vertex_[pos], &vertex, strideVertexStreamZero_);
+// }
+//
+// void RenderObject2D::vertexPosition(size_t index, float x, float y, float z, float w) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//
+//   x *= Graphics::g_dxCoordsMul_;
+//   y *= Graphics::g_dxCoordsMul_;
+//
+//   constexpr float bias = -0.5f;
+//   vertex->position.x = x + bias;
+//   vertex->position.y = y + bias;
+//   vertex->position.z = z;
+//   vertex->position.w = w;
+// }
+//
+// void RenderObject2D::vertexUV(size_t index, float u, float v) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//   vertex->texcoord.x = u;
+//   vertex->texcoord.y = v;
+// }
+//
+// void RenderObject2D::SetVertexColor(size_t index, D3DCOLOR color) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//   vertex->diffuse_color = color;
+// }
+//
+// void RenderObject2D::vertexColorARGB(size_t index, int a, int r, int g, int b) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//   vertex->diffuse_color = D3DCOLOR_ARGB(a, r, g, b);
+// }
+//
+// void RenderObject2D::vertexAlpha(size_t index, const int alpha) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//   vertex->diffuse_color = (vertex->diffuse_color & 0x00ffffff) | ((byte)alpha << 24);
+// }
+//
+// void RenderObject2D::SetVertexColorRGB(const size_t index, int r, int g, int b) {
+//   this->SetVertexColorRGB(index, D3DCOLOR_ARGB(0, r, g, b));
+// }
+//
+// void RenderObject2D::SetVertexColorRGB(size_t index, D3DCOLOR rgb) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return;
+//   vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | (rgb & 0x00ffffff);
+// }
+//
+// D3DCOLOR RenderObject2D::vertexColor(size_t index) {
+//   VERTEX_TLX *vertex = vertex(index);
+//   if (vertex == nullptr) return 0xffffffff;
+//   return vertex->diffuse_color;
+// }
+//
+// void RenderObject2D::SetColorRGB(D3DCOLOR color) {
+//   D3DCOLOR dc = color & 0x00ffffff;
+//   for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
+//     VERTEX_TLX *vertex = vertex(iVert);
+//     if (vertex == nullptr) return;
+//     vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | dc;
+//   }
+// }
+//
+// void RenderObject2D::alpha(const int alpha) {
+//   D3DCOLOR dc = (byte)alpha << 24;
+//   for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
+//     VERTEX_TLX *vertex = vertex(iVert);
+//     if (vertex == nullptr) return;
+//     vertex->diffuse_color = (vertex->diffuse_color & 0x00ffffff) | dc;
+//   }
+// }
 
 //****************************************************************************
-// RenderObjectPrimitive
+// RenderObject3D
 //****************************************************************************
-RenderObjectPrimitive::RenderObjectPrimitive() {
-  typePrimitive_ = D3DPT_TRIANGLELIST;
+RenderObject3D::RenderObject3D() { strideVertexStreamZero_ = sizeof(VERTEX_LX); }
 
-  strideVertexStreamZero_ = 0;
-}
-RenderObjectPrimitive::~RenderObjectPrimitive() {}
+RenderObject3D::~RenderObject3D() {}
 
-void RenderObjectPrimitive::Copy(RenderObject *_src) {
-  RenderObject::Copy(_src);
+void RenderObject3D::Render() { RenderObject3D::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
 
-  auto src = (RenderObjectPrimitive *)_src;
-
-  typePrimitive_ = src->typePrimitive_;
-
-  strideVertexStreamZero_ = src->strideVertexStreamZero_;
-  vertex_ = src->vertex_;
-  vertexIndices_ = src->vertexIndices_;
-}
-
-size_t RenderObjectPrimitive::GetPrimitiveCount() { return GetPrimitiveCount(typePrimitive_, GetVertexCount()); }
-size_t RenderObjectPrimitive::GetPrimitiveCount(D3DPRIMITIVETYPE typePrim, size_t count) {
-  switch (typePrim) {
-  case D3DPT_POINTLIST:
-    return count;
-  case D3DPT_LINELIST:
-    return count / 2U;
-  case D3DPT_LINESTRIP:
-    return (count > 0U ? count - 1U : 0U);
-  case D3DPT_TRIANGLELIST:
-    return count / 3U;
-  case D3DPT_TRIANGLESTRIP:
-  case D3DPT_TRIANGLEFAN:
-    return (count > 1U ? count - 2U : 0U);
-  }
-  return 0U;
-}
-
-//****************************************************************************
-// RenderObjectTLX
-//****************************************************************************
-RenderObjectTLX::RenderObjectTLX() {
-  strideVertexStreamZero_ = sizeof(VERTEX_TLX);
-  bPermitCamera_ = true;
-}
-RenderObjectTLX::~RenderObjectTLX() {}
-
-void RenderObjectTLX::Render() { RenderObjectTLX::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
-void RenderObjectTLX::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  auto &camera = graphics->GetCamera2D();
-  bool bCamera = camera->IsEnable() && bPermitCamera_;
-
+void RenderObject3D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
   D3DXMATRIX matWorld;
   if (!disableMatrixTransform_) {
-    matWorld = RenderObject::CreateWorldMatrix2D(position_, scale_, angX, angY, angZ,
-                                                 bCamera ? &camera->GetMatrix() : nullptr);
+    matWorld = RenderObject::CreateWorldMatrix(mPosition, mScale, angX, angY, angZ, mRelativeMatrix.get(), false);
   } else {
-    matWorld = camera->GetMatrix();
-  }
-
-  RenderObjectTLX::Render(matWorld);
-}
-void RenderObjectTLX::Render(const D3DXMATRIX &matTransform) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-  auto &camera = graphics->GetCamera2D();
-  auto &camera3D = graphics->GetCamera();
-
-  if (graphics->IsAllowRenderTargetChange()) {
-    if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
-    else
-      graphics->SetRenderTarget(nullptr);
-  }
-
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
-  device->SetFVF(VERTEX_TLX::fvf);
-
-  {
-    bool bUseIndex = vertexIndices_.size() > 0;
-    size_t countVertex = std::min(GetVertexCount(), 65536U);
-    size_t countIndex = std::min(vertexIndices_.size(), 65536U);
-    size_t countPrim = std::min(GetPrimitiveCount(bUseIndex ? countIndex : countVertex), 65536U);
-
-    if (!bVertexShaderMode_) {
-      vertCopy_ = vertex_;
-      for (size_t iVert = 0; iVert < countVertex; ++iVert) {
-        size_t pos = iVert * strideVertexStreamZero_;
-        VERTEX_TLX *vertex = (VERTEX_TLX *)&vertCopy_[pos];
-        D3DXVECTOR4 *vPos = &vertex->position;
-        D3DXVec3TransformCoord((D3DXVECTOR3 *)vPos, (D3DXVECTOR3 *)vPos, &matTransform);
-      }
-    }
-
-    RenderShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
-
-    VertexBufferManager *vbManager = VertexBufferManager::GetBase();
-    auto vertexBuffer = vbManager->GetVertexBufferTLX();
-    auto indexBuffer = vbManager->GetIndexBuffer();
-
-    if (flgUseVertexBufferMode_ || bVertexShaderMode_) {
-      BufferLockParameter lockParam(D3DLOCK_DISCARD);
-
-      lockParam.SetSource(bVertexShaderMode_ ? vertex_ : vertCopy_, countVertex, sizeof(VERTEX_TLX));
-      vertexBuffer->UpdateBuffer(&lockParam);
-
-      if (bUseIndex) {
-        lockParam.SetSource(vertexIndices_, countIndex, sizeof(uint16_t));
-        indexBuffer->UpdateBuffer(&lockParam);
-      }
-    }
-
-    device->SetStreamSource(0, vertexBuffer->GetBuffer(), 0, sizeof(VERTEX_TLX));
-    device->SetIndices(indexBuffer->GetBuffer());
-
-    {
-      UINT countPass = 1;
-      ID3DXEffect *effect = nullptr;
-      if (shader_) {
-        effect = shader_->GetEffect();
-
-        if (shader_->LoadTechnique()) {
-          shader_->LoadParameter();
-
-          if (bVertexShaderMode_) {
-            device->SetVertexDeclaration(shaderLib->GetVertexDeclarationTLX());
-
-            D3DXHANDLE handle = nullptr;
-            if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) effect->SetMatrix(handle, &matTransform);
-            if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-              effect->SetMatrix(handle, &graphics->GetViewPortMatrix());
-            }
-          }
-        }
-
-        effect->Begin(&countPass, 0);
-      }
-      for (UINT iPass = 0; iPass < countPass; ++iPass) {
-        if (effect) effect->BeginPass(iPass);
-
-        if (flgUseVertexBufferMode_ || bVertexShaderMode_) {
-          if (bUseIndex)
-            device->DrawIndexedPrimitive(typePrimitive_, 0, 0, countVertex, 0, countPrim);
-          else
-            device->DrawPrimitive(typePrimitive_, 0, countPrim);
-        } else {
-          if (bUseIndex)
-            device->DrawIndexedPrimitiveUP(typePrimitive_, 0, countVertex, countPrim, vertexIndices_.data(),
-                                           D3DFMT_INDEX16, vertCopy_.data(), strideVertexStreamZero_);
-          else
-            device->DrawPrimitiveUP(typePrimitive_, countPrim, vertCopy_.data(), strideVertexStreamZero_);
-        }
-
-        if (effect) effect->EndPass();
-      }
-      if (effect) effect->End();
-    }
-
-    device->SetIndices(nullptr);
-    device->SetVertexDeclaration(nullptr);
-  }
-}
-
-void RenderObjectTLX::Copy(RenderObject *_src) {
-  RenderObjectPrimitive::Copy(_src);
-
-  auto src = (RenderObjectTLX *)_src;
-
-  bPermitCamera_ = src->bPermitCamera_;
-}
-
-void RenderObjectTLX::SetVertexCount(size_t count) {
-  RenderObjectPrimitive::SetVertexCount(count);
-  SetColorRGB(D3DCOLOR_ARGB(255, 255, 255, 255));
-  SetAlpha(255);
-}
-VERTEX_TLX *RenderObjectTLX::GetVertex(size_t index) {
-  size_t pos = index * strideVertexStreamZero_;
-  if (pos >= vertex_.size()) return nullptr;
-  return (VERTEX_TLX *)&vertex_[pos];
-}
-void RenderObjectTLX::SetVertex(size_t index, const VERTEX_TLX &vertex) {
-  size_t pos = index * strideVertexStreamZero_;
-  if (pos >= vertex_.size()) return;
-  memcpy(&vertex_[pos], &vertex, strideVertexStreamZero_);
-}
-void RenderObjectTLX::SetVertexPosition(size_t index, float x, float y, float z, float w) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-
-  x *= DirectGraphics::g_dxCoordsMul_;
-  y *= DirectGraphics::g_dxCoordsMul_;
-
-  constexpr float bias = -0.5f;
-  vertex->position.x = x + bias;
-  vertex->position.y = y + bias;
-  vertex->position.z = z;
-  vertex->position.w = w;
-}
-void RenderObjectTLX::SetVertexUV(size_t index, float u, float v) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-  vertex->texcoord.x = u;
-  vertex->texcoord.y = v;
-}
-void RenderObjectTLX::SetVertexColor(size_t index, D3DCOLOR color) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-  vertex->diffuse_color = color;
-}
-void RenderObjectTLX::SetVertexColorARGB(size_t index, int a, int r, int g, int b) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-  vertex->diffuse_color = D3DCOLOR_ARGB(a, r, g, b);
-}
-void RenderObjectTLX::SetVertexAlpha(size_t index, int alpha) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-  vertex->diffuse_color = (vertex->diffuse_color & 0x00ffffff) | ((byte)alpha << 24);
-}
-void RenderObjectTLX::SetVertexColorRGB(size_t index, int r, int g, int b) {
-  this->SetVertexColorRGB(index, D3DCOLOR_ARGB(0, r, g, b));
-}
-void RenderObjectTLX::SetVertexColorRGB(size_t index, D3DCOLOR rgb) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return;
-  vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | (rgb & 0x00ffffff);
-}
-D3DCOLOR RenderObjectTLX::GetVertexColor(size_t index) {
-  VERTEX_TLX *vertex = GetVertex(index);
-  if (vertex == nullptr) return 0xffffffff;
-  return vertex->diffuse_color;
-}
-void RenderObjectTLX::SetColorRGB(D3DCOLOR color) {
-  D3DCOLOR dc = color & 0x00ffffff;
-  for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
-    VERTEX_TLX *vertex = GetVertex(iVert);
-    if (vertex == nullptr) return;
-    vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | dc;
-  }
-}
-void RenderObjectTLX::SetAlpha(int alpha) {
-  D3DCOLOR dc = (byte)alpha << 24;
-  for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
-    VERTEX_TLX *vertex = GetVertex(iVert);
-    if (vertex == nullptr) return;
-    vertex->diffuse_color = (vertex->diffuse_color & 0x00ffffff) | dc;
-  }
-}
-
-//****************************************************************************
-// RenderObjectLX
-//****************************************************************************
-RenderObjectLX::RenderObjectLX() { strideVertexStreamZero_ = sizeof(VERTEX_LX); }
-RenderObjectLX::~RenderObjectLX() {}
-
-void RenderObjectLX::Render() { RenderObjectLX::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
-void RenderObjectLX::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  D3DXMATRIX matWorld;
-  if (!disableMatrixTransform_) {
-    matWorld = RenderObject::CreateWorldMatrix(position_, scale_, angX, angY, angZ, matRelative_.get(), false);
-  } else {
-    if (matRelative_ == nullptr)
+    if (mRelativeMatrix == nullptr)
       D3DXMatrixIdentity(&matWorld);
     else
-      matWorld = *matRelative_;
+      matWorld = *mRelativeMatrix;
   }
 
-  RenderObjectLX::Render(matWorld);
+  RenderObject3D::Render(matWorld);
 }
-void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+
+void RenderObject3D::Render(const D3DXMATRIX &matTransform) {
+  Graphics *graphics = Graphics::GetBase();
   IDirect3DDevice9 *device = graphics->GetDevice();
 
   if (graphics->IsAllowRenderTargetChange()) {
     if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
+      graphics->framebuffer(pRT);
     else
-      graphics->SetRenderTarget(nullptr);
+      graphics->framebuffer(nullptr);
   }
 
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
+  device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
   device->SetFVF(VERTEX_LX::fvf);
 
   device->SetTransform(D3DTS_WORLD, &matTransform);
@@ -634,7 +643,7 @@ void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
     size_t countIndex = std::min(vertexIndices_.size(), 65536U);
     size_t countPrim = std::min(GetPrimitiveCount(bUseIndex ? countIndex : countVertex), 65536U);
 
-    RenderShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
+    ShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
 
     VertexBufferManager *vbManager = VertexBufferManager::GetBase();
     auto vertexBuffer = vbManager->GetVertexBufferLX();
@@ -657,19 +666,19 @@ void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
 
     UINT countPass = 1;
     ID3DXEffect *effect = nullptr;
-    if (shader_ != nullptr) {
-      effect = shader_->GetEffect();
+    if (mShader != nullptr) {
+      effect = mShader->GetEffect();
 
-      if (shader_->LoadTechnique()) {
-        shader_->LoadParameter();
+      if (mShader->LoadTechnique()) {
+        mShader->LoadParameter();
 
         if (bVertexShaderMode_) {
-          VertexFogState *fogParam = graphics->GetFogState();
+          VertexFogState *fogParam = graphics->fogState();
 
-          auto &camera = DirectGraphics::GetBase()->GetCamera();
+          auto &camera = Graphics::GetBase()->GetCamera();
 
-          bool bFog = graphics->IsFogEnable();
-          graphics->SetFogEnable(false);
+          bool bFog = graphics->isFogEnabled();
+          graphics->fogMode(false);
           device->SetVertexDeclaration(shaderLib->GetVertexDeclarationLX());
 
           D3DXHANDLE handle = nullptr;
@@ -685,7 +694,7 @@ void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
             if (handle = effect->GetParameterBySemantic(nullptr, "FOGCOLOR"))
               effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->color)), 3);
             if (handle = effect->GetParameterBySemantic(nullptr, "FOGDIST"))
-              effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->fogDist)), 2);
+              effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->clipRange)), 2);
           }
         }
       }
@@ -702,8 +711,14 @@ void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
           device->DrawPrimitive(typePrimitive_, 0, countPrim);
       } else {
         if (bUseIndex)
-          device->DrawIndexedPrimitiveUP(typePrimitive_, 0, countVertex, countPrim, vertexIndices_.data(),
-                                         D3DFMT_INDEX16, vertex_.data(), strideVertexStreamZero_);
+          device->DrawIndexedPrimitiveUP(typePrimitive_,
+                                         0,
+                                         countVertex,
+                                         countPrim,
+                                         vertexIndices_.data(),
+                                         D3DFMT_INDEX16,
+                                         vertex_.data(),
+                                         strideVertexStreamZero_);
         else
           device->DrawPrimitiveUP(typePrimitive_, countPrim, vertex_.data(), strideVertexStreamZero_);
       }
@@ -717,68 +732,79 @@ void RenderObjectLX::Render(const D3DXMATRIX &matTransform) {
   }
 }
 
-void RenderObjectLX::SetVertexCount(size_t count) {
+void RenderObject3D::SetVertexCount(size_t count) {
   RenderObjectPrimitive::SetVertexCount(count);
   SetColorRGB(D3DCOLOR_ARGB(255, 255, 255, 255));
   SetAlpha(255);
 }
-VERTEX_LX *RenderObjectLX::GetVertex(size_t index) {
+
+VERTEX_LX *RenderObject3D::GetVertex(size_t index) {
   size_t pos = index * strideVertexStreamZero_;
   if (pos >= vertex_.size()) return nullptr;
   return (VERTEX_LX *)&vertex_[pos];
 }
-void RenderObjectLX::SetVertex(size_t index, const VERTEX_LX &vertex) {
+
+void RenderObject3D::SetVertex(size_t index, const VERTEX_LX &vertex) {
   size_t pos = index * strideVertexStreamZero_;
   if (pos >= vertex_.size()) return;
   memcpy(&vertex_[pos], &vertex, strideVertexStreamZero_);
 }
-void RenderObjectLX::SetVertexPosition(size_t index, float x, float y, float z) {
+
+void RenderObject3D::SetVertexPosition(const size_t index, float x, float y, float z) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
 
-  x *= DirectGraphics::g_dxCoordsMul_;
-  y *= DirectGraphics::g_dxCoordsMul_;
+  x *= Graphics::g_dxCoordsMul_;
+  y *= Graphics::g_dxCoordsMul_;
 
   constexpr float bias = -0.5f;
   vertex->position.x = x + bias;
   vertex->position.y = y + bias;
   vertex->position.z = z;
 }
-void RenderObjectLX::SetVertexUV(size_t index, float u, float v) {
+
+void RenderObject3D::SetVertexUV(const size_t index, float u, float v) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->texcoord.x = u;
   vertex->texcoord.y = v;
 }
-void RenderObjectLX::SetVertexColor(size_t index, D3DCOLOR color) {
+
+void RenderObject3D::SetVertexColor(const size_t index, D3DCOLOR color) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->diffuse_color = color;
 }
-void RenderObjectLX::SetVertexColorARGB(size_t index, int a, int r, int g, int b) {
+
+void RenderObject3D::SetVertexColorARGB(const size_t index, int a, int r, int g, int b) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->diffuse_color = D3DCOLOR_ARGB(a, r, g, b);
 }
-void RenderObjectLX::SetVertexAlpha(size_t index, int alpha) {
+
+void RenderObject3D::SetVertexAlpha(const size_t index, const int alpha) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->diffuse_color = (vertex->diffuse_color & 0x00ffffff) | ((byte)alpha << 24);
 }
-void RenderObjectLX::SetVertexColorRGB(size_t index, int r, int g, int b) {
+
+void RenderObject3D::SetVertexColorRGB(const size_t index, int r, int g, int b) {
   this->SetVertexColorRGB(index, D3DCOLOR_ARGB(0, r, g, b));
 }
-void RenderObjectLX::SetVertexColorRGB(size_t index, D3DCOLOR rgb) {
+
+void RenderObject3D::SetVertexColorRGB(const size_t index, D3DCOLOR rgb) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | (rgb & 0x00ffffff);
 }
-D3DCOLOR RenderObjectLX::GetVertexColor(size_t index) {
+
+D3DCOLOR RenderObject3D::GetVertexColor(const size_t index) {
   VERTEX_LX *vertex = GetVertex(index);
   if (vertex == nullptr) return 0xffffffff;
   return vertex->diffuse_color;
 }
-void RenderObjectLX::SetColorRGB(D3DCOLOR color) {
+
+void RenderObject3D::SetColorRGB(D3DCOLOR color) {
   D3DCOLOR dc = color & 0x00ffffff;
   for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
     VERTEX_LX *vertex = GetVertex(iVert);
@@ -786,7 +812,8 @@ void RenderObjectLX::SetColorRGB(D3DCOLOR color) {
     vertex->diffuse_color = (vertex->diffuse_color & 0xff000000) | dc;
   }
 }
-void RenderObjectLX::SetAlpha(int alpha) {
+
+void RenderObject3D::SetAlpha(const int alpha) {
   D3DCOLOR dc = (byte)alpha << 24;
   for (size_t iVert = 0; iVert < vertex_.size(); ++iVert) {
     VERTEX_LX *vertex = GetVertex(iVert);
@@ -807,23 +834,26 @@ RenderObjectNX::RenderObjectNX() {
   // pIndexBuffer_ = nullptr;
   vertexBufferSize_ = 0;
 }
+
 RenderObjectNX::~RenderObjectNX() {
   ptr_release(pVertexBuffer_);
   // ptr_release(pIndexBuffer_);
 }
+
 void RenderObjectNX::Render() { RenderObjectNX::Render(nullptr); }
+
 void RenderObjectNX::Render(D3DXMATRIX *matTransform) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+  Graphics *graphics = Graphics::GetBase();
   IDirect3DDevice9 *device = graphics->GetDevice();
 
   if (graphics->IsAllowRenderTargetChange()) {
     if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
+      graphics->framebuffer(pRT);
     else
-      graphics->SetRenderTarget(nullptr);
+      graphics->framebuffer(nullptr);
   }
 
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
+  device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
   device->SetFVF(VERTEX_NX::fvf);
 
   {
@@ -832,7 +862,7 @@ void RenderObjectNX::Render(D3DXMATRIX *matTransform) {
     size_t countIndex = vertexIndices_.size();
     size_t countPrim = GetPrimitiveCount(bUseIndex ? countIndex : countVertex);
 
-    RenderShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
+    ShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
 
     VertexBufferManager *vbManager = VertexBufferManager::GetBase();
     auto indexBuffer = vbManager->GetIndexBuffer();
@@ -851,24 +881,24 @@ void RenderObjectNX::Render(D3DXMATRIX *matTransform) {
 
     UINT countPass = 1;
     ID3DXEffect *effect = nullptr;
-    if (shader_ != nullptr) {
-      effect = shader_->GetEffect();
+    if (mShader != nullptr) {
+      effect = mShader->GetEffect();
 
-      if (shader_->LoadTechnique()) {
-        shader_->LoadParameter();
+      if (mShader->LoadTechnique()) {
+        mShader->LoadParameter();
 
         if (bVertexShaderMode_) {
-          VertexFogState *fogParam = graphics->GetFogState();
+          VertexFogState *fogParam = graphics->fogState();
 
-          auto &camera = graphics->GetCamera();
+          auto &camera = graphics->camera();
 
-          bool bFog = graphics->IsFogEnable();
-          graphics->SetFogEnable(false);
+          bool bFog = graphics->isFogEnabled();
+          graphics->fogMode(false);
           device->SetVertexDeclaration(shaderLib->GetVertexDeclarationNX());
 
           D3DXHANDLE handle = nullptr;
           if (handle = effect->GetParameterBySemantic(nullptr, "WORLD"))
-            effect->SetMatrix(handle, matTransform ? matTransform : &graphics->GetCamera()->GetIdentity());
+            effect->SetMatrix(handle, matTransform ? matTransform : &graphics->camera()->GetIdentity());
           if (handle = effect->GetParameterBySemantic(nullptr, "VIEW"))
             effect->SetMatrix(handle, &camera->GetViewMatrix());
           if (handle = effect->GetParameterBySemantic(nullptr, "PROJECTION"))
@@ -880,7 +910,7 @@ void RenderObjectNX::Render(D3DXMATRIX *matTransform) {
             if (handle = effect->GetParameterBySemantic(nullptr, "FOGCOLOR"))
               effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->color)), 3);
             if (handle = effect->GetParameterBySemantic(nullptr, "FOGDIST"))
-              effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->fogDist)), 2);
+              effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->clipRange)), 2);
           }
         }
       }
@@ -906,11 +936,11 @@ void RenderObjectNX::Render(D3DXMATRIX *matTransform) {
 void RenderObjectNX::Copy(RenderObject *_src) {
   RenderObjectPrimitive::Copy(_src);
 
-  auto src = (RenderObjectNX *)_src;
+  const auto src = (RenderObjectNX *)_src;
 
   color_ = src->color_;
 
-  IDirect3DDevice9 *device = DirectGraphics::GetBase()->GetDevice();
+  IDirect3DDevice9 *device = Graphics::GetBase()->GetDevice();
 
   ptr_release(pVertexBuffer_);
   {
@@ -934,30 +964,34 @@ VERTEX_NX *RenderObjectNX::GetVertex(size_t index) {
   if (pos >= vertex_.size()) return nullptr;
   return (VERTEX_NX *)&vertex_[pos];
 }
+
 void RenderObjectNX::SetVertex(size_t index, const VERTEX_NX &vertex) {
   size_t pos = index * strideVertexStreamZero_;
   if (pos >= vertex_.size()) return;
   memcpy(&vertex_[pos], &vertex, strideVertexStreamZero_);
 }
-void RenderObjectNX::SetVertexPosition(size_t index, float x, float y, float z) {
+
+void RenderObjectNX::SetVertexPosition(const size_t index, float x, float y, float z) {
   VERTEX_NX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
 
-  x *= DirectGraphics::g_dxCoordsMul_;
-  y *= DirectGraphics::g_dxCoordsMul_;
+  x *= Graphics::g_dxCoordsMul_;
+  y *= Graphics::g_dxCoordsMul_;
 
   constexpr float bias = -0.5f;
   vertex->position.x = x + bias;
   vertex->position.y = y + bias;
   vertex->position.z = z;
 }
-void RenderObjectNX::SetVertexUV(size_t index, float u, float v) {
+
+void RenderObjectNX::SetVertexUV(const size_t index, float u, float v) {
   VERTEX_NX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->texcoord.x = u;
   vertex->texcoord.y = v;
 }
-void RenderObjectNX::SetVertexNormal(size_t index, float x, float y, float z) {
+
+void RenderObjectNX::SetVertexNormal(const size_t index, float x, float y, float z) {
   VERTEX_NX *vertex = GetVertex(index);
   if (vertex == nullptr) return;
   vertex->normal.x = x;
@@ -969,67 +1003,119 @@ void RenderObjectNX::SetVertexNormal(size_t index, float x, float y, float z) {
 // Sprite2D
 //****************************************************************************
 Sprite2D::Sprite2D() {
-  SetVertexCount(4); // Top-left, top-right, bottom-left, bottom-right (Z pattern)
-  SetPrimitiveType(D3DPT_TRIANGLESTRIP);
-
-  flgUseVertexBufferMode_ = false;
+  // Allocate memory for 4 vertices, use GL_DYNAMIC_DRAW since sprite data might change
+  mVBO->setData(sizeof(Vertex2D) * mVertices.size(), nullptr, GL_DYNAMIC_DRAW);
+  setupVAO<Vertex2D>(*mVAO, *mVBO);
 }
-Sprite2D::~Sprite2D() {}
 
-void Sprite2D::SetSourceRect(const DxRect<int> &rcSrc) {
-  if (texture_ == nullptr) return;
-  float width = texture_->GetWidth();
-  float height = texture_->GetHeight();
+void Sprite2D::render() {
+  if (!material.shader) return;
+  material.shader->use();
 
-  SetVertexUV(0, rcSrc.left / width, rcSrc.top / height);
-  SetVertexUV(1, rcSrc.right / width, rcSrc.top / height);
-  SetVertexUV(2, rcSrc.left / width, rcSrc.bottom / height);
-  SetVertexUV(3, rcSrc.right / width, rcSrc.bottom / height);
+  // 2. Compute the Model Matrix (Transformations)
+  mat4 model{1.f}; // Identity matrix
+
+  // Translate to position
+  model = glm::translate(model, transform.position);
+
+  // Handle rotation
+  if (transform.angle.z != 0.0f) {
+    model = glm::rotate(model, glm::radians(transform.angle.z), vec3(0.0f, 0.0f, 1.0f));
+  }
+
+  // Scale the sprite
+  model = glm::scale(model, transform.scale);
+
+  // Apply parent relative matrix if one exists
+  if (transform.relativeMatrix) {
+    model = *transform.relativeMatrix * model;
+  }
+
+  // Send the model matrix to the vertex shader
+  material.shader->setUniform("g_mMode", model);
+
+  // Note: We assume the Orthographic Projection matrix (u_Projection)
+  // is already set globally in the shader by your Camera/Renderer system.
+
+  // 3. Bind the Texture
+  if (material.texture) {
+    material.texture->texture()->bindActive(0);
+    material.shader->setUniform("samp0_", 0);
+  }
+
+  // Upload the CPU array to the GPU buffer
+  mVBO->setSubData(0, sizeof(Vertex2D) * mVertices.size(), mVertices.data());
+
+  // Draw the 4 vertices as a quad using a Triangle Strip.
+  // This avoids needing an Element Buffer Object (EBO) for indices.
+  mVAO->drawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
-void Sprite2D::SetDestinationRect(const DxRect<double> &rcDest) {
-  D3DXVECTOR4 pos = D3DXVECTOR4(rcDest.left, rcDest.top, rcDest.right, rcDest.bottom);
-  // D3DXVec4Scale(&pos, &pos, DirectGraphics::g_dxCoordsMul_);
 
-  SetVertexPosition(0, pos.x, pos.y);
-  SetVertexPosition(1, pos.z, pos.y);
-  SetVertexPosition(2, pos.x, pos.w);
-  SetVertexPosition(3, pos.z, pos.w);
+void Sprite2D::sourceRect(const irect sourceRect) {
+  if (!material.texture) return;
+
+  mSourceRect = sourceRect;
+
+  const auto size = static_cast<vec2>(material.texture->size());
+
+  mVertices[0].texCoord = static_cast<vec2>(sourceRect.top_left()) / size;
+  mVertices[1].texCoord = static_cast<vec2>(sourceRect.top_right()) / size;
+  mVertices[2].texCoord = static_cast<vec2>(sourceRect.bottom_left()) / size;
+  mVertices[3].texCoord = static_cast<vec2>(sourceRect.bottom_right()) / size;
 }
-void Sprite2D::SetVertex(const DxRect<int> &rcSrc, const DxRect<double> &rcDest, D3DCOLOR color) {
-  SetSourceRect(rcSrc);
-  SetDestinationRect(rcDest);
-  SetColorRGB(color);
-  SetAlpha(ColorAccess::GetColorA(color));
+
+void Sprite2D::destinationRect(const rect destRect) {
+  mDestinationRect = destRect;
+
+  mVertices[0].position = vec3{destRect.top_left(), 0};
+  mVertices[1].position = vec3{destRect.top_right(), 0};
+  mVertices[2].position = vec3{destRect.bottom_left(), 0};
+  mVertices[3].position = vec3{destRect.bottom_right(), 0};
 }
-DxRect<double> Sprite2D::GetDestinationRect() {
-  constexpr float bias = -0.5f;
 
-  VERTEX_TLX *vertexLeftTop = GetVertex(0);
-  VERTEX_TLX *vertexRightBottom = GetVertex(3);
+void Sprite2D::vertex(const irect source, const rect destRect, const u8color4 color) {
+  sourceRect(source);
+  destinationRect(destRect);
 
-  DxRect<double> rect(vertexLeftTop->position.x - bias, vertexLeftTop->position.y - bias,
-                      vertexRightBottom->position.x - bias, vertexRightBottom->position.y - bias);
-
-  return rect;
+  mVertices[0].color = mVertices[1].color = mVertices[2].color = mVertices[3].color = color;
 }
-void Sprite2D::SetDestinationCenter() {
-  if (texture_ == nullptr || GetVertexCount() < 4U) return;
-  float width = texture_->GetWidth();
-  float height = texture_->GetHeight();
 
-  VERTEX_TLX *vertLT = GetVertex(0); // Top-left
-  VERTEX_TLX *vertRB = GetVertex(3); // Bottom-right
+void Sprite2D::destinationCenter() {
+  if (!material.texture) return;
 
-  float vWidth = (vertRB->texcoord.x - vertLT->texcoord.x) * width / 2.0f;
-  float vHeight = (vertRB->texcoord.y - vertLT->texcoord.y) * height / 2.0f;
+  const vec2 halfSize = static_cast<vec2>(mSourceRect.size) / 2.f;
 
-  SetDestinationRect(DxRect<double>(-vWidth, -vHeight, vWidth, vHeight));
+  destinationRect(rect{-halfSize, mSourceRect.size});
 }
 
 //****************************************************************************
 // SpriteList2D
 //****************************************************************************
-SpriteList2D::SpriteList2D() {
+SpriteList2D::SpriteList2D(): mVAO {new globjects::VertexArray}, mVBO{new globjects::Buffer}, mEBO{new globjects::Buffer} {
+  // Allocate memory for Max Sprites * 4 vertices per sprite
+  mVBO->setData(maxSprites * 4 * sizeof(Vertex2D), nullptr, GL_DYNAMIC_DRAW);
+  setupVAO<Vertex2D>(*mVAO, *mVBO);
+
+  // Setup EBO (Index Buffer)
+  // We can pre-calculate and upload the indices right now, because the pattern never changes!
+  // Pattern for quads: 0, 1, 2,  1, 3, 2  (or similar depending on your vertex layout)
+  Vec<u16> precomputedIndices;
+  precomputedIndices.reserve(maxSprites * 6);
+
+  for (u16 i = 0; i < maxSprites; ++i) {
+    const u16 offset = i * 4;
+    precomputedIndices.push_back(offset + 0); // Top-Left
+    precomputedIndices.push_back(offset + 1); // Bottom-Left
+    precomputedIndices.push_back(offset + 2); // Top-Right
+
+    precomputedIndices.push_back(offset + 1); // Bottom-Left
+    precomputedIndices.push_back(offset + 3); // Bottom-Right
+    precomputedIndices.push_back(offset + 2); // Top-Right
+  }
+
+  // Upload indices once statically
+  mEBO->setData(precomputedIndices.size() * sizeof(u16), precomputedIndices.data(), GL_STATIC_DRAW);
+
   countRenderIndex_ = 0;
   countRenderIndexPrev_ = 0;
   countRenderVertex_ = 0;
@@ -1041,34 +1127,36 @@ SpriteList2D::SpriteList2D() {
   vertexIndices_.resize(64U);
   vertex_.resize(64U * strideVertexStreamZero_);
 }
-void SpriteList2D::Render() { SpriteList2D::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+
+void SpriteList2D::Render() { Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+
 void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+  Graphics *graphics = Graphics::GetBase();
 
   size_t countRenderIndex = countRenderIndex_;
   size_t countRenderVertex = countRenderVertex_;
 
-  if (!graphics->IsMainRenderLoop()) {
+  if (!graphics->isMainRenderLoop()) {
     countRenderIndex = countRenderIndexPrev_;
     countRenderVertex = countRenderVertexPrev_;
   }
   if (countRenderIndex == 0U || countRenderVertex == 0U) return;
 
   IDirect3DDevice9 *device = graphics->GetDevice();
-  auto &camera = graphics->GetCamera2D();
-  auto &camera3D = graphics->GetCamera();
+  auto &camera = graphics->camera2D();
+  auto &camera3D = graphics->camera();
 
   if (graphics->IsAllowRenderTargetChange()) {
     if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
+      graphics->framebuffer(pRT);
     else
-      graphics->SetRenderTarget(nullptr);
+      graphics->framebuffer(nullptr);
   }
 
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
+  device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
   device->SetFVF(VERTEX_TLX::fvf);
 
-  bool bCamera = camera->IsEnable() && bPermitCamera_;
+  bool bCamera = camera->isEnabled() && mCameraSensitive;
   {
     bool bUseIndex = vertexIndices_.size() > 0;
     size_t countVertex = std::min(countRenderVertex, 43688U); // 10922 * 4
@@ -1077,10 +1165,11 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
 
     D3DXMATRIX matWorld;
     if (bCloseVertexList_)
-      matWorld = RenderObject::CreateWorldMatrix2D(position_, scale_, angX, angY, angZ,
-                                                   bCamera ? &camera->GetMatrix() : nullptr);
+      matWorld = RenderObject::CreateWorldMatrix2D(
+        mPosition, mScale, angX, angY, angZ, bCamera ? &camera->matrix() : nullptr
+      );
 
-    vertCopy_ = vertex_;
+    mVertexCopy = vertex_;
     {
       byte mulAlpha = color_ >> 24;
       float rMulAlpha = 1.0f;
@@ -1089,14 +1178,14 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
 
       for (size_t iVert = 0; iVert < countVertex; ++iVert) {
         size_t pos = iVert * strideVertexStreamZero_;
-        VERTEX_TLX *vertex = (VERTEX_TLX *)&vertCopy_[pos];
+        VERTEX_TLX *vertex = (VERTEX_TLX *)&mVertexCopy[pos];
         D3DXVECTOR3 *vPos = (D3DXVECTOR3 *)(&vertex->position);
 
         if (!bVertexShaderMode_) {
           if (bCloseVertexList_)
             D3DXVec3TransformCoord(vPos, vPos, &matWorld);
           else if (bCamera)
-            D3DXVec3TransformCoord(vPos, vPos, &camera->GetMatrix());
+            D3DXVec3TransformCoord(vPos, vPos, &camera->matrix());
         }
         if (bCloseVertexList_ && bMulAlpha) {
           // Multiply alpha
@@ -1106,7 +1195,7 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
     }
 
     {
-      RenderShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
+      ShaderLibrary *shaderLib = ShaderManager::GetBase()->GetRenderLib();
 
       VertexBufferManager *vbManager = VertexBufferManager::GetBase();
       auto vertexBuffer = vbManager->GetVertexBufferTLX();
@@ -1115,7 +1204,7 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
       {
         BufferLockParameter lockParam = BufferLockParameter(D3DLOCK_DISCARD);
 
-        lockParam.SetSource(vertCopy_, countVertex, sizeof(VERTEX_TLX));
+        lockParam.SetSource(mVertexCopy, countVertex, sizeof(VERTEX_TLX));
         vertexBuffer->UpdateBuffer(&lockParam);
 
         lockParam.SetSource(vertexIndices_, countIndex, sizeof(uint16_t));
@@ -1127,11 +1216,11 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
 
       UINT countPass = 1;
       ID3DXEffect *effect = nullptr;
-      if (shader_ != nullptr) {
-        effect = shader_->GetEffect();
+      if (mShader != nullptr) {
+        effect = mShader->GetEffect();
 
-        if (shader_->LoadTechnique()) {
-          shader_->LoadParameter();
+        if (mShader->LoadTechnique()) {
+          mShader->LoadParameter();
 
           if (bVertexShaderMode_) {
             device->SetVertexDeclaration(shaderLib->GetVertexDeclarationTLX());
@@ -1141,12 +1230,12 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
               if (bCloseVertexList_)
                 effect->SetMatrix(handle, &matWorld);
               else if (bCamera)
-                effect->SetMatrix(handle, &camera->GetMatrix());
+                effect->SetMatrix(handle, &camera->matrix());
               else
                 effect->SetMatrix(handle, &camera3D->GetIdentity());
             }
             if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-              effect->SetMatrix(handle, &graphics->GetViewPortMatrix());
+              effect->SetMatrix(handle, &graphics->viewportMatrix());
             }
           }
         }
@@ -1165,11 +1254,13 @@ void SpriteList2D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, cons
     }
   }
 }
+
 void SpriteList2D::CleanUp() {
   countRenderIndexPrev_ = countRenderIndex_;
   countRenderVertexPrev_ = countRenderVertex_;
   if (autoClearVertexList_ && (countRenderIndex_ >= 6)) ClearVertexCount();
 }
+
 void SpriteList2D::_AddVertex(VERTEX_TLX (&verts)[4]) {
   if (countRenderIndex_ >= 65532U) return;
 
@@ -1182,21 +1273,22 @@ void SpriteList2D::_AddVertex(VERTEX_TLX (&verts)[4]) {
     vertex_.resize(std::min(43688U * strideVertexStreamZero_, vertex_.size() * 2U));
 
   uint16_t baseIndex = (uint16_t)countRenderVertex_;
-  uint16_t indices[] = {baseIndex + 0u, baseIndex + 1u, baseIndex + 2u, baseIndex + 1u, baseIndex + 2u, baseIndex + 3u};
-  memcpy(&vertexIndices_[countRenderIndex_], indices, 6U * sizeof(uint16_t));
-  memcpy(&vertex_[countRenderVertex_ * strideVertexStreamZero_], verts, 4U * strideVertexStreamZero_);
-  countRenderIndex_ += 6U;
-  countRenderVertex_ += 4U;
+  uint16_t indices[] = {baseIndex + 0u, baseIndex + 1u, baseIndex + 2u, baseIndex + 1u, baseIndex + 2u, baseIndex +
+  3u}; memcpy(&vertexIndices_[countRenderIndex_], indices, 6U * sizeof(uint16_t)); memcpy(&vertex_[countRenderVertex_
+  * strideVertexStreamZero_], verts, 4U * strideVertexStreamZero_); countRenderIndex_ += 6U; countRenderVertex_ +=
+  4U;
 }
-void SpriteList2D::AddVertex() { SpriteList2D::AddVertex(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+
+void SpriteList2D::AddVertex() { AddVertex(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+
 void SpriteList2D::AddVertex(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
   if (bCloseVertexList_ || countRenderVertex_ > 65536 / 6) return;
 
-  if (texture_ == nullptr) return;
-  float width = texture_->GetWidth();
-  float height = texture_->GetHeight();
+  if (mTexture == nullptr) return;
+  float width = mTexture->GetWidth();
+  float height = mTexture->GetHeight();
 
-  D3DXMATRIX matWorld = RenderObject::CreateWorldMatrix2D(position_, scale_, angX, angY, angZ, nullptr);
+  D3DXMATRIX matWorld = RenderObject::CreateWorldMatrix2D(mPosition, mScale, angX, angY, angZ, nullptr);
 
   int *ptrSrc = reinterpret_cast<int *>(&rcSrc_);
   double *ptrDst = reinterpret_cast<double *>(&rcDest_);
@@ -1215,8 +1307,8 @@ void SpriteList2D::AddVertex(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, c
     vPos.z = 1.0f;
     vPos.w = 1.0f;
 
-    vPos.x = vPos.x * DirectGraphics::g_dxCoordsMul_ + bias;
-    vPos.y = vPos.y * DirectGraphics::g_dxCoordsMul_ + bias;
+    vPos.x = vPos.x * Graphics::g_dxCoordsMul_ + bias;
+    vPos.y = vPos.y * Graphics::g_dxCoordsMul_ + bias;
 
     D3DXVec3TransformCoord((D3DXVECTOR3 *)&vPos, (D3DXVECTOR3 *)&vPos, &matWorld);
     vt.position = vPos;
@@ -1229,7 +1321,7 @@ void SpriteList2D::AddVertex(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, c
 }
 
 void SpriteList2D::Copy(RenderObject *_src) {
-  RenderObjectTLX::Copy(_src);
+  RenderObject2D::Copy(_src);
 
   auto src = (SpriteList2D *)_src;
 
@@ -1248,92 +1340,125 @@ void SpriteList2D::Copy(RenderObject *_src) {
 }
 
 void SpriteList2D::SetDestinationCenter() {
-  if (texture_ == nullptr) return;
+  if (mTexture == nullptr) return;
 
   double vWidth = (rcSrc_.right - rcSrc_.left) / 2.0;
   double vHeight = (rcSrc_.bottom - rcSrc_.top) / 2.0;
 
   SetDestinationRect(DxRect<double>(-vWidth, -vHeight, vWidth, vHeight));
 }
+
 void SpriteList2D::CloseVertex() {
   bCloseVertexList_ = true;
   SetColor(0xffffffff);
 }
+
 void SpriteList2D::SetColor(D3DCOLOR color) { color_ = color; }
 
 //****************************************************************************
 // Sprite3D
 //****************************************************************************
 Sprite3D::Sprite3D() {
-  SetVertexCount(4); // Top-left, top-right, bottom-left, bottom-right (Z pattern)
-  SetPrimitiveType(D3DPT_TRIANGLESTRIP);
-  bBillboard_ = false;
-
-  flgUseVertexBufferMode_ = false;
+  // Allocate memory for 4 vertices, use GL_DYNAMIC_DRAW since sprite data might change
+  mVBO->setData(sizeof(Vertex3D) * mVertices.size(), nullptr, GL_DYNAMIC_DRAW);
+  setupVAO<Vertex3D>(*mVAO, *mVBO);
 }
-Sprite3D::~Sprite3D() {}
 
-void Sprite3D::Render() { Sprite3D::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
-void Sprite3D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  D3DXMATRIX matWorld;
-  if (!disableMatrixTransform_) {
-    matWorld =
-        RenderObject::CreateWorldMatrixSprite3D(position_, scale_, angX, angY, angZ, matRelative_.get(), bBillboard_);
+void Sprite3D::render() { render(0.0_radf, 0.0_radf, 0.0_radf); }
+
+void Sprite3D::render(const Magnum::Rad angleX, const Magnum::Rad angleY, const Magnum::Rad angleZ) {
+  if (!material.shader) return;
+
+  mat4 model;
+  if (!transform.disableMatrixTransform) {
+    model = glm::yawPitchRoll(*angleY, *angleX, *angleZ);
+
+    if (transform.scale != vec3{1.f}) {
+      model = glm::scale(model, transform.scale);
+    }
+
+    if (mBillboardMode) {
+      Graphics &graphics = Graphics::instance();
+      model = graphics.camera()->viewTransposedMatrix() * model;
+    }
+
+    if (transform.position != vec3{0.f}) {
+      model = glm::translate(mat4{1.f}, transform.position) * model;
+    }
+
+    if (mRelativeMatrix) {
+      if (mBillboardMode) {
+        const auto relativePosition = vec3{(*mRelativeMatrix)[3]}; // Extract translation column
+        model = glm::translate(mat4{1.f}, relativePosition) * model;
+      } else {
+        model = *mRelativeMatrix * model;
+      }
+    }
   }
 
-  RenderObjectLX::Render(matWorld);
+  material.shader->use();
+
+  // Send the model matrix to the vertex shader
+  material.shader->setUniform("g_mMode", model);
+
+  // 3. Bind the Texture
+  if (material.texture) {
+    material.texture->texture()->bindActive(0);
+    material.shader->setUniform("samp0_", 0);
+  }
+
+  // Upload the CPU array to the GPU buffer
+  mVBO->setSubData(0, sizeof(Vertex2D) * mVertices.size(), mVertices.data());
+
+  // Draw the 4 vertices as a quad using a Triangle Strip.
+  // This avoids needing an Element Buffer Object (EBO) for indices.
+  mVAO->drawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+  if (material.texture) {
+    material.texture->texture()->unbindActive(0);
+  }
 }
 
-void Sprite3D::Copy(RenderObject *_src) {
-  RenderObjectLX::Copy(_src);
-
-  auto src = (Sprite3D *)_src;
-
-  bBillboard_ = src->bBillboard_;
+void Sprite3D::setSourceDestRect(const rect srcDestRect) {
+  const vec2 halfSize = srcDestRect.size / 2.f;
+  setSourceRect(static_cast<irect>(srcDestRect));
+  setDestinationRect(rect{-halfSize, srcDestRect.size});
 }
 
-void Sprite3D::SetSourceDestRect(const DxRect<double> &rcSrc) {
-  DxRect<int> rcSrcCopy(rcSrc.left, rcSrc.top, (int)rcSrc.right - 1, (int)rcSrc.bottom - 1);
+void Sprite3D::setSourceRect(const irect sourceRect) {
+  if (!material.texture) return;
 
-  double width = (rcSrc.right - rcSrc.left) / 2.0;
-  double height = (rcSrc.bottom - rcSrc.top) / 2.0;
-  DxRect<double> rcDest(-width, -height, width, height);
+  mSourceRect = sourceRect;
 
-  SetSourceRect(rcSrcCopy);
-  SetDestinationRect(rcDest);
+  const auto size = static_cast<vec2>(material.texture->size());
+
+  mVertices[0].texCoord = static_cast<vec2>(sourceRect.top_left()) / size;
+  mVertices[1].texCoord = static_cast<vec2>(sourceRect.top_right()) / size;
+  mVertices[2].texCoord = static_cast<vec2>(sourceRect.bottom_left()) / size;
+  mVertices[3].texCoord = static_cast<vec2>(sourceRect.bottom_right()) / size;
 }
-void Sprite3D::SetSourceRect(const DxRect<int> &rcSrc) {
-  if (texture_ == nullptr) return;
-  float width = texture_->GetWidth();
-  float height = texture_->GetHeight();
 
-  SetVertexUV(0, rcSrc.left / width, rcSrc.top / height);
-  SetVertexUV(1, rcSrc.left / width, rcSrc.bottom / height);
-  SetVertexUV(2, rcSrc.right / width, rcSrc.top / height);
-  SetVertexUV(3, rcSrc.right / width, rcSrc.bottom / height);
+void Sprite3D::setDestinationRect(const rect destRect) {
+  // D3DXVec4Scale(&pos, &pos, Graphics::g_dxCoordsMul_);
+  mDestinationRect = destRect;
+
+  mVertices[0].position = vec3{destRect.top_left(), 0};
+  mVertices[1].position = vec3{destRect.top_right(), 0};
+  mVertices[2].position = vec3{destRect.bottom_left(), 0};
+  mVertices[3].position = vec3{destRect.bottom_right(), 0};
 }
-void Sprite3D::SetDestinationRect(const DxRect<double> &rcDest) {
-  D3DXVECTOR4 pos = D3DXVECTOR4(rcDest.left, rcDest.top, rcDest.right, rcDest.bottom);
-  // D3DXVec4Scale(&pos, &pos, DirectGraphics::g_dxCoordsMul_);
 
-  SetVertexPosition(0, pos.x, pos.y, 0);
-  SetVertexPosition(1, pos.x, pos.w, 0);
-  SetVertexPosition(2, pos.z, pos.y, 0);
-  SetVertexPosition(3, pos.z, pos.w, 0);
+void Sprite3D::vertex(const irect sourceRect, const rect destRect, const u8color4 color) {
+  setSourceRect(sourceRect);
+  setDestinationRect(destRect);
+
+  mVertices[0].color = mVertices[1].color = mVertices[2].color = mVertices[3].color = color;
 }
-void Sprite3D::SetVertex(const DxRect<int> &rcSrc, const DxRect<double> &rcDest, D3DCOLOR color) {
-  SetSourceRect(rcSrc);
-  SetDestinationRect(rcDest);
 
-  SetColorRGB(color);
-  SetAlpha(ColorAccess::GetColorA(color));
-}
-void Sprite3D::SetVertex(const DxRect<double> &rcSrcDst, D3DCOLOR color) {
-  SetSourceDestRect(rcSrcDst);
+void Sprite3D::vertex(const rect srcDestRect, const u8color4 color) {
+  setSourceDestRect(srcDestRect);
 
-  // 頂点色
-  SetColorRGB(color);
-  SetAlpha(ColorAccess::GetColorA(color));
+  mVertices[0].color = mVertices[1].color = mVertices[2].color = mVertices[3].color = color;
 }
 
 //****************************************************************************
@@ -1345,6 +1470,7 @@ TrajectoryObject3D::TrajectoryObject3D() {
   countComplement_ = 8;
   color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
 }
+
 TrajectoryObject3D::~TrajectoryObject3D() {}
 
 D3DXMATRIX TrajectoryObject3D::_CreateWorldTransformMatrix() {
@@ -1352,6 +1478,7 @@ D3DXMATRIX TrajectoryObject3D::_CreateWorldTransformMatrix() {
   D3DXMatrixIdentity(&mat);
   return mat;
 }
+
 void TrajectoryObject3D::Work() {
   for (auto itr = listData_.begin(); itr != listData_.end();) {
     Data &data = (*itr);
@@ -1362,17 +1489,19 @@ void TrajectoryObject3D::Work() {
       ++itr;
   }
 }
+
 void TrajectoryObject3D::Render() {
   TrajectoryObject3D::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0));
 }
+
 void TrajectoryObject3D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  size_t size = listData_.size() * 2;
+  const size_t size = listData_.size() * 2;
   SetVertexCount(size);
 
   int width = 1;
-  if (texture_) width = texture_->GetWidth();
+  if (mTexture) width = mTexture->GetWidth();
 
-  float dWidth = 1.0 / width / listData_.size();
+  const float dWidth = 1.0 / width / listData_.size();
 
   size_t iData = 0;
   for (auto &data : listData_) {
@@ -1380,8 +1509,8 @@ void TrajectoryObject3D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY
     for (size_t iPos = 0; iPos < 2; ++iPos) {
       size_t index = iData * 2 + iPos;
       D3DXVECTOR3 &pos = iPos == 0 ? data.pos1 : data.pos2;
-      float u = dWidth * iData;
-      float v = iPos == 0 ? 0 : 1;
+      const float u = dWidth * iData;
+      const float v = iPos == 0 ? 0 : 1;
 
       SetVertexPosition(index, pos.x, pos.y, pos.z);
       SetVertexUV(index, u, v);
@@ -1395,8 +1524,9 @@ void TrajectoryObject3D::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY
     ++iData;
   }
 
-  RenderObjectLX::Render(angX, angY, angZ);
+  RenderObject3D::Render(angX, angY, angZ);
 }
+
 void TrajectoryObject3D::AddPoint(const D3DXMATRIX &mat) {
   Data data;
   data.alpha = 255;
@@ -1410,8 +1540,8 @@ void TrajectoryObject3D::AddPoint(const D3DXMATRIX &mat) {
     dataLast2_ = dataLast1_;
     dataLast1_ = data;
   } else {
-    float cDiff = 1.0 / (countComplement_);
-    float diffAlpha = diffAlpha_ / countComplement_;
+    const float cDiff = 1.0 / (countComplement_);
+    const float diffAlpha = diffAlpha_ / countComplement_;
     for (size_t iCount = 0; iCount < countComplement_ - 1; ++iCount) {
       Data cData;
       float flame = cDiff * (iCount + 1);
@@ -1442,9 +1572,9 @@ void TrajectoryObject3D::AddPoint(const D3DXMATRIX &mat) {
 }
 
 void TrajectoryObject3D::Copy(RenderObject *_src) {
-  RenderObjectLX::Copy(_src);
+  RenderObject3D::Copy(_src);
 
-  auto src = (TrajectoryObject3D *)_src;
+  const auto src = (TrajectoryObject3D *)_src;
 
   color_ = src->color_;
   diffAlpha_ = src->diffAlpha_;
@@ -1469,6 +1599,7 @@ ParticleRendererBase::ParticleRendererBase() {
   instUserData_ = D3DXVECTOR3(0, 0, 0);
   instanceData_.resize(8U);
 }
+
 ParticleRendererBase::~ParticleRendererBase() {}
 
 void ParticleRendererBase::CopyParticle(ParticleRendererBase *src) {
@@ -1496,19 +1627,23 @@ void ParticleRendererBase::AddInstance() {
   instance.z_ang_extra = D3DXVECTOR4(-instAngle_.z, instUserData_.x, instUserData_.y, instUserData_.z);
   instanceData_[countInstance_++] = instance;
 }
+
 void ParticleRendererBase::ClearInstance() {
   countInstancePrev_ = countInstance_;
   countInstance_ = 0U;
   // countInstancePrev_ = 0U;
 }
+
 void ParticleRendererBase::SetInstanceColorRGB(int r, int g, int b) {
   __m128i c = Vectorize::Set(instColor_ >> 24, r, g, b);
   D3DCOLOR color = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
   SetInstanceColor(color);
 }
+
 void ParticleRendererBase::SetInstanceColorRGB(D3DCOLOR color) {
   SetInstanceColor((color & 0x00ffffff) | (instColor_ & 0xff000000));
 }
+
 void ParticleRendererBase::SetInstanceAlpha(int alpha) {
   ColorAccess::ClampColor(alpha);
   SetInstanceColor((instColor_ & 0x00ffffff) | ((byte)alpha << 24));
@@ -1516,54 +1651,58 @@ void ParticleRendererBase::SetInstanceAlpha(int alpha) {
 
 void ParticleRendererBase::SetInstancePosition(const D3DXVECTOR3 &pos) {
   instPosition_ = pos;
-  D3DXVec3Scale(&instPosition_, &instPosition_, DirectGraphics::g_dxCoordsMul_);
+  D3DXVec3Scale(&instPosition_, &instPosition_, Graphics::g_dxCoordsMul_);
 }
+
 void ParticleRendererBase::SetInstanceScale(const D3DXVECTOR3 &scale) {
   instScale_ = scale;
-  D3DXVec3Scale(&instScale_, &instScale_, DirectGraphics::g_dxCoordsMul_);
+  D3DXVec3Scale(&instScale_, &instScale_, Graphics::g_dxCoordsMul_);
 }
-void ParticleRendererBase::SetInstanceScaleSingle(size_t index, float sc) {
+
+void ParticleRendererBase::SetInstanceScaleSingle(size_t index, const float sc) {
   float *pVec = (float *)&instScale_;
-  pVec[index] = sc * DirectGraphics::g_dxCoordsMul_;
+  pVec[index] = sc * Graphics::g_dxCoordsMul_;
 }
+
 void ParticleRendererBase::SetInstanceAngleSingle(size_t index, float ang) {
   float *pVec = (float *)&instAngle_;
   pVec[index] = D3DXToRadian(ang);
 }
 
 ParticleRenderer2D::ParticleRenderer2D() {}
+
 void ParticleRenderer2D::Render() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+  Graphics *graphics = Graphics::GetBase();
 
   size_t countRenderInstance = countInstance_;
 
-  if (!graphics->IsMainRenderLoop()) countRenderInstance = countInstancePrev_;
+  if (!graphics->isMainRenderLoop()) countRenderInstance = countInstancePrev_;
   if (countRenderInstance == 0U) return;
 
   size_t countIndex = std::min(vertexIndices_.size(), 65536U);
   if (countIndex == 0U) return;
 
   IDirect3DDevice9 *device = graphics->GetDevice();
-  auto &camera = graphics->GetCamera2D();
-  auto &camera3D = graphics->GetCamera();
+  auto &camera = graphics->camera2D();
+  auto &camera3D = graphics->camera();
 
   if (graphics->IsAllowRenderTargetChange()) {
     if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
+      graphics->framebuffer(pRT);
     else
-      graphics->SetRenderTarget(nullptr);
+      graphics->framebuffer(nullptr);
   }
 
-  bool bCamera = camera->IsEnable() && bPermitCamera_;
+  bool bCamera = camera->isEnabled() && mCameraSensitive;
 
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
+  device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
 
   {
     size_t countVertex = std::min(GetVertexCount(), 65536U);
     size_t countPrim = GetPrimitiveCount(countIndex);
 
     VertexBufferManager *bufferManager = VertexBufferManager::GetBase();
-    RenderShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
+    ShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
 
     VertexBuffer *vertexBuffer = bufferManager->GetVertexBufferTLX();
     auto instanceBuffer = bufferManager->GetInstancingVertexBuffer();
@@ -1599,11 +1738,11 @@ void ParticleRenderer2D::Render() {
       UINT countPass = 1;
       ID3DXEffect *effect = nullptr;
 
-      if (shader_) {
-        effect = shader_->GetEffect();
+      if (mShader) {
+        effect = mShader->GetEffect();
       } else {
         effect = shaderManager->GetInstancing2DShader();
-        effect->SetTechnique(texture_ ? (dxObjParent_->GetBlendType() == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render")
+        effect->SetTechnique(mTexture ? (dxObjParent_->GetBlendType() == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render")
                                       : "RenderNoTexture");
       }
 
@@ -1613,14 +1752,14 @@ void ParticleRenderer2D::Render() {
         D3DXHANDLE handle = nullptr;
         if (handle = effect->GetParameterBySemantic(nullptr, "WORLDVIEWPROJ")) {
           D3DXMATRIX mat;
-          D3DXMatrixMultiply(&mat, &camera->GetMatrix(), &graphics->GetViewPortMatrix());
+          D3DXMatrixMultiply(&mat, &camera->matrix(), &graphics->viewportMatrix());
           effect->SetMatrix(handle, &mat);
         }
       };
 
-      if (shader_) {
-        if (shader_->LoadTechnique()) {
-          shader_->LoadParameter();
+      if (mShader) {
+        if (mShader->LoadTechnique()) {
+          mShader->LoadParameter();
           _SetParam();
         }
       } else {
@@ -1651,42 +1790,44 @@ void ParticleRenderer2D::Render() {
 #endif
   }
 }
+
 void ParticleRenderer2D::Copy(RenderObject *_src) {
   Sprite2D::Copy(_src);
-  ParticleRendererBase::CopyParticle((ParticleRendererBase *)_src);
+  CopyParticle((ParticleRendererBase *)_src);
 }
 
 ParticleRenderer3D::ParticleRenderer3D() {}
+
 void ParticleRenderer3D::Render() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+  Graphics *graphics = Graphics::GetBase();
 
   size_t countRenderInstance = countInstance_;
 
-  if (!graphics->IsMainRenderLoop()) countRenderInstance = countInstancePrev_;
+  if (!graphics->isMainRenderLoop()) countRenderInstance = countInstancePrev_;
   if (countRenderInstance == 0U) return;
 
   size_t countIndex = std::min(vertexIndices_.size(), 65536U);
   if (countIndex == 0U) return;
 
   IDirect3DDevice9 *device = graphics->GetDevice();
-  auto &camera = graphics->GetCamera();
-  auto &camera2D = graphics->GetCamera2D();
+  auto &camera = graphics->camera();
+  auto &camera2D = graphics->camera2D();
 
   if (graphics->IsAllowRenderTargetChange()) {
     if (auto pRT = renderTarget_.lock())
-      graphics->SetRenderTarget(pRT);
+      graphics->framebuffer(pRT);
     else
-      graphics->SetRenderTarget(nullptr);
+      graphics->framebuffer(nullptr);
   }
 
-  device->SetTexture(0, texture_ ? texture_->GetD3DTexture() : nullptr);
+  device->SetTexture(0, mTexture ? mTexture->GetD3DTexture() : nullptr);
 
   {
     size_t countVertex = std::min(GetVertexCount(), 65536U);
     size_t countPrim = GetPrimitiveCount(countIndex);
 
     VertexBufferManager *bufferManager = VertexBufferManager::GetBase();
-    RenderShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
+    ShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
 
     auto vertexBuffer = bufferManager->GetVertexBufferLX();
     auto instanceBuffer = bufferManager->GetInstancingVertexBuffer();
@@ -1722,21 +1863,21 @@ void ParticleRenderer3D::Render() {
       UINT countPass = 1;
       ID3DXEffect *effect = nullptr;
 
-      if (shader_) {
-        effect = shader_->GetEffect();
+      if (mShader) {
+        effect = mShader->GetEffect();
       } else {
         effect = shaderManager->GetInstancing3DShader();
-        effect->SetTechnique(texture_ ? (dxObjParent_->GetBlendType() == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render")
+        effect->SetTechnique(mTexture ? (dxObjParent_->GetBlendType() == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render")
                                       : "RenderNoTexture");
       }
 
       if (effect == nullptr) return;
 
       auto _SetParam = [&]() {
-        VertexFogState *fogParam = graphics->GetFogState();
+        VertexFogState *fogParam = graphics->fogState();
 
-        bool bFog = graphics->IsFogEnable();
-        graphics->SetFogEnable(false);
+        bool bFog = graphics->isFogEnabled();
+        graphics->fogMode(false);
 
         D3DXHANDLE handle = nullptr;
         if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) {
@@ -1756,13 +1897,13 @@ void ParticleRenderer3D::Render() {
           if (handle = effect->GetParameterBySemantic(nullptr, "FOGCOLOR"))
             effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->color)), 3);
           if (handle = effect->GetParameterBySemantic(nullptr, "FOGDIST"))
-            effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->fogDist)), 2);
+            effect->SetFloatArray(handle, (FLOAT *)(&(fogParam->clipRange)), 2);
         }
       };
 
-      if (shader_) {
-        if (shader_->LoadTechnique()) {
-          shader_->LoadParameter();
+      if (mShader) {
+        if (mShader->LoadTechnique()) {
+          mShader->LoadParameter();
           _SetParam();
         }
       } else {
@@ -1793,51 +1934,56 @@ void ParticleRenderer3D::Render() {
 #endif
   }
 }
+
 void ParticleRenderer3D::Copy(RenderObject *_src) {
   Sprite3D::Copy(_src);
-  ParticleRendererBase::CopyParticle((ParticleRendererBase *)_src);
+  CopyParticle((ParticleRendererBase *)_src);
 }
 
 //****************************************************************************
 // DxMesh
 //****************************************************************************
 DxMeshData::DxMeshData() {
-  manager_ = DxMeshManager::GetBase();
+  manager_ = MeshManager::GetBase();
   bLoad_ = true;
 }
+
 DxMeshData::~DxMeshData() {}
 
 DxMesh::DxMesh() {
   color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
   bCoordinate2D_ = false;
 
-  lightParameter_.SetLightEnable(true);
+  mLight.enable(true);
 }
+
 DxMesh::~DxMesh() { Release(); }
 
 void DxMesh::Copy(RenderObject *_src) {
   RenderObject::Copy(_src);
 
-  auto src = (DxMesh *)_src;
+  const auto src = (DxMesh *)_src;
 
   data_ = src->data_;
   color_ = src->color_;
 }
 
-shared_ptr<DxMeshData> DxMesh::_GetFromManager(const std::wstring &name) {
-  return DxMeshManager::GetBase()->_GetMeshData(name);
+shared_ptr<DxMeshData> DxMesh::_GetFromManager(const String &name) {
+  return MeshManager::GetBase()->_GetMeshData(name);
 }
-void DxMesh::_AddManager(const std::wstring &name, shared_ptr<DxMeshData> data) {
-  DxMeshManager::GetBase()->_AddMeshData(name, data);
+
+void DxMesh::_AddManager(const String &name, shared_ptr<DxMeshData> data) {
+  MeshManager::GetBase()->_AddMeshData(name, data);
 }
+
 void DxMesh::Release() {
   {
-    DxMeshManager *manager = DxMeshManager::GetBase();
+    MeshManager *manager = MeshManager::GetBase();
     Lock lock(manager->GetLock());
     if (data_) {
       if (manager->IsDataExists(data_->GetName())) {
-        long countRef = data_.use_count();
-        if (countRef == 2) {
+        const long usageCount = data_.use_count();
+        if (usageCount == 2) {
           manager->_ReleaseMeshData(data_->GetName());
         }
       }
@@ -1845,7 +1991,8 @@ void DxMesh::Release() {
     }
   }
 }
-bool DxMesh::CreateFromFile(const std::wstring &path) {
+
+bool DxMesh::CreateFromFile(const String &path) {
   try {
     shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
     if (reader == nullptr || !reader->Open())
@@ -1853,18 +2000,20 @@ bool DxMesh::CreateFromFile(const std::wstring &path) {
 
     return CreateFromFileReader(reader);
   } catch (gstd::wexception &e) {
-    std::wstring str = StringUtility::Format(L"DxMesh: Mesh load failed. [%s]\r\n\t%s",
-                                             PathProperty::ReduceModuleDirectory(path).c_str(), e.what());
+    String str = StringUtils::Format("DxMesh: Mesh load failed. [%s]\r\n\t%s",
+                                             PathProperty::ReduceModuleDirectory(path).c_str(),
+                                             e.what());
     Logger::WriteError(str);
   }
   return false;
 }
-bool DxMesh::CreateFromFileInLoadThread(const std::wstring &path, int type) {
+
+bool DxMesh::CreateFromFileInLoadThread(const String &path, const int type) {
   bool res = false;
   {
-    Lock lock(DxMeshManager::GetBase()->GetLock());
+    Lock lock(MeshManager::GetBase()->GetLock());
     if (data_) Release();
-    DxMeshManager *manager = DxMeshManager::GetBase();
+    MeshManager *manager = MeshManager::GetBase();
     shared_ptr<DxMesh> mesh = manager->CreateFromFileInLoadThread(path, type);
     if (mesh) data_ = mesh->data_;
     res = data_ != nullptr;
@@ -1874,23 +2023,26 @@ bool DxMesh::CreateFromFileInLoadThread(const std::wstring &path, int type) {
 }
 
 //****************************************************************************
-// DxMeshManager
+// MeshManager
 //****************************************************************************
-DxMeshManager *DxMeshManager::thisBase_ = nullptr;
-DxMeshManager::DxMeshManager() {}
-DxMeshManager::~DxMeshManager() {
+MeshManager *MeshManager::thisBase_ = nullptr;
+
+MeshManager::MeshManager() {}
+
+MeshManager::~MeshManager() {
   this->Clear();
   FileManager::GetBase()->RemoveLoadThreadListener(this);
   panelInfo_ = nullptr;
   thisBase_ = nullptr;
 }
-bool DxMeshManager::Initialize() {
+
+bool MeshManager::Initialize() {
   thisBase_ = this;
   FileManager::GetBase()->AddLoadThreadListener(this);
   return true;
 }
 
-void DxMeshManager::Clear() {
+void MeshManager::Clear() {
   {
     Lock lock(lock_);
     mapMesh_.clear();
@@ -1898,7 +2050,7 @@ void DxMeshManager::Clear() {
   }
 }
 
-void DxMeshManager::_AddMeshData(const std::wstring &name, shared_ptr<DxMeshData> data) {
+void MeshManager::_AddMeshData(const String &name, shared_ptr<DxMeshData> data) {
   {
     Lock lock(lock_);
     if (!IsDataExists(name)) {
@@ -1906,46 +2058,51 @@ void DxMeshManager::_AddMeshData(const std::wstring &name, shared_ptr<DxMeshData
     }
   }
 }
-shared_ptr<DxMeshData> DxMeshManager::_GetMeshData(const std::wstring &name) {
+
+shared_ptr<DxMeshData> MeshManager::_GetMeshData(const String &name) {
   shared_ptr<DxMeshData> res = nullptr;
   {
     Lock lock(lock_);
 
-    auto itr = mapMeshData_.find(name);
+    const auto itr = mapMeshData_.find(name);
     if (itr != mapMeshData_.end()) {
       res = itr->second;
     }
   }
   return res;
 }
-void DxMeshManager::_ReleaseMeshData(const std::wstring &name) {
+
+void MeshManager::_ReleaseMeshData(const String &name) {
   {
     Lock lock(lock_);
 
-    auto itr = mapMeshData_.find(name);
+    const auto itr = mapMeshData_.find(name);
     if (itr != mapMeshData_.end()) {
       mapMeshData_.erase(itr);
-      Logger::WriteTop(StringUtility::Format(L"DxMeshManager: Mesh released. [%s]",
+      Logger::WriteTop(StringUtils::Format("MeshManager: Mesh released. [%s]",
                                              PathProperty::ReduceModuleDirectory(name).c_str()));
     }
   }
 }
-void DxMeshManager::Add(const std::wstring &name, shared_ptr<DxMesh> mesh) {
+
+void MeshManager::Add(const String &name, shared_ptr<DxMesh> mesh) {
   {
     Lock lock(lock_);
-    bool bExist = mapMesh_.find(name) != mapMesh_.end();
+    const bool bExist = mapMesh_.find(name) != mapMesh_.end();
     if (!bExist) {
       mapMesh_[name] = mesh;
     }
   }
 }
-void DxMeshManager::Release(const std::wstring &name) {
+
+void MeshManager::Release(const String &name) {
   {
     Lock lock(lock_);
     mapMesh_.erase(name);
   }
 }
-bool DxMeshManager::IsDataExists(const std::wstring &name) {
+
+bool MeshManager::IsDataExists(const String &name) {
   bool res = false;
   {
     Lock lock(lock_);
@@ -1953,12 +2110,13 @@ bool DxMeshManager::IsDataExists(const std::wstring &name) {
   }
   return res;
 }
-shared_ptr<DxMesh> DxMeshManager::CreateFromFileInLoadThread(const std::wstring &path, int type) {
+
+shared_ptr<DxMesh> MeshManager::CreateFromFileInLoadThread(const String &path, int type) {
   shared_ptr<DxMesh> res;
   {
     Lock lock(lock_);
 
-    auto itrMesh = mapMesh_.find(path);
+    const auto itrMesh = mapMesh_.find(path);
     if (itrMesh != mapMesh_.end()) {
       res = itrMesh->second;
     } else {
@@ -1973,7 +2131,7 @@ shared_ptr<DxMesh> DxMeshManager::CreateFromFileInLoadThread(const std::wstring 
         // else if (type == MESH_METASEQUOIA) data = std::make_shared<MetasequoiaMeshData>();
         data = make_shared<MetasequoiaMeshData>();
 
-        itrData = mapMeshData_.insert(std::pair<std::wstring, shared_ptr<DxMeshData>>(path, data)).first;
+        itrData = mapMeshData_.insert(std::pair<String, shared_ptr<DxMeshData>>(path, data)).first;
 
         data->manager_ = this;
         data->name_ = path;
@@ -1989,8 +2147,9 @@ shared_ptr<DxMesh> DxMeshManager::CreateFromFileInLoadThread(const std::wstring 
   }
   return res;
 }
-void DxMeshManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event) {
-  const std::wstring &path = event->GetPath();
+
+void MeshManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event) {
+  const String &path = event->GetPath();
   {
     Lock lock(lock_);
     shared_ptr<DxMesh> mesh = std::dynamic_pointer_cast<DxMesh>(event->GetSource());
@@ -1999,16 +2158,16 @@ void DxMeshManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> 
     shared_ptr<DxMeshData> data = mesh->data_;
     if (data->bLoad_) return;
 
-    std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+    const String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
     bool res = false;
     shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
     if (reader != nullptr && reader->Open()) res = data->CreateFromFileReader(reader);
 
     if (res) {
-      Logger::WriteTop(StringUtility::Format(L"DxMeshManager(LT): Mesh loaded. [%s]", pathReduce.c_str()));
+      Logger::WriteTop(StringUtils::Format("MeshManager(LT): Mesh loaded. [%s]", pathReduce.c_str()));
     } else {
-      Logger::WriteError(StringUtility::Format(L"DxMeshManager(LT): Failed to load mesh \"%s\"", pathReduce.c_str()));
+      Logger::WriteError(StringUtils::Format("MeshManager(LT): Failed to load mesh \"%s\"", pathReduce.c_str()));
     }
     data->bLoad_ = true;
   }
@@ -2019,10 +2178,10 @@ void DxMeshManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> 
 //****************************************************************************
 DxMeshInfoPanel::DxMeshInfoPanel() {}
 
-void DxMeshInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+void DxMeshInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
 
 void DxMeshInfoPanel::Update() {
-  DxMeshManager *manager = DxMeshManager::GetBase();
+  MeshManager *manager = MeshManager::GetBase();
   if (manager == nullptr) return;
 
   {
@@ -2033,13 +2192,16 @@ void DxMeshInfoPanel::Update() {
 
     int iMesh = 0;
     for (auto &[path, data] : mapData) {
-      int countRef = data.use_count();
+      const int usageCount = data.use_count();
 
-      std::wstring fileName = PathProperty::GetFileName(path);
-      std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+      String fileName = PathProperty::GetFileName(path);
+      String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
-      MeshDisplay displayData = {(uintptr_t)data.get(), StringUtility::FromAddress((uintptr_t)data.get()),
-                                 STR_MULTI(fileName), STR_MULTI(pathReduce), countRef};
+      const MeshDisplay displayData = {(uintptr_t)data.get(),
+                                       StringUtils::FromAddress((uintptr_t)data.get()),
+                                       STR_MULTI(fileName),
+                                       STR_MULTI(pathReduce),
+                                       usageCount};
 
       listDisplay_[iMesh++] = displayData;
     }
@@ -2052,15 +2214,16 @@ void DxMeshInfoPanel::Update() {
     }
   }
 }
+
 void DxMeshInfoPanel::ProcessGui() {
   Logger *parent = Logger::GetTop();
 
-  float ht = ImGui::GetContentRegionAvail().y;
+  const float ht = ImGui::GetContentRegionAvail().y;
 
   if (ImGui::BeginChild("pmesh_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-    ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                            ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
-                            ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
+    const ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
+                                  ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
+                                  ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
 
     if (ImGui::BeginTable("pmesh_table", 4, flags)) {
       ImGui::TableSetupScrollFreeze(0, 1);
@@ -2109,7 +2272,7 @@ void DxMeshInfoPanel::ProcessGui() {
             _SETCOL(2, item.fullPath);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.fullPath.c_str());
 
-            _SETCOL(3, std::to_string(item.countRef));
+            _SETCOL(3, std::to_string(item.usageCount));
           }
         }
 
@@ -2125,6 +2288,7 @@ void DxMeshInfoPanel::ProcessGui() {
 }
 
 const ImGuiTableSortSpecs *DxMeshInfoPanel::MeshDisplay::imguiSortSpecs = nullptr;
+
 bool DxMeshInfoPanel::MeshDisplay::Compare(const MeshDisplay &a, const MeshDisplay &b) {
   for (int i = 0; i < imguiSortSpecs->SpecsCount; ++i) {
     const ImGuiTableColumnSortSpecs *spec = &imguiSortSpecs->Specs[i];
@@ -2139,13 +2303,13 @@ bool DxMeshInfoPanel::MeshDisplay::Compare(const MeshDisplay &a, const MeshDispl
 
     switch ((Column)spec->ColumnUserID) {
       CASE_SORT(Column::Address, a.address, b.address);
-    case Column::Name:
+    case Name:
       rcmp = a.fileName.compare(b.fileName);
       break;
-    case Column::FullPath:
+    case FullPath:
       rcmp = a.fullPath.compare(b.fullPath);
       break;
-      CASE_SORT(Column::Uses, a.countRef, b.countRef);
+      CASE_SORT(Column::Uses, a.usageCount, b.usageCount);
     }
 
 #undef CASE_SORT

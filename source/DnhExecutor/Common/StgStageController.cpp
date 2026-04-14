@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgStageController.hpp"
 #include "StgSystem.hpp"
 
@@ -17,7 +16,7 @@ StgStageController::~StgStageController() {
   }
 }
 
-void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData) {
+void StgStageController::Initialize(Rc<StgStageStartData> startData) {
   ELogger *logger = ELogger::GetInstance();
   auto infoLog = logger->GetInfoPanel();
 
@@ -81,13 +80,13 @@ void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData
 
     if (infoLog) infoLog->SetInfo(11, "Rand seed", StringUtility::Format("%08x", randSeed));
 
-    std::shared_ptr<ScriptInformation> infoParent =
+    Rc<ScriptInformation> infoParent =
         systemController_->GetSystemInformation()->GetMainScriptInformation();
-    std::shared_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
-    const std::wstring &pathParentScript = infoParent->pathScript_;
-    const std::wstring &pathMainScript = infoMain->pathScript_;
-    std::wstring filenameMainScript = PathProperty::GetFileName(pathMainScript);
-    std::wstring pathMainScriptRelative = PathProperty::GetRelativeDirectory(pathParentScript, pathMainScript);
+    Rc<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
+    const String &pathParentScript = infoParent->pathScript_;
+    const String &pathMainScript = infoMain->pathScript_;
+    String filenameMainScript = PathProperty::GetFileName(pathMainScript);
+    String pathMainScriptRelative = PathProperty::GetRelativeDirectory(pathParentScript, pathMainScript);
 
     replayStageData->SetMainScriptID(infoMain->id_);
     replayStageData->SetMainScriptName(filenameMainScript);
@@ -133,33 +132,33 @@ void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData
     ScriptManager::AddRelativeScriptManagerMutual(packageScriptManager, stageScriptManager);
   }
 
-  std::shared_ptr<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
-  std::wstring dirInfo = PathProperty::GetFileDirectory(infoMain->pathScript_);
+  Rc<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
+  String dirInfo = PathProperty::GetFileDirectory(infoMain->pathScript_);
 
   ELogger::WriteTop(
-      StringUtility::Format(L"Main script: [%s]", PathProperty::ReduceModuleDirectory(infoMain->pathScript_).c_str()));
+      StringUtility::Format("Main script: [%s]", PathProperty::ReduceModuleDirectory(infoMain->pathScript_).c_str()));
 
   {
-    std::wstring pathSystemScript = infoMain->pathSystem_;
+    String pathSystemScript = infoMain->pathSystem_;
     if (pathSystemScript == ScriptInformation::DEFAULT)
-      pathSystemScript = EPathProperty::GetStgDefaultScriptDirectory() + L"Default_System.txt";
+      pathSystemScript = EPathProperty::GetStgDefaultScriptDirectory() + "Default_System.txt";
     if (pathSystemScript.size() > 0) {
       pathSystemScript = EPathProperty::ExtendRelativeToFull(dirInfo, pathSystemScript);
       ELogger::WriteTop(
-          StringUtility::Format(L"System script: [%s]", PathProperty::ReduceModuleDirectory(pathSystemScript).c_str()));
+          StringUtility::Format("System script: [%s]", PathProperty::ReduceModuleDirectory(pathSystemScript).c_str()));
 
       auto script = scriptManager_->LoadScript(scriptManager_, pathSystemScript, StgStageScript::TYPE_SYSTEM);
       scriptManager_->StartScript(script);
     }
   }
 
-  std::shared_ptr<StgPlayerObject> objPlayer = nullptr;
-  std::shared_ptr<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
-  const std::wstring &pathPlayerScript = infoPlayer->pathScript_;
+  Rc<StgPlayerObject> objPlayer = nullptr;
+  Rc<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
+  const String &pathPlayerScript = infoPlayer->pathScript_;
 
   if (pathPlayerScript.size() > 0) {
     ELogger::WriteTop(
-        StringUtility::Format(L"Player script: [%s]", PathProperty::ReduceModuleDirectory(pathPlayerScript).c_str()));
+        StringUtility::Format("Player script: [%s]", PathProperty::ReduceModuleDirectory(pathPlayerScript).c_str()));
     int idPlayer = scriptManager_->GetObjectManager()->CreatePlayerObject();
     objPlayer = std::dynamic_pointer_cast<StgPlayerObject>(GetMainRenderObject(idPlayer));
 
@@ -179,15 +178,15 @@ void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData
   if (objPlayer) infoStage_->SetPlayerObjectInformation(objPlayer->GetPlayerInformation());
 
   if (infoMain->type_ == ScriptInformation::TYPE_SINGLE) {
-    std::wstring pathMainScript = EPathProperty::GetSystemResourceDirectory() + L"script/System_SingleStage.txt";
+    String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_SingleStage.txt";
     auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
     scriptManager_->StartScript(script);
   } else if (infoMain->type_ == ScriptInformation::TYPE_PLURAL) {
-    std::wstring pathMainScript = EPathProperty::GetSystemResourceDirectory() + L"script/System_PluralStage.txt";
+    String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_PluralStage.txt";
     auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
     scriptManager_->StartScript(script);
   } else {
-    const std::wstring &pathMainScript = infoMain->pathScript_;
+    const String &pathMainScript = infoMain->pathScript_;
     if (pathMainScript.size() > 0) {
       auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
       _SetupReplayTargetCommonDataArea(script);
@@ -196,27 +195,27 @@ void StgStageController::Initialize(std::shared_ptr<StgStageStartData> startData
   }
 
   {
-    std::wstring pathBack = infoMain->pathBackground_;
-    if (pathBack == ScriptInformation::DEFAULT) pathBack = L"";
+    String pathBack = infoMain->pathBackground_;
+    if (pathBack == ScriptInformation::DEFAULT) pathBack = "";
     if (pathBack.size() > 0) {
       pathBack = EPathProperty::ExtendRelativeToFull(dirInfo, pathBack);
       ELogger::WriteTop(
-          StringUtility::Format(L"Background script: [%s]", PathProperty::ReduceModuleDirectory(pathBack).c_str()));
+          StringUtility::Format("Background script: [%s]", PathProperty::ReduceModuleDirectory(pathBack).c_str()));
       auto script = scriptManager_->LoadScript(scriptManager_, pathBack, StgStageScript::TYPE_STAGE);
       scriptManager_->StartScript(script);
     }
   }
 
   if (!infoStage_->IsReplay()) {
-    std::shared_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
+    Rc<StgPlayerObject> objPlayer = GetPlayerObject();
     if (objPlayer) {
       replayStageData->SetPlayerLife(objPlayer->GetLife());
       replayStageData->SetPlayerBombCount(objPlayer->GetSpell());
       replayStageData->SetPlayerPower(objPlayer->GetPower());
       replayStageData->SetPlayerRebirthFrame(objPlayer->GetRebirthFrame());
     }
-    const std::wstring &pathPlayerScript = infoPlayer->pathScript_;
-    std::wstring filenamePlayerScript = PathProperty::GetFileName(pathPlayerScript);
+    const String &pathPlayerScript = infoPlayer->pathScript_;
+    String filenamePlayerScript = PathProperty::GetFileName(pathPlayerScript);
     replayStageData->SetPlayerScriptFileName(filenamePlayerScript);
     replayStageData->SetPlayerScriptID(infoPlayer->id_);
     replayStageData->SetPlayerScriptReplayName(infoPlayer->replayName_);
@@ -233,7 +232,7 @@ void StgStageController::CloseScene() {
     RecordBuffer recKey;
     keyReplayManager_->WriteRecord(recKey);
 
-    std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
+    Rc<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
     replayStageData->SetReplayKeyRecord(MOVE(recKey));
 
     // 最終フレーム
@@ -253,12 +252,12 @@ void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScri
   type_data::type_kind kindRes = res.get_type()->get_kind();
   if (kindRes != type_data::type_kind::tk_array) return;
 
-  std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
-  std::set<std::string> listArea;
+  Rc<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
+  BTreeSet<String> listArea;
 
   for (size_t iArray = 0; iArray < res.length_as_array(); ++iArray) {
     const value &arrayValue = res[iArray];
-    std::string area = StringUtility::ConvertWideToMulti(arrayValue.as_string());
+    String area = StringUtility::ConvertWideToMulti(arrayValue.as_string());
     listArea.insert(area);
   }
 
@@ -318,7 +317,7 @@ void StgStageController::Work() {
       scriptManager_->Work(StgStageScript::TYPE_SHOT);
       scriptManager_->Work(StgStageScript::TYPE_ITEM);
 
-      std::shared_ptr<StgPlayerObject> objPlayer = GetPlayerObject();
+      Rc<StgPlayerObject> objPlayer = GetPlayerObject();
 
       // Move the player
       if (objPlayer) objPlayer->Move();
@@ -399,7 +398,7 @@ void StgStageController::RenderToTransitionTexture() {
   /*
   if (false) {
           static int count = 0;
-          std::wstring path = PathProperty::GetModuleDirectory() +
+          String path = PathProperty::GetModuleDirectory() +
   StringUtility::FormatToWide("tempRT_transition\\temp_%04d.png", count); RECT rect = { 0, 0, 640, 480 };
           IDirect3DSurface9* pBackSurface = texture->GetD3DSurface();
           D3DXSaveSurfaceToFile(path.c_str(), D3DXIFF_PNG, pBackSurface, nullptr, &rect);

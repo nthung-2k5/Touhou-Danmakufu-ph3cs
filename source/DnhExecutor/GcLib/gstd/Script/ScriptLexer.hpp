@@ -7,13 +7,13 @@ namespace gstd {
 /* parser_error */
 class parser_error : public gstd::wexception {
 public:
-  parser_error(const std::wstring &msg) : wexception(msg) {};
-  parser_error(const std::string &msg) : wexception(msg) {};
+  parser_error(const String &msg) : wexception(msg) {};
+  parser_error(const String &msg) : wexception(msg) {};
 };
 class parser_error_mapped : public gstd::wexception {
 public:
-  parser_error_mapped(int line, const std::wstring &msg) : wexception(msg), line_(line) {};
-  parser_error_mapped(int line, const std::string &msg) : wexception(msg), line_(line) {};
+  parser_error_mapped(int line, const String &msg) : wexception(msg), line_(line) {};
+  parser_error_mapped(int line, const String &msg) : wexception(msg), line_(line) {};
 
   int GetLine() { return line_; }
 
@@ -132,7 +132,7 @@ enum class token_kind : uint8_t {
 };
 
 class script_scanner {
-  static std::unordered_map<std::string, token_kind> token_map;
+  static HashMap<String, token_kind> token_map;
 
   const wchar_t *current;
   const wchar_t *endPoint;
@@ -141,7 +141,7 @@ class script_scanner {
   wchar_t peek_next_char(int index);
   inline wchar_t next_char();
 
-  static void scanner_assert(bool expr, const std::string &error) {
+  static void scanner_assert(bool expr, const String &error) {
     if (!expr) throw parser_error(error + "\r\n");
   }
 
@@ -156,11 +156,11 @@ public:
   std::list<const wchar_t *> prev_ptr_list;
   std::list<token_kind> token_list;
 
-  std::string word;
+  String word;
   int64_t int_value;
   double float_value;
   wchar_t char_value;
-  std::wstring string_value;
+  String string_value;
   int line;
 
   script_scanner(const wchar_t *source, const wchar_t *end);
@@ -169,7 +169,7 @@ public:
   void copy_state(const script_scanner *src);
 
   const wchar_t *get() { return current; }
-  inline std::wstring ToStr(const wchar_t *b, const wchar_t *e) { return std::wstring(b, e); }
+  inline String ToStr(const wchar_t *b, const wchar_t *e) { return String(b, e); }
 
   void skip();
   void advance();

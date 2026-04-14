@@ -16,9 +16,9 @@ class SystemController : public Singleton<SystemController> {
   friend Singleton<SystemController>;
 
 private:
-  unique_ptr<SceneManager> sceneManager_;
-  unique_ptr<TransitionManager> transitionManager_;
-  unique_ptr<SystemInformation> infoSystem_;
+  Box<SceneManager> sceneManager_;
+  Box<TransitionManager> transitionManager_;
+  Box<SystemInformation> infoSystem_;
 
 public:
   SystemController();
@@ -31,7 +31,7 @@ public:
   TransitionManager *GetTransitionManager() { return transitionManager_.get(); }
   SystemInformation *GetSystemInformation() { return infoSystem_.get(); }
 
-  void ShowErrorDialog(const std::wstring &msg);
+  void ShowErrorDialog(const String &msg);
 
   void ResetWindowTitle();
 };
@@ -55,11 +55,11 @@ public:
   void TransScriptSelectScene_Directory();
   void TransScriptSelectScene_Last();
 
-  void TransStgScene(std::shared_ptr<ScriptInformation> infoMain, std::shared_ptr<ScriptInformation> infoPlayer,
-                     std::shared_ptr<ReplayInformation> infoReplay);
-  void TransStgScene(std::shared_ptr<ScriptInformation> infoMain, std::shared_ptr<ReplayInformation> infoReplay);
+  void TransStgScene(Rc<ScriptInformation> infoMain, Rc<ScriptInformation> infoPlayer,
+                     Rc<ReplayInformation> infoReplay);
+  void TransStgScene(Rc<ScriptInformation> infoMain, Rc<ReplayInformation> infoReplay);
 
-  void TransPackageScene(std::shared_ptr<ScriptInformation> infoMain, bool bOnlyPackage = false);
+  void TransPackageScene(Rc<ScriptInformation> infoMain, bool bOnlyPackage = false);
 };
 
 //*******************************************************************
@@ -92,15 +92,15 @@ public:
 //*******************************************************************
 class SystemInformation {
   int lastTitleSelectedIndex_;
-  std::wstring dirLastScriptSearch_;
-  std::wstring pathLastSelectedScript_;
+  String dirLastScriptSearch_;
+  String pathLastSelectedScript_;
   int lastSelectScriptSceneType_;
 
   int lastPlayerSelectIndex_;
-  std::vector<std::shared_ptr<ScriptInformation>> listLastPlayerSelect_;
-  std::vector<std::shared_ptr<ScriptInformation>> listFreePlayer_;
+  Vec<Rc<ScriptInformation>> listLastPlayerSelect_;
+  Vec<Rc<ScriptInformation>> listFreePlayer_;
 
-  void _SearchFreePlayerScript(const std::wstring &dir);
+  void _SearchFreePlayerScript(const String &dir);
 
 public:
   SystemInformation();
@@ -108,22 +108,22 @@ public:
 
   int GetLastTitleSelectedIndex() { return lastTitleSelectedIndex_; }
   void SetLastTitleSelectedIndex(int index) { lastTitleSelectedIndex_ = index; }
-  std::wstring &GetLastScriptSearchDirectory() { return dirLastScriptSearch_; }
-  void SetLastScriptSearchDirectory(const std::wstring &dir) { dirLastScriptSearch_ = dir; }
-  std::wstring &GetLastSelectedScriptPath() { return pathLastSelectedScript_; }
-  void SetLastSelectedScriptPath(const std::wstring &path) { pathLastSelectedScript_ = path; }
+  String &GetLastScriptSearchDirectory() { return dirLastScriptSearch_; }
+  void SetLastScriptSearchDirectory(const String &dir) { dirLastScriptSearch_ = dir; }
+  String &GetLastSelectedScriptPath() { return pathLastSelectedScript_; }
+  void SetLastSelectedScriptPath(const String &path) { pathLastSelectedScript_ = path; }
   int GetLastSelectScriptSceneType() { return lastSelectScriptSceneType_; }
   void SetLastSelectScriptSceneType(int type) { lastSelectScriptSceneType_ = type; }
 
   int GetLastSelectedPlayerIndex() { return lastPlayerSelectIndex_; }
-  std::vector<std::shared_ptr<ScriptInformation>> &GetLastPlayerSelectedList() { return listLastPlayerSelect_; }
-  void SetLastSelectedPlayerIndex(int index, std::vector<std::shared_ptr<ScriptInformation>> &list) {
+  Vec<Rc<ScriptInformation>> &GetLastPlayerSelectedList() { return listLastPlayerSelect_; }
+  void SetLastSelectedPlayerIndex(int index, Vec<Rc<ScriptInformation>> &list) {
     lastPlayerSelectIndex_ = index;
     listLastPlayerSelect_ = list;
   }
 
   void UpdateFreePlayerScriptInformationList();
-  std::vector<std::shared_ptr<ScriptInformation>> &GetFreePlayerScriptInformationList() { return listFreePlayer_; }
+  Vec<Rc<ScriptInformation>> &GetFreePlayerScriptInformationList() { return listFreePlayer_; }
 };
 
 //*******************************************************************

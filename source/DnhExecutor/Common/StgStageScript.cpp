@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
 #include "StgShot.hpp"
@@ -17,12 +16,12 @@ StgStageScriptManager::StgStageScriptManager(StgStageController *stageController
 }
 StgStageScriptManager::~StgStageScriptManager() {}
 
-void StgStageScriptManager::SetError(std::wstring error) {
+void StgStageScriptManager::SetError(String error) {
   StgControlScriptManager::SetError(error);
   stageController_->GetSystemInformation()->SetError(error);
 }
 bool StgStageScriptManager::IsError() {
-  bool res = error_ != L"" || stageController_->GetSystemInformation()->IsError();
+  bool res = error_ != "" || stageController_->GetSystemInformation()->IsError();
   return res;
 }
 
@@ -102,18 +101,18 @@ void StgStageScriptObjectManager::RenderObject() {
 
 void StgStageScriptObjectManager::RenderObject(int priMin, int priMax) {
   /*
-          std::list<std::shared_ptr<DxScriptObjectBase>::unsync >::iterator itr;
+          std::list<Rc<DxScriptObjectBase>::unsync >::iterator itr;
           for(itr = listActiveObject_.begin() ; itr != listActiveObject_.end() ; itr++)
           {
-                  std::shared_ptr<DxScriptObjectBase>::unsync obj = (*itr);
+                  Rc<DxScriptObjectBase>::unsync obj = (*itr);
                   if(obj == nullptr || obj->IsDeleted()) continue;
                   if(!obj->IsVisible()) continue;
                   AddRenderObject(obj);
           }
 
           DirectGraphics* graphics = DirectGraphics::GetBase();
-          std::shared_ptr<DxCamera> camera3D = graphics->GetCamera();
-          std::shared_ptr<DxCamera2D> camera2D = graphics->GetCamera2D();
+          Rc<DxCamera> camera3D = graphics->GetCamera();
+          Rc<DxCamera2D> camera2D = graphics->GetCamera2D();
 
           shared_ptr<StgStageInformation> stageInfo = stageController_->GetStageInformation();
           RECT rcStgFrame = stageInfo->GetStgFrameRect();
@@ -174,7 +173,7 @@ void StgStageScriptObjectManager::RenderObject(int priMin, int priMax) {
                           stageController_->GetItemManager()->Render();
                   }
 
-                  std::list<std::shared_ptr<DxScriptObjectBase>::unsync >::iterator itr;
+                  std::list<Rc<DxScriptObjectBase>::unsync >::iterator itr;
                   for(itr = objRender_[iPri].begin() ; itr != objRender_[iPri].end() ; itr++)
                   {
                           if(!bClearZBufferFor2DCoordinate)
@@ -224,7 +223,7 @@ int StgStageScriptObjectManager::CreatePlayerObject() {
 //*******************************************************************
 // StgStageScript
 //*******************************************************************
-static const std::vector<function> stgStageFunction = {
+static const Vec<function> stgStageFunction = {
     // STG共通関数：共通データ
     {"SaveCommonDataAreaToReplayFile", StgStageScript::Func_SaveCommonDataAreaToReplayFile, 1},
     {"LoadCommonDataAreaFromReplayFile", StgStageScript::Func_LoadCommonDataAreaFromReplayFile, 1},
@@ -254,7 +253,7 @@ static const std::vector<function> stgStageFunction = {
     {"SetPlayerSpeed", StgStageScript::Func_SetPlayerSpeed, 2},
     {"SetPlayerClip", StgStageScript::Func_SetPlayerClip, 4},
     {"SetPlayerLife", StgStageScript::Func_SetPlayerLife, 1},
-    {"SetPlayerSpell", StgStageScript::Func_SetPlayerSpell, 1},
+    {"SetPlayerSpel", StgStageScript::Func_SetPlayerSpell, 1},
     {"SetPlayerPower", StgStageScript::Func_SetPlayerPower, 1},
     {"SetPlayerInvincibilityFrame", StgStageScript::Func_SetPlayerInvincibilityFrame, 1},
     {"SetPlayerDownStateFrame", StgStageScript::Func_SetPlayerDownStateFrame, 1},
@@ -263,7 +262,7 @@ static const std::vector<function> stgStageFunction = {
     {"SetPlayerAutoItemCollectLine", StgStageScript::Func_SetPlayerAutoItemCollectLine, 1},
     {"GetPlayerAutoItemCollectLine", StgStageScript::Func_GetPlayerAutoItemCollectLine, 0},
     {"SetForbidPlayerShot", StgStageScript::Func_SetPlayerInfoAsBool<&StgPlayerObject::SetForbidShot>, 1},
-    {"SetForbidPlayerSpell", StgStageScript::Func_SetPlayerInfoAsBool<&StgPlayerObject::SetForbidSpell>, 1},
+    {"SetForbidPlayerSpel", StgStageScript::Func_SetPlayerInfoAsBool<&StgPlayerObject::SetForbidSpell>, 1},
     {"GetPlayerX", StgStageScript::Func_GetPlayerX, 0},
     {"GetPlayerY", StgStageScript::Func_GetPlayerY, 0},
     {"GetPlayerState", StgStageScript::Func_GetPlayerInfoAsInt<&StgPlayerObject::GetState, StgPlayerObject::STATE_END>,
@@ -271,7 +270,7 @@ static const std::vector<function> stgStageFunction = {
     {"GetPlayerSpeed", StgStageScript::Func_GetPlayerSpeed, 0},
     {"GetPlayerClip", StgStageScript::Func_GetPlayerClip, 0},
     {"GetPlayerLife", StgStageScript::Func_GetPlayerInfoAsDbl<&StgPlayerObject::GetLife, 0>, 0},
-    {"GetPlayerSpell", StgStageScript::Func_GetPlayerInfoAsDbl<&StgPlayerObject::GetSpell, 0>, 0},
+    {"GetPlayerSpel", StgStageScript::Func_GetPlayerInfoAsDbl<&StgPlayerObject::GetSpell, 0>, 0},
     {"GetPlayerPower", StgStageScript::Func_GetPlayerInfoAsDbl<&StgPlayerObject::GetPower, 0>, 0},
     {"GetPlayerInvincibilityFrame", StgStageScript::Func_GetPlayerInfoAsInt<&StgPlayerObject::GetInvincibilityFrame, 0>,
      0},
@@ -279,7 +278,7 @@ static const std::vector<function> stgStageFunction = {
     {"GetPlayerRebirthFrame", StgStageScript::Func_GetPlayerInfoAsInt<&StgPlayerObject::GetRebirthFrame, 0>, 0},
     {"GetAngleToPlayer", StgStageScript::Func_GetAngleToPlayer, 1},
     {"IsPermitPlayerShot", StgStageScript::Func_IsPermitPlayerShot, 0},
-    {"IsPermitPlayerSpell", StgStageScript::Func_IsPermitPlayerSpell, 0},
+    {"IsPermitPlayerSpel", StgStageScript::Func_IsPermitPlayerSpell, 0},
     {"IsPlayerLastSpellWait", StgStageScript::Func_IsPlayerLastSpellWait, 0},
     {"IsPlayerSpellActive", StgStageScript::Func_IsPlayerSpellActive, 0},
     {"SetPlayerItemScope", StgStageScript::Func_SetPlayerItemScope, 1},
@@ -308,7 +307,7 @@ static const std::vector<function> stgStageFunction = {
     {"ReloadEnemyShotData", StgStageScript::Func_ReloadEnemyShotData, 1},
 
     // STG共通関数：弾
-    {"DeleteShotAll", StgStageScript::Func_DeleteShotAll, 2},
+    {"DeleteShotAl", StgStageScript::Func_DeleteShotAll, 2},
     {"DeleteShotInCircle", StgStageScript::Func_DeleteShotInCircle, 5},
     {"CreateShotA1", StgStageScript::Func_CreateShotA1, 6},
     {"CreateShotA2", StgStageScript::Func_CreateShotA2, 8}, // Deprecated, exists for compatibility
@@ -357,7 +356,7 @@ static const std::vector<function> stgStageFunction = {
     {"StartSlow", StgStageScript::Func_StartSlow, 2},
     {"StopSlow", StgStageScript::Func_StopSlow, 1},
     {"IsIntersected_Obj_Obj", StgStageScript::Func_IsIntersected_Obj_Obj<true>, 2},
-    {"IsIntersected_Obj_Obj_All", StgStageScript::Func_IsIntersected_Obj_Obj<false>, 2},
+    {"IsIntersected_Obj_Obj_Al", StgStageScript::Func_IsIntersected_Obj_Obj<false>, 2},
 
     // STG共通関数：移動オブジェクト操作
     {"ObjMove_SetX", StgStageScript::Func_ObjMove_SetX, 2},
@@ -432,8 +431,8 @@ static const std::vector<function> stgStageFunction = {
     {"ObjEnemyBossScene_LoadInThread", StgStageScript::Func_ObjEnemyBossScene_LoadInThread, 1},
     {"ObjEnemyBossScene_GetInfo", StgStageScript::Func_ObjEnemyBossScene_GetInfo, 2},
     {"ObjEnemyBossScene_SetSpellTimer", StgStageScript::Func_ObjEnemyBossScene_SetSpellTimer, 2},
-    {"ObjEnemyBossScene_StartSpell", StgStageScript::Func_ObjEnemyBossScene_StartSpell, 1},
-    {"ObjEnemyBossScene_EndSpell", StgStageScript::Func_ObjEnemyBossScene_EndSpell, 1},
+    {"ObjEnemyBossScene_StartSpel", StgStageScript::Func_ObjEnemyBossScene_StartSpell, 1},
+    {"ObjEnemyBossScene_EndSpel", StgStageScript::Func_ObjEnemyBossScene_EndSpell, 1},
     {"ObjEnemyBossScene_SetUnloadCache", StgStageScript::Func_ObjEnemyBossScene_SetUnloadCache, 2},
 
     // STG共通関数：弾オブジェクト操作
@@ -572,8 +571,8 @@ static const std::vector<function> stgStageFunction = {
     {"ObjCol_GetListOfIntersectedShotID", StgStageScript::Func_ObjCol_GetListOfIntersectedShotID, 2},
     {"ObjCol_GetIntersectedCount", StgStageScript::Func_ObjCol_GetIntersectedCount, 1},
 };
-static const std::vector<constant> stgStageConstant = {
-    constant("TYPE_ALL", StgStageScript::TYPE_ALL),
+static const Vec<constant> stgStageConstant = {
+    constant("TYPE_AL", StgStageScript::TYPE_ALL),
     constant("TYPE_SHOT", StgStageScript::TYPE_SHOT),
     constant("TYPE_CHILD", StgStageScript::TYPE_CHILD),
     constant("TYPE_IMMEDIATE", StgStageScript::TYPE_IMMEDIATE),
@@ -624,7 +623,7 @@ static const std::vector<constant> stgStageConstant = {
     constant("TRANSFORM_ADDPATTERN_C2", StgShotPatternTransform::TRANSFORM_ADDPATTERN_C2),
 
     // Player states
-    constant("STATE_NORMAL", StgPlayerObject::STATE_NORMAL),
+    constant("STATE_NORMA", StgPlayerObject::STATE_NORMAL),
     constant("STATE_HIT", StgPlayerObject::STATE_HIT),
     constant("STATE_DOWN", StgPlayerObject::STATE_DOWN),
     constant("STATE_END", StgPlayerObject::STATE_END),
@@ -632,7 +631,7 @@ static const std::vector<constant> stgStageConstant = {
     // Item types
     constant("ITEM_1UP", (int)ItemType::OneUp),
     constant("ITEM_1UP_S", (int)ItemType::OneUpSmall),
-    constant("ITEM_SPELL", (int)ItemType::Spell),
+    constant("ITEM_SPEL", (int)ItemType::Spell),
     constant("ITEM_SPELL_S", (int)ItemType::SpellSmall),
     constant("ITEM_POWER", (int)ItemType::Power),
     constant("ITEM_POWER_S", (int)ItemType::PowerSmall),
@@ -642,10 +641,10 @@ static const std::vector<constant> stgStageConstant = {
 
     // Item autocollect flags
     constant("ITEM_AUTOCOLLECT_PLAYER_SCOPE", StgItemObject::MoveToPlayerFlag_PlayerScope),
-    constant("ITEM_AUTOCOLLECT_COLLECT_ALL", StgItemObject::MoveToPlayerFlag_CollectAllItems),
+    constant("ITEM_AUTOCOLLECT_COLLECT_AL", StgItemObject::MoveToPlayerFlag_CollectAllItems),
     constant("ITEM_AUTOCOLLECT_POC_LINE", StgItemObject::MoveToPlayerFlag_PlayerPoc),
     constant("ITEM_AUTOCOLLECT_COLLECT_CIRCLE", StgItemObject::MoveToPlayerFlag_Circle),
-    constant("ITEM_AUTOCOLLECT_ALL", StgItemObject::MoveToPlayerFlag_All),
+    constant("ITEM_AUTOCOLLECT_AL", StgItemObject::MoveToPlayerFlag_All),
 
     // Item move types
     constant("ITEM_MOVE_DOWN", (int)StgMovePattern_Item::ItemMoveType::Down),
@@ -655,7 +654,7 @@ static const std::vector<constant> stgStageConstant = {
     // Object types
     constant("OBJ_PLAYER", (int)TypeObject::Player),
     constant("OBJ_SPELL_MANAGE", (int)TypeObject::SpellManage),
-    constant("OBJ_SPELL", (int)TypeObject::Spell),
+    constant("OBJ_SPEL", (int)TypeObject::Spell),
     constant("OBJ_ENEMY", (int)TypeObject::Enemy),
     constant("OBJ_ENEMY_BOSS", (int)TypeObject::EnemyBoss),
     constant("OBJ_ENEMY_BOSS_SCENE", (int)TypeObject::EnemyBossScene),
@@ -669,7 +668,7 @@ static const std::vector<constant> stgStageConstant = {
     // ObjEnemy_GetInfo info types
     constant("INFO_LIFE", StgStageScript::INFO_LIFE),
     constant("INFO_DAMAGE_RATE_SHOT", StgStageScript::INFO_DAMAGE_RATE_SHOT),
-    constant("INFO_DAMAGE_RATE_SPELL", StgStageScript::INFO_DAMAGE_RATE_SPELL),
+    constant("INFO_DAMAGE_RATE_SPEL", StgStageScript::INFO_DAMAGE_RATE_SPELL),
     constant("INFO_SHOT_HIT_COUNT", StgStageScript::INFO_SHOT_HIT_COUNT),
     constant("INFO_DAMAGE_PREVIOUS_FRAME", StgStageScript::INFO_DAMAGE_PREVIOUS_FRAME),
 
@@ -677,9 +676,9 @@ static const std::vector<constant> stgStageConstant = {
     constant("INFO_TIMER", StgStageScript::INFO_TIMER),
     constant("INFO_TIMERF", StgStageScript::INFO_TIMERF),
     constant("INFO_ORGTIMERF", StgStageScript::INFO_ORGTIMERF),
-    constant("INFO_IS_SPELL", StgStageScript::INFO_IS_SPELL),
-    constant("INFO_IS_LAST_SPELL", StgStageScript::INFO_IS_LAST_SPELL),
-    constant("INFO_IS_DURABLE_SPELL", StgStageScript::INFO_IS_DURABLE_SPELL),
+    constant("INFO_IS_SPEL", StgStageScript::INFO_IS_SPELL),
+    constant("INFO_IS_LAST_SPEL", StgStageScript::INFO_IS_LAST_SPELL),
+    constant("INFO_IS_DURABLE_SPEL", StgStageScript::INFO_IS_DURABLE_SPELL),
     constant("INFO_IS_REQUIRE_ALL_DOWN", StgStageScript::INFO_IS_REQUIRE_ALL_DOWN),
     constant("INFO_SPELL_SCORE", StgStageScript::INFO_SPELL_SCORE),
     constant("INFO_REMAIN_STEP_COUNT", StgStageScript::INFO_REMAIN_STEP_COUNT),
@@ -711,24 +710,24 @@ static const std::vector<constant> stgStageConstant = {
     // STG scene events
     constant("EV_REQUEST_LIFE", StgStageScript::EV_REQUEST_LIFE),
     constant("EV_REQUEST_TIMER", StgStageScript::EV_REQUEST_TIMER),
-    constant("EV_REQUEST_IS_SPELL", StgStageScript::EV_REQUEST_IS_SPELL),
-    constant("EV_REQUEST_IS_LAST_SPELL", StgStageScript::EV_REQUEST_IS_LAST_SPELL),
-    constant("EV_REQUEST_IS_DURABLE_SPELL", StgStageScript::EV_REQUEST_IS_DURABLE_SPELL),
+    constant("EV_REQUEST_IS_SPEL", StgStageScript::EV_REQUEST_IS_SPELL),
+    constant("EV_REQUEST_IS_LAST_SPEL", StgStageScript::EV_REQUEST_IS_LAST_SPELL),
+    constant("EV_REQUEST_IS_DURABLE_SPEL", StgStageScript::EV_REQUEST_IS_DURABLE_SPELL),
     constant("EV_REQUEST_REQUIRE_ALL_DOWN", StgStageScript::EV_REQUEST_REQUIRE_ALL_DOWN),
     constant("EV_REQUEST_SPELL_SCORE", StgStageScript::EV_REQUEST_SPELL_SCORE),
     constant("EV_REQUEST_REPLAY_TARGET_COMMON_AREA", StgStageScript::EV_REQUEST_REPLAY_TARGET_COMMON_AREA),
 
     // Boss scene events
     constant("EV_TIMEOUT", StgStageScript::EV_TIMEOUT),
-    constant("EV_START_BOSS_SPELL", StgStageScript::EV_START_BOSS_SPELL),
-    constant("EV_END_BOSS_SPELL", StgStageScript::EV_END_BOSS_SPELL),
-    constant("EV_GAIN_SPELL", StgStageScript::EV_GAIN_SPELL),
+    constant("EV_START_BOSS_SPEL", StgStageScript::EV_START_BOSS_SPELL),
+    constant("EV_END_BOSS_SPEL", StgStageScript::EV_END_BOSS_SPELL),
+    constant("EV_GAIN_SPEL", StgStageScript::EV_GAIN_SPELL),
     constant("EV_START_BOSS_STEP", StgStageScript::EV_START_BOSS_STEP),
     constant("EV_END_BOSS_STEP", StgStageScript::EV_END_BOSS_STEP),
 
     // Player events
     constant("EV_PLAYER_SHOOTDOWN", StgStageScript::EV_PLAYER_SHOOTDOWN),
-    constant("EV_PLAYER_SPELL", StgStageScript::EV_PLAYER_SPELL),
+    constant("EV_PLAYER_SPEL", StgStageScript::EV_PLAYER_SPELL),
     constant("EV_PLAYER_REBIRTH", StgStageScript::EV_PLAYER_REBIRTH),
 
     constant("REBIRTH_DEFAULT", StgPlayerObject::REBIRTH_DEFAULT),
@@ -737,7 +736,7 @@ static const std::vector<constant> stgStageConstant = {
     constant("EV_PAUSE_ENTER", StgStageScript::EV_PAUSE_ENTER),
     constant("EV_PAUSE_LEAVE", StgStageScript::EV_PAUSE_LEAVE),
 
-    constant("TARGET_ALL", StgStageScript::TARGET_ALL),
+    constant("TARGET_AL", StgStageScript::TARGET_ALL),
     constant("TARGET_ENEMY", StgStageScript::TARGET_ENEMY),
     constant("TARGET_PLAYER", StgStageScript::TARGET_PLAYER),
 
@@ -763,10 +762,10 @@ StgStageScript::StgStageScript(StgStageController *stageController)
   _AddFunction(&stgStageFunction);
   _AddConstant(&stgStageConstant);
   {
-    definedMacro_[L"SCRIPT_STAGE"] = L"";
+    definedMacro_["SCRIPT_STAGE"] = "";
   }
 
-  std::shared_ptr<StgStageInformation> info = stageController_->GetStageInformation();
+  Rc<StgStageInformation> info = stageController_->GetStageInformation();
   mt_ = info->GetRandProvider();
 
   scriptManager_ = stageController_->GetScriptManager();
@@ -785,16 +784,16 @@ gstd::value StgStageScript::Func_SaveCommonDataAreaToReplayFile(gstd::script_mac
                                                                 const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
-  std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
+  Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
+  Rc<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
 
   auto commonDataManager = stageController->GetSystemController()->GetCommonDataManager();
 
-  if (infoStage->IsReplay()) script->RaiseError(L"This function can only be called outside of replays.");
+  if (infoStage->IsReplay()) script->RaiseError("This function can only be called outside of replays.");
 
   bool res = false;
 
-  std::string nameArea = STR_MULTI(argv[0].as_string());
+  String nameArea = STR_MULTI(argv[0].as_string());
   if (auto area = commonDataManager->GetArea(nameArea)) {
     auto areaCopy = make_unique<ScriptCommonDataArea>();
     areaCopy->Copy(area);
@@ -810,16 +809,16 @@ gstd::value StgStageScript::Func_LoadCommonDataAreaFromReplayFile(gstd::script_m
                                                                   const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
-  std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
+  Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
+  Rc<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
 
   auto commonDataManager = stageController->GetSystemController()->GetCommonDataManager();
 
-  if (!infoStage->IsReplay()) script->RaiseError(L"This function can only be called during replays.");
+  if (!infoStage->IsReplay()) script->RaiseError("This function can only be called during replays.");
 
   bool res = false;
 
-  std::string nameArea = STR_MULTI(argv[0].as_string());
+  String nameArea = STR_MULTI(argv[0].as_string());
   if (auto area = replayStageData->GetCommonData(nameArea)) {
     auto areaCopy = make_unique<ScriptCommonDataArea>();
     areaCopy->Copy(area.get());
@@ -837,9 +836,9 @@ gstd::value StgStageScript::Func_GetMainStgScriptPath(gstd::script_machine *mach
                                                       const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<ScriptInformation> infoMain = stageController->GetStageInformation()->GetMainScriptInformation();
+  Rc<ScriptInformation> infoMain = stageController->GetStageInformation()->GetMainScriptInformation();
 
-  std::wstring path = infoMain->pathScript_;
+  String path = infoMain->pathScript_;
   path = PathProperty::GetUnique(path);
 
   return script->CreateStringValue(path);
@@ -848,12 +847,12 @@ gstd::value StgStageScript::Func_GetMainStgScriptDirectory(gstd::script_machine 
                                                            const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<ScriptInformation> infoMain = stageController->GetStageInformation()->GetMainScriptInformation();
+  Rc<ScriptInformation> infoMain = stageController->GetStageInformation()->GetMainScriptInformation();
 
-  std::wstring path = infoMain->pathScript_;
+  String path = infoMain->pathScript_;
   path = PathProperty::GetUnique(path);
 
-  std::wstring dir = PathProperty::GetFileDirectory(path);
+  String dir = PathProperty::GetFileDirectory(path);
 
   return script->CreateStringValue(dir);
 }
@@ -866,7 +865,7 @@ gstd::value StgStageScript::Func_SetStgFrame(gstd::script_machine *machine, int 
   int min = argv[4].as_int();
   int max = argv[5].as_int();
 
-  std::shared_ptr<StgStageInformation> stageInfo = stageController->GetStageInformation();
+  Rc<StgStageInformation> stageInfo = stageController->GetStageInformation();
   stageInfo->SetStgFrameRect(rect);
   stageInfo->SetStgFrameMinPriority(min);
   stageInfo->SetStgFrameMaxPriority(max);
@@ -883,7 +882,7 @@ gstd::value StgStageScript::Func_SetItemRenderPriorityI(gstd::script_machine *ma
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> info = stageController->GetStageInformation();
+  Rc<StgStageInformation> info = stageController->GetStageInformation();
   int pri = argv[0].as_int();
   // pri = min(pri, info->GetStgFrameMaxPriority());
   // pri = max(pri, info->GetStgFrameMinPriority());
@@ -894,7 +893,7 @@ gstd::value StgStageScript::Func_SetShotRenderPriorityI(gstd::script_machine *ma
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> info = stageController->GetStageInformation();
+  Rc<StgStageInformation> info = stageController->GetStageInformation();
   int pri = argv[0].as_int();
   // pri = min(pri, info->GetStgFrameMaxPriority());
   // pri = max(pri, info->GetStgFrameMinPriority());
@@ -954,7 +953,7 @@ gstd::value StgStageScript::Func_CloseStgScene(gstd::script_machine *machine, in
   StgSystemController *systemController = script->stageController_->GetSystemController();
 
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> info = stageController->GetStageInformation();
+  Rc<StgStageInformation> info = stageController->GetStageInformation();
   info->SetEnd();
 
   return value();
@@ -962,11 +961,11 @@ gstd::value StgStageScript::Func_CloseStgScene(gstd::script_machine *machine, in
 gstd::value StgStageScript::Func_GetReplayFps(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+  Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
 
   DWORD fps = 0;
   if (infoStage->IsReplay()) {
-    std::shared_ptr<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
+    Rc<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
     DWORD frame = infoStage->GetCurrentFrame();
     fps = replayStageData->GetFramePerSecond(frame);
   }
@@ -1159,7 +1158,7 @@ gstd::value StgStageScript::Func_SetPlayerRebirthPosition(gstd::script_machine *
 }
 gstd::value StgStageScript::Func_KillPlayer(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
-  std::shared_ptr<StgPlayerObject> objPlayer = script->stageController_->GetPlayerObject();
+  Rc<StgPlayerObject> objPlayer = script->stageController_->GetPlayerObject();
   if (objPlayer) {
     objPlayer->KillSelf(ID_INVALID);
   }
@@ -1275,7 +1274,7 @@ gstd::value StgStageScript::Func_GetEnemyBossObjectID(gstd::script_machine *mach
   StgEnemyManager *enemyManager = stageController->GetEnemyManager();
   StgEnemyBossSceneObject *scene = enemyManager->GetBossSceneObject().get();
 
-  std::vector<int> listID;
+  Vec<int> listID;
   if (scene) {
     if (auto &data = scene->GetActiveData()) {
       for (auto &iEnemy : data->GetEnemyObjectList()) {
@@ -1292,7 +1291,7 @@ gstd::value StgStageScript::Func_GetAllEnemyID(gstd::script_machine *machine, in
   StgStageController *stageController = script->stageController_;
   StgEnemyManager *enemyManager = stageController->GetEnemyManager();
 
-  std::vector<int> listID;
+  Vec<int> listID;
   for (auto &iEnemy : enemyManager->GetEnemyList()) {
     if (iEnemy->IsDeleted()) continue;
     listID.push_back(iEnemy->GetObjectID());
@@ -1306,8 +1305,8 @@ gstd::value StgStageScript::Func_GetIntersectionRegistedEnemyID(gstd::script_mac
   StgStageController *stageController = script->stageController_;
   StgIntersectionManager *intersectionManager = stageController->GetIntersectionManager();
 
-  std::vector<int> listID;
-  std::vector<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
+  Vec<int> listID;
+  Vec<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
     if (auto ptrObj = itr->GetObjectRef()) listID.push_back(ptrObj->GetObjectID());
   }
@@ -1320,8 +1319,8 @@ gstd::value StgStageScript::Func_GetAllEnemyIntersectionPosition(gstd::script_ma
   StgStageController *stageController = script->stageController_;
   StgIntersectionManager *interSectionManager = stageController->GetIntersectionManager();
 
-  std::vector<gstd::value> listV;
-  std::vector<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
+  Vec<gstd::value> listV;
+  Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
     if (auto ptrObj = itr->GetObjectRef()) {
       if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
@@ -1344,10 +1343,10 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPosition(gstd::script_machi
   int cenY = argv[1].as_int();
   int countRes = argv[2].as_int();
 
-  std::map<int64_t, POINT> mapPos;
-  std::vector<gstd::value> listV;
+  BTreeMap<int64_t, POINT> mapPos;
+  Vec<gstd::value> listV;
 
-  std::vector<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
+  Vec<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
     if (auto ptrObj = itr->GetObjectRef()) {
       if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
@@ -1381,16 +1380,16 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA1(gstd::script
   int id = argv[0].as_int();
   StgEnemyObject *obj = script->GetObjectPointerAs<StgEnemyObject>(id);
 
-  std::vector<gstd::value> listV;
+  Vec<gstd::value> listV;
   if (obj) {
-    std::map<int64_t, POINT> mapPos;
+    BTreeMap<int64_t, POINT> mapPos;
     int enemyX = obj->position[0];
     int enemyY = obj->position[1];
 
     StgStageController *stageController = script->stageController_;
     StgIntersectionManager *interSectionManager = stageController->GetIntersectionManager();
 
-    std::vector<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
+    Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
     for (auto &point : *listPoint) {
       if (auto ptrObj = point.GetObjectRef()) {
         if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
@@ -1424,16 +1423,16 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA2(gstd::script
   int id = argv[0].as_int();
   StgEnemyObject *obj = script->GetObjectPointerAs<StgEnemyObject>(id);
 
-  std::vector<gstd::value> listV;
+  Vec<gstd::value> listV;
   if (obj) {
-    std::map<int64_t, POINT> mapPos;
+    BTreeMap<int64_t, POINT> mapPos;
     int tX = argv[1].as_int();
     int tY = argv[2].as_int();
 
     StgStageController *stageController = script->stageController_;
     StgIntersectionManager *interSectionManager = stageController->GetIntersectionManager();
 
-    std::vector<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
+    Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
     for (auto &point : *listPoint) {
       if (auto ptrObj = point.GetObjectRef()) {
         if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
@@ -1474,7 +1473,7 @@ gstd::value StgStageScript::Func_LoadEnemyShotData(gstd::script_machine *machine
   StgStageController *stageController = script->stageController_;
   StgShotManager *shotManager = stageController->GetShotManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = shotManager->LoadEnemyShotData(path);
@@ -1486,7 +1485,7 @@ gstd::value StgStageScript::Func_ReloadEnemyShotData(gstd::script_machine *machi
   StgStageController *stageController = script->stageController_;
   StgShotManager *shotManager = stageController->GetShotManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = shotManager->LoadEnemyShotData(path, true);
@@ -1574,7 +1573,7 @@ gstd::value StgStageScript::Func_CreateShotA1(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1604,7 +1603,7 @@ gstd::value StgStageScript::Func_CreateShotA2(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1659,7 +1658,7 @@ gstd::value StgStageScript::Func_CreateShotOA1(gstd::script_machine *machine, in
       double posX = tObj->GetPosition().x;
       double posY = tObj->GetPosition().y;
 
-      std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+      Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
       id = script->AddObject(obj);
       if (id != ID_INVALID) {
         stageController->GetShotManager()->AddShot(obj);
@@ -1689,7 +1688,7 @@ gstd::value StgStageScript::Func_CreateShotB1(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1724,7 +1723,7 @@ gstd::value StgStageScript::Func_CreateShotB2(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1772,7 +1771,7 @@ gstd::value StgStageScript::Func_CreateShotOB1(gstd::script_machine *machine, in
       double posX = tObj->GetPosition().x;
       double posY = tObj->GetPosition().y;
 
-      std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+      Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
       id = script->AddObject(obj);
       if (id != ID_INVALID) {
         stageController->GetShotManager()->AddShot(obj);
@@ -1807,7 +1806,7 @@ gstd::value StgStageScript::Func_CreateShotC1(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1844,7 +1843,7 @@ gstd::value StgStageScript::Func_CreateShotC2(gstd::script_machine *machine, int
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+    Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1896,7 +1895,7 @@ gstd::value StgStageScript::Func_CreateShotOC1(gstd::script_machine *machine, in
       double posX = tObj->GetPosition().x;
       double posY = tObj->GetPosition().y;
 
-      std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+      Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
       id = script->AddObject(obj);
       if (id != ID_INVALID) {
         stageController->GetShotManager()->AddShot(obj);
@@ -1934,7 +1933,7 @@ gstd::value StgStageScript::Func_CreateLooseLaserA1(gstd::script_machine *machin
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgLooseLaserObject> obj(new StgLooseLaserObject(stageController));
+    Rc<StgLooseLaserObject> obj(new StgLooseLaserObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -1970,7 +1969,7 @@ gstd::value StgStageScript::Func_CreateStraightLaserA1(gstd::script_machine *mac
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgStraightLaserObject> obj(new StgStraightLaserObject(stageController));
+    Rc<StgStraightLaserObject> obj(new StgStraightLaserObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -2004,7 +2003,7 @@ gstd::value StgStageScript::Func_CreateCurveLaserA1(gstd::script_machine *machin
 
   int id = ID_INVALID;
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-    std::shared_ptr<StgCurveLaserObject> obj(new StgCurveLaserObject(stageController));
+    Rc<StgCurveLaserObject> obj(new StgCurveLaserObject(stageController));
     id = script->AddObject(obj);
     if (id != ID_INVALID) {
       stageController->GetShotManager()->AddShot(obj);
@@ -2048,7 +2047,7 @@ gstd::value StgStageScript::Func_SetShotIntersectionCircle(gstd::script_machine 
   float radius = argv[2].as_float();
   DxCircle circle(px, py, radius);
 
-  std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+  Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
   if (target) {
     target->SetTargetType(typeTarget);
     target->SetCircle(circle);
@@ -2075,7 +2074,7 @@ gstd::value StgStageScript::Func_SetShotIntersectionLine(gstd::script_machine *m
   float width = argv[4].as_float();
   DxWidthLine line(px1, py1, px2, py2, width);
 
-  std::shared_ptr<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
+  Rc<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
   if (target) {
     target->SetTargetType(typeTarget);
     target->SetLine(line);
@@ -2105,7 +2104,7 @@ gstd::value StgStageScript::Func_GetAllShotID(gstd::script_machine *machine, int
     break;
   }
 
-  std::vector<int> listID = shotManager->GetShotIdInCircle(typeOwner, 0, 0, {});
+  Vec<int> listID = shotManager->GetShotIdInCircle(typeOwner, 0, 0, {});
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_GetShotIdInCircleA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -2118,7 +2117,7 @@ gstd::value StgStageScript::Func_GetShotIdInCircleA1(gstd::script_machine *machi
   int radius = argv[2].as_float();
   int typeOwner = script->GetScriptType() == TYPE_PLAYER ? StgShotObject::OWNER_PLAYER : StgShotObject::OWNER_ENEMY;
 
-  std::vector<int> listID = shotManager->GetShotIdInCircle(typeOwner, px, py, radius);
+  Vec<int> listID = shotManager->GetShotIdInCircle(typeOwner, px, py, radius);
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_GetShotIdInCircleA2(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -2144,7 +2143,7 @@ gstd::value StgStageScript::Func_GetShotIdInCircleA2(gstd::script_machine *machi
     break;
   }
 
-  std::vector<int> listID = shotManager->GetShotIdInCircle(typeOwner, px, py, radius);
+  Vec<int> listID = shotManager->GetShotIdInCircle(typeOwner, px, py, radius);
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_GetShotCount(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -2182,7 +2181,7 @@ gstd::value StgStageScript::Func_SetShotAutoDeleteClip(gstd::script_machine *mac
 gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+  Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
 
   int idShot = argv[0].as_int();
   int target = argv[1].as_int();
@@ -2202,7 +2201,7 @@ gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine
     case INFO_EXISTS:
       return script->CreateBooleanValue(false);
     case INFO_PATH:
-      return script->CreateStringValue(L"");
+      return script->CreateStringValue("");
     case INFO_RECT: {
       int list[4] = {0, 0, 0, 0};
       return script->CreateIntArrayValue(list, 4U);
@@ -2216,7 +2215,7 @@ gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine
     case INFO_COLLISION:
       return script->CreateFloatValue(0);
     case INFO_COLLISION_LIST: {
-      std::vector<gstd::value> listValue;
+      Vec<gstd::value> listValue;
       int list[3] = {0, 0, 0};
       listValue.push_back(script->CreateFloatArrayValue(list, 3U));
       return script->CreateValueArrayValue(listValue);
@@ -2250,7 +2249,7 @@ gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine
     case INFO_COLLISION_LIST: {
       auto &listCircle = shotData->GetIntersectionCircleList();
 
-      std::vector<gstd::value> listValue;
+      Vec<gstd::value> listValue;
       float listData[3];
       for (auto &iCircle : listCircle) {
         listData[0] = iCircle.GetR();
@@ -2304,7 +2303,7 @@ gstd::value StgStageScript::Func_CreateItemA1(gstd::script_machine *machine, int
     return script->CreateIntValue(StgControlScript::ID_INVALID);
 
   int type = argv[0].as_int();
-  std::shared_ptr<StgItemObject> obj = itemManager->CreateItem((ItemType)type);
+  Rc<StgItemObject> obj = itemManager->CreateItem((ItemType)type);
 
   int id = script->AddObject(obj);
   if (id != ID_INVALID) {
@@ -2433,7 +2432,7 @@ gstd::value StgStageScript::Func_CreateItemScore(gstd::script_machine *machine, 
   double posX = argv[1].as_float();
   double posY = argv[2].as_float();
 
-  std::shared_ptr<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController));
+  Rc<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController));
   int id = script->AddObject(obj);
   if (id != ID_INVALID) {
     itemManager->AddItem(obj);
@@ -2475,9 +2474,9 @@ gstd::value StgStageScript::Func_StartItemScript(gstd::script_machine *machine, 
   auto scriptManager = script->stageController_->GetScriptManager();
 
   if (scriptManager->GetItemScriptID() != StgControlScriptManager::ID_INVALID)
-    script->RaiseError(L"An item script was already started.");
+    script->RaiseError("An item script was already started.");
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   int type = script->GetScriptType();
@@ -2501,7 +2500,7 @@ gstd::value StgStageScript::Func_LoadItemData(gstd::script_machine *machine, int
   StgStageScript *script = (StgStageScript *)machine->data;
   StgItemManager *itemManager = script->stageController_->GetItemManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = itemManager->LoadItemData(path);
@@ -2511,7 +2510,7 @@ gstd::value StgStageScript::Func_ReloadItemData(gstd::script_machine *machine, i
   StgStageScript *script = (StgStageScript *)machine->data;
   StgItemManager *itemManager = script->stageController_->GetItemManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = itemManager->LoadItemData(path, true);
@@ -2521,7 +2520,7 @@ gstd::value StgStageScript::Func_GetAllItemID(gstd::script_machine *machine, int
   StgStageScript *script = (StgStageScript *)machine->data;
   StgItemManager *itemManager = script->stageController_->GetItemManager();
 
-  std::vector<int> listID = itemManager->GetItemIdInCircle(0, 0, {}, {});
+  Vec<int> listID = itemManager->GetItemIdInCircle(0, 0, {}, {});
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_GetItemIdInCircleA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -2532,7 +2531,7 @@ gstd::value StgStageScript::Func_GetItemIdInCircleA1(gstd::script_machine *machi
   int py = argv[1].as_float();
   int radius = argv[2].as_float();
 
-  std::vector<int> listID = itemManager->GetItemIdInCircle(px, py, radius, {});
+  Vec<int> listID = itemManager->GetItemIdInCircle(px, py, radius, {});
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_GetItemIdInCircleA2(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -2544,7 +2543,7 @@ gstd::value StgStageScript::Func_GetItemIdInCircleA2(gstd::script_machine *machi
   int radius = argv[2].as_float();
   int type = argv[3].as_int();
 
-  std::vector<int> listID = itemManager->GetItemIdInCircle(px, py, radius, (ItemType)type);
+  Vec<int> listID = itemManager->GetItemIdInCircle(px, py, radius, (ItemType)type);
   return script->CreateIntArrayValue(listID);
 }
 gstd::value StgStageScript::Func_SetItemAutoDeleteClip(gstd::script_machine *machine, int argc,
@@ -2634,7 +2633,7 @@ gstd::value StgStageScript::Func_IsIntersected_Obj_Obj(gstd::script_machine *mac
   } else {
     // All mode, all hitboxes of target1 and target2 be intersected at least once
 
-    std::vector<std::pair<bool, std::shared_ptr<StgIntersectionTarget>>> intersectObj1, intersectObj2;
+    Vec<std::pair<bool, Rc<StgIntersectionTarget>>> intersectObj1, intersectObj2;
 
     for (auto &[intersected, target] : listTarget1) {
       if (intersected) intersectObj1.push_back({false, target});
@@ -3599,13 +3598,13 @@ gstd::value StgStageScript::Func_ObjEnemy_Create(gstd::script_machine *machine, 
 
   TypeObject type = (TypeObject)argv[0].as_int();
 
-  std::shared_ptr<DxScriptObjectBase> obj;
+  Rc<DxScriptObjectBase> obj;
   if (type == TypeObject::Enemy) {
     obj.reset(new StgEnemyObject(stageController));
   } else if (type == TypeObject::EnemyBoss) {
-    std::shared_ptr<StgEnemyBossSceneObject> objScene = enemyManager->GetBossSceneObject();
+    Rc<StgEnemyBossSceneObject> objScene = enemyManager->GetBossSceneObject();
     if (objScene == nullptr) {
-      throw gstd::wexception(L"Cannot create a boss enemy as there is no active enemy boss scene object.");
+      throw gstd::wexception("Cannot create a boss enemy as there is no active enemy boss scene object.");
     }
 
     shared_ptr<StgEnemyBossSceneData> data = objScene->GetActiveData();
@@ -3765,7 +3764,7 @@ gstd::value StgStageScript::Func_ObjEnemy_AddIntersectionCircleA(gstd::script_ma
 
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
       target->SetObject(obj);
@@ -3789,7 +3788,7 @@ gstd::value StgStageScript::Func_ObjEnemy_SetIntersectionCircleToShot(gstd::scri
 
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
       target->SetObject(obj);
@@ -3815,7 +3814,7 @@ gstd::value StgStageScript::Func_ObjEnemy_SetIntersectionCircleToPlayer(gstd::sc
 
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
       target->SetObject(obj);
@@ -3831,7 +3830,7 @@ gstd::value StgStageScript::Func_ObjEnemy_GetIntersectionCircleListToShot(gstd::
                                                                           const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
 
-  std::vector<gstd::value> listRes;
+  Vec<gstd::value> listRes;
   float listValue[3];
 
   int id = argv[0].as_int();
@@ -3855,7 +3854,7 @@ gstd::value StgStageScript::Func_ObjEnemy_GetIntersectionCircleListToPlayer(gstd
                                                                             const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
 
-  std::vector<gstd::value> listRes;
+  Vec<gstd::value> listRes;
   float listValue[3];
 
   int id = argv[0].as_int();
@@ -3896,7 +3895,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_Create(gstd::script_machine *
   StgStageController *stageController = script->stageController_;
   StgEnemyManager *enemyManager = stageController->GetEnemyManager();
 
-  std::shared_ptr<DxScriptObjectBase> obj(new StgEnemyBossSceneObject(stageController));
+  Rc<DxScriptObjectBase> obj(new StgEnemyBossSceneObject(stageController));
 
   int id = ID_INVALID;
   if (obj) {
@@ -3928,7 +3927,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_Add(gstd::script_machine *mac
   auto obj = std::dynamic_pointer_cast<StgEnemyBossSceneObject>(script->GetObject(id));
   if (obj) {
     int step = argv[1].as_int();
-    std::wstring path = argv[2].as_string();
+    String path = argv[2].as_string();
     path = PathProperty::GetUnique(path);
 
     shared_ptr<StgEnemyBossSceneData> data(new StgEnemyBossSceneData());
@@ -4036,7 +4035,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_GetInfo(gstd::script_machine 
   case INFO_ACTIVE_STEP_TOTAL_LIFE:
     return script->CreateFloatValue(obj->GetActiveStepTotalLife());
   case INFO_ACTIVE_STEP_LIFE_RATE_LIST: {
-    std::vector<double> listD = obj->GetActiveStepLifeRateList();
+    Vec<double> listD = obj->GetActiveStepLifeRateList();
     return script->CreateFloatArrayValue(listD);
   }
   case INFO_IS_LAST_STEP: {
@@ -4136,7 +4135,7 @@ gstd::value StgStageScript::Func_ObjShot_Create(gstd::script_machine *machine, i
   if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
     TypeObject type = (TypeObject)argv[0].as_int();
 
-    std::shared_ptr<StgShotObject> obj;
+    Rc<StgShotObject> obj;
 #define DEF_CASE(_type, _class)                                                                                        \
   case _type:                                                                                                          \
     obj.reset(new _class(stageController));                                                                            \
@@ -4345,7 +4344,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionCircleA1(gstd::script_ma
   StgStageController *stageController = script->stageController_;
 
   int id = argv[0].as_int();
-  std::shared_ptr<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
+  Rc<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
 
   if (obj && obj->GetDelay() <= 0) {
     obj->SetUserIntersectionMode(true);
@@ -4360,7 +4359,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionCircleA1(gstd::script_ma
     float radius = argv[1].as_float();
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(typeTarget);
       target->SetCircle(circle);
@@ -4377,7 +4376,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionCircleA2(gstd::script_ma
   StgStageController *stageController = script->stageController_;
 
   int id = argv[0].as_int();
-  std::shared_ptr<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
+  Rc<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
 
   if (obj && obj->GetDelay() <= 0) {
     obj->SetUserIntersectionMode(true);
@@ -4392,7 +4391,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionCircleA2(gstd::script_ma
     float radius = argv[3].as_float();
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(typeTarget);
       target->SetCircle(circle);
@@ -4409,7 +4408,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionLine(gstd::script_machin
   StgStageController *stageController = script->stageController_;
 
   int id = argv[0].as_int();
-  std::shared_ptr<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
+  Rc<StgShotObject> obj = std::dynamic_pointer_cast<StgShotObject>(script->GetObject(id));
 
   if (obj && obj->GetDelay() <= 0) {
     obj->SetUserIntersectionMode(true);
@@ -4425,7 +4424,7 @@ gstd::value StgStageScript::Func_ObjShot_SetIntersectionLine(gstd::script_machin
     float width = argv[5].as_float();
     DxWidthLine line(px1, py1, px2, py2, width);
 
-    std::shared_ptr<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
+    Rc<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
     if (target) {
       target->SetTargetType(typeTarget);
       target->SetObject(obj);
@@ -4954,7 +4953,7 @@ gstd::value StgStageScript::Func_ObjCrLaser_GetNodePointerList(gstd::script_mach
                                                                const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
 
-  std::vector<StgCurveLaserObject::LaserNode *> res;
+  Vec<StgCurveLaserObject::LaserNode *> res;
 
   int id = argv[0].as_int();
   StgCurveLaserObject *obj = script->GetObjectPointerAs<StgCurveLaserObject>(id);
@@ -5154,7 +5153,7 @@ gstd::value StgStageScript::Func_ObjPatternShot_Create(gstd::script_machine *mac
 
   int typeOwner = script->GetScriptType() == TYPE_PLAYER ? StgShotObject::OWNER_PLAYER : StgShotObject::OWNER_ENEMY;
 
-  std::shared_ptr<StgShotPatternGeneratorObject> obj(new StgShotPatternGeneratorObject(stageController));
+  Rc<StgShotPatternGeneratorObject> obj(new StgShotPatternGeneratorObject(stageController));
   obj->SetTypeOwner(typeOwner);
 
   int id = script->AddObject(obj);
@@ -5177,7 +5176,7 @@ gstd::value StgStageScript::Func_ObjPatternShot_FireReturn(gstd::script_machine 
   int id = argv[0].as_int();
   StgShotPatternGeneratorObject *obj = script->GetObjectPointerAs<StgShotPatternGeneratorObject>(id);
 
-  std::vector<int> res;
+  Vec<int> res;
   if (obj) obj->FireSet(machine->data, stageController, &res);
 
   return script->CreateIntArrayValue(res);
@@ -5191,7 +5190,7 @@ gstd::value StgStageScript::Func_ObjPatternShot_SetParentObject(gstd::script_mac
   StgShotPatternGeneratorObject *obj = script->GetObjectPointerAs<StgShotPatternGeneratorObject>(id);
   if (obj) {
     int idParent = argv[1].as_int();
-    std::shared_ptr<StgMoveObject> objParent = std::dynamic_pointer_cast<StgMoveObject>(script->GetObject(idParent));
+    Rc<StgMoveObject> objParent = std::dynamic_pointer_cast<StgMoveObject>(script->GetObject(idParent));
     if (objParent) obj->SetParent(objParent);
   }
   return value();
@@ -5427,7 +5426,7 @@ gstd::value StgStageScript::Func_ObjItem_Create(gstd::script_machine *machine, i
   StgStageController *stageController = script->stageController_;
 
   int type = argv[0].as_int();
-  std::shared_ptr<StgItemObject> obj;
+  Rc<StgItemObject> obj;
   if (type == (int)ItemType::User) {
     obj.reset(new StgItemObject_User(stageController));
   }
@@ -5444,7 +5443,7 @@ gstd::value StgStageScript::Func_ObjItem_Regist(gstd::script_machine *machine, i
 
   int id = argv[0].as_int();
 
-  std::shared_ptr<StgItemObject> objItem =
+  Rc<StgItemObject> objItem =
       std::dynamic_pointer_cast<StgItemObject>(stageController->GetMainRenderObject(id));
   if (objItem) {
     StgItemManager *itemManager = stageController->GetItemManager();
@@ -5631,7 +5630,7 @@ gstd::value StgStageScript::Func_ObjPlayer_AddIntersectionCircleA1(gstd::script_
                                                                    const gstd::value *argv) {
   DxScript *script = (DxScript *)machine->data;
   int id = argv[0].as_int();
-  std::shared_ptr<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
+  Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
   if (obj) {
     float px = argv[1].as_float();
     float py = argv[2].as_float();
@@ -5640,7 +5639,7 @@ gstd::value StgStageScript::Func_ObjPlayer_AddIntersectionCircleA1(gstd::script_
 
     DxCircle circle(px, py, rHit);
 
-    std::shared_ptr<StgIntersectionTarget_Player> target(new StgIntersectionTarget_Player(false));
+    Rc<StgIntersectionTarget_Player> target(new StgIntersectionTarget_Player(false));
     target->SetObject(obj);
     target->SetCircle(circle);
     obj->AddIntersectionRelativeTarget(target);
@@ -5658,7 +5657,7 @@ gstd::value StgStageScript::Func_ObjPlayer_AddIntersectionCircleA2(gstd::script_
                                                                    const gstd::value *argv) {
   DxScript *script = (DxScript *)machine->data;
   int id = argv[0].as_int();
-  std::shared_ptr<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
+  Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
   if (obj) {
     float px = argv[1].as_float();
     float py = argv[2].as_float();
@@ -5667,7 +5666,7 @@ gstd::value StgStageScript::Func_ObjPlayer_AddIntersectionCircleA2(gstd::script_
     DxCircle circle(px, py, 0);
 
     circle.SetR(rGraze);
-    std::shared_ptr<StgIntersectionTarget_Player> targetGraze(new StgIntersectionTarget_Player(true));
+    Rc<StgIntersectionTarget_Player> targetGraze(new StgIntersectionTarget_Player(true));
     targetGraze->SetObject(obj);
     targetGraze->SetCircle(circle);
     obj->AddIntersectionRelativeTarget(targetGraze);
@@ -5678,7 +5677,7 @@ gstd::value StgStageScript::Func_ObjPlayer_ClearIntersection(gstd::script_machin
                                                              const gstd::value *argv) {
   DxScript *script = (DxScript *)machine->data;
   int id = argv[0].as_int();
-  std::shared_ptr<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
+  Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(script->GetObject(id));
   if (obj) obj->ClearIntersectionRelativeTarget();
   return value();
 }
@@ -5697,10 +5696,10 @@ gstd::value StgStageScript::Func_ObjCol_GetListOfIntersectedEnemyID(gstd::script
                                                                     const gstd::value *argv) {
   DxScript *script = (DxScript *)machine->data;
   int id = argv[0].as_int();
-  std::vector<int> listObjectID;
+  Vec<int> listObjectID;
   StgIntersectionObject *obj = script->GetObjectPointerAs<StgIntersectionObject>(id);
   if (obj) {
-    std::vector<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
+    Vec<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
     for (auto &wPtr : listIntersection) {
       if (!wPtr.expired()) {
         if (StgEnemyObject *objEnemy = dynamic_cast<StgEnemyObject *>(wPtr.get()))
@@ -5715,10 +5714,10 @@ gstd::value StgStageScript::Func_ObjCol_GetListOfIntersectedShotID(gstd::script_
   DxScript *script = (DxScript *)machine->data;
   int id = argv[0].as_int();
   int type = argv[1].as_int();
-  std::vector<int> listObjectID;
+  Vec<int> listObjectID;
   StgIntersectionObject *obj = script->GetObjectPointerAs<StgIntersectionObject>(id);
   if (obj) {
-    std::vector<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
+    Vec<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
     for (auto &wPtr : listIntersection) {
       if (!wPtr.expired()) {
         if (StgShotObject *objShot = dynamic_cast<StgShotObject *>(wPtr.get())) {
@@ -5742,7 +5741,7 @@ gstd::value StgStageScript::Func_ObjCol_GetIntersectedCount(gstd::script_machine
 //*******************************************************************
 // StgSystemScript
 //*******************************************************************
-static const std::vector<constant> stgSystemConstant = {
+static const Vec<constant> stgSystemConstant = {
     constant("__stgSystemFunction__", 0),
 };
 
@@ -5755,7 +5754,7 @@ StgStageSystemScript::~StgStageSystemScript() {}
 //*******************************************************************
 // StgStageItemScript
 //*******************************************************************
-static const std::vector<constant> stgItemConstant = {
+static const Vec<constant> stgItemConstant = {
     constant("EV_GET_ITEM", StgStageItemScript::EV_GET_ITEM),
     constant("EV_COLLECT_ITEM", StgStageItemScript::EV_COLLECT_ITEM),
     constant("EV_CANCEL_ITEM", StgStageItemScript::EV_CANCEL_ITEM),
@@ -5776,10 +5775,10 @@ StgStageItemScript::~StgStageItemScript() {}
 //*******************************************************************
 // StgPlayerScript
 //*******************************************************************
-static const std::vector<function> stgPlayerFunction = {
+static const Vec<function> stgPlayerFunction = {
     // 関数：
     {"CreatePlayerShotA1", StgStagePlayerScript::Func_CreatePlayerShotA1, 7},
-    {"CallSpell", StgStagePlayerScript::Func_CallSpell, 0},
+    {"CallSpel", StgStagePlayerScript::Func_CallSpell, 0},
     {"LoadPlayerShotData", StgStagePlayerScript::Func_LoadPlayerShotData, 1},
     {"ReloadPlayerShotData", StgStagePlayerScript::Func_ReloadPlayerShotData, 1},
     {"GetSpellManageObject", StgStagePlayerScript::Func_GetSpellManageObject, 0},
@@ -5793,10 +5792,10 @@ static const std::vector<function> stgPlayerFunction = {
     {"ObjSpell_SetIntersectionCircle", StgStagePlayerScript::Func_ObjSpell_SetIntersectionCircle, 4},
     {"ObjSpell_SetIntersectionLine", StgStagePlayerScript::Func_ObjSpell_SetIntersectionLine, 6},
 };
-static const std::vector<constant> stgPlayerConstant = {
+static const Vec<constant> stgPlayerConstant = {
     // Player events
 
-    constant("EV_REQUEST_SPELL", StgStagePlayerScript::EV_REQUEST_SPELL),
+    constant("EV_REQUEST_SPEL", StgStagePlayerScript::EV_REQUEST_SPELL),
     constant("EV_GRAZE", StgStagePlayerScript::EV_GRAZE),
     constant("EV_HIT", StgStagePlayerScript::EV_HIT),
     constant("EV_DELETE_SHOT_PLAYER", StgStagePlayerScript::EV_DELETE_SHOT_PLAYER),
@@ -5818,10 +5817,10 @@ gstd::value StgStagePlayerScript::Func_CreatePlayerShotA1(gstd::script_machine *
 
   int id = StgControlScript::ID_INVALID;
 
-  std::shared_ptr<StgPlayerObject> objPlayer = stageController->GetPlayerObject();
+  Rc<StgPlayerObject> objPlayer = stageController->GetPlayerObject();
   if (objPlayer) {
     if (stageController->GetShotManager()->GetShotCountAll() < StgShotManager::SHOT_MAX) {
-      std::shared_ptr<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
+      Rc<StgNormalShotObject> obj(new StgNormalShotObject(stageController));
       id = script->AddObject(obj);
       if (id != ID_INVALID) {
         stageController->GetShotManager()->AddShot(obj);
@@ -5849,7 +5848,7 @@ gstd::value StgStagePlayerScript::Func_CreatePlayerShotA1(gstd::script_machine *
 }
 gstd::value StgStagePlayerScript::Func_CallSpell(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgStagePlayerScript *script = (StgStagePlayerScript *)machine->data;
-  std::shared_ptr<StgPlayerObject> objPlayer = script->stageController_->GetPlayerObject();
+  Rc<StgPlayerObject> objPlayer = script->stageController_->GetPlayerObject();
   if (objPlayer) objPlayer->CallSpell();
   return value();
 }
@@ -5859,7 +5858,7 @@ gstd::value StgStagePlayerScript::Func_LoadPlayerShotData(gstd::script_machine *
   StgStageController *stageController = script->stageController_;
   StgShotManager *shotManager = stageController->GetShotManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = shotManager->LoadPlayerShotData(path);
@@ -5871,7 +5870,7 @@ gstd::value StgStagePlayerScript::Func_ReloadPlayerShotData(gstd::script_machine
   StgStageController *stageController = script->stageController_;
   StgShotManager *shotManager = stageController->GetShotManager();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   path = PathProperty::GetUnique(path);
 
   bool res = shotManager->LoadPlayerShotData(path, true);
@@ -5882,10 +5881,10 @@ gstd::value StgStagePlayerScript::Func_GetSpellManageObject(gstd::script_machine
   StgStagePlayerScript *script = (StgStagePlayerScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
-  std::shared_ptr<StgPlayerObject> obj = stageController->GetPlayerObject();
+  Rc<StgPlayerObject> obj = stageController->GetPlayerObject();
   int id = ID_INVALID;
   if (obj) {
-    std::shared_ptr<StgPlayerSpellManageObject> objManage = obj->GetSpellManageObject();
+    Rc<StgPlayerSpellManageObject> objManage = obj->GetSpellManageObject();
     if (objManage) id = objManage->GetObjectID();
   }
   return script->CreateIntValue(id);
@@ -5898,7 +5897,7 @@ gstd::value StgStagePlayerScript::Func_ObjSpell_Create(gstd::script_machine *mac
   script->CheckRunInMainThread();
   StgStageController *stageController = script->stageController_;
 
-  std::shared_ptr<StgPlayerSpellObject> obj(new StgPlayerSpellObject(stageController));
+  Rc<StgPlayerSpellObject> obj(new StgPlayerSpellObject(stageController));
 
   int id = ID_INVALID;
   if (obj) {
@@ -5968,7 +5967,7 @@ gstd::value StgStagePlayerScript::Func_ObjSpell_SetIntersectionCircle(gstd::scri
     float radius = argv[3].as_float();
     DxCircle circle(px, py, radius);
 
-    std::shared_ptr<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
+    Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
     if (target) {
       target->SetTargetType(StgIntersectionTarget::TYPE_PLAYER_SPELL);
       target->SetObject(objSpell);
@@ -5995,7 +5994,7 @@ gstd::value StgStagePlayerScript::Func_ObjSpell_SetIntersectionLine(gstd::script
     float width = argv[5].as_float();
     DxWidthLine line(px1, py1, px2, py2, width);
 
-    std::shared_ptr<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
+    Rc<StgIntersectionTarget_Line> target(new StgIntersectionTarget_Line());
     if (target) {
       target->SetTargetType(StgIntersectionTarget::TYPE_PLAYER_SPELL);
       target->SetObject(objSpell);

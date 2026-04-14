@@ -1,15 +1,14 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "../../../Utility/GstdUtility.hpp"
 #include "Value.hpp"
 
 using namespace gstd;
 
-std::string type_data::string_representation(type_data *data) {
+String type_data::string_representation(type_data *data) {
   if (data == nullptr) return "[null]";
   switch (data->get_kind()) {
   case type_kind::tk_null:
-    return "null";
+    return "nul";
   case type_kind::tk_int:
     return "int";
   case type_kind::tk_float:
@@ -17,7 +16,7 @@ std::string type_data::string_representation(type_data *data) {
   case type_kind::tk_char:
     return "char";
   case type_kind::tk_boolean:
-    return "bool";
+    return "boo";
   case type_kind::tk_pointer:
     return "pointer";
   case type_kind::tk_array: {
@@ -44,8 +43,8 @@ value::value(type_data *t, double v) { this->set(t, v); }
 value::value(type_data *t, wchar_t v) { this->set(t, v); }
 value::value(type_data *t, bool v) { this->set(t, v); }
 value::value(type_data *t, value *v) { this->set(t, v); }
-value::value(type_data *t, const std::wstring &v) {
-  std::vector<value> vec(v.size());
+value::value(type_data *t, const String &v) {
+  Vec<value> vec(v.size());
   for (size_t i = 0; i < v.size(); ++i)
     vec[i] = value(t->get_element(), v[i]);
   this->set(t, vec);
@@ -77,7 +76,7 @@ value *value::reset(type_data *t, value *v) {
   release();
   return this->set(t, v);
 }
-value *value::reset(type_data *t, std::vector<value> &v) {
+value *value::reset(type_data *t, Vec<value> &v) {
   release();
   return this->set(t, v);
 }
@@ -114,14 +113,14 @@ value *value::set(type_data *t, value *v) {
   new (&ptr_value) auto(v);
   return this;
 }
-value *value::set(type_data *t, std::vector<value> &v) {
+value *value::set(type_data *t, Vec<value> &v) {
   kind = type_data::tk_array;
   type = t;
-  std::shared_ptr<std::vector<value>> nv(new std::vector<value>(v));
+  Rc<Vec<value>> nv(new Vec<value>(v));
   new (&p_array_value) auto(nv);
   return this;
 }
-value *value::set(type_data *t, std::shared_ptr<std::vector<value>> v) {
+value *value::set(type_data *t, Rc<Vec<value>> v) {
   kind = type_data::tk_array;
   type = t;
   new (&p_array_value) auto(v);
@@ -161,7 +160,7 @@ value &value::operator=(const value &source) {
 void value::make_unique() {
   if (has_data() && kind == type_data::tk_array) {
     if (p_array_value.use_count() == 1) return;
-    std::vector<value> vec = *p_array_value.get();
+    Vec<value> vec = *p_array_value.get();
     for (value &v : vec)
       v.make_unique();
     this->reset(type, vec);
@@ -169,13 +168,13 @@ void value::make_unique() {
 }
 
 void value::append(type_data *t, const value &x) {
-  if (!has_data() || kind != type_data::tk_array) this->reset(t, std::vector<value>());
+  if (!has_data() || kind != type_data::tk_array) this->reset(t, Vec<value>());
   // make_unique();
   type = t;
   p_array_value->push_back(x);
 }
 void value::concatenate(const value &x) {
-  if (!has_data() || kind != type_data::tk_array) this->reset(x.type, std::vector<value>());
+  if (!has_data() || kind != type_data::tk_array) this->reset(x.type, Vec<value>());
   // make_unique();
   if (type->get_element() == nullptr) type = x.type;
   p_array_value->insert(array_get_end(), x.array_get_begin(), x.array_get_end());
@@ -193,13 +192,13 @@ value &value::index_as_array(size_t i) {
   if (has_data() && kind == type_data::tk_array) return p_array_value->at(i);
   throw wexception("index_as_array: not an array");
 }
-std::vector<value>::iterator value::array_get_begin() const {
+Vec<value>::iterator value::array_get_begin() const {
   if (has_data() && kind == type_data::tk_array) return p_array_value->begin();
-  return std::vector<value>::iterator();
+  return Vec<value>::iterator();
 }
-std::vector<value>::iterator value::array_get_end() const {
+Vec<value>::iterator value::array_get_end() const {
   if (has_data() && kind == type_data::tk_array) return p_array_value->end();
-  return std::vector<value>::iterator();
+  return Vec<value>::iterator();
 }
 
 int64_t value::as_int() const {
@@ -263,36 +262,36 @@ bool value::as_boolean() const {
   if (kind == type_data::tk_array) return (p_array_value->size() != 0U);
   return false;
 }
-std::wstring value::as_string() const {
-  if (!has_data()) return L"(NULL)";
+String value::as_string() const {
+  if (!has_data()) return "(NULL)";
   if (kind == type_data::tk_float) return std::to_wstring(float_value);
   if (kind == type_data::tk_int) return std::to_wstring(int_value);
-  if (kind == type_data::tk_boolean) return boolean_value ? L"true" : L"false";
-  if (kind == type_data::tk_char) return std::wstring(&char_value, 1);
-  if (kind == type_data::tk_pointer) return StringUtility::Format(L"%08x", (uint32_t)ptr_value);
+  if (kind == type_data::tk_boolean) return boolean_value ? "true" : "false";
+  if (kind == type_data::tk_char) return String(&char_value, 1);
+  if (kind == type_data::tk_pointer) return StringUtility::Format("%08x", (uint32_t)ptr_value);
   if (kind == type_data::tk_array) {
-    std::wstring result = L"";
+    String result = "";
     if (type_data *elem = type->get_element()) {
       if (elem->get_kind() == type_data::tk_char) {
         for (auto itr = p_array_value->begin(); itr != p_array_value->end(); ++itr)
           result += itr->as_char();
       } else {
-        result = L"[";
+        result = "[";
         auto itr = p_array_value->begin();
         while (itr != p_array_value->end()) {
           result += itr->as_string();
           if ((++itr) == p_array_value->end()) break;
-          result += L",";
+          result += ",";
         }
-        result += L"]";
+        result += "]";
       }
     } else
-      result = L"[]";
+      result = "[]";
     return result;
   }
-  return L"(INVALID-TYPE)";
+  return "(INVALID-TYPE)";
 }
-std::shared_ptr<std::vector<value>> value::as_array_ptr() const {
+Rc<Vec<value>> value::as_array_ptr() const {
   if (!has_data()) return nullptr;
   if (kind == type_data::tk_array) return p_array_value;
   return nullptr;

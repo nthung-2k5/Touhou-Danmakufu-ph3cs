@@ -1,11 +1,7 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
+#include "Configuration/DnhConfiguration.hpp"
 
-#include "../../Configuration/include/Configuration/DnhConfiguration.hpp"
-#include "DnhConstant.hpp"
-
-#if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // ScriptInformation
 //*******************************************************************
@@ -22,60 +18,59 @@ public:
     MAX_ID = 8,
   };
 
-  const static std::wstring DEFAULT;
+  const static String DEFAULT;
   class Sort;
   struct PlayerListSort;
 
 public:
   int type_;
-  std::wstring pathArchive_;
-  std::wstring pathScript_;
+  String pathArchive_;
+  String pathScript_;
 
-  std::wstring id_;
-  std::wstring title_;
-  std::wstring text_;
-  std::wstring pathImage_;
-  std::wstring pathSystem_;
-  std::wstring pathBackground_;
-  std::vector<std::wstring> listPlayer_;
+  String id_;
+  String title_;
+  String text_;
+  String pathImage_;
+  String pathSystem_;
+  String pathBackground_;
+  Vec<String> listPlayer_;
 
-  std::wstring replayName_;
+  String replayName_;
 
 public:
   ScriptInformation() {}
 
   virtual ~ScriptInformation() {}
 
-  std::vector<std::shared_ptr<ScriptInformation>> CreatePlayerScriptInformationList();
+  Vec<Rc<ScriptInformation>> CreatePlayerScriptInformationList();
 
 public:
-  static std::shared_ptr<ScriptInformation> CreateScriptInformation(const std::wstring &pathScript,
+  static Rc<ScriptInformation> CreateScriptInformation(const String &pathScript,
                                                                     bool bNeedHeader = true);
-  static std::shared_ptr<ScriptInformation> CreateScriptInformation(const std::wstring &pathScript,
-                                                                    const std::wstring &pathArchive,
-                                                                    const std::string &source, bool bNeedHeader = true);
+  static Rc<ScriptInformation> CreateScriptInformation(const String &pathScript,
+                                                                    const String &pathArchive,
+                                                                    const String &source, bool bNeedHeader = true);
 
-  static std::vector<std::shared_ptr<ScriptInformation>> CreateScriptInformationList(const std::wstring &path,
+  static Vec<Rc<ScriptInformation>> CreateScriptInformationList(const String &path,
                                                                                      bool bNeedHeader = true);
-  static std::vector<std::shared_ptr<ScriptInformation>> FindPlayerScriptInformationList(const std::wstring &dir);
-  static bool IsExcludeExtension(const std::wstring &ext);
+  static Vec<Rc<ScriptInformation>> FindPlayerScriptInformationList(const String &dir);
+  static bool IsExcludeExtension(const String &ext);
 
 private:
-  static std::wstring _GetString(Scanner &scanner);
-  static std::vector<std::wstring> _GetStringList(Scanner &scanner);
+  static String _GetString(Scanner &scanner);
+  static Vec<String> _GetStringList(Scanner &scanner);
 };
 
 // Fuck?????
 class ScriptInformation::Sort {
 public:
-  static bool Compare(const std::shared_ptr<ScriptInformation> &lf, const std::shared_ptr<ScriptInformation> &rf) {
-    const std::wstring &lPath = lf->pathScript_;
-    const std::wstring &rPath = lf->pathScript_;
+  static bool Compare(const Rc<ScriptInformation> &lf, const Rc<ScriptInformation> &rf) {
+    const String &lPath = lf->pathScript_;
+    const String &rPath = lf->pathScript_;
     int res = ::CompareStringW(LOCALE_SYSTEM_DEFAULT, NORM_IGNORECASE, lPath.c_str(), -1, rPath.c_str(), -1);
     return res == CSTR_LESS_THAN;
   }
 };
-#endif
 
 //*******************************************************************
 // ErrorDialog
@@ -92,11 +87,11 @@ protected:
 public:
   ErrorDialog(HWND hParent);
 
-  bool ShowModal(std::wstring msg);
+  bool ShowModal(String msg);
 
   static void SetParentWindowHandle(HWND hWndParent) { hWndParentStatic_ = hWndParent; }
 
-  static void ShowErrorDialog(std::wstring msg) {
+  static void ShowErrorDialog(String msg) {
     ErrorDialog dialog(hWndParentStatic_);
     dialog.ShowModal(msg);
   }

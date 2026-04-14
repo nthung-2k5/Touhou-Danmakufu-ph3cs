@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "System.hpp"
 #include "TitleScene.hpp"
@@ -9,7 +8,7 @@
 TitleScene::TitleScene() {
   pageMaxY_ = ITEM_COUNT - 1;
 
-  std::wstring pathBack = EPathProperty::GetSystemImageDirectory() + L"System_Title_Background.png";
+  String pathBack = EPathProperty::GetSystemImageDirectory() + "System_Title_Background.png";
   shared_ptr<Texture> textureBack(new Texture());
   textureBack->CreateFromFile(PathProperty::GetUnique(pathBack), false, true);
 
@@ -24,8 +23,8 @@ TitleScene::TitleScene() {
   spriteBack_->SetTexture(textureBack);
   spriteBack_->SetVertex(srcBack, destBack);
 
-  std::wstring strText[] = {L"All", L"Single", L"Plural", L"Stage", L"Package", L"Directory", L"Quit"};
-  std::wstring strDescription[] = {L"", L"", L"", L"", L"", L"", L"", L""};
+  String strText[] = {"All", "Single", "Plural", "Stage", "Package", "Directory", "Quit"};
+  String strDescription[] = {"", "", "", "", "", "", "", ""};
   for (int iItem = 0; iItem < ITEM_COUNT; iItem++) {
     int x = 48 + iItem * 6 + 12 * pow((double)-1, (int)(iItem - 1));
     int y = 154 + iItem * 30;
@@ -84,7 +83,7 @@ void TitleScene::Render() {
 }
 
 // TitleSceneMenuItem
-TitleSceneMenuItem::TitleSceneMenuItem(std::wstring text, std::wstring description, int x, int y) {
+TitleSceneMenuItem::TitleSceneMenuItem(String text, String description, int x, int y) {
   pos_.x = x;
   pos_.y = y;
 

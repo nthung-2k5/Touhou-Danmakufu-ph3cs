@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgCommon.hpp"
 #include "StgSystem.hpp"
 
@@ -15,7 +14,7 @@ void StgMoveObject::Copy(StgMoveObject *src) {
     auto cloned = srcPattern->Clone();
 
     // Take ownership of pointer
-    auto pattern = unique_ptr<StgMovePattern>(cloned);
+    auto pattern = Box<StgMovePattern>(cloned);
     pattern->target_ = this;
 
     return pattern;
@@ -29,7 +28,7 @@ void StgMoveObject::Copy(StgMoveObject *src) {
 
   scheduledPatterns_.clear();
   for (auto &[frame, patterns] : src->scheduledPatterns_) {
-    std::list<unique_ptr<StgMovePattern>> listPattern;
+    std::list<Box<StgMovePattern>> listPattern;
 
     for (auto &pattern : patterns) {
       listPattern.push_back(clonePattern(pattern.get()));
@@ -65,7 +64,7 @@ void StgMoveObject::_Move() {
   ++framePattern_;
 }
 
-void StgMoveObject::AttachPattern(unique_ptr<StgMovePattern> pattern) {
+void StgMoveObject::AttachPattern(Box<StgMovePattern> pattern) {
   // Transfer movement from previous pattern
   pattern->Activate(pattern_.get());
 
@@ -73,7 +72,7 @@ void StgMoveObject::AttachPattern(unique_ptr<StgMovePattern> pattern) {
   pattern_ = MOVE(pattern);
 }
 
-void StgMoveObject::AddPattern(uint32_t frameDelay, unique_ptr<StgMovePattern> pattern, bool mustSchedule) {
+void StgMoveObject::AddPattern(uint32_t frameDelay, Box<StgMovePattern> pattern, bool mustSchedule) {
   if (frameDelay == 0 && !mustSchedule) {
     AttachPattern(MOVE(pattern));
   } else {
@@ -132,10 +131,10 @@ void StgMoveObject::SetSpeedY(double speedY) {
 StgMovePattern::StgMovePattern(StgMoveObject *target)
     : target_(target), frameWork_(0), c_(0), s_(0), direction_(0), shotDataId(NO_CHANGE) {}
 
-std::shared_ptr<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
+Rc<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
   if (id == DxScript::ID_INVALID) return nullptr;
 
-  std::shared_ptr<DxScriptObjectBase> base = _GetStageController()->GetMainRenderObject(id);
+  Rc<DxScriptObjectBase> base = _GetStageController()->GetMainRenderObject(id);
   if (base == nullptr || base->IsDeleted()) return nullptr;
 
   return std::dynamic_pointer_cast<StgMoveObject>(base);

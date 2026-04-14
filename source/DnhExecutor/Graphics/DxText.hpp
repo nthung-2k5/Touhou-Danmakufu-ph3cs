@@ -1,55 +1,46 @@
 #pragma once
 
-#include "../pch.h"
-
 #include "RenderObject.hpp"
 #include "Texture.hpp"
-#include "DxConstant.hpp"
 
-namespace directx {
+namespace danmakufu {
 class DxCharGlyph;
 class DxCharCache;
 class DxCharCacheKey;
 class DxTextRenderer;
 class DxText;
 
+enum class TextBorderType : uint8_t {
+  None,
+  Full,
+  Shadow,
+};
+
+enum class TextTagType : uint8_t { Unknown, Ruby, Font };
+
+enum class TextAlignment : uint8_t {
+  Left,
+  Right,
+  Center,
+  Top,
+  Bottom,
+};
+
 //*******************************************************************
 // DxFont
 //*******************************************************************
-class DxFont {
+struct DxFont {
   friend DxCharCache;
   friend DxCharCacheKey;
 
+  Pair<u8color4> color{{255, 128, 128, 255}, {255, 32, 32, 255}};
+
+  TextBorderType borderType{TextBorderType::None};
+  int borderWidth{2};
+  u8color4 borderColor{128, 255, 255, 255};
+
 protected:
   LOGFONT info_;
-
-  D3DCOLOR colorTop_;
-  D3DCOLOR colorBottom_;
-
-  TextBorderType typeBorder_;
-  LONG widthBorder_;
-  D3DCOLOR colorBorder_;
-
-public:
-  DxFont();
-
-  void SetLogFont(LOGFONT &font) { info_ = font; }
-  LOGFONT &GetLogFont() { return info_; }
-  const LOGFONT &GetLogFont() const { return info_; }
-
-  void SetTopColor(D3DCOLOR color) { colorTop_ = color; }
-  const D3DCOLOR GetTopColor() const { return colorTop_; }
-  void SetBottomColor(D3DCOLOR color) { colorBottom_ = color; }
-  D3DCOLOR GetBottomColor() const { return colorBottom_; }
-
-  void SetBorderType(TextBorderType type) { typeBorder_ = type; }
-  TextBorderType GetBorderType() const { return typeBorder_; }
-
-  void SetBorderWidth(LONG width) { widthBorder_ = width; }
-  LONG GetBorderWidth() const { return widthBorder_; }
-
-  void SetBorderColor(D3DCOLOR color) { colorBorder_ = color; }
-  D3DCOLOR GetBorderColor() const { return colorBorder_; }
 };
 
 //*******************************************************************
@@ -57,22 +48,24 @@ public:
 // 文字1文字のテクスチャ
 //*******************************************************************
 class DxCharGlyph {
-  shared_ptr<Texture> texture_;
-  UINT code_;
+  Rc<Texture> mTexture;
+  u32 mGlyphCode;
 
   GLYPHMETRICS glpMet_;
-  POINT size_;
-  POINT sizeMax_;
+  uvec2 mSize;
+  uvec2 mMaxSize;
 
 public:
-  DxCharGlyph(UINT code);
+  explicit DxCharGlyph(u32 code);
 
   bool Create(gstd::CriticalSection &cs, const gstd::Font &winFont, const DxFont *dxFont);
 
-  shared_ptr<Texture> GetTexture() { return texture_; }
+  Rc<Texture> GetTexture() { return mTexture; }
 
-  const POINT &GetSize() const { return size_; }
-  const POINT &GetMaxSize() const { return sizeMax_; }
+  GETTER(glyphCode, mGlyphCode)
+  GETTER(size, mSize)
+  GETTER(maxSize, mMaxSize)
+
   const GLYPHMETRICS *GetGM() const { return &glpMet_; }
 };
 
@@ -84,8 +77,7 @@ class DxCharCacheKey {
   friend DxCharCache;
   friend DxTextRenderer;
 
-private:
-  UINT code_;
+  u32 mGlyphCode;
   DxFont font_;
 
 public:
@@ -101,6 +93,7 @@ public:
     res &= (memcmp(&key.font_.info_, &font_.info_, sizeof(LOGFONT)) == 0);
     return res;
   }
+
   bool operator<(const DxCharCacheKey &key) const {
     if (code_ != key.code_) return code_ < key.code_;
     if (font_.colorTop_ != key.font_.colorTop_) return font_.colorTop_ < key.font_.colorTop_;
@@ -111,6 +104,7 @@ public:
     return (memcmp(&key.font_.info_, &font_.info_, sizeof(LOGFONT)) < 0);
   }
 };
+
 class DxCharCache {
   friend DxTextRenderer;
 
@@ -121,122 +115,214 @@ public:
 
 private:
   int countPri_;
-  std::map<DxCharCacheKey, DxCharGlyph> mapCache_;
-  std::map<int, DxCharCacheKey> mapPriKey_;
-  std::map<DxCharCacheKey, int> mapKeyPri_;
+  BTreeMap<DxCharCacheKey, DxCharGlyph> mCache;
+  BTreeMap<int, DxCharCacheKey> mapPriKey_;
+  BTreeMap<DxCharCacheKey, int> mapKeyPri_;
 
-  void _arrange();
+  void arrange();
 
 public:
   DxCharCache();
   ~DxCharCache();
 
-  void Clear();
-  size_t GetCacheCount() const { return mapCache_.size(); }
+  void clear();
 
-  DxCharGlyph *GetChar(const DxCharCacheKey &key);
-  DxCharGlyph *AddChar(const DxCharCacheKey &key, DxCharGlyph &&value);
+  size_t count() const { return mCache.size(); }
+
+  DxCharGlyph *glyph(const DxCharCacheKey &key);
+  DxCharGlyph *addGlyph(const DxCharCacheKey &key, DxCharGlyph &&value);
 };
 
-//*******************************************************************
-// DxTextScanner
-//*******************************************************************
-class DxTextScanner;
-class DxTextToken {
-  friend DxTextScanner;
+// Holds the formatting properties for a standard text span
+struct TextStyle {
+  Option<int> size;
+  Option<int> weight;
+  Option<bool> italic;
+  vec2 offset;
 
-public:
-  enum class Type : uint8_t {
-    Unknown,
-    Eof,
-    Newline,
+  Option<u8color3> bottomColor;
+  Option<u8color3> topColor;
+  Option<u8color3> borderColor;
 
-    Identifier,
-    Int,
-    Hex,
-    Real,
-    String,
+  bool operator==(const TextStyle &) const = default;
+};
 
-    OpenP,
-    CloseP,
-    OpenB,
-    CloseB,
-    OpenC,
-    CloseC,
-    Sharp,
+// Holds specific configuration for furigana (ruby) text
+struct RubyConfig {
+  String text; // Furigana (top) text
+  Option<int> size;
+  Option<int> weight;
+  vec2 margin;
+  Option<float> sidePitch;
 
-    Comma,
-    Equal,
-    Colon,
-    Semicolon,
+  bool operator==(const RubyConfig &) const = default;
+};
 
-    Text,
-  };
+// The core object that your rendering engine will loop through and draw
+struct TextSpan {
+  String text;             // The actual text (or the 'rb' base text if ruby)
+  TextStyle style;         // The formatting applied to this specific span
+  Option<RubyConfig> ruby; // If present, this span is a ruby block
+  bool isNewline = false;  // If true, the renderer should drop to the next line
+};
 
-protected:
-  Type type_;
-  std::wstring element_;
+// The Builder/State Machine
+class TextSpanBuilder {
+  Vec<TextSpan> spans;
+  TextStyle currentStyle;
+  TextStyle defaultStyle; // Used to reset the style
 
-public:
-  DxTextToken() { type_ = Type::Unknown; }
-  DxTextToken(Type type, const std::wstring &element) {
-    type_ = type;
-    element_ = element;
+  // Helper to ensure a color exists before modifying a single channel
+  u8color3 &ensureBottomColor() {
+    if (!currentStyle.bottomColor) currentStyle.bottomColor = u8color3{};
+    return *currentStyle.bottomColor;
   }
-  virtual ~DxTextToken() {}
 
-  Type GetType() { return type_; }
-  std::wstring &GetElement() { return element_; }
+  u8color3 &ensureTopColor() {
+    if (!currentStyle.topColor) currentStyle.topColor = u8color3{};
+    return *currentStyle.topColor;
+  }
 
-  int64_t GetInteger();
-  double GetReal();
-  bool GetBoolean();
-  std::wstring GetString();
-  std::wstring &GetIdentifier();
-};
-
-class DxTextScanner {
-public:
-  using TkType = DxTextToken::Type;
-
-protected:
-  int line_;
-  std::vector<wchar_t> buffer_;
-  std::vector<wchar_t>::iterator pointer_;
-  std::vector<wchar_t>::iterator end_;
-  DxTextToken token_;
-  bool bTagScan_;
-
-  bool _CheckEnd();
-  wchar_t _NextChar();
-  wchar_t _PeekNextChar(int index);
-
-  virtual void _SkipSpace();
-  virtual void _RaiseError(const std::wstring &str);
-
-  bool _IsTextStartSign();
-  bool _IsTextScan();
+  u8color3 &ensureBorderColor() {
+    if (!currentStyle.borderColor) currentStyle.borderColor = u8color3{};
+    return *currentStyle.borderColor;
+  }
 
 public:
-  DxTextScanner(wchar_t *str, size_t charCount);
-  DxTextScanner(const std::wstring &str);
-  DxTextScanner(std::vector<wchar_t> &buf);
-  virtual ~DxTextScanner();
+  TextSpanBuilder() = default;
 
-  DxTextToken &GetToken();
-  DxTextToken &Next();
+  explicit TextSpanBuilder(const TextStyle &baseStyle) : currentStyle(baseStyle), defaultStyle(baseStyle) {}
 
-  bool HasNext();
-  void CheckType(DxTextToken &tok, TkType type);
-  void CheckIdentifer(DxTextToken &tok, const std::wstring &id);
-  int GetCurrentLine();
-  int SearchCurrentLine();
+  // --- Font Property Mutators (State Modifiers) ---
 
-  std::vector<wchar_t>::iterator GetCurrentPointer();
-  void SetCurrentPointer(std::vector<wchar_t>::iterator pos);
-  void SetPointerBegin() { pointer_ = buffer_.begin(); }
-  int GetCurrentPosition();
-  void SetTagScanEnable(bool bEnable) { bTagScan_ = bEnable; }
+  TextSpanBuilder &clear() {
+    currentStyle = defaultStyle;
+    return *this;
+  }
+
+  TextSpanBuilder &size(int sz) {
+    currentStyle.size = sz;
+    return *this;
+  }
+
+  TextSpanBuilder &offset(const vec2 val) {
+    currentStyle.offset = val;
+    return *this;
+  }
+
+  TextSpanBuilder &offsetX(const float val) {
+    currentStyle.offset.x = val;
+    return *this;
+  }
+
+  TextSpanBuilder &offsetY(const float val) {
+    currentStyle.offset.y = val;
+    return *this;
+  }
+
+  TextSpanBuilder &italic(bool val) {
+    currentStyle.italic = val;
+    return *this;
+  }
+
+  TextSpanBuilder &weight(int val) {
+    currentStyle.weight = val;
+    return *this;
+  }
+
+  // Bottom Color
+  TextSpanBuilder &bottomColor(const u8color3 color) {
+    currentStyle.bottomColor = color;
+    return *this;
+  }
+
+  TextSpanBuilder &bottomR(const uint8_t v) {
+    ensureBottomColor().r() = v;
+    return *this;
+  }
+
+  TextSpanBuilder &bottomG(const uint8_t v) {
+    ensureBottomColor().g() = v;
+    return *this;
+  }
+
+  TextSpanBuilder &bottomB(const uint8_t v) {
+    ensureBottomColor().b() = v;
+    return *this;
+  }
+
+  // Top Color
+  TextSpanBuilder &topColor(const u8color3 color) {
+    currentStyle.topColor = color;
+    return *this;
+  }
+
+  TextSpanBuilder &topR(const uint8_t v) {
+    ensureTopColor().r() = v;
+    return *this;
+  }
+
+  TextSpanBuilder &topG(const uint8_t v) {
+    ensureTopColor().g() = v;
+    return *this;
+  }
+
+  TextSpanBuilder &topB(const uint8_t v) {
+    ensureTopColor().b() = v;
+    return *this;
+  }
+
+  // Border Color
+  TextSpanBuilder &borderColor(const u8color3 color) {
+    currentStyle.borderColor = color;
+    return *this;
+  }
+
+  TextSpanBuilder &borderR(const uint8_t v) {
+    ensureBorderColor().r() = v;
+    return *this;
+  } // 'or' is a C++ keyword
+
+  TextSpanBuilder &borderG(const uint8_t v) {
+    ensureBorderColor().g() = v;
+    return *this;
+  }
+
+  TextSpanBuilder &borderB(const uint8_t v) {
+    ensureBorderColor().b() = v;
+    return *this;
+  }
+
+  // --- Generators (Push spans to the vector) ---
+
+  // Appends a standard text span
+  TextSpanBuilder &text(const Str t) {
+    if (!t.empty()) {
+      spans.push_back(TextSpan{.text = String(t), .style = currentStyle});
+    }
+    return *this;
+  }
+
+  // Tag: [r] - Appends a newline and resets formatting
+  TextSpanBuilder &newline() {
+    spans.push_back(TextSpan{.style = currentStyle, .isNewline = true});
+    clear(); // Vanilla behavior: [r] also resets formatting from other tags
+    return *this;
+  }
+
+  // Tag: [ruby] - Appends a furigana span using C++20 designated initializers
+  TextSpanBuilder &ruby(const Str rb, RubyConfig config) {
+    spans.push_back(TextSpan{.text = String(rb), // rb is the main text at the bottom
+                             .style = currentStyle,  // Base text still respects current font style
+                             .ruby = MOVE(config)});
+    return *this;
+  }
+
+  // Retrieve the generated spans
+  [[nodiscard]] const Vec<TextSpan> &build() const { return spans; }
+
+  // Take ownership of the spans (useful to avoid copying)
+  [[nodiscard]] Vec<TextSpan> extract() { return std::move(spans); }
 };
 
 //*******************************************************************
@@ -245,67 +331,6 @@ public:
 //*******************************************************************
 class DxTextLine;
 class DxTextInfo;
-class DxTextRenderer;
-
-class DxTextTag {
-protected:
-  TextTagType typeTag_;
-  int indexTag_;
-
-public:
-  DxTextTag(TextTagType typeTag);
-  virtual ~DxTextTag() {}
-
-  virtual DxTextTag *Clone() const = 0;
-
-  TextTagType GetTagType() const { return typeTag_; }
-  int GetTagIndex() const { return indexTag_; }
-  void SetTagIndex(int index) { indexTag_ = index; }
-};
-class DxTextTag_Ruby : public DxTextTag {
-  LONG leftMargin_;
-  LONG topMargin_;
-
-  std::wstring text_;
-  std::wstring ruby_;
-
-  shared_ptr<DxText> dxText_;
-
-public:
-  DxTextTag_Ruby();
-
-  virtual DxTextTag_Ruby *Clone() const override { return new DxTextTag_Ruby(*this); }
-
-  LONG GetLeftMargin() const { return leftMargin_; }
-  void SetLeftMargin(LONG left) { leftMargin_ = left; }
-
-  LONG GetTopMargin() const { return topMargin_; }
-  void SetTopMargin(LONG top) { topMargin_ = top; }
-
-  const std::wstring &GetText() const { return text_; }
-  void SetText(const std::wstring &text) { text_ = text; }
-  const std::wstring &GetRuby() const { return ruby_; }
-  void SetRuby(const std::wstring &ruby) { ruby_ = ruby; }
-
-  shared_ptr<DxText> GetRenderText() { return dxText_; }
-  void SetRenderText(shared_ptr<DxText> text) { dxText_ = text; }
-};
-class DxTextTag_Font : public DxTextTag {
-  DxFont font_;
-  D3DXVECTOR2 offset_;
-
-public:
-  DxTextTag_Font();
-
-  virtual DxTextTag_Font *Clone() const override { return new DxTextTag_Font(*this); }
-
-  void SetFont(DxFont &font) { font_ = font; }
-  const DxFont &GetFont() const { return font_; }
-
-  void SetOffset(D3DXVECTOR2 &off) { offset_ = off; }
-  D3DXVECTOR2 &GetOffset() { return offset_; }
-  const D3DXVECTOR2 &GetOffset() const { return offset_; }
-};
 
 class DxTextLine {
   friend DxTextRenderer;
@@ -315,9 +340,9 @@ protected:
   LONG height_;
   LONG sidePitch_;
 
-  std::vector<UINT> code_;
+  Vec<UINT> code_;
 
-  std::vector<unique_ptr<DxTextTag>> tag_;
+  Vec<Box<DxTextTag>> tag_;
 
 public:
   DxTextLine();
@@ -327,14 +352,19 @@ public:
   void swap(DxTextLine &other) noexcept;
 
   LONG GetWidth() const { return width_; }
-  LONG GetHeight() const { return height_; }
-  LONG GetSidePitch() const { return sidePitch_; }
-  void SetSidePitch(LONG pitch) { sidePitch_ = pitch; }
 
-  const std::vector<UINT> &GetTextCodes() const { return code_; }
+  LONG GetHeight() const { return height_; }
+
+  LONG GetSidePitch() const { return sidePitch_; }
+
+  void SetSidePitch(const LONG pitch) { sidePitch_ = pitch; }
+
+  const Vec<UINT> &GetTextCodes() const { return code_; }
+
   size_t GetTextCodeCount() const { return code_.size(); }
 
   size_t GetTagCount() const { return tag_.size(); }
+
   const DxTextTag *GetTag(size_t index) const { return tag_[index].get(); }
 };
 
@@ -349,24 +379,32 @@ protected:
   int lineValidEnd_;
   bool bAutoIndent_;
 
-  std::vector<DxTextLine> textLine_;
+  Vec<DxTextLine> textLine_;
 
 public:
   DxTextInfo();
 
   LONG GetTotalWidth() const { return totalWidth_; }
+
   LONG GetTotalHeight() const { return totalHeight_; }
 
   int GetValidStartLine() const { return lineValidStart_; }
+
   int GetValidEndLine() const { return lineValidEnd_; }
-  void SetValidStartLine(int line) { lineValidStart_ = line; }
-  void SetValidEndLine(int line) { lineValidEnd_ = line; }
+
+  void SetValidStartLine(const int line) { lineValidStart_ = line; }
+
+  void SetValidEndLine(const int line) { lineValidEnd_ = line; }
+
   bool IsAutoIndent() const { return bAutoIndent_; }
-  void SetAutoIndent(bool bEnable) { bAutoIndent_ = bEnable; }
+
+  void SetAutoIndent(const bool bEnable) { bAutoIndent_ = bEnable; }
 
   size_t GetLineCount() const { return textLine_.size(); }
+
   void AddTextLine(DxTextLine &&text) { textLine_.push_back(text), lineValidEnd_++; }
-  const DxTextLine &GetTextLine(size_t pos) const { return textLine_[pos]; }
+
+  const DxTextLine &GetTextLine(const size_t pos) const { return textLine_[pos]; }
 };
 
 class DxTextRenderObject {
@@ -396,23 +434,31 @@ public:
   void AddRenderObject(shared_ptr<DxTextRenderObject> obj, const POINT &bias);
 
   POINT &GetPosition() { return position_; }
+
   void SetPosition(const POINT &pos) {
     position_.x = pos.x;
     position_.y = pos.y;
   }
-  void SetPosition(LONG x, LONG y) {
+
+  void SetPosition(const LONG x, const LONG y) {
     position_.x = x;
     position_.y = y;
   }
+
   void SetVertexColor(D3DCOLOR color) { color_ = color; }
 
   void SetAngle(const D3DXVECTOR3 &angle) { angle_ = angle; }
+
   void SetScale(const D3DXVECTOR3 &scale) { scale_ = scale; }
+
   void SetTransCenter(const D3DXVECTOR2 &center) { center_ = center; }
-  void SetAutoCenter(bool bAuto) { bAutoCenter_ = bAuto; }
-  void SetPermitCamera(bool bPermit) { bPermitCamera_ = bPermit; }
+
+  void SetAutoCenter(const bool bAuto) { bAutoCenter_ = bAuto; }
+
+  void SetPermitCamera(const bool bPermit) { bPermitCamera_ = bPermit; }
 
   shared_ptr<Shader> GetShader() { return shader_; }
+
   void SetShader(shared_ptr<Shader> shader) { shader_ = shader; }
 };
 
@@ -427,25 +473,28 @@ protected:
 
   SIZE _GetTextSize(HDC hDC, wchar_t *pText);
 
-  bool _GetTextInfoSub(DxTextLine &destLine, const std::wstring &text, DxText *dxText, DxTextInfo *textInfo, HDC &hDC,
+  bool _GetTextInfoSub(DxTextLine &destLine, const String &text, DxText *dxText, DxTextInfo *textInfo, HDC &hDC,
                        LONG &totalWidth, LONG &totalHeight);
 
   void _CreateRenderObject(shared_ptr<DxTextRenderObject> objRender, DxText *pDxText, const POINT &pos, DxFont dxFont,
                            const DxTextLine &textLine);
 
-  std::wstring _ReplaceRenderText(std::wstring text);
+  String _ReplaceRenderText(String text);
 
 public:
   DxTextRenderer();
   virtual ~DxTextRenderer();
 
   static DxTextRenderer *GetBase() { return thisBase_; }
+
   gstd::CriticalSection &GetLock() { return lock_; }
 
   bool Initialize();
 
   void ClearCache() { cache_.Clear(); }
+
   void SetFont(LOGFONT &logFont);
+
   void SetVertexColor(D3DCOLOR color) { colorVertex_ = color; }
 
   DxTextInfo CreateTextInfo(DxText *dxText);
@@ -455,9 +504,9 @@ public:
   void Render(DxText *dxText);
   void Render(DxText *dxText, const DxTextInfo &textInfo);
 
-  size_t GetCacheCount() { return cache_.GetCacheCount(); }
+  size_t GetCacheCount() { return cache_.count(); }
 
-  bool AddFontFromFile(const std::wstring &path);
+  bool AddFontFromFile(const String &path);
 };
 
 //*******************************************************************
@@ -484,7 +533,7 @@ protected:
   bool bSyntacticAnalysis_;
 
   shared_ptr<Shader> shader_;
-  std::wstring text_;
+  String text_;
   size_t textHash_;
 
 public:
@@ -500,63 +549,104 @@ public:
   shared_ptr<DxTextRenderObject> CreateRenderObject(const DxTextInfo &textInfo);
 
   DxFont &GetFont() { return dxFont_; }
+
   void SetFont(DxFont &font) { dxFont_ = font; }
+
   void SetFont(LOGFONT &logFont) { dxFont_.SetLogFont(logFont); }
 
   void SetFontType(const wchar_t *type);
+
   LONG GetFontSize() { return dxFont_.GetLogFont().lfHeight; }
+
   void SetFontSize(LONG size) { dxFont_.GetLogFont().lfHeight = size; }
+
   LONG GetFontWeight() { return dxFont_.GetLogFont().lfWeight; }
+
   void SetFontWeight(LONG weight) { dxFont_.GetLogFont().lfWeight = weight; }
+
   bool GetFontItalic() { return dxFont_.GetLogFont().lfItalic; }
+
   void SetFontItalic(bool bItalic) { dxFont_.GetLogFont().lfItalic = bItalic; }
+
   bool GetFontUnderLine() { return dxFont_.GetLogFont().lfUnderline; }
+
   void SetFontUnderLine(bool bLine) { dxFont_.GetLogFont().lfUnderline = bLine; }
 
   void SetFontCharset(BYTE set) { dxFont_.GetLogFont().lfCharSet = set; }
 
   void SetFontColorTop(D3DCOLOR color) { dxFont_.SetTopColor(color); }
+
   void SetFontColorBottom(D3DCOLOR color) { dxFont_.SetBottomColor(color); }
+
   void SetFontBorderWidth(LONG width) { dxFont_.SetBorderWidth(width); }
+
   void SetFontBorderType(TextBorderType type) { dxFont_.SetBorderType(type); }
+
   void SetFontBorderColor(D3DCOLOR color) { dxFont_.SetBorderColor(color); }
 
   POINT &GetPosition() { return pos_; }
-  void SetPosition(LONG x, LONG y) {
+
+  void SetPosition(const LONG x, const LONG y) {
     pos_.x = x;
     pos_.y = y;
   }
+
   void SetPosition(const POINT &pos) { pos_ = pos; }
+
   LONG GetMaxWidth() { return widthMax_; }
-  void SetMaxWidth(LONG width) { widthMax_ = width; }
+
+  void SetMaxWidth(const LONG width) { widthMax_ = width; }
+
   LONG GetMaxHeight() { return heightMax_; }
-  void SetMaxHeight(LONG height) { heightMax_ = height; }
+
+  void SetMaxHeight(const LONG height) { heightMax_ = height; }
+
   float GetSidePitch() { return sidePitch_; }
-  void SetSidePitch(float pitch) { sidePitch_ = pitch; }
+
+  void SetSidePitch(const float pitch) { sidePitch_ = pitch; }
+
   float GetLinePitch() { return linePitch_; }
-  void SetLinePitch(float pitch) { linePitch_ = pitch; }
+
+  void SetLinePitch(const float pitch) { linePitch_ = pitch; }
+
   float GetFixedWidth() { return fixedWidth_; }
-  void SetFixedWidth(float width) { fixedWidth_ = width; }
+
+  void SetFixedWidth(const float width) { fixedWidth_ = width; }
+
   DxRect<LONG> &GetMargin() { return margin_; }
+
   void SetMargin(DxRect<LONG> &margin) { margin_ = margin; }
+
   TextAlignment GetHorizontalAlignment() { return alignmentHorizontal_; }
-  void SetHorizontalAlignment(TextAlignment value) { alignmentHorizontal_ = value; }
+
+  void SetHorizontalAlignment(const TextAlignment value) { alignmentHorizontal_ = value; }
+
   TextAlignment GetVerticalAlignment() { return alignmentVertical_; }
-  void SetVerticalAlignment(TextAlignment value) { alignmentVertical_ = value; }
+
+  void SetVerticalAlignment(const TextAlignment value) { alignmentVertical_ = value; }
 
   D3DCOLOR GetVertexColor() { return colorVertex_; }
-  void SetVertexColor(D3DCOLOR color) { colorVertex_ = color; }
-  bool IsPermitCamera() { return bPermitCamera_; }
-  void SetPermitCamera(bool bPermit) { bPermitCamera_ = bPermit; }
-  bool IsSyntacticAnalysis() { return bSyntacticAnalysis_; }
-  void SetSyntacticAnalysis(bool bEnable) { bSyntacticAnalysis_ = bEnable; }
 
-  std::wstring &GetText() { return text_; }
-  void SetText(const std::wstring &text) { text_ = text; }
-  void SetTextHash(size_t hash) { textHash_ = hash; }
+  void SetVertexColor(D3DCOLOR color) { colorVertex_ = color; }
+
+  bool IsPermitCamera() { return bPermitCamera_; }
+
+  void SetPermitCamera(const bool bPermit) { bPermitCamera_ = bPermit; }
+
+  bool IsSyntacticAnalysis() { return bSyntacticAnalysis_; }
+
+  void SetSyntacticAnalysis(const bool bEnable) { bSyntacticAnalysis_ = bEnable; }
+
+  String &GetText() { return text_; }
+
+  void SetText(const String &text) { text_ = text; }
+
+  void SetTextHash(const size_t hash) { textHash_ = hash; }
+
   size_t GetTextHash() { return textHash_; }
 
   shared_ptr<Shader> GetShader() { return shader_; }
+
   void SetShader(shared_ptr<Shader> shader) { shader_ = shader; }
 };
-} // namespace directx
+} // namespace danmakufu

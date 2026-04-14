@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "DnhCommon.hpp"
 
 //*******************************************************************

@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "Script.hpp"
 #include "ScriptFunction.hpp"
@@ -29,13 +28,13 @@ using ::wcstombs;
   value BaseFunction::F(script_machine *machine, int argc, const value *argv) {                                        \
     try {                                                                                                              \
       return _script_##F(argc, argv);                                                                                  \
-    } catch (std::string & err) {                                                                                      \
+    } catch (String & err) {                                                                                      \
       if (machine)                                                                                                     \
         machine->raise_error(err);                                                                                     \
       else                                                                                                             \
         throw err;                                                                                                     \
       return value();                                                                                                  \
-    } catch (std::wstring & err) {                                                                                     \
+    } catch (String & err) {                                                                                     \
       if (machine)                                                                                                     \
         machine->raise_error(err);                                                                                     \
       else                                                                                                             \
@@ -67,8 +66,8 @@ static inline const bool _is_force_convert_float(type_data *type) {
 //-------------------------------------------------------------------------------------------
 
 const void BaseFunction::_raise_error_unsupported(script_machine *machine, type_data *type,
-                                                  const std::string &op_name) {
-  std::string error = StringUtility::Format("This value type does not support the %s operation: %s\r\n",
+                                                  const String &op_name) {
+  String error = StringUtility::Format("This value type does not support the %s operation: %s\r\n",
                                             op_name.c_str(), type_data::string_representation(type).c_str());
   if (machine)
     machine->raise_error(error);
@@ -136,7 +135,7 @@ bool BaseFunction::_type_assign_check(script_machine *machine, const value *v_sr
 bool BaseFunction::_type_assign_check(script_machine *machine, type_data *type_src, type_data *type_dst) {
   bool res = __type_assign_check(type_src, type_dst);
   if (!res) {
-    std::string error = StringUtility::Format("Cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+    String error = StringUtility::Format("Cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                               type_data::string_representation(type_src).c_str(),
                                               type_data::string_representation(type_dst).c_str());
     if (machine)
@@ -149,7 +148,7 @@ bool BaseFunction::_type_assign_check(script_machine *machine, type_data *type_s
 bool BaseFunction::_type_assign_check_no_convert(script_machine *machine, const value *v_src, const value *v_dst) {
   bool res = __type_assign_check_no_convert(v_src->get_type(), v_dst->get_type());
   if (!res) {
-    std::string error = StringUtility::Format("Cannot assign type \"%s\" to type \"%s\".\r\n",
+    String error = StringUtility::Format("Cannot assign type \"%s\" to type \"%s\".\r\n",
                                               type_data::string_representation(v_dst->get_type()).c_str(),
                                               type_data::string_representation(v_src->get_type()).c_str());
     if (machine)
@@ -178,7 +177,7 @@ bool BaseFunction::_type_check_two_all(type_data *type_l, type_data *type_r, uin
 value BaseFunction::__script_perform_op_array(const value *v_left, const value *v_right,
                                               value (*func)(int, const value *)) {
   value result;
-  std::vector<value> resArr;
+  Vec<value> resArr;
 
   size_t ct_left = v_left->length_as_array();
   resArr.resize(ct_left);
@@ -249,7 +248,7 @@ value *BaseFunction::_value_cast(value *val, type_data *cast) {
   case type_data::tk_array:
     if (type_data *castElem = cast->get_element()) {
       if (val->length_as_array() > 0) {
-        std::vector<value> arrVal = *(val->as_array_ptr());
+        Vec<value> arrVal = *(val->as_array_ptr());
         for (value &iVal : arrVal)
           _value_cast(&iVal, castElem);
         return val->reset(cast, arrVal);
@@ -266,7 +265,7 @@ bool BaseFunction::_index_check(script_machine *machine, type_data *arg0_type, s
     return false;
   }
   if (index < 0 || index >= arg0_size) {
-    std::string error =
+    String error =
         StringUtility::Format("Array index out of bounds. (indexing=%d, size=%u)\r\n", index, arg0_size);
     if (machine)
       machine->raise_error(error);
@@ -284,7 +283,7 @@ bool BaseFunction::_append_check(script_machine *machine, type_data *arg0_type, 
   }
   type_data *elem = arg0_type->get_element();
   if (elem != nullptr && !__type_assign_check(elem, arg1_type)) {
-    std::string error = StringUtility::Format("Array append cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+    String error = StringUtility::Format("Array append cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                               type_data::string_representation(elem).c_str(),
                                               type_data::string_representation(arg1_type).c_str());
     if (machine)
@@ -302,7 +301,7 @@ bool BaseFunction::_append_check_no_convert(script_machine *machine, type_data *
   }
   type_data *elem = arg0_type->get_element();
   if (elem != nullptr && elem != arg1_type) {
-    std::string error = StringUtility::Format("Invalid value type for append: %s ~ [%s]\r\n",
+    String error = StringUtility::Format("Invalid value type for append: %s ~ [%s]\r\n",
                                               type_data::string_representation(arg0_type).c_str(),
                                               type_data::string_representation(arg1_type).c_str());
     if (machine)
@@ -317,7 +316,7 @@ bool BaseFunction::_null_check(script_machine *machine, const value *argv, size_
   for (size_t i = 0; i < count; ++i) {
     const value *val = &argv[i];
     if (val == nullptr || !val->has_data()) {
-      std::string error = StringUtility::Format("Unsupported operation: value is null\r\n");
+      String error = StringUtility::Format("Unsupported operation: value is null\r\n");
       if (machine)
         machine->raise_error(error);
       else
@@ -345,7 +344,7 @@ value BaseFunction::_create_empty(type_data *type) {
       res.reset(type, false);
       break;
     case type_data::tk_array: {
-      std::vector<value> vec;
+      Vec<value> vec;
       res.reset(type, vec);
       break;
     }
@@ -426,7 +425,7 @@ value BaseFunction::cast_x(script_machine *machine, int argc, const value *argv)
 }
 
 type_data *__cast_array(script_machine *machine, type_data *rootType, value *val, type_data *setType) {
-  std::vector<value> arrVal(val->length_as_array());
+  Vec<value> arrVal(val->length_as_array());
 
   script_type_manager *typeManager = script_type_manager::get_instance();
   type_data *elemType = nullptr;
@@ -492,7 +491,7 @@ value BaseFunction::cast_x_array(script_machine *machine, int argc, const value 
     break;
   default: {
     type_data tmp(targetKind);
-    std::string error = StringUtility::Format("Invalid target type for array cast: %s\r\n",
+    String error = StringUtility::Format("Invalid target type for array cast: %s\r\n",
                                               type_data::string_representation(&tmp).c_str());
     machine->raise_error(error);
     return value();
@@ -555,7 +554,7 @@ value BaseFunction::_script_divide(int argc, const value *argv) {
     else {
             int64_t deno = argv[1].as_int();
             if (deno == 0)
-                    throw std::string("Invalid operation: integer division by zero.\r\n");
+                    throw String("Invalid operation: integer division by zero.\r\n");
             return value(script_type_manager::get_int_type(), (int64_t)(argv[0].as_int() / deno));
     }
     */
@@ -575,7 +574,7 @@ value BaseFunction::_script_fdivide(int argc, const value *argv) {
       res = argv[0].as_float() / argv[1].as_float();
     else {
       int64_t deno = argv[1].as_int();
-      if (deno == 0) throw std::string("Invalid operation: integer division by zero.\r\n");
+      if (deno == 0) throw String("Invalid operation: integer division by zero.\r\n");
       res = argv[0].as_int() / deno;
     }
     return value(script_type_manager::get_int_type(), res);
@@ -593,7 +592,7 @@ value BaseFunction::_script_remainder_(int argc, const value *argv) {
       return value(script_type_manager::get_float_type(), _fmod2(argv[0].as_float(), argv[1].as_float()));
     else {
       int64_t deno = argv[1].as_int();
-      if (deno == 0) throw std::string("Invalid operation: integer modulo by zero.\r\n");
+      if (deno == 0) throw String("Invalid operation: integer modulo by zero.\r\n");
       return value(script_type_manager::get_int_type(), _mod2(argv[0].as_int(), deno));
     }
   }
@@ -605,7 +604,7 @@ value BaseFunction::_script_negative(int argc, const value *argv) {
 
   if (argv->get_type()->get_kind() == type_data::tk_array) {
     value result;
-    std::vector<value> resArr;
+    Vec<value> resArr;
     resArr.resize(argv->length_as_array());
     for (size_t i = 0; i < argv->length_as_array(); ++i) {
       resArr[i] = _script_negative(1, &(*argv)[i]);
@@ -691,7 +690,7 @@ value BaseFunction::_script_compare(int argc, const value *argv) {
   }
 
   {
-    std::string error = "Cannot directly compare between ";
+    String error = "Cannot directly compare between ";
     error += type_data::string_representation(argv[0].get_type());
     error += " and ";
     error += type_data::string_representation(argv[1].get_type());
@@ -729,7 +728,7 @@ value BaseFunction::predecessor(script_machine *machine, int argc, const value *
     return value(argv->get_type(), false);
   case type_data::tk_array: {
     value result;
-    std::vector<value> resArr;
+    Vec<value> resArr;
     resArr.resize(argv->length_as_array());
     for (size_t i = 0; i < argv->length_as_array(); ++i) {
       resArr[i] = predecessor(machine, 1, &(*argv)[i]);
@@ -757,7 +756,7 @@ value BaseFunction::successor(script_machine *machine, int argc, const value *ar
     return value(argv->get_type(), true);
   case type_data::tk_array: {
     value result;
-    std::vector<value> resArr;
+    Vec<value> resArr;
     resArr.resize(argv->length_as_array());
     for (size_t i = 0; i < argv->length_as_array(); ++i) {
       resArr[i] = successor(machine, 1, &(*argv)[i]);
@@ -793,7 +792,7 @@ value BaseFunction::resize(script_machine *machine, int argc, const value *argv)
 
   value res;
   if (newSize != oldSize) {
-    std::vector<value> arrVal(newSize);
+    Vec<value> arrVal(newSize);
 
     for (size_t i = 0; i < oldSize && i < newSize; ++i)
       arrVal[i] = (*val)[i];
@@ -873,7 +872,7 @@ value BaseFunction::replace(script_machine *machine, int argc, const value *argv
   _append_check(machine, valType, addType);
   if (addType != elemType) BaseFunction::_value_cast(&replaceTo, elemType);
 
-  std::vector<value> arrVal = *val->as_array_ptr();
+  Vec<value> arrVal = *val->as_array_ptr();
 
   for (size_t i = 0; i < size; ++i) {
     value args[2] = {arrVal[i], replaceFrom};
@@ -902,7 +901,7 @@ value BaseFunction::remove(script_machine *machine, int argc, const value *argv)
   size_t size = val->length_as_array();
   size_t count = argc - 1;
 
-  std::vector<value> arrVal(size);
+  Vec<value> arrVal(size);
 
   // Populate source array
   for (size_t i = 0; i < size; ++i)
@@ -951,14 +950,14 @@ value BaseFunction::slice(script_machine *machine, int argc, const value *argv) 
   int index_2 = argv[2].as_int();
 
   if ((index_2 > index_1 && (index_1 < 0)) || (index_2 < index_1 && (index_2 < 0))) {
-    std::string error =
+    String error =
         StringUtility::Format("Array index out of bounds. (slicing=(%d, %d), size=%u)\r\n", index_1, index_2, length);
     machine->raise_error(error);
     return value();
   }
 
   value result;
-  std::vector<value> resArr;
+  Vec<value> resArr;
 
   if (length > 0) {
     if (index_2 > index_1) {
@@ -1002,7 +1001,7 @@ value BaseFunction::insert(script_machine *machine, int argc, const value *argv)
   if (insertPos < 0) insertPos += length;
 
   if (insertPos < 0 || (length > 0 && insertPos > length) || (length == 0 && insertPos > 0)) {
-    std::string error =
+    String error =
         StringUtility::Format("Array index out of bounds. (inserting=%d, size=%u)\r\n", insertPos, length);
     machine->raise_error(error);
     return value();
@@ -1020,7 +1019,7 @@ value BaseFunction::insert(script_machine *machine, int argc, const value *argv)
   } else {
     type_data *elem = arrType->get_element();
     if (elem != nullptr && !__type_assign_check(elem, insertType)) {
-      std::string error = StringUtility::Format("Array insert cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+      String error = StringUtility::Format("Array insert cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                                 type_data::string_representation(elem).c_str(),
                                                 type_data::string_representation(insertType).c_str());
       machine->raise_error(error);
@@ -1028,7 +1027,7 @@ value BaseFunction::insert(script_machine *machine, int argc, const value *argv)
     }
   }
 
-  std::vector<value> resArr;
+  Vec<value> resArr;
   resArr.resize(length + 1U);
   {
     size_t iArr = 0;
@@ -1061,12 +1060,12 @@ value BaseFunction::erase(script_machine *machine, int argc, const value *argv) 
   if (index_1 < 0) index_1 += length;
 
   if (index_1 < 0 || index_1 >= length) {
-    std::string error = StringUtility::Format("Array index out of bounds. (erasing=%d, size=%u)\r\n", index_1, length);
+    String error = StringUtility::Format("Array index out of bounds. (erasing=%d, size=%u)\r\n", index_1, length);
     machine->raise_error(error);
     return value();
   }
 
-  std::vector<value> resArr;
+  Vec<value> resArr;
   resArr.resize(length - 1U);
   {
     size_t iArr = 0;
@@ -1119,7 +1118,7 @@ bool __chk_concat(script_machine *machine, type_data *type_l, type_data *type_r)
   }
   */
   if (type_l->get_kind() != type_data::tk_array || !BaseFunction::__type_assign_check(type_l, type_r)) {
-    std::string error = StringUtility::Format("Invalid value type for concatenate: %s ~ %s\r\n",
+    String error = StringUtility::Format("Invalid value type for concatenate: %s ~ %s\r\n",
                                               type_data::string_representation(type_l).c_str(),
                                               type_data::string_representation(type_r).c_str());
     machine->raise_error(error);

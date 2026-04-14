@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
 #include "StgStageScript.hpp"
@@ -13,12 +12,12 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
 
   listItemData_ = make_unique<StgItemDataList>();
 
-  const std::wstring &dir = EPathProperty::GetSystemImageDirectory();
+  const String &dir = EPathProperty::GetSystemImageDirectory();
 
   {
     listSpriteItem_.reset(new SpriteList2D());
 
-    std::wstring pathItem = PathProperty::GetUnique(dir + L"System_Stg_Item.png");
+    String pathItem = PathProperty::GetUnique(dir + "System_Stg_Item.png");
     shared_ptr<Texture> textureItem(new Texture());
     textureItem->CreateFromFile(pathItem, false, false);
     listSpriteItem_->SetTexture(textureItem);
@@ -26,7 +25,7 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
   {
     listSpriteDigit_.reset(new SpriteList2D());
 
-    std::wstring pathDigit = PathProperty::GetUnique(dir + L"System_Stg_Digit.png");
+    String pathDigit = PathProperty::GetUnique(dir + "System_Stg_Digit.png");
     shared_ptr<Texture> textureDigit(new Texture());
     textureDigit->CreateFromFile(pathDigit, false, false);
     listSpriteDigit_->SetTexture(textureDigit);
@@ -159,7 +158,7 @@ void StgItemManager::Work() {
   bCancelToPlayer_ = false;
 }
 
-std::array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRenderOrder = {
+Array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRenderOrder = {
     MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
     MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
 };
@@ -247,12 +246,12 @@ void StgItemManager::LoadRenderQueue() {
   }
 }
 
-bool StgItemManager::LoadItemData(const std::wstring &path, bool bReload) {
+bool StgItemManager::LoadItemData(const String &path, bool bReload) {
   return listItemData_->AddItemDataList(path, bReload);
 }
 
-std::shared_ptr<StgItemObject> StgItemManager::CreateItem(ItemType type) {
-  std::shared_ptr<StgItemObject> res;
+Rc<StgItemObject> StgItemManager::CreateItem(ItemType type) {
+  Rc<StgItemObject> res;
   switch (type) {
   case ItemType::OneUp:
   case ItemType::OneUpSmall:
@@ -285,12 +284,12 @@ void StgItemManager::CollectItemsInCircle(const DxCircle &circle) { listCircleTo
 
 void StgItemManager::CancelCollectItems() { bCancelToPlayer_ = true; }
 
-std::vector<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType) {
+Vec<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType) {
   int r = radius.has_value() ? *radius : 0;
   int rr = r * r;
 
-  std::vector<int> res;
-  for (std::shared_ptr<StgItemObject> &obj : listObj_) {
+  Vec<int> res;
+  for (Rc<StgItemObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
     if (itemType.has_value() && (*itemType != obj->itemType)) continue;
 
@@ -304,8 +303,8 @@ std::vector<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int>
 //*******************************************************************
 // StgItemDataList
 //*******************************************************************
-void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Texture> texture,
-                                         const std::vector<StgItemData *> &listAddData) {
+void StgItemDataList::_LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+                                         const Vec<StgItemData *> &listAddData) {
   DirectGraphics *graphics = DirectGraphics::GetBase();
   IDirect3DDevice9 *device = graphics->GetDevice();
 
@@ -321,8 +320,8 @@ void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
   size_t iBuffer = 0;
   while (countFrame > 0) {
     {
-      size_t nameId = std::hash<std::wstring>{}(name);
-      std::string vbName = STR_FMT("item_vb_%x_%d", nameId, iBuffer);
+      size_t nameId = std::hash<String>{}(name);
+      String vbName = STR_FMT("item_vb_%x_%d", nameId, iBuffer);
 
       containerList.emplace_back(new StgShotVertexBufferContainer(vbName));
     }
@@ -332,7 +331,7 @@ void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
 
     size_t thisCountFrame = std::min<size_t>(countFrame, StgShotVertexBufferContainer::MAX_DATA);
 
-    std::vector<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
+    Vec<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
     size_t iVertex = 0;
 
     VERTEX_TLX verts[4];
@@ -373,7 +372,7 @@ void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
 
     HRESULT hr = pVertexBufferContainer->LoadData(bufferVertex, thisCountFrame);
     if (FAILED(hr)) {
-      std::wstring err = StringUtility::Format(L"AddItemDataList::Failed to load item data buffer:\n\t%s: %s",
+      String err = StringUtility::Format("AddItemDataList::Failed to load item data buffer:\n\t%s: %s",
                                                DXGetErrorString(hr), DXGetErrorDescription(hr));
       Logger::WriteError(err);
       throw gstd::wexception(err);
@@ -384,7 +383,7 @@ void StgItemDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
   }
 }
 
-bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
+bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
   auto find = mapVertexBuffer_.find(path);
   if (find != mapVertexBuffer_.end()) {
     if (!bReload) {
@@ -394,29 +393,29 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
     }
   }
 
-  std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+  String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
   shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
   if (reader == nullptr || !reader->Open())
-    throw gstd::wexception(L"AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
+    throw gstd::wexception("AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
-  std::string source = reader->ReadToString();
+  String source = reader->ReadToString();
 
   bool res = false;
   Scanner scanner(source);
   try {
-    std::map<int, unique_ptr<StgItemData>> mapData;
-    std::wstring pathImage = L"";
+    BTreeMap<int, Box<StgItemData>> mapData;
+    String pathImage = "";
 
     while (scanner.HasNext()) {
       Token &tok = scanner.Next();
       if (tok.GetType() == Token::Type::TK_EOF)
         break;
       else if (tok.GetType() == Token::Type::TK_ID) {
-        std::wstring element = tok.GetElement();
-        if (element == L"ItemData") {
+        String element = tok.GetElement();
+        if (element == "ItemData") {
           _ScanItem(mapData, scanner);
-        } else if (element == L"item_image") {
+        } else if (element == "item_image") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
           pathImage = scanner.Next().GetString();
         }
@@ -426,8 +425,8 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
     }
 
     if (pathImage.size() == 0) throw gstd::wexception("Item texture must be set.");
-    std::wstring dir = PathProperty::GetFileDirectory(path);
-    pathImage = StringUtility::Replace(pathImage, L"./", dir);
+    String dir = PathProperty::GetFileDirectory(path);
+    pathImage = StringUtility::Replace(pathImage, "./", dir);
     pathImage = PathProperty::GetUnique(pathImage);
 
     shared_ptr<Texture> texture;
@@ -443,7 +442,7 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
       throw gstd::wexception("Failed to load the specified shot texture.");
     }
 
-    std::vector<StgItemData *> listAddData;
+    Vec<StgItemData *> listAddData;
 
     size_t countFrame = 0;
     {
@@ -457,7 +456,7 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
 
         listAddData.push_back(data.get());
         if (listData_.size() <= id) listData_.resize(id + 1);
-        listData_[id] = std::move(data); // Moves unique_ptr object, do not use mapData after this point
+        listData_[id] = std::move(data); // Moves Box object, do not use mapData after this point
 
         if (auto &dataOut = listData_[id]->dataOut_) {
           // Item data has an out frame
@@ -474,15 +473,15 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
 
     _LoadVertexBuffers(path, texture, listAddData);
 
-    Logger::WriteTop(StringUtility::Format(L"Loaded item data: %s", pathReduce.c_str()));
+    Logger::WriteTop(StringUtility::Format("Loaded item data: %s", pathReduce.c_str()));
     res = true;
   } catch (gstd::wexception &e) {
-    std::wstring log = StringUtility::Format(L"Failed to load item data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
+    String log = StringUtility::Format("Failed to load item data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
                                              scanner.GetCurrentLine(), e.what());
     Logger::WriteError(log);
     res = false;
   } catch (...) {
-    std::wstring log = StringUtility::Format(L"Failed to load item data: %s\r\n\t[Line=%d] (Unknown error.)",
+    String log = StringUtility::Format("Failed to load item data: %s\r\n\t[Line=%d] (Unknown error.)",
                                              pathReduce.c_str(), scanner.GetCurrentLine());
     Logger::WriteError(log);
     res = false;
@@ -491,7 +490,7 @@ bool StgItemDataList::AddItemDataList(const std::wstring &path, bool bReload) {
   return res;
 }
 
-void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData, Scanner &scanner) {
+void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
@@ -514,7 +513,7 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
     i->m = s.Next().GetInteger();                                                                                      \
   }
   auto funcSetRect = [](Data *i, Scanner &s) {
-    std::vector<std::wstring> list = s.GetArgumentList();
+    Vec<String> list = s.GetArgumentList();
 
     if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
 
@@ -529,7 +528,7 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
     i->itemData->totalFrame_ = 1;
   };
   auto funcSetOut = [&ptrThis](Data *i, Scanner &s) {
-    std::vector<std::wstring> list = s.GetArgumentList();
+    Vec<String> list = s.GetArgumentList();
 
     if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
 
@@ -548,10 +547,10 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
   auto funcSetBlendType = [](Data *i, Scanner &s) {
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);
 
-    static const std::unordered_map<std::wstring, BlendMode> mapBlendType = {
-        {L"ADD", MODE_BLEND_ADD_RGB},         {L"ADD_RGB", MODE_BLEND_ADD_RGB},   {L"ADD_ARGB", MODE_BLEND_ADD_ARGB},
-        {L"MULTIPLY", MODE_BLEND_MULTIPLY},   {L"SUBTRACT", MODE_BLEND_SUBTRACT}, {L"SHADOW", MODE_BLEND_SHADOW},
-        {L"ALPHA_INV", MODE_BLEND_ALPHA_INV},
+    static const HashMap<String, BlendMode> mapBlendType = {
+        {"ADD", MODE_BLEND_ADD_RGB},         {"ADD_RGB", MODE_BLEND_ADD_RGB},   {"ADD_ARGB", MODE_BLEND_ADD_ARGB},
+        {"MULTIPLY", MODE_BLEND_MULTIPLY},   {"SUBTRACT", MODE_BLEND_SUBTRACT}, {"SHADOW", MODE_BLEND_SHADOW},
+        {"ALPHA_INV", MODE_BLEND_ALPHA_INV},
     };
 
     BlendMode typeRender = MODE_BLEND_ALPHA;
@@ -567,14 +566,14 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
   };
 
   // Do NOT use [&] lambdas
-  static const std::unordered_map<std::wstring, std::function<void(Data *, Scanner &)>> mapFunc = {
-      {L"id", LAMBDA_SETI(id)},
-      //{ L"type", LAMBDA_SETI(typeItem) },
-      {L"alpha", LAMBDA_SETI(itemData->alpha_)},
-      {L"rect", funcSetRect},
-      {L"out", funcSetOut},
-      {L"render", funcSetBlendType},
-      {L"AnimationData", funcLoadAnimation},
+  static const HashMap<String, std::function<void(Data *, Scanner &)>> mapFunc = {
+      {"id", LAMBDA_SETI(id)},
+      //{ "type", LAMBDA_SETI(typeItem) },
+      {"alpha", LAMBDA_SETI(itemData->alpha_)},
+      {"rect", funcSetRect},
+      {"out", funcSetOut},
+      {"render", funcSetBlendType},
+      {"AnimationData", funcLoadAnimation},
   };
 
 #undef LAMBDA_SETI
@@ -587,7 +586,7 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
     if (tok.GetType() == Token::Type::TK_CLOSEC) {
       break;
     } else if (tok.GetType() == Token::Type::TK_ID) {
-      std::wstring element = tok.GetElement();
+      String element = tok.GetElement();
 
       auto itrFind = mapFunc.find(element);
       if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
@@ -600,7 +599,7 @@ void StgItemDataList::_ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData,
             data.typeItem = data.id;
     data.itemData->typeItem_ = data.typeItem;*/
 
-    mapData[data.id] = unique_ptr<StgItemData>(data.itemData);
+    mapData[data.id] = Box<StgItemData>(data.itemData);
   }
 }
 
@@ -614,10 +613,10 @@ void StgItemDataList::_ScanAnimation(StgItemData *itemData, Scanner &scanner) {
     if (tok.GetType() == Token::Type::TK_CLOSEC) {
       break;
     } else if (tok.GetType() == Token::Type::TK_ID) {
-      std::wstring element = tok.GetElement();
+      String element = tok.GetElement();
 
-      if (element == L"animation_data") {
-        std::vector<std::wstring> list = scanner.GetArgumentList();
+      if (element == "animation_data") {
+        Vec<String> list = scanner.GetArgumentList();
 
         if (list.size() < 5) throw wexception("Invalid argument list size (expected 5)");
 
@@ -816,7 +815,7 @@ void StgItemObject::RenderOnItemManager() {
 
     auto score2 = score;
 
-    std::vector<int> listNum;
+    Vec<int> listNum;
     while (true) {
       listNum.push_back(score2 % 10);
 
@@ -856,7 +855,7 @@ void StgItemObject::_CreateScoreItem() {
   StgItemManager *itemManager = stageController_->GetItemManager();
 
   if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-    std::shared_ptr<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController_));
+    Rc<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController_));
 
     obj->SetX(position[0]);
     obj->SetY(position[1]);
@@ -1012,7 +1011,7 @@ StgItemObject_Bonus::StgItemObject_Bonus(StgStageController *stageController) : 
 void StgItemObject_Bonus::Work() {
   StgItemObject::Work();
 
-  std::shared_ptr<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
+  Rc<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
   if (objPlayer != nullptr && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) {
     _CreateScoreItem();
     stageController_->GetStageInformation()->AddScore(score);

@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "../../../Utility/GstdUtility.hpp"
 #include "Script.hpp"
 #include "ScriptLexer.hpp"
@@ -56,24 +55,24 @@ type_data *script_type_manager::get_array_type(type_data *element) {
 //****************************************************************************
 // script_engine
 //****************************************************************************
-script_engine::script_engine(const std::wstring &source, std::vector<function> *list_func,
-                             std::vector<constant> *list_const) {
+script_engine::script_engine(const String &source, Vec<function> *list_func,
+                             Vec<constant> *list_const) {
   init(source.data(), source.data() + source.size(), list_func, list_const);
 }
-script_engine::script_engine(const std::vector<char> &source, std::vector<function> *list_func,
-                             std::vector<constant> *list_const) {
+script_engine::script_engine(const Vec<char> &source, Vec<function> *list_func,
+                             Vec<constant> *list_const) {
   const char *begin = source.data();
   const char *end = begin + source.size();
   init((wchar_t *)begin, (wchar_t *)end, list_func, list_const);
 }
-script_engine::script_engine(const wchar_t *source, const wchar_t *end, std::vector<function> *list_func,
-                             std::vector<constant> *list_const) {
+script_engine::script_engine(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
+                             Vec<constant> *list_const) {
   init(source, end, list_func, list_const);
 }
 script_engine::~script_engine() { blocks.clear(); }
 
-void script_engine::init(const wchar_t *source, const wchar_t *end, std::vector<function> *list_func,
-                         std::vector<constant> *list_const) {
+void script_engine::init(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
+                         Vec<constant> *list_const) {
   main_block = new_block(1, block_kind::bk_normal);
 
   data = nullptr;
@@ -172,19 +171,19 @@ script_machine::env_ptr script_machine::get_new_environment() {
   return res;
 }
 
-bool script_machine::has_event(const std::string &event_name, std::map<std::string, script_block *>::iterator &res) {
+bool script_machine::has_event(const String &event_name, BTreeMap<String, script_block *>::iterator &res) {
   res = engine->events.find(event_name);
   return res != engine->events.end();
 }
 int script_machine::get_current_line() {
-  // std::shared_ptr<environment>& current = *current_thread_index;
+  // Rc<environment>& current = *current_thread_index;
   // return (current->sub->codes[current->ip]).GetLine();
   return error_line;
 }
 
 void script_machine::reset() {
   error = false;
-  error_message = L"";
+  error_message = "";
   error_line = -1;
 
   bTerminate = false;
@@ -227,8 +226,8 @@ void script_machine::resume() {
   run_code();
 }
 
-void script_machine::call(const std::string &event_name) { call(engine->events.find(event_name)); }
-void script_machine::call(std::map<std::string, script_block *>::iterator event_itr) {
+void script_machine::call(const String &event_name) { call(engine->events.find(event_name)); }
+void script_machine::call(BTreeMap<String, script_block *>::iterator event_itr) {
   if (bTerminate) return;
 
   if (event_itr != engine->events.end()) {
@@ -473,7 +472,7 @@ void script_machine::run_code() {
           // assert(current_stack.size() >= c->arguments);
 
           if (stack.size() < c->arg1) {
-            std::string error = StringUtility::Format(
+            String error = StringUtility::Format(
                 "Unexpected script error: Stack size[%d] is less than the number of arguments[%d].\r\n", stack.size(),
                 c->arg1);
             raise_error(error);
@@ -487,7 +486,7 @@ void script_machine::run_code() {
               stack.pop_back();
             if (bPushResult) stack.push_back(ret);
           };
-          auto _PassArgsFromStack = [](size_t argc, std::vector<value> &srcStk, std::vector<value> &dstStk) {
+          auto _PassArgsFromStack = [](size_t argc, Vec<value> &srcStk, Vec<value> &dstStk) {
             for (int i = 0; i < argc; ++i) {
               dstStk.push_back(srcStk.back());
               srcStk.pop_back();
@@ -634,7 +633,7 @@ void script_machine::run_code() {
             break;
           }
 
-          std::vector<value> res_arr;
+          Vec<value> res_arr;
           res_arr.resize(c->arg0);
 
           value *val_ptr = &stack.back() - c->arg0 + 1;
@@ -919,7 +918,7 @@ void script_machine::run_code() {
 #undef ARG1_GET_VAR
     }
   } catch (std::bad_alloc &e) {
-    std::string error = StringUtility::Format("std: %s\r\n"
+    String error = StringUtility::Format("std: %s\r\n"
                                               "You shouldn't be seeing this. Please contact Natashi.\r\n",
                                               e.what());
     raise_error(error);

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../pch.h"
 
 #include "../../Utility/GstdUtility.hpp"
 #include "ImGuiSink.hpp"
@@ -41,7 +40,7 @@ public:
   void SetDelay(int delay) { delay_ = delay; }
   bool IsDelay() { return delay_ > 0; }
 
-  virtual std::wstring GetInfoAsString();
+  virtual String GetInfoAsString();
 };
 
 template <class T> class TTaskFunction : public TaskFunction {
@@ -97,7 +96,7 @@ class TaskManager : public TaskBase {
   friend TaskInfoPanel;
 
 public:
-  typedef std::map<int, std::vector<std::list<shared_ptr<TaskFunction>>>> function_map;
+  typedef BTreeMap<int, Vec<std::list<shared_ptr<TaskFunction>>>> function_map;
 
 protected:
   static gstd::CriticalSection lockStatic_;
@@ -129,7 +128,7 @@ public:
   void RemoveTask(int idTask);
   void RemoveTaskGroup(int idGroup);
   void RemoveTask(const std::type_info &info);
-  void RemoveTaskWithoutTypeInfo(std::set<const std::type_info *> listInfo);
+  void RemoveTaskWithoutTypeInfo(BTreeSet<const std::type_info *> listInfo);
 
   void InitializeFunctionDivision(int divFunc, int maxPri);
   void CallFunction(int divFunc);
@@ -182,7 +181,7 @@ protected:
 public:
   TaskInfoPanel();
 
-  virtual void Initialize(const std::string &name);
+  virtual void Initialize(const String &name);
 
   virtual void Update();
   virtual void ProcessGui();

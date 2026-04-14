@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "File.hpp"
 #include "ImGuiSink.hpp"
@@ -11,7 +10,7 @@ using namespace gstd;
 //****************************************************************************
 ScriptEngineData::ScriptEngineData() { encoding_ = Encoding::UNKNOWN; }
 ScriptEngineData::~ScriptEngineData() {}
-void ScriptEngineData::SetSource(std::vector<char> &source) {
+void ScriptEngineData::SetSource(Vec<char> &source) {
   encoding_ = Encoding::Detect(source.data(), source.size());
   // if (encoding_ == Encoding::UTF8BOM) encoding_ = Encoding::UTF8;
   source_ = source;
@@ -22,25 +21,25 @@ void ScriptEngineData::SetSource(std::vector<char> &source) {
 //****************************************************************************
 ScriptEngineCache::ScriptEngineCache() {}
 void ScriptEngineCache::Clear() { cache_.clear(); }
-ScriptEngineData *ScriptEngineCache::AddCache(const std::wstring &name, uptr<ScriptEngineData> &&data) {
+ScriptEngineData *ScriptEngineCache::AddCache(const String &name, uptr<ScriptEngineData> &&data) {
   auto &res = (cache_[name] = MOVE(data));
   return res.get();
 }
-void ScriptEngineCache::RemoveCache(const std::wstring &name) {
+void ScriptEngineCache::RemoveCache(const String &name) {
   auto itrFind = cache_.find(name);
   if (cache_.find(name) != cache_.end()) cache_.erase(itrFind);
 }
-ScriptEngineData *ScriptEngineCache::GetCache(const std::wstring &name) {
+ScriptEngineData *ScriptEngineCache::GetCache(const String &name) {
   auto itrFind = cache_.find(name);
   if (cache_.find(name) == cache_.end()) return nullptr;
   return itrFind->second.get();
 }
-bool ScriptEngineCache::IsExists(const std::wstring &name) { return cache_.find(name) != cache_.end(); }
+bool ScriptEngineCache::IsExists(const String &name) { return cache_.find(name) != cache_.end(); }
 
 //****************************************************************************
 // ScriptClientBase
 //****************************************************************************
-static const std::vector<function> commonFunction = {
+static const Vec<function> commonFunction = {
     // Script functions
     {"GetScriptArgument", ScriptClientBase::Func_GetScriptArgument, 1},
     {"GetScriptArgumentCount", ScriptClientBase::Func_GetScriptArgumentCount, 0},
@@ -187,15 +186,15 @@ static const std::vector<function> commonFunction = {
     {"RaiseMessageWindow", ScriptClientBase::Func_RaiseMessageWindow, 2},
     {"RaiseMessageWindow", ScriptClientBase::Func_RaiseMessageWindow, 3}, // Overloaded
 };
-static const std::vector<constant> commonConstant = {
-    constant("NULL", 0i64),
+static const Vec<constant> commonConstant = {
+    constant("NUL", 0i64),
 
     constant("INF", INFINITY),
     constant("NAN", NAN),
 
     // Types for Float_Classify
-    constant("FLOAT_TYPE_SUBNORMAL", FP_SUBNORMAL),
-    constant("FLOAT_TYPE_NORMAL", FP_NORMAL),
+    constant("FLOAT_TYPE_SUBNORMA", FP_SUBNORMAL),
+    constant("FLOAT_TYPE_NORMA", FP_NORMAL),
     constant("FLOAT_TYPE_ZERO", FP_ZERO),
     constant("FLOAT_TYPE_INFINITY", FP_INFINITE),
     constant("FLOAT_TYPE_NAN", FP_NAN),
@@ -204,7 +203,7 @@ static const std::vector<constant> commonConstant = {
     constant("VAR_INT", type_data::tk_int),
     constant("VAR_FLOAT", type_data::tk_float),
     constant("VAR_CHAR", type_data::tk_char),
-    constant("VAR_BOOL", type_data::tk_boolean),
+    constant("VAR_BOO", type_data::tk_boolean),
     constant("VAR_ARRAY", type_data::tk_array),
     constant("VAR_STRING", type_data::tk_string),
 
@@ -238,8 +237,8 @@ static const std::vector<constant> commonConstant = {
     constant("M_1_PHI", GM_1_PHI),
 };
 
-unique_ptr<script_type_manager> ScriptClientBase::pTypeManager_ =
-    unique_ptr<script_type_manager>(new script_type_manager());
+Box<script_type_manager> ScriptClientBase::pTypeManager_ =
+    Box<script_type_manager>(new script_type_manager());
 uint64_t ScriptClientBase::randCalls_ = 0;
 uint64_t ScriptClientBase::prandCalls_ = 0;
 ScriptClientBase::ScriptClientBase() {
@@ -266,7 +265,7 @@ ScriptClientBase::ScriptClientBase() {
   _AddFunction(&commonFunction);
   _AddConstant(&commonConstant);
   {
-    definedMacro_[L"_DNH_PH3SX_"] = L"";
+    definedMacro_["_DNH_PH3SX_"] = "";
   }
 
   Reset();
@@ -277,30 +276,30 @@ void ScriptClientBase::_AddFunction(const char *name, dnh_func_callback_t f, siz
   function tFunc(name, f, arguments);
   func_.push_back(tFunc);
 }
-void ScriptClientBase::_AddFunction(const std::vector<gstd::function> *f) {
+void ScriptClientBase::_AddFunction(const Vec<gstd::function> *f) {
   func_.insert(func_.end(), f->cbegin(), f->cend());
 }
-void ScriptClientBase::_AddConstant(const std::vector<gstd::constant> *c) {
+void ScriptClientBase::_AddConstant(const Vec<gstd::constant> *c) {
   const_.insert(const_.end(), c->cbegin(), c->cend());
 }
 
-void ScriptClientBase::_RaiseError(int line, const std::wstring &message) {
+void ScriptClientBase::_RaiseError(int line, const String &message) {
   bError_ = true;
-  std::wstring errorPos = _GetErrorLineSource(line);
+  String errorPos = _GetErrorLineSource(line);
 
   ScriptFileLineMap *mapLine = engineData_->GetScriptFileLineMap();
   ScriptFileLineMap::Entry *entry = mapLine->GetEntry(line);
 
   int lineOriginal = -1;
-  std::wstring entryPath = engineData_->GetPath();
+  String entryPath = engineData_->GetPath();
   if (entry) {
     lineOriginal = entry->lineEndOriginal_ - (entry->lineEnd_ - line);
     entryPath = entry->path_;
   }
 
-  std::wstring fileName = PathProperty::GetFileName(entryPath);
-  std::wstring str =
-      StringUtility::Format(L"%s\r\n%s"
+  String fileName = PathProperty::GetFileName(entryPath);
+  String str =
+      StringUtility::Format("%s\r\n%s"
                             "\r\n[%s (main=%s)] "
                             "line-> %d\r\n\r\n↓\r\n%s\r\n～～～",
                             message.c_str(), entryPath.c_str(), fileName.c_str(),
@@ -315,11 +314,11 @@ void ScriptClientBase::_RaiseErrorFromMachine() {
   int line = machine_->get_error_line();
   _RaiseError(line, machine_->get_error_message());
 }
-std::wstring ScriptClientBase::_GetErrorLineSource(int line) {
-  if (line == 0) return L"";
+String ScriptClientBase::_GetErrorLineSource(int line) {
+  if (line == 0) return "";
 
   Encoding::Type encoding = engineData_->GetEncoding();
-  std::vector<char> &source = engineData_->GetSource();
+  Vec<char> &source = engineData_->GetSource();
 
   int tLine = 1;
 
@@ -336,7 +335,7 @@ std::wstring ScriptClientBase::_GetErrorLineSource(int line) {
   size_t size = std::min(DISP_MAX, (size_t)(pEnd - pStr));
   return Encoding::BytesToWString(pStr, size, encoding);
 }
-std::vector<char> ScriptClientBase::_ParseScriptSource(std::vector<char> &source) {
+Vec<char> ScriptClientBase::_ParseScriptSource(Vec<char> &source) {
   ScriptFileLineMap *lineMap = engineData_->GetScriptFileLineMap();
 
   lineMap->Clear();
@@ -347,11 +346,11 @@ std::vector<char> ScriptClientBase::_ParseScriptSource(std::vector<char> &source
   return scriptLoader.GetResult();
 }
 bool ScriptClientBase::_CreateEngine() {
-  unique_ptr<script_engine> engine(new script_engine(engineData_->GetSource(), &func_, &const_));
+  Box<script_engine> engine(new script_engine(engineData_->GetSource(), &func_, &const_));
   engineData_->SetEngine(std::move(engine));
   return !engineData_->GetEngine()->get_error();
 }
-bool ScriptClientBase::SetSourceFromFile(std::wstring path) {
+bool ScriptClientBase::SetSourceFromFile(String path) {
   path = PathProperty::GetUnique(path);
 
   if (auto pFindCache = cache_->GetCache(path)) {
@@ -366,7 +365,7 @@ bool ScriptClientBase::SetSourceFromFile(std::wstring path) {
 
   shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
   if (reader == nullptr || !reader->Open())
-    throw gstd::wexception(L"SetScriptFileSource: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
+    throw gstd::wexception("SetScriptFileSource: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
 
   size_t size = reader->GetSize();
 
@@ -375,20 +374,20 @@ bool ScriptClientBase::SetSourceFromFile(std::wstring path) {
 
   return true;
 }
-void ScriptClientBase::SetSource(const std::string &source) {
-  std::vector<char> vect;
+void ScriptClientBase::SetSource(const String &source) {
+  Vec<char> vect;
   vect.resize(source.size());
   memcpy(&vect[0], &source[0], source.size());
   this->SetSource(vect);
 }
-void ScriptClientBase::SetSource(std::vector<char> &source) {
+void ScriptClientBase::SetSource(Vec<char> &source) {
   engineData_->SetSource(source);
   ScriptFileLineMap *mapLine = engineData_->GetScriptFileLineMap();
   mapLine->AddEntry(engineData_->GetPath(), 1, StringUtility::CountCharacter(source, '\n') + 1);
 }
 void ScriptClientBase::Compile() {
   if (engineData_->GetEngine() == nullptr) {
-    std::vector<char> source = _ParseScriptSource(engineData_->GetSource());
+    Vec<char> source = _ParseScriptSource(engineData_->GetSource());
     engineData_->SetSource(source);
 
     bool bCreateSuccess = _CreateEngine();
@@ -419,17 +418,17 @@ bool ScriptClientBase::Run() {
   }
   return true;
 }
-bool ScriptClientBase::Run(const std::string &target) {
+bool ScriptClientBase::Run(const String &target) {
   if (bError_) return false;
 
-  std::map<std::string, script_block *>::iterator itrEvent;
+  BTreeMap<String, script_block *>::iterator itrEvent;
   if (!machine_->has_event(target, itrEvent)) {
     _RaiseError(0, StringUtility::FormatToWide("Event doesn't exist. [%s]", target.c_str()));
   }
 
   return Run(itrEvent);
 }
-bool ScriptClientBase::Run(std::map<std::string, script_block *>::iterator target) {
+bool ScriptClientBase::Run(BTreeMap<String, script_block *>::iterator target) {
   if (bError_) return false;
 
   // Run();
@@ -441,7 +440,7 @@ bool ScriptClientBase::Run(std::map<std::string, script_block *>::iterator targe
   }
   return true;
 }
-bool ScriptClientBase::IsEventExists(const std::string &name, std::map<std::string, script_block *>::iterator &res) {
+bool ScriptClientBase::IsEventExists(const String &name, BTreeMap<String, script_block *>::iterator &res) {
   if (bError_) {
     if (machine_ && machine_->get_error())
       _RaiseErrorFromMachine();
@@ -462,12 +461,12 @@ void ScriptClientBase::SetArgumentValue(value v, int index) {
   listValueArg_[index] = v;
 }
 
-value ScriptClientBase::CreateStringArrayValue(const std::vector<std::string> &list) {
+value ScriptClientBase::CreateStringArrayValue(const Vec<String> &list) {
   script_type_manager *typeManager = script_type_manager::get_instance();
   type_data *type_arr = typeManager->get_array_type(typeManager->get_string_type());
 
   if (list.size() > 0) {
-    std::vector<value> res_arr;
+    Vec<value> res_arr;
     res_arr.resize(list.size());
     for (size_t iVal = 0U; iVal < list.size(); ++iVal) {
       value data = CreateStringValue(list[iVal]);
@@ -479,14 +478,14 @@ value ScriptClientBase::CreateStringArrayValue(const std::vector<std::string> &l
     return res;
   }
 
-  return value(type_arr, std::wstring());
+  return value(type_arr, String());
 }
-value ScriptClientBase::CreateStringArrayValue(const std::vector<std::wstring> &list) {
+value ScriptClientBase::CreateStringArrayValue(const Vec<String> &list) {
   script_type_manager *typeManager = script_type_manager::get_instance();
   type_data *type_arr = typeManager->get_array_type(typeManager->get_string_type());
 
   if (list.size() > 0) {
-    std::vector<value> res_arr;
+    Vec<value> res_arr;
     res_arr.resize(list.size());
     for (size_t iVal = 0U; iVal < list.size(); ++iVal) {
       value data = CreateStringValue(list[iVal]);
@@ -498,15 +497,15 @@ value ScriptClientBase::CreateStringArrayValue(const std::vector<std::wstring> &
     return res;
   }
 
-  return value(type_arr, std::wstring());
+  return value(type_arr, String());
 }
-value ScriptClientBase::CreateValueArrayValue(const std::vector<value> &list) {
+value ScriptClientBase::CreateValueArrayValue(const Vec<value> &list) {
   script_type_manager *typeManager = script_type_manager::get_instance();
 
   if (list.size() > 0) {
     type_data *type_array = typeManager->get_array_type(list[0].get_type());
 
-    std::vector<value> res_arr;
+    Vec<value> res_arr;
     res_arr.resize(list.size());
     for (size_t iVal = 0U; iVal < list.size(); ++iVal) {
       BaseFunction::_append_check_no_convert(machine_.get(), type_array, list[iVal].get_type());
@@ -518,7 +517,7 @@ value ScriptClientBase::CreateValueArrayValue(const std::vector<value> &list) {
     return res;
   }
 
-  return value(typeManager->get_null_array_type(), std::wstring());
+  return value(typeManager->get_null_array_type(), String());
 }
 bool ScriptClientBase::IsFloatValue(value &v) {
   if (!v.has_data()) return false;
@@ -556,16 +555,16 @@ bool ScriptClientBase::IsIntArrayValue(value &v) {
 void ScriptClientBase::CheckRunInMainThread() {
   if (mainThreadID_ < 0) return;
   if (mainThreadID_ != GetCurrentThreadId()) {
-    std::string error = "This function can only be called in the main thread.\r\n";
+    String error = "This function can only be called in the main thread.\r\n";
     machine_->raise_error(error);
   }
 }
-std::wstring ScriptClientBase::_ExtendPath(std::wstring path) {
+String ScriptClientBase::_ExtendPath(String path) {
   int line = machine_->get_current_line();
-  const std::wstring &pathScript = GetEngineData()->GetScriptFileLineMap()->GetPath(line);
+  const String &pathScript = GetEngineData()->GetScriptFileLineMap()->GetPath(line);
 
   path = StringUtility::ReplaceAll(path, L'\\', L'/');
-  path = StringUtility::ReplaceAll(path, L"./", pathScript);
+  path = StringUtility::ReplaceAll(path, "./", pathScript);
 
   return path;
 }
@@ -575,7 +574,7 @@ value ScriptClientBase::Func_GetScriptArgument(script_machine *machine, int argc
   ScriptClientBase *script = (ScriptClientBase *)machine->data;
   int index = argv->as_int();
   if (index < 0 || index >= script->listValueArg_.size()) {
-    std::string error = "Invalid script argument index.\r\n";
+    String error = "Invalid script argument index.\r\n";
     throw gstd::wexception(error);
   }
   return script->listValueArg_[index];
@@ -810,11 +809,11 @@ static value _ScriptValueLerp(script_machine *machine, const value *v1, const va
     value res;
 
     if (v1->length_as_array() != v2->length_as_array()) {
-      std::string err = StringUtility::Format("Sizes must be the same when interpolating arrays. (%u and %u)",
+      String err = StringUtility::Format("Sizes must be the same when interpolating arrays. (%u and %u)",
                                               v1->length_as_array(), v2->length_as_array());
       machine->raise_error(err);
     } else {
-      std::vector<value> resArr;
+      Vec<value> resArr;
       resArr.resize(v1->length_as_array());
       for (size_t i = 0; i < v1->length_as_array(); ++i) {
         const value *a1 = &(*v1)[i];
@@ -980,7 +979,7 @@ value ScriptClientBase::Func_Interpolate_X_Array(script_machine *machine, int ar
     return value();
   }
 
-  std::vector<value> arr = *(val->as_array_ptr());
+  Vec<value> arr = *(val->as_array_ptr());
   double x = argv[1].as_float();
 
   size_t len = arr.size();
@@ -1061,16 +1060,16 @@ value ScriptClientBase::Func_ToString(script_machine *machine, int argc, const v
   return CreateStringValue(argv->as_string());
 }
 value ScriptClientBase::Func_ItoA(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = std::to_wstring(argv->as_int());
+  String res = std::to_wstring(argv->as_int());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_RtoA(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = std::to_wstring(argv->as_float());
+  String res = std::to_wstring(argv->as_float());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_RtoS(script_machine *machine, int argc, const value *argv) {
-  std::string res = "";
-  std::string fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String res = "";
+  String fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
   double num = argv[1].as_float();
 
   try {
@@ -1094,7 +1093,7 @@ value ScriptClientBase::Func_RtoS(script_machine *machine, int argc, const value
       }
     }
 
-    std::string fmt = "";
+    String fmt = "";
     if (countI0 > 0 && countF >= 0) {
       fmt += "%0";
       fmt += StringUtility::Format("%d", countI0);
@@ -1119,8 +1118,8 @@ value ScriptClientBase::Func_RtoS(script_machine *machine, int argc, const value
   return CreateStringValue(StringUtility::ConvertMultiToWide(res));
 }
 value ScriptClientBase::Func_VtoS(script_machine *machine, int argc, const value *argv) {
-  std::string res = "";
-  std::string fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String res = "";
+  String fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
 
   try {
     int countIS = 0;
@@ -1149,7 +1148,7 @@ value ScriptClientBase::Func_VtoS(script_machine *machine, int argc, const value
         throw false;
     }
 
-    fmtV = std::string("%") + fmtV;
+    fmtV = String("%") + fmtV;
     char *fmt = (char *)fmtV.c_str();
     if (strstr(fmt, "d")) {
       fmtV = StringUtility::ReplaceAll(fmtV, "d", "lld");
@@ -1165,16 +1164,16 @@ value ScriptClientBase::Func_VtoS(script_machine *machine, int argc, const value
   return CreateStringValue(StringUtility::ConvertMultiToWide(res));
 }
 value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = L"";
+  String res = "";
 
-  std::wstring srcStr = argv[0].as_string();
-  std::wstring fmtTypes = argv[1].as_string();
+  String srcStr = argv[0].as_string();
+  String fmtTypes = argv[1].as_string();
 
   try {
-    if (fmtTypes.size() != argc - 2) throw L"[invalid argc]";
+    if (fmtTypes.size() != argc - 2) throw "[invalid argc]";
 
-    std::list<std::wstring> stringCache;
-    std::vector<byte> fakeVaList;
+    std::list<String> stringCache;
+    Vec<byte> fakeVaList;
     char tmp[8]{};
 
     const value *pValue = &argv[2];
@@ -1203,7 +1202,7 @@ value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, con
         break;
       }
       default:
-        throw L"[invalid format]";
+        throw "[invalid format]";
       }
 
       fakeVaList.resize(fakeVaList.size() + cpySize);
@@ -1221,37 +1220,37 @@ value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, con
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_AtoI(script_machine *machine, int argc, const value *argv) {
-  std::wstring str = argv[0].as_string();
+  String str = argv[0].as_string();
   int radix = argc > 1 ? argv[1].as_int() : 10;
   int64_t num = wcstoll(str.c_str(), nullptr, radix);
   return CreateIntValue(num);
 }
 value ScriptClientBase::Func_AtoR(script_machine *machine, int argc, const value *argv) {
-  std::wstring str = argv->as_string();
+  String str = argv->as_string();
   double num = StringUtility::ToDouble(str);
   return CreateFloatValue(num);
 }
 value ScriptClientBase::Func_TrimString(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = StringUtility::Trim(argv->as_string());
+  String res = StringUtility::Trim(argv->as_string());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_SplitString(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::vector<std::wstring> list = StringUtility::Split(argv[0].as_string(), argv[1].as_string());
+  Vec<String> list = StringUtility::Split(argv[0].as_string(), argv[1].as_string());
   return script->CreateStringArrayValue(list);
 }
 value ScriptClientBase::Func_SplitString2(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::vector<std::wstring> list = StringUtility::SplitPattern(argv[0].as_string(), argv[1].as_string());
+  Vec<String> list = StringUtility::SplitPattern(argv[0].as_string(), argv[1].as_string());
   return script->CreateStringArrayValue(list);
 }
 
 value ScriptClientBase::Func_RegexMatch(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring str = argv[0].as_string();
-  std::wstring pattern = argv[1].as_string();
+  String str = argv[0].as_string();
+  String pattern = argv[1].as_string();
 
-  std::vector<std::wstring> res;
+  Vec<String> res;
 
   std::wsmatch base_match;
   if (std::regex_search(str, base_match, std::wregex(pattern))) {
@@ -1264,11 +1263,11 @@ value ScriptClientBase::Func_RegexMatch(script_machine *machine, int argc, const
 }
 value ScriptClientBase::Func_RegexMatchRepeated(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring str = argv[0].as_string();
-  std::wstring pattern = argv[1].as_string();
+  String str = argv[0].as_string();
+  String pattern = argv[1].as_string();
 
-  std::vector<gstd::value> valueArrayRes;
-  std::vector<std::wstring> singleArray;
+  Vec<gstd::value> valueArrayRes;
+  Vec<String> singleArray;
 
   std::wregex reg(pattern);
 
@@ -1290,9 +1289,9 @@ value ScriptClientBase::Func_RegexMatchRepeated(script_machine *machine, int arg
 }
 value ScriptClientBase::Func_RegexReplace(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring str = argv[0].as_string();
-  std::wstring pattern = argv[1].as_string();
-  std::wstring replacing = argv[2].as_string();
+  String str = argv[0].as_string();
+  String pattern = argv[1].as_string();
+  String replacing = argv[2].as_string();
   return script->CreateStringValue(std::regex_replace(str, std::wregex(pattern), replacing));
 }
 
@@ -1326,27 +1325,27 @@ value ScriptClientBase::Func_ReflectAngle(script_machine *machine, int argc, con
 // 共通関数：パス関連
 value ScriptClientBase::Func_GetParentScriptDirectory(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  const std::wstring &path = script->GetEngineData()->GetPath();
-  std::wstring res = PathProperty::GetFileDirectory(path);
+  const String &path = script->GetEngineData()->GetPath();
+  String res = PathProperty::GetFileDirectory(path);
   return script->CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetCurrentScriptDirectory(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
   int line = machine->get_current_line();
-  const std::wstring &path = script->GetEngineData()->GetScriptFileLineMap()->GetPath(line);
-  std::wstring res = PathProperty::GetFileDirectory(path);
+  const String &path = script->GetEngineData()->GetScriptFileLineMap()->GetPath(line);
+  String res = PathProperty::GetFileDirectory(path);
   return script->CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFilePathList(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring dir = PathProperty::GetFileDirectory(argv->as_string());
-  std::vector<std::wstring> listDir = File::GetFilePathList(dir, true);
+  String dir = PathProperty::GetFileDirectory(argv->as_string());
+  Vec<String> listDir = File::GetFilePathList(dir, true);
   return script->CreateStringArrayValue(listDir);
 }
 value ScriptClientBase::Func_GetDirectoryList(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring dir = PathProperty::GetFileDirectory(argv->as_string());
-  std::vector<std::wstring> listDir = File::GetDirectoryPathList(dir, true);
+  String dir = PathProperty::GetFileDirectory(argv->as_string());
+  Vec<String> listDir = File::GetDirectoryPathList(dir, true);
   return script->CreateStringArrayValue(listDir);
 }
 
@@ -1355,42 +1354,42 @@ value ScriptClientBase::Func_GetWorkingDirectory(script_machine *machine, int ar
   wchar_t dir[_MAX_PATH];
   ZeroMemory(dir, sizeof(dir));
   ::GetCurrentDirectoryW(_MAX_PATH, dir);
-  return ScriptClientBase::CreateStringValue(std::wstring(dir));
+  return ScriptClientBase::CreateStringValue(String(dir));
 }
 value ScriptClientBase::Func_GetModuleName(script_machine *machine, int argc, const value *argv) {
-  const std::wstring &res = PathProperty::GetModuleName();
+  const String &res = PathProperty::GetModuleName();
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetModuleDirectory(script_machine *machine, int argc, const value *argv) {
-  const std::wstring &res = PathProperty::GetModuleDirectory();
+  const String &res = PathProperty::GetModuleDirectory();
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileDirectory(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetFileDirectory(argv->as_string());
+  String res = PathProperty::GetFileDirectory(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileDirectoryFromModule(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetDirectoryWithoutModuleDirectory(argv->as_string());
+  String res = PathProperty::GetDirectoryWithoutModuleDirectory(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileTopDirectory(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetDirectoryName(argv->as_string());
+  String res = PathProperty::GetDirectoryName(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileName(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetFileName(argv->as_string());
+  String res = PathProperty::GetFileName(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileNameWithoutExtension(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetFileNameWithoutExtension(argv->as_string());
+  String res = PathProperty::GetFileNameWithoutExtension(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_GetFileExtension(script_machine *machine, int argc, const value *argv) {
-  std::wstring res = PathProperty::GetFileExtension(argv->as_string());
+  String res = PathProperty::GetFileExtension(argv->as_string());
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_IsFileExists(script_machine *machine, int argc, const value *argv) {
-  std::wstring path = argv->as_string();
+  String path = argv->as_string();
   bool res = false;
 
   if (File::IsExists(path)) {
@@ -1404,7 +1403,7 @@ value ScriptClientBase::Func_IsFileExists(script_machine *machine, int argc, con
   return ScriptClientBase::CreateBooleanValue(res);
 }
 value ScriptClientBase::Func_IsDirectoryExists(script_machine *machine, int argc, const value *argv) {
-  std::wstring dir = argv->as_string();
+  String dir = argv->as_string();
   bool res = false;
 
   if (File::IsDirectory(dir)) {
@@ -1412,8 +1411,8 @@ value ScriptClientBase::Func_IsDirectoryExists(script_machine *machine, int argc
   } else {
     dir = PathProperty::GetUnique(dir);
 
-    std::wstring moduleDir = PathProperty::GetModuleDirectory();
-    if (dir.find(moduleDir) != std::wstring::npos) {
+    String moduleDir = PathProperty::GetModuleDirectory();
+    if (dir.find(moduleDir) != String::npos) {
       res = FileManager::GetBase()->IsArchiveDirectoryExists(dir);
     }
   }
@@ -1436,7 +1435,7 @@ value ScriptClientBase::Func_GetCurrentDateTimeS(script_machine *machine, int ar
   SYSTEMTIME date;
   GetLocalTime(&date);
 
-  std::wstring strDateTime = StringUtility::Format(L"%04d%02d%02d%02d%02d%02d", date.wYear, date.wMonth, date.wDay,
+  String strDateTime = StringUtility::Format("%04d%02d%02d%02d%02d%02d", date.wYear, date.wMonth, date.wDay,
                                                    date.wHour, date.wMinute, date.wSecond);
 
   return ScriptClientBase::CreateStringValue(strDateTime);
@@ -1444,25 +1443,25 @@ value ScriptClientBase::Func_GetCurrentDateTimeS(script_machine *machine, int ar
 
 // 共通関数：デバッグ関連
 value ScriptClientBase::Func_WriteLog(script_machine *machine, int argc, const value *argv) {
-  std::wstring msg = L"";
+  String msg = "";
   for (int i = 0; i < argc;) {
     msg += argv[i].as_string();
     if ((++i) >= argc) break;
-    msg += L",";
+    msg += ",";
   }
   Logger::WriteTop(ILogger::LogType::User1, msg);
   return value();
 }
 value ScriptClientBase::Func_RaiseError(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  std::wstring msg = argv->as_string();
+  String msg = argv->as_string();
   script->RaiseError(msg);
 
   return value();
 }
 value ScriptClientBase::Func_RaiseMessageWindow(script_machine *machine, int argc, const value *argv) {
-  std::wstring title = argv[0].as_string();
-  std::wstring message = argv[1].as_string();
+  String title = argv[0].as_string();
+  String message = argv[1].as_string();
 
   DWORD flags = MB_APPLMODAL | MB_OK;
   if (argc == 3) {
@@ -1484,7 +1483,7 @@ value ScriptClientBase::Func_RaiseMessageWindow(script_machine *machine, int arg
 //****************************************************************************
 // ScriptLoader
 //****************************************************************************
-ScriptLoader::ScriptLoader(ScriptClientBase *script, const std::wstring &path, std::vector<char> &source,
+ScriptLoader::ScriptLoader(ScriptClientBase *script, const String &path, Vec<char> &source,
                            ScriptFileLineMap *mapLine) {
   script_ = script;
 
@@ -1498,7 +1497,7 @@ ScriptLoader::ScriptLoader(ScriptClientBase *script, const std::wstring &path, s
   mapLine_ = mapLine;
 }
 
-void ScriptLoader::_RaiseError(int line, const std::wstring &err) {
+void ScriptLoader::_RaiseError(int line, const String &err) {
   script_->engineData_->SetSource(src_);
   script_->_RaiseError(line, err);
 }
@@ -1506,22 +1505,22 @@ void ScriptLoader::_DumpRes() {
   return;
 
   static int countTest = 0;
-  static std::wstring tPath = L"";
+  static String tPath = "";
   if (tPath != pathSource_) {
     countTest = 0;
     tPath = pathSource_;
   }
-  std::wstring pathTest =
+  String pathTest =
       PathProperty::GetModuleDirectory() +
-      StringUtility::Format(L"temp\\script_%s%03d.dnh", PathProperty::GetFileName(pathSource_).c_str(), countTest);
+      StringUtility::Format("temp\\script_%s%03d.dnh", PathProperty::GetFileName(pathSource_).c_str(), countTest);
   File file(pathTest);
   File::CreateFileDirectory(pathTest);
   file.Open(File::WRITEONLY);
   file.Write(&src_[0], src_.size());
 
   if (false) {
-    std::string strNewLine = "\r\n";
-    std::wstring strNewLineW = L"\r\n";
+    String strNewLine = "\r\n";
+    String strNewLineW = "\r\n";
     if (encoding_ == Encoding::UTF16LE) {
       file.Write(&strNewLineW[0], strNewLine.size() * sizeof(wchar_t));
       file.Write(&strNewLineW[0], strNewLine.size() * sizeof(wchar_t));
@@ -1532,11 +1531,11 @@ void ScriptLoader::_DumpRes() {
 
     for (auto &entry : mapLine_->GetEntryList()) {
       if (encoding_ == Encoding::UTF16LE) {
-        std::wstring strPath = entry.path_ + L"\r\n";
-        std::wstring strLineStart = StringUtility::Format(L"  lineStart   :%4d\r\n", entry.lineStart_);
-        std::wstring strLineEnd = StringUtility::Format(L"  lineEnd     :%4d\r\n", entry.lineEnd_);
-        std::wstring strLineStartOrg = StringUtility::Format(L"  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
-        std::wstring strLineEndOrg = StringUtility::Format(L"  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
+        String strPath = entry.path_ + "\r\n";
+        String strLineStart = StringUtility::Format("  lineStart   :%4d\r\n", entry.lineStart_);
+        String strLineEnd = StringUtility::Format("  lineEnd     :%4d\r\n", entry.lineEnd_);
+        String strLineStartOrg = StringUtility::Format("  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
+        String strLineEndOrg = StringUtility::Format("  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
 
         file.Write(&strPath[0], strPath.size() * sizeof(wchar_t));
         file.Write(&strLineStart[0], strLineStart.size() * sizeof(wchar_t));
@@ -1545,11 +1544,11 @@ void ScriptLoader::_DumpRes() {
         file.Write(&strLineEndOrg[0], strLineEndOrg.size() * sizeof(wchar_t));
         file.Write(&strNewLineW[0], strNewLineW.size() * sizeof(wchar_t));
       } else {
-        std::string strPath = StringUtility::ConvertWideToMulti(entry.path_) + "\r\n";
-        std::string strLineStart = StringUtility::Format("  lineStart   :%4d\r\n", entry.lineStart_);
-        std::string strLineEnd = StringUtility::Format("  lineEnd     :%4d\r\n", entry.lineEnd_);
-        std::string strLineStartOrg = StringUtility::Format("  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
-        std::string strLineEndOrg = StringUtility::Format("  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
+        String strPath = StringUtility::ConvertWideToMulti(entry.path_) + "\r\n";
+        String strLineStart = StringUtility::Format("  lineStart   :%4d\r\n", entry.lineStart_);
+        String strLineEnd = StringUtility::Format("  lineEnd     :%4d\r\n", entry.lineEnd_);
+        String strLineStartOrg = StringUtility::Format("  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
+        String strLineEndOrg = StringUtility::Format("  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
 
         file.Write(&strPath[0], strPath.size());
         file.Write(&strLineStart[0], strLineStart.size());
@@ -1571,7 +1570,7 @@ void ScriptLoader::_ResetScanner(size_t iniReadPos) {
 void ScriptLoader::_AssertNewline() {
   if (scanner_->HasNext() && scanner_->Next().GetType() != Token::Type::TK_NEWLINE) {
     int line = scanner_->GetCurrentLine();
-    _RaiseError(line, L"A newline is required.\r\n");
+    _RaiseError(line, "A newline is required.\r\n");
   }
 }
 bool ScriptLoader::_SkipToNextValidLine() {
@@ -1601,9 +1600,9 @@ void ScriptLoader::Parse() {
     _ConvertToEncoding(Encoding::UTF16LE);
 
     if (false) {
-      std::wstring pathTest =
+      String pathTest =
           PathProperty::GetModuleDirectory() +
-          StringUtility::Format(L"temp/script_result_%s", PathProperty::GetFileName(pathSource_).c_str());
+          StringUtility::Format("temp/script_result_%s", PathProperty::GetFileName(pathSource_).c_str());
       pathTest = PathProperty::Canonicalize(pathTest);
       pathTest = PathProperty::ReplaceYenToSlash(pathTest);
 
@@ -1622,7 +1621,7 @@ void ScriptLoader::Parse() {
     src_.push_back(0);
 }
 
-static inline void _CheckEnd(const unique_ptr<Scanner> &scanner) {
+static inline void _CheckEnd(const Box<Scanner> &scanner) {
   if (!scanner->HasNext()) throw wexception("Unexpected EOF while parsing script.");
 }
 void ScriptLoader::_ParseInclude() {
@@ -1636,12 +1635,12 @@ void ScriptLoader::_ParseInclude() {
       tok = &scanner_->Next();
       if (tok->GetType() == Token::Type::TK_ID) {
         int directiveLine = scanner_->GetCurrentLine();
-        std::wstring directiveType = tok->GetElement();
+        String directiveType = tok->GetElement();
 
-        if (directiveType == L"include") {
+        if (directiveType == "include") {
           _CheckEnd(scanner_);
           tok = &scanner_->Next();
-          std::wstring wPath = tok->GetString();
+          String wPath = tok->GetString();
 
           size_t posAfterInclude = scanner_->GetCurrentPointer();
           if (scanner_->HasNext()) {
@@ -1652,13 +1651,13 @@ void ScriptLoader::_ParseInclude() {
           }
 
           // Transform a "../" or a "..\" at the start into a "./"
-          if (wPath._Starts_with(L"../") || wPath._Starts_with(L"..\\")) wPath = L"./" + wPath;
+          if (wPath._Starts_with("../") || wPath._Starts_with("..\\")) wPath = "./" + wPath;
 
           // Expand the relative "./" into the full path
-          if (wPath.find(L".\\") != std::wstring::npos || wPath.find(L"./") != std::wstring::npos) {
-            const std::wstring &linePath = mapLine_->GetPath(directiveLine);
-            std::wstring tDir = PathProperty::GetFileDirectory(linePath);
-            // std::string tDir = PathProperty::GetFileDirectory(pathSource);
+          if (wPath.find(".\\") != String::npos || wPath.find("./") != String::npos) {
+            const String &linePath = mapLine_->GetPath(directiveLine);
+            String tDir = PathProperty::GetFileDirectory(linePath);
+            // String tDir = PathProperty::GetFileDirectory(pathSource);
             wPath = tDir.substr(PathProperty::GetModuleDirectory().size()) + wPath.substr(2);
           }
           wPath = PathProperty::GetModuleDirectory() + wPath;
@@ -1666,17 +1665,17 @@ void ScriptLoader::_ParseInclude() {
 
           if (setIncludedPath_.find(wPath) != setIncludedPath_.end()) {
             // Logger::WriteTop(StringUtility::Format(
-            //	L"Scanner: File already included, skipping. (%s)", wPath.c_str()));
+            //	"Scanner: File already included, skipping. (%s)", wPath.c_str()));
             src_.erase(src_.begin() + posBeforeDirective, src_.begin() + posAfterInclude);
             _ResetScanner(posBeforeDirective);
           } else {
             setIncludedPath_.insert(wPath);
 
-            std::vector<char> bufIncluding;
+            Vec<char> bufIncluding;
             {
               shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(wPath);
               if (reader == nullptr || !reader->Open()) {
-                std::wstring error = StringUtility::Format(L"Include file is not found. [%s]\r\n", wPath.c_str());
+                String error = StringUtility::Format("Include file is not found. [%s]\r\n", wPath.c_str());
                 _RaiseError(directiveLine, error);
               }
 
@@ -1713,12 +1712,12 @@ void ScriptLoader::_ParseInclude() {
                       }
                     }
 
-                    std::vector<char> mbres;
+                    Vec<char> mbres;
                     size_t countMbRes = StringUtility::ConvertWideToMulti((wchar_t *)bufIncluding.data(),
                                                                           bufIncluding.size() / 2U, mbres, CP_UTF8);
                     if (countMbRes == 0) {
-                      std::wstring error =
-                          StringUtility::Format(L"Error reading include file. "
+                      String error =
+                          StringUtility::Format("Error reading include file. "
                                                 "(%s -> UTF-8) [%s]\r\n",
                                                 Encoding::WStringRepresentation(includeEncoding), wPath.c_str());
                       _RaiseError(scanner_->GetCurrentLine(), error);
@@ -1734,12 +1733,12 @@ void ScriptLoader::_ParseInclude() {
                   if (encoding_ == Encoding::UTF16LE || encoding_ == Encoding::UTF16BE) {
                     size_t includeSize = bufIncluding.size();
 
-                    std::vector<char> wplacement;
+                    Vec<char> wplacement;
                     size_t countWRes =
                         StringUtility::ConvertMultiToWide(bufIncluding.data(), includeSize, wplacement, CP_UTF8);
                     if (countWRes == 0) {
-                      std::wstring error =
-                          StringUtility::Format(L"Error reading include file. "
+                      String error =
+                          StringUtility::Format("Error reading include file. "
                                                 "(UTF-8 -> %s) [%s]\r\n",
                                                 Encoding::WStringRepresentation(encoding_), wPath.c_str());
                       _RaiseError(scanner_->GetCurrentLine(), error);
@@ -1762,7 +1761,7 @@ void ScriptLoader::_ParseInclude() {
               ScriptLoader includeLoader(script_, pathSource_, bufIncluding, mapLine_);
               includeLoader._ParseIfElse();
 
-              std::vector<char> &bufIncludingNew = includeLoader.GetResult();
+              Vec<char> &bufIncludingNew = includeLoader.GetResult();
 
               mapLine_->AddEntry(wPath, directiveLine, StringUtility::CountCharacter(bufIncludingNew, '\n') + 1);
               {
@@ -1804,15 +1803,15 @@ void ScriptLoader::_ParseIfElse() {
       tok = &scanner_->Next();
       if (tok->GetType() == Token::Type::TK_ID) {
         int directiveLine = scanner_->GetCurrentLine();
-        std::wstring directiveType = tok->GetElement();
+        String directiveType = tok->GetElement();
 
-        if (directiveType == L"ifdef" || directiveType == L"ifndef") {
+        if (directiveType == "ifdef" || directiveType == "ifndef") {
           // TODO: Unspaghettify this code
 
           bool bIfdef = directiveType.size() == 5;
 
           _CheckEnd(scanner_);
-          std::wstring macroName = scanner_->Next().GetElement();
+          String macroName = scanner_->Next().GetElement();
 
           if (scanner_->HasNext()) {
             _AssertNewline();
@@ -1841,7 +1840,7 @@ void ScriptLoader::_ParseIfElse() {
           _DirectivePos posEndif;
 
           auto _ThrowErrorNoEndif = [&]() {
-            std::wstring error = L"The #endif for this directive is missing.";
+            String error = "The #endif for this directive is missing.";
             _RaiseError(scanner_->GetCurrentLine(), error);
           };
 
@@ -1855,18 +1854,18 @@ void ScriptLoader::_ParseIfElse() {
               _CheckEnd(scanner_);
 
               size_t posCurrent = scanner_->GetCurrentPointer();
-              std::wstring strNext = scanner_->Next().GetElement();
+              String strNext = scanner_->Next().GetElement();
 
               _AssertNewline();
 
-              if (strNext == L"else") {
+              if (strNext == "else") {
                 if (bHasElse) {
-                  std::wstring error = L"Duplicate #else directive.";
+                  String error = "Duplicate #else directive.";
                   _RaiseError(scanner_->GetCurrentLine(), error);
                 }
                 bHasElse = true;
                 posElse = {_posBefore, (size_t)scanner_->GetCurrentPointer()};
-              } else if (strNext == L"endif") {
+              } else if (strNext == "endif") {
                 posEndif = {_posBefore, (size_t)scanner_->GetCurrentPointer()};
                 break;
               }
@@ -1875,7 +1874,7 @@ void ScriptLoader::_ParseIfElse() {
           }
 
           {
-            std::vector<char> survivedCode;
+            Vec<char> survivedCode;
             if (!bValidSkipFirst) {
               size_t posEnd = bHasElse ? posElse.posBefore : posEndif.posBefore;
               survivedCode.insert(survivedCode.end(), src_.begin() + posMain.posAfter, src_.begin() + posEnd);
@@ -1912,7 +1911,7 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
   size_t orgBomSize = Encoding::GetBomSize(encoding_);
   size_t newBomSize = Encoding::GetBomSize(targetEncoding);
 
-  std::vector<char> newSource;
+  Vec<char> newSource;
   if (newBomSize > 0) {
     newSource.resize(newBomSize);
     memcpy(newSource.data(), Encoding::GetBom(targetEncoding), newBomSize);
@@ -1922,7 +1921,7 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
     // From UTF16(LE/BE) to UTF8(BOM)
 
     // Skip src BOM
-    std::vector<char> tmpWch(src_.begin() + orgBomSize, src_.end());
+    Vec<char> tmpWch(src_.begin() + orgBomSize, src_.end());
     if (encoding_ == Encoding::UTF16BE) {
       // Src is UTF16BE, swap bytes
       for (auto wItr = tmpWch.begin(); wItr != tmpWch.end(); wItr += 2) {
@@ -1930,10 +1929,10 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
       }
     }
 
-    std::vector<char> placement;
+    Vec<char> placement;
     size_t countRes = StringUtility::ConvertWideToMulti((wchar_t *)tmpWch.data(), tmpWch.size(), placement, CP_UTF8);
     if (countRes == 0) {
-      std::wstring error = StringUtility::Format(L"Error converting script encoding. "
+      String error = StringUtility::Format("Error converting script encoding. "
                                                  "(%s -> %s) [%s]\r\n",
                                                  Encoding::WStringRepresentation(encoding_),
                                                  Encoding::WStringRepresentation(targetEncoding), pathSource_.c_str());
@@ -1945,12 +1944,12 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
     // From UTF8(BOM) to UTF16(LE/BE)
 
     // Skip src BOM
-    std::vector<char> tmpCh(src_.begin() + orgBomSize, src_.end());
+    Vec<char> tmpCh(src_.begin() + orgBomSize, src_.end());
 
-    std::vector<char> placement;
+    Vec<char> placement;
     size_t countRes = StringUtility::ConvertMultiToWide(tmpCh.data(), tmpCh.size(), placement, CP_UTF8);
     if (countRes == 0) {
-      std::wstring error = StringUtility::Format(L"Error converting script encoding. "
+      String error = StringUtility::Format("Error converting script encoding. "
                                                  "(%s -> %s) [%s]\r\n",
                                                  Encoding::WStringRepresentation(encoding_),
                                                  Encoding::WStringRepresentation(targetEncoding), pathSource_.c_str());
@@ -1967,7 +1966,7 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
   } else {
     // From UTF8(BOM) to UTF8(BOM) or UTF16(LE/BE) to UTF16(LE/BE)
 
-    std::vector<char> placement(src_.begin() + orgBomSize, src_.end());
+    Vec<char> placement(src_.begin() + orgBomSize, src_.end());
     if ((encoding_ == Encoding::UTF16LE && targetEncoding == Encoding::UTF16BE) ||
         (encoding_ == Encoding::UTF16BE && targetEncoding == Encoding::UTF16LE)) {
       // Swap byte order
@@ -1989,7 +1988,7 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
 //****************************************************************************
 ScriptFileLineMap::ScriptFileLineMap() {}
 ScriptFileLineMap::~ScriptFileLineMap() {}
-void ScriptFileLineMap::AddEntry(const std::wstring &path, int lineAdd, int lineCount) {
+void ScriptFileLineMap::AddEntry(const String &path, int lineAdd, int lineCount) {
   Entry entryNew;
   entryNew.path_ = path;
   entryNew.lineStartOriginal_ = 1;
@@ -2046,7 +2045,7 @@ ScriptFileLineMap::Entry *ScriptFileLineMap::GetEntry(int line) {
   }
   return res;
 }
-std::wstring &ScriptFileLineMap::GetPath(int line) {
+String &ScriptFileLineMap::GetPath(int line) {
   Entry *entry = GetEntry(line);
   return entry->path_;
 }

@@ -1,85 +1,73 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿#include "DnhReplay.hpp"
+#include "../../Archive/CompressorStream.hpp"
 #include "DnhGcLibImpl.hpp"
-#include "DnhReplay.hpp"
 #include "StgCommonData.hpp"
 
-#include "../../Archive/CompressorStream.hpp"
+#include "Core/Path.hpp"
 
 //*******************************************************************
 // ReplayInformation
 //*******************************************************************
-ReplayInformation::ReplayInformation() { userData_ = make_unique<ScriptCommonDataArea>(); }
-
-ReplayInformation::~ReplayInformation() {}
-
-std::vector<int> ReplayInformation::GetStageIndexList() {
-  std::vector<int> res;
-
-  for (auto &[stage, _] : mapStageData_) {
-    res.push_back(stage);
-  }
-
-  std::sort(res.begin(), res.end());
+Vec<int> ReplayInformation::GetStageIndexList() {
+  Vec<int> res = mStageData | views::keys | ranges::to<Vec<int>>();
+  ranges::sort(res);
   return res;
 }
 
-std::wstring ReplayInformation::GetDateAsString() {
-  std::wstring res = StringUtility::Format(L"%04d/%02d/%02d %02d:%02d", date_.wYear, date_.wMonth, date_.wDay,
+String ReplayInformation::GetDateAsString() {
+  return std::format("{:04}/{:02}/{:02} {:02}:{:02}", date_.wYear, date_.wMonth, date_.wDay,
                                            date_.wHour, date_.wMinute);
-
-  return res;
 }
 
-void ReplayInformation::SetUserData(const std::string &key, gstd::value val) { userData_->SetValue(key, val); }
+void ReplayInformation::SetUserData(const String &key, value val) { mUserData->SetValue(key, val); }
 
-gstd::value ReplayInformation::GetUserData(const std::string &key) {
-  if (auto v = userData_->GetValueRef(key)) return *v;
+value ReplayInformation::GetUserData(const String &key) {
+  if (auto v = mUserData->GetValueRef(key)) return *v;
   return {};
 }
 
-bool ReplayInformation::IsUserDataExists(const std::string &key) { return userData_->GetValue(key).has_value(); }
+bool ReplayInformation::IsUserDataExists(const String &key) { return mUserData->GetValue(key).has_value(); }
 
 struct HeaderReplay {
   char magic[8];
   uint32_t version;
 };
 
-bool ReplayInformation::SaveToFile(const std::wstring &scriptPath, int index) {
-  std::wstring dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
-  std::wstring scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
-  std::wstring path = dir + scriptName + StringUtility::Format(L"_replay%02d.dat", index);
+bool ReplayInformation::SaveToFile(const String &scriptPath, int index) {
+  String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
+  String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
+  String path = dir + scriptName + StringUtility::Format("_replay%02d.dat", index);
 
   File::CreateFileDirectory(dir);
 
   RecordBuffer rec;
 
-  rec.SetRecordAsStringW("playerScriptID", playerScriptID_);
-  rec.SetRecordAsStringW("playerScriptFileName", playerScriptFileName_);
-  rec.SetRecordAsStringW("playerScriptReplayName", playerScriptReplayName_);
+  rec.setRecordAsString("playerScriptID", playerScriptID_);
+  rec.setRecordAsString("playerScriptFileName", playerScriptFileName_);
+  rec.setRecordAsString("playerScriptReplayName", playerScriptReplayName_);
 
-  rec.SetRecordAsStringW("comment", comment_);
-  rec.SetRecordAsStringW("userName", userName_);
-  rec.SetRecord("totalScore", totalScore_);
-  rec.SetRecordAsDouble("fpsAverage", fpsAverage_);
-  rec.SetRecord("date", date_);
+  rec.setRecordAsString("comment", comment_);
+  rec.setRecordAsString("userName", userName_);
+  rec.setRecord("totalScore", totalScore_);
+  rec.setRecord("fpsAverage", fpsAverage_);
+  rec.setRecord("date", date_);
 
   RecordBuffer recUserData;
-  userData_->WriteRecord(recUserData);
-  rec.SetRecordAsRecordBuffer("userData", recUserData);
+  mUserData->WriteRecord(recUserData);
+  rec.setRecordAsRecordBuffer("userData", recUserData);
 
-  std::vector<int> listStage = GetStageIndexList();
-  rec.SetRecord<uint32_t>("stageCount", listStage.size());
-  rec.SetRecord("stageIndexList", &listStage[0], sizeof(int) * listStage.size());
-  for (int iStage : listStage) {
-    std::string key = StringUtility::Format("stage%d", iStage);
+  Vec<int> listStage = GetStageIndexList();
+  rec.setRecord<uint32_t>("stageCount", listStage.size());
+  rec.setRecord("stageIndexList", &listStage[0], sizeof(int) * listStage.size());
+  for (int stage : listStage) {
+    String key = std::format("stage{}", stage);
 
-    auto &data = mapStageData_[iStage];
+    auto &data = mStageData[stage];
 
-    gstd::RecordBuffer recStage;
+    RecordBuffer recStage;
     data->WriteRecord(recStage);
 
-    rec.SetRecordAsRecordBuffer(key, recStage);
+    rec.setRecordAsRecordBuffer(key, recStage);
   }
 
   {
@@ -107,25 +95,25 @@ bool ReplayInformation::SaveToFile(const std::wstring &scriptPath, int index) {
   return true;
 }
 
-std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring &scriptPath,
-                                                                     const std::wstring &fileName) {
-  std::wstring dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
-  //	std::string scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
-  //	std::string path = dir + scriptName + StringUtility::Format("_replay%02d.dat", index);
-  std::wstring path = dir + fileName;
+Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &scriptPath,
+                                                                     const String &fileName) {
+  String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
+  //	String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
+  //	String path = dir + scriptName + StringUtility::Format("_replay%02d.dat", index);
+  String path = dir + fileName;
 
   return CreateFromFile(path);
 }
 
-std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::wstring &path) {
+Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &path) {
   RecordBuffer rec;
   try {
     shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
     if (reader == nullptr || !reader->Open())
-      throw gstd::wexception(ErrorUtility::GetFileNotFoundErrorMessage(path, false));
+      throw wexception(ErrorUtility::GetFileNotFoundErrorMessage(path, false));
 
-    std::string source = reader->ReadToString();
-    std::stringstream data(source);
+    String source = reader->ReadToString();
+    Stringstream data(source);
 
     // Let's be honest, there's no bloody way a replay can be that small.
     if (source.size() < sizeof(HeaderReplay) + 0x40) return nullptr;
@@ -147,51 +135,50 @@ std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::
     ByteBuffer bufDest;
     size_t dataCount = source.size() - sizeof(HeaderReplay);
 
-    if (auto oSize = CompressorStream::Inflate(data, bufDest, dataCount)) {
+    if (auto oSize = danmakufu::CompressorStream::inflate(data, bufDest, dataCount)) {
       bufDest.Seek(0);
       rec.Read(bufDest);
     } else {
       return nullptr;
     }
-  } catch (gstd::wexception &e) {
-    auto str = STR_FMT(L"LoadReplay: Failed to load replay file \"%s\"\r\n    %s", path.c_str(), e.what());
-    Logger::WriteError(str);
+  } catch (Exception &e) {
+    DNH_LOG_ERROR("ReplayInformation::CreateFromFile: Failed to load replay file \"{}\"\n    {}", path, e.what());
 
     return nullptr;
   }
 
-  std::shared_ptr<ReplayInformation> res(new ReplayInformation());
+  Rc<ReplayInformation> res(new ReplayInformation());
 
   res->path_ = path;
-  res->playerScriptID_ = *rec.GetRecordAsStringW("playerScriptID");
-  res->playerScriptFileName_ = *rec.GetRecordAsStringW("playerScriptFileName");
-  res->playerScriptReplayName_ = *rec.GetRecordAsStringW("playerScriptReplayName");
+  res->playerScriptID_ = *rec.getRecordAsString("playerScriptID");
+  res->playerScriptFileName_ = *rec.getRecordAsString("playerScriptFileName");
+  res->playerScriptReplayName_ = *rec.getRecordAsString("playerScriptReplayName");
 
-  res->comment_ = *rec.GetRecordAsStringW("comment");
-  res->userName_ = *rec.GetRecordAsStringW("userName");
-  rec.GetRecord("totalScore", res->totalScore_);
-  res->fpsAverage_ = *rec.GetRecordAsDouble("fpsAverage");
-  rec.GetRecord("date", res->date_);
+  res->comment_ = *rec.getRecordAsString("comment");
+  res->userName_ = *rec.getRecordAsString("userName");
+  rec.getRecord("totalScore", res->totalScore_);
+  res->fpsAverage_ = *rec.getRecordAsDouble("fpsAverage");
+  rec.getRecord("date", res->date_);
 
-  res->userData_->Clear();
-  if (auto data = rec.GetRecordAsRecordBuffer("userData")) {
-    res->userData_->ReadRecord(*data);
+  res->mUserData->Clear();
+  if (auto data = rec.getRecordAsRecordBuffer("userData")) {
+    res->mUserData->ReadRecord(*data);
   }
 
-  uint32_t stageCount = *rec.GetRecordAs<uint32_t>("stageCount");
+  uint32_t stageCount = *rec.getRecordAs<uint32_t>(nameof(stageCount));
 
-  std::vector<int> listStage;
+  Vec<int> listStage;
   listStage.resize(stageCount);
-  rec.GetRecord("stageIndexList", &listStage[0], sizeof(int) * stageCount);
-  for (const int iStage : listStage) {
-    std::string key = StringUtility::Format("stage%d", iStage);
+  rec.getRecord("stageIndexList", &listStage[0], sizeof(int) * stageCount);
+  for (const int stage : listStage) {
+    String key = std::format("stage{}", stage);
 
-    std::shared_ptr<StageData> data(new StageData());
+    Rc<StageData> data(new StageData());
 
-    gstd::RecordBuffer recStage = *rec.GetRecordAsRecordBuffer(key);
+    RecordBuffer recStage = *rec.getRecordAsRecordBuffer(key);
     data->ReadRecord(recStage);
 
-    res->mapStageData_[iStage] = MOVE(data);
+    res->mStageData[stage] = MOVE(data);
   }
 
   return res;
@@ -201,162 +188,152 @@ std::shared_ptr<ReplayInformation> ReplayInformation::CreateFromFile(const std::
 
 double ReplayInformation::StageData::GetFramePerSecondAverage() {
   double totalFps = 0;
-  for (const FLOAT iFps : listFramePerSecond_)
+  for (const float iFps : listFramePerSecond_)
     totalFps += iFps;
 
   if (listFramePerSecond_.size() > 0) totalFps /= listFramePerSecond_.size();
   return totalFps;
 }
 
-std::set<std::string> ReplayInformation::StageData::GetCommonDataAreaList() {
-  std::set<std::string> res;
-  for (auto &[name, _] : mapCommonData_) {
-    res.insert(name);
-  }
-  return res;
+BTreeSet<String> ReplayInformation::StageData::GetCommonDataAreaList() {
+  return mCommonData | views::keys | ranges::to<BTreeSet<String>>();
 }
 
-unique_ptr<ScriptCommonDataArea> ReplayInformation::StageData::GetCommonData(const std::string &area) {
-  auto commonData = make_unique<ScriptCommonDataArea>();
+Box<ScriptCommonDataArea> ReplayInformation::StageData::commonData(const String &area) {
+  auto commonData = std::make_unique<ScriptCommonDataArea>();
 
-  auto itr = mapCommonData_.find(area);
-  if (itr != mapCommonData_.end()) {
+  auto itr = mCommonData.find(area);
+  if (itr != mCommonData.end()) {
     commonData->ReadRecord(itr->second);
   }
 
   return MOVE(commonData);
 }
 
-void ReplayInformation::StageData::SetCommonData(const std::string &area, ScriptCommonDataArea *commonData) {
+void ReplayInformation::StageData::commonData(const String &area, ScriptCommonDataArea *commonData) {
   RecordBuffer record;
   if (commonData) commonData->WriteRecord(record);
-  mapCommonData_[area] = MOVE(record);
+  mCommonData[area] = MOVE(record);
 }
 
-void ReplayInformation::StageData::ReadRecord(gstd::RecordBuffer &record) {
-  mainScriptID_ = *record.GetRecordAsStringW("mainScriptID");
-  mainScriptName_ = *record.GetRecordAsStringW("mainScriptName");
-  mainScriptRelativePath_ = *record.GetRecordAsStringW("mainScriptRelativePath");
+void ReplayInformation::StageData::ReadRecord(RecordBuffer &record) {
+  mainScriptID_ = *record.getRecordAsString("mainScriptID");
+  mainScriptName_ = *record.getRecordAsString("mainScriptName");
+  mainScriptRelativePath_ = *record.getRecordAsString("mainScriptRelativePath");
 
-  record.GetRecord<int64_t>("scoreStart", scoreStart_);
-  record.GetRecord<int64_t>("scoreLast", scoreLast_);
-  record.GetRecord<int64_t>("graze", graze_);
-  record.GetRecord<int64_t>("point", point_);
-  frameEnd_ = *record.GetRecordAs<uint32_t>("frameEnd");
-  record.GetRecord<uint32_t>("randSeed", randSeed_);
-  recordKey_ = *record.GetRecordAsRecordBuffer("recordKey");
+  record.getRecord<int64_t>("scoreStart", scoreStart_);
+  record.getRecord<int64_t>("scoreLast", scoreLast_);
+  record.getRecord<int64_t>("graze", graze_);
+  record.getRecord<int64_t>("point", point_);
+  frameEnd_ = *record.getRecordAs<uint32_t>("frameEnd");
+  record.getRecord<uint32_t>("randSeed", randSeed_);
+  recordKey_ = *record.getRecordAsRecordBuffer("recordKey");
 
   // FPS list
-  size_t countFramePerSecond = *record.GetRecordAs<uint32_t>("countFramePerSecond");
+  const size_t countFramePerSecond = *record.getRecordAs<uint32_t>("countFramePerSecond");
   listFramePerSecond_.resize(countFramePerSecond);
-  record.GetRecord("listFramePerSecond", &listFramePerSecond_[0], sizeof(FLOAT) * listFramePerSecond_.size());
+  record.getRecord("listFramePerSecond", memory::asWritableBytes(listFramePerSecond_));
 
   // Common data
   {
-    gstd::RecordBuffer recComMap = *record.GetRecordAsRecordBuffer("mapCommonData");
-    for (auto &iCommonData : recComMap.GetKeyList()) {
-      auto &record = *recComMap.GetRecordAsRecordBuffer(iCommonData);
-      mapCommonData_[iCommonData] = MOVE(record);
+    RecordBuffer recComMap = *record.getRecordAsRecordBuffer("mapCommonData");
+    for (auto &iCommonData : recComMap.getKeyList()) {
+      auto &record = *recComMap.getRecordAsRecordBuffer(iCommonData);
+      mCommonData[iCommonData] = MOVE(record);
     }
   }
 
   // Player information
-  playerScriptID_ = *record.GetRecordAsStringW("playerScriptID");
-  playerScriptFileName_ = *record.GetRecordAsStringW("playerScriptFileName");
-  playerScriptReplayName_ = *record.GetRecordAsStringW("playerScriptReplayName");
-  playerLife_ = *record.GetRecordAsDouble("playerLife");
-  playerBombCount_ = *record.GetRecordAsDouble("playerBombCount");
-  playerPower_ = *record.GetRecordAsDouble("playerPower");
-  playerRebirthFrame_ = *record.GetRecordAsInteger("playerRebirthFrame");
+  playerScriptID_ = *record.getRecordAsString("playerScriptID");
+  playerScriptFileName_ = *record.getRecordAsString("playerScriptFileName");
+  playerScriptReplayName_ = *record.getRecordAsString("playerScriptReplayName");
+  playerLife_ = *record.getRecordAsDouble("playerLife");
+  playerBombCount_ = *record.getRecordAsDouble("playerBombCount");
+  playerPower_ = *record.getRecordAsDouble("playerPower");
+  playerRebirthFrame_ = *record.getRecordAsInteger("playerRebirthFrame");
 }
 
-void ReplayInformation::StageData::WriteRecord(gstd::RecordBuffer &record) {
-  record.SetRecordAsStringW("mainScriptID", mainScriptID_);
-  record.SetRecordAsStringW("mainScriptName", mainScriptName_);
-  record.SetRecordAsStringW("mainScriptRelativePath", mainScriptRelativePath_);
+void ReplayInformation::StageData::WriteRecord(RecordBuffer &record) {
+  record.setRecordAsString("mainScriptID", mainScriptID_);
+  record.setRecordAsString("mainScriptName", mainScriptName_);
+  record.setRecordAsString("mainScriptRelativePath", mainScriptRelativePath_);
 
-  record.SetRecord<int64_t>("scoreStart", scoreStart_);
-  record.SetRecord<int64_t>("scoreLast", scoreLast_);
-  record.SetRecord<int64_t>("graze", graze_);
-  record.SetRecord<int64_t>("point", point_);
-  record.SetRecord<uint32_t>("frameEnd", frameEnd_);
-  record.SetRecord<uint32_t>("randSeed", randSeed_);
-  record.SetRecordAsRecordBuffer("recordKey", recordKey_);
+  record.setRecord<int64_t>("scoreStart", scoreStart_);
+  record.setRecord<int64_t>("scoreLast", scoreLast_);
+  record.setRecord<int64_t>("graze", graze_);
+  record.setRecord<int64_t>("point", point_);
+  record.setRecord<uint32_t>("frameEnd", frameEnd_);
+  record.setRecord<uint32_t>("randSeed", randSeed_);
+  record.setRecordAsRecordBuffer("recordKey", recordKey_);
 
   // FPS list
   size_t countFramePerSecond = listFramePerSecond_.size();
-  record.SetRecord<uint32_t>("countFramePerSecond", countFramePerSecond);
-  record.SetRecord("listFramePerSecond", &listFramePerSecond_[0], sizeof(FLOAT) * listFramePerSecond_.size());
+  record.setRecord<uint32_t>("countFramePerSecond", countFramePerSecond);
+  record.setRecord("listFramePerSecond", &listFramePerSecond_[0], sizeof(FLOAT) * listFramePerSecond_.size());
 
   // Common data
   {
-    gstd::RecordBuffer recComMap;
+    RecordBuffer recComMap;
 
-    for (auto &[name, areaRec] : mapCommonData_) {
-      recComMap.SetRecordAsRecordBuffer(name, areaRec);
+    for (auto &[name, areaRec] : mCommonData) {
+      recComMap.setRecordAsRecordBuffer(name, areaRec);
     }
 
-    record.SetRecordAsRecordBuffer("mapCommonData", recComMap);
+    record.setRecordAsRecordBuffer("mapCommonData", recComMap);
   }
 
   // Player information
-  record.SetRecordAsStringW("playerScriptID", playerScriptID_);
-  record.SetRecordAsStringW("playerScriptFileName", playerScriptFileName_);
-  record.SetRecordAsStringW("playerScriptReplayName", playerScriptReplayName_);
-  record.SetRecordAsDouble("playerLife", playerLife_);
-  record.SetRecordAsDouble("playerBombCount", playerBombCount_);
-  record.SetRecordAsDouble("playerPower", playerPower_);
-  record.SetRecordAsInteger("playerRebirthFrame", playerRebirthFrame_);
+  record.setRecordAsString("playerScriptID", playerScriptID_);
+  record.setRecordAsString("playerScriptFileName", playerScriptFileName_);
+  record.setRecordAsString("playerScriptReplayName", playerScriptReplayName_);
+  record.setRecord("playerLife", playerLife_);
+  record.setRecord("playerBombCount", playerBombCount_);
+  record.setRecord("playerPower", playerPower_);
+  record.setRecord("playerRebirthFrame", playerRebirthFrame_);
 }
 
 //*******************************************************************
 // ReplayInformationManager
 //*******************************************************************
-void ReplayInformationManager::UpdateInformationList(const std::wstring &pathScript) {
-  mapInfo_.clear();
+void ReplayInformationManager::updateInfoList(const String &scriptPath) {
+  mInfoMap.clear();
 
-  std::wstring scriptName = PathProperty::GetFileNameWithoutExtension(pathScript);
-  std::wstring fileNameHead = scriptName + L"_replay";
-  std::wstring dir = EPathProperty::GetReplaySaveDirectory(pathScript);
+  String scriptName = Path(scriptPath);
+  String fileNameHead = scriptName + "_replay";
+  String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
 
   int indexFree = ReplayInformation::INDEX_USER;
 
-  std::vector<std::wstring> listPath = File::GetFilePathList(dir);
+  Vec<String> listPath = File::GetFilePathList(dir);
   for (auto &path : listPath) {
-    std::wstring fileName = PathProperty::GetFileName(path);
+    String fileName = PathProperty::GetFileName(path);
 
-    if (fileName.find(fileNameHead) == std::wstring::npos) continue;
+    if (fileName.find(fileNameHead) == String::npos) continue;
 
-    std::shared_ptr<ReplayInformation> info = ReplayInformation::CreateFromFile(pathScript, fileName);
+    Rc<ReplayInformation> info = ReplayInformation::CreateFromFile(scriptPath, fileName);
     if (info == nullptr) continue;
 
-    std::wstring strKey = fileName.substr(fileNameHead.size());
+    String strKey = fileName.substr(fileNameHead.size());
     strKey = PathProperty::GetFileNameWithoutExtension(strKey);
 
     int index = StringUtility::ToInteger(strKey);
     if (index > 0) {
-      strKey = StringUtility::Format(L"%d", index);
+      strKey = StringUtility::Format("%d", index);
     } else {
       index = indexFree;
       indexFree++;
-      strKey = StringUtility::Format(L"%d", index);
+      strKey = StringUtility::Format("%d", index);
     }
 
     int key = StringUtility::ToInteger(strKey);
-    mapInfo_[key] = MOVE(info);
+    mInfoMap[key] = MOVE(info);
   }
 }
 
-std::vector<int> ReplayInformationManager::GetIndexList() {
-  std::vector<int> res;
-  for (auto &[index, info] : mapInfo_) {
-    res.push_back(index);
-  }
-  return res;
+Vec<int> ReplayInformationManager::indexList() const {
+  return mInfoMap | views::keys | ranges::to<Vec<int>>();
 }
 
-std::shared_ptr<ReplayInformation> ReplayInformationManager::GetInformation(int index) {
-  auto itr = mapInfo_.find(index);
-  if (itr == mapInfo_.end()) return nullptr;
-  return itr->second;
+Rc<ReplayInformation> ReplayInformationManager::info(const int index) const {
+  return findOptional(mInfoMap, index);
 }

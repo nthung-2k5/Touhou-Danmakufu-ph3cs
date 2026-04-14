@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgPackageController.hpp"
 #include "StgSystem.hpp"
 
@@ -15,15 +14,15 @@ StgPackageController::~StgPackageController() {}
 
 void StgPackageController::Initialize() {
   infoPackage_.reset(new StgPackageInformation());
-  scriptManager_ = std::shared_ptr<StgPackageScriptManager>(new StgPackageScriptManager(systemController_));
+  scriptManager_ = Rc<StgPackageScriptManager>(new StgPackageScriptManager(systemController_));
 
   auto infoSystem = systemController_->GetSystemInformation();
-  std::shared_ptr<ScriptInformation> infoScript = infoSystem->GetMainScriptInformation();
+  Rc<ScriptInformation> infoScript = infoSystem->GetMainScriptInformation();
   infoPackage_->SetMainScriptInformation(infoScript);
 
   // メインスクリプト
-  std::wstring &pathMainScript = infoScript->pathScript_;
-  ELogger::WriteTop(StringUtility::Format(L"Package script: [%s]", pathMainScript.c_str()));
+  String &pathMainScript = infoScript->pathScript_;
+  ELogger::WriteTop(StringUtility::Format("Package script: [%s]", pathMainScript.c_str()));
 
   auto idScript = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgPackageScript::TYPE_PACKAGE_MAIN);
   scriptManager_->StartScript(idScript);
@@ -78,8 +77,8 @@ void StgPackageInformation::InitializeStageData() {
 }
 
 void StgPackageInformation::FinishCurrentStage() {
-  std::shared_ptr<StgStageStartData> currentStageStartData = nextStageStartData_;
-  std::shared_ptr<StgStageInformation> currentStageInfo = currentStageStartData->infoStage_;
+  Rc<StgStageStartData> currentStageStartData = nextStageStartData_;
+  Rc<StgStageInformation> currentStageInfo = currentStageStartData->infoStage_;
   listStageData_.push_back(currentStageStartData);
 
   nextStageStartData_.reset(new StgStageStartData());

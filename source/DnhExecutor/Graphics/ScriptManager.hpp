@@ -1,11 +1,11 @@
 #ifndef __DIRECTX_SCRIPTMANAGER__
 #define __DIRECTX_SCRIPTMANAGER__
 
-#include "../pch.h"
 #include "DxScript.hpp"
 
-namespace directx {
+namespace danmakufu {
 class ManagedScript;
+
 //*******************************************************************
 // ScriptManager
 //*******************************************************************
@@ -26,38 +26,44 @@ protected:
 
   bool bHasCloseScriptWork_;
 
-  std::wstring error_;
-  std::map<int64_t, shared_ptr<ManagedScript>> mapScriptLoad_;
+  String error_;
+  BTreeMap<int64_t, shared_ptr<ManagedScript>> mapScriptLoad_;
   std::list<shared_ptr<ManagedScript>> listScriptRun_;
-  std::map<int64_t, gstd::value> mapClosedScriptResult_;
+  BTreeMap<int64_t, gstd::value> mapClosedScriptResult_;
   std::list<weak_ptr<ScriptManager>> listRelativeManager_;
 
   int mainThreadID_;
 
-  int64_t _LoadScript(const std::wstring &path, shared_ptr<ManagedScript> script);
+  int64_t _LoadScript(const String &path, shared_ptr<ManagedScript> script);
 
 public:
   ScriptManager();
   virtual ~ScriptManager();
 
   virtual void CancelLoad() { bCancelLoad_ = true; }
+
   virtual bool CancelLoadComplete() { return nActiveScriptLoad_ <= 0; }
 
   virtual void Work();
   virtual void Work(int targetType);
   virtual void Render();
 
-  virtual void SetError(const std::wstring &error) { error_ = error; }
+  virtual void SetError(const String &error) { error_ = error; }
+
   virtual bool IsError() { return error_.size() > 0; }
+
   void TryThrowError() {
     if (IsError()) throw gstd::wexception(error_);
   }
 
   int GetMainThreadID() { return mainThreadID_; }
+
   int64_t IssueScriptID() { return ++idScript_; }
 
-  std::map<int64_t, shared_ptr<ManagedScript>> &GetMapScriptLoad() { return mapScriptLoad_; }
+  BTreeMap<int64_t, shared_ptr<ManagedScript>> &GetMapScriptLoad() { return mapScriptLoad_; }
+
   std::list<shared_ptr<ManagedScript>> &GetRunningScriptList() { return listScriptRun_; }
+
   std::list<weak_ptr<ScriptManager>> &GetRelativeManagerList() { return listRelativeManager_; }
 
   shared_ptr<ManagedScript> GetScript(int64_t id, bool bSearchInLoad, bool bSearchRelative);
@@ -67,17 +73,19 @@ public:
   void CloseScript(shared_ptr<ManagedScript> id);
   void CloseScriptOnType(int type);
   bool IsCloseScript(int64_t id);
+
   bool HasCloseScriptWork() { return bHasCloseScriptWork_; }
+
   size_t GetAllScriptThreadCount();
-  void TerminateScriptAll(const std::wstring &message);
+  void TerminateScriptAll(const String &message);
 
   void OrphanAllScripts();
 
-  int64_t LoadScript(const std::wstring &path, shared_ptr<ManagedScript> script);
-  shared_ptr<ManagedScript> LoadScript(shared_ptr<ScriptManager> manager, const std::wstring &path, int type);
+  int64_t LoadScript(const String &path, shared_ptr<ManagedScript> script);
+  shared_ptr<ManagedScript> LoadScript(shared_ptr<ScriptManager> manager, const String &path, int type);
 
-  int64_t LoadScriptInThread(const std::wstring &path, shared_ptr<ManagedScript> script);
-  shared_ptr<ManagedScript> LoadScriptInThread(shared_ptr<ScriptManager> manager, const std::wstring &path, int type);
+  int64_t LoadScriptInThread(const String &path, shared_ptr<ManagedScript> script);
+  shared_ptr<ManagedScript> LoadScriptInThread(shared_ptr<ScriptManager> manager, const String &path, int type);
   virtual void CallFromLoadThread(shared_ptr<gstd::FileManager::LoadThreadEvent> event);
 
   void UnloadScript(int64_t id);
@@ -90,6 +98,7 @@ public:
   gstd::value GetScriptResult(int64_t idScript);
 
   void AddRelativeScriptManager(weak_ptr<ScriptManager> manager) { listRelativeManager_.push_back(manager); }
+
   static void AddRelativeScriptManagerMutual(weak_ptr<ScriptManager> manager1, weak_ptr<ScriptManager> manager2);
 };
 
@@ -99,6 +108,7 @@ public:
 class ManagedScriptParameter {
 public:
   ManagedScriptParameter() {}
+
   virtual ~ManagedScriptParameter() {}
 };
 
@@ -144,20 +154,29 @@ public:
   virtual void Reset();
 
   virtual void SetScriptManager(shared_ptr<ScriptManager> manager);
+
   virtual void SetScriptParameter(shared_ptr<ManagedScriptParameter> param) { scriptParam_ = param; }
+
   shared_ptr<ManagedScriptParameter> GetScriptParameter() { return scriptParam_; }
 
   shared_ptr<ScriptManager> GetScriptManager() { return scriptManager_; }
 
   bool IsBeginLoad() { return bBeginLoad_; }
+
   bool IsLoad() { return bLoad_; }
 
   int GetScriptType() { return typeScript_; }
+
   bool IsEndScript() { return bEndScript_; }
+
   void SetEndScript() { bEndScript_ = true; }
+
   bool IsAutoDeleteObject() { return bAutoDeleteObject_; }
+
   void SetAutoDeleteObject(bool bEnable) { bAutoDeleteObject_ = bEnable; }
+
   bool IsRunning() { return bRunning_; }
+
   bool IsPaused() { return bPaused_; }
 
   uint64_t GetScriptRunTime() { return runTime_; }
@@ -193,6 +212,6 @@ public:
 
   DNH_FUNCAPI_DECL_(Func_GetScriptStatus);
 };
-} // namespace directx
+} // namespace danmakufu
 
 #endif

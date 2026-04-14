@@ -1,17 +1,14 @@
-#include "source/GcLib/pch.h"
 
 #include "DxUtility.hpp"
 
 using namespace gstd;
-using namespace directx;
-
-#if defined(DNH_PROJ_EXECUTOR)
+using namespace danmakufu;
 
 //*******************************************************************
 // DxIntersect
 //*******************************************************************
-std::vector<DxPoint> DxIntersect::_Polygon_From_LineW(const DxWidthLine *line) {
-  std::vector<DxPoint> verts;
+Vec<DxPoint> DxIntersect::_Polygon_From_LineW(const DxWidthLine *line) {
+  Vec<DxPoint> verts;
   if (abs(line->GetWidth()) < 1.0f) {
     verts.resize(2);
     verts[0] = DxPoint(line->GetX1(), line->GetY1());
@@ -28,6 +25,7 @@ std::vector<DxPoint> DxIntersect::_Polygon_From_LineW(const DxWidthLine *line) {
   }
   return verts;
 }
+
 size_t DxIntersect::SplitWidthLine(DxLine *dest, const DxWidthLine *pSrcLine, float mulWidth, bool bForceDouble) {
   float dx = pSrcLine->GetX2() - pSrcLine->GetX1();
   float dy = pSrcLine->GetY2() - pSrcLine->GetY1();
@@ -59,7 +57,7 @@ size_t DxIntersect::SplitWidthLine(DxLine *dest, const DxWidthLine *pSrcLine, fl
 
 //---------------------------------------------------------------------------------------------------------
 
-bool DxIntersect::Point_Polygon(const DxPoint *pos, const std::vector<DxPoint> *verts) {
+bool DxIntersect::Point_Polygon(const DxPoint *pos, const Vec<DxPoint> *verts) {
   if (verts->size() < 2) return false;
 
   // https://wrf.ecse.rpi.edu/Research/Short_Notes/pnpoly.html
@@ -100,11 +98,13 @@ bool DxIntersect::Point_Polygon(const DxPoint *pos, const std::vector<DxPoint> *
   }
   return bInside;
 }
+
 bool DxIntersect::Point_Circle(const DxPoint *pos, const DxCircle *circle) {
   float dx = pos->GetX() - circle->GetX();
   float dy = pos->GetY() - circle->GetY();
   return Math::HypotSq(dx, dy) <= (circle->GetR() * circle->GetR());
 }
+
 bool DxIntersect::Point_Ellipse(const DxPoint *pos, const DxEllipse *ellipse) {
   float dx = pos->GetX() - ellipse->GetX();
   float dy = pos->GetY() - ellipse->GetY();
@@ -112,6 +112,7 @@ bool DxIntersect::Point_Ellipse(const DxPoint *pos, const DxEllipse *ellipse) {
   float eb2 = ellipse->GetB() * ellipse->GetB();
   return ((dx * dx) / ea2 + (dy * dy) / eb2) <= 1;
 }
+
 bool DxIntersect::Point_Line(const DxPoint *pos, const DxLine *line) {
   constexpr const float MARGIN = 2.0f;
 
@@ -127,13 +128,15 @@ bool DxIntersect::Point_Line(const DxPoint *pos, const DxLine *line) {
 
   return (dp_2 >= 0) && (dp_2 <= dd) && (abs(dp_1) <= MARGIN);
 }
+
 bool DxIntersect::Point_LineW(const DxPoint *pos, const DxWidthLine *line) {
   if (abs(line->GetWidth()) <= 1.0f) {
     return Point_Line(pos, dynamic_cast<const DxLine *>(line));
   }
-  std::vector<DxPoint> verts = _Polygon_From_LineW(line);
+  Vec<DxPoint> verts = _Polygon_From_LineW(line);
   return Point_Polygon(pos, &verts);
 }
+
 bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygon *polygon) {
   Math::DVec2 cpos{pos->GetX(), pos->GetY()};
   if (polygon->GetAngle() != 0.0f) {
@@ -158,14 +161,16 @@ bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygo
   return res;
 }
 
-bool DxIntersect::Circle_Polygon(const DxCircle *circle, const std::vector<DxPoint> *verts) {
+bool DxIntersect::Circle_Polygon(const DxCircle *circle, const Vec<DxPoint> *verts) {
   return Polygon_Circle(verts, circle);
 }
+
 bool DxIntersect::Circle_Circle(const DxCircle *circle1, const DxCircle *circle2) {
   float dd = Math::HypotSq(circle1->GetX() - circle2->GetX(), circle1->GetY() - circle2->GetY());
   float rr = circle1->GetR() + circle2->GetR();
   return dd <= (rr * rr);
 }
+
 bool DxIntersect::Circle_Ellipse(const DxCircle *circle, const DxEllipse *ellipse) {
   float cx = circle->GetX();
   float cy = circle->GetY();
@@ -209,6 +214,7 @@ bool DxIntersect::Circle_Ellipse(const DxCircle *circle, const DxEllipse *ellips
 
   return false;
 }
+
 bool DxIntersect::Circle_Line(const DxCircle *circle, const DxLine *line) {
   float dx = line->GetX2() - line->GetX1();
   float dy = line->GetY2() - line->GetY1();
@@ -224,6 +230,7 @@ bool DxIntersect::Circle_Line(const DxCircle *circle, const DxLine *line) {
   float hd = Math::HypotSq(hx - circle->GetX(), hy - circle->GetY());
   return hd <= (circle->GetR() * circle->GetR());
 }
+
 bool DxIntersect::Circle_LineW(const DxCircle *circle, const DxWidthLine *line) {
   /*
           A----B	(x1, y1)
@@ -299,6 +306,7 @@ bool DxIntersect::Circle_LineW(const DxCircle *circle, const DxWidthLine *line) 
 
   return false;
 }
+
 bool DxIntersect::Circle_RegularPolygon(const DxCircle *circle, const DxRegularPolygon *polygon) {
   float cx = circle->GetX();
   float cy = circle->GetY();
@@ -333,10 +341,12 @@ bool DxIntersect::Circle_RegularPolygon(const DxCircle *circle, const DxRegularP
   }
 }
 
-bool DxIntersect::Line_Polygon(const DxLine *line, const std::vector<DxPoint> *verts) {
+bool DxIntersect::Line_Polygon(const DxLine *line, const Vec<DxPoint> *verts) {
   return Polygon_Line(verts, line);
 }
+
 bool DxIntersect::Line_Circle(const DxLine *line, const DxCircle *circle) { return Circle_Line(circle, line); }
+
 bool DxIntersect::Line_Ellipse(const DxLine *line, const DxEllipse *ellipse) {
   float ex = ellipse->GetX();
   float ey = ellipse->GetY();
@@ -369,6 +379,7 @@ bool DxIntersect::Line_Ellipse(const DxLine *line, const DxEllipse *ellipse) {
   }
   return false;
 }
+
 bool DxIntersect::Line_Line(const DxLine *line1, const DxLine *line2) {
   float dx1 = line1->GetX2() - line1->GetX1(), dy1 = line1->GetY2() - line1->GetY1();
   float dx2 = line2->GetX2() - line2->GetX1(), dy2 = line2->GetY2() - line2->GetY1();
@@ -392,16 +403,18 @@ bool DxIntersect::Line_Line(const DxLine *line1, const DxLine *line2) {
     return (s >= 0 && s <= 1 && t >= 0 && t <= 1);
   }
 }
+
 bool DxIntersect::Line_LineW(const DxLine *line1, const DxWidthLine *line2) {
-  std::vector<DxPoint> verts2 = _Polygon_From_LineW(line2);
+  Vec<DxPoint> verts2 = _Polygon_From_LineW(line2);
   return Polygon_Line(&verts2, line1);
 }
+
 bool DxIntersect::Line_RegularPolygon(const DxLine *line, const DxRegularPolygon *polygon) {
   float pr = polygon->GetR();
   size_t ps = polygon->GetSide();
   float pa = polygon->GetAngle();
 
-  std::vector<DxPoint> tmpVerts;
+  Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
   float f = GM_PI_X2 / ps;
@@ -414,30 +427,34 @@ bool DxIntersect::Line_RegularPolygon(const DxLine *line, const DxRegularPolygon
   return Line_Polygon(line, &tmpVerts);
 }
 
-bool DxIntersect::LineW_Polygon(const DxWidthLine *line, const std::vector<DxPoint> *verts) {
-  std::vector<DxPoint> verts2 = _Polygon_From_LineW(line);
+bool DxIntersect::LineW_Polygon(const DxWidthLine *line, const Vec<DxPoint> *verts) {
+  Vec<DxPoint> verts2 = _Polygon_From_LineW(line);
   return Polygon_Polygon(&verts2, verts);
 }
+
 bool DxIntersect::LineW_Circle(const DxWidthLine *line, const DxCircle *circle) {
-  std::vector<DxPoint> verts = _Polygon_From_LineW(line);
+  Vec<DxPoint> verts = _Polygon_From_LineW(line);
   return Polygon_Circle(&verts, circle);
 }
+
 bool DxIntersect::LineW_Ellipse(const DxWidthLine *line, const DxEllipse *ellipse) {
-  std::vector<DxPoint> verts = _Polygon_From_LineW(line);
+  Vec<DxPoint> verts = _Polygon_From_LineW(line);
   return Polygon_Ellipse(&verts, ellipse);
 }
+
 bool DxIntersect::LineW_Line(const DxWidthLine *line1, const DxLine *line2) {
-  std::vector<DxPoint> verts = _Polygon_From_LineW(line1);
+  Vec<DxPoint> verts = _Polygon_From_LineW(line1);
   return Polygon_Line(&verts, line2);
 }
+
 bool DxIntersect::LineW_LineW(const DxWidthLine *line1, const DxWidthLine *line2) {
   float wd1 = line1->GetWidth();
   float wd2 = line2->GetWidth();
   bool bValid1 = abs(wd1) > 1.0f;
   bool bValid2 = abs(wd2) > 1.0f;
   if (bValid1 && bValid2) {
-    std::vector<DxPoint> verts1 = _Polygon_From_LineW(line1);
-    std::vector<DxPoint> verts2 = _Polygon_From_LineW(line2);
+    Vec<DxPoint> verts1 = _Polygon_From_LineW(line1);
+    Vec<DxPoint> verts2 = _Polygon_From_LineW(line2);
     return Polygon_Polygon(&verts1, &verts2);
   } else if (bValid1) { // line2 is a simple DxLine
     return LineW_Line(line1, dynamic_cast<const DxLine *>(line2));
@@ -448,19 +465,20 @@ bool DxIntersect::LineW_LineW(const DxWidthLine *line1, const DxWidthLine *line2
   }
   return false;
 }
+
 bool DxIntersect::LineW_RegularPolygon(const DxWidthLine *line, const DxRegularPolygon *polygon) {
-  std::vector<DxPoint> verts = _Polygon_From_LineW(line);
+  Vec<DxPoint> verts = _Polygon_From_LineW(line);
   return Polygon_RegularPolygon(&verts, polygon);
 }
 
-bool DxIntersect::Polygon_Polygon(const std::vector<DxPoint> *verts1, const std::vector<DxPoint> *verts2) {
+bool DxIntersect::Polygon_Polygon(const Vec<DxPoint> *verts1, const Vec<DxPoint> *verts2) {
   size_t vertCount1 = verts1->size();
   size_t vertCount2 = verts2->size();
   if (vertCount1 < 2 || vertCount2 < 2) return false;
 
-  const std::vector<DxPoint> *listPolygon[2] = {verts1, verts2};
+  const Vec<DxPoint> *listPolygon[2] = {verts1, verts2};
   for (size_t iPoly = 0U; iPoly < 2; ++iPoly) {
-    const std::vector<DxPoint> *pPolygon = listPolygon[iPoly];
+    const Vec<DxPoint> *pPolygon = listPolygon[iPoly];
     size_t countVert = pPolygon->size();
 
     for (size_t iPoint = 0U; iPoint < countVert; ++iPoint) {
@@ -488,7 +506,8 @@ bool DxIntersect::Polygon_Polygon(const std::vector<DxPoint> *verts1, const std:
   }
   return true;
 }
-bool DxIntersect::Polygon_Circle(const std::vector<DxPoint> *verts, const DxCircle *circle) {
+
+bool DxIntersect::Polygon_Circle(const Vec<DxPoint> *verts, const DxCircle *circle) {
   if (verts->size() < 2) return false;
 
   // Check if circle center is inside the polygon
@@ -502,7 +521,8 @@ bool DxIntersect::Polygon_Circle(const std::vector<DxPoint> *verts, const DxCirc
   }
   return false;
 }
-bool DxIntersect::Polygon_Ellipse(const std::vector<DxPoint> *verts, const DxEllipse *ellipse) {
+
+bool DxIntersect::Polygon_Ellipse(const Vec<DxPoint> *verts, const DxEllipse *ellipse) {
   if (verts->size() < 2) return false;
 
   // Check if ellipse center is inside the polygon
@@ -516,7 +536,8 @@ bool DxIntersect::Polygon_Ellipse(const std::vector<DxPoint> *verts, const DxEll
   }
   return false;
 }
-bool DxIntersect::Polygon_Line(const std::vector<DxPoint> *verts, const DxLine *line) {
+
+bool DxIntersect::Polygon_Line(const Vec<DxPoint> *verts, const DxLine *line) {
   if (verts->size() < 2) return false;
 
   // Check if either of the line terminals are inside the polygon
@@ -533,16 +554,18 @@ bool DxIntersect::Polygon_Line(const std::vector<DxPoint> *verts, const DxLine *
   }
   return false;
 }
-bool DxIntersect::Polygon_LineW(const std::vector<DxPoint> *verts, const DxWidthLine *line) {
-  std::vector<DxPoint> verts2 = _Polygon_From_LineW(line);
+
+bool DxIntersect::Polygon_LineW(const Vec<DxPoint> *verts, const DxWidthLine *line) {
+  Vec<DxPoint> verts2 = _Polygon_From_LineW(line);
   return Polygon_Polygon(&verts2, verts);
 }
-bool DxIntersect::Polygon_RegularPolygon(const std::vector<DxPoint> *verts, const DxRegularPolygon *polygon) {
+
+bool DxIntersect::Polygon_RegularPolygon(const Vec<DxPoint> *verts, const DxRegularPolygon *polygon) {
   float pr = polygon->GetR();
   size_t ps = polygon->GetSide();
   float pa = polygon->GetAngle();
 
-  std::vector<DxPoint> tmpVerts;
+  Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
   float f = GM_PI_X2 / ps;
@@ -554,5 +577,3 @@ bool DxIntersect::Polygon_RegularPolygon(const std::vector<DxPoint> *verts, cons
 
   return Polygon_Polygon(verts, &tmpVerts);
 }
-
-#endif

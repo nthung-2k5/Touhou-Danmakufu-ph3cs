@@ -1,5 +1,7 @@
 #pragma once
 
+namespace danmakufu {
+
 // Sound object functions
 using ObjSoundHandle = uint64_t;
 
@@ -30,7 +32,6 @@ void ObjSound_Seek(ObjSoundHandle handle, float startTime);
 void ObjSound_SeekSampleCount(ObjSoundHandle handle, size_t sampleCount);
 
 void ObjSound_SetAudioGroup(ObjSoundHandle handle, int groupIndex);
-
 
 enum ObjSoundInfoType {
   INFO_FORMAT = 0,
@@ -66,3 +67,4 @@ ObjSoundInfo ObjSound_GetInfo(ObjSoundHandle handle, ObjSoundInfoType type);
 //     //{ "ObjSound_DebugGetCopyPos", DxScript::Func_ObjSound_DebugGetCopyPos, 1 },
 //     {"ObjSound_SetFrequency", DxScript::Func_ObjSound_SetFrequency, 2},
 //     {"ObjSound_GetInfo", DxScript::Func_ObjSound_GetInfo, 2},
+} // namespace danmakufu

@@ -1,11 +1,10 @@
-#include "source/GcLib/pch.h"
 
 #include "MetasequoiaMesh.hpp"
-#include "DirectGraphics.hpp"
 #include "DxUtility.hpp"
+#include "Graphics.hpp"
 
 using namespace gstd;
-using namespace directx;
+using namespace danmakufu;
 
 //*******************************************************************
 // MetasequoiaMesh
@@ -13,37 +12,41 @@ using namespace directx;
 
 // MetasequoiaMeshData
 MetasequoiaMeshData::MetasequoiaMeshData() {}
+
 MetasequoiaMeshData::~MetasequoiaMeshData() {
   for (auto &obj : renderList_)
     ptr_delete(obj);
   for (auto &obj : materialList_)
     ptr_delete(obj);
 }
+
 bool MetasequoiaMeshData::CreateFromFileReader(shared_ptr<gstd::FileReader> reader) {
   bool res = false;
   path_ = reader->GetOriginalPath();
 
-  std::string text = reader->ReadToString();
+  String text = reader->ReadToString();
 
   gstd::Scanner scanner(text);
   try {
     while (scanner.HasNext()) {
       gstd::Token &tok = scanner.Next();
-      if (tok.GetElement() == L"Material") {
+      if (tok.GetElement() == "Materia") {
         _ReadMaterial(scanner);
-      } else if (tok.GetElement() == L"Object") {
+      } else if (tok.GetElement() == "Object") {
         _ReadObject(scanner);
       }
     }
 
     res = true;
   } catch (gstd::wexception &e) {
-    Logger::WriteError(StringUtility::Format(L"MetasequoiaMeshData parsing error. [line %d-> %s]",
-                                             scanner.GetCurrentLine(), e.what()));
+    Logger::WriteError(
+      StringUtility::Format("MetasequoiaMeshData parsing error. [line %d-> %s]", scanner.GetCurrentLine(), e.what())
+    );
     res = false;
   }
   return res;
 }
+
 void MetasequoiaMeshData::_ReadMaterial(gstd::Scanner &scanner) {
   size_t countMaterial = scanner.Next().GetInteger();
   materialList_.resize(countMaterial);
@@ -68,23 +71,23 @@ void MetasequoiaMeshData::_ReadMaterial(gstd::Scanner &scanner) {
       ZeroMemory(&color, sizeof(D3DCOLORVALUE));
     } else if (tok.GetType() == Token::Type::TK_STRING) {
       mat->name_ = tok.GetString();
-    } else if (tok.GetElement() == L"col") {
+    } else if (tok.GetElement() == "co") {
       scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
       color.r = scanner.Next().GetReal();
       color.g = scanner.Next().GetReal();
       color.b = scanner.Next().GetReal();
       color.a = scanner.Next().GetReal();
       scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEP);
-    } else if (tok.GetElement() == L"dif" || tok.GetElement() == L"amb" || tok.GetElement() == L"emi" ||
-               tok.GetElement() == L"spc") {
+    } else if (tok.GetElement() == "dif" || tok.GetElement() == "amb" || tok.GetElement() == "emi" ||
+               tok.GetElement() == "spc") {
       D3DCOLORVALUE *value = nullptr;
-      if (tok.GetElement() == L"dif")
+      if (tok.GetElement() == "dif")
         value = &mat->mat_.Diffuse;
-      else if (tok.GetElement() == L"amb")
+      else if (tok.GetElement() == "amb")
         value = &mat->mat_.Ambient;
-      else if (tok.GetElement() == L"emi")
+      else if (tok.GetElement() == "emi")
         value = &mat->mat_.Emissive;
-      else if (tok.GetElement() == L"spc")
+      else if (tok.GetElement() == "spc")
         value = &mat->mat_.Specular;
 
       scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
@@ -96,16 +99,16 @@ void MetasequoiaMeshData::_ReadMaterial(gstd::Scanner &scanner) {
         value->b = color.b * num;
       }
       scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEP);
-    } else if (tok.GetElement() == L"power") {
+    } else if (tok.GetElement() == "power") {
       scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
       mat->mat_.Power = scanner.Next().GetReal();
       scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEP);
-    } else if (tok.GetElement() == L"tex") {
+    } else if (tok.GetElement() == "tex") {
       scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
       tok = scanner.Next();
 
-      std::wstring wPathTexture = tok.GetString();
-      std::wstring path = PathProperty::GetFileDirectory(path_) + wPathTexture;
+      String wPathTexture = tok.GetString();
+      String path = PathProperty::GetFileDirectory(path_) + wPathTexture;
 
       mat->texture_ = make_shared<Texture>();
       mat->texture_->CreateFromFile(PathProperty::GetUnique(path), false, false);
@@ -114,6 +117,7 @@ void MetasequoiaMeshData::_ReadMaterial(gstd::Scanner &scanner) {
     }
   }
 }
+
 void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
   Object obj;
   obj.name_ = scanner.Next().GetString();
@@ -121,7 +125,7 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
   scanner.CheckType(scanner.Next(), Token::Type::TK_NEWLINE);
 
   //<material index, face list>
-  std::map<int, std::list<MetasequoiaMeshData::Object::Face *>> mapFace;
+  BTreeMap<int, std::list<MetasequoiaMeshData::Object::Face *>> mapFace;
 
   {
     int type_color = 0;
@@ -130,15 +134,15 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
       gstd::Token &tok = scanner.Next();
       if (tok.GetType() == Token::Type::TK_CLOSEC) break;
 
-      if (tok.GetElement() == L"visible") {
+      if (tok.GetElement() == "visible") {
         obj.bVisible_ = scanner.Next().GetInteger() == 15;
-      } else if (tok.GetElement() == L"color") {
+      } else if (tok.GetElement() == "color") {
         obj.color_.x = scanner.Next().GetReal();
         obj.color_.y = scanner.Next().GetReal();
         obj.color_.z = scanner.Next().GetReal();
-      } else if (tok.GetElement() == L"color_type") {
+      } else if (tok.GetElement() == "color_type") {
         type_color = scanner.Next().GetReal();
-      } else if (tok.GetElement() == L"vertex") {
+      } else if (tok.GetElement() == "vertex") {
         size_t count = scanner.Next().GetInteger();
         obj.vertices_.resize(count);
         scanner.CheckType(scanner.Next(), Token::Type::TK_OPENC);
@@ -151,7 +155,7 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
         }
         scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEC);
         scanner.CheckType(scanner.Next(), Token::Type::TK_NEWLINE);
-      } else if (tok.GetElement() == L"face") {
+      } else if (tok.GetElement() == "face") {
         size_t countFace = scanner.Next().GetInteger();
         obj.faces_.resize(countFace);
         scanner.CheckType(scanner.Next(), Token::Type::TK_OPENC);
@@ -165,16 +169,16 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
           while (true) {
             gstd::Token &tok = scanner.Next();
             if (tok.GetType() == Token::Type::TK_NEWLINE) break;
-            if (tok.GetElement() == L"V") {
+            if (tok.GetElement() == "V") {
               scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
               for (size_t iVert = 0; iVert < countVert; ++iVert)
                 face->vertices_[iVert].indexVertex_ = scanner.Next().GetInteger();
               scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEP);
-            } else if (tok.GetElement() == L"M") {
+            } else if (tok.GetElement() == "M") {
               scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
               face->indexMaterial_ = scanner.Next().GetInteger();
               scanner.CheckType(scanner.Next(), Token::Type::TK_CLOSEP);
-            } else if (tok.GetElement() == L"UV") {
+            } else if (tok.GetElement() == "UV") {
               scanner.CheckType(scanner.Next(), Token::Type::TK_OPENP);
               for (size_t iVert = 0; iVert < countVert; ++iVert) {
                 face->vertices_[iVert].tcoord_.x = scanner.Next().GetReal();
@@ -241,13 +245,14 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
     for (auto &face : listFace) {
       if (face->vertices_.size() == 3) { // Triangle
         size_t indexVert[3] = {
-            face->vertices_[0].indexVertex_,
-            face->vertices_[1].indexVertex_,
-            face->vertices_[2].indexVertex_,
+          face->vertices_[0].indexVertex_,
+          face->vertices_[1].indexVertex_,
+          face->vertices_[2].indexVertex_,
         };
-        D3DXVECTOR3 normal =
-            DxMath::Normalize(DxMath::CrossProduct(obj.vertices_[indexVert[1]] - obj.vertices_[indexVert[0]],
-                                                   obj.vertices_[indexVert[2]] - obj.vertices_[indexVert[0]]));
+        D3DXVECTOR3 normal = DxMath::Normalize(
+          DxMath::CrossProduct(obj.vertices_[indexVert[1]] - obj.vertices_[indexVert[0]],
+                               obj.vertices_[indexVert[2]] - obj.vertices_[indexVert[0]])
+        );
 
         for (size_t iVert = 0; iVert < 3; iVert++) {
           size_t mqoVertexIndex = indexVert[iVert];
@@ -260,16 +265,16 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
         posVert += 3;
       } else if (face->vertices_.size() == 4) { // Quad
         size_t indexVert[4] = {
-            face->vertices_[0].indexVertex_,
-            face->vertices_[1].indexVertex_,
-            face->vertices_[2].indexVertex_,
-            face->vertices_[3].indexVertex_,
+          face->vertices_[0].indexVertex_,
+          face->vertices_[1].indexVertex_,
+          face->vertices_[2].indexVertex_,
+          face->vertices_[3].indexVertex_,
         };
         D3DXVECTOR3 normals[2] = {
-            DxMath::Normalize(DxMath::CrossProduct(obj.vertices_[indexVert[1]] - obj.vertices_[indexVert[0]],
-                                                   obj.vertices_[indexVert[2]] - obj.vertices_[indexVert[0]])),
-            DxMath::Normalize(DxMath::CrossProduct(obj.vertices_[indexVert[3]] - obj.vertices_[indexVert[2]],
-                                                   obj.vertices_[indexVert[0]] - obj.vertices_[indexVert[2]]))};
+          DxMath::Normalize(DxMath::CrossProduct(obj.vertices_[indexVert[1]] - obj.vertices_[indexVert[0]],
+                                                 obj.vertices_[indexVert[2]] - obj.vertices_[indexVert[0]])),
+          DxMath::Normalize(DxMath::CrossProduct(obj.vertices_[indexVert[3]] - obj.vertices_[indexVert[2]],
+                                                 obj.vertices_[indexVert[0]] - obj.vertices_[indexVert[2]]))};
 
         // MQO quad vertex arrangement:
         //     0----1
@@ -289,6 +294,7 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
 
         posVert += 6;
       } else if (face->vertices_.size() > 4) { // Polygon -> Triangle fans
+
         class FaceTriangulator {
         public:
           struct Node {
@@ -303,7 +309,8 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
             D3DXVec3Cross(&vCross, &v_ab, &v_ac);
             return 0.5f * D3DXVec3Length(&vCross);
           }
-          static void FilterDuplicate(std::vector<Node> &listPoints) {
+
+          static void FilterDuplicate(Vec<Node> &listPoints) {
             // Try to eliminate duplicated nodes
             while (listPoints.size() >= 2) {
               bool bLoop = false;
@@ -317,7 +324,8 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
               if (!bLoop) break;
             }
           }
-          static void FilterColinear(std::vector<Node> &listPoints) {
+
+          static void FilterColinear(Vec<Node> &listPoints) {
             // Try to eliminate colinear nodes
             while (listPoints.size() >= 3) {
               bool bLoop = false;
@@ -347,7 +355,7 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
           }
         };
 
-        std::vector<FaceTriangulator::Node> polygonNodes;
+        Vec<FaceTriangulator::Node> polygonNodes;
         polygonNodes.resize(face->vertices_.size());
         for (size_t i = 0; i < face->vertices_.size(); ++i) {
           size_t index = face->vertices_[i].indexVertex_;
@@ -362,17 +370,18 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
         size_t countTriangle = polygonNodes.size() - 2;
 
         // Build triangles from the nodes
-        std::vector<FaceTriangulator::Node>::iterator itrNodeBase = polygonNodes.begin();
+        Vec<FaceTriangulator::Node>::iterator itrNodeBase = polygonNodes.begin();
         for (size_t iTri = 0; iTri < countTriangle; ++iTri) {
-          DxTriangle3D tri(itrNodeBase->pos, std::next(itrNodeBase, iTri + 1)->pos,
+          DxTriangle3D tri(itrNodeBase->pos,
+                           std::next(itrNodeBase, iTri + 1)->pos,
                            std::next(itrNodeBase, iTri + 2)->pos);
 
           if (tri.GetArea() <= 0.04f) continue;
 
           D3DXVECTOR2 listUV[3] = {
-              itrNodeBase->texCoord,
-              std::next(itrNodeBase, iTri + 1)->texCoord,
-              std::next(itrNodeBase, iTri + 2)->texCoord,
+            itrNodeBase->texCoord,
+            std::next(itrNodeBase, iTri + 1)->texCoord,
+            std::next(itrNodeBase, iTri + 2)->texCoord,
           };
 
           for (size_t iVert = 0; iVert < 3; ++iVert) {
@@ -387,7 +396,7 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
     }
 
     if (countVert > 0) {
-      IDirect3DDevice9 *device = DirectGraphics::GetBase()->GetDevice();
+      IDirect3DDevice9 *device = Graphics::GetBase()->GetDevice();
       IDirect3DVertexBuffer9 *&vertexBuf = render->pVertexBuffer_;
 
       size_t vertexBufSize = std::min(countVert, 65536U) * sizeof(VERTEX_NX);
@@ -407,8 +416,9 @@ void MetasequoiaMeshData::_ReadObject(gstd::Scanner &scanner) {
 
 // This causes a memory leak but who cares, it's only once and will get deleted once the game closes anyway
 MetasequoiaMeshData::Material *MetasequoiaMeshData::RenderObject::nullMaterial_ = new Material();
+
 void MetasequoiaMeshData::RenderObject::Render(D3DXMATRIX *matTransform) {
-  IDirect3DDevice9 *device = DirectGraphics::GetBase()->GetDevice();
+  IDirect3DDevice9 *device = Graphics::GetBase()->GetDevice();
 
   SetTexture(material_ ? material_->texture_ : nullptr);
 
@@ -426,10 +436,10 @@ void MetasequoiaMeshData::RenderObject::Render(D3DXMATRIX *matTransform) {
 bool MetasequoiaMesh::CreateFromFileReader(shared_ptr<gstd::FileReader> reader) {
   bool res = false;
   {
-    Lock lock(DxMeshManager::GetBase()->GetLock());
+    Lock lock(MeshManager::GetBase()->GetLock());
     if (data_) Release();
 
-    const std::wstring &name = reader->GetOriginalPath();
+    const String &name = reader->GetOriginalPath();
 
     data_ = _GetFromManager(name);
     if (data_ == nullptr) {
@@ -439,7 +449,7 @@ bool MetasequoiaMesh::CreateFromFileReader(shared_ptr<gstd::FileReader> reader) 
       MetasequoiaMeshData *data = (MetasequoiaMeshData *)data_.get();
       res = data->CreateFromFileReader(reader);
       if (res) {
-        Logger::WriteTop(StringUtility::Format(L"MetasequoiaMesh: Mesh loaded. [%s]",
+        Logger::WriteTop(StringUtility::Format("MetasequoiaMesh: Mesh loaded. [%s]",
                                                PathProperty::ReduceModuleDirectory(name).c_str()));
         _AddManager(name, data_);
       } else {
@@ -450,15 +460,18 @@ bool MetasequoiaMesh::CreateFromFileReader(shared_ptr<gstd::FileReader> reader) 
   }
   return res;
 }
-bool MetasequoiaMesh::CreateFromFileInLoadThread(const std::wstring &path) {
+
+bool MetasequoiaMesh::CreateFromFileInLoadThread(const String &path) {
   return DxMesh::CreateFromFileInLoadThread(path, MESH_METASEQUOIA);
 }
-std::wstring MetasequoiaMesh::GetPath() {
-  if (data_ == nullptr) return L"";
+
+String MetasequoiaMesh::GetPath() {
+  if (data_ == nullptr) return "";
   return ((MetasequoiaMeshData *)data_.get())->path_;
 }
 
 void MetasequoiaMesh::Render() { MetasequoiaMesh::Render(D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0), D3DXVECTOR2(1, 0)); }
+
 void MetasequoiaMesh::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
   if (data_ == nullptr) return;
 
@@ -469,9 +482,9 @@ void MetasequoiaMesh::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, c
   }
 
   {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
+    Graphics *graphics = Graphics::GetBase();
     IDirect3DDevice9 *device = graphics->GetDevice();
-    auto &camera = graphics->GetCamera();
+    auto &camera = graphics->camera();
 
     DWORD bFogEnable = FALSE;
     if (bCoordinate2D_) {
@@ -481,8 +494,9 @@ void MetasequoiaMesh::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, c
       RenderObject::SetCoordinate2dDeviceMatrix();
     }
 
-    D3DXMATRIX mat =
-        RenderObject::CreateWorldMatrix(position_, scale_, angX, angY, angZ, &camera->GetIdentity(), bCoordinate2D_);
+    D3DXMATRIX mat = RenderObject::CreateWorldMatrix(
+      mPosition, mScale, angX, angY, angZ, &camera->GetIdentity(), bCoordinate2D_
+    );
     device->SetTransform(D3DTS_WORLD, &mat);
 
     {
@@ -490,7 +504,7 @@ void MetasequoiaMesh::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, c
       for (auto render : data->renderList_) {
         render->SetVertexShaderRendering(bVertexShaderMode_);
 
-        render->SetShader(shader_);
+        render->SetShader(mShader);
         render->SetColor(color_);
         render->Render(&mat);
       }

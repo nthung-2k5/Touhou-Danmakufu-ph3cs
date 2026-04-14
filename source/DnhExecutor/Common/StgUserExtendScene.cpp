@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "StgUserExtendScene.hpp"
 
@@ -13,7 +12,7 @@ StgUserExtendScene::StgUserExtendScene(StgSystemController *controller) {
   scriptManager_ = nullptr;
 }
 StgUserExtendScene::~StgUserExtendScene() {}
-void StgUserExtendScene::_InitializeScript(const std::wstring &path, int type) {
+void StgUserExtendScene::_InitializeScript(const String &path, int type) {
   if (scriptManager_ == nullptr) return;
   auto idScript = scriptManager_->LoadScript(scriptManager_, path, type);
   scriptManager_->StartScript(idScript);
@@ -58,7 +57,7 @@ void StgUserExtendScene::Finish() {}
 //*******************************************************************
 StgUserExtendSceneScriptManager::StgUserExtendSceneScriptManager(StgSystemController *controller) {
   systemController_ = controller;
-  objectManager_ = std::shared_ptr<DxScriptObjectManager>(new DxScriptObjectManager);
+  objectManager_ = Rc<DxScriptObjectManager>(new DxScriptObjectManager);
 }
 StgUserExtendSceneScriptManager::~StgUserExtendSceneScriptManager() {}
 void StgUserExtendSceneScriptManager::Work() {
@@ -93,7 +92,7 @@ shared_ptr<ManagedScript> StgUserExtendSceneScriptManager::Create(shared_ptr<Scr
   return res;
 }
 void StgUserExtendSceneScriptManager::CallScriptFinalizeAll() {
-  std::map<std::string, script_block *>::iterator itrEvent;
+  BTreeMap<String, script_block *>::iterator itrEvent;
   for (auto &script : listScriptRun_) {
     if (script->IsEventExists("Finalize", itrEvent)) script->Run(itrEvent);
   }
@@ -160,7 +159,7 @@ void StgPauseScene::Start() {
   // 停止処理初期化
   scriptManager_ = nullptr;
   scriptManager_ =
-      std::shared_ptr<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto sysInfo = systemController_->GetSystemInformation();
@@ -168,7 +167,7 @@ void StgPauseScene::Start() {
   stageController->RenderToTransitionTexture();
 
   // スクリプト初期化
-  const std::wstring &path = sysInfo->GetPauseScriptPath();
+  const String &path = sysInfo->GetPauseScriptPath();
   _InitializeScript(path, StgUserExtendSceneScript::TYPE_PAUSE_SCENE);
 
   auto stageScriptManager = stageController->GetScriptManager();
@@ -192,7 +191,7 @@ void StgPauseScene::Finish() {
 //*******************************************************************
 // StgPauseSceneScript
 //*******************************************************************
-static const std::vector<constant> stgPauseConstant = {
+static const Vec<constant> stgPauseConstant = {
     constant("__stgPauseFunction__", 0),
 };
 
@@ -233,7 +232,7 @@ void StgEndScene::Work() {
 void StgEndScene::Start() {
   scriptManager_ = nullptr;
   scriptManager_ =
-      std::shared_ptr<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto info = systemController_->GetSystemInformation();
@@ -241,7 +240,7 @@ void StgEndScene::Start() {
   systemController_->GetStageController()->RenderToTransitionTexture();
 
   // スクリプト初期化
-  const std::wstring &path = info->GetEndSceneScriptPath();
+  const String &path = info->GetEndSceneScriptPath();
   _InitializeScript(path, StgUserExtendSceneScript::TYPE_END_SCENE);
 }
 void StgEndScene::Finish() {
@@ -255,7 +254,7 @@ void StgEndScene::Finish() {
 //*******************************************************************
 // StgEndSceneScript
 //*******************************************************************
-static const std::vector<constant> stgEndFunction = {
+static const Vec<constant> stgEndFunction = {
     constant("__stgEndFunction__", 0),
 };
 StgEndSceneScript::StgEndSceneScript(StgSystemController *controller) : StgUserExtendSceneScript(controller) {
@@ -291,7 +290,7 @@ void StgReplaySaveScene::Work() {
 void StgReplaySaveScene::Start() {
   scriptManager_ = nullptr;
   scriptManager_ =
-      std::shared_ptr<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto info = systemController_->GetSystemInformation();
@@ -299,7 +298,7 @@ void StgReplaySaveScene::Start() {
   //_InitializeTransitionTexture();
 
   // スクリプト初期化
-  const std::wstring &path = info->GetReplaySaveSceneScriptPath();
+  const String &path = info->GetReplaySaveSceneScriptPath();
   _InitializeScript(path, StgUserExtendSceneScript::TYPE_REPLAY_SCENE);
 }
 void StgReplaySaveScene::Finish() {
@@ -313,7 +312,7 @@ void StgReplaySaveScene::Finish() {
 //*******************************************************************
 // StgReplaySaveScript
 //*******************************************************************
-static const std::vector<constant> stgReplaySaveFunction = {
+static const Vec<constant> stgReplaySaveFunction = {
     constant("__stgReplaySaveFunction__", 0),
 };
 StgReplaySaveScript::StgReplaySaveScript(StgSystemController *controller) : StgUserExtendSceneScript(controller) {

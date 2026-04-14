@@ -1,8 +1,8 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
+#include "Configuration/RecordBuffer.hpp"
 #include "DnhCommon.hpp"
+#include "StgCommonData.hpp"
 
 //*******************************************************************
 // ReplayInformation
@@ -21,45 +21,42 @@ public:
   class StageData;
 
 private:
-  std::wstring path_;
-  std::wstring playerScriptID_;
-  std::wstring playerScriptFileName_;
-  std::wstring playerScriptReplayName_;
+  String path_;
+  String playerScriptID_;
+  String playerScriptFileName_;
+  String playerScriptReplayName_;
 
-  std::wstring comment_;
-  std::wstring userName_;
+  String comment_;
+  String userName_;
   int64_t totalScore_;
   double fpsAverage_;
   SYSTEMTIME date_;
 
-  unique_ptr<ScriptCommonDataArea> userData_;
-  std::map<int, std::shared_ptr<StageData>> mapStageData_;
+  Box<ScriptCommonDataArea> mUserData{new ScriptCommonDataArea};
+  BTreeMap<int, Rc<StageData>> mStageData;
 
 public:
-  ReplayInformation();
-  virtual ~ReplayInformation();
+  String &GetPath() { return path_; }
 
-  std::wstring &GetPath() { return path_; }
+  String &GetPlayerScriptID() { return playerScriptID_; }
 
-  std::wstring &GetPlayerScriptID() { return playerScriptID_; }
+  void SetPlayerScriptID(const String &id) { playerScriptID_ = id; }
 
-  void SetPlayerScriptID(const std::wstring &id) { playerScriptID_ = id; }
+  String &GetPlayerScriptFileName() { return playerScriptFileName_; }
 
-  std::wstring &GetPlayerScriptFileName() { return playerScriptFileName_; }
+  void SetPlayerScriptFileName(const String &name) { playerScriptFileName_ = name; }
 
-  void SetPlayerScriptFileName(const std::wstring &name) { playerScriptFileName_ = name; }
+  String &GetPlayerScriptReplayName() { return playerScriptReplayName_; }
 
-  std::wstring &GetPlayerScriptReplayName() { return playerScriptReplayName_; }
+  void SetPlayerScriptReplayName(const String &name) { playerScriptReplayName_ = name; }
 
-  void SetPlayerScriptReplayName(const std::wstring &name) { playerScriptReplayName_ = name; }
+  String &GetComment() { return comment_; }
 
-  std::wstring &GetComment() { return comment_; }
+  void SetComment(const String &comment) { comment_ = comment; }
 
-  void SetComment(const std::wstring &comment) { comment_ = comment; }
+  String &GetUserName() { return userName_; }
 
-  std::wstring &GetUserName() { return userName_; }
-
-  void SetUserName(const std::wstring &name) { userName_ = name; }
+  void SetUserName(const String &name) { userName_ = name; }
 
   int64_t GetTotalScore() { return totalScore_; }
 
@@ -73,45 +70,43 @@ public:
 
   void SetDate(SYSTEMTIME &date) { date_ = date; }
 
-  std::wstring GetDateAsString();
+  String GetDateAsString();
 
-  void SetUserData(const std::string &key, gstd::value val);
-  gstd::value GetUserData(const std::string &key);
-  bool IsUserDataExists(const std::string &key);
+  void SetUserData(const String &key, value val);
+  value GetUserData(const String &key);
+  bool IsUserDataExists(const String &key);
 
-  std::shared_ptr<StageData> GetStageData(int stage) { return mapStageData_[stage]; }
+  Rc<StageData> GetStageData(int stage) { return mStageData[stage]; }
 
-  void SetStageData(int stage, std::shared_ptr<StageData> data) { mapStageData_[stage] = data; }
+  void SetStageData(int stage, Rc<StageData> data) { mStageData[stage] = data; }
 
-  std::vector<int> GetStageIndexList();
+  Vec<int> GetStageIndexList();
 
-  bool SaveToFile(const std::wstring &scriptPath, int index);
-  static std::shared_ptr<ReplayInformation> CreateFromFile(const std::wstring &scriptPath,
-                                                           const std::wstring &fileName);
-  static std::shared_ptr<ReplayInformation> CreateFromFile(const std::wstring &path);
+  bool SaveToFile(const String &scriptPath, int index);
+  static Rc<ReplayInformation> CreateFromFile(const String &scriptPath, const String &fileName);
+  static Rc<ReplayInformation> CreateFromFile(const String &path);
 };
 
 class ReplayInformation::StageData {
-private:
-  std::wstring mainScriptID_;
-  std::wstring mainScriptName_;
-  std::wstring mainScriptRelativePath_;
+  String mainScriptID_;
+  String mainScriptName_;
+  String mainScriptRelativePath_;
 
   int64_t scoreStart_;
   int64_t scoreLast_;
   int64_t graze_;
   int64_t point_;
-  DWORD frameEnd_;
+  int frameEnd_;
 
   uint32_t randSeed_;
-  std::vector<float> listFramePerSecond_;
+  Vec<float> listFramePerSecond_;
 
-  gstd::RecordBuffer recordKey_;
-  std::map<std::string, gstd::RecordBuffer> mapCommonData_;
+  RecordBuffer recordKey_;
+  BTreeMap<String, RecordBuffer> mCommonData;
 
-  std::wstring playerScriptID_;
-  std::wstring playerScriptFileName_;
-  std::wstring playerScriptReplayName_;
+  String playerScriptID_;
+  String playerScriptFileName_;
+  String playerScriptReplayName_;
 
   double playerLife_;
   double playerBombCount_;
@@ -122,17 +117,17 @@ public:
   StageData() = default;
   virtual ~StageData() = default;
 
-  std::wstring &GetMainScriptID() { return mainScriptID_; }
+  String &GetMainScriptID() { return mainScriptID_; }
 
-  void SetMainScriptID(const std::wstring &id) { mainScriptID_ = id; }
+  void SetMainScriptID(const String &id) { mainScriptID_ = id; }
 
-  std::wstring &GetMainScriptName() { return mainScriptName_; }
+  String &GetMainScriptName() { return mainScriptName_; }
 
-  void SetMainScriptName(const std::wstring &name) { mainScriptName_ = name; }
+  void SetMainScriptName(const String &name) { mainScriptName_ = name; }
 
-  std::wstring &GetMainScriptRelativePath() { return mainScriptRelativePath_; }
+  String &GetMainScriptRelativePath() { return mainScriptRelativePath_; }
 
-  void SetMainScriptRelativePath(const std::wstring &path) { mainScriptRelativePath_ = path; }
+  void SetMainScriptRelativePath(const String &path) { mainScriptRelativePath_ = path; }
 
   int64_t GetStartScore() { return scoreStart_; }
 
@@ -168,29 +163,29 @@ public:
 
   double GetFramePerSecondAverage();
 
-  gstd::RecordBuffer &GetReplayKeyRecord() { return recordKey_; }
+  RecordBuffer &GetReplayKeyRecord() { return recordKey_; }
 
-  void SetReplayKeyRecord(gstd::RecordBuffer &&rec) { recordKey_ = MOVE(rec); }
+  void SetReplayKeyRecord(RecordBuffer &&rec) { recordKey_ = MOVE(rec); }
 
-  std::set<std::string> GetCommonDataAreaList();
-  unique_ptr<ScriptCommonDataArea> GetCommonData(const std::string &area);
-  void SetCommonData(const std::string &area, ScriptCommonDataArea *commonData);
+  BTreeSet<String> GetCommonDataAreaList();
+  Box<ScriptCommonDataArea> commonData(const String &area);
+  void commonData(const String &area, ScriptCommonDataArea *commonData);
 
-  void SetCommonData(const std::string &area, unique_ptr<ScriptCommonDataArea> &&commonData) {
-    SetCommonData(area, commonData.get());
+  void commonData(const String &area, Box<ScriptCommonDataArea> &&commonData) {
+    commonData(area, commonData.get());
   }
 
-  std::wstring &GetPlayerScriptID() { return playerScriptID_; }
+  String &GetPlayerScriptID() { return playerScriptID_; }
 
-  void SetPlayerScriptID(const std::wstring &id) { playerScriptID_ = id; }
+  void SetPlayerScriptID(const String &id) { playerScriptID_ = id; }
 
-  std::wstring &GetPlayerScriptFileName() { return playerScriptFileName_; }
+  String &GetPlayerScriptFileName() { return playerScriptFileName_; }
 
-  void SetPlayerScriptFileName(const std::wstring &name) { playerScriptFileName_ = name; }
+  void SetPlayerScriptFileName(const String &name) { playerScriptFileName_ = name; }
 
-  std::wstring &GetPlayerScriptReplayName() { return playerScriptReplayName_; }
+  String &GetPlayerScriptReplayName() { return playerScriptReplayName_; }
 
-  void SetPlayerScriptReplayName(const std::wstring &name) { playerScriptReplayName_ = name; }
+  void SetPlayerScriptReplayName(const String &name) { playerScriptReplayName_ = name; }
 
   double GetPlayerLife() { return playerLife_; }
 
@@ -208,21 +203,18 @@ public:
 
   void SetPlayerRebirthFrame(int frame) { playerRebirthFrame_ = frame; }
 
-  void ReadRecord(gstd::RecordBuffer &record);
-  void WriteRecord(gstd::RecordBuffer &record);
+  void ReadRecord(RecordBuffer &record);
+  void WriteRecord(RecordBuffer &record);
 };
 
 //*******************************************************************
 // ReplayInformationManager
 //*******************************************************************
-class ReplayInformationManager {
-protected:
-  std::map<int, std::shared_ptr<ReplayInformation>> mapInfo_;
+class ReplayInformationManager final {
+  BTreeMap<int, Rc<ReplayInformation>> mInfoMap;
 
 public:
-  virtual ~ReplayInformationManager() = default;
-
-  void UpdateInformationList(const std::wstring &pathScript);
-  std::vector<int> GetIndexList();
-  std::shared_ptr<ReplayInformation> GetInformation(int index);
+  void updateInfoList(const String &scriptPath);
+  Vec<int> indexList() const;
+  Rc<ReplayInformation> info(int index) const;
 };

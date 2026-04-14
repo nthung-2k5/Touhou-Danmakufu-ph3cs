@@ -1,6 +1,5 @@
-﻿#include "source/GcLib/pch.h"
-
-#include "../../GcLib/directx/HLSL.hpp"
+﻿
+#include "../HLSL.hpp"
 #include "StgIntersection.hpp"
 #include "StgItem.hpp"
 #include "StgShot.hpp"
@@ -42,14 +41,14 @@ StgShotManager::StgShotManager(StgStageController *stageController) {
 }
 
 StgShotManager::~StgShotManager() {
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (obj) obj->ClearShotObject();
   }
 }
 
 void StgShotManager::Work() {
   for (auto itr = listObj_.begin(); itr != listObj_.end();) {
-    std::shared_ptr<StgShotObject> &obj = *itr;
+    Rc<StgShotObject> &obj = *itr;
     if (obj->IsDeleted()) {
       obj->ClearShotObject();
       itr = listObj_.erase(itr);
@@ -60,7 +59,7 @@ void StgShotManager::Work() {
   }
 }
 
-std::array<BlendMode, StgShotManager::BLEND_COUNT> StgShotManager::blendTypeRenderOrder = {
+Array<BlendMode, StgShotManager::BLEND_COUNT> StgShotManager::blendTypeRenderOrder = {
     MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
     MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
 };
@@ -131,7 +130,7 @@ void StgShotManager::LoadRenderQueue() {
     listRenderQueueEnemy_[i].count = 0;
   }
 
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
 
     auto &[count, listShot] =
@@ -145,7 +144,7 @@ void StgShotManager::LoadRenderQueue() {
 }
 
 void StgShotManager::RegistIntersectionTarget() {
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (!obj->IsDeleted() && obj->IsActive()) {
       obj->ClearIntersectedIdList();
       obj->RegistIntersectionTarget();
@@ -153,7 +152,7 @@ void StgShotManager::RegistIntersectionTarget() {
   }
 }
 
-void StgShotManager::AddShot(std::shared_ptr<StgShotObject> obj) {
+void StgShotManager::AddShot(Rc<StgShotObject> obj) {
   obj->SetOwnObjectReference();
   listObj_.push_back(obj);
 }
@@ -164,7 +163,7 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
 
   DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
 
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
     if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
     if (typeDelete == DEL_TYPE_SHOT && obj->IsSpellResist()) continue;
@@ -184,14 +183,14 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
   }
 }
 
-std::vector<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius) {
+Vec<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius) {
   int r = radius ? *radius : 0;
   int rr = r * r;
 
   DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
 
-  std::vector<int> res;
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  Vec<int> res;
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
     if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
 
@@ -210,7 +209,7 @@ std::vector<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy
 size_t StgShotManager::GetShotCount(int typeOwner) {
   size_t res = 0;
 
-  for (std::shared_ptr<StgShotObject> &obj : listObj_) {
+  for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
     if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
     ++res;
@@ -248,11 +247,11 @@ void StgShotManager::SetDeleteEventEnableByType(int type, bool bEnable) {
   listDeleteEventEnable_.set(bit, bEnable);
 }
 
-bool StgShotManager::LoadPlayerShotData(const std::wstring &path, bool bReload) {
+bool StgShotManager::LoadPlayerShotData(const String &path, bool bReload) {
   return listPlayerShotData_->AddShotDataList(path, bReload);
 }
 
-bool StgShotManager::LoadEnemyShotData(const std::wstring &path, bool bReload) {
+bool StgShotManager::LoadEnemyShotData(const String &path, bool bReload) {
   return listEnemyShotData_->AddShotDataList(path, bReload);
 }
 
@@ -266,8 +265,8 @@ StgShotDataList::StgShotDataList() {
 
 StgShotDataList::~StgShotDataList() {}
 
-void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Texture> texture,
-                                         const std::vector<StgShotData *> &listAddData) {
+void StgShotDataList::_LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+                                         const Vec<StgShotData *> &listAddData) {
   DirectGraphics *graphics = DirectGraphics::GetBase();
   IDirect3DDevice9 *device = graphics->GetDevice();
 
@@ -283,8 +282,8 @@ void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
   size_t iBuffer = 0;
   while (countFrame > 0) {
     {
-      size_t nameId = std::hash<std::wstring>{}(name);
-      std::string vbName = STR_FMT("shot_vb_%x_%d", nameId, iBuffer);
+      size_t nameId = std::hash<String>{}(name);
+      String vbName = STR_FMT("shot_vb_%x_%d", nameId, iBuffer);
 
       containerList.emplace_back(new StgShotVertexBufferContainer(vbName));
     }
@@ -294,7 +293,7 @@ void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
 
     size_t thisCountFrame = std::min<size_t>(countFrame, StgShotVertexBufferContainer::MAX_DATA);
 
-    std::vector<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
+    Vec<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
     size_t iVertex = 0;
 
     VERTEX_TLX verts[4];
@@ -335,7 +334,7 @@ void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
 
     HRESULT hr = pVertexBufferContainer->LoadData(bufferVertex, thisCountFrame);
     if (FAILED(hr)) {
-      std::wstring err = StringUtility::Format(L"AddShotDataList::Failed to load shot data buffer:\n\t%s: %s",
+      String err = StringUtility::Format("AddShotDataList::Failed to load shot data buffer:\n\t%s: %s",
                                                DXGetErrorString(hr), DXGetErrorDescription(hr));
       Logger::WriteError(err);
       throw gstd::wexception(err);
@@ -346,7 +345,7 @@ void StgShotDataList::_LoadVertexBuffers(const std::wstring &name, shared_ptr<Te
   }
 }
 
-bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
+bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
   auto find = mapVertexBuffer_.find(path);
   if (find != mapVertexBuffer_.end()) {
     if (!bReload) {
@@ -356,36 +355,36 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
     }
   }
 
-  std::wstring pathReduce = PathProperty::ReduceModuleDirectory(path);
+  String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
   shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
   if (reader == nullptr || !reader->Open())
-    throw gstd::wexception(L"AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
+    throw gstd::wexception("AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
-  std::string source = reader->ReadToString();
+  String source = reader->ReadToString();
 
   bool res = false;
   Scanner scanner(source);
   try {
-    std::map<int, unique_ptr<StgShotData>> mapData;
-    std::wstring pathImage;
+    BTreeMap<int, Box<StgShotData>> mapData;
+    String pathImage;
 
     while (scanner.HasNext()) {
       Token &tok = scanner.Next();
       if (tok.GetType() == Token::Type::TK_EOF)
         break;
       else if (tok.GetType() == Token::Type::TK_ID) {
-        std::wstring element = tok.GetElement();
-        if (element == L"ShotData") {
+        String element = tok.GetElement();
+        if (element == "ShotData") {
           _ScanShot(mapData, scanner);
-        } else if (element == L"shot_image") {
+        } else if (element == "shot_image") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
           pathImage = scanner.Next().GetString();
-        } else if (element == L"delay_id") {
+        } else if (element == "delay_id") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
           defaultDelayData_ = scanner.Next().GetInteger();
-        } else if (element == L"delay_color") {
-          std::vector<std::wstring> list = scanner.GetArgumentList();
+        } else if (element == "delay_color") {
+          Vec<String> list = scanner.GetArgumentList();
 
           if (list.size() < 3) throw wexception("Invalid argument list size (expected 3)");
 
@@ -398,8 +397,8 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
     }
 
     if (pathImage.size() == 0) throw gstd::wexception("Shot texture must be set.");
-    std::wstring dir = PathProperty::GetFileDirectory(path);
-    pathImage = StringUtility::Replace(pathImage, L"./", dir);
+    String dir = PathProperty::GetFileDirectory(path);
+    pathImage = StringUtility::Replace(pathImage, "./", dir);
     pathImage = PathProperty::GetUnique(pathImage);
 
     shared_ptr<Texture> texture;
@@ -415,7 +414,7 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
       throw gstd::wexception("Failed to load the specified shot texture.");
     }
 
-    std::vector<StgShotData *> listAddData;
+    Vec<StgShotData *> listAddData;
 
     size_t countFrame = 0;
     {
@@ -429,7 +428,7 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
 
         listAddData.push_back(data.get());
         if (listData_.size() <= id) listData_.resize(id + 1);
-        listData_[id] = std::move(data); // Moves unique_ptr object, do not use mapData after this point
+        listData_[id] = std::move(data); // Moves Box object, do not use mapData after this point
 
         ++i;
       }
@@ -437,15 +436,15 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
 
     _LoadVertexBuffers(path, texture, listAddData);
 
-    Logger::WriteTop(StringUtility::Format(L"Loaded shot data: %s", pathReduce.c_str()));
+    Logger::WriteTop(StringUtility::Format("Loaded shot data: %s", pathReduce.c_str()));
     res = true;
   } catch (gstd::wexception &e) {
-    std::wstring log = StringUtility::Format(L"Failed to load shot data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
+    String log = StringUtility::Format("Failed to load shot data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
                                              scanner.GetCurrentLine(), e.what());
     Logger::WriteError(log);
     res = false;
   } catch (...) {
-    std::string log = StringUtility::Format("Failed to load shot data: %s\r\n\t[Line=%d] (Unknown error.)",
+    String log = StringUtility::Format("Failed to load shot data: %s\r\n\t[Line=%d] (Unknown error.)",
                                             pathReduce.c_str(), scanner.GetCurrentLine());
     Logger::WriteError(log);
     res = false;
@@ -454,7 +453,7 @@ bool StgShotDataList::AddShotDataList(const std::wstring &path, bool bReload) {
   return res;
 }
 
-void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData, Scanner &scanner) {
+void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
@@ -476,7 +475,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
     i->m = s.Next().f();                                                                                               \
   }
   auto funcSetRect = [](Data *i, Scanner &s) {
-    std::vector<std::wstring> list = s.GetArgumentList();
+    Vec<String> list = s.GetArgumentList();
 
     if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
 
@@ -495,7 +494,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
     i->shotData->idDefaultDelay_ = s.Next().GetInteger();
   };
   auto funcSetDelayColor = [](Data *i, Scanner &s) {
-    std::vector<std::wstring> list = s.GetArgumentList();
+    Vec<String> list = s.GetArgumentList();
 
     if (list.size() < 3) throw wexception("Invalid argument list size (expected 3)");
 
@@ -503,10 +502,10 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
                                              StringUtility::ToInteger(list[2]));
   };
 
-  static const std::unordered_map<std::wstring, BlendMode> mapBlendType = {
-      {L"ADD", MODE_BLEND_ADD_RGB},         {L"ADD_RGB", MODE_BLEND_ADD_RGB},   {L"ADD_ARGB", MODE_BLEND_ADD_ARGB},
-      {L"MULTIPLY", MODE_BLEND_MULTIPLY},   {L"SUBTRACT", MODE_BLEND_SUBTRACT}, {L"SHADOW", MODE_BLEND_SHADOW},
-      {L"ALPHA_INV", MODE_BLEND_ALPHA_INV},
+  static const HashMap<String, BlendMode> mapBlendType = {
+      {"ADD", MODE_BLEND_ADD_RGB},         {"ADD_RGB", MODE_BLEND_ADD_RGB},   {"ADD_ARGB", MODE_BLEND_ADD_ARGB},
+      {"MULTIPLY", MODE_BLEND_MULTIPLY},   {"SUBTRACT", MODE_BLEND_SUBTRACT}, {"SHADOW", MODE_BLEND_SHADOW},
+      {"ALPHA_INV", MODE_BLEND_ALPHA_INV},
   };
 #define LAMBDA_SETBLEND(m)                                                                                             \
   [](Data *i, Scanner &s) {                                                                                            \
@@ -518,7 +517,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
   }
   auto funcSetCollision = [](Data *i, Scanner &s) {
     DxCircle circle;
-    std::vector<std::wstring> list = s.GetArgumentList();
+    Vec<String> list = s.GetArgumentList();
     if (list.size() == 1) {
       circle.SetR(StringUtility::ToDouble(list[0]));
     } else if (list.size() == 3) {
@@ -531,8 +530,8 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
   auto funcSetAngularVel = [](Data *i, Scanner &s) {
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);
     Token &tok = s.Next();
-    if (tok.GetElement() == L"rand") {
-      std::vector<std::wstring> list = s.GetArgumentList(false);
+    if (tok.GetElement() == "rand") {
+      Vec<String> list = s.GetArgumentList(false);
       if (list.size() == 2) {
         i->shotData->angularVelocityMin_ = Math::DegreeToRadian(StringUtility::ToDouble(list[0]));
         i->shotData->angularVelocityMax_ = Math::DegreeToRadian(StringUtility::ToDouble(list[1]));
@@ -549,18 +548,18 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
   };
 
   // Do NOT use [&] lambdas
-  static const std::unordered_map<std::wstring, std::function<void(Data *, Scanner &)>> mapFunc = {
-      {L"id", LAMBDA_SETV(id, GetInteger)},
-      {L"rect", funcSetRect},
-      {L"delay_id", funcSetDelayID},
-      {L"delay_color", funcSetDelayColor},
-      {L"collision", funcSetCollision},
-      {L"render", LAMBDA_SETBLEND(typeRender_)},
-      {L"delay_render", LAMBDA_SETBLEND(typeDelayRender_)},
-      {L"alpha", LAMBDA_SETV(shotData->alpha_, GetInteger)},
-      {L"angular_velocity", funcSetAngularVel},
-      {L"fixed_angle", LAMBDA_SETV(shotData->bFixedAngle_, GetBoolean)},
-      {L"AnimationData", funcLoadAnimation},
+  static const HashMap<String, std::function<void(Data *, Scanner &)>> mapFunc = {
+      {"id", LAMBDA_SETV(id, GetInteger)},
+      {"rect", funcSetRect},
+      {"delay_id", funcSetDelayID},
+      {"delay_color", funcSetDelayColor},
+      {"collision", funcSetCollision},
+      {"render", LAMBDA_SETBLEND(typeRender_)},
+      {"delay_render", LAMBDA_SETBLEND(typeDelayRender_)},
+      {"alpha", LAMBDA_SETV(shotData->alpha_, GetInteger)},
+      {"angular_velocity", funcSetAngularVel},
+      {"fixed_angle", LAMBDA_SETV(shotData->bFixedAngle_, GetBoolean)},
+      {"AnimationData", funcLoadAnimation},
   };
 
 #undef LAMBDA_SETV
@@ -574,7 +573,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
     if (tok.GetType() == Token::Type::TK_CLOSEC) {
       break;
     } else if (tok.GetType() == Token::Type::TK_ID) {
-      std::wstring element = tok.GetElement();
+      String element = tok.GetElement();
 
       auto itrFind = mapFunc.find(element);
       if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
@@ -591,7 +590,7 @@ void StgShotDataList::_ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData,
       data.shotData->listCol_.push_back(DxCircle(0, 0, r));
     }
 
-    mapData[data.id] = unique_ptr<StgShotData>(data.shotData);
+    mapData[data.id] = Box<StgShotData>(data.shotData);
   }
 }
 
@@ -605,10 +604,10 @@ void StgShotDataList::_ScanAnimation(StgShotData *shotData, Scanner &scanner) {
     if (tok.GetType() == Token::Type::TK_CLOSEC) {
       break;
     } else if (tok.GetType() == Token::Type::TK_ID) {
-      std::wstring element = tok.GetElement();
+      String element = tok.GetElement();
 
-      if (element == L"animation_data") {
-        std::vector<std::wstring> list = scanner.GetArgumentList();
+      if (element == "animation_data") {
+        Vec<String> list = scanner.GetArgumentList();
 
         if (list.size() < 5) throw wexception("Invalid argument list size (expected 5)");
 
@@ -684,7 +683,7 @@ StgShotDataFrame *StgShotData::GetFrame(size_t frame) {
 // StgShotVertexBufferContainer
 //****************************************************************************
 
-StgShotVertexBufferContainer::StgShotVertexBufferContainer(const std::string &name)
+StgShotVertexBufferContainer::StgShotVertexBufferContainer(const String &name)
     : name_(name), pVertexBuffer_(nullptr), countData_(0) {}
 
 StgShotVertexBufferContainer::~StgShotVertexBufferContainer() {
@@ -692,7 +691,7 @@ StgShotVertexBufferContainer::~StgShotVertexBufferContainer() {
   vbManager->RemoveBuffer(name_);
 }
 
-HRESULT StgShotVertexBufferContainer::LoadData(const std::vector<VERTEX_TLX> &data, size_t countFrame) {
+HRESULT StgShotVertexBufferContainer::LoadData(const Vec<VERTEX_TLX> &data, size_t countFrame) {
   DirectGraphics *graphics = DirectGraphics::GetBase();
   VertexBufferManager *vbManager = VertexBufferManager::GetBase();
 
@@ -1127,7 +1126,7 @@ void StgShotObject::_ProcessTransformAct() {
         }
 
         {
-          unique_ptr<StgMovePattern_Angle> pattern(new StgMovePattern_Angle(this));
+          Box<StgMovePattern_Angle> pattern(new StgMovePattern_Angle(this));
 
           pattern->AddCommand(StgMovePattern_Angle::SET_SPEED, changeSpeed);
           pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, 0);
@@ -1673,7 +1672,7 @@ void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {
       // Create default delete item
       if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
         if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-          std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+          Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
           int id = objectManager->AddObject(obj);
           if (id != DxScript::ID_INVALID) {
@@ -1699,7 +1698,7 @@ void StgNormalShotObject::SetShotDataID(int id) {
     double avMin = shotData->GetAngularVelocityMin();
     double avMax = shotData->GetAngularVelocityMax();
     if (avMin != avMax) {
-      std::shared_ptr<StgStageInformation> stageInfo = stageController_->GetStageInformation();
+      Rc<StgStageInformation> stageInfo = stageController_->GetStageInformation();
       shared_ptr<RandProvider> rand = stageInfo->GetRandProvider();
       newSpin = rand->GetReal(avMin, avMax);
     } else
@@ -2020,7 +2019,7 @@ void StgLooseLaserObject::_SendDeleteEvent(TypeDelete type) {
       if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
         if (delay_.time == 0 || bEnableMotionDelay_) {
           if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
             int id = objectManager->AddObject(obj);
             if (id != DxScript::ID_INVALID) {
@@ -2278,7 +2277,7 @@ void StgStraightLaserObject::_SendDeleteEvent(TypeDelete type) {
       if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
         if (delay_.time == 0) {
           if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
             int id = objectManager->AddObject(obj);
             if (id != DxScript::ID_INVALID) {
@@ -2389,7 +2388,7 @@ bool StgCurveLaserObject::GetNode(size_t indexNode, std::list<LaserNode>::iterat
   return res != listPosition_.end();
 }
 
-void StgCurveLaserObject::GetNodePointerList(std::vector<LaserNode *> *listRes) {
+void StgCurveLaserObject::GetNodePointerList(Vec<LaserNode *> *listRes) {
   listRes->resize(listPosition_.size(), nullptr);
   size_t i = 0;
   for (LaserNode &iNode : listPosition_) {
@@ -2743,7 +2742,7 @@ void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
       if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
         if (delay_.time == 0 || bEnableMotionDelay_) {
           if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            std::shared_ptr<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
 
             int id = objectManager->AddObject(obj);
             if (id != DxScript::ID_INVALID) {
@@ -2853,12 +2852,12 @@ void StgShotPatternGeneratorObject::SetTransformation(size_t off, StgShotPattern
 }
 
 void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController *controller,
-                                            std::vector<int> *idVector) {
+                                            Vec<int> *idVector) {
   if (idVector) idVector->clear();
 
   StgStageScript *script = (StgStageScript *)scriptData;
 
-  std::shared_ptr<StgPlayerObject> objPlayer = controller->GetPlayerObject();
+  Rc<StgPlayerObject> objPlayer = controller->GetPlayerObject();
   auto objManager = controller->GetMainObjectManager();
   StgShotManager *shotManager = controller->GetShotManager();
 
@@ -2883,29 +2882,29 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
   auto CreateShot = [&](float _x, float _y, double _ss, double _sa) -> bool {
     if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return false;
 
-    std::shared_ptr<StgShotObject> objShot;
+    Rc<StgShotObject> objShot;
     switch (typeShot_) {
     case TypeObject::Shot: {
-      std::shared_ptr<StgNormalShotObject> ptrShot(new StgNormalShotObject(controller));
+      Rc<StgNormalShotObject> ptrShot(new StgNormalShotObject(controller));
       objShot = ptrShot;
       break;
     }
     case TypeObject::LooseLaser: {
-      std::shared_ptr<StgLooseLaserObject> ptrShot(new StgLooseLaserObject(controller));
+      Rc<StgLooseLaserObject> ptrShot(new StgLooseLaserObject(controller));
       ptrShot->SetLength(laserLength_);
       ptrShot->SetRenderWidth(laserWidth_);
       objShot = ptrShot;
       break;
     }
     case TypeObject::StraightLaser: {
-      std::shared_ptr<StgStraightLaserObject> ptrShot(new StgStraightLaserObject(controller));
+      Rc<StgStraightLaserObject> ptrShot(new StgStraightLaserObject(controller));
       ptrShot->SetLength(laserLength_);
       ptrShot->SetRenderWidth(laserWidth_);
       objShot = ptrShot;
       break;
     }
     case TypeObject::CurveLaser: {
-      std::shared_ptr<StgCurveLaserObject> ptrShot(new StgCurveLaserObject(controller));
+      Rc<StgCurveLaserObject> ptrShot(new StgCurveLaserObject(controller));
       ptrShot->SetLength(laserLength_);
       ptrShot->SetRenderWidth(laserWidth_);
       objShot = ptrShot;

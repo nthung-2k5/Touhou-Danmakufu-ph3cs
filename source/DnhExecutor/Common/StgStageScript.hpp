@@ -26,7 +26,7 @@ public:
   StgStageScriptManager(StgStageController *stageController);
   virtual ~StgStageScriptManager();
 
-  virtual void SetError(std::wstring error);
+  virtual void SetError(String error);
   virtual bool IsError();
 
   shared_ptr<StgStageScriptObjectManager> GetObjectManager() { return objManager_; }
@@ -47,7 +47,7 @@ class StgPlayerObject;
 class StgStageScriptObjectManager : public DxScriptObjectManager {
   StgStageController *stageController_;
 
-  std::shared_ptr<StgPlayerObject> ptrObjPlayer_;
+  Rc<StgPlayerObject> ptrObjPlayer_;
   int idObjPlayer_;
 
 public:
@@ -60,7 +60,7 @@ public:
   virtual void RenderObject(int priMin, int priMax);
 
   int GetPlayerObjectID() { return idObjPlayer_; }
-  std::shared_ptr<StgPlayerObject> GetPlayerObject() { return ptrObjPlayer_; }
+  Rc<StgPlayerObject> GetPlayerObject() { return ptrObjPlayer_; }
   int CreatePlayerObject();
 };
 
@@ -172,7 +172,7 @@ public:
   virtual ~StgStageScript();
 
   StgStageController *GetStageController() { return stageController_; }
-  std::shared_ptr<StgStageScriptObjectManager> GetStgObjectManager();
+  Rc<StgStageScriptObjectManager> GetStgObjectManager();
 
   // STG共通関数：共通データ
   static gstd::value Func_SaveCommonDataAreaToReplayFile(gstd::script_machine *machine, int argc,

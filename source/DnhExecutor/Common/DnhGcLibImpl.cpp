@@ -1,60 +1,57 @@
-#include "source/GcLib/pch.h"
-
-#include "../../Configuration/include/Configuration/DnhConfiguration.hpp"
+#include "Configuration/DnhConfiguration.hpp"
 #include "DnhCommon.hpp"
 #include "DnhGcLibImpl.hpp"
 
 #include "../DnhExecutor/GcLibImpl.hpp"
 
-#if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // EPathProperty
 //*******************************************************************
-const std::wstring &EPathProperty::GetSystemResourceDirectory() {
-  static std::wstring path = GetModuleDirectory() + L"resource/";
+const String &EPathProperty::GetSystemResourceDirectory() {
+  static String path = GetModuleDirectory() + "resource/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetSystemImageDirectory() {
-  static std::wstring path = GetSystemResourceDirectory() + L"img/";
+const String &EPathProperty::GetSystemImageDirectory() {
+  static String path = GetSystemResourceDirectory() + "img/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetSystemBgmDirectory() {
-  static std::wstring path = GetSystemResourceDirectory() + L"bgm/";
+const String &EPathProperty::GetSystemBgmDirectory() {
+  static String path = GetSystemResourceDirectory() + "bgm/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetSystemSeDirectory() {
-  static std::wstring path = GetSystemResourceDirectory() + L"se/";
+const String &EPathProperty::GetSystemSeDirectory() {
+  static String path = GetSystemResourceDirectory() + "se/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetStgScriptRootDirectory() {
-  static std::wstring path = GetModuleDirectory() + L"script/";
+const String &EPathProperty::GetStgScriptRootDirectory() {
+  static String path = GetModuleDirectory() + "script/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetStgDefaultScriptDirectory() {
-  static std::wstring path = GetStgScriptRootDirectory() + L"default_system/";
+const String &EPathProperty::GetStgDefaultScriptDirectory() {
+  static String path = GetStgScriptRootDirectory() + "default_system/";
   return path;
 }
 
-const std::wstring &EPathProperty::GetPlayerScriptRootDirectory() {
-  static std::wstring path = GetModuleDirectory() + L"script/player/";
+const String &EPathProperty::GetPlayerScriptRootDirectory() {
+  static String path = GetModuleDirectory() + "script/player/";
   return path;
 }
 
-std::wstring EPathProperty::GetReplaySaveDirectory(const std::wstring &scriptPath) {
-  std::wstring scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
-  std::wstring dir = PathProperty::GetFileDirectory(scriptPath) + L"replay/";
+String EPathProperty::GetReplaySaveDirectory(const String &scriptPath) {
+  String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
+  String dir = PathProperty::GetFileDirectory(scriptPath) + "replay/";
   return dir;
 }
 
-std::wstring EPathProperty::GetCommonDataPath(const std::wstring &scriptPath, const std::wstring &area) {
-  std::wstring dirSave = PathProperty::GetFileDirectory(scriptPath) + L"data/";
-  std::wstring nameMain = PathProperty::GetFileNameWithoutExtension(scriptPath);
-  std::wstring path = dirSave + nameMain + StringUtility::Format(L"_common_%s.dat", area.c_str());
+String EPathProperty::GetCommonDataPath(const String &scriptPath, const String &area) {
+  String dirSave = PathProperty::GetFileDirectory(scriptPath) + "data/";
+  String nameMain = PathProperty::GetFileNameWithoutExtension(scriptPath);
+  String path = dirSave + nameMain + StringUtility::Format("_common_%s.dat", area.c_str());
   return path;
 }
 
@@ -73,12 +70,12 @@ bool ELogger::Initialize(bool bFile, bool bWindow) {
   bWindow_ = bWindow;
 
   {
-    unique_ptr<gstd::WindowLogger> logger(new gstd::WindowLogger());
+    Box<gstd::WindowLogger> logger(new gstd::WindowLogger());
     logger->Initialize("Window", bWindow);
     this->AddLogger(MOVE(logger));
   }
   if (bFile) {
-    unique_ptr<gstd::FileLogger> logger(new gstd::FileLogger());
+    Box<gstd::FileLogger> logger(new gstd::FileLogger());
     logger->Initialize("File", bFile);
     this->AddLogger(MOVE(logger));
   }
@@ -160,7 +157,7 @@ void ELogger::_Run() {
   Close();
 }
 
-bool ELogger::_AddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name) {
+bool ELogger::_AddPanel(shared_ptr<ILoggerPanel> panel, const String &name) {
   for (auto &logger : listLogger_) {
     if (auto wLogger = dynamic_cast<gstd::WindowLogger *>(logger.get())) {
       if (!wLogger->AddPanel(panel, StringUtility::ConvertWideToMulti(name))) return false;
@@ -169,13 +166,13 @@ bool ELogger::_AddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name
   return true;
 }
 
-bool ELogger::EAddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name, uint32_t updateFreq) {
+bool ELogger::EAddPanel(shared_ptr<ILoggerPanel> panel, const String &name, uint32_t updateFreq) {
   if (!_AddPanel(panel, name)) return false;
 
   return EAddPanelUpdateData(panel, updateFreq);
 }
 
-bool ELogger::EAddPanelNoUpdate(shared_ptr<ILoggerPanel> panel, const std::wstring &name) {
+bool ELogger::EAddPanelNoUpdate(shared_ptr<ILoggerPanel> panel, const String &name) {
   return EAddPanel(panel, name, UINT_MAX);
 }
 
@@ -208,7 +205,7 @@ void ELogger::InsertOpenCommandInSystemMenu(HWND hWnd) {
   mii.fMask = MIIM_ID | MIIM_TYPE;
   mii.fType = MFT_STRING;
   mii.wID = MY_SYSCMD_OPEN;
-  mii.dwTypeData = L"Show LogWindow";
+  mii.dwTypeData = "Show LogWindow";
 
   InsertMenuItem(hMenu, 0, 1, &mii);
 }
@@ -251,9 +248,7 @@ EFpsController::EFpsController() {
   SetFps(config->standardFps);
   fastModeKey_ = DIK_LCONTROL;
 }
-#endif
 
-#if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // ETaskManager
 //*******************************************************************
@@ -280,7 +275,7 @@ bool ETextureManager::Initialize() {
     size_t rH = Math::GetNextPow2(graphics->GetScreenHeight());
 
     shared_ptr<Texture> texture(new Texture());
-    if (!texture->CreateRenderTarget(L"__PRIMARY_BACKSURFACE__", rW, rH)) {
+    if (!texture->CreateRenderTarget("__PRIMARY_BACKSURFACE__", rW, rH)) {
       throw gstd::wexception("ETextureManager: Failed to create back surface render target.");
     }
 
@@ -290,7 +285,7 @@ bool ETextureManager::Initialize() {
     size_t rW = Math::GetNextPow2(graphics->GetRenderScreenWidth() * 2);
     size_t rH = Math::GetNextPow2(graphics->GetRenderScreenHeight() * 2);
 
-    std::wstring name = L"__SECONDARY_BACKSURFACE__";
+    String name = "__SECONDARY_BACKSURFACE__";
 
     shared_ptr<Texture> texture(new Texture());
     if (!texture->CreateRenderTarget(name, rW, rH)) {
@@ -303,7 +298,7 @@ bool ETextureManager::Initialize() {
   {
     int failedIndex = -1;
     for (size_t iRender = 0; iRender < MAX_RESERVED_RENDERTARGET; iRender++) {
-      std::wstring name = GetReservedRenderTargetName(iRender);
+      String name = GetReservedRenderTargetName(iRender);
       shared_ptr<Texture> texture(new Texture());
       if (!texture->CreateRenderTarget(name)) {
         failedIndex = iRender;
@@ -312,7 +307,7 @@ bool ETextureManager::Initialize() {
       Add(name, texture);
     }
     if (failedIndex >= 0) {
-      std::string err =
+      String err =
           StringUtility::Format("ETextureManager: Failed to create reserved render target %d.", failedIndex);
       throw gstd::wexception(err);
       res = false;
@@ -322,7 +317,7 @@ bool ETextureManager::Initialize() {
   return res;
 }
 
-std::wstring ETextureManager::GetReservedRenderTargetName(int index) {
+String ETextureManager::GetReservedRenderTargetName(int index) {
   return StringUtility::FormatToWide("__RESERVED_RENDER_TARGET__%d", index);
 }
 #endif

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 
 //*******************************************************************
@@ -16,10 +14,10 @@ public:
 protected:
   volatile size_t verifHash_;
 
-  std::map<std::string, gstd::value> mapValue_;
+  BTreeMap<String, gstd::value> mapValue_;
 
 public:
-  using KeyValue = std::pair<std::string, gstd::value>;
+  using KeyValue = std::pair<String, gstd::value>;
   using MapIter = decltype(mapValue_)::iterator;
 
 protected:
@@ -32,15 +30,15 @@ public:
 
   void Clear();
 
-  optional<MapIter> GetValue(const std::string &name);
+  optional<MapIter> GetValue(const String &name);
 
-  gstd::value *GetValueRef(const std::string &name);
+  gstd::value *GetValueRef(const String &name);
   gstd::value *GetValueRef(MapIter where);
 
-  void SetValue(const std::string &name, gstd::value v);
+  void SetValue(const String &name, gstd::value v);
   void SetValue(MapIter where, gstd::value v);
 
-  void DeleteValue(const std::string &name);
+  void DeleteValue(const String &name);
   void Copy(ScriptCommonDataArea *source);
 
   auto begin() const { return mapValue_.cbegin(); }
@@ -73,11 +71,11 @@ struct ScriptCommonData_Pointer {
 class ScriptCommonDataManager {
 public:
   using DataArea = ScriptCommonDataArea;
-  using DataArea_UPtr = unique_ptr<DataArea>;
-  using DataArea_Map = std::map<std::string, DataArea_UPtr>;
+  using DataArea_UPtr = Box<DataArea>;
+  using DataArea_Map = BTreeMap<String, DataArea_UPtr>;
 
 public:
-  static inline const std::string DEFAULT_AREA_NAME = "";
+  static inline const String DEFAULT_AREA_NAME = "";
 
 protected:
   gstd::CriticalSection lock_;
@@ -92,18 +90,18 @@ public:
   gstd::CriticalSection &GetLock() { return lock_; }
 
   void Clear();
-  void Erase(const std::string &name);
+  void Erase(const String &name);
 
   DataArea *GetDefaultArea() { return defaultArea_; }
 
-  DataArea *CreateArea(const std::string &name);
-  DataArea *CreateArea(const std::string &name, const DataArea &source);
-  DataArea *CreateArea(const std::string &name, DataArea_UPtr &&source);
-  void CopyArea(const std::string &nameDest, const std::string &nameSrc);
+  DataArea *CreateArea(const String &name);
+  DataArea *CreateArea(const String &name, const DataArea &source);
+  DataArea *CreateArea(const String &name, DataArea_UPtr &&source);
+  void CopyArea(const String &nameDest, const String &nameSrc);
 
-  DataArea *GetArea(const std::string &name);
-  void SetArea(const std::string &name, const DataArea &source);
-  void SetArea(const std::string &name, DataArea_UPtr &&source);
+  DataArea *GetArea(const String &name);
+  void SetArea(const String &name, const DataArea &source);
+  void SetArea(const String &name, DataArea_UPtr &&source);
 
   auto begin() const { return mapData_.cbegin(); }
 
@@ -117,19 +115,19 @@ class ScriptCommonDataInfoPanel : public ILoggerPanel {
   class CommonDataDisplay {
   public:
     struct DataPair {
-      std::string key;
-      std::string value;
+      String key;
+      String value;
     };
 
   public:
     ScriptCommonDataArea *data;
-    std::string name;
+    String name;
 
-    CommonDataDisplay(ScriptCommonDataArea *data, const std::string &name);
+    CommonDataDisplay(ScriptCommonDataArea *data, const String &name);
 
   public:
     // Lazy-loaded as they're only visible upon selecting an area
-    optional<std::vector<DataPair>> dataValues;
+    optional<Vec<DataPair>> dataValues;
     void LoadValues();
 
   public:
@@ -140,13 +138,13 @@ class ScriptCommonDataInfoPanel : public ILoggerPanel {
   };
 
 protected:
-  std::vector<CommonDataDisplay> listDisplay_;
+  Vec<CommonDataDisplay> listDisplay_;
   size_t selectedData_;
 
 public:
   ScriptCommonDataInfoPanel();
 
-  virtual void Initialize(const std::string &name);
+  virtual void Initialize(const String &name);
 
   virtual void Update();
   virtual void ProcessGui();

@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgControlScript.hpp"
 #include "StgSystem.hpp"
 
@@ -20,23 +19,23 @@ StgControlScriptInformation::StgControlScriptInformation() { replayManager_.rese
 StgControlScriptInformation::~StgControlScriptInformation() {}
 
 void StgControlScriptInformation::LoadFreePlayerList() {
-  const std::wstring &dir = EPathProperty::GetPlayerScriptRootDirectory();
+  const String &dir = EPathProperty::GetPlayerScriptRootDirectory();
   listFreePlayer_ = ScriptInformation::FindPlayerScriptInformationList(dir);
 
   std::sort(listFreePlayer_.begin(), listFreePlayer_.end(),
-            [](const std::shared_ptr<ScriptInformation> &r, const std::shared_ptr<ScriptInformation> &l) {
+            [](const Rc<ScriptInformation> &r, const Rc<ScriptInformation> &l) {
               return ScriptInformation::Sort::Compare(r, l);
             });
 }
 
-void StgControlScriptInformation::LoadReplayInformation(std::wstring pathMainScript) {
+void StgControlScriptInformation::LoadReplayInformation(String pathMainScript) {
   replayManager_->UpdateInformationList(pathMainScript);
 }
 
 //*******************************************************************
 // StgControlScript
 //*******************************************************************
-static const std::vector<function> stgControlFunction = {
+static const Vec<function> stgControlFunction = {
     // Common data
     {"SetCommonData", StgControlScript::Func_SetCommonData, 2},
     {"GetCommonData", StgControlScript::Func_GetCommonData, 2},
@@ -159,7 +158,7 @@ static const std::vector<function> stgControlFunction = {
     {"IsReplayUserDataExists", StgControlScript::Func_IsReplayUserDataExists, 2},
     {"SaveReplay", StgControlScript::Func_SaveReplay, 2},
 };
-static const std::vector<constant> stgControlConstant = {
+static const Vec<constant> stgControlConstant = {
     // Events
     constant("EV_USER_COUNT", StgControlScript::EV_USER_COUNT),
     constant("EV_USER", StgControlScript::EV_USER),
@@ -172,10 +171,10 @@ static const std::vector<constant> stgControlConstant = {
     constant("EV_APP_RESTORE_FOCUS", StgControlScript::EV_APP_RESTORE_FOCUS),
 
     // GetScriptInfoA1 script types
-    constant("TYPE_SCRIPT_ALL", StgControlScript::TYPE_SCRIPT_ALL),
+    constant("TYPE_SCRIPT_AL", StgControlScript::TYPE_SCRIPT_ALL),
     constant("TYPE_SCRIPT_PLAYER", StgControlScript::TYPE_SCRIPT_PLAYER),
     constant("TYPE_SCRIPT_SINGLE", StgControlScript::TYPE_SCRIPT_SINGLE),
-    constant("TYPE_SCRIPT_PLURAL", StgControlScript::TYPE_SCRIPT_PLURAL),
+    constant("TYPE_SCRIPT_PLURA", StgControlScript::TYPE_SCRIPT_PLURAL),
     constant("TYPE_SCRIPT_STAGE", StgControlScript::TYPE_SCRIPT_STAGE),
     constant("TYPE_SCRIPT_PACKAGE", StgControlScript::TYPE_SCRIPT_PACKAGE),
 
@@ -207,7 +206,7 @@ static const std::vector<constant> stgControlConstant = {
     constant("REPLAY_INDEX_USER", ReplayInformation::INDEX_USER),
 
     // Common script results
-    constant("RESULT_CANCEL", StgControlScript::RESULT_CANCEL),
+    constant("RESULT_CANCE", StgControlScript::RESULT_CANCEL),
     constant("RESULT_END", StgControlScript::RESULT_END),
     constant("RESULT_RETRY", StgControlScript::RESULT_RETRY),
     constant("RESULT_SAVE_REPLAY", StgControlScript::RESULT_SAVE_REPLAY),
@@ -229,7 +228,7 @@ value StgControlScript::Func_SetCommonData(script_machine *machine, int argc, co
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  std::string key = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[0].as_string());
 
   area->SetValue(key, argv[1]);
 
@@ -241,7 +240,7 @@ value StgControlScript::Func_GetCommonData(script_machine *machine, int argc, co
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  std::string key = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[0].as_string());
 
   value res;
 
@@ -267,7 +266,7 @@ value StgControlScript::Func_DeleteCommonData(script_machine *machine, int argc,
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  std::string key = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[0].as_string());
 
   area->DeleteValue(key);
 
@@ -278,8 +277,8 @@ value StgControlScript::Func_SetAreaCommonData(script_machine *machine, int argc
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv[0].as_string());
-  std::string key = STR_MULTI(argv[1].as_string());
+  String area = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[1].as_string());
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->SetValue(key, argv[2]);
@@ -292,8 +291,8 @@ value StgControlScript::Func_GetAreaCommonData(script_machine *machine, int argc
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv[0].as_string());
-  std::string key = STR_MULTI(argv[1].as_string());
+  String area = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[1].as_string());
 
   value res;
 
@@ -310,7 +309,7 @@ value StgControlScript::Func_ClearAreaCommonData(script_machine *machine, int ar
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv[0].as_string());
+  String area = STR_MULTI(argv[0].as_string());
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->Clear();
@@ -323,8 +322,8 @@ value StgControlScript::Func_DeleteAreaCommonData(script_machine *machine, int a
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv[0].as_string());
-  std::string key = STR_MULTI(argv[1].as_string());
+  String area = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[1].as_string());
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->DeleteValue(key);
@@ -337,7 +336,7 @@ value StgControlScript::Func_CreateCommonDataArea(script_machine *machine, int a
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv->as_string());
+  String area = STR_MULTI(argv->as_string());
   commonDataManager->CreateArea(area);
 
   return value();
@@ -347,7 +346,7 @@ value StgControlScript::Func_DeleteWholeAreaCommonData(script_machine *machine, 
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv->as_string());
+  String area = STR_MULTI(argv->as_string());
   commonDataManager->Erase(area);
 
   return value();
@@ -357,8 +356,8 @@ value StgControlScript::Func_CopyCommonDataArea(script_machine *machine, int arg
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string areaDest = STR_MULTI(argv[0].as_string());
-  std::string areaSrc = STR_MULTI(argv[1].as_string());
+  String areaDest = STR_MULTI(argv[0].as_string());
+  String areaSrc = STR_MULTI(argv[1].as_string());
 
   if (auto pSrc = commonDataManager->GetArea(areaSrc)) {
     if (auto pDst = commonDataManager->GetArea(areaDest)) {
@@ -373,7 +372,7 @@ value StgControlScript::Func_IsCommonDataAreaExists(script_machine *machine, int
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv->as_string());
+  String area = STR_MULTI(argv->as_string());
   bool res = commonDataManager->GetArea(area) != nullptr;
 
   return script->CreateBooleanValue(res);
@@ -383,7 +382,7 @@ value StgControlScript::Func_GetCommonDataAreaKeyList(script_machine *machine, i
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::vector<std::string> listKey;
+  Vec<String> listKey;
   for (auto &[key, _] : *commonDataManager) {
     listKey.push_back(key);
   }
@@ -395,9 +394,9 @@ value StgControlScript::Func_GetCommonDataValueKeyList(script_machine *machine, 
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string area = STR_MULTI(argv->as_string());
+  String area = STR_MULTI(argv->as_string());
 
-  std::vector<std::string> listKey;
+  Vec<String> listKey;
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     for (auto &[key, _] : *pArea) {
@@ -413,7 +412,7 @@ value StgControlScript::Func_LoadCommonDataValuePointer(script_machine *machine,
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  std::string key = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[0].as_string());
 
   uint64_t res = 0;
   {
@@ -436,8 +435,8 @@ value StgControlScript::Func_LoadAreaCommonDataValuePointer(script_machine *mach
   StgControlScript *script = rcast(StgControlScript *, machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string nameArea = STR_MULTI(argv[0].as_string());
-  std::string key = STR_MULTI(argv[1].as_string());
+  String nameArea = STR_MULTI(argv[0].as_string());
+  String key = STR_MULTI(argv[1].as_string());
 
   uint64_t res = 0;
   if (auto area = commonDataManager->GetArea(nameArea)) {
@@ -504,16 +503,16 @@ gstd::value StgControlScript::Func_SaveCommonDataAreaA1(gstd::script_machine *ma
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::wstring nameAreaW = argv[0].as_string();
-  std::string nameArea = STR_MULTI(nameAreaW);
+  String nameAreaW = argv[0].as_string();
+  String nameArea = STR_MULTI(nameAreaW);
 
   bool res = false;
 
   if (auto area = commonDataManager->GetArea(nameArea)) {
-    const std::wstring &pathMain = infoSystem->GetMainScriptInformation()->pathScript_;
+    const String &pathMain = infoSystem->GetMainScriptInformation()->pathScript_;
 
-    std::wstring pathSave = EPathProperty::GetCommonDataPath(pathMain, nameAreaW);
-    std::wstring dirSave = PathProperty::GetFileDirectory(pathSave);
+    String pathSave = EPathProperty::GetCommonDataPath(pathMain, nameAreaW);
+    String dirSave = PathProperty::GetFileDirectory(pathSave);
 
     File::CreateFileDirectory(dirSave);
 
@@ -533,13 +532,13 @@ gstd::value StgControlScript::Func_LoadCommonDataAreaA1(gstd::script_machine *ma
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::wstring nameAreaW = argv[0].as_string();
-  std::string nameArea = STR_MULTI(nameAreaW);
+  String nameAreaW = argv[0].as_string();
+  String nameArea = STR_MULTI(nameAreaW);
 
   bool res = false;
 
-  const std::wstring &pathMain = infoSystem->GetMainScriptInformation()->pathScript_;
-  std::wstring pathSave = EPathProperty::GetCommonDataPath(pathMain, nameAreaW);
+  const String &pathMain = infoSystem->GetMainScriptInformation()->pathScript_;
+  String pathSave = EPathProperty::GetCommonDataPath(pathMain, nameAreaW);
 
   RecordBuffer record;
   res = record.ReadFromFile(pathSave, DATA_VERSION_CAREA, ScriptCommonDataArea::HEADER_SAVED_DATA,
@@ -561,13 +560,13 @@ gstd::value StgControlScript::Func_SaveCommonDataAreaA2(gstd::script_machine *ma
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string nameArea = STR_MULTI(argv[0].as_string());
-  std::wstring pathSave = argv[1].as_string();
+  String nameArea = STR_MULTI(argv[0].as_string());
+  String pathSave = argv[1].as_string();
 
   bool res = false;
 
   if (auto area = commonDataManager->GetArea(nameArea)) {
-    std::wstring dirSave = PathProperty::GetFileDirectory(pathSave);
+    String dirSave = PathProperty::GetFileDirectory(pathSave);
     File::CreateFileDirectory(dirSave);
 
     RecordBuffer record;
@@ -586,8 +585,8 @@ gstd::value StgControlScript::Func_LoadCommonDataAreaA2(gstd::script_machine *ma
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  std::string nameArea = STR_MULTI(argv[0].as_string());
-  std::wstring pathSave = argv[1].as_string();
+  String nameArea = STR_MULTI(argv[0].as_string());
+  String pathSave = argv[1].as_string();
 
   bool res = false;
 
@@ -613,7 +612,7 @@ gstd::value StgControlScript::Func_AddVirtualKey(gstd::script_machine *machine, 
   int16_t key = argv[1].as_int();
   int16_t padButton = argv[2].as_int();
 
-  std::shared_ptr<VirtualKey> vkey(new VirtualKey(key, padIndex, padButton));
+  Rc<VirtualKey> vkey(new VirtualKey(key, padIndex, padButton));
   input->AddKeyMap(id, vkey);
 
   return value();
@@ -628,7 +627,7 @@ gstd::value StgControlScript::Func_AddReplayTargetVirtualKey(gstd::script_machin
   int16_t id = argv[0].as_int();
   infoSystem->AddReplayTargetKey(id);
   if (stageController) {
-    std::shared_ptr<KeyReplayManager> keyReplayManager = stageController->GetKeyReplayManager();
+    Rc<KeyReplayManager> keyReplayManager = stageController->GetKeyReplayManager();
     keyReplayManager->AddTarget(id);
   }
 
@@ -686,7 +685,7 @@ gstd::value StgControlScript::Func_IsReplay(gstd::script_machine *machine, int a
 
 gstd::value StgControlScript::Func_AddArchiveFile(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   FileManager *fileManager = FileManager::GetBase();
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   size_t readOff = argc > 1 ? argv[1].as_int() : 0;
   bool res = fileManager->AddArchiveFile(path, readOff);
   return StgControlScript::CreateBooleanValue(res);
@@ -696,18 +695,18 @@ gstd::value StgControlScript::Func_GetArchiveFilePathList(gstd::script_machine *
                                                           const gstd::value *argv) {
   FileManager *fileManager = FileManager::GetBase();
 
-  std::vector<std::wstring> pathList;
-  std::wstring name = argv[0].as_string();
+  Vec<String> pathList;
+  String name = argv[0].as_string();
   bool bExtendPath = argv[1].as_boolean();
 
   auto archive = fileManager->GetArchiveFile(name);
   if (archive) {
-    std::wstring archiveBaseDir = PathProperty::GetFileDirectory(archive->GetPath());
+    String archiveBaseDir = PathProperty::GetFileDirectory(archive->GetPath());
 
     auto &mapFileArchive = archive->GetEntryMap();
     for (auto itr = mapFileArchive.cbegin(); itr != mapFileArchive.cend(); ++itr) {
       const ArchiveFileEntry *entry = &itr->second;
-      std::wstring path = bExtendPath ? entry->fullPath : entry->path;
+      String path = bExtendPath ? entry->fullPath : entry->path;
       pathList.push_back(PathProperty::ReplaceYenToSlash(path));
     }
   }
@@ -746,7 +745,7 @@ gstd::value StgControlScript::Func_GetStageTime(gstd::script_machine *machine, i
 
   StgStageController *stageController = script->systemController_->GetStageController();
   if (stageController) {
-    std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+    Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
 
     uint64_t time = SystemUtility::GetCpuTime2();
     uint64_t timeStart = infoStage->GetStageStartTime();
@@ -763,7 +762,7 @@ gstd::value StgControlScript::Func_GetStageTimeF(gstd::script_machine *machine, 
 
   StgStageController *stageController = script->systemController_->GetStageController();
   if (stageController) {
-    std::shared_ptr<StgStageInformation> infoStage = stageController->GetStageInformation();
+    Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
     res = infoStage->GetCurrentFrame();
   }
 
@@ -777,7 +776,7 @@ gstd::value StgControlScript::Func_GetPackageTime(gstd::script_machine *machine,
 
   StgPackageController *packageController = script->systemController_->GetPackageController();
   if (packageController) {
-    std::shared_ptr<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
+    Rc<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 
     uint64_t time = SystemUtility::GetCpuTime2();
     uint64_t timeStart = infoPackage->GetPackageStartTime();
@@ -838,9 +837,9 @@ gstd::value StgControlScript::Func_GetMainPackageScriptPath(gstd::script_machine
   StgControlScript *script = (StgControlScript *)machine->data;
   StgPackageController *packageController = script->systemController_->GetPackageController();
 
-  std::wstring path = L"";
+  String path = "";
   if (packageController) {
-    std::shared_ptr<ScriptInformation> infoScript =
+    Rc<ScriptInformation> infoScript =
         packageController->GetPackageInformation()->GetMainScriptInformation();
     path = infoScript->pathScript_;
   }
@@ -851,19 +850,19 @@ gstd::value StgControlScript::Func_GetMainPackageScriptPath(gstd::script_machine
 gstd::value StgControlScript::Func_GetScriptPathList(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  std::vector<std::wstring> listRes;
-  std::wstring dir = argv[0].as_string();
+  Vec<String> listRes;
+  String dir = argv[0].as_string();
   dir = PathProperty::GetFileDirectory(dir);
 
   int typeScript = argv[1].as_int();
 
-  std::vector<std::wstring> listFile = File::GetFilePathList(dir);
+  Vec<String> listFile = File::GetFilePathList(dir);
   for (auto &path : listFile) {
-    std::wstring ext = PathProperty::GetFileExtension(path);
+    String ext = PathProperty::GetFileExtension(path);
     if (ScriptInformation::IsExcludeExtension(ext)) continue;
 
     path = PathProperty::GetUnique(path);
-    std::shared_ptr<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, true);
+    Rc<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, true);
     if (infoScript == nullptr) continue;
     if (typeScript != TYPE_SCRIPT_ALL && typeScript != infoScript->type_) continue;
 
@@ -877,10 +876,10 @@ gstd::value StgControlScript::Func_GetScriptPathList(gstd::script_machine *machi
 gstd::value StgControlScript::Func_GetScriptInfoA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   int type = argv[1].as_int();
 
-  std::shared_ptr<ScriptInformation> infoScript = nullptr;
+  Rc<ScriptInformation> infoScript = nullptr;
 
   auto itr = script->mapScriptInfo_.find(path);
   if (itr != script->mapScriptInfo_.end())
@@ -890,7 +889,7 @@ gstd::value StgControlScript::Func_GetScriptInfoA1(gstd::script_machine *machine
     script->mapScriptInfo_[path] = infoScript;
   }
   if (infoScript == nullptr)
-    throw gstd::wexception(L"GetScriptInfoA1: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
+    throw gstd::wexception("GetScriptInfoA1: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
 
   value res;
   switch (type) {
@@ -935,7 +934,7 @@ gstd::value StgControlScript::Func_GetConfigWindowSizeList(script_machine *machi
   StgControlScript *script = (StgControlScript *)machine->data;
   DnhConfiguration *config = DnhConfiguration::GetInstance();
   const auto &sizeList = config->windowSizeList_;
-  std::vector<gstd::value> resListSizes;
+  Vec<gstd::value> resListSizes;
   if (!sizeList.empty()) {
     for (const POINT &iPoint : sizeList)
       resListSizes.push_back(StgControlScript::CreateIntArrayValue((const LONG *)&iPoint, 2U));
@@ -966,7 +965,7 @@ gstd::value StgControlScript::Func_GetConfigWindowTitle(script_machine *machine,
 gstd::value StgControlScript::Func_SetWindowTitle(script_machine *machine, int argc, const value *argv) {
   EDirectGraphics *graphics = EDirectGraphics::GetInstance();
 
-  std::wstring title = argv[0].as_string();
+  String title = argv[0].as_string();
   graphics->SetWindowTitle(title);
 
   return value();
@@ -1016,12 +1015,12 @@ gstd::value StgControlScript::Func_GetReservedRenderTargetName(gstd::script_mach
   ETextureManager *textureManager = ETextureManager::GetInstance();
 
   int index = argv[0].as_int();
-  std::wstring name = textureManager->GetReservedRenderTargetName(index);
+  String name = textureManager->GetReservedRenderTargetName(index);
 
   return script->CreateStringValue(name);
 }
 
-shared_ptr<Texture> _RenderToTexture_LoadTexture(DxScriptResourceCache *rsrcCache, const std::wstring &name) {
+shared_ptr<Texture> _RenderToTexture_LoadTexture(DxScriptResourceCache *rsrcCache, const String &name) {
   ETextureManager *textureManager = ETextureManager::GetInstance();
 
   shared_ptr<Texture> texture = rsrcCache->GetTexture(name);
@@ -1045,7 +1044,7 @@ gstd::value StgControlScript::Func_RenderToTextureA(gstd::script_machine *machin
   StgControlScript *script = (StgControlScript *)machine->data;
   DirectGraphics *graphics = DirectGraphics::GetBase();
 
-  std::wstring name = argv[0].as_string();
+  String name = argv[0].as_string();
   int priMin = argv[1].as_int();
   int priMax = argv[2].as_int();
   bool bClear = argv[3].as_boolean();
@@ -1073,7 +1072,7 @@ gstd::value StgControlScript::Func_RenderToTextureB(gstd::script_machine *machin
   StgControlScript *script = (StgControlScript *)machine->data;
   DirectGraphics *graphics = DirectGraphics::GetBase();
 
-  std::wstring name = argv[0].as_string();
+  String name = argv[0].as_string();
   int id = argv[1].as_int();
   bool bClear = argv[2].as_boolean();
 
@@ -1103,12 +1102,12 @@ gstd::value StgControlScript::Func_SaveSnapShotA1(gstd::script_machine *machine,
   ETextureManager *textureManager = ETextureManager::GetInstance();
   StgSystemController *systemController = script->systemController_;
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
 
   DirectGraphics *graphics = DirectGraphics::GetBase();
 
   // Create the directory (if it doesn't exist)
-  std::wstring dir = PathProperty::GetFileDirectory(path);
+  String dir = PathProperty::GetFileDirectory(path);
   File::CreateFileDirectory(dir);
 
   IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
@@ -1122,13 +1121,13 @@ gstd::value StgControlScript::Func_SaveSnapShotA2(gstd::script_machine *machine,
   ETextureManager *textureManager = ETextureManager::GetInstance();
   StgSystemController *systemController = script->systemController_;
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   DxRect<LONG> rect(argv[1].as_int(), argv[2].as_int(), argv[3].as_int(), argv[4].as_int());
 
   DirectGraphics *graphics = DirectGraphics::GetBase();
 
   // Create the directory (if it doesn't exist)
-  std::wstring dir = PathProperty::GetFileDirectory(path);
+  String dir = PathProperty::GetFileDirectory(path);
   File::CreateFileDirectory(dir);
 
   IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
@@ -1141,7 +1140,7 @@ gstd::value StgControlScript::Func_SaveSnapShotA3(gstd::script_machine *machine,
   ETextureManager *textureManager = ETextureManager::GetInstance();
   StgSystemController *systemController = script->systemController_;
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   DxRect<LONG> rect(argv[1].as_int(), argv[2].as_int(), argv[3].as_int(), argv[4].as_int());
   BYTE imgFormat = argv[5].as_int();
 
@@ -1151,7 +1150,7 @@ gstd::value StgControlScript::Func_SaveSnapShotA3(gstd::script_machine *machine,
   DirectGraphics *graphics = DirectGraphics::GetBase();
 
   // Create the directory (if it doesn't exist)
-  std::wstring dir = PathProperty::GetFileDirectory(path);
+  String dir = PathProperty::GetFileDirectory(path);
   File::CreateFileDirectory(dir);
 
   IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
@@ -1163,7 +1162,7 @@ gstd::value StgControlScript::Func_SaveSnapShotA3(gstd::script_machine *machine,
 gstd::value StgControlScript::Func_GetPlayerID(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  std::wstring id = L"";
+  String id = "";
 
   StgStageController *stageController = script->systemController_->GetStageController();
   if (stageController) id = stageController->GetStageInformation()->GetPlayerScriptInformation()->id_;
@@ -1175,7 +1174,7 @@ gstd::value StgControlScript::Func_GetPlayerReplayName(gstd::script_machine *mac
                                                        const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  std::wstring replayName = L"";
+  String replayName = "";
 
   StgStageController *stageController = script->systemController_->GetStageController();
   if (stageController) replayName = stageController->GetStageInformation()->GetPlayerScriptInformation()->replayName_;
@@ -1189,7 +1188,7 @@ gstd::value StgControlScript::Func_SetPauseScriptPath(gstd::script_machine *mach
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   info->SetPauseScriptPath(path);
 
   return value();
@@ -1200,7 +1199,7 @@ gstd::value StgControlScript::Func_SetEndSceneScriptPath(gstd::script_machine *m
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   info->SetEndSceneScriptPath(path);
 
   return value();
@@ -1211,7 +1210,7 @@ gstd::value StgControlScript::Func_SetReplaySaveSceneScriptPath(gstd::script_mac
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
-  std::wstring path = argv[0].as_string();
+  String path = argv[0].as_string();
   info->SetReplaySaveSceneScriptPath(path);
 
   return value();
@@ -1224,7 +1223,7 @@ gstd::value StgControlScript::Func_GetLoadFreePlayerScriptList(gstd::script_mach
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
   infoControlScript->LoadFreePlayerList();
-  std::vector<std::shared_ptr<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
+  Vec<Rc<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
 
   return script->CreateFloatValue(listFreePlayer.size());
 }
@@ -1234,7 +1233,7 @@ gstd::value StgControlScript::Func_GetFreePlayerScriptCount(gstd::script_machine
   StgControlScript *script = (StgControlScript *)machine->data;
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
-  std::vector<std::shared_ptr<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
+  Vec<Rc<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
 
   return script->CreateFloatValue(listFreePlayer.size());
 }
@@ -1244,14 +1243,14 @@ gstd::value StgControlScript::Func_GetFreePlayerScriptInfo(gstd::script_machine 
   StgControlScript *script = (StgControlScript *)machine->data;
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
-  std::vector<std::shared_ptr<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
+  Vec<Rc<ScriptInformation>> &listFreePlayer = infoControlScript->GetFreePlayerList();
 
   int index = argv[0].as_int();
   int type = argv[1].as_int();
   if (index < 0 || index >= listFreePlayer.size())
     script->RaiseError(ErrorUtility::GetErrorMessage(ErrorUtility::ERROR_OUTOFRANGE_INDEX));
 
-  std::shared_ptr<ScriptInformation> infoPlayer = listFreePlayer[index];
+  Rc<ScriptInformation> infoPlayer = listFreePlayer[index];
   value res;
   switch (type) {
   case INFO_SCRIPT_PATH:
@@ -1284,7 +1283,7 @@ gstd::value StgControlScript::Func_LoadReplayList(gstd::script_machine *machine,
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::wstring &pathMainScript = infoSystem->GetMainScriptInformation()->pathScript_;
+  String &pathMainScript = infoSystem->GetMainScriptInformation()->pathScript_;
   infoControlScript->LoadReplayInformation(pathMainScript);
 
   return value();
@@ -1295,9 +1294,9 @@ gstd::value StgControlScript::Func_GetValidReplayIndices(gstd::script_machine *m
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-  std::vector<int> listValidIndices = replayInfoManager->GetIndexList();
+  Vec<int> listValidIndices = replayInfoManager->GetIndexList();
   return script->CreateIntArrayValue(listValidIndices);
 }
 
@@ -1306,7 +1305,7 @@ gstd::value StgControlScript::Func_IsValidReplayIndex(gstd::script_machine *mach
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
   return script->CreateBooleanValue(replayInfoManager->GetInformation(index) != nullptr);
@@ -1318,12 +1317,12 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine *machine, 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
   int type = argv[1].as_int();
 
-  std::shared_ptr<ReplayInformation> replayInfo;
+  Rc<ReplayInformation> replayInfo;
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
@@ -1352,23 +1351,23 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine *machine, 
     res = script->CreateStringValue(replayInfo->GetPlayerScriptReplayName());
     break;
   case REPLAY_STAGE_INDEX_LIST: {
-    std::vector<int> listStageI = replayInfo->GetStageIndexList();
+    Vec<int> listStageI = replayInfo->GetStageIndexList();
     res = script->CreateIntArrayValue(listStageI);
     break;
   }
   case REPLAY_STAGE_START_SCORE_LIST: {
-    std::vector<int64_t> listScoreD;
+    Vec<int64_t> listScoreD;
     for (int iStage : replayInfo->GetStageIndexList()) {
-      std::shared_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
+      Rc<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
       listScoreD.push_back(data->GetStartScore());
     }
     res = script->CreateIntArrayValue(listScoreD);
     break;
   }
   case REPLAY_STAGE_LAST_SCORE_LIST: {
-    std::vector<int64_t> listScoreD;
+    Vec<int64_t> listScoreD;
     for (int iStage : replayInfo->GetStageIndexList()) {
-      std::shared_ptr<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
+      Rc<ReplayInformation::StageData> data = replayInfo->GetStageData(iStage);
       listScoreD.push_back(data->GetLastScore());
     }
     res = script->CreateIntArrayValue(listScoreD);
@@ -1388,9 +1387,9 @@ gstd::value StgControlScript::Func_SetReplayInfo(gstd::script_machine *machine, 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-  std::shared_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
+  Rc<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
   if (replayInfo == nullptr) script->RaiseError("Cannot find a target replay data.");
 
   int type = argv[0].as_int();
@@ -1410,12 +1409,12 @@ gstd::value StgControlScript::Func_GetReplayUserData(gstd::script_machine *machi
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
-  std::string key = StringUtility::ConvertWideToMulti(argv[1].as_string());
+  String key = StringUtility::ConvertWideToMulti(argv[1].as_string());
 
-  std::shared_ptr<ReplayInformation> replayInfo;
+  Rc<ReplayInformation> replayInfo;
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
@@ -1432,12 +1431,12 @@ gstd::value StgControlScript::Func_SetReplayUserData(gstd::script_machine *machi
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-  std::shared_ptr<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
+  Rc<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
   if (replayInfo == nullptr) script->RaiseError("The replay data is not found.");
 
-  std::string key = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String key = StringUtility::ConvertWideToMulti(argv[0].as_string());
   gstd::value val = argv[1];
   replayInfo->SetUserData(key, val);
 
@@ -1451,12 +1450,12 @@ gstd::value StgControlScript::Func_IsReplayUserDataExists(gstd::script_machine *
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   auto infoSystem = script->systemController_->GetSystemInformation();
 
-  std::shared_ptr<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
+  Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
-  std::string key = StringUtility::ConvertWideToMulti(argv[1].as_string());
+  String key = StringUtility::ConvertWideToMulti(argv[1].as_string());
 
-  std::shared_ptr<ReplayInformation> replayInfo;
+  Rc<ReplayInformation> replayInfo;
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
@@ -1473,13 +1472,13 @@ gstd::value StgControlScript::Func_SaveReplay(gstd::script_machine *machine, int
   auto infoSystem = script->systemController_->GetSystemInformation();
   auto infoMain = script->systemController_->GetSystemInformation()->GetMainScriptInformation();
 
-  std::shared_ptr<ReplayInformation> replayInfoActive = infoSystem->GetActiveReplayInformation();
+  Rc<ReplayInformation> replayInfoActive = infoSystem->GetActiveReplayInformation();
   if (replayInfoActive == nullptr) script->RaiseError("The replay data is not found.");
 
   int index = argv[0].as_int();
   if (index <= 0) script->RaiseError("Invalid replay index.");
 
-  std::wstring userName = argv[1].as_string();
+  String userName = argv[1].as_string();
   replayInfoActive->SetUserName(userName);
 
   bool res = replayInfoActive->SaveToFile(infoMain->pathScript_, index);
@@ -1494,7 +1493,7 @@ ScriptInfoPanel::ScriptInfoPanel() {
   selectedScriptAddr_ = 0;
 }
 
-void ScriptInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+void ScriptInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
 
 void ScriptInfoPanel::Update() {
   listCachedScript_.clear();
@@ -1516,7 +1515,7 @@ void ScriptInfoPanel::Update() {
           auto &pCacheMap = systemController->GetScriptEngineCache()->GetMap();
 
           for (auto &[path, pCacheData] : pCacheMap) {
-            std::wstring pathShort = PathProperty::ReduceModuleDirectory(pCacheData->GetPath());
+            String pathShort = PathProperty::ReduceModuleDirectory(pCacheData->GetPath());
 
             auto displayData = CacheDisplay{
                 pCacheData.get(),
@@ -1528,7 +1527,7 @@ void ScriptInfoPanel::Update() {
         }
 
         {
-          std::set<shared_ptr<ScriptManager>> scriptManagersAll;
+          BTreeSet<shared_ptr<ScriptManager>> scriptManagersAll;
 
           auto scriptManagers = systemController->GetScriptManagers();
           for (auto &wManager : scriptManagers) {
@@ -1810,7 +1809,7 @@ void ScriptInfoPanel::ProcessGui() {
 }
 
 const char *ScriptInfoPanel::GetScriptTypeName(ManagedScript *script) {
-  if (script == nullptr) return "Null";
+  if (script == nullptr) return "Nul";
 
   if (dynamic_cast<StgStageScript *>(script)) {
     switch (script->GetScriptType()) {

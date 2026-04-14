@@ -24,15 +24,15 @@ class StgMoveObject : public StgObjectBase {
   friend StgMovePattern;
 
 protected:
-  unique_ptr<StgMovePattern> pattern_;
+  Box<StgMovePattern> pattern_;
 
   int frameMove_;
 
   uint32_t framePattern_;
-  std::map<uint32_t, std::list<unique_ptr<StgMovePattern>>> scheduledPatterns_;
+  BTreeMap<uint32_t, std::list<Box<StgMovePattern>>> scheduledPatterns_;
 
   void _Move();
-  void AttachPattern(unique_ptr<StgMovePattern> pattern);
+  void AttachPattern(Box<StgMovePattern> pattern);
 
 public:
   Math::DVec2 position;
@@ -55,9 +55,9 @@ public:
 
   StgMovePattern *GetPattern() { return pattern_.get(); }
 
-  void SetPattern(unique_ptr<StgMovePattern> pattern) { pattern_ = MOVE(pattern); }
+  void SetPattern(Box<StgMovePattern> pattern) { pattern_ = MOVE(pattern); }
 
-  void AddPattern(uint32_t frameDelay, unique_ptr<StgMovePattern> pattern, bool mustSchedule = false);
+  void AddPattern(uint32_t frameDelay, Box<StgMovePattern> pattern, bool mustSchedule = false);
 
   int GetMoveFrame() const { return frameMove_; }
 };
@@ -101,7 +101,7 @@ protected:
 
   StgStageController *_GetStageController() { return target_->GetStageController(); }
 
-  std::shared_ptr<StgMoveObject> _GetMoveObject(int id);
+  Rc<StgMoveObject> _GetMoveObject(int id);
   void _RegisterShotDataID();
 
 public:

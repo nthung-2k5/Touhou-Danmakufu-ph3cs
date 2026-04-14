@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "DxObject.hpp"
 #include "DxScript.hpp"
 
@@ -19,7 +18,7 @@ value DxScript::Func_Obj_Clone(script_machine *machine, int argc, const value *a
 
   int idDst = ID_INVALID;
   if (objSrc) {
-    std::shared_ptr<DxScriptObjectBase> obj;
+    Rc<DxScriptObjectBase> obj;
 
     if (dynamic_cast<StgObjectBase *>(objSrc) == nullptr) {
       // Not an STG-exclusive object

@@ -1,27 +1,23 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
 #include "../../GcLib/system/SDLInput.hpp"
 
-#include "DnhConstant.hpp"
-
-#if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // EPathProperty
 //*******************************************************************
 class EPathProperty : public Singleton<EPathProperty>, public PathProperty {
 public:
-  static const std::wstring &GetSystemResourceDirectory();
-  static const std::wstring &GetSystemImageDirectory();
-  static const std::wstring &GetSystemBgmDirectory();
-  static const std::wstring &GetSystemSeDirectory();
+  static const String &GetSystemResourceDirectory();
+  static const String &GetSystemImageDirectory();
+  static const String &GetSystemBgmDirectory();
+  static const String &GetSystemSeDirectory();
 
-  static const std::wstring &GetStgScriptRootDirectory();
-  static const std::wstring &GetStgDefaultScriptDirectory();
-  static const std::wstring &GetPlayerScriptRootDirectory();
+  static const String &GetStgScriptRootDirectory();
+  static const String &GetStgDefaultScriptDirectory();
+  static const String &GetPlayerScriptRootDirectory();
 
-  static std::wstring GetReplaySaveDirectory(const std::wstring &scriptPath);
-  static std::wstring GetCommonDataPath(const std::wstring &scriptPath, const std::wstring &area);
+  static String GetReplaySaveDirectory(const String &scriptPath);
+  static String GetCommonDataPath(const String &scriptPath, const String &area);
 };
 
 //*******************************************************************
@@ -58,7 +54,7 @@ protected:
 protected:
   void _Run();
 
-  bool _AddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name);
+  bool _AddPanel(shared_ptr<ILoggerPanel> panel, const String &name);
 
 public:
   ELogger();
@@ -71,8 +67,8 @@ public:
   void SaveState();
   void Close();
 
-  bool EAddPanel(shared_ptr<ILoggerPanel> panel, const std::wstring &name, uint32_t updateFreq);
-  bool EAddPanelNoUpdate(shared_ptr<ILoggerPanel> panel, const std::wstring &name);
+  bool EAddPanel(shared_ptr<ILoggerPanel> panel, const String &name, uint32_t updateFreq);
+  bool EAddPanelNoUpdate(shared_ptr<ILoggerPanel> panel, const String &name);
   bool EAddPanelUpdateData(shared_ptr<ILoggerPanel> panel, uint32_t updateFreq);
 
   gstd::WindowLogger *GetWindowLogger() { return GetLogger<gstd::WindowLogger>("Window"); }
@@ -100,7 +96,7 @@ public:
 class EFpsController : public Singleton<EFpsController> {
 private:
   int16_t fastModeKey_;
-  std::shared_ptr<FpsController> controller_;
+  Rc<FpsController> controller_;
 
 public:
   EFpsController();
@@ -109,7 +105,7 @@ public:
 
   int GetFps() { return controller_->GetFps(); }
 
-  std::array<bool, 2> Advance() { return controller_->Advance(); }
+  Array<bool, 2> Advance() { return controller_->Advance(); }
 
   void SetCriticalFrame() { controller_->SetCriticalFrame(); }
 
@@ -125,7 +121,7 @@ public:
 
   void SetFastModeRate(size_t rate) { controller_->SetFastModeRate(rate); }
 
-  void AddFpsControlObject(unique_ptr<FpsControlObject> &&obj) { controller_->AddFpsControlObject(MOVE(obj)); }
+  void AddFpsControlObject(Box<FpsControlObject> &&obj) { controller_->AddFpsControlObject(MOVE(obj)); }
 
   void RemoveFpsControlObject(FpsControlObject *obj) { controller_->RemoveFpsControlObject(obj); }
 
@@ -133,14 +129,7 @@ public:
 
   void SetFastModeKey(int16_t key) { fastModeKey_ = key; }
 };
-#endif
 
-//*******************************************************************
-// EFileManager
-//*******************************************************************
-class EFileManager : public Singleton<EFileManager>, public FileManager {};
-
-#if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // ETaskManager
 //*******************************************************************
@@ -177,7 +166,7 @@ class ETextureManager : public Singleton<ETextureManager>, public TextureManager
 
 public:
   virtual bool Initialize();
-  std::wstring GetReservedRenderTargetName(int index);
+  String GetReservedRenderTargetName(int index);
 };
 
 //*******************************************************************
@@ -199,7 +188,6 @@ class EDxTextRenderer : public Singleton<EDxTextRenderer>, public DxTextRenderer
 // EDirectSoundManager
 //*******************************************************************
 class EDirectSoundManager : public Singleton<EDirectSoundManager>, public DirectSoundManager {};
-#endif
 
 //*******************************************************************
 // EDirectInput

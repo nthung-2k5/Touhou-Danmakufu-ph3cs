@@ -20,20 +20,20 @@ class PseudoSlowInformation;
 class StgStageController {
 private:
   StgSystemController *systemController_;
-  std::shared_ptr<StgSystemInformation> infoSystem_;
+  Rc<StgSystemInformation> infoSystem_;
 
-  std::shared_ptr<StgStageInformation> infoStage_;
+  Rc<StgStageInformation> infoStage_;
   PseudoSlowInformation *infoSlow_;
 
-  std::shared_ptr<StgPauseScene> pauseManager_;
-  std::shared_ptr<KeyReplayManager> keyReplayManager_;
+  Rc<StgPauseScene> pauseManager_;
+  Rc<KeyReplayManager> keyReplayManager_;
   shared_ptr<StgStageScriptObjectManager> objectManagerMain_;
   shared_ptr<StgStageScriptManager> scriptManager_;
 
-  unique_ptr<StgEnemyManager> enemyManager_;
-  unique_ptr<StgShotManager> shotManager_;
-  unique_ptr<StgItemManager> itemManager_;
-  unique_ptr<StgIntersectionManager> intersectionManager_;
+  Box<StgEnemyManager> enemyManager_;
+  Box<StgShotManager> shotManager_;
+  Box<StgItemManager> itemManager_;
+  Box<StgIntersectionManager> intersectionManager_;
 
   void _SetupReplayTargetCommonDataArea(shared_ptr<ManagedScript> pScript);
 
@@ -41,7 +41,7 @@ public:
   StgStageController(StgSystemController *systemController);
   virtual ~StgStageController();
 
-  void Initialize(std::shared_ptr<StgStageStartData> startData);
+  void Initialize(Rc<StgStageStartData> startData);
   void CloseScene();
 
   void Work();
@@ -50,13 +50,13 @@ public:
   void RenderToTransitionTexture();
 
   StgSystemController *GetSystemController() { return systemController_; }
-  std::shared_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
+  Rc<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
 
-  std::shared_ptr<StgStageInformation> GetStageInformation() { return infoStage_; }
+  Rc<StgStageInformation> GetStageInformation() { return infoStage_; }
   PseudoSlowInformation *GetSlowInformation() { return infoSlow_; }
 
-  std::shared_ptr<StgPauseScene> GetPauseManager() { return pauseManager_; }
-  std::shared_ptr<KeyReplayManager> GetKeyReplayManager() { return keyReplayManager_; }
+  Rc<StgPauseScene> GetPauseManager() { return pauseManager_; }
+  Rc<KeyReplayManager> GetKeyReplayManager() { return keyReplayManager_; }
   shared_ptr<StgStageScriptObjectManager> GetMainObjectManager() { return objectManagerMain_; }
   shared_ptr<StgStageScriptManager> GetScriptManager() { return scriptManager_; }
 
@@ -65,10 +65,10 @@ public:
   StgItemManager *GetItemManager() { return itemManager_.get(); }
   StgIntersectionManager *GetIntersectionManager() { return intersectionManager_.get(); }
 
-  std::shared_ptr<DxScriptObjectBase> GetMainRenderObject(int idObject) {
+  Rc<DxScriptObjectBase> GetMainRenderObject(int idObject) {
     return objectManagerMain_->GetObject(idObject);
   }
-  std::shared_ptr<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
+  Rc<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
 };
 
 //*******************************************************************
@@ -90,10 +90,10 @@ private:
   DWORD frame_;
   int stageIndex_;
 
-  std::shared_ptr<ScriptInformation> infoMainScript_;
-  std::shared_ptr<ScriptInformation> infoPlayerScript_;
-  std::shared_ptr<StgPlayerInformation> infoPlayerObject_;
-  std::shared_ptr<ReplayInformation::StageData> replayStageData_;
+  Rc<ScriptInformation> infoMainScript_;
+  Rc<ScriptInformation> infoPlayerScript_;
+  Rc<StgPlayerInformation> infoPlayerObject_;
+  Rc<ReplayInformation::StageData> replayStageData_;
   DxRect<LONG> rcStgFrame_;
   int priMinStgFrame_;
   int priMaxStgFrame_;
@@ -127,14 +127,14 @@ public:
   int GetStageIndex() { return stageIndex_; }
   void SetStageIndex(int index) { stageIndex_ = index; }
 
-  std::shared_ptr<ScriptInformation> GetMainScriptInformation() { return infoMainScript_; }
-  void SetMainScriptInformation(std::shared_ptr<ScriptInformation> info) { infoMainScript_ = info; }
-  std::shared_ptr<ScriptInformation> GetPlayerScriptInformation() { return infoPlayerScript_; }
-  void SetPlayerScriptInformation(std::shared_ptr<ScriptInformation> info) { infoPlayerScript_ = info; }
-  std::shared_ptr<StgPlayerInformation> GetPlayerObjectInformation() { return infoPlayerObject_; }
-  void SetPlayerObjectInformation(std::shared_ptr<StgPlayerInformation> info) { infoPlayerObject_ = info; }
-  std::shared_ptr<ReplayInformation::StageData> GetReplayData() { return replayStageData_; }
-  void SetReplayData(std::shared_ptr<ReplayInformation::StageData> data) { replayStageData_ = data; }
+  Rc<ScriptInformation> GetMainScriptInformation() { return infoMainScript_; }
+  void SetMainScriptInformation(Rc<ScriptInformation> info) { infoMainScript_ = info; }
+  Rc<ScriptInformation> GetPlayerScriptInformation() { return infoPlayerScript_; }
+  void SetPlayerScriptInformation(Rc<ScriptInformation> info) { infoPlayerScript_ = info; }
+  Rc<StgPlayerInformation> GetPlayerObjectInformation() { return infoPlayerObject_; }
+  void SetPlayerObjectInformation(Rc<StgPlayerInformation> info) { infoPlayerObject_ = info; }
+  Rc<ReplayInformation::StageData> GetReplayData() { return replayStageData_; }
+  void SetReplayData(Rc<ReplayInformation::StageData> data) { replayStageData_ = data; }
 
   DxRect<LONG> *GetStgFrameRect() { return &rcStgFrame_; }
   void SetStgFrameRect(const DxRect<LONG> &rect, bool bUpdateFocusResetValue = true);
@@ -172,10 +172,10 @@ public:
 // StgStageStartData
 //*******************************************************************
 struct StgStageStartData {
-  std::shared_ptr<StgStageInformation> infoStage_;
-  std::shared_ptr<ReplayInformation::StageData> replayStageData_;
-  std::shared_ptr<StgStageInformation> prevStageInfo_;
-  std::shared_ptr<StgPlayerInformation> prevPlayerInfo_;
+  Rc<StgStageInformation> infoStage_;
+  Rc<ReplayInformation::StageData> replayStageData_;
+  Rc<StgStageInformation> prevStageInfo_;
+  Rc<StgPlayerInformation> prevPlayerInfo_;
 };
 
 //*******************************************************************
@@ -195,9 +195,9 @@ public:
 
 private:
   int current_;
-  std::map<int, SlowData> mapDataPlayer_;
-  std::map<int, SlowData> mapDataEnemy_;
-  std::map<int, bool> mapValid_;
+  BTreeMap<int, SlowData> mapDataPlayer_;
+  BTreeMap<int, SlowData> mapDataEnemy_;
+  BTreeMap<int, bool> mapValid_;
 
 public:
   PseudoSlowInformation() { current_ = 0; }

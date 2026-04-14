@@ -50,7 +50,7 @@ class EDirectGraphics : public Singleton<EDirectGraphics>,
   friend Singleton<EDirectGraphics>;
 
 protected:
-  std::wstring defaultWindowTitle_;
+  String defaultWindowTitle_;
 
 protected:
   virtual LRESULT _WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -63,11 +63,11 @@ public:
   EDirectGraphics();
   ~EDirectGraphics();
 
-  virtual bool Initialize(const std::wstring &windowTitle);
+  virtual bool Initialize(const String &windowTitle);
   void SetRenderStateFor2D(BlendMode type);
 
-  const std::wstring &GetDefaultWindowTitle() { return defaultWindowTitle_; }
-  void SetWindowTitle(const std::wstring &title);
+  const String &GetDefaultWindowTitle() { return defaultWindowTitle_; }
+  void SetWindowTitle(const String &title);
 
   // IsFocused checks the Win32 foreground window so input works with
   // whichever of the two transitional windows the user is focused on.

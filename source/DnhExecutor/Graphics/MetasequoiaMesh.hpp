@@ -2,11 +2,12 @@
 
 #include "RenderObject.hpp"
 
-namespace directx {
+namespace danmakufu {
 //*******************************************************************
 // MetasequoiaMesh
 //*******************************************************************
 class MetasequoiaMesh;
+
 class MetasequoiaMeshData : public DxMeshData {
   friend MetasequoiaMesh;
 
@@ -16,15 +17,16 @@ public:
   class RenderObject;
 
   struct NormalData {
-    std::vector<uint16_t> listIndex_;
+    Vec<uint16_t> listIndex_;
     D3DXVECTOR3 normal_;
+
     virtual ~NormalData() {}
   };
 
 protected:
-  std::wstring path_;
-  std::vector<RenderObject *> renderList_;
-  std::vector<Material *> materialList_;
+  String path_;
+  Vec<RenderObject *> renderList_;
+  Vec<Material *> materialList_;
 
   void _ReadMaterial(gstd::Scanner &scanner);
   void _ReadObject(gstd::Scanner &scanner);
@@ -42,14 +44,15 @@ class MetasequoiaMeshData::Material {
   friend MetasequoiaMeshData::RenderObject;
 
 protected:
-  std::wstring name_;
+  String name_;
   D3DMATERIAL9 mat_;
   shared_ptr<Texture> texture_;
-  std::string pathTextureAlpha_;
-  std::string pathTextureBump_;
+  String pathTextureAlpha_;
+  String pathTextureBump_;
 
 public:
   Material() : texture_(nullptr) { ZeroMemory(&mat_, sizeof(D3DMATERIAL9)); };
+
   virtual ~Material() {};
 };
 
@@ -62,19 +65,21 @@ protected:
       size_t indexVertex_;
       D3DXVECTOR2 tcoord_;
     };
+
     int indexMaterial_ = -1;
-    std::vector<Vertex> vertices_;
+    Vec<Vertex> vertices_;
   };
 
   bool bVisible_;
   D3DXVECTOR3 color_;
 
-  std::wstring name_;
-  std::vector<D3DXVECTOR3> vertices_;
-  std::vector<Face> faces_;
+  String name_;
+  Vec<D3DXVECTOR3> vertices_;
+  Vec<Face> faces_;
 
 public:
   Object() : bVisible_(false), color_(1, 1, 1) {}
+
   virtual ~Object() {}
 };
 
@@ -92,19 +97,21 @@ public:
   virtual ~RenderObject() {};
 
   virtual void Render() {}
+
   void Render(D3DXMATRIX *matTransform);
 };
 
 class MetasequoiaMesh : public DxMesh {
 public:
   MetasequoiaMesh() {}
+
   virtual ~MetasequoiaMesh() {}
 
   virtual bool CreateFromFileReader(shared_ptr<gstd::FileReader> reader);
-  virtual bool CreateFromFileInLoadThread(const std::wstring &path);
-  virtual std::wstring GetPath();
+  virtual bool CreateFromFileInLoadThread(const String &path);
+  virtual String GetPath();
 
   virtual void Render();
   virtual void Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ);
 };
-} // namespace directx
+} // namespace danmakufu

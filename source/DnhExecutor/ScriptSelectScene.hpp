@@ -33,7 +33,7 @@ private:
   shared_ptr<ScriptSelectModel> model_;
   shared_ptr<Sprite2D> spriteBack_;
   shared_ptr<Sprite2D> spriteImage_;
-  std::vector<shared_ptr<DxTextRenderObject>> objMenuText_;
+  Vec<shared_ptr<DxTextRenderObject>> objMenuText_;
   int frameSelect_;
 
   virtual void _ChangePage();
@@ -66,18 +66,18 @@ public:
 
 private:
   int type_;
-  std::wstring path_;
-  std::shared_ptr<ScriptInformation> info_;
+  String path_;
+  Rc<ScriptInformation> info_;
 
   ScriptSelectScene *_GetScriptSelectScene() { return (ScriptSelectScene *)menu_; }
 
 public:
-  ScriptSelectSceneMenuItem(int type, const std::wstring &path, std::shared_ptr<ScriptInformation> info);
+  ScriptSelectSceneMenuItem(int type, const String &path, Rc<ScriptInformation> info);
   ~ScriptSelectSceneMenuItem();
 
   int GetType() { return type_; }
-  std::wstring &GetPath() { return path_; }
-  std::shared_ptr<ScriptInformation> GetScriptInformation() { return info_; }
+  String &GetPath() { return path_; }
+  Rc<ScriptInformation> GetScriptInformation() { return info_; }
 };
 
 class ScriptSelectScene::Sort {
@@ -128,30 +128,30 @@ public:
 
 protected:
   int type_;
-  std::wstring dir_;
-  std::wstring pathWait_;
+  String dir_;
+  String pathWait_;
 
   uint64_t timeLastUpdate_;
 
   std::list<shared_ptr<ScriptSelectSceneMenuItem>> listItem_;
 
   virtual void _Run();
-  virtual void _SearchScript(const std::wstring &dir);
-  void _CreateMenuItem(const std::wstring &path);
-  bool _IsValidScriptInformation(std::shared_ptr<ScriptInformation> info);
+  virtual void _SearchScript(const String &dir);
+  void _CreateMenuItem(const String &path);
+  bool _IsValidScriptInformation(Rc<ScriptInformation> info);
   int _ConvertTypeInfoToItem(int typeInfo);
 
 public:
-  ScriptSelectFileModel(int type, const std::wstring &dir);
+  ScriptSelectFileModel(int type, const String &dir);
   virtual ~ScriptSelectFileModel();
 
   virtual void CreateMenuItem();
 
   int GetType() { return type_; }
-  std::wstring &GetDirectory() { return dir_; }
+  String &GetDirectory() { return dir_; }
 
-  std::wstring &GetWaitPath() { return pathWait_; }
-  void SetWaitPath(const std::wstring &path) { pathWait_ = path; }
+  String &GetWaitPath() { return pathWait_; }
+  void SetWaitPath(const String &path) { pathWait_ = path; }
 };
 
 //*******************************************************************
@@ -165,11 +165,11 @@ public:
   };
 
 private:
-  std::shared_ptr<ScriptInformation> info_;
-  std::shared_ptr<ReplayInformationManager> replayInfoManager_;
+  Rc<ScriptInformation> info_;
+  Rc<ReplayInformationManager> replayInfoManager_;
 
 public:
-  PlayTypeSelectScene(std::shared_ptr<ScriptInformation> info);
+  PlayTypeSelectScene(Rc<ScriptInformation> info);
 
   void Work();
   void Render();
@@ -181,7 +181,7 @@ class PlayTypeSelectMenuItem : public TextLightUpMenuItem {
   PlayTypeSelectScene *_GetTitleScene() { return (PlayTypeSelectScene *)menu_; }
 
 public:
-  PlayTypeSelectMenuItem(const std::wstring &text, int x, int y);
+  PlayTypeSelectMenuItem(const String &text, int x, int y);
   virtual ~PlayTypeSelectMenuItem();
 
   void Work();
@@ -201,29 +201,29 @@ public:
 private:
   shared_ptr<Sprite2D> spriteBack_;
   shared_ptr<Sprite2D> spriteImage_;
-  std::shared_ptr<ScriptInformation> info_;
-  std::vector<std::shared_ptr<ScriptInformation>> listPlayer_;
+  Rc<ScriptInformation> info_;
+  Vec<Rc<ScriptInformation>> listPlayer_;
   int frameSelect_;
 
   virtual void _ChangePage() { frameSelect_ = 0; };
 
 public:
-  PlayerSelectScene(std::shared_ptr<ScriptInformation> info);
+  PlayerSelectScene(Rc<ScriptInformation> info);
 
   void Work();
   void Render();
 };
 class PlayerSelectMenuItem : public TextLightUpMenuItem {
-  std::shared_ptr<ScriptInformation> info_;
+  Rc<ScriptInformation> info_;
 
   PlayerSelectScene *_GetTitleScene() { return (PlayerSelectScene *)menu_; }
 
 public:
-  PlayerSelectMenuItem(std::shared_ptr<ScriptInformation> info);
+  PlayerSelectMenuItem(Rc<ScriptInformation> info);
   virtual ~PlayerSelectMenuItem();
 
   void Work();
   void Render();
 
-  std::shared_ptr<ScriptInformation> GetScriptInformation() { return info_; }
+  Rc<ScriptInformation> GetScriptInformation() { return info_; }
 };

@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgPlayer.hpp"
 #include "StgSystem.hpp"
 
@@ -95,7 +94,7 @@ void StgPlayerObject::Work() {
 
       bool bEnemyLastSpell = false;
 
-      std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+      Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
       if (objBossScene) {
         objBossScene->AddPlayerShootDownCount();
         if (objBossScene->GetActiveData()->IsLastSpell()) bEnemyLastSpell = true;
@@ -224,7 +223,7 @@ void StgPlayerObject::CallSpell() {
 
   gstd::value vUse = script_->RequestEvent(StgStagePlayerScript::EV_REQUEST_SPELL);
   if (!StgStagePlayerScript::IsBooleanValue(vUse))
-    throw gstd::wexception(L"@Event(EV_REQUEST_SPELL) must return a boolean value.");
+    throw gstd::wexception("@Event(EV_REQUEST_SPELL) must return a boolean value.");
   else if (!vUse.as_boolean()) {
     objectManager->DeleteObject(objSpell_);
     objSpell_ = nullptr;
@@ -238,7 +237,7 @@ void StgPlayerObject::CallSpell() {
   }
 
   StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
-  std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+  Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
   if (objBossScene) objBossScene->AddPlayerSpellCount();
 
   auto scriptManager = stageController_->GetScriptManager();
@@ -258,8 +257,8 @@ void StgPlayerObject::KillSelf(int hitObj) {
 void StgPlayerObject::SendGrazeEvent() {
   if (listGrazedShot_.size() == 0U) return;
 
-  std::vector<value> listValPos;
-  std::vector<int> listShotID;
+  Vec<value> listValPos;
+  Vec<int> listShotID;
 
   stageController_->GetStageInformation()->AddGraze(listGrazedShot_.size());
 
@@ -326,7 +325,7 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
   }
 }
 
-std::shared_ptr<StgPlayerObject> StgPlayerObject::GetOwnObject() {
+Rc<StgPlayerObject> StgPlayerObject::GetOwnObject() {
   return std::dynamic_pointer_cast<StgPlayerObject>(stageController_->GetMainRenderObject(idObject_));
 }
 
@@ -335,7 +334,7 @@ bool StgPlayerObject::IsPermitShot() { return !bForbidShot_; }
 bool StgPlayerObject::IsPermitSpell() {
   StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
   bool bEnemyLastSpell = false;
-  std::shared_ptr<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
+  Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
   if (objBossScene) {
     shared_ptr<StgEnemyBossSceneData> data = objBossScene->GetActiveData();
     if (data != nullptr && data->IsLastSpell()) bEnemyLastSpell = true;

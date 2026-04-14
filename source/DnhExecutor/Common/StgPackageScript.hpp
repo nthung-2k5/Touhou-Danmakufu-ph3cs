@@ -15,7 +15,7 @@ class StgPackageScriptManager : public StgControlScriptManager {
 protected:
   StgSystemController *systemController_;
 
-  std::shared_ptr<DxScriptObjectManager> objectManager_;
+  Rc<DxScriptObjectManager> objectManager_;
 
 public:
   StgPackageScriptManager(StgSystemController *controller);
@@ -27,7 +27,7 @@ public:
 
   DxScriptObjectManager *GetObjectManager() { return objectManager_.get(); }
 
-  std::shared_ptr<DxScriptObjectManager> GetObjectManagerRef() { return objectManager_; }
+  Rc<DxScriptObjectManager> GetObjectManagerRef() { return objectManager_; }
 };
 
 //*******************************************************************

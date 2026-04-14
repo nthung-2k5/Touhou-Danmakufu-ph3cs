@@ -1,13 +1,10 @@
 ﻿#pragma once
 
-#include "../pch.h"
-
 #include "../GcLib/gstd/ScriptClient.hpp"
 
-#include "DxConstant.hpp"
 #include "DxObject.hpp"
 
-namespace directx {
+namespace danmakufu {
 //****************************************************************************
 // DxScriptResourceCache
 //****************************************************************************
@@ -15,10 +12,10 @@ class DxScriptResourceCache {
   static DxScriptResourceCache *base_;
 
 public:
-  std::map<std::wstring, shared_ptr<Texture>> mapTexture;
-  std::map<std::wstring, shared_ptr<DxMesh>> mapMesh;
-  std::map<std::wstring, shared_ptr<ShaderData>> mapShader;
-  std::map<std::wstring, shared_ptr<SoundSourceData>> mapSound;
+  BTreeMap<String, Rc<Texture>> mapTexture;
+  BTreeMap<String, Rc<DxMesh>> mapMesh;
+  BTreeMap<String, Rc<ShaderData>> mapShader;
+  BTreeMap<String, Rc<SoundSourceData>> mapSound;
 
 public:
   DxScriptResourceCache();
@@ -27,10 +24,10 @@ public:
 
   void ClearResource();
 
-  shared_ptr<Texture> GetTexture(const std::wstring &name);
-  shared_ptr<DxMesh> GetMesh(const std::wstring &name);
-  shared_ptr<ShaderData> GetShader(const std::wstring &name);
-  shared_ptr<SoundSourceData> GetSound(const std::wstring &name);
+  Rc<Texture> GetTexture(const String &name);
+  Rc<DxMesh> GetMesh(const String &name);
+  Rc<ShaderData> GetShader(const String &name);
+  Rc<SoundSourceData> GetSound(const String &name);
 };
 
 //*******************************************************************
@@ -46,12 +43,13 @@ public:
     CODE_UTF16LE,
     CODE_UTF16BE,
   };
+
   static double g_posInvalidX_;
   static double g_posInvalidY_;
   static double g_posInvalidZ_;
 
 protected:
-  std::shared_ptr<DxScriptObjectManager> objManager_;
+  std::Rc<DxScriptObjectManager> objManager_;
 
   DxScriptResourceCache *pResouceCache_;
 
@@ -59,39 +57,47 @@ public:
   DxScript();
   virtual ~DxScript();
 
-  void SetObjectManager(std::shared_ptr<DxScriptObjectManager> manager) { objManager_ = manager; }
-  std::shared_ptr<DxScriptObjectManager> GetObjectManager() { return objManager_; }
+  void SetObjectManager(std::Rc<DxScriptObjectManager> manager) { objManager_ = manager; }
+
+  std::Rc<DxScriptObjectManager> GetObjectManager() { return objManager_; }
 
   void SetMaxObject(size_t size) { objManager_->SetMaxObject(size); }
+
   void SetRenderBucketCapacity(int capacity) { objManager_->SetRenderBucketCapacity(capacity); }
 
-  virtual int AddObject(std::shared_ptr<DxScriptObjectBase> obj, bool bActivate = true);
+  virtual int AddObject(std::Rc<DxScriptObjectBase> obj, bool bActivate = true);
+
   virtual void ActivateObject(int id, bool bActivate) { objManager_->ActivateObject(id, bActivate); }
 
-  std::shared_ptr<DxScriptObjectBase> GetObject(int id) { return objManager_->GetObject(id); }
+  std::Rc<DxScriptObjectBase> GetObject(int id) { return objManager_->GetObject(id); }
+
   DxScriptObjectBase *GetObjectPointer(int id) { return objManager_->GetObjectPointer(id); }
+
   template <class T> T *GetObjectPointerAs(int id) { return dynamic_cast<T *>(GetObjectPointer(id)); }
 
   virtual void DeleteObject(int id) { objManager_->DeleteObject(id); }
+
   void ClearObject() { objManager_->ClearObject(); }
 
   virtual void WorkObject() { objManager_->WorkObject(); }
+
   virtual void RenderObject() { objManager_->RenderObject(); }
 
   //------------------------------------------------------------------------------------------
 
-  DNH_FUNCAPI_DECL_(Func_MatrixIdentity);
-  DNH_FUNCAPI_DECL_(Func_MatrixInverse);
-  DNH_FUNCAPI_DECL_(Func_MatrixAdd);
-  DNH_FUNCAPI_DECL_(Func_MatrixSubtract);
-  DNH_FUNCAPI_DECL_(Func_MatrixMultiply);
-  DNH_FUNCAPI_DECL_(Func_MatrixDivide);
-  DNH_FUNCAPI_DECL_(Func_MatrixTranspose);
-  DNH_FUNCAPI_DECL_(Func_MatrixDeterminant);
-  DNH_FUNCAPI_DECL_(Func_MatrixLookatLH);
-  DNH_FUNCAPI_DECL_(Func_MatrixLookatRH);
-  DNH_FUNCAPI_DECL_(Func_MatrixTransformVector);
-  DNH_FUNCAPI_DECL_(Func_MatrixRotate);
+  // Use C# Matrix classes instead (NOTE: C# matrices are row-major)
+  // DNH_FUNCAPI_DECL_(Func_MatrixIdentity);
+  // DNH_FUNCAPI_DECL_(Func_MatrixInverse);
+  // DNH_FUNCAPI_DECL_(Func_MatrixAdd);
+  // DNH_FUNCAPI_DECL_(Func_MatrixSubtract);
+  // DNH_FUNCAPI_DECL_(Func_MatrixMultiply);
+  // DNH_FUNCAPI_DECL_(Func_MatrixDivide);
+  // DNH_FUNCAPI_DECL_(Func_MatrixTranspose);
+  // DNH_FUNCAPI_DECL_(Func_MatrixDeterminant);
+  // DNH_FUNCAPI_DECL_(Func_MatrixLookatLH);
+  // DNH_FUNCAPI_DECL_(Func_MatrixLookatRH);
+  // DNH_FUNCAPI_DECL_(Func_MatrixTransformVector);
+  // DNH_FUNCAPI_DECL_(Func_MatrixRotate);
 
   // Dx関数：システム系
   static gstd::value Func_InstallFont(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -486,44 +492,45 @@ public:
   DNH_FUNCAPI_DECL_(Func_ObjSound_GetInfo);
   DNH_FUNCAPI_DECL_(Func_ObjSound_GetSamplesFFT);
 
-  // Dx関数：ファイル操作(DxFileObject)
-  static gstd::value Func_ObjFile_Create(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFile_Open(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFile_OpenNW(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFile_Store(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFile_GetSize(gstd::script_machine *machine, int argc, const gstd::value *argv);
-
-  // Dx関数：ファイル操作(DxTextFileObject)
-  static gstd::value Func_ObjFileT_GetLineCount(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileT_GetLineText(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  DNH_FUNCAPI_DECL_(Func_ObjFileT_SetLineText);
-  static gstd::value Func_ObjFileT_SplitLineText(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileT_AddLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileT_ClearLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
-
-  // Dx関数：ファイル操作(DxBinaryFileObject)
-  static gstd::value Func_ObjFileB_SetByteOrder(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_SetCharacterCode(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_GetPointer(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_Seek(gstd::script_machine *machine, int argc, const gstd::value *argv);
-
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_GetLastRead);
-
-  static gstd::value Func_ObjFileB_ReadBoolean(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadByte(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadShort(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadInteger(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadLong(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadFloat(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadDouble(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjFileB_ReadString(gstd::script_machine *machine, int argc, const gstd::value *argv);
-
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteBoolean);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteByte);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteShort);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteInteger);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteLong);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteFloat);
-  DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteDouble);
+  // Unused (C# have it all)
+  // // Dx関数：ファイル操作(DxFileObject)
+  // static gstd::value Func_ObjFile_Create(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFile_Open(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFile_OpenNW(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFile_Store(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFile_GetSize(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  //
+  // // Dx関数：ファイル操作(DxTextFileObject)
+  // static gstd::value Func_ObjFileT_GetLineCount(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileT_GetLineText(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileT_SetLineText);
+  // static gstd::value Func_ObjFileT_SplitLineText(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileT_AddLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileT_ClearLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  //
+  // // Dx関数：ファイル操作(DxBinaryFileObject)
+  // static gstd::value Func_ObjFileB_SetByteOrder(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_SetCharacterCode(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_GetPointer(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_Seek(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  //
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_GetLastRead);
+  //
+  // static gstd::value Func_ObjFileB_ReadBoolean(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadByte(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadShort(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadInteger(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadLong(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadFloat(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadDouble(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  // static gstd::value Func_ObjFileB_ReadString(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  //
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteBoolean);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteByte);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteShort);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteInteger);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteLong);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteFloat);
+  // DNH_FUNCAPI_DECL_(Func_ObjFileB_WriteDouble);
 };
-} // namespace directx
+} // namespace danmakufu

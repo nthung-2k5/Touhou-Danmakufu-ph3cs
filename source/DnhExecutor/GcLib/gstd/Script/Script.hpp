@@ -34,9 +34,9 @@ public:
 private:
   script_type_manager(const script_type_manager &src);
 
-  std::set<type_data> types;
+  BTreeSet<type_data> types;
 
-  // Common types for quick access without std::set traversal
+  // Common types for quick access without BTreeSet traversal
   type_data *null_type;
   type_data *int_type;
   type_data *float_type;
@@ -49,24 +49,24 @@ private:
   type_data *int_array_type;
   type_data *float_array_type;
 
-  inline static type_data *deref_itr(std::set<type_data>::iterator &itr) { return const_cast<type_data *>(&*itr); }
+  inline static type_data *deref_itr(BTreeSet<type_data>::iterator &itr) { return const_cast<type_data *>(&*itr); }
 };
 
 class script_engine {
 public:
-  script_engine(const std::wstring &source, std::vector<function> *list_func, std::vector<constant> *list_const);
-  script_engine(const std::vector<char> &source, std::vector<function> *list_func, std::vector<constant> *list_const);
-  script_engine(const wchar_t *source, const wchar_t *end, std::vector<function> *list_func,
-                std::vector<constant> *list_const);
+  script_engine(const String &source, Vec<function> *list_func, Vec<constant> *list_const);
+  script_engine(const Vec<char> &source, Vec<function> *list_func, Vec<constant> *list_const);
+  script_engine(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
+                Vec<constant> *list_const);
   virtual ~script_engine();
 
-  void init(const wchar_t *source, const wchar_t *end, std::vector<function> *list_func,
-            std::vector<constant> *list_const);
+  void init(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
+            Vec<constant> *list_const);
 
   script_engine &operator=(const script_engine &source) = default;
 
   bool get_error() { return error; }
-  std::wstring &get_error_message() { return error_message; }
+  String &get_error_message() { return error_message; }
   int get_error_line() { return error_line; }
 
   script_block *new_block(int level, block_kind kind);
@@ -75,12 +75,12 @@ public:
   void *data; // Client script pointer
 
   bool error;
-  std::wstring error_message;
+  String error_message;
   int error_line;
 
   std::list<script_block> blocks;
   script_block *main_block;
-  std::map<std::string, script_block *> events;
+  BTreeMap<String, script_block *> events;
 };
 
 class script_machine {
@@ -98,8 +98,8 @@ public:
     script_block *sub;
     int ip;
 
-    std::vector<value> variables;
-    std::vector<value> stack;
+    Vec<value> variables;
+    Vec<value> stack;
 
     bool hasResult;
     int waitCount;
@@ -118,7 +118,7 @@ private:
   private:
     script_machine *machine;
 
-    std::vector<environment> environments;
+    Vec<environment> environments;
     std::list<size_t> free_environments;
 
   private:
@@ -141,7 +141,7 @@ public:
   script_engine *engine;
 
   bool error;
-  std::wstring error_message;
+  String error_message;
   int error_line;
 
   bool bTerminate;
@@ -171,8 +171,8 @@ public:
   void reset();
   void run();
 
-  void call(const std::string &event_name);
-  void call(std::map<std::string, script_block *>::iterator event_itr);
+  void call(const String &event_name);
+  void call(BTreeMap<String, script_block *>::iterator event_itr);
 
   void resume();
   void stop() {
@@ -184,27 +184,27 @@ public:
   bool get_resuming() { return resuming; }
 
   bool get_error() { return error; }
-  std::wstring &get_error_message() { return error_message; }
+  String &get_error_message() { return error_message; }
   int get_error_line() { return error_line; }
 
-  void raise_error(const std::wstring &message) {
+  void raise_error(const String &message) {
     error = true;
     error_message = message;
     finished = true;
   }
-  void raise_error(const std::string &message) {
+  void raise_error(const String &message) {
     error = true;
     error_message = StringUtility::ConvertMultiToWide(message);
     finished = true;
   }
-  void terminate(const std::wstring &message) {
+  void terminate(const String &message) {
     bTerminate = true;
     raise_error(message);
   }
 
   script_engine *get_engine() { return engine; }
 
-  bool has_event(const std::string &event_name, std::map<std::string, script_block *>::iterator &res);
+  bool has_event(const String &event_name, BTreeMap<String, script_block *>::iterator &res);
   int get_current_line();
   int get_current_thread_addr() { return (int)current_thread_index._Ptr; }
 

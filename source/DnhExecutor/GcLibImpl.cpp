@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "GcLibImpl.hpp"
 #include "StgScene.hpp"
@@ -24,16 +23,16 @@ bool EApplication::_Initialize() {
   EFpsController *fpsController = EFpsController::CreateInstance();
   fpsController->SetFastModeRate((size_t)config->fastModeSpeed * 60U);
 
-  std::wstring appName = L"";
+  String appName = "";
 
-  const std::wstring &configWindowTitle = config->windowTitle;
+  const String &configWindowTitle = config->windowTitle;
   if (configWindowTitle.size() > 0) {
     appName = configWindowTitle;
   } else {
-    appName = L"東方弾幕風 ph3sx " + DNH_VERSION;
+    appName = "東方弾幕風 ph3sx " + DNH_VERSION;
   }
 #ifdef _DEBUG
-  appName = L"[ph3sx_DEBUG]" + appName;
+  appName = "[ph3sx_DEBUG]" + appName;
 #endif
 
   if (!config->showCursor) WindowUtility::SetMouseVisible(false);
@@ -83,28 +82,28 @@ bool EApplication::_Initialize() {
       auto panelSys = make_shared<directx::SystemInfoPanel>();
       panelSys->SetDisplayName("System");
 
-      if (logger->EAddPanel(panelSys, L"System", 100)) graphics->SetSystemPanel(panelSys);
+      if (logger->EAddPanel(panelSys, "System", 100)) graphics->SetSystemPanel(panelSys);
     }
 
     {
       auto panelTexture = make_shared<directx::TextureInfoPanel>();
       panelTexture->SetDisplayName("Texture");
 
-      if (logger->EAddPanel(panelTexture, L"Texture", 500)) textureManager->SetInfoPanel(panelTexture);
+      if (logger->EAddPanel(panelTexture, "Texture", 500)) textureManager->SetInfoPanel(panelTexture);
     }
 
     {
       auto panelShader = make_shared<directx::ShaderInfoPanel>();
       panelShader->SetDisplayName("Shader");
 
-      if (logger->EAddPanel(panelShader, L"Shader", 1000)) shaderManager->SetInfoPanel(panelShader);
+      if (logger->EAddPanel(panelShader, "Shader", 1000)) shaderManager->SetInfoPanel(panelShader);
     }
 
     {
       auto panelMesh = make_shared<directx::DxMeshInfoPanel>();
       panelMesh->SetDisplayName("Mesh");
 
-      if (logger->EAddPanel(panelMesh, L"Mesh", 1000)) meshManager->SetInfoPanel(panelMesh);
+      if (logger->EAddPanel(panelMesh, "Mesh", 1000)) meshManager->SetInfoPanel(panelMesh);
     }
 
     {
@@ -112,21 +111,21 @@ bool EApplication::_Initialize() {
       panelSound->SetDisplayName("Sound");
 
       // Updated in DirectSoundManager
-      if (logger->EAddPanelNoUpdate(panelSound, L"Sound")) soundManager->SetInfoPanel(panelSound);
+      if (logger->EAddPanelNoUpdate(panelSound, "Sound")) soundManager->SetInfoPanel(panelSound);
     }
 
     {
       auto panelCData = make_shared<ScriptCommonDataInfoPanel>();
       panelCData->SetDisplayName("Common Data");
 
-      logger->EAddPanel(panelCData, L"Common Data", 100);
+      logger->EAddPanel(panelCData, "Common Data", 100);
     }
 
     {
       auto panelScript = make_shared<ScriptInfoPanel>();
       panelScript->SetDisplayName("Script");
 
-      logger->EAddPanel(panelScript, L"Script", 100);
+      logger->EAddPanel(panelScript, "Script", 100);
     }
   }
 
@@ -191,16 +190,16 @@ bool EApplication::_Loop() {
 
       if (logger->IsWindowVisible()) {
         if (auto infoLog = logger->GetInfoPanel()) {
-          std::string fps = StringUtility::Format("Logic: %.2ffps, Render: %.2ffps", fpsController->GetCurrentWorkFps(),
+          String fps = StringUtility::Format("Logic: %.2ffps, Render: %.2ffps", fpsController->GetCurrentWorkFps(),
                                                   fpsController->GetCurrentRenderFps());
           infoLog->SetInfo(0, "Fps", fps);
 
           {
-            const DirectGraphicsConfig &config = graphics->GetGraphicsConfig();
+            const GraphicsConfig &config = graphics->GetGraphicsConfig();
 
             // int widthScreen = widthConfig * graphics->GetScreenWidthRatio();
             // int heightScreen = heightConfig * graphics->GetScreenHeightRatio();
-            std::string screenInfo = StringUtility::Format(
+            String screenInfo = StringUtility::Format(
                 "Width: %d/%d, Height: %d/%d", graphics->GetRenderScreenWidth(), graphics->GetScreenWidth(),
                 graphics->GetRenderScreenHeight(), graphics->GetScreenHeight());
             infoLog->SetInfo(1, "Screen", screenInfo);
@@ -258,7 +257,7 @@ void EApplication::_RenderDisplay() {
     {
       device->SetFVF(VERTEX_TLX::fvf);
 
-      std::array<VERTEX_TLX, 4> verts;
+      Array<VERTEX_TLX, 4> verts;
       auto _Render = [](IDirect3DDevice9 *device, VERTEX_TLX *verts, const D3DXMATRIX *mat) {
         constexpr float bias = -0.5f;
         for (size_t iVert = 0; iVert < 4; ++iVert) {
@@ -410,9 +409,9 @@ bool EApplication::_Finalize() {
 //*******************************************************************
 // EDirectGraphics
 //*******************************************************************
-EDirectGraphics::EDirectGraphics() { defaultWindowTitle_ = L""; }
+EDirectGraphics::EDirectGraphics() { defaultWindowTitle_ = ""; }
 EDirectGraphics::~EDirectGraphics() {}
-bool EDirectGraphics::Initialize(const std::wstring &windowTitle) {
+bool EDirectGraphics::Initialize(const String &windowTitle) {
   defaultWindowTitle_ = windowTitle;
 
   DnhConfiguration *dnhConfig = DnhConfiguration::GetInstance();
@@ -423,7 +422,7 @@ bool EDirectGraphics::Initialize(const std::wstring &windowTitle) {
   size_t windowedWidth = screenWidth;
   size_t windowedHeight = screenHeight;
   {
-    std::vector<POINT> &windowSizeList = dnhConfig->windowSizeList_;
+    Vec<POINT> &windowSizeList = dnhConfig->windowSizeList_;
     size_t windowSizeIndex = dnhConfig->windowSizeIndex;
     if (windowSizeIndex < windowSizeList.size()) {
       windowedWidth = windowSizeList[windowSizeIndex].x;
@@ -431,7 +430,7 @@ bool EDirectGraphics::Initialize(const std::wstring &windowTitle) {
     }
   }
 
-  DirectGraphicsConfig dxConfig;
+  GraphicsConfig dxConfig;
   dxConfig.sizeScreen = {screenWidth, screenHeight};
   dxConfig.sizeScreenDisplay = {windowedWidth, windowedHeight};
   dxConfig.bShowWindow = true;
@@ -462,11 +461,11 @@ bool EDirectGraphics::Initialize(const std::wstring &windowTitle) {
     */
 
     if (windowedWidth > monitorWd || windowedHeight > monitorHt) {
-      std::wstring msg = StringUtility::Format(L"Your monitor size (usable=%dx%d) is too small "
+      String msg = StringUtility::Format("Your monitor size (usable=%dx%d) is too small "
                                                "for the game's window size (%dx%d).\n\nAdjust the window size to fit?",
                                                monitorWd, monitorHt, windowedWidth, windowedHeight);
 
-      int res = ::MessageBoxW(nullptr, msg.c_str(), L"Warning", MB_APPLMODAL | MB_ICONINFORMATION | MB_YESNO);
+      int res = ::MessageBoxW(nullptr, msg.c_str(), "Warning", MB_APPLMODAL | MB_ICONINFORMATION | MB_YESNO);
       if (res == IDYES) {
         //(w1 / h1) = (w2 / h2)
         LONG newWidth, newHeight;
@@ -523,10 +522,10 @@ LRESULT EDirectGraphics::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, L
   return DirectGraphicsPrimaryWindow::_WindowProcedure(hWnd, uMsg, wParam, lParam);
 }
 
-void EDirectGraphics::SetWindowTitle(const std::wstring &title) {
+void EDirectGraphics::SetWindowTitle(const String &title) {
   HWND hWndDisplay = GetParentHWND();
   ::SetWindowTextW(hWndDisplay, (title.size() > 0) ? title.c_str() : defaultWindowTitle_.c_str());
 
-  const std::wstring &sdlTitle = (title.size() > 0) ? title : defaultWindowTitle_;
+  const String &sdlTitle = (title.size() > 0) ? title : defaultWindowTitle_;
   system::SDLWindow::SetTitle(sdlTitle);
 }

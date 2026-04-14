@@ -1,15 +1,24 @@
 add_executable(DnhExecutor
     Application.cpp
+    MainWindow.cpp
+
+    Assets/AssetManager.hpp
 
     Audio/Audio.cpp
+    Audio/AudioGroup.cpp
+    Audio/AudioPlayer.cpp
+    Audio/AudioSource.cpp
 
     Binding/src/ObjSound.cpp
+
+    Common/DnhReplay.cpp
+
+    File/FileManager.cpp
 
     Graphics/DxScriptObjClone.cpp
     Graphics/DxText.cpp
     Graphics/DxObject.cpp
     Graphics/Graphics.cpp
-    Graphics/DxWindow.cpp
     Graphics/DxScript.cpp
     Graphics/Camera.cpp
     Graphics/DxUtility.cpp
@@ -26,27 +35,16 @@ add_executable(DnhExecutor
 
     Input/ReplayInputManager.cpp
 
-    Utility/Utility.cpp
     # Resource file (version info, icon, manifest)
     DnhExecuter.rc
 
-    Utility/System.cpp
-    Utility/FpsController.cpp
-
-    File/FileManager.cpp
-    Utility/RandProvider.cpp
     Utility/CpuInformation.cpp
+    Utility/FpsController.cpp
     Utility/ImGuiLogWindow.cpp
-    MainWindow.cpp
-    Assets/AssetManager.hpp
+    Utility/RandProvider.cpp
     Utility/ShaderParser.cpp
-    Utility/ShaderParser.hpp
-    Audio/AudioGroup.cpp
-    Audio/AudioGroup.hpp
-    Audio/AudioPlayer.cpp
-    Audio/AudioPlayer.hpp
-    Audio/AudioSource.cpp
-    Audio/AudioSource.hpp
+    Utility/System.cpp
+    Utility/Utility.cpp
 )
 
 set_target_properties(DnhExecutor PROPERTIES

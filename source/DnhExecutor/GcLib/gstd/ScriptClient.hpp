@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../pch.h"
 
 #include "../../Utility/GstdUtility.hpp"
 #include "../../Utility/RandProvider.hpp"
@@ -19,7 +18,7 @@ public:
     int lineEnd_;
     int lineStartOriginal_;
     int lineEndOriginal_;
-    std::wstring path_;
+    String path_;
   };
 
 protected:
@@ -29,9 +28,9 @@ public:
   ScriptFileLineMap();
   virtual ~ScriptFileLineMap();
 
-  void AddEntry(const std::wstring &path, int lineAdd, int lineCount);
+  void AddEntry(const String &path, int lineAdd, int lineCount);
   Entry *GetEntry(int line);
-  std::wstring &GetPath(int line);
+  String &GetPath(int line);
   std::list<Entry> &GetEntryList() { return listEntry_; }
 
   void Clear() { listEntry_.clear(); }
@@ -42,27 +41,27 @@ public:
 //*******************************************************************
 class ScriptEngineData {
 protected:
-  std::wstring path_;
+  String path_;
 
   Encoding::Type encoding_;
-  std::vector<char> source_;
+  Vec<char> source_;
 
-  unique_ptr<script_engine> engine_;
+  Box<script_engine> engine_;
   ScriptFileLineMap mapLine_;
 
 public:
   ScriptEngineData();
   virtual ~ScriptEngineData();
 
-  void SetPath(const std::wstring &path) { path_ = path; }
-  std::wstring &GetPath() { return path_; }
+  void SetPath(const String &path) { path_ = path; }
+  String &GetPath() { return path_; }
 
-  void SetSource(std::vector<char> &source);
-  std::vector<char> &GetSource() { return source_; }
+  void SetSource(Vec<char> &source);
+  Vec<char> &GetSource() { return source_; }
   Encoding::Type GetEncoding() { return encoding_; }
 
-  void SetEngine(unique_ptr<script_engine> &&engine) { engine_ = std::move(engine); }
-  unique_ptr<script_engine> &GetEngine() { return engine_; }
+  void SetEngine(Box<script_engine> &&engine) { engine_ = std::move(engine); }
+  Box<script_engine> &GetEngine() { return engine_; }
 
   ScriptFileLineMap *GetScriptFileLineMap() { return &mapLine_; }
 };
@@ -72,20 +71,20 @@ public:
 //*******************************************************************
 class ScriptEngineCache {
 protected:
-  std::map<std::wstring, uptr<ScriptEngineData>> cache_;
+  BTreeMap<String, uptr<ScriptEngineData>> cache_;
 
 public:
   ScriptEngineCache();
 
   void Clear();
 
-  ScriptEngineData *AddCache(const std::wstring &name, uptr<ScriptEngineData> &&data);
-  void RemoveCache(const std::wstring &name);
-  ScriptEngineData *GetCache(const std::wstring &name);
+  ScriptEngineData *AddCache(const String &name, uptr<ScriptEngineData> &&data);
+  void RemoveCache(const String &name);
+  ScriptEngineData *GetCache(const String &name);
 
-  const std::map<std::wstring, uptr<ScriptEngineData>> &GetMap() { return cache_; }
+  const BTreeMap<String, uptr<ScriptEngineData>> &GetMap() { return cache_; }
 
-  bool IsExists(const std::wstring &name);
+  bool IsExists(const String &name);
 };
 
 //*******************************************************************
@@ -94,7 +93,7 @@ public:
 class ScriptLoader;
 class ScriptClientBase {
   friend ScriptLoader;
-  static unique_ptr<script_type_manager> pTypeManager_;
+  static Box<script_type_manager> pTypeManager_;
 
 public:
   enum {
@@ -109,11 +108,11 @@ protected:
   ScriptEngineCache *cache_;
 
   ScriptEngineData *engineData_;
-  unique_ptr<script_machine> machine_;
+  Box<script_machine> machine_;
 
-  std::vector<gstd::function> func_;
-  std::vector<gstd::constant> const_;
-  std::map<std::wstring, std::wstring> definedMacro_;
+  Vec<gstd::function> func_;
+  Vec<gstd::constant> const_;
+  BTreeMap<String, String> definedMacro_;
 
   shared_ptr<RandProvider> mt_;
   shared_ptr<RandProvider> mtEffect_;
@@ -123,23 +122,23 @@ protected:
   int mainThreadID_;
   int64_t idScript_;
 
-  std::vector<gstd::value> listValueArg_;
+  Vec<gstd::value> listValueArg_;
   gstd::value valueRes_;
 
 protected:
   void _AddFunction(const char *name, dnh_func_callback_t f, size_t arguments);
-  void _AddFunction(const std::vector<gstd::function> *f);
-  void _AddConstant(const std::vector<gstd::constant> *c);
+  void _AddFunction(const Vec<gstd::function> *f);
+  void _AddConstant(const Vec<gstd::constant> *c);
 
   void _RaiseErrorFromEngine();
   void _RaiseErrorFromMachine();
-  void _RaiseError(int line, const std::wstring &message);
-  std::wstring _GetErrorLineSource(int line);
+  void _RaiseError(int line, const String &message);
+  String _GetErrorLineSource(int line);
 
-  virtual std::vector<char> _ParseScriptSource(std::vector<char> &source);
+  virtual Vec<char> _ParseScriptSource(Vec<char> &source);
   virtual bool _CreateEngine();
 
-  std::wstring _ExtendPath(std::wstring path);
+  String _ExtendPath(String path);
 
 public:
   ScriptClientBase();
@@ -154,24 +153,24 @@ public:
 
   shared_ptr<RandProvider> GetRand() { return mt_; }
 
-  virtual bool SetSourceFromFile(std::wstring path);
-  virtual void SetSource(std::vector<char> &source);
-  virtual void SetSource(const std::string &source);
+  virtual bool SetSourceFromFile(String path);
+  virtual void SetSource(Vec<char> &source);
+  virtual void SetSource(const String &source);
 
-  std::wstring &GetPath() { return engineData_->GetPath(); }
-  void SetPath(const std::wstring &path) { engineData_->SetPath(path); }
+  String &GetPath() { return engineData_->GetPath(); }
+  void SetPath(const String &path) { engineData_->SetPath(path); }
 
   virtual void Compile();
   virtual void Reset();
   virtual bool Run();
-  virtual bool Run(const std::string &target);
-  virtual bool Run(std::map<std::string, script_block *>::iterator target);
-  bool IsEventExists(const std::string &name, std::map<std::string, script_block *>::iterator &res);
-  void RaiseError(const std::wstring &error) { _RaiseError(machine_->get_error_line(), error); }
-  void RaiseError(const std::string &error) {
+  virtual bool Run(const String &target);
+  virtual bool Run(BTreeMap<String, script_block *>::iterator target);
+  bool IsEventExists(const String &name, BTreeMap<String, script_block *>::iterator &res);
+  void RaiseError(const String &error) { _RaiseError(machine_->get_error_line(), error); }
+  void RaiseError(const String &error) {
     _RaiseError(machine_->get_error_line(), StringUtility::ConvertMultiToWide(error));
   }
-  void Terminate(const std::wstring &error) { machine_->terminate(error); }
+  void Terminate(const String &error) { machine_->terminate(error); }
   int64_t GetScriptID() { return idScript_; }
   size_t GetThreadCount();
 
@@ -182,16 +181,16 @@ public:
   static inline value CreateFloatValue(double r);
   static inline value CreateIntValue(int64_t r);
   static inline value CreateBooleanValue(bool b);
-  static inline value CreateStringValue(const std::wstring &s);
-  static inline value CreateStringValue(const std::string &s);
-  template <typename T> static inline value CreateFloatArrayValue(const std::vector<T> &list);
+  static inline value CreateStringValue(const String &s);
+  static inline value CreateStringValue(const String &s);
+  template <typename T> static inline value CreateFloatArrayValue(const Vec<T> &list);
   template <typename T> static value CreateFloatArrayValue(const T *ptrList, size_t count);
   template <size_t N> static inline value CreateFloatArrayValue(const Math::DVec<N> &arr);
-  template <typename T> static inline value CreateIntArrayValue(const std::vector<T> &list);
+  template <typename T> static inline value CreateIntArrayValue(const Vec<T> &list);
   template <typename T> static value CreateIntArrayValue(const T *ptrList, size_t count);
-  static value CreateStringArrayValue(const std::vector<std::string> &list);
-  static value CreateStringArrayValue(const std::vector<std::wstring> &list);
-  value CreateValueArrayValue(const std::vector<value> &list);
+  static value CreateStringArrayValue(const Vec<String> &list);
+  static value CreateStringArrayValue(const Vec<String> &list);
+  value CreateValueArrayValue(const Vec<value> &list);
 
   static bool IsFloatValue(value &v);
   static bool IsIntValue(value &v);
@@ -343,21 +342,21 @@ public:
 value ScriptClientBase::CreateFloatValue(double r) { return value(script_type_manager::get_float_type(), r); }
 value ScriptClientBase::CreateIntValue(int64_t r) { return value(script_type_manager::get_int_type(), r); }
 value ScriptClientBase::CreateBooleanValue(bool b) { return value(script_type_manager::get_boolean_type(), b); }
-value ScriptClientBase::CreateStringValue(const std::wstring &s) {
+value ScriptClientBase::CreateStringValue(const String &s) {
   return value(script_type_manager::get_string_type(), s);
 }
-value ScriptClientBase::CreateStringValue(const std::string &s) {
+value ScriptClientBase::CreateStringValue(const String &s) {
   return CreateStringValue(StringUtility::ConvertMultiToWide(s));
 }
 
-template <typename T> value ScriptClientBase::CreateFloatArrayValue(const std::vector<T> &list) {
+template <typename T> value ScriptClientBase::CreateFloatArrayValue(const Vec<T> &list) {
   return CreateFloatArrayValue(list.data(), list.size());
 }
 template <typename T> value ScriptClientBase::CreateFloatArrayValue(const T *ptrList, size_t count) {
   type_data *type_float = script_type_manager::get_float_type();
   type_data *type_arr = script_type_manager::get_float_array_type();
   if (ptrList && count > 0) {
-    std::vector<value> res_arr;
+    Vec<value> res_arr;
     res_arr.resize(count);
     for (size_t iVal = 0U; iVal < count; ++iVal) {
       res_arr[iVal] = value(type_float, (double)(ptrList[iVal]));
@@ -367,20 +366,20 @@ template <typename T> value ScriptClientBase::CreateFloatArrayValue(const T *ptr
     res.reset(type_arr, res_arr);
     return res;
   }
-  return value(type_arr, std::wstring());
+  return value(type_arr, String());
 }
 template <size_t N> value ScriptClientBase::CreateFloatArrayValue(const Math::DVec<N> &arr) {
   return CreateFloatArrayValue((double *)arr.data(), N);
 }
 
-template <typename T> value ScriptClientBase::CreateIntArrayValue(const std::vector<T> &list) {
+template <typename T> value ScriptClientBase::CreateIntArrayValue(const Vec<T> &list) {
   return CreateIntArrayValue(list.data(), list.size());
 }
 template <typename T> value ScriptClientBase::CreateIntArrayValue(const T *ptrList, size_t count) {
   type_data *type_int = script_type_manager::get_int_type();
   type_data *type_arr = script_type_manager::get_int_array_type();
   if (ptrList && count > 0) {
-    std::vector<value> res_arr;
+    Vec<value> res_arr;
     res_arr.resize(count);
     for (size_t iVal = 0U; iVal < count; ++iVal) {
       res_arr[iVal] = value(type_int, (int64_t)(ptrList[iVal]));
@@ -390,7 +389,7 @@ template <typename T> value ScriptClientBase::CreateIntArrayValue(const T *ptrLi
     res.reset(type_arr, res_arr);
     return res;
   }
-  return value(type_arr, std::wstring());
+  return value(type_arr, String());
 }
 #pragma endregion ScriptClientBase_impl
 
@@ -401,18 +400,18 @@ class ScriptLoader {
 protected:
   ScriptClientBase *script_;
 
-  std::wstring pathSource_;
-  std::vector<char> src_;
+  String pathSource_;
+  Vec<char> src_;
   Encoding::Type encoding_;
   size_t charSize_;
 
-  unique_ptr<Scanner> scanner_;
+  Box<Scanner> scanner_;
 
   ScriptFileLineMap *mapLine_;
-  std::set<std::wstring> setIncludedPath_;
+  BTreeSet<String> setIncludedPath_;
 
 protected:
-  void _RaiseError(int line, const std::wstring &err);
+  void _RaiseError(int line, const String &err);
   void _DumpRes();
 
   void _ResetScanner(size_t iniReadPos);
@@ -425,12 +424,12 @@ protected:
   void _ConvertToEncoding(Encoding::Type targetEncoding);
 
 public:
-  ScriptLoader(ScriptClientBase *script, const std::wstring &path, std::vector<char> &source,
+  ScriptLoader(ScriptClientBase *script, const String &path, Vec<char> &source,
                ScriptFileLineMap *mapLine);
 
   void Parse();
 
-  std::vector<char> &GetResult() { return src_; }
+  Vec<char> &GetResult() { return src_; }
   ScriptFileLineMap *GetLineMap() { return mapLine_; }
 };
 } // namespace gstd

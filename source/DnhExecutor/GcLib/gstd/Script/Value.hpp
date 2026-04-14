@@ -23,7 +23,7 @@ public:
   type_kind get_kind() { return kind; }
   type_data *get_element() { return element; }
 
-  static std::string string_representation(type_data *data);
+  static String string_representation(type_data *data);
 
   bool operator==(const type_data &other);
   bool operator!=(const type_data &other) { return !this->operator==(other); }
@@ -46,7 +46,7 @@ private:
     bool boolean_value;
     int64_t int_value;
     value *ptr_value;
-    std::shared_ptr<std::vector<value>> p_array_value;
+    Rc<Vec<value>> p_array_value;
   };
 
 public:
@@ -56,7 +56,7 @@ public:
   value(type_data *t, wchar_t v);
   value(type_data *t, bool v);
   value(type_data *t, value *v);
-  value(type_data *t, const std::wstring &v);
+  value(type_data *t, const String &v);
   value(const value &source) { *this = source; }
 
   ~value();
@@ -71,14 +71,14 @@ public:
   value *reset(type_data *t, wchar_t v);
   value *reset(type_data *t, bool v);
   value *reset(type_data *t, value *v);
-  value *reset(type_data *t, std::vector<value> &v);
+  value *reset(type_data *t, Vec<value> &v);
   value *set(type_data *t, int64_t v);
   value *set(type_data *t, double v);
   value *set(type_data *t, wchar_t v);
   value *set(type_data *t, bool v);
   value *set(type_data *t, value *v);
-  value *set(type_data *t, std::vector<value> &v);
-  value *set(type_data *t, std::shared_ptr<std::vector<value>> v);
+  value *set(type_data *t, Vec<value> &v);
+  value *set(type_data *t, Rc<Vec<value>> v);
   value *set(type_data *t);
 
   void make_unique();
@@ -95,8 +95,8 @@ public:
   const value &index_as_array(size_t i) const;
   value &index_as_array(size_t i);
 
-  std::vector<value>::iterator array_get_begin() const;
-  std::vector<value>::iterator array_get_end() const;
+  Vec<value>::iterator array_get_begin() const;
+  Vec<value>::iterator array_get_end() const;
 
   const value &operator[](size_t i) const { return index_as_array(i); }
 
@@ -107,9 +107,9 @@ public:
   wchar_t as_char() const;
   bool as_boolean() const;
   value *as_ptr() const { return ptr_value; }
-  std::wstring as_string() const;
+  String as_string() const;
 
-  std::shared_ptr<std::vector<value>> as_array_ptr() const;
+  Rc<Vec<value>> as_array_ptr() const;
 };
 #pragma pack(pop)
 } // namespace gstd

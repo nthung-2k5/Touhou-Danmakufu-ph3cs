@@ -19,8 +19,8 @@ public:
 // StgControlScriptInformation
 //*******************************************************************
 class StgControlScriptInformation {
-  std::vector<std::shared_ptr<ScriptInformation>> listFreePlayer_;
-  std::shared_ptr<ReplayInformationManager> replayManager_;
+  Vec<Rc<ScriptInformation>> listFreePlayer_;
+  Rc<ReplayInformationManager> replayManager_;
 
 public:
   StgControlScriptInformation();
@@ -28,11 +28,11 @@ public:
 
   void LoadFreePlayerList();
 
-  std::vector<std::shared_ptr<ScriptInformation>> &GetFreePlayerList() { return listFreePlayer_; }
+  Vec<Rc<ScriptInformation>> &GetFreePlayerList() { return listFreePlayer_; }
 
-  void LoadReplayInformation(std::wstring pathMainScript);
+  void LoadReplayInformation(String pathMainScript);
 
-  std::shared_ptr<ReplayInformationManager> GetReplayInformationManager() { return replayManager_; }
+  Rc<ReplayInformationManager> GetReplayInformationManager() { return replayManager_; }
 };
 
 //*******************************************************************
@@ -88,7 +88,7 @@ public:
 protected:
   StgSystemController *systemController_;
 
-  std::map<std::wstring, std::shared_ptr<ScriptInformation>> mapScriptInfo_;
+  BTreeMap<String, Rc<ScriptInformation>> mapScriptInfo_;
 
 public:
   StgControlScript(StgSystemController *systemController);
@@ -207,8 +207,8 @@ public:
 class ScriptInfoPanel : public gstd::ILoggerPanel {
   struct CacheDisplay {
     ScriptEngineData *script;
-    std::string name;
-    std::string path;
+    String name;
+    String path;
   };
 
   struct ScriptDisplay {
@@ -233,8 +233,8 @@ class ScriptInfoPanel : public gstd::ILoggerPanel {
     uintptr_t address;
 
     size_t id;
-    std::string type;
-    std::string name;
+    String type;
+    String name;
     ScriptStatus status;
     size_t tasks;
     uint64_t time;
@@ -250,8 +250,8 @@ class ScriptInfoPanel : public gstd::ILoggerPanel {
   class ManagerDisplay {
   public:
     struct DataPair {
-      std::string key;
-      std::string value;
+      String key;
+      String value;
     };
 
   public:
@@ -262,7 +262,7 @@ class ScriptInfoPanel : public gstd::ILoggerPanel {
     size_t nScriptRun;
     size_t nScriptLoad;
 
-    std::vector<ScriptDisplay> listScripts;
+    Vec<ScriptDisplay> listScripts;
 
     ManagerDisplay(shared_ptr<ScriptManager> manager);
 
@@ -272,9 +272,9 @@ class ScriptInfoPanel : public gstd::ILoggerPanel {
   };
 
 protected:
-  std::vector<CacheDisplay> listCachedScript_;
+  Vec<CacheDisplay> listCachedScript_;
 
-  std::vector<ManagerDisplay> listManager_;
+  Vec<ManagerDisplay> listManager_;
 
   uintptr_t selectedManagerAddr_;
   uintptr_t selectedScriptAddr_;
@@ -290,7 +290,7 @@ private:
 public:
   ScriptInfoPanel();
 
-  virtual void Initialize(const std::string &name);
+  virtual void Initialize(const String &name);
 
   virtual void Update();
   virtual void ProcessGui();

@@ -54,9 +54,6 @@ template <typename E> using Err = std::unexpected<E>;
 using Str = std::string_view;
 using String = std::string;
 
-using WStr = std::wstring_view;
-using WString = std::wstring;
-
 //--------------------------------------------------------------------------
 // Container types
 //--------------------------------------------------------------------------

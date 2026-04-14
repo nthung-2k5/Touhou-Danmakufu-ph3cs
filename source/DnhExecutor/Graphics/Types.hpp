@@ -247,7 +247,7 @@ public:
 };
 
 class DxLine3D : public DxShapeBase {
-  std::array<D3DXVECTOR3, 2> vertex_;
+  Array<D3DXVECTOR3, 2> vertex_;
 
 public:
   DxLine3D() = default;
@@ -264,7 +264,7 @@ public:
 };
 
 class DxTriangle3D : public DxShapeBase {
-  std::array<D3DXVECTOR3, 3> vertex_;
+  Array<D3DXVECTOR3, 3> vertex_;
   D3DXVECTOR3 normal_;
 
   void Compute() {

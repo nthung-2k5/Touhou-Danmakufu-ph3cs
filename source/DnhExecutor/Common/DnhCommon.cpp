@@ -1,45 +1,43 @@
-﻿#include "source/GcLib/pch.h"
-
-#include "DnhCommon.hpp"
+﻿#include "DnhCommon.hpp"
 #include "DnhGcLibImpl.hpp"
 
 #if defined(DNH_PROJ_EXECUTOR)
 //*******************************************************************
 // ScriptInformation
 //*******************************************************************
-const std::wstring ScriptInformation::DEFAULT = L"DEFAULT";
+const String ScriptInformation::DEFAULT = "DEFAULT";
 
-std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring &pathScript,
+Rc<ScriptInformation> ScriptInformation::CreateScriptInformation(const String &pathScript,
                                                                               bool bNeedHeader) {
   shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(pathScript);
   if (reader == nullptr || !reader->Open()) {
-    Logger::WriteError(L"CreateScriptInformation: " + ErrorUtility::GetFileNotFoundErrorMessage(pathScript, true));
+    Logger::WriteError("CreateScriptInformation: " + ErrorUtility::GetFileNotFoundErrorMessage(pathScript, true));
     return nullptr;
   }
 
-  std::string source = reader->ReadToString();
+  String source = reader->ReadToString();
 
-  return CreateScriptInformation(pathScript, L"", source, bNeedHeader);
+  return CreateScriptInformation(pathScript, "", source, bNeedHeader);
 }
 
-std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(const std::wstring &pathScript,
-                                                                              const std::wstring &pathArchive,
-                                                                              const std::string &source,
+Rc<ScriptInformation> ScriptInformation::CreateScriptInformation(const String &pathScript,
+                                                                              const String &pathArchive,
+                                                                              const String &source,
                                                                               bool bNeedHeader) {
-  std::shared_ptr<ScriptInformation> res;
+  Rc<ScriptInformation> res;
 
   Scanner scanner(source);
   Encoding::Type encoding = scanner.GetEncoding();
   try {
     struct Info {
-      std::wstring idScript = L"";
-      std::wstring title = L"";
-      std::wstring text = L"";
-      std::wstring pathImage = L"";
-      std::wstring pathSystem = DEFAULT;
-      std::wstring pathBackground = DEFAULT;
-      std::vector<std::wstring> listPlayer;
-      std::wstring replayName = L"";
+      String idScript = "";
+      String title = "";
+      String text = "";
+      String pathImage = "";
+      String pathSystem = DEFAULT;
+      String pathBackground = DEFAULT;
+      Vec<String> listPlayer;
+      String replayName = "";
     } info;
 
     bool bScript = false;
@@ -55,17 +53,17 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
         break;
       else if (tok.GetType() == Token::Type::TK_SHARP) {
         tok = scanner.Next();
-        std::wstring element = tok.GetElement();
+        String element = tok.GetElement();
 
         bool bValidDanmakufuHeader = false;
-        if (element == L"TouhouDanmakufu" || element == L"東方弾幕風") {
+        if (element == "TouhouDanmakufu" || element == "東方弾幕風") {
           bValidDanmakufuHeader = true;
         } else {
           int start = tok.GetStartPointer();
           int end = tok.GetEndPointer();
           if (encoding == Encoding::UTF8 || encoding == Encoding::UTF8BOM) {
-            static std::string multiThDmfANSI = StringUtility::ConvertWideToMulti(L"東方弾幕風", CP_ACP);
-            static std::string multiThDmfUTF8 = StringUtility::ConvertWideToMulti(L"東方弾幕風", CP_UTF8);
+            static String multiThDmfANSI = StringUtility::ConvertWideToMulti("東方弾幕風", CP_ACP);
+            static String multiThDmfUTF8 = StringUtility::ConvertWideToMulti("東方弾幕風", CP_UTF8);
 
             // Try ANSI, then UTF-8
             bValidDanmakufuHeader = scanner.CompareMemory(start, end, multiThDmfANSI.data()) ||
@@ -77,12 +75,12 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
           bScript = true;
           if (scanner.Next().GetType() != Token::Type::TK_OPENB) continue;
           tok = scanner.Next();
-          std::wstring strType = tok.GetElement();
+          String strType = tok.GetElement();
           if (scanner.Next().GetType() != Token::Type::TK_CLOSEB) throw gstd::wexception();
 
-          static const std::unordered_map<std::wstring, int> mapTypes = {
-              {L"Single", TYPE_SINGLE},   {L"Plural", TYPE_PLURAL}, {L"Stage", TYPE_STAGE},
-              {L"Package", TYPE_PACKAGE}, {L"Player", TYPE_PLAYER},
+          static const HashMap<String, int> mapTypes = {
+              {"Single", TYPE_SINGLE},   {"Plural", TYPE_PLURAL}, {"Stage", TYPE_STAGE},
+              {"Package", TYPE_PACKAGE}, {"Player", TYPE_PLAYER},
           };
           auto itrFind = mapTypes.find(strType);
           if (itrFind != mapTypes.end())
@@ -92,15 +90,15 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
         } else {
 #define LAMBDA_GETSTR(m) [](Info *i, Scanner &sc) { i->m = _GetString(sc); }
           // Do NOT use [&] lambdas
-          static const std::unordered_map<std::wstring, std::function<void(Info *, Scanner &)>> mapFunc = {
-              {L"ID", LAMBDA_GETSTR(idScript)},
-              {L"Title", LAMBDA_GETSTR(title)},
-              {L"Text", LAMBDA_GETSTR(text)},
-              {L"Image", LAMBDA_GETSTR(pathImage)},
-              {L"System", LAMBDA_GETSTR(pathSystem)},
-              {L"Background", LAMBDA_GETSTR(pathBackground)},
-              {L"Player", [](Info *i, Scanner &sc) { i->listPlayer = _GetStringList(sc); }},
-              {L"ReplayName", LAMBDA_GETSTR(replayName)},
+          static const HashMap<String, std::function<void(Info *, Scanner &)>> mapFunc = {
+              {"ID", LAMBDA_GETSTR(idScript)},
+              {"Title", LAMBDA_GETSTR(title)},
+              {"Text", LAMBDA_GETSTR(text)},
+              {"Image", LAMBDA_GETSTR(pathImage)},
+              {"System", LAMBDA_GETSTR(pathSystem)},
+              {"Background", LAMBDA_GETSTR(pathBackground)},
+              {"Player", [](Info *i, Scanner &sc) { i->listPlayer = _GetStringList(sc); }},
+              {"ReplayName", LAMBDA_GETSTR(replayName)},
           };
 #undef LAMBDA_GETSTR
           auto itrFind = mapFunc.find(element);
@@ -115,7 +113,7 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
       if (info.replayName.size() == 0) info.replayName = info.idScript.substr(0, std::min(8U, info.replayName.size()));
 
       if (info.pathImage.size() > 2) {
-        std::wstring &pathImage = info.pathImage;
+        String &pathImage = info.pathImage;
         if (pathImage[0] == L'.' && (pathImage[1] == L'/' || pathImage[1] == L'\\')) {
           pathImage = pathImage.substr(2);
           pathImage = PathProperty::GetFileDirectory(pathScript) + pathImage;
@@ -144,23 +142,23 @@ std::shared_ptr<ScriptInformation> ScriptInformation::CreateScriptInformation(co
   return res;
 }
 
-bool ScriptInformation::IsExcludeExtension(const std::wstring &ext) {
-  static std::set<std::wstring> setExt = {
-      L".dat",
+bool ScriptInformation::IsExcludeExtension(const String &ext) {
+  static BTreeSet<String> setExt = {
+      ".dat",
 
-      L".ttf", L".otf",
+      ".ttf", ".otf",
 
-      L".mid", L".wav",  L".mp3", L".ogg",
+      ".mid", ".wav",  ".mp3", ".ogg",
 
-      L".dxt", L".bmp",  L".jpg", L".jpeg", L".tga", L".png", L".ppm", L".dib", L".hdr", L".pfm",
+      ".dxt", ".bmp",  ".jpg", ".jpeg", ".tga", ".png", ".ppm", ".dib", ".hdr", ".pfm",
 
-      L".mqo", L".elem",
+      ".mqo", ".elem",
   };
   return setExt.find(ext) != setExt.end();
 }
 
-std::wstring ScriptInformation::_GetString(Scanner &scanner) {
-  std::wstring res = DEFAULT;
+String ScriptInformation::_GetString(Scanner &scanner) {
+  String res = DEFAULT;
   scanner.CheckType(scanner.Next(), Token::Type::TK_OPENB);
   Token &tok = scanner.Next();
   if (tok.GetType() == Token::Type::TK_STRING) {
@@ -170,8 +168,8 @@ std::wstring ScriptInformation::_GetString(Scanner &scanner) {
   return res;
 }
 
-std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner &scanner) {
-  std::vector<std::wstring> res;
+Vec<String> ScriptInformation::_GetStringList(Scanner &scanner) {
+  Vec<String> res;
 
   scanner.CheckType(scanner.Next(), Token::Type::TK_OPENB);
   while (true) {
@@ -180,7 +178,7 @@ std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner &scanner) {
     if (type == Token::Type::TK_CLOSEB)
       break;
     else if (type == Token::Type::TK_STRING) {
-      std::wstring wstr = tok.GetString();
+      String wstr = tok.GetString();
       res.push_back(wstr);
     }
   }
@@ -188,23 +186,23 @@ std::vector<std::wstring> ScriptInformation::_GetStringList(Scanner &scanner) {
   return res;
 }
 
-std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreatePlayerScriptInformationList() {
-  std::vector<std::shared_ptr<ScriptInformation>> res;
+Vec<Rc<ScriptInformation>> ScriptInformation::CreatePlayerScriptInformationList() {
+  Vec<Rc<ScriptInformation>> res;
 
-  std::wstring dirInfo = PathProperty::GetFileDirectory(pathScript_);
-  for (const std::wstring &pathPlayer : listPlayer_) {
-    std::wstring path = EPathProperty::ExtendRelativeToFull(dirInfo, pathPlayer);
+  String dirInfo = PathProperty::GetFileDirectory(pathScript_);
+  for (const String &pathPlayer : listPlayer_) {
+    String path = EPathProperty::ExtendRelativeToFull(dirInfo, pathPlayer);
 
     auto reader = FileManager::GetBase()->GetFileReader(path);
     if (reader == nullptr || !reader->Open()) {
-      Logger::WriteError(L"CreatePlayerScriptInformationList: " +
+      Logger::WriteError("CreatePlayerScriptInformationList: " +
                          ErrorUtility::GetFileNotFoundErrorMessage(path, true));
       continue;
     }
 
     auto source = reader->ReadToString();
 
-    auto info = ScriptInformation::CreateScriptInformation(path, L"", source);
+    auto info = ScriptInformation::CreateScriptInformation(path, "", source);
     if (info != nullptr && info->type_ == ScriptInformation::TYPE_PLAYER) {
       res.push_back(info);
     }
@@ -213,9 +211,9 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreatePlayerS
   return res;
 }
 
-std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptInformationList(const std::wstring &path,
+Vec<Rc<ScriptInformation>> ScriptInformation::CreateScriptInformationList(const String &path,
                                                                                                bool bNeedHeader) {
-  std::vector<std::shared_ptr<ScriptInformation>> res;
+  Vec<Rc<ScriptInformation>> res;
 
   File file(path);
   if (!file.Open()) return res;
@@ -234,10 +232,10 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptI
     if (!archive.Open()) return res;
 
     for (auto &[_, entry] : archive.GetEntryMap()) {
-      std::wstring ext = PathProperty::GetFileExtension(entry.path);
+      String ext = PathProperty::GetFileExtension(entry.path);
       if (ScriptInformation::IsExcludeExtension(ext)) continue;
 
-      std::wstring tPath = PathProperty::GetModuleDirectory() + entry.fullPath;
+      String tPath = PathProperty::GetModuleDirectory() + entry.fullPath;
 
       auto buffer = archive.CreateEntryBuffer(&entry);
       auto source = buffer->ReadToString();
@@ -246,27 +244,27 @@ std::vector<std::shared_ptr<ScriptInformation>> ScriptInformation::CreateScriptI
       if (info) res.push_back(info);
     }
   } else {
-    std::wstring ext = PathProperty::GetFileExtension(path);
+    String ext = PathProperty::GetFileExtension(path);
     if (ScriptInformation::IsExcludeExtension(ext)) return res;
 
     file.SetFilePointerBegin();
     auto source = file.ReadToString();
 
-    auto info = CreateScriptInformation(path, L"", source, bNeedHeader);
+    auto info = CreateScriptInformation(path, "", source, bNeedHeader);
     if (info) res.push_back(info);
   }
 
   return res;
 }
 
-std::vector<std::shared_ptr<ScriptInformation>>
-ScriptInformation::FindPlayerScriptInformationList(const std::wstring &dir) {
-  std::vector<std::shared_ptr<ScriptInformation>> res;
+Vec<Rc<ScriptInformation>>
+ScriptInformation::FindPlayerScriptInformationList(const String &dir) {
+  Vec<Rc<ScriptInformation>> res;
 
   if (stdfs::exists(dir) && stdfs::is_directory(dir)) {
     for (auto &itr : stdfs::directory_iterator(dir)) {
       if (itr.is_directory()) {
-        std::wstring tDir = PathProperty::ReplaceYenToSlash(itr.path());
+        String tDir = PathProperty::ReplaceYenToSlash(itr.path());
         tDir = PathProperty::AppendSlash(tDir);
 
         auto infoList = FindPlayerScriptInformationList(tDir);
@@ -274,7 +272,7 @@ ScriptInformation::FindPlayerScriptInformationList(const std::wstring &dir) {
           res.push_back(info);
         }
       } else {
-        std::wstring tPath = PathProperty::ReplaceYenToSlash(itr.path());
+        String tPath = PathProperty::ReplaceYenToSlash(itr.path());
 
         auto infoList = CreateScriptInformationList(tPath, true);
         for (auto &info : infoList) {
@@ -338,9 +336,9 @@ LRESULT ErrorDialog::_WindowProcedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARA
   return _CallPreviousWindowProcedure(hWnd, uMsg, wParam, lParam);
 }
 
-bool ErrorDialog::ShowModal(std::wstring msg) {
+bool ErrorDialog::ShowModal(String msg) {
   HINSTANCE hInst = ::GetModuleHandle(NULL);
-  std::wstring wName = L"ErrorWindow";
+  String wName = "ErrorWindow";
 
   WNDCLASSEX wcex;
   ZeroMemory(&wcex, sizeof(wcex));
@@ -368,7 +366,7 @@ bool ErrorDialog::ShowModal(std::wstring msg) {
   edit_.SetText(msg);
 
   button_.Create(hWnd_);
-  button_.SetText(L"OK");
+  button_.SetText("OK");
   button_.SetBounds(0, 0, 88, 20);
 
   MoveWindowCenter();

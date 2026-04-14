@@ -41,23 +41,23 @@ public:
   };
 
 protected:
-  static std::array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
+  static Array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
 
   struct RenderQueue {
     size_t count;
-    std::vector<StgItemObject *> listItem;
+    Vec<StgItemObject *> listItem;
   };
 
 protected:
   StgStageController *stageController_;
 
-  unique_ptr<SpriteList2D> listSpriteItem_;
-  unique_ptr<SpriteList2D> listSpriteDigit_;
+  Box<SpriteList2D> listSpriteItem_;
+  Box<SpriteList2D> listSpriteDigit_;
 
-  unique_ptr<StgItemDataList> listItemData_;
+  Box<StgItemDataList> listItemData_;
 
-  std::list<std::shared_ptr<StgItemObject>> listObj_;
-  std::vector<RenderQueue> listRenderQueue_; // one for each render pri
+  std::list<Rc<StgItemObject>> listObj_;
+  Vec<RenderQueue> listRenderQueue_; // one for each render pri
 
   std::list<DxCircle> listCircleToPlayer_;
 
@@ -85,7 +85,7 @@ public:
   void Render(int targetPriority);
   void LoadRenderQueue();
 
-  void AddItem(const std::shared_ptr<StgItemObject> &obj) { listObj_.push_back(obj); }
+  void AddItem(const Rc<StgItemObject> &obj) { listObj_.push_back(obj); }
 
   _NODISCARD size_t GetItemCount() const { return listObj_.size(); }
 
@@ -99,9 +99,9 @@ public:
 
   _NODISCARD StgItemDataList *GetItemDataList() const { return listItemData_.get(); }
 
-  bool LoadItemData(const std::wstring &path, bool bReload = false);
+  bool LoadItemData(const String &path, bool bReload = false);
 
-  std::shared_ptr<StgItemObject> CreateItem(ItemType type);
+  Rc<StgItemObject> CreateItem(ItemType type);
 
   void SetItemDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
 
@@ -116,7 +116,7 @@ public:
   void CollectItemsInCircle(const DxCircle &circle);
   void CancelCollectItems();
 
-  std::vector<int> GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType);
+  Vec<int> GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType);
 };
 
 //*******************************************************************
@@ -124,19 +124,19 @@ public:
 //*******************************************************************
 class StgItemDataList {
 private:
-  std::map<std::wstring, std::list<unique_ptr<StgShotVertexBufferContainer>>> mapVertexBuffer_;
-  std::vector<unique_ptr<StgItemData>> listData_;
+  BTreeMap<String, std::list<Box<StgShotVertexBufferContainer>>> mapVertexBuffer_;
+  Vec<Box<StgItemData>> listData_;
 
-  void _ScanItem(std::map<int, unique_ptr<StgItemData>> &mapData, Scanner &scanner);
+  void _ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgItemData *itemData, Scanner &scanner);
 
-  void _LoadVertexBuffers(const std::wstring &name, shared_ptr<Texture> texture,
-                          const std::vector<StgItemData *> &listAddData);
+  void _LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+                          const Vec<StgItemData *> &listAddData);
 
 public:
   StgItemData *GetData(int id) { return id >= 0 && id < listData_.size() ? listData_[id].get() : nullptr; }
 
-  bool AddItemDataList(const std::wstring &path, bool bReload);
+  bool AddItemDataList(const String &path, bool bReload);
 };
 
 //*******************************************************************
@@ -153,9 +153,9 @@ private:
 
   int alpha_;
 
-  unique_ptr<StgItemData> dataOut_;
+  Box<StgItemData> dataOut_;
 
-  std::vector<StgItemDataFrame> listFrame_;
+  Vec<StgItemDataFrame> listFrame_;
   size_t totalFrame_;
 
 public:

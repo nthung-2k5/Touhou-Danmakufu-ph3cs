@@ -112,9 +112,9 @@ struct code;
 struct script_block {
   uint32_t level;
   uint32_t arguments;
-  std::string name;
+  String name;
   dnh_func_callback_t func;
-  std::vector<code> codes;
+  Vec<code> codes;
   block_kind kind;
 
   script_block(uint32_t level, block_kind kind);
@@ -125,7 +125,7 @@ struct code {
 #ifdef _DEBUG
   command_kind command;
   uint32_t line;
-  std::string var_name; // For assign/push_variable
+  String var_name; // For assign/push_variable
 #else
   // MSB 00000000 00000000 00000000 00000000 LSB
   //     <----------LINE----------> <OPCODE>
@@ -153,8 +153,8 @@ struct code {
   code(command_kind _command);
   code(command_kind _command, uint32_t _a0);
   code(command_kind _command, uint32_t _a0, uint32_t _a1);
-  code(command_kind _command, uint32_t _a0, const std::string &_name);
-  code(command_kind _command, uint32_t _a0, uint32_t _a1, const std::string &_name);
+  code(command_kind _command, uint32_t _a0, const String &_name);
+  code(command_kind _command, uint32_t _a0, uint32_t _a1, const String &_name);
   code(command_kind _command, const value &_data);
   code(int _line, command_kind _command, uint32_t _a0);
   code(int _line, command_kind _command, const value &_data);
@@ -217,14 +217,14 @@ private:
 
 public:
   struct arg_data {
-    std::string name;
+    String name;
     type_data *type;
     bool bConst;
 
     arg_data() : arg_data("", nullptr, false) {}
-    arg_data(const std::string &name_) : arg_data(name_, nullptr, false) {}
-    arg_data(const std::string &name_, bool bConst_) : arg_data(name_, nullptr, bConst_) {}
-    arg_data(const std::string &name_, type_data *type_, bool bConst_) : name(name_), type(type_), bConst(bConst_) {}
+    arg_data(const String &name_) : arg_data(name_, nullptr, false) {}
+    arg_data(const String &name_, bool bConst_) : arg_data(name_, nullptr, bConst_) {}
+    arg_data(const String &name_, type_data *type_, bool bConst_) : name(name_), type(type_), bConst(bConst_) {}
   };
   struct symbol {
     uint32_t level;
@@ -235,7 +235,7 @@ public:
     struct {
       bool bAllowOverload;
       script_block *sub;
-      std::vector<arg_data> argData;
+      Vec<arg_data> argData;
     };
     // Variable
     struct {
@@ -247,25 +247,25 @@ public:
     symbol();
     symbol(uint32_t lv, type_data *type_);
     symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub);
-    symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub, const std::vector<arg_data> &argData_);
+    symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub, const Vec<arg_data> &argData_);
     symbol(uint32_t lv, type_data *type_, uint32_t var_, bool bConst_);
   };
 
-  struct scope_t : public std::multimap<std::string, symbol> {
+  struct scope_t : public std::multimap<String, symbol> {
     block_kind kind;
 
     scope_t(block_kind the_kind) : kind(the_kind) {}
 
-    symbol *singular_insert(const std::string &name, const symbol &s, int argc = 0);
+    symbol *singular_insert(const String &name, const symbol &s, int argc = 0);
   };
 
   std::list<scope_t> frame;
   script_scanner *lexer_main;
   script_engine *engine;
   bool error;
-  std::wstring error_message;
+  String error_message;
   int error_line;
-  std::map<std::string, script_block *> events;
+  BTreeMap<String, script_block *> events;
 
   script_block *block_const_reg;
   size_t count_base_constants;
@@ -273,8 +273,8 @@ public:
   parser(script_engine *e, script_scanner *s);
   virtual ~parser() {}
 
-  void load_functions(std::vector<function> *list_func);
-  void load_constants(std::vector<constant> *list_const);
+  void load_functions(Vec<function> *list_func);
+  void load_constants(Vec<constant> *list_const);
   void begin_parse();
 
   void parse_parentheses(script_block *block, parser_state_t *state);
@@ -292,28 +292,28 @@ public:
   void parse_ternary(script_block *block, parser_state_t *state);
   void parse_expression(script_block *block, parser_state_t *state);
 
-  int parse_arguments(script_block *block, parser_state_t *state, const std::vector<arg_data> *argsData);
+  int parse_arguments(script_block *block, parser_state_t *state, const Vec<arg_data> *argsData);
   void parse_single_statement(script_block *block, parser_state_t *state, bool check_terminator,
                               token_kind statement_terminator);
   void parse_statements(script_block *block, parser_state_t *state, token_kind block_terminator,
                         token_kind statement_terminator);
 
-  block_return_t parse_block(script_block *block, parser_state_t *state, const std::vector<arg_data> *args,
+  block_return_t parse_block(script_block *block, parser_state_t *state, const Vec<arg_data> *args,
                              bool allow_single = false);
   size_t parse_block_inlined(script_block *block, parser_state_t *state, bool allow_single = true);
 
 private:
   void register_function(const function &func);
 
-  symbol *search(const std::string &name, scope_t **ptrScope = nullptr);
-  symbol *search(const std::string &name, int argc, scope_t **ptrScope = nullptr);
-  symbol *search_in(scope_t *scope, const std::string &name);
-  symbol *search_in(scope_t *scope, const std::string &name, int argc);
+  symbol *search(const String &name, scope_t **ptrScope = nullptr);
+  symbol *search(const String &name, int argc, scope_t **ptrScope = nullptr);
+  symbol *search_in(scope_t *scope, const String &name);
+  symbol *search_in(scope_t *scope, const String &name, int argc);
   symbol *search_result();
 
   arg_data parse_variable_decl(parser_state_t *state, bool bParameter);
   void parse_type_decl(parser_state_t *state, arg_data *pArg);
-  int scan_current_scope(parser_state_t *state, int level, int initVar, const std::vector<arg_data> *args);
+  int scan_current_scope(parser_state_t *state, int level, int initVar, const Vec<arg_data> *args);
 
   void write_operation(script_block *block, parser_state_t *state, const char *name, int clauses);
   void write_operation(script_block *block, parser_state_t *state, const symbol *s, int clauses);
@@ -324,12 +324,12 @@ private:
                            size_t ip_continue);
   void scan_final(script_block *block, parser_state_t *state);
 
-  inline static void parser_assert(bool expr, const std::wstring &error);
-  inline static void parser_assert(bool expr, const std::string &error);
-  inline static void parser_assert(parser_state_t *state, bool expr, const std::wstring &error);
-  inline static void parser_assert(parser_state_t *state, bool expr, const std::string &error);
-  inline static void parser_assert(int line, bool expr, const std::wstring &error);
-  inline static void parser_assert(int line, bool expr, const std::string &error);
+  inline static void parser_assert(bool expr, const String &error);
+  inline static void parser_assert(bool expr, const String &error);
+  inline static void parser_assert(parser_state_t *state, bool expr, const String &error);
+  inline static void parser_assert(parser_state_t *state, bool expr, const String &error);
+  inline static void parser_assert(int line, bool expr, const String &error);
+  inline static void parser_assert(int line, bool expr, const String &error);
 
   static bool _parser_skip_post_decl(parser_state_t *state, int *pBrk, int *pPar);
   static void _parser_assert_end(parser_state_t *state);
@@ -341,22 +341,22 @@ private:
   inline static command_kind get_replacing_jump(command_kind c);
 };
 
-void parser::parser_assert(bool expr, const std::wstring &error) {
+void parser::parser_assert(bool expr, const String &error) {
   if (!expr) throw parser_error(error);
 }
-void parser::parser_assert(bool expr, const std::string &error) {
+void parser::parser_assert(bool expr, const String &error) {
   if (!expr) throw parser_error(error);
 }
-void parser::parser_assert(parser_state_t *state, bool expr, const std::wstring &error) {
+void parser::parser_assert(parser_state_t *state, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(state->lex->line, error);
 }
-void parser::parser_assert(parser_state_t *state, bool expr, const std::string &error) {
+void parser::parser_assert(parser_state_t *state, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(state->lex->line, error);
 }
-void parser::parser_assert(int line, bool expr, const std::wstring &error) {
+void parser::parser_assert(int line, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(line, error);
 }
-void parser::parser_assert(int line, bool expr, const std::string &error) {
+void parser::parser_assert(int line, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(line, error);
 }
 

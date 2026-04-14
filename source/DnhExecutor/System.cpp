@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "ScriptSelectScene.hpp"
 #include "StgScene.hpp"
 #include "System.hpp"
@@ -32,27 +31,27 @@ void SystemController::Reset() {
   fileManager->ClearArchiveFileCache();
 
   DnhConfiguration *config = DnhConfiguration::CreateInstance();
-  const std::wstring &pathPackageScript = config->packageScriptPath;
+  const String &pathPackageScript = config->packageScriptPath;
   if (pathPackageScript.size() == 0) {
     infoSystem_->UpdateFreePlayerScriptInformationList();
     sceneManager_->TransTitleScene();
   } else {
-    std::shared_ptr<ScriptInformation> info = ScriptInformation::CreateScriptInformation(pathPackageScript, false);
+    Rc<ScriptInformation> info = ScriptInformation::CreateScriptInformation(pathPackageScript, false);
     if (info == nullptr)
-      ShowErrorDialog(L"ScriptReset: " + ErrorUtility::GetFileNotFoundErrorMessage(pathPackageScript, true));
+      ShowErrorDialog("ScriptReset: " + ErrorUtility::GetFileNotFoundErrorMessage(pathPackageScript, true));
     else
       sceneManager_->TransPackageScene(info, true);
   }
 }
 void SystemController::ClearTaskWithoutSystem() {
-  std::set<const std::type_info *> listInfo;
+  BTreeSet<const std::type_info *> listInfo;
   listInfo.insert(&typeid(SystemTransitionEffectTask));
   listInfo.insert(&typeid(SystemResidentTask));
 
   ETaskManager *taskManager = ETaskManager::GetInstance();
   taskManager->RemoveTaskWithoutTypeInfo(listInfo);
 }
-void SystemController::ShowErrorDialog(const std::wstring &msg) {
+void SystemController::ShowErrorDialog(const String &msg) {
   HWND hParent = EDirectGraphics::GetInstance()->GetAttachedWindowHandle();
   ErrorDialog dialog(hParent);
   dialog.ShowModal(msg);
@@ -103,13 +102,13 @@ void SceneManager::TransScriptSelectScene(int type) {
   if (type == ScriptSelectScene::TYPE_SINGLE || type == ScriptSelectScene::TYPE_PLURAL ||
       type == ScriptSelectScene::TYPE_STAGE || type == ScriptSelectScene::TYPE_PACKAGE ||
       type == ScriptSelectScene::TYPE_DIR || type == ScriptSelectScene::TYPE_ALL) {
-    std::wstring dir = EPathProperty::GetStgScriptRootDirectory();
+    String dir = EPathProperty::GetStgScriptRootDirectory();
     SystemInformation *systemInfo = SystemController::GetInstance()->GetSystemInformation();
     if (type == ScriptSelectScene::TYPE_DIR) {
       dir = systemInfo->GetLastScriptSearchDirectory();
     }
     ScriptSelectFileModel *fileModel = new ScriptSelectFileModel(type, dir);
-    const std::wstring &pathWait = systemInfo->GetLastSelectedScriptPath();
+    const String &pathWait = systemInfo->GetLastSelectedScriptPath();
     fileModel->SetWaitPath(pathWait);
     model.reset(fileModel);
   }
@@ -125,9 +124,9 @@ void SceneManager::TransScriptSelectScene_Last() {
   int type = SystemController::GetInstance()->GetSystemInformation()->GetLastSelectScriptSceneType();
   TransScriptSelectScene(type);
 }
-void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
-                                 std::shared_ptr<ScriptInformation> infoPlayer,
-                                 std::shared_ptr<ReplayInformation> infoReplay) {
+void SceneManager::TransStgScene(Rc<ScriptInformation> infoMain,
+                                 Rc<ScriptInformation> infoPlayer,
+                                 Rc<ReplayInformation> infoReplay) {
   EDirectSoundManager *soundManager = EDirectSoundManager::GetInstance();
   soundManager->Clear();
 
@@ -141,7 +140,7 @@ void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
 
   try {
     // STGシーン初期化
-    std::shared_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
+    Rc<StgSystemInformation> infoStgSystem(new StgSystemInformation());
     infoStgSystem->SetMainScriptInformation(infoMain);
 
     shared_ptr<StgSystemController> task(new EStgSystemController());
@@ -175,15 +174,15 @@ void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
   }
 }
 
-void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
-                                 std::shared_ptr<ReplayInformation> infoReplay) {
+void SceneManager::TransStgScene(Rc<ScriptInformation> infoMain,
+                                 Rc<ReplayInformation> infoReplay) {
   try {
-    const std::wstring &replayPlayerID = infoReplay->GetPlayerScriptID();
-    const std::wstring &replayPlayerScriptFileName = infoReplay->GetPlayerScriptFileName();
+    const String &replayPlayerID = infoReplay->GetPlayerScriptID();
+    const String &replayPlayerScriptFileName = infoReplay->GetPlayerScriptFileName();
 
     // 自機を検索
-    std::shared_ptr<ScriptInformation> infoPlayer;
-    std::vector<std::shared_ptr<ScriptInformation>> listPlayer;
+    Rc<ScriptInformation> infoPlayer;
+    Vec<Rc<ScriptInformation>> listPlayer;
 
     if (infoMain->listPlayer_.size() == 0) {
       listPlayer = SystemController::GetInstance()->GetSystemInformation()->GetFreePlayerScriptInformationList();
@@ -194,7 +193,7 @@ void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
     for (auto &tInfo : listPlayer) {
       if (tInfo->id_ != replayPlayerID) continue;
 
-      std::wstring tPlayerScriptFileName = PathProperty::GetFileName(tInfo->pathScript_);
+      String tPlayerScriptFileName = PathProperty::GetFileName(tInfo->pathScript_);
       if (tPlayerScriptFileName != replayPlayerScriptFileName) continue;
 
       infoPlayer = tInfo;
@@ -202,7 +201,7 @@ void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
     }
 
     if (infoPlayer == nullptr) {
-      std::wstring log = StringUtility::Format(L"Player script not found: [%s]", replayPlayerScriptFileName.c_str());
+      String log = StringUtility::Format("Player script not found: [%s]", replayPlayerScriptFileName.c_str());
       throw gstd::wexception(log.c_str());
     }
 
@@ -220,7 +219,7 @@ void SceneManager::TransStgScene(std::shared_ptr<ScriptInformation> infoMain,
     // EFileManager::GetInstance()->ClearArchiveFileCache();
   }
 }
-void SceneManager::TransPackageScene(std::shared_ptr<ScriptInformation> infoMain, bool bOnlyPackage) {
+void SceneManager::TransPackageScene(Rc<ScriptInformation> infoMain, bool bOnlyPackage) {
   EDirectSoundManager *soundManager = EDirectSoundManager::GetInstance();
   soundManager->Clear();
 
@@ -234,7 +233,7 @@ void SceneManager::TransPackageScene(std::shared_ptr<ScriptInformation> infoMain
 
   try {
     // STGシーン初期化
-    std::shared_ptr<StgSystemInformation> infoStgSystem(new StgSystemInformation());
+    Rc<StgSystemInformation> infoStgSystem(new StgSystemInformation());
     infoStgSystem->SetMainScriptInformation(infoMain);
 
     shared_ptr<StgSystemController> task = nullptr;
@@ -343,23 +342,23 @@ SystemInformation::SystemInformation() {
   lastPlayerSelectIndex_ = 0;
 }
 SystemInformation::~SystemInformation() {}
-void SystemInformation::_SearchFreePlayerScript(const std::wstring &dir) {
+void SystemInformation::_SearchFreePlayerScript(const String &dir) {
   listFreePlayer_ = ScriptInformation::FindPlayerScriptInformationList(dir);
   for (auto &info : listFreePlayer_) {
-    const std::wstring &path = info->pathScript_;
-    std::wstring log =
-        StringUtility::Format(L"Found free player script: [%s]", PathProperty::ReduceModuleDirectory(path).c_str());
+    const String &path = info->pathScript_;
+    String log =
+        StringUtility::Format("Found free player script: [%s]", PathProperty::ReduceModuleDirectory(path).c_str());
     ELogger::WriteTop(log);
   }
 }
 void SystemInformation::UpdateFreePlayerScriptInformationList() {
   listFreePlayer_.clear();
-  const std::wstring &dir = EPathProperty::GetPlayerScriptRootDirectory();
+  const String &dir = EPathProperty::GetPlayerScriptRootDirectory();
   _SearchFreePlayerScript(dir);
 
   // ソート
   std::sort(listFreePlayer_.begin(), listFreePlayer_.end(),
-            [](const std::shared_ptr<ScriptInformation> &r, const std::shared_ptr<ScriptInformation> &l) {
+            [](const Rc<ScriptInformation> &r, const Rc<ScriptInformation> &l) {
               return ScriptInformation::Sort::Compare(r, l);
             });
 }
@@ -397,6 +396,6 @@ void SystemResidentTask::RenderFps() {
 
   EFpsController *fpsController = EFpsController::GetInstance();
   float fps = fpsController->GetCurrentRenderFps();
-  textFps_.SetText(StringUtility::Format(L"%.2ffps", fps));
+  textFps_.SetText(StringUtility::Format("%.2ffps", fps));
   textFps_.Render();
 }

@@ -28,18 +28,18 @@ public:
   };
 
 protected:
-  std::shared_ptr<StgSystemInformation> infoSystem_;
+  Rc<StgSystemInformation> infoSystem_;
 
-  unique_ptr<ScriptEngineCache> scriptEngineCache_;
-  unique_ptr<ScriptCommonDataManager> commonDataManager_;
+  Box<ScriptEngineCache> scriptEngineCache_;
+  Box<ScriptCommonDataManager> commonDataManager_;
 
-  unique_ptr<StgEndScene> endScene_;
-  unique_ptr<StgReplaySaveScene> replaySaveScene_;
+  Box<StgEndScene> endScene_;
+  Box<StgReplaySaveScene> replaySaveScene_;
 
-  unique_ptr<StgStageController> stageController_;
-  unique_ptr<StgPackageController> packageController_;
+  Box<StgStageController> stageController_;
+  Box<StgPackageController> packageController_;
 
-  unique_ptr<StgControlScriptInformation> infoControlScript_;
+  Box<StgControlScriptInformation> infoControlScript_;
 
   bool bPrevWindowFocused_;
 
@@ -53,8 +53,8 @@ public:
   StgSystemController();
   ~StgSystemController();
 
-  void Initialize(std::shared_ptr<StgSystemInformation> infoSystem);
-  void Start(std::shared_ptr<ScriptInformation> infoPlayer, std::shared_ptr<ReplayInformation> infoReplay);
+  void Initialize(Rc<StgSystemInformation> infoSystem);
+  void Start(Rc<ScriptInformation> infoPlayer, Rc<ReplayInformation> infoReplay);
 
   void Work();
   void Render();
@@ -66,7 +66,7 @@ public:
 
   static StgSystemController *GetBase() { return base_; }
 
-  std::shared_ptr<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
+  Rc<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
 
   StgStageController *GetStageController() { return stageController_.get(); }
   StgPackageController *GetPackageController() { return packageController_.get(); }
@@ -76,16 +76,16 @@ public:
   ScriptEngineCache *GetScriptEngineCache() { return scriptEngineCache_.get(); }
   ScriptCommonDataManager *GetCommonDataManager() { return commonDataManager_.get(); }
 
-  void StartStgScene(std::shared_ptr<StgStageInformation> infoStage,
-                     std::shared_ptr<ReplayInformation::StageData> replayStageData);
-  void StartStgScene(std::shared_ptr<StgStageStartData> startData);
+  void StartStgScene(Rc<StgStageInformation> infoStage,
+                     Rc<ReplayInformation::StageData> replayStageData);
+  void StartStgScene(Rc<StgStageStartData> startData);
 
   void TransStgEndScene();
   void TransReplaySaveScene();
 
-  std::shared_ptr<ReplayInformation> CreateReplayInformation();
+  Rc<ReplayInformation> CreateReplayInformation();
   void TerminateScriptAll();
-  std::vector<weak_ptr<ScriptManager>> GetScriptManagers();
+  Vec<weak_ptr<ScriptManager>> GetScriptManagers();
 };
 
 //*******************************************************************
@@ -106,17 +106,17 @@ private:
   bool bEndStg_;
   bool bRetry_;
 
-  std::wstring pathPauseScript_;
-  std::wstring pathEndSceneScript_;
-  std::wstring pathReplaySaveSceneScript_;
+  String pathPauseScript_;
+  String pathEndSceneScript_;
+  String pathReplaySaveSceneScript_;
 
-  std::list<std::wstring> listError_;
-  std::shared_ptr<ScriptInformation> infoMain_;
-  std::shared_ptr<ReplayInformation> infoReplayActive_;
+  std::list<String> listError_;
+  Rc<ScriptInformation> infoMain_;
+  Rc<ReplayInformation> infoReplayActive_;
 
   int invalidPriMin_;
   int invalidPriMax_;
-  std::set<int16_t> listReplayTargetKey_;
+  BTreeSet<int16_t> listReplayTargetKey_;
 
 public:
   StgSystemInformation();
@@ -131,26 +131,26 @@ public:
   bool IsRetry() { return bRetry_; }
   void SetRetry() { bRetry_ = true; }
   bool IsError() { return listError_.size() > 0; }
-  void SetError(const std::wstring &error) { listError_.push_back(error); }
-  std::wstring GetErrorMessage();
+  void SetError(const String &error) { listError_.push_back(error); }
+  String GetErrorMessage();
 
-  std::wstring &GetPauseScriptPath() { return pathPauseScript_; }
-  void SetPauseScriptPath(const std::wstring &path) { pathPauseScript_ = path; }
-  std::wstring &GetEndSceneScriptPath() { return pathEndSceneScript_; }
-  void SetEndSceneScriptPath(const std::wstring &path) { pathEndSceneScript_ = path; }
-  std::wstring &GetReplaySaveSceneScriptPath() { return pathReplaySaveSceneScript_; }
-  void SetReplaySaveSceneScriptPath(const std::wstring &path) { pathReplaySaveSceneScript_ = path; }
+  String &GetPauseScriptPath() { return pathPauseScript_; }
+  void SetPauseScriptPath(const String &path) { pathPauseScript_ = path; }
+  String &GetEndSceneScriptPath() { return pathEndSceneScript_; }
+  void SetEndSceneScriptPath(const String &path) { pathEndSceneScript_ = path; }
+  String &GetReplaySaveSceneScriptPath() { return pathReplaySaveSceneScript_; }
+  void SetReplaySaveSceneScriptPath(const String &path) { pathReplaySaveSceneScript_ = path; }
 
-  std::shared_ptr<ScriptInformation> GetMainScriptInformation() { return infoMain_; }
-  void SetMainScriptInformation(std::shared_ptr<ScriptInformation> info) { infoMain_ = info; }
+  Rc<ScriptInformation> GetMainScriptInformation() { return infoMain_; }
+  void SetMainScriptInformation(Rc<ScriptInformation> info) { infoMain_ = info; }
 
-  std::shared_ptr<ReplayInformation> GetActiveReplayInformation() { return infoReplayActive_; }
-  void SetActiveReplayInformation(std::shared_ptr<ReplayInformation> info) { infoReplayActive_ = info; }
+  Rc<ReplayInformation> GetActiveReplayInformation() { return infoReplayActive_; }
+  void SetActiveReplayInformation(Rc<ReplayInformation> info) { infoReplayActive_ = info; }
 
   void SetInvalidRenderPriority(int priMin, int priMax);
   int GetInvalidRenderPriorityMin() { return invalidPriMin_; }
   int GetInvalidRenderPriorityMax() { return invalidPriMax_; }
 
   void AddReplayTargetKey(int16_t id) { listReplayTargetKey_.insert(id); }
-  std::set<int16_t> &GetReplayTargetKeyList() { return listReplayTargetKey_; }
+  BTreeSet<int16_t> &GetReplayTargetKeyList() { return listReplayTargetKey_; }
 };

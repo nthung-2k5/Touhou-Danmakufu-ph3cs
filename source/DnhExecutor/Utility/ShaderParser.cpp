@@ -64,7 +64,7 @@ template <ctll::fixed_string Pattern> static String extractAndRemoveFunction(Str
   const size_t braceStart = startPos + matchLen - 1;
 
   int depth = 0;
-  size_t braceEnd = std::string::npos;
+  size_t braceEnd = String::npos;
 
   for (size_t i = braceStart; i < code.length(); ++i) {
     if (code.at(i) == '{')
@@ -78,7 +78,7 @@ template <ctll::fixed_string Pattern> static String extractAndRemoveFunction(Str
     }
   }
 
-  if (braceEnd == std::string::npos) return "";
+  if (braceEnd == String::npos) return "";
 
   String body = code.substr(braceStart + 1, braceEnd - braceStart - 1);
   code.erase(startPos, braceEnd - startPos + 1);

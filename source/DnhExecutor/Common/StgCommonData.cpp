@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "StgCommonData.hpp"
 #include "StgSystem.hpp"
@@ -12,7 +11,7 @@ ScriptCommonDataManager::~ScriptCommonDataManager() { mapData_.clear(); }
 
 void ScriptCommonDataManager::Clear() { mapData_.clear(); }
 
-void ScriptCommonDataManager::Erase(const std::string &name) {
+void ScriptCommonDataManager::Erase(const String &name) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
     itr->second->Clear();
@@ -20,16 +19,16 @@ void ScriptCommonDataManager::Erase(const std::string &name) {
   }
 }
 
-ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name) {
+ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name) {
   return CreateArea(name, make_unique<ScriptCommonDataArea>());
 }
 
-ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name,
+ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name,
                                                                        const DataArea &source) {
   return CreateArea(name, make_unique<ScriptCommonDataArea>(source));
 }
 
-ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std::string &name, DataArea_UPtr &&area) {
+ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name, DataArea_UPtr &&area) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
     auto warn = STR_FMT("ScriptCommonDataManager: Area \"%s\" already exists.", name.c_str());
@@ -41,7 +40,7 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const std
   return inserted.get();
 }
 
-void ScriptCommonDataManager::CopyArea(const std::string &nameDest, const std::string &nameSrc) {
+void ScriptCommonDataManager::CopyArea(const String &nameDest, const String &nameSrc) {
   auto &dataSrc = mapData_[nameSrc];
   auto dataDest = make_unique<ScriptCommonDataArea>();
 
@@ -50,7 +49,7 @@ void ScriptCommonDataManager::CopyArea(const std::string &nameDest, const std::s
   CreateArea(nameDest, MOVE(dataDest));
 }
 
-ScriptCommonDataManager::DataArea *ScriptCommonDataManager::GetArea(const std::string &name) {
+ScriptCommonDataManager::DataArea *ScriptCommonDataManager::GetArea(const String &name) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
     return itr->second.get();
@@ -58,11 +57,11 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::GetArea(const std::s
   return nullptr;
 }
 
-void ScriptCommonDataManager::SetArea(const std::string &name, DataArea_UPtr &&source) {
+void ScriptCommonDataManager::SetArea(const String &name, DataArea_UPtr &&source) {
   mapData_[name] = MOVE(source);
 }
 
-void ScriptCommonDataManager::SetArea(const std::string &name, const DataArea &source) {
+void ScriptCommonDataManager::SetArea(const String &name, const DataArea &source) {
   if (auto area = GetArea(name)) {
     *area = source;
   } else {
@@ -79,13 +78,13 @@ ScriptCommonDataArea::~ScriptCommonDataArea() {}
 
 void ScriptCommonDataArea::Clear() { mapValue_.clear(); }
 
-optional<ScriptCommonDataArea::MapIter> ScriptCommonDataArea::GetValue(const std::string &name) {
+optional<ScriptCommonDataArea::MapIter> ScriptCommonDataArea::GetValue(const String &name) {
   auto itr = mapValue_.find(name);
   if (itr != mapValue_.end()) return itr;
   return {};
 }
 
-value *ScriptCommonDataArea::GetValueRef(const std::string &name) {
+value *ScriptCommonDataArea::GetValueRef(const String &name) {
   auto itr = mapValue_.find(name);
   return GetValueRef(itr);
 }
@@ -95,14 +94,14 @@ value *ScriptCommonDataArea::GetValueRef(MapIter where) {
   return &where->second;
 }
 
-void ScriptCommonDataArea::SetValue(const std::string &name, value v) { mapValue_[name] = v; }
+void ScriptCommonDataArea::SetValue(const String &name, value v) { mapValue_[name] = v; }
 
 void ScriptCommonDataArea::SetValue(MapIter where, value v) {
   if (where == mapValue_.end()) return;
   where->second = v;
 }
 
-void ScriptCommonDataArea::DeleteValue(const std::string &name) { mapValue_.erase(name); }
+void ScriptCommonDataArea::DeleteValue(const String &name) { mapValue_.erase(name); }
 
 void ScriptCommonDataArea::Copy(ScriptCommonDataArea *source) {
   // Copy assign
@@ -112,7 +111,7 @@ void ScriptCommonDataArea::Copy(ScriptCommonDataArea *source) {
 void ScriptCommonDataArea::ReadRecord(RecordBuffer &record) {
   mapValue_.clear();
 
-  for (const std::string &key : record.GetKeyList()) {
+  for (const String &key : record.GetKeyList()) {
     RecordEntry *entry = record.GetEntry(key);
     auto &buffer = entry->GetBufferRef();
 
@@ -153,7 +152,7 @@ value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
   case type_data::type_kind::tk_array: {
     uint32_t arrayLength = buffer.ReadValue<uint32_t>();
     if (arrayLength > 0U) {
-      std::vector<value> v;
+      Vec<value> v;
       v.resize(arrayLength);
       for (uint32_t iArray = 0; iArray < arrayLength; iArray++) {
         v[iArray] = _ReadRecord(buffer);
@@ -162,7 +161,7 @@ value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
       res.reset(scriptTypeManager->get_array_type(v[0].get_type()), v);
       return res;
     }
-    return value(scriptTypeManager->get_null_array_type(), std::wstring());
+    return value(scriptTypeManager->get_null_array_type(), String());
   }
   }
 
@@ -243,7 +242,7 @@ bool ScriptCommonData_Pointer::IsValid() const { return area != nullptr && data 
 //****************************************************************************
 ScriptCommonDataInfoPanel::ScriptCommonDataInfoPanel() : selectedData_(UINT_MAX) {}
 
-void ScriptCommonDataInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+void ScriptCommonDataInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
 
 void ScriptCommonDataInfoPanel::Update() {
   listDisplay_.clear();
@@ -348,7 +347,7 @@ void ScriptCommonDataInfoPanel::ProcessGui() {
   ImGui::EndChild();
 }
 
-ScriptCommonDataInfoPanel::CommonDataDisplay::CommonDataDisplay(ScriptCommonDataArea *data, const std::string &name)
+ScriptCommonDataInfoPanel::CommonDataDisplay::CommonDataDisplay(ScriptCommonDataArea *data, const String &name)
     : data(data), name(name) {}
 
 void ScriptCommonDataInfoPanel::CommonDataDisplay::LoadValues() {
@@ -357,7 +356,7 @@ void ScriptCommonDataInfoPanel::CommonDataDisplay::LoadValues() {
     Lock lock(Logger::GetTop()->GetLock());
 
     {
-      std::vector<DataPair> res;
+      Vec<DataPair> res;
 
       // Sorted alphabetically by key
       for (auto &[key, value] : *data) {

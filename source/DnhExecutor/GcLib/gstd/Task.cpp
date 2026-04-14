@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "Task.hpp"
 
@@ -7,7 +6,7 @@ using namespace gstd;
 //****************************************************************************
 // TaskFunction
 //****************************************************************************
-std::wstring TaskFunction::GetInfoAsString() { return task_->GetInfoAsString(); }
+String TaskFunction::GetInfoAsString() { return task_->GetInfoAsString(); }
 
 //****************************************************************************
 // TaskBase
@@ -129,7 +128,7 @@ void TaskManager::RemoveTask(const std::type_info &info) {
     iTask = nullptr;
   }
 }
-void TaskManager::RemoveTaskWithoutTypeInfo(std::set<const std::type_info *> listInfo) {
+void TaskManager::RemoveTaskWithoutTypeInfo(BTreeSet<const std::type_info *> listInfo) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
     const std::type_info &tInfo = typeid(*(iTask.get()));
@@ -141,7 +140,7 @@ void TaskManager::RemoveTaskWithoutTypeInfo(std::set<const std::type_info *> lis
 void TaskManager::InitializeFunctionDivision(int divFunc, int maxPri) {
   if (mapFunc_.find(divFunc) != mapFunc_.end())
     throw gstd::wexception("TaskManager: Function Division already exists.");
-  std::vector<std::list<shared_ptr<TaskFunction>>> vectPri;
+  Vec<std::list<shared_ptr<TaskFunction>>> vectPri;
   vectPri.resize(maxPri);
   mapFunc_[divFunc] = vectPri;
 }
@@ -168,8 +167,8 @@ void TaskManager::CallFunction(int divFunc) {
 }
 void TaskManager::AddFunction(int divFunc, shared_ptr<TaskFunction> func, int pri, int idFunc) {
   auto itrDiv = mapFunc_.find(divFunc);
-  if (itrDiv == mapFunc_.end()) throw gstd::wexception(L"TaskManager: Division does not exist.");
-  std::vector<std::list<shared_ptr<TaskFunction>>> &vectPri = itrDiv->second;
+  if (itrDiv == mapFunc_.end()) throw gstd::wexception("TaskManager: Division does not exist.");
+  Vec<std::list<shared_ptr<TaskFunction>>> &vectPri = itrDiv->second;
   func->id_ = idFunc;
   vectPri[pri].push_back(func);
 }
@@ -299,7 +298,7 @@ TaskInfoPanel::TaskInfoPanel() {
   // timeUpdateInterval_ = 2000;
 }
 
-void TaskInfoPanel::Initialize(const std::string &name) { ILoggerPanel::Initialize(name); }
+void TaskInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
 
 void TaskInfoPanel::Update() {}
 void TaskInfoPanel::ProcessGui() {}

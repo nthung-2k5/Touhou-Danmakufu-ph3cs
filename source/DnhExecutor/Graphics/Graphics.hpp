@@ -94,7 +94,14 @@ private:
     .density = 0,
     .mode = FogMode::Linear,
   };
-  LightData mLightData;
+
+  LightData mLightData{
+    .direction = {-1, -1, -1},
+    .enable = 0,
+    .ambient = {128, 128, 128, 255},
+    .diffuse = {128, 128, 128, 255},
+    .specular = {0, 0, 0, 255},
+  };
 
 public:
   Graphics();

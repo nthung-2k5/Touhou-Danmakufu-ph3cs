@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "ScriptSelectScene.hpp"
 #include "System.hpp"
 
@@ -7,7 +6,7 @@
 // ScriptSelectScene
 //*******************************************************************
 ScriptSelectScene::ScriptSelectScene() {
-  std::wstring pathBack = EPathProperty::GetSystemImageDirectory() + L"System_ScriptSelect_Background.png";
+  String pathBack = EPathProperty::GetSystemImageDirectory() + "System_ScriptSelect_Background.png";
   shared_ptr<Texture> textureBack(new Texture());
   textureBack->CreateFromFile(PathProperty::GetUnique(pathBack), false, true);
 
@@ -55,14 +54,14 @@ void ScriptSelectScene::_ChangePage() {
         dxText.SetFontColorBottom(D3DCOLOR_ARGB(255, 255, 64, 64));
         dxText.SetFontBorderColor(D3DCOLOR_ARGB(255, 128, 32, 32));
 
-        std::wstring text = L"[DIR.]";
+        String text = "[DIR.]";
         text += PathProperty::GetDirectoryName(pItem->GetPath());
         dxText.SetText(text);
       } else {
         dxText.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
         dxText.SetFontColorBottom(D3DCOLOR_ARGB(255, 64, 64, 255));
         dxText.SetFontBorderColor(D3DCOLOR_ARGB(255, 32, 32, 128));
-        std::shared_ptr<ScriptInformation> info = pItem->GetScriptInformation();
+        Rc<ScriptInformation> info = pItem->GetScriptInformation();
         dxText.SetText(info->title_);
       }
 
@@ -98,7 +97,7 @@ void ScriptSelectScene::Work() {
         int index = GetSelectedItemIndex();
         auto pItem = dptr_cast(ScriptSelectSceneMenuItem, item_[index]);
 
-        const std::wstring &dir = pItem->GetPath();
+        const String &dir = pItem->GetPath();
 
         // ページリセット
         cursorX_ = 0;
@@ -117,9 +116,9 @@ void ScriptSelectScene::Work() {
         int index = GetSelectedItemIndex();
         auto pItem = dptr_cast(ScriptSelectSceneMenuItem, item_[index]);
 
-        std::shared_ptr<ScriptInformation> info = pItem->GetScriptInformation();
+        Rc<ScriptInformation> info = pItem->GetScriptInformation();
 
-        const std::wstring &pathLastSelected = info->pathScript_;
+        const String &pathLastSelected = info->pathScript_;
         SystemController::GetInstance()->GetSystemInformation()->SetLastSelectedScriptPath(pathLastSelected);
 
         ETaskManager *taskManager = ETaskManager::GetInstance();
@@ -140,15 +139,15 @@ void ScriptSelectScene::Work() {
     if (GetType() == TYPE_DIR) {
       auto fileModel = dptr_cast(ScriptSelectFileModel, model_);
 
-      const std::wstring &dir = fileModel->GetDirectory();
-      const std::wstring &root = EPathProperty::GetStgScriptRootDirectory();
+      const String &dir = fileModel->GetDirectory();
+      const String &root = EPathProperty::GetStgScriptRootDirectory();
       if (!File::IsEqualsPath(dir, root)) {
         // キャンセル
         bTitle = false;
-        const std::wstring &dirOld =
+        const String &dirOld =
             SystemController::GetInstance()->GetSystemInformation()->GetLastScriptSearchDirectory();
-        std::wstring::size_type pos = dirOld.find_last_of(L"/", dirOld.size() - 2);
-        std::wstring dir = dirOld.substr(0, pos) + L"/";
+        String::size_type pos = dirOld.find_last_of("/", dirOld.size() - 2);
+        String dir = dirOld.substr(0, pos) + "/";
 
         shared_ptr<ScriptSelectFileModel> model(new ScriptSelectFileModel(TYPE_DIR, dir));
         model->SetWaitPath(dirOld);
@@ -184,30 +183,30 @@ void ScriptSelectScene::Render() {
 
   spriteBack_->Render();
 
-  std::wstring strType;
+  String strType;
   switch (GetType()) {
   case TYPE_SINGLE:
-    strType = L"Single";
+    strType = "Single";
     break;
   case TYPE_PLURAL:
-    strType = L"Plural";
+    strType = "Plural";
     break;
   case TYPE_STAGE:
-    strType = L"Stage";
+    strType = "Stage";
     break;
   case TYPE_PACKAGE:
-    strType = L"Package";
+    strType = "Package";
     break;
   case TYPE_DIR:
-    strType = L"Directory";
+    strType = "Directory";
     break;
   case TYPE_ALL:
-    strType = L"All";
+    strType = "All";
     break;
   }
 
-  std::wstring strDescription =
-      StringUtility::Format(L"Script select (%s, Page:%d/%d)", strType.c_str(), pageCurrent_, GetPageCount());
+  String strDescription =
+      StringUtility::Format("Script select (%s, Page:%d/%d)", strType.c_str(), pageCurrent_, GetPageCount());
 
   DxText dxTextDescription;
   dxTextDescription.SetFontColorTop(D3DCOLOR_ARGB(255, 128, 128, 255));
@@ -226,12 +225,12 @@ void ScriptSelectScene::Render() {
   if (GetType() == TYPE_DIR) {
     auto fileModel = dptr_cast(ScriptSelectFileModel, model_);
 
-    std::wstring dir = fileModel->GetDirectory();
-    std::wstring root = EPathProperty::GetStgScriptRootDirectory();
+    String dir = fileModel->GetDirectory();
+    String root = EPathProperty::GetStgScriptRootDirectory();
 
     dir = PathProperty::ReplaceYenToSlash(dir);
     root = PathProperty::ReplaceYenToSlash(root);
-    std::wstring textDir = L"script/" + StringUtility::ReplaceAll(dir, root, L"");
+    String textDir = "script/" + StringUtility::ReplaceAll(dir, root, "");
 
     DxText dxTextDir;
     dxTextDir.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
@@ -276,7 +275,7 @@ void ScriptSelectScene::Render() {
     auto item = dcast(ScriptSelectSceneMenuItem *, GetSelectedMenuItem());
 
     if (bActive_ && item != nullptr && item->GetType() != ScriptSelectSceneMenuItem::TYPE_DIR) {
-      std::shared_ptr<ScriptInformation> info = item->GetScriptInformation();
+      Rc<ScriptInformation> info = item->GetScriptInformation();
 
       DxText dxTextInfo;
       dxTextInfo.SetFontBorderColor(D3DCOLOR_ARGB(255, 255, 255, 255));
@@ -288,9 +287,9 @@ void ScriptSelectScene::Render() {
 
       // イメージ
       shared_ptr<Texture> texture = spriteImage_->GetTexture();
-      std::wstring pathImage1 = L"";
+      String pathImage1 = "";
       if (texture) pathImage1 = texture->GetName();
-      const std::wstring &pathImage2 = info->pathImage_;
+      const String &pathImage2 = info->pathImage_;
       if (pathImage1 != pathImage2) {
         texture = make_shared<Texture>();
         File file(pathImage2);
@@ -311,17 +310,17 @@ void ScriptSelectScene::Render() {
       }
 
       // スクリプトパス
-      std::wstring path = info->pathScript_;
-      std::wstring root = EPathProperty::GetStgScriptRootDirectory();
+      String path = info->pathScript_;
+      String root = EPathProperty::GetStgScriptRootDirectory();
       root = PathProperty::ReplaceYenToSlash(root);
       path = PathProperty::ReplaceYenToSlash(path);
-      path = StringUtility::ReplaceAll(path, root, L"");
+      path = StringUtility::ReplaceAll(path, root, "");
 
-      std::wstring archive = info->pathArchive_;
+      String archive = info->pathArchive_;
       if (archive.size() > 0) {
         archive = PathProperty::ReplaceYenToSlash(archive);
-        archive = StringUtility::ReplaceAll(archive, root, L"");
-        path += StringUtility::Format(L" [%s]", archive.c_str());
+        archive = StringUtility::ReplaceAll(archive, root, "");
+        path += StringUtility::Format(" [%s]", archive.c_str());
       }
 
       dxTextInfo.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
@@ -332,19 +331,19 @@ void ScriptSelectScene::Render() {
 
       // スクリプト種別
       int type = info->type_;
-      std::wstring strType = L"";
+      String strType = "";
       switch (type) {
       case ScriptInformation::TYPE_SINGLE:
-        strType = L"(Single)";
+        strType = "(Single)";
         break;
       case ScriptInformation::TYPE_PLURAL:
-        strType = L"(Plural)";
+        strType = "(Plural)";
         break;
       case ScriptInformation::TYPE_STAGE:
-        strType = L"(Stage)";
+        strType = "(Stage)";
         break;
       case ScriptInformation::TYPE_PACKAGE:
-        strType = L"(Package)";
+        strType = "(Package)";
         break;
       }
       dxTextInfo.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
@@ -354,7 +353,7 @@ void ScriptSelectScene::Render() {
       dxTextInfo.Render();
 
       // テキスト
-      const std::wstring &text = info->text_;
+      const String &text = info->text_;
       dxTextInfo.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
       dxTextInfo.SetFontColorBottom(D3DCOLOR_ARGB(255, 64, 64, 255));
       dxTextInfo.SetFontSize(18);
@@ -368,7 +367,7 @@ void ScriptSelectScene::Render() {
 
   if (!model_->IsCreated()) {
     // ロード中
-    std::wstring text = L"Now Loading...";
+    String text = "Now Loading...";
     DxText dxTextNowLoad;
     dxTextNowLoad.SetFontColorTop(D3DCOLOR_ARGB(255, 128, 128, 128));
     dxTextNowLoad.SetFontColorBottom(D3DCOLOR_ARGB(255, 64, 64, 64));
@@ -436,7 +435,7 @@ void ScriptSelectScene::AddMenuItem(const std::list<shared_ptr<ScriptSelectScene
     // 現在選択中のアイテムに移動
     if (item) {
       bool bWait = false;
-      std::wstring path = L"";
+      String path = "";
 
       auto fileModel = dptr_cast(ScriptSelectFileModel, model_);
       if (fileModel) {
@@ -459,7 +458,7 @@ void ScriptSelectScene::AddMenuItem(const std::list<shared_ptr<ScriptSelectScene
         pageCurrent_ = iItem / (pageMaxY_ + 1) + 1;
         cursorY_ = iItem % (pageMaxY_ + 1);
 
-        if (bWait) fileModel->SetWaitPath(L"");
+        if (bWait) fileModel->SetWaitPath("");
 
         break;
       }
@@ -470,8 +469,8 @@ void ScriptSelectScene::AddMenuItem(const std::list<shared_ptr<ScriptSelectScene
 }
 
 // ScriptSelectSceneMenuItem
-ScriptSelectSceneMenuItem::ScriptSelectSceneMenuItem(int type, const std::wstring &path,
-                                                     std::shared_ptr<ScriptInformation> info) {
+ScriptSelectSceneMenuItem::ScriptSelectSceneMenuItem(int type, const String &path,
+                                                     Rc<ScriptInformation> info) {
   type_ = type;
   path_ = PathProperty::ReplaceYenToSlash(path);
   info_ = info;
@@ -485,7 +484,7 @@ ScriptSelectModel::ScriptSelectModel() { bCreated_ = false; }
 ScriptSelectModel::~ScriptSelectModel() {}
 
 // ScriptSelectFileModel
-ScriptSelectFileModel::ScriptSelectFileModel(int type, const std::wstring &dir) {
+ScriptSelectFileModel::ScriptSelectFileModel(int type, const String &dir) {
   type_ = type;
   dir_ = dir;
 }
@@ -497,7 +496,7 @@ void ScriptSelectFileModel::_Run() {
 
   bCreated_ = true;
 }
-void ScriptSelectFileModel::_SearchScript(const std::wstring &dir) {
+void ScriptSelectFileModel::_SearchScript(const String &dir) {
   if (stdfs::exists(dir) && stdfs::is_directory(dir)) {
     for (auto &itr : stdfs::directory_iterator(dir)) {
       if (GetStatus() != RUN) return;
@@ -511,18 +510,18 @@ void ScriptSelectFileModel::_SearchScript(const std::wstring &dir) {
       }
 
       if (itr.is_directory()) {
-        std::wstring tDir = PathProperty::ReplaceYenToSlash(itr.path());
+        String tDir = PathProperty::ReplaceYenToSlash(itr.path());
         tDir = PathProperty::AppendSlash(tDir);
 
         if (type_ == TYPE_DIR) {
-          unique_ptr<ScriptSelectSceneMenuItem> item(
+          Box<ScriptSelectSceneMenuItem> item(
               new ScriptSelectSceneMenuItem(ScriptSelectSceneMenuItem::TYPE_DIR, tDir, nullptr));
           listItem_.push_back(MOVE(item));
         } else {
           _SearchScript(tDir);
         }
       } else {
-        std::wstring tPath = PathProperty::ReplaceYenToSlash(itr.path());
+        String tPath = PathProperty::ReplaceYenToSlash(itr.path());
         _CreateMenuItem(tPath);
       }
     }
@@ -531,8 +530,8 @@ void ScriptSelectFileModel::_SearchScript(const std::wstring &dir) {
   scene_->AddMenuItem(listItem_);
   listItem_.clear();
 }
-void ScriptSelectFileModel::_CreateMenuItem(const std::wstring &path) {
-  std::vector<std::shared_ptr<ScriptInformation>> listInfo = ScriptInformation::CreateScriptInformationList(path, true);
+void ScriptSelectFileModel::_CreateMenuItem(const String &path) {
+  Vec<Rc<ScriptInformation>> listInfo = ScriptInformation::CreateScriptInformationList(path, true);
   for (auto &info : listInfo) {
     if (!_IsValidScriptInformation(info)) continue;
 
@@ -540,7 +539,7 @@ void ScriptSelectFileModel::_CreateMenuItem(const std::wstring &path) {
     listItem_.push_back(make_unique<ScriptSelectSceneMenuItem>(typeItem, info->pathScript_, info));
   }
 }
-bool ScriptSelectFileModel::_IsValidScriptInformation(std::shared_ptr<ScriptInformation> info) {
+bool ScriptSelectFileModel::_IsValidScriptInformation(Rc<ScriptInformation> info) {
   int typeScript = info->type_;
   switch (type_) {
   case TYPE_SINGLE:
@@ -588,30 +587,30 @@ void ScriptSelectFileModel::CreateMenuItem() {
 //*******************************************************************
 // PlayTypeSelectScene
 //*******************************************************************
-PlayTypeSelectScene::PlayTypeSelectScene(std::shared_ptr<ScriptInformation> info) {
+PlayTypeSelectScene::PlayTypeSelectScene(Rc<ScriptInformation> info) {
   pageMaxY_ = 10;
   bPageChangeX_ = true;
 
   info_ = info;
   int mx = 24;
   int my = 256;
-  AddMenuItem(make_unique<PlayTypeSelectMenuItem>(L"Play", mx, my));
+  AddMenuItem(make_unique<PlayTypeSelectMenuItem>("Play", mx, my));
 
   // リプレイ
   if (info->type_ != ScriptInformation::TYPE_PACKAGE) {
     int itemCount = 1;
-    const std::wstring &pathScript = info->pathScript_;
+    const String &pathScript = info->pathScript_;
 
     replayInfoManager_.reset(new ReplayInformationManager());
     replayInfoManager_->UpdateInformationList(pathScript);
 
-    std::vector<int> listReplayIndex = replayInfoManager_->GetIndexList();
+    Vec<int> listReplayIndex = replayInfoManager_->GetIndexList();
     for (auto index : listReplayIndex) {
       auto replay = replayInfoManager_->GetInformation(index);
       int itemY = 256 + (itemCount % pageMaxY_) * 20;
 
-      std::wstring text = StringUtility::Format(
-          L"No.%02d %-8s %012I64d %-8s (%2.2ffps) <%s>", index, replay->GetUserName().c_str(), replay->GetTotalScore(),
+      String text = StringUtility::Format(
+          "No.%02d %-8s %012I64d %-8s (%2.2ffps) <%s>", index, replay->GetUserName().c_str(), replay->GetTotalScore(),
           replay->GetPlayerScriptReplayName().c_str(), replay->GetAverageFps(), replay->GetDateAsString().c_str());
       AddMenuItem(make_unique<PlayTypeSelectMenuItem>(text, mx, itemY));
       itemCount++;
@@ -649,9 +648,9 @@ void PlayTypeSelectScene::Work() {
                                        PlayerSelectScene::TASK_PRI_RENDER);
       } else {
         // リプレイ
-        std::vector<int> listReplayIndex = replayInfoManager_->GetIndexList();
+        Vec<int> listReplayIndex = replayInfoManager_->GetIndexList();
         int replayIndex = listReplayIndex[indexSelect - 1];
-        std::shared_ptr<ReplayInformation> replay = replayInfoManager_->GetInformation(replayIndex);
+        Rc<ReplayInformation> replay = replayInfoManager_->GetInformation(replayIndex);
 
         SceneManager *sceneManager = SystemController::GetInstance()->GetSceneManager();
         sceneManager->TransStgScene(info_, replay);
@@ -672,7 +671,7 @@ void PlayTypeSelectScene::Work() {
 void PlayTypeSelectScene::Render() { MenuTask::Render(); }
 
 // PlayTypeSelectMenuItem
-PlayTypeSelectMenuItem::PlayTypeSelectMenuItem(const std::wstring &text, int x, int y) {
+PlayTypeSelectMenuItem::PlayTypeSelectMenuItem(const String &text, int x, int y) {
   pos_.x = x;
   pos_.y = y;
 
@@ -709,14 +708,14 @@ void PlayTypeSelectMenuItem::Render() {
 //*******************************************************************
 // PlayerSelectScene
 //*******************************************************************
-PlayerSelectScene::PlayerSelectScene(std::shared_ptr<ScriptInformation> info) {
+PlayerSelectScene::PlayerSelectScene(Rc<ScriptInformation> info) {
   pageMaxY_ = 4;
   bPageChangeX_ = true;
   frameSelect_ = 0;
 
   info_ = info;
 
-  std::wstring pathBack = EPathProperty::GetSystemImageDirectory() + L"System_ScriptSelect_Background.png";
+  String pathBack = EPathProperty::GetSystemImageDirectory() + "System_ScriptSelect_Background.png";
   shared_ptr<Texture> textureBack(new Texture());
   textureBack->CreateFromFile(PathProperty::GetUnique(pathBack), false, true);
 
@@ -744,7 +743,7 @@ PlayerSelectScene::PlayerSelectScene(std::shared_ptr<ScriptInformation> info) {
     AddMenuItem(make_unique<PlayerSelectMenuItem>(player));
   }
 
-  std::vector<std::shared_ptr<ScriptInformation>> listLastPlayerSelect = systemInfo->GetLastPlayerSelectedList();
+  Vec<Rc<ScriptInformation>> listLastPlayerSelect = systemInfo->GetLastPlayerSelectedList();
   bool bSameList = false;
   if (listPlayer_.size() == listLastPlayerSelect.size()) {
     bSameList = true;
@@ -767,7 +766,7 @@ void PlayerSelectScene::Work() {
   EDirectInput *input = EDirectInput::GetInstance();
   if (input->GetVirtualKeyState(EDirectInput::KEY_OK) == KEY_PUSH && listPlayer_.size() > 0) {
     int index = GetSelectedItemIndex();
-    std::shared_ptr<ScriptInformation> infoPlayer = listPlayer_[index];
+    Rc<ScriptInformation> infoPlayer = listPlayer_[index];
     SystemController::GetInstance()->GetSystemInformation()->SetLastSelectedPlayerIndex(index, listPlayer_);
 
     SceneManager *sceneManager = SystemController::GetInstance()->GetSceneManager();
@@ -797,7 +796,7 @@ void PlayerSelectScene::Render() {
   spriteBack_->Render();
 
   int top = (pageCurrent_ - 1) * (pageMaxY_ + 1);
-  std::shared_ptr<ScriptInformation> infoSelected = nullptr;
+  Rc<ScriptInformation> infoSelected = nullptr;
   {
     Lock lock(cs_);
     for (int iItem = 0; iItem <= pageMaxY_; iItem++) {
@@ -805,7 +804,7 @@ void PlayerSelectScene::Render() {
       if (index < item_.size() && item_[index] != nullptr) {
         auto pItem = dptr_cast(PlayerSelectMenuItem, item_[iItem]);
 
-        std::shared_ptr<ScriptInformation> info = pItem->GetScriptInformation();
+        Rc<ScriptInformation> info = pItem->GetScriptInformation();
         if (GetSelectedItemIndex() == index) infoSelected = info;
       }
     }
@@ -820,9 +819,9 @@ void PlayerSelectScene::Render() {
 
     // イメージ
     shared_ptr<Texture> texture = spriteImage_->GetTexture();
-    std::wstring pathImage1 = L"";
+    String pathImage1 = "";
     if (texture) pathImage1 = texture->GetName();
-    const std::wstring &pathImage2 = infoSelected->pathImage_;
+    const String &pathImage2 = infoSelected->pathImage_;
     if (pathImage1 != pathImage2) {
       texture = make_shared<Texture>();
       File file(pathImage2);
@@ -843,17 +842,17 @@ void PlayerSelectScene::Render() {
     }
 
     // スクリプトパス
-    std::wstring path = infoSelected->pathScript_;
-    std::wstring root = EPathProperty::GetStgScriptRootDirectory();
+    String path = infoSelected->pathScript_;
+    String root = EPathProperty::GetStgScriptRootDirectory();
     root = PathProperty::ReplaceYenToSlash(root);
     path = PathProperty::ReplaceYenToSlash(path);
-    path = StringUtility::ReplaceAll(path, root, L"");
+    path = StringUtility::ReplaceAll(path, root, "");
 
-    std::wstring archive = infoSelected->pathArchive_;
+    String archive = infoSelected->pathArchive_;
     if (archive.size() > 0) {
       archive = PathProperty::ReplaceYenToSlash(archive);
-      archive = StringUtility::ReplaceAll(archive, root, L"");
-      path += StringUtility::Format(L" [%s]", archive.c_str());
+      archive = StringUtility::ReplaceAll(archive, root, "");
+      path += StringUtility::Format(" [%s]", archive.c_str());
     }
 
     dxTextInfo.SetFontColorTop(D3DCOLOR_ARGB(255, 255, 255, 255));
@@ -876,7 +875,7 @@ void PlayerSelectScene::Render() {
     dxTextInfo.Render();
   }
 
-  std::wstring strDescription = StringUtility::Format(L"Player select (Page:%d/%d)", pageCurrent_, GetPageCount());
+  String strDescription = StringUtility::Format("Player select (Page:%d/%d)", pageCurrent_, GetPageCount());
 
   DxText dxTextDescription;
   dxTextDescription.SetFontColorTop(D3DCOLOR_ARGB(255, 128, 128, 255));
@@ -900,7 +899,7 @@ void PlayerSelectScene::Render() {
         int my = 48 + (iItem % (pageMaxY_ + 1)) * 18;
 
         auto pItem = dptr_cast(PlayerSelectMenuItem, item_[index]);
-        std::shared_ptr<ScriptInformation> info = pItem->GetScriptInformation();
+        Rc<ScriptInformation> info = pItem->GetScriptInformation();
 
         DxText dxText;
         dxText.SetPosition(mx, my);
@@ -933,7 +932,7 @@ void PlayerSelectScene::Render() {
 }
 
 // PlayerSelectMenuItem
-PlayerSelectMenuItem::PlayerSelectMenuItem(std::shared_ptr<ScriptInformation> info) { info_ = info; }
+PlayerSelectMenuItem::PlayerSelectMenuItem(Rc<ScriptInformation> info) { info_ = info; }
 PlayerSelectMenuItem::~PlayerSelectMenuItem() {}
 void PlayerSelectMenuItem::Work() { _WorkSelectedItem(); }
 void PlayerSelectMenuItem::Render() {}

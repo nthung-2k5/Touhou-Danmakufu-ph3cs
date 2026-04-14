@@ -24,9 +24,9 @@ protected:
   CriticalSection cs_;
   bool bActive_;
 
-  std::vector<shared_ptr<MenuItem>> item_;
+  Vec<shared_ptr<MenuItem>> item_;
 
-  std::vector<int> cursorFrame_;
+  Vec<int> cursorFrame_;
   int cursorX_;
   int cursorY_;
   int pageCurrent_;

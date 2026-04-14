@@ -51,8 +51,8 @@ public:
 protected:
   StgStagePlayerScript *script_;
 
-  std::shared_ptr<StgPlayerInformation> infoPlayer_;
-  std::shared_ptr<StgPlayerSpellManageObject> objSpell_;
+  Rc<StgPlayerInformation> infoPlayer_;
+  Rc<StgPlayerSpellManageObject> objSpell_;
 
   double speedFast_;
   double speedSlow_;
@@ -113,12 +113,12 @@ public:
     DxScriptRenderObject::SetY(y);
   }
 
-  std::shared_ptr<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
-  void SetPlayerInformation(std::shared_ptr<StgPlayerInformation> info) { infoPlayer_ = info; }
-  std::shared_ptr<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
+  Rc<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
+  void SetPlayerInformation(Rc<StgPlayerInformation> info) { infoPlayer_ = info; }
+  Rc<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
 
   StgStagePlayerScript *GetPlayerScript() { return script_; }
-  std::shared_ptr<StgPlayerObject> GetOwnObject();
+  Rc<StgPlayerObject> GetOwnObject();
   double GetX() { return position[0]; }
   double GetY() { return position[1]; }
   double GetFastSpeed() { return speedFast_; }

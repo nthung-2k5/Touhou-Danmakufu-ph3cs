@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "Parser.hpp"
 #include "Script.hpp"
@@ -19,12 +18,12 @@ code::code() {
 code::code(command_kind _command) : code() { SetOp(_command); }
 code::code(command_kind _command, uint32_t _a0) : code(_command) { arg0 = _a0; }
 code::code(command_kind _command, uint32_t _a0, uint32_t _a1) : code(_command, _a0) { arg1 = _a1; }
-code::code(command_kind _command, uint32_t _a0, const std::string &_name) : code(_command, _a0) {
+code::code(command_kind _command, uint32_t _a0, const String &_name) : code(_command, _a0) {
 #ifdef _DEBUG
   var_name = _name;
 #endif
 }
-code::code(command_kind _command, uint32_t _a0, uint32_t _a1, const std::string &_name) : code(_command, _a0, _name) {
+code::code(command_kind _command, uint32_t _a0, uint32_t _a1, const String &_name) : code(_command, _a0, _name) {
   arg1 = _a1;
 }
 code::code(command_kind _command, const value &_data) : code(_command) {
@@ -80,7 +79,7 @@ parser::symbol::symbol(uint32_t lv, type_data *type_, bool overl, script_block *
   sub = pSub;
 }
 parser::symbol::symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub,
-                       const std::vector<arg_data> &argData_)
+                       const Vec<arg_data> &argData_)
     : symbol(lv, type_, overl, pSub) {
   argData = argData_;
 }
@@ -93,7 +92,7 @@ parser::symbol::symbol(uint32_t lv, type_data *type_, uint32_t var_, bool bConst
 
 //=========================================================================
 
-static const std::vector<function> base_operations = {
+static const Vec<function> base_operations = {
     {"not", BaseFunction::not_, 1},
     {"negative", BaseFunction::negative, 1},
     {"predecessor", BaseFunction::predecessor, 1},
@@ -102,7 +101,7 @@ static const std::vector<function> base_operations = {
     {"round", BaseFunction::round, 1},
     {"trunc", BaseFunction::truncate, 1},
     {"truncate", BaseFunction::truncate, 1},
-    {"ceil", BaseFunction::ceil, 1},
+    {"cei", BaseFunction::ceil, 1},
     {"floor", BaseFunction::floor, 1},
     //{ "abs", BaseFunction::absolute, 1 },
     {"absolute", BaseFunction::absolute, 1},
@@ -156,7 +155,7 @@ static const std::vector<function> base_operations = {
     {"__DEBUG_BREAK", BaseFunction::script_debugBreak, 0},
 };
 
-parser::symbol *parser::scope_t::singular_insert(const std::string &name, const symbol &s, int argc) {
+parser::symbol *parser::scope_t::singular_insert(const String &name, const symbol &s, int argc) {
   bool exists = this->find(name) != this->end();
   auto &[itrStart, itrEnd] = this->equal_range(name);
 
@@ -165,16 +164,16 @@ parser::symbol *parser::scope_t::singular_insert(const std::string &name, const 
     symbol *sPrev = &(itrStart->second);
 
     if (sPrev->bVariable) { // Scripter duplicated parameter/variable name
-      std::string error = StringUtility::Format("\"%s\": Duplicated parameter name.", name.c_str());
+      String error = StringUtility::Format("\"%s\": Duplicated parameter name.", name.c_str());
       parser_assert(false, error);
     } else if (!sPrev->bAllowOverload && sPrev->level > 0) {
       // Scripter attempted to overload a default function
-      std::string error = StringUtility::Format("\"%s\": Function cannot be overloaded.", name.c_str());
+      String error = StringUtility::Format("\"%s\": Function cannot be overloaded.", name.c_str());
       parser_assert(false, error);
     } else {
       for (auto itrPair = itrStart; itrPair != itrEnd; ++itrPair) {
         if (argc == itrPair->second.sub->arguments) {
-          std::string error = StringUtility::Format("An overload with the same number of "
+          String error = StringUtility::Format("An overload with the same number of "
                                                     "arguments already exists. (%s, argc=%d)",
                                                     sPrev->sub->name.c_str(), argc);
           parser_assert(false, error);
@@ -206,12 +205,12 @@ parser::parser(script_engine *e, script_scanner *s) {
     engine->main_block->codes.push_back(code(command_kind::pc_call, (uint32_t)block_const_reg, 0));
   }
 }
-void parser::load_functions(std::vector<function> *list_func) {
+void parser::load_functions(Vec<function> *list_func) {
   // Client script function extensions
   for (auto itr = list_func->begin(); itr != list_func->end(); ++itr)
     register_function(*itr);
 }
-void parser::load_constants(std::vector<constant> *list_const) {
+void parser::load_constants(Vec<constant> *list_const) {
   size_t iConst = count_base_constants;
   for (auto itr = list_const->begin(); itr != list_const->end(); ++itr, ++iConst) {
     const constant *pConst = &*itr;
@@ -285,7 +284,7 @@ void parser::register_function(const function &func) {
   frame.begin()->singular_insert(func.name, s, func.argc);
 }
 
-parser::symbol *parser::search(const std::string &name, scope_t **ptrScope) {
+parser::symbol *parser::search(const String &name, scope_t **ptrScope) {
   for (auto itr = frame.rbegin(); itr != frame.rend(); ++itr) {
     scope_t *scope = &*itr;
     if (ptrScope) *ptrScope = scope;
@@ -295,7 +294,7 @@ parser::symbol *parser::search(const std::string &name, scope_t **ptrScope) {
   }
   return nullptr;
 }
-parser::symbol *parser::search(const std::string &name, int argc, scope_t **ptrScope) {
+parser::symbol *parser::search(const String &name, int argc, scope_t **ptrScope) {
   for (auto itr = frame.rbegin(); itr != frame.rend(); ++itr) {
     scope_t *scope = &*itr;
     if (ptrScope) *ptrScope = scope;
@@ -317,12 +316,12 @@ parser::symbol *parser::search(const std::string &name, int argc, scope_t **ptrS
   }
   return nullptr;
 }
-parser::symbol *parser::search_in(scope_t *scope, const std::string &name) {
+parser::symbol *parser::search_in(scope_t *scope, const String &name) {
   auto itrSymbol = scope->find(name);
   if (itrSymbol != scope->end()) return &itrSymbol->second;
   return nullptr;
 }
-parser::symbol *parser::search_in(scope_t *scope, const std::string &name, int argc) {
+parser::symbol *parser::search_in(scope_t *scope, const String &name, int argc) {
   if (scope->find(name) == scope->end()) return nullptr;
 
   auto itrSymbol = scope->equal_range(name);
@@ -406,10 +405,10 @@ parser::arg_data parser::parse_variable_decl(parser_state_t *state, bool bParame
   // parser_assert(state, state->next() == token_kind::tk_word, "Variable name is required.\r\n");
   if (state->next() != token_kind::tk_word) {
     const wchar_t *prevPtr = *std::next(state->lex->prev_ptr_list.begin());
-    std::wstring tokStr = state->lex->ToStr(prevPtr, state->lex->get());
+    String tokStr = state->lex->ToStr(prevPtr, state->lex->get());
     tokStr = StringUtility::Trim(tokStr);
-    std::wstring err = StringUtility::Format(L"\"%s\" cannot be used to declare a %s name.\r\n", tokStr.c_str(),
-                                             bParameter ? L"parameter" : L"variable");
+    String err = StringUtility::Format("\"%s\" cannot be used to declare a %s name.\r\n", tokStr.c_str(),
+                                             bParameter ? "parameter" : "variable");
     parser_assert(state, false, err);
   }
   var.name = state->lex->word;
@@ -468,7 +467,7 @@ void parser::parse_type_decl(parser_state_t *state, arg_data *pArg) {
   }
 }
 
-int parser::scan_current_scope(parser_state_t *state, int level, int initVar, const std::vector<arg_data> *args) {
+int parser::scan_current_scope(parser_state_t *state, int level, int initVar, const Vec<arg_data> *args) {
   // Scans and defines scope variables and functions/tasks/subs
 
   script_scanner lex2(*state->lex);
@@ -546,8 +545,8 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
             funcReturnType = tmp.type;
           }
 
-          std::string name = lex2.word;
-          std::vector<arg_data> argData;
+          String name = lex2.word;
+          Vec<arg_data> argData;
 
           lex2.advance();
           if (lex2.next == token_kind::tk_open_par) {
@@ -582,7 +581,7 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
 
             if (dup) {
               // Woohoo for detailed error messages.
-              std::string typeSub;
+              String typeSub;
               if (dup->bVariable) {
                 typeSub = "variable";
               } else {
@@ -602,7 +601,7 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
                 }
               }
 
-              std::string error;
+              String error;
               if (dup->bVariable || (dup->bAllowOverload && countArgs >= 0)) {
                 error = "A " + typeSub;
                 error += StringUtility::Format(" of the same name was already defined "
@@ -656,7 +655,7 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
 
                 // Allows variables to overshadow functions
                 if (dup && dup->bVariable) {
-                  std::string error = StringUtility::Format("\'%s\' was already declared "
+                  String error = StringUtility::Format("\'%s\' was already declared "
                                                             "in the same scope.\r\n",
                                                             nArg.name.c_str());
                   parser_assert(false, error);
@@ -696,11 +695,11 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
 void parser::write_operation(script_block *block, parser_state_t *state, const char *name, int clauses) {
   symbol *s = search(name, clauses);
 
-  parser_assert(state, s != nullptr, "write_operation: symbol is null");
+  parser_assert(state, s != nullptr, "write_operation: symbol is nul");
   parser_assert(state, !s->bVariable, StringUtility::Format("write_operation: \"%s\" is not callable", name));
 
   {
-    std::string error =
+    String error =
         StringUtility::Format("Invalid argument count for the default function \"%s\". (argc=%d)", name, clauses);
     parser_assert(state, s != nullptr, error);
   }
@@ -708,11 +707,11 @@ void parser::write_operation(script_block *block, parser_state_t *state, const c
   state->AddCode(block, code(command_kind::pc_call_and_push_result, (uint32_t)s->sub, clauses));
 }
 void parser::write_operation(script_block *block, parser_state_t *state, const symbol *s, int clauses) {
-  parser_assert(state, s != nullptr, "write_operation: symbol is null");
+  parser_assert(state, s != nullptr, "write_operation: symbol is nul");
   parser_assert(state, !s->bVariable, "write_operation: symbol is not callable");
 
   {
-    std::string error =
+    String error =
         StringUtility::Format("Invalid argument count for the default function \"%s\". (argc=%d, expected=%d)",
                               s->sub->name.c_str(), clauses, s->sub->arguments);
     parser_assert(state, s->sub->arguments == clauses, error);
@@ -758,11 +757,11 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     state->advance();
     return;
   case token_kind::tk_string: {
-    std::wstring str = state->lex->string_value;
+    String str = state->lex->string_value;
     state->advance();
     while (state->next() == token_kind::tk_string || state->next() == token_kind::tk_char) {
       str +=
-          state->next() == token_kind::tk_string ? state->lex->string_value : std::wstring(1, state->lex->char_value);
+          state->next() == token_kind::tk_string ? state->lex->string_value : String(1, state->lex->char_value);
       state->advance();
     }
 
@@ -770,7 +769,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     return;
   }
   case token_kind::tk_word: {
-    std::string name = state->lex->word;
+    String name = state->lex->word;
     state->advance();
 
 #ifdef _DEBUG
@@ -789,7 +788,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
         if (!s->bVariable && test_variadic(s->sub->arguments, argc)) goto continue_as_variadic;
       }
 
-      std::string error;
+      String error;
       if (s == nullptr)
         error = StringUtility::Format("%s is not defined.\r\n", name.c_str());
       else if (s->bVariable)
@@ -866,7 +865,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
 
     parser_assert(state, state->next() == token_kind::tk_word, "Invalid parameter for __funcptr\r\n");
 
-    std::string funcName = state->lex->word;
+    String funcName = state->lex->word;
     bool bHasArgc = false;
     int argc = 0;
 
@@ -892,7 +891,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
 
     symbol *s = bHasArgc ? search(funcName, argc) : search(funcName);
 
-    std::string error;
+    String error;
     if (s == nullptr) {
       if (!bHasArgc)
         error = StringUtility::Format("%s is not defined.\r\n", funcName.c_str());
@@ -1219,9 +1218,9 @@ void parser::parse_expression(script_block *block, parser_state_t *state) {
 
     for (auto &i : tmp.codes)
       block->codes.push_back(i);
-  } catch (std::string &err) {
+  } catch (String &err) {
     parser_assert(state, false, err);
-  } catch (std::wstring &err) {
+  } catch (String &err) {
     parser_assert(state, false, err);
   }
 }
@@ -1229,7 +1228,7 @@ void parser::parse_expression(script_block *block, parser_state_t *state) {
 // Format for variadic arguments:
 //  argc = -(n + 1)
 //  where n = fixed(required) arguments
-int parser::parse_arguments(script_block *block, parser_state_t *state, const std::vector<arg_data> *argsData) {
+int parser::parse_arguments(script_block *block, parser_state_t *state, const Vec<arg_data> *argsData) {
   int argc = 0;
   if (state->next() == token_kind::tk_open_par) {
     state->advance();
@@ -1254,9 +1253,9 @@ int parser::parse_arguments(script_block *block, parser_state_t *state, const st
 
 void parser::parse_single_statement(script_block *block, parser_state_t *state, bool check_terminator,
                                     token_kind statement_terminator) {
-  auto assert_const = [&](symbol *s, const std::string &name) {
+  auto assert_const = [&](symbol *s, const String &name) {
     if (s->bConst) {
-      std::string error = StringUtility::Format("\"%s\": ", name.c_str());
+      String error = StringUtility::Format("\"%s\": ", name.c_str());
       if (!s->bVariable)
         parser_assert(state, false,
                       error + "Functions, tasks, and subs are implicitly const\r\n"
@@ -1272,7 +1271,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
   switch (state->next()) {
   case token_kind::tk_word: {
-    std::string name = state->lex->word;
+    String name = state->lex->word;
 
     scope_t *resScope = nullptr;
     symbol *s = search(name, &resScope);
@@ -1391,7 +1390,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     parser_assert(state, state->next() == token_kind::tk_word, "Variable name is required.\r\n");
 
     while (true) {
-      std::string name = state->lex->word;
+      String name = state->lex->word;
       state->advance();
 
       if (state->next() == token_kind::tk_assign) {
@@ -1418,7 +1417,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
     break;
   }
-  //"local" can be omitted to make C-style blocks
+  //"loca" can be omitted to make C-style blocks
   case token_kind::tk_LOCAL:
   case token_kind::tk_open_cur:
     if (state->next() == token_kind::tk_LOCAL) state->advance();
@@ -1592,7 +1591,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
         state->advance();
       }
 
-      std::vector<arg_data> listCounterVars;
+      Vec<arg_data> listCounterVars;
       auto _ParseDecl = [&]() {
         arg_data nCounter = parse_variable_decl(state, false);
 
@@ -1684,7 +1683,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     } else if (state->next() == token_kind::tk_open_par) { // Regular for loop
       state->advance();
 
-      std::vector<arg_data> listNewVars;
+      Vec<arg_data> listNewVars;
 
       script_scanner *const lex_org = state->lex;
       script_scanner lex_s1(*state->lex); // First statement (initialization)
@@ -1898,7 +1897,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
     block_return_t blockParam;
     {
-      std::vector<arg_data> argv = {counterData};
+      Vec<arg_data> argv = {counterData};
       blockParam = parse_block(block, state, &argv, true);
     }
 
@@ -1930,7 +1929,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     break;
   }
   case token_kind::tk_IF: {
-    std::map<size_t, size_t> mapLabelCode;
+    BTreeMap<size_t, size_t> mapLabelCode;
 
     size_t ip_begin = state->ip;
 
@@ -1983,7 +1982,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     break;
   }
   case token_kind::tk_ALTERNATIVE: {
-    std::map<size_t, size_t> mapLabelCode;
+    BTreeMap<size_t, size_t> mapLabelCode;
 
     state->advance();
     parse_parentheses(block, state);
@@ -2104,7 +2103,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     }
 
     if (state->next() != token_kind::tk_word) {
-      std::string error = "This token cannot be used to declare a";
+      String error = "This token cannot be used to declare a";
       switch (token) {
       case token_kind::tk_at:
         error += "n event(\'@\') block";
@@ -2123,7 +2122,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
       parser_assert(state, false, error);
     }
 
-    std::string funcName = state->lex->word;
+    String funcName = state->lex->word;
     scope_t *pScope = nullptr;
 
     symbol *s = search(funcName, &pScope);
@@ -2137,7 +2136,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     state->advance();
 
     /*
-    std::vector<arg_data> args;
+    Vec<arg_data> args;
     if (s->sub->kind != block_kind::bk_sub) {
             if (state->next() == token_kind::tk_open_par) {
                     state->advance();
@@ -2294,7 +2293,7 @@ void parser::parse_statements(script_block *block, parser_state_t *state, token_
 }
 
 parser::block_return_t parser::parse_block(script_block *block, parser_state_t *state,
-                                           const std::vector<arg_data> *args, bool allow_single) {
+                                           const Vec<arg_data> *args, bool allow_single) {
   size_t prev_size = state->ip;
 
   parser_state_t newState(state->lex, state->ip);
@@ -2368,7 +2367,7 @@ size_t parser::parse_block_inlined(script_block *block, parser_state_t *state, b
 }
 
 void parser::optimize_expression(script_block *block, parser_state_t *state) {
-  std::vector<code> newCodes;
+  Vec<code> newCodes;
 
   for (auto &srcCode : block->codes) {
     switch (srcCode.GetOp()) {
@@ -2454,7 +2453,7 @@ void parser::optimize_expression(script_block *block, parser_state_t *state) {
         value arrayVal;
 
         if (sizeArray > 0) {
-          std::vector<value> listPtrVal;
+          Vec<value> listPtrVal;
           listPtrVal.resize(sizeArray);
 
           code *ptrPushValueCode = ptrBack + 1;
@@ -2484,7 +2483,7 @@ void parser::optimize_expression(script_block *block, parser_state_t *state) {
 
           arrayVal.reset(arrayType, listPtrVal);
         } else {
-          arrayVal = value(script_type_manager::get_null_array_type(), std::wstring());
+          arrayVal = value(script_type_manager::get_null_array_type(), String());
         }
 
         for (size_t i = 0; i < sizeArray; ++i)
@@ -2522,8 +2521,8 @@ void parser::optimize_expression(script_block *block, parser_state_t *state) {
 }
 // Links jump commands with their matching jump targets
 void parser::link_jump(script_block *block, parser_state_t *state, size_t ip_off) {
-  std::vector<code> newCodes;
-  std::map<size_t, size_t> mapLabelCode;
+  Vec<code> newCodes;
+  BTreeMap<size_t, size_t> mapLabelCode;
 
   {
     size_t ip = 0;

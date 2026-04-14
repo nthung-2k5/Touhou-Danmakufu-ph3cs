@@ -1,4 +1,3 @@
-#include "source/GcLib/pch.h"
 
 #include "ScriptLexer.hpp"
 
@@ -314,7 +313,7 @@ void script_scanner::advance() {
       const wchar_t *pEnd = current;
 
       next_char();
-      string_value = std::wstring(pBeg, pEnd);
+      string_value = String(pBeg, pEnd);
       string_value = StringUtility::ParseStringWithEscape(string_value);
     }
 
@@ -331,7 +330,7 @@ void script_scanner::advance() {
       float_value = 0.0;
 
       bool bBaseLiteral = false;
-      std::string strNum = "";
+      String strNum = "";
 
       if (std::iswdigit(ch)) {
         strNum += ch;
@@ -351,7 +350,7 @@ void script_scanner::advance() {
           ch = next_char();
         } while (std::iswdigit(ch) || std::iswxdigit(ch) || ch == '_');
 
-        auto _ValidateAndParseNum = [](std::string &str, int base, int (*funcValidate)(wint_t)) -> uint64_t {
+        auto _ValidateAndParseNum = [](String &str, int base, int (*funcValidate)(wint_t)) -> uint64_t {
           size_t i = 0;
           for (wchar_t ch : str) {
             if ((i++) >= str.size() - 1) break;
@@ -436,7 +435,7 @@ void script_scanner::advance() {
 
       break;
     } else if (std::iswalpha(ch) || ch == L'_') {
-      std::wstring tmp = L"";
+      String tmp = "";
       do {
         tmp += ch;
         ch = next_char();
@@ -463,7 +462,7 @@ void script_scanner::advance() {
   }
 }
 
-std::unordered_map<std::string, token_kind> script_scanner::token_map = {
+HashMap<String, token_kind> script_scanner::token_map = {
     {"let", token_kind::tk_decl_auto},
     {"var", token_kind::tk_decl_auto},
     {"void", token_kind::tk_decl_void},
@@ -471,7 +470,7 @@ std::unordered_map<std::string, token_kind> script_scanner::token_map = {
     {"int", token_kind::tk_decl_int},
     {"char", token_kind::tk_decl_char},
     {"string", token_kind::tk_decl_string},
-    {"bool", token_kind::tk_decl_bool},
+    {"boo", token_kind::tk_decl_bool},
 
     {"const", token_kind::tk_decl_mod_const},
     {"ref", token_kind::tk_decl_mod_ref},
@@ -479,7 +478,7 @@ std::unordered_map<std::string, token_kind> script_scanner::token_map = {
     {"as_int", token_kind::tk_cast_int},
     {"as_float", token_kind::tk_cast_float},
     {"as_char", token_kind::tk_cast_char},
-    {"as_bool", token_kind::tk_cast_bool},
+    {"as_boo", token_kind::tk_cast_bool},
     {"as_string", token_kind::tk_cast_string},
 
     {"length", token_kind::tk_LENGTH},
@@ -501,7 +500,7 @@ std::unordered_map<std::string, token_kind> script_scanner::token_map = {
     {"descent", token_kind::tk_DESCENT},
     {"in", token_kind::tk_IN},
 
-    {"local", token_kind::tk_LOCAL},
+    {"loca", token_kind::tk_LOCAL},
     {"function", token_kind::tk_FUNCTION},
     {"func", token_kind::tk_FUNCTION},
     {"sub", token_kind::tk_SUB},

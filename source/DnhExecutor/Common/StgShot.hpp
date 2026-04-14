@@ -44,22 +44,22 @@ public:
   };
 
 protected:
-  static std::array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
+  static Array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
 
   struct RenderQueue {
     size_t count;
-    std::vector<StgShotObject *> listShot;
+    Vec<StgShotObject *> listShot;
   };
 
 protected:
   StgStageController *stageController_;
 
-  unique_ptr<StgShotDataList> listPlayerShotData_;
-  unique_ptr<StgShotDataList> listEnemyShotData_;
+  Box<StgShotDataList> listPlayerShotData_;
+  Box<StgShotDataList> listEnemyShotData_;
 
-  std::list<std::shared_ptr<StgShotObject>> listObj_;
-  std::vector<RenderQueue> listRenderQueuePlayer_; // one for each render pri
-  std::vector<RenderQueue> listRenderQueueEnemy_;  // one for each render pri
+  std::list<Rc<StgShotObject>> listObj_;
+  Vec<RenderQueue> listRenderQueuePlayer_; // one for each render pri
+  Vec<RenderQueue> listRenderQueueEnemy_;  // one for each render pri
 
   std::bitset<(int)TypeDelete::_Max> listDeleteEventEnable_;
 
@@ -84,7 +84,7 @@ public:
 
   void RegistIntersectionTarget();
 
-  void AddShot(std::shared_ptr<StgShotObject> obj);
+  void AddShot(Rc<StgShotObject> obj);
 
   ID3DXEffect *GetEffect() { return effectShot_; }
 
@@ -94,8 +94,8 @@ public:
 
   StgShotDataList *GetEnemyShotDataList() { return listEnemyShotData_.get(); }
 
-  bool LoadPlayerShotData(const std::wstring &path, bool bReload = false);
-  bool LoadEnemyShotData(const std::wstring &path, bool bReload = false);
+  bool LoadPlayerShotData(const String &path, bool bReload = false);
+  bool LoadEnemyShotData(const String &path, bool bReload = false);
 
   void SetShotDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
 
@@ -107,7 +107,7 @@ public:
   }
 
   void DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, optional<int> radius);
-  std::vector<int> GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius);
+  Vec<int> GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius);
   size_t GetShotCount(int typeOwner);
 
   size_t GetShotCountAll() { return listObj_.size(); }
@@ -122,17 +122,17 @@ public:
 //*******************************************************************
 class StgShotDataList {
 protected:
-  std::map<std::wstring, std::list<unique_ptr<StgShotVertexBufferContainer>>> mapVertexBuffer_;
-  std::vector<unique_ptr<StgShotData>> listData_;
+  BTreeMap<String, std::list<Box<StgShotVertexBufferContainer>>> mapVertexBuffer_;
+  Vec<Box<StgShotData>> listData_;
 
   int defaultDelayData_;
   D3DCOLOR defaultDelayColor_;
 
-  void _ScanShot(std::map<int, unique_ptr<StgShotData>> &mapData, Scanner &scanner);
+  void _ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgShotData *shotData, Scanner &scanner);
 
-  void _LoadVertexBuffers(const std::wstring &name, shared_ptr<Texture> texture,
-                          const std::vector<StgShotData *> &listAddData);
+  void _LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+                          const Vec<StgShotData *> &listAddData);
 
 public:
   StgShotDataList();
@@ -140,7 +140,7 @@ public:
 
   StgShotData *GetData(int id) { return (id >= 0 && id < listData_.size()) ? listData_[id].get() : nullptr; }
 
-  bool AddShotDataList(const std::wstring &path, bool bReload);
+  bool AddShotDataList(const String &path, bool bReload);
 };
 
 //*******************************************************************
@@ -160,10 +160,10 @@ private:
   int idDefaultDelay_;
   D3DCOLOR colorDelay_;
 
-  std::vector<StgShotDataFrame> listFrame_;
+  Vec<StgShotDataFrame> listFrame_;
   size_t totalFrame_;
 
-  std::vector<DxCircle> listCol_;
+  Vec<DxCircle> listCol_;
 
   double angularVelocityMin_;
   double angularVelocityMax_;
@@ -189,7 +189,7 @@ public:
 
   size_t GetFrameCount() { return listFrame_.size(); }
 
-  const std::vector<DxCircle> &GetIntersectionCircleList() { return listCol_; }
+  const Vec<DxCircle> &GetIntersectionCircleList() { return listCol_; }
 
   double GetAngularVelocityMin() { return angularVelocityMin_; }
 
@@ -234,17 +234,17 @@ public:
   };
 
 private:
-  std::string name_;
+  String name_;
   VertexBuffer *pVertexBuffer_;
   size_t countData_;
 
   shared_ptr<Texture> texture_;
 
 public:
-  StgShotVertexBufferContainer(const std::string &name);
+  StgShotVertexBufferContainer(const String &name);
   ~StgShotVertexBufferContainer();
 
-  HRESULT LoadData(const std::vector<VERTEX_TLX> &data, size_t countFrame);
+  HRESULT LoadData(const Vec<VERTEX_TLX> &data, size_t countFrame);
 
   VertexBuffer *GetBufferObject() { return pVertexBuffer_; }
 
@@ -361,7 +361,7 @@ private:
 
 public:
   uint32_t frameEnemyHitInvalid_;
-  std::unordered_map<std::weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher> mapEnemyHitCooldown_;
+  HashMap<std::weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher> mapEnemyHitCooldown_;
 
   bool bRequestedPlayerDeleteEvent_;
   double damage_;
@@ -764,8 +764,8 @@ public:
 
 protected:
   std::list<LaserNode> listPosition_;
-  std::vector<VERTEX_TLX> vertexData_;
-  std::vector<float> listRectIncrement_;
+  Vec<VERTEX_TLX> vertexData_;
+  Vec<float> listRectIncrement_;
 
   float posXO_;
   float posYO_;
@@ -795,7 +795,7 @@ public:
 
   LaserNode CreateNode(const D3DXVECTOR2 &pos, const D3DXVECTOR2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
   bool GetNode(size_t indexNode, std::list<LaserNode>::iterator &res);
-  void GetNodePointerList(std::vector<LaserNode *> *listRes);
+  void GetNodePointerList(Vec<LaserNode *> *listRes);
   std::list<LaserNode>::iterator PushNode(const LaserNode &node);
 };
 
@@ -860,7 +860,7 @@ private:
   int laserWidth_;
   int laserLength_;
 
-  std::vector<StgShotPatternTransform> listTransformation_;
+  Vec<StgShotPatternTransform> listTransformation_;
 
 public:
   StgShotPatternGeneratorObject(StgStageController *stageController);
@@ -877,9 +877,9 @@ public:
 
   void ClearTransformation() { listTransformation_.clear(); }
 
-  void SetParent(std::shared_ptr<StgMoveObject> obj) { parent_ = obj; }
+  void SetParent(Rc<StgMoveObject> obj) { parent_ = obj; }
 
-  void FireSet(void *scriptData, StgStageController *controller, std::vector<int> *idVector);
+  void FireSet(void *scriptData, StgStageController *controller, Vec<int> *idVector);
 
   void SetGraphic(int id) { idShotData_ = id; }
 

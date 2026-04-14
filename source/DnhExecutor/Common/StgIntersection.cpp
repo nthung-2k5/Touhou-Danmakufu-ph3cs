@@ -1,5 +1,4 @@
-﻿#include "source/GcLib/pch.h"
-
+﻿
 #include "StgEnemy.hpp"
 #include "StgIntersection.hpp"
 #include "StgPlayer.hpp"
@@ -57,7 +56,7 @@ StgIntersectionManager::StgIntersectionManager() {
         uint16_t numEdge = 48ui16;
         objIntersectionVisualizerCircle_->SetVertexCount(numEdge + 1U);
         {
-          std::vector<uint16_t> index;
+          Vec<uint16_t> index;
           index.resize(numEdge * 2U);
           for (uint16_t i = 0; i < numEdge; ++i) {
             index[i * 2U + 0] = i;
@@ -163,7 +162,7 @@ void StgIntersectionManager::RenderVisualizer() {
 #endif
 }
 
-void StgIntersectionManager::AddTarget(std::shared_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddTarget(Rc<StgIntersectionTarget> target) {
   if (target == nullptr) return;
   // if (auto obj = target->GetObject().lock()) {
   {
@@ -219,7 +218,7 @@ void StgIntersectionManager::AddTarget(std::shared_ptr<StgIntersectionTarget> ta
   }
 }
 
-void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddEnemyTargetToShot(Rc<StgIntersectionTarget> target) {
   // target->SetMortonNumber(-1);
   // target->ClearObjectIntersectedIdList();
 
@@ -229,8 +228,8 @@ void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectio
     listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
 
     if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
-      if (std::shared_ptr<StgIntersectionObject> obj = target->GetObject().lock()) {
-        if (std::shared_ptr<StgEnemyObject> objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj)) {
+      if (Rc<StgIntersectionObject> obj = target->GetObject().lock()) {
+        if (Rc<StgEnemyObject> objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj)) {
           POINT pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
           StgIntersectionTargetPoint tp;
           tp.SetObjectRef(objEnemy);
@@ -245,7 +244,7 @@ void StgIntersectionManager::AddEnemyTargetToShot(std::shared_ptr<StgIntersectio
   }
 }
 
-void StgIntersectionManager::AddEnemyTargetToPlayer(std::shared_ptr<StgIntersectionTarget> target) {
+void StgIntersectionManager::AddEnemyTargetToPlayer(Rc<StgIntersectionTarget> target) {
   // target->SetMortonNumber(-1);
   // target->ClearObjectIntersectedIdList();
 
@@ -293,7 +292,7 @@ lab_fail:
   return false;
 }
 
-void StgIntersectionManager::AddVisualization(std::shared_ptr<StgIntersectionTarget> &target) {
+void StgIntersectionManager::AddVisualization(Rc<StgIntersectionTarget> &target) {
 #ifdef ENABLE_VISUALIZER
   if (!bRenderIntersection_ || target == nullptr) return;
 
@@ -378,8 +377,8 @@ void StgIntersectionManager::AddVisualization(std::shared_ptr<StgIntersectionTar
 //*******************************************************************
 StgIntersectionCheckList::StgIntersectionCheckList() : count_(0) {}
 
-void StgIntersectionCheckList::AddTargetPair(std::shared_ptr<StgIntersectionTarget> &targetA,
-                                             std::shared_ptr<StgIntersectionTarget> &targetB) {
+void StgIntersectionCheckList::AddTargetPair(Rc<StgIntersectionTarget> &targetA,
+                                             Rc<StgIntersectionTarget> &targetB) {
   auto pair = std::make_pair(targetA, targetB);
   if (listTargetPair_.size() <= count_) {
     listTargetPair_.push_back(pair);
@@ -395,7 +394,7 @@ void StgIntersectionCheckList::AddTargetPair(std::shared_ptr<StgIntersectionTarg
 StgIntersectionSpace::StgIntersectionSpace(StgIntersectionManager *manager, DxRect<double> rect)
     : manager(manager), spaceRect_(rect) {}
 
-bool StgIntersectionSpace::RegistTarget(ListTarget *pVec, std::shared_ptr<StgIntersectionTarget> &target) {
+bool StgIntersectionSpace::RegistTarget(ListTarget *pVec, Rc<StgIntersectionTarget> &target) {
   if (!spaceRect_.IsIntersected(target->GetIntersectionSpaceRect())) return false;
   pVec->push_back(target);
   return true;
@@ -406,13 +405,13 @@ void StgIntersectionSpace::ClearTarget() {
   pairTargetList_.second.clear();
 }
 
-std::vector<StgIntersectionSpace::TargetCheckListPair> StgIntersectionSpace::CreateIntersectionCheckList() {
+Vec<StgIntersectionSpace::TargetCheckListPair> StgIntersectionSpace::CreateIntersectionCheckList() {
   ListTarget &listTargetA = pairTargetList_.first;
   ListTarget &listTargetB = pairTargetList_.second;
 
   CriticalSection &criticalSection = manager->GetLock();
 
-  std::vector<StgIntersectionSpace::TargetCheckListPair> res;
+  Vec<StgIntersectionSpace::TargetCheckListPair> res;
 
 #ifdef ENABLE_VISUALIZER
   if (manager->IsEnableVisualizer()) {
@@ -484,7 +483,7 @@ void StgIntersectionObject::Copy(StgIntersectionObject *src) {
   listRelativeTarget_ = src->listRelativeTarget_;
 }
 
-void StgIntersectionObject::AddIntersectionRelativeTarget(std::shared_ptr<StgIntersectionTarget> target) {
+void StgIntersectionObject::AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target) {
   IntersectionRelativeTarget newTarget;
   {
     DxShapeBase *pOrgShape = nullptr;
@@ -559,59 +558,59 @@ int StgIntersectionObject::GetDxScriptObjectID() {
 //*******************************************************************
 StgIntersectionTarget::StgIntersectionTarget() {}
 
-std::wstring StgIntersectionTarget::GetInfoAsString() {
-  std::wstring res;
-  res += L"type[";
+String StgIntersectionTarget::GetInfoAsString() {
+  String res;
+  res += "type[";
   switch (typeTarget_) {
   case TYPE_PLAYER:
-    res += L"PLAYER";
+    res += "PLAYER";
     break;
   case TYPE_PLAYER_SHOT:
-    res += L"PLAYER_SHOT";
+    res += "PLAYER_SHOT";
     break;
   case TYPE_PLAYER_SPELL:
-    res += L"PLAYER_SPELL";
+    res += "PLAYER_SPEL";
     break;
   case TYPE_ENEMY:
-    res += L"ENEMY";
+    res += "ENEMY";
     break;
   case TYPE_ENEMY_SHOT:
-    res += L"ENEMY_SHOT";
+    res += "ENEMY_SHOT";
     break;
   }
-  res += L"] ";
+  res += "] ";
 
-  res += L"shape[";
+  res += "shape[";
   switch (shape_) {
   case SHAPE_CIRCLE:
-    res += L"CIRCLE";
+    res += "CIRCLE";
     break;
   case SHAPE_LINE:
-    res += L"LINE";
+    res += "LINE";
     break;
   }
-  res += L"] ";
+  res += "] ";
 
-  res += StringUtility::Format(L"address[%08x] ", (int)this);
+  res += StringUtility::Format("address[%08x] ", (int)this);
 
-  res += L"obj[";
+  res += "obj[";
   if (obj_.expired()) {
-    res += L"NULL";
+    res += "NUL";
   } else {
     auto dxObj = std::dynamic_pointer_cast<DxScriptObjectBase>(obj_.lock());
 
     if (dxObj == nullptr)
-      res += L"UNKNOWN";
+      res += "UNKNOWN";
     else {
       int address = (int)dxObj.get();
       char *className = (char *)typeid(*this).name();
-      res += StringUtility::Format(L"ref=%d, "
-                                   L"delete=%s, active=%s, class=%s[%08x]",
-                                   dxObj.use_count(), dxObj->IsDeleted() ? L"true" : L"false",
-                                   dxObj->IsActive() ? L"true" : L"false", className, address);
+      res += StringUtility::Format("ref=%d, "
+                                   "delete=%s, active=%s, class=%s[%08x]",
+                                   dxObj.use_count(), dxObj->IsDeleted() ? "true" : "false",
+                                   dxObj->IsActive() ? "true" : "false", className, address);
     }
   }
-  res += L"] ";
+  res += "] ";
 
   return res;
 }
