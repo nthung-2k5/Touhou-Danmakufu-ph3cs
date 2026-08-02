@@ -1,21 +1,17 @@
 {
   "$schema" : "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name" : "gcproject",
-  "version" : "1.0.0",
+  "name" : "th-dnh",
+  "version" : "1.4.0.1",
   "description" : "Touhou Danmakufu ph3cs — modernised engine",
   "dependencies" : [ {
     "name" : "miniaudio"
-  }, {
-    "name" : "glbinding"
-  }, {
-    "name" : "globjects"
   }, {
     "name" : "sdl3",
     "version>=" : "3.4.2"
   }, {
     "name" : "imgui",
     "version>=" : "1.91.9",
-    "features" : [ "sdl3-binding", "opengl3-binding", "docking-experimental" ]
+    "features" : [ "sdl3-binding", "sdlgpu3-binding", "docking-experimental" ]
   }, {
     "name" : "zstd",
     "version>=" : "1.5.7"
@@ -55,7 +51,7 @@
   }, {
     "name" : "assimp",
     "version>=" : "6.0.4"
-  } ],
+  }],
   "overrides" : [ {
     "name" : "tomlplusplus",
     "version" : "3.1.0",

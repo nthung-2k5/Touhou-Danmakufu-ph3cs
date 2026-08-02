@@ -18,7 +18,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - New .dat archive format. Try to crack it with regular extractors, I dare you.
 - Move from native Windows APIs to cross-platform alternatives, more specifically:
   - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
-  - Rendering: DirectX 9 → OpenGL Core Profile 3.3+
+  - Rendering: DirectX 9 → SDL GPU (which runs DX12/Vulkan/Metal in the back)
   - Audio: DirectSound → miniaudio
   - Scripting: Custom DNH scripting language → C# with Roslyn Scripting API
   - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
@@ -31,7 +31,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] DnhConfig build.
 - [x] FileArchiver build.
 - [x] Basic SDL window and input handling.
-- [ ] Basic OpenGL rendering.
+- [ ] Basic SDL GPU rendering.
 - [ ] Basic miniaudio integration.
 - [ ] Basic C# scripting integration with Roslyn.
 - [ ] DnhExecutor build and integration with the scripting engine.
