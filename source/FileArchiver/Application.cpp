@@ -7,9 +7,9 @@
 
 using namespace danmakufu;
 
-MainWindow *window;
+static MainWindow *window;
 
-bool Application::initializeImpl() {
+bool Application::initialize() {
   Log::initialize();
   if (!ArchiveEncryption::init()) return false;
   window = new MainWindow();
@@ -18,7 +18,7 @@ bool Application::initializeImpl() {
 
 bool Application::loop() { return window->loop(); }
 
-bool Application::onEvent(SDL_Event &event) { return window->onEvent(event); }
+bool Application::onEvent(const SDL::Event &ev) { return window->onEvent(ev); }
 
 bool Application::finalize() {
   delete window;

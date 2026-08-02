@@ -1,39 +1,24 @@
 #include "Application.hpp"
 
-#define SDL_MAIN_USE_CALLBACKS
-#include <SDL3/SDL_main.h>
-
 using namespace danmakufu;
 
 //*******************************************************************
 // Application
 //*******************************************************************
-bool Application::initialize() {
-  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) return false;
+SDL::AppResult Application::Init() {
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK)) return SDL::APP_FAILURE;
 
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-
-  return initializeImpl();
+  return initialize() ? SDL::APP_CONTINUE : SDL::APP_FAILURE;
 }
 
-SDL_AppResult SDL_AppInit(void ** /*appstate*/, int /*argc*/, char ** /*argv*/) {
-  if (!Application::instance().initialize()) {
-    return SDL_APP_FAILURE;
-  }
-
-  return SDL_APP_CONTINUE;
-}
-
-SDL_AppResult SDL_AppIterate(void * /*appstate*/) {
-  if (!Application::instance().isActive()) {
+SDL::AppResult Application::Iterate() {
+  if (!isActive()) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     return SDL_APP_CONTINUE;
   }
 
   try {
-    if (!Application::instance().loop()) return SDL_APP_SUCCESS;
+    if (!loop()) return SDL_APP_SUCCESS;
   } catch (const std::exception &e) {
     std::cout << e.what() << '\n';
     return SDL_APP_FAILURE;
@@ -41,22 +26,22 @@ SDL_AppResult SDL_AppIterate(void * /*appstate*/) {
   return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppEvent(void * /*appstate*/, SDL_Event *event) {
-  switch (event->type) {
+SDL::AppResult Application::Event(const SDL::Event &ev) {
+  switch (ev.type) {
   case SDL_EVENT_WINDOW_FOCUS_LOST:
-    Application::instance().isActive(false);
+    isActive(false);
     break;
   case SDL_EVENT_WINDOW_FOCUS_GAINED:
-    Application::instance().isActive(true);
+    isActive(true);
     break;
   default:
     break;
   }
 
-  return Application::instance().onEvent(*event) ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
+  return onEvent(ev) ? SDL_APP_CONTINUE : SDL_APP_SUCCESS;
 }
 
-void SDL_AppQuit(void * /*appstate*/, SDL_AppResult /*result*/) {
-  Application::instance().finalize();
+void Application::quit(SDL::AppResult /*result*/) {
+  finalize();
   SDL_Quit();
 }

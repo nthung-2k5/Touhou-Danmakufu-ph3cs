@@ -12,9 +12,9 @@
 
 using namespace danmakufu;
 
-MainWindow *window;
+static MainWindow *window;
 
-bool Application::initializeImpl() {
+bool Application::initialize() {
   System::testSIMDSupport();
 
   DnhConfiguration::initialize();
@@ -27,7 +27,8 @@ bool Application::initializeImpl() {
     cfg.set_open_mode('w');
 
     auto fileSink = quill::Frontend::create_or_get_sink<quill::FileSink>(
-        Path::getExecutableNameWithoutExtension() + ".log", cfg, quill::FileEventNotifier{});
+      Path::getExecutableNameWithoutExtension() + ".log", cfg, quill::FileEventNotifier{}
+    );
     sinks.emplace_back(fileSink);
   }
 
@@ -45,9 +46,9 @@ bool Application::loop() {
   return window->loop();
 }
 
-bool Application::onEvent(SDL_Event &event) {
-  Input::instance().onEvent(event);
-  return window->onEvent(event);
+bool Application::onEvent(const SDL::Event &ev) {
+  Input::instance().onEvent(ev);
+  return window->onEvent(ev);
 }
 
 bool Application::finalize() {
