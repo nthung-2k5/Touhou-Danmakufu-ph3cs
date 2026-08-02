@@ -174,8 +174,7 @@ void MainWindow::processGui() {
           "Toggle file/directory inclusion with the checkboxes.\n"
           "To rescan the directory for file changes without having to browse again, use the \"Rescan\" button.\n"
           "To clear all files, use the \"Clear\" button.\n"
-          "To start archiving the selected files, use the \"Start Archive\" button.",
-          "Help"
+          "To start archiving the selected files, use the \"Start Archive\" button."
         );
       });
       createPopup(&versionPopup, "Version", [] { ImGui::TextUnformatted(FILE_ARCHIVER_VERSION_STRING.c_str()); }, 0);
@@ -270,7 +269,7 @@ void MainWindow::processGui() {
         const String &status = mArchiverWorkThread->getArchiverStatus();
         const float progress = mArchiverWorkThread->getProgress();
 
-        ImGui::TextWrapped(status.c_str());
+        ImGui::TextWrapped("%s", status.c_str());
         ImGui::NewLine();
 
         ImGui::ProgressBar(progress, ImVec2(-1, 0));
@@ -313,7 +312,7 @@ void MainWindow::processGui() {
   ImGui::PopFont();
 }
 
-void MainWindow::processFileTree() {
+void MainWindow::processFileTree() const {
   if (!mDirectoryRootNode) return;
 
   static FileEntryInfo *selectedNode = mDirectoryRootNode.get();
@@ -383,26 +382,23 @@ void MainWindow::processFileTree() {
 }
 
 void MainWindow::addFileFromDialog() {
-  Option<String> defaultFolder{None};
+  Option<SDL::StringParam> defaultFolder{None};
 
   if (!mPathSaveBaseDir.empty()) {
     defaultFolder = path_t(mPathSaveBaseDir).make_preferred().string();
   }
 
-  SDL_ShowOpenFolderDialog(
-    [](void *userdata, const char *const *filelist, int /*filter*/) {
-      MainWindow &window = *static_cast<MainWindow *>(userdata);
+  SDL::ShowOpenFolderDialog(
+    [&](const char *const *filelist, int /*filter*/) {
       if (*filelist) {
         const path_t dirBase{*filelist};
-        window.mPathSaveBaseDir = dirBase;
-        window.mBasePath = dirBase;
-        window.addFilesInDirectory(dirBase);
+        mPathSaveBaseDir = dirBase;
+        mBasePath = dirBase;
+        addFilesInDirectory(dirBase);
       }
     },
-    this,
     mWindow.get(),
-    defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr),
-    false
+    defaultFolder.value_or(nullptr)
   );
 }
 
@@ -465,40 +461,35 @@ void MainWindow::removeAllFiles() {
 }
 
 void MainWindow::startArchive() {
-  static constexpr auto FILTERS = std::to_array<SDL_DialogFileFilter>({{.name = ".dat archive", .pattern = "dat"},
-                                                                       {.name = "All files", .pattern = "*"}});
+  static constexpr auto FILTERS = std::to_array<SDL::DialogFileFilter>({{.name = ".dat archive", .pattern = "dat"},
+                                                                        {.name = "All files", .pattern = "*"}});
 
-  Option<String> defaultFolder{None};
+  Option<SDL::StringParam> defaultFolder{None};
 
   if (!mArchiveSavePath.empty()) {
     defaultFolder = path_t(mArchiveSavePath).make_preferred().string();
   }
 
-  SDL_ShowSaveFileDialog(
-    [](void *userdata, const char *const *filelist, int /*filter*/) {
-      MainWindow &window = *static_cast<MainWindow *>(userdata);
+  SDL::ShowSaveFileDialog(
+    [&](const char *const *filelist, int /*filter*/) {
       if (*filelist) {
         const path_t path{*filelist};
 
-        window.mArchiveSavePath = path.parent_path();
-        window.mArchivePath = path;
+        mArchiveSavePath = path.parent_path();
+        mArchivePath = path;
 
-        Vec<FileEntryInfo *> listFileArchive = window.mFilesList | views::filter([](const FileEntryInfo *file) {
+        Vec<FileEntryInfo *> listFileArchive = mFilesList | views::filter([](const FileEntryInfo *file) {
                                                  return !file->isDirectory && file->included;
                                                }) |
                                                ranges::to<std::vector>();
 
-        window.mArchiverWorkThread = std::make_unique<ArchiverThread>(listFileArchive,
-                                                                      window.mBasePath,
-                                                                      window.mArchivePath);
-        window.mArchiverWorkThread->start();
+        mArchiverWorkThread = std::make_unique<ArchiverThread>(listFileArchive, mBasePath, mArchivePath);
+        mArchiverWorkThread->start();
       }
     },
-    this,
-    mWindow.get(),
-    FILTERS.data(),
-    FILTERS.size(),
-    defaultFolder.and_then([](const String &folder) { return Option{folder.c_str()}; }).value_or(nullptr)
+    mWindow,
+    FILTERS,
+    defaultFolder.value_or(nullptr)
   );
 }
 

@@ -45,6 +45,7 @@ add_executable(DnhExecutor
     Utility/ShaderParser.cpp
     Utility/System.cpp
     Utility/Utility.cpp
+    Graphics/Vertex.cpp
 )
 
 set_target_properties(DnhExecutor PROPERTIES
@@ -57,7 +58,6 @@ find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h")
 target_include_directories(DnhExecutor PRIVATE ${MINIAUDIO_INCLUDE_DIRS})
 
 find_package(cpuid CONFIG REQUIRED)
-find_package(globjects CONFIG REQUIRED)
 find_package(PhysFS REQUIRED)
 find_package(lfreist-hwinfo CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
@@ -75,7 +75,6 @@ target_link_libraries(DnhExecutor PRIVATE
     DnhArchive::Reader
     DnhWindow
 
-    globjects::globjects
     cpuid::cpuid
     lfreist-hwinfo::hwinfo
     ${PHYSFS_LIBRARY}

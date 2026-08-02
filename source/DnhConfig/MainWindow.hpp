@@ -18,21 +18,21 @@ class MainWindow final : public danmakufu::DnhImGuiWindow {
   Panel *mCurrentPanel;
   OptionPanel *mOptionPanel;
 
-  void setImGuiStyle(float scale) override;
-
   bool startGame() const;
 
   void loadConfig() const;
   void saveConfig() const;
   void clearConfig() const;
 
+protected:
+  void setImGuiStyle(float scale) override;
   void processGui() override;
 
 public:
   MainWindow();
 
   bool loop() override;
-  bool onEvent(SDL_Event &event) override;
+  bool onEvent(const SDL::Event &event) override;
 
   void initializePanels();
 };
@@ -75,9 +75,12 @@ class DevicePanel final : public Panel {
 
   Vec<MultisampleInfo> mMSAAList;
   int mSelectedMSAA{};
+  String rendererName;
+
+  SDL::GPUDeviceRef mGPUDevice;
 
 public:
-  explicit DevicePanel(MainWindow &window);
+  explicit DevicePanel(MainWindow &window, const SDL::GPUDevice &gpuDevice);
 
   bool initialize() override;
   void defaultSettings() override;

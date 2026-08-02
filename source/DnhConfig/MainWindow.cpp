@@ -4,15 +4,12 @@
 #include "Core/Path.hpp"
 #include "Input/Input.hpp"
 
-#include <glbinding/gl/gl.h>
-
 #include <Version.hpp>
 
 #include <imgui_internal.h>
 #include <imgui_stdlib.h>
 
 using namespace danmakufu;
-using namespace gl;
 
 static const String CONFIG_VERSION_STR = String(WINDOW_TITLE) + " " DNH_VERSION;
 
@@ -28,12 +25,12 @@ MainWindow::MainWindow()
                       .maxWidth = None,
                       .maxHeight = None,
                       .resizable = true}} {
-  setImGuiStyle(1);
+  MainWindow::setImGuiStyle(1);
   moveWindowCenter();
 
   int w{};
-  SDL_GetWindowMinimumSize(mWindow.get(), &w, nullptr);
-  SDL_SetWindowMinimumSize(mWindow.get(), w + ImGui::GetStyle().ItemSpacing.x * 2 + 4, 320);
+  mWindow.GetMinimumSize(&w, nullptr);
+  mWindow.SetMinimumSize({.x = static_cast<int>(w + ImGui::GetStyle().ItemSpacing.x * 2 + 4), .y = 320});
 
   initializePanels();
 
@@ -51,10 +48,10 @@ bool MainWindow::loop() {
   return DnhImGuiWindow::loop();
 }
 
-bool MainWindow::onEvent(SDL_Event &event) { return DnhImGuiWindow::onEvent(event); }
+bool MainWindow::onEvent(const SDL::Event &event) { return DnhImGuiWindow::onEvent(event); }
 
 void MainWindow::initializePanels() {
-  mPanelList.push_back(std::make_unique<DevicePanel>(*this));
+  mPanelList.push_back(std::make_unique<DevicePanel>(*this, mGPUDevice));
   mPanelList.push_back(std::make_unique<KeyPanel>(*this));
 
   {
@@ -209,31 +206,25 @@ bool MainWindow::startGame() const {
   const String exePath = mOptionPanel->getExecutablePath();
 
   if (!exePath.empty()) {
-    const SDL_PropertiesID props = SDL_CreateProperties();
-
     Array<const char *, 2> args = {exePath.c_str(), nullptr};
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args.data());
-    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+    const SDL::Properties props{
+      {SDL::prop::Process::Create::ARGS_POINTER, args.data()},
+      {SDL::prop::Process::Create::BACKGROUND_BOOLEAN, true},
+    };
 
-    SDL_Process *process = SDL_CreateProcessWithProperties(props);
+    const SDL::Process process{props};
 
-    if (process) {
-      // Since it's a background process, we don't need to track it.
-      // Destroying the handle DOES NOT kill the process; it just cleans up
-      // the SDL-side metadata.
-      SDL_DestroyProcess(process);
-    } else {
-      SDL_Log("Failed to launch: %s", SDL_GetError());
+    if (!process) {
+      SDL::Log("Failed to launch: %s", SDL::GetError());
     }
 
-    SDL_DestroyProperties(props);
     /*
     if (res == 0) {
             String log = StringUtility::Format("Could not start the game. [%s]\r\n",
     ErrorUtility::GetLastErrorMessage().c_str()); Logger::WriteError(log); return;
     }
     */
-    return process;
+    return process.get() != nullptr;
   }
 
   return false;
@@ -242,21 +233,23 @@ bool MainWindow::startGame() const {
 //*******************************************************************
 // DevicePanel
 //*******************************************************************
-DevicePanel::DevicePanel(MainWindow &window) : Panel{"Display", window} {}
+DevicePanel::DevicePanel(MainWindow &window, const SDL::GPUDevice &gpuDevice)
+    : Panel{"Display", window}, mGPUDevice(gpuDevice) {}
 
 bool DevicePanel::initialize() {
-  int samples = 0;
-  glGetIntegerv(GL_MAX_SAMPLES, &samples);
-
   mMSAAList.clear();
   mMSAAList.emplace_back(0, "None (Default)");
 
-  if (samples > 1) {
-    mMSAAList.append_range(views::iota(1) | views::transform([](const int n) { return 1 << n; }) |
-                           views::take_while([=](const int val) { return val <= samples; }) |
-                           views::transform([](const int s) {
-                             return MultisampleInfo{s, std::format("MSAA {}x", s)};
-                           }));
+  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_2)) {
+    mMSAAList.emplace_back(2, "MSAA 2x");
+  }
+
+  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_4)) {
+    mMSAAList.emplace_back(4, "MSAA 4x");
+  }
+
+  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_8)) {
+    mMSAAList.emplace_back(8, "MSAA 8x");
   }
 
   defaultSettings();
@@ -350,6 +343,8 @@ void DevicePanel::processGui() {
     ImGuiBeginGroupPanel("Graphics", ImVec2(wd - 2, 0.0f));
     ImGui::Dummy(ImVec2(0, 1));
 
+    ImGui::Text("Current renderer: %s", rendererName.c_str());
+
     const float wd2 = ImGui::GetContentRegionAvail().x - 2;
 
     {
@@ -436,28 +431,28 @@ bool KeyPanel::initialize() {
 }
 
 void KeyPanel::defaultSettings() {
-  mActionMap[VirtualKey::KEY_LEFT].setKeys(SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-  mActionMap[VirtualKey::KEY_RIGHT].setKeys(SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
-  mActionMap[VirtualKey::KEY_UP].setKeys(SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP);
-  mActionMap[VirtualKey::KEY_DOWN].setKeys(SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+  mActionMap[VirtualKey::KEY_LEFT].setKeys(SDL::SCANCODE_LEFT, SDL::GAMEPAD_BUTTON_DPAD_LEFT);
+  mActionMap[VirtualKey::KEY_RIGHT].setKeys(SDL::SCANCODE_RIGHT, SDL::GAMEPAD_BUTTON_DPAD_RIGHT);
+  mActionMap[VirtualKey::KEY_UP].setKeys(SDL::SCANCODE_UP, SDL::GAMEPAD_BUTTON_DPAD_UP);
+  mActionMap[VirtualKey::KEY_DOWN].setKeys(SDL::SCANCODE_DOWN, SDL::GAMEPAD_BUTTON_DPAD_DOWN);
 
-  mActionMap[VirtualKey::KEY_OK].setKeys(SDL_SCANCODE_Z, SDL_GAMEPAD_BUTTON_SOUTH);
-  mActionMap[VirtualKey::KEY_CANCEL].setKeys(SDL_SCANCODE_X, SDL_GAMEPAD_BUTTON_EAST);
+  mActionMap[VirtualKey::KEY_OK].setKeys(SDL::SCANCODE_Z, SDL::GAMEPAD_BUTTON_SOUTH);
+  mActionMap[VirtualKey::KEY_CANCEL].setKeys(SDL::SCANCODE_X, SDL::GAMEPAD_BUTTON_EAST);
 
-  mActionMap[VirtualKey::KEY_SHOT].setKeys(SDL_SCANCODE_Z, SDL_GAMEPAD_BUTTON_SOUTH);
-  mActionMap[VirtualKey::KEY_BOMB].setKeys(SDL_SCANCODE_X, SDL_GAMEPAD_BUTTON_EAST);
-  mActionMap[VirtualKey::KEY_SLOWMOVE].setKeys(SDL_SCANCODE_LSHIFT, SDL_GAMEPAD_BUTTON_WEST);
-  mActionMap[VirtualKey::KEY_USER1].setKeys(SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_NORTH);
-  mActionMap[VirtualKey::KEY_USER2].setKeys(SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+  mActionMap[VirtualKey::KEY_SHOT].setKeys(SDL::SCANCODE_Z, SDL::GAMEPAD_BUTTON_SOUTH);
+  mActionMap[VirtualKey::KEY_BOMB].setKeys(SDL::SCANCODE_X, SDL::GAMEPAD_BUTTON_EAST);
+  mActionMap[VirtualKey::KEY_SLOWMOVE].setKeys(SDL::SCANCODE_LSHIFT, SDL::GAMEPAD_BUTTON_WEST);
+  mActionMap[VirtualKey::KEY_USER1].setKeys(SDL::SCANCODE_C, SDL::GAMEPAD_BUTTON_NORTH);
+  mActionMap[VirtualKey::KEY_USER2].setKeys(SDL::SCANCODE_V, SDL::GAMEPAD_BUTTON_LEFT_SHOULDER);
 
-  mActionMap[VirtualKey::KEY_PAUSE].setKeys(SDL_SCANCODE_ESCAPE, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+  mActionMap[VirtualKey::KEY_PAUSE].setKeys(SDL::SCANCODE_ESCAPE, SDL::GAMEPAD_BUTTON_RIGHT_SHOULDER);
 
   mConfig.gamepadResponse = 500;
   setGamepadResponse();
 }
 
 void KeyPanel::loadConfiguration() {
-  auto &config = DnhConfiguration::instance();
+  const auto &config = DnhConfiguration::instance();
 
   for (const auto &action : mActionMap | views::keys) {
     if (const auto vk = config.getVirtualKey(action)) {
@@ -469,7 +464,7 @@ void KeyPanel::loadConfiguration() {
 }
 
 void KeyPanel::saveConfiguration() {
-  auto &config = DnhConfiguration::instance();
+  const auto &config = DnhConfiguration::instance();
 
   for (auto &[action, bind] : mActionMap) {
     if (const auto vk = config.getVirtualKey(action)) {
@@ -493,7 +488,7 @@ static stdch::milliseconds getCurrentMs() {
 };
 
 void KeyPanel::processGui() {
-  const auto &input = Input::instance();
+  auto &input = Input::instance();
   const float wd = ImGui::GetContentRegionAvail().x;
 
   {
@@ -504,7 +499,7 @@ void KeyPanel::processGui() {
 
       auto getGamepadName = [&](const int16_t idx) -> String {
         if (idx >= input.getGamepadDeviceCount()) return "(No gamepad detected)";
-        return SDL_GetGamepadName(input.getGamepadDevice(idx)->gamepad.get());
+        return input.getGamepadDevice(idx)->gamepad.GetName();
       };
 
       const bool gamepadAvailable = input.getGamepadDeviceCount() > 0;
@@ -561,7 +556,7 @@ void KeyPanel::processGui() {
 
           //------------------------------------------------------------------------
 
-          const char *name = selectedDevice ? SDL_GetGamepadName(selectedDevice->gamepad.get()) : nullptr;
+          const char *name = selectedDevice ? SDL::GetGamepadName(selectedDevice->gamepad.get()) : nullptr;
           ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(16, 16, 192, 255));
           ImGui::Text("Controller button layout: %s",
                       !gamepadAvailable ? "(No gamepad detected)"
@@ -596,7 +591,7 @@ void KeyPanel::processGui() {
 
               ImGui::TableSetColumnIndex(0);
               ImGui::Dummy(ImVec2(0, 1));
-              ImGui::Text(actionName.c_str());
+              ImGui::Text("%s", actionName.c_str());
 
               ImVec2 buttonSize(-1, 28);
               auto calculateColor = [this](const int64_t timeDiff) {
@@ -618,7 +613,7 @@ void KeyPanel::processGui() {
                   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, color);
                 }
 
-                const char *bindKeyboardStr = SDL_GetScancodeName(keyBindData.keyboardButton);
+                const char *bindKeyboardStr = SDL::GetScancodeName(keyBindData.keyboardButton);
                 String btnText = std::format("{}##{:02d}", bindKeyboardStr, static_cast<int>(action));
                 // String btnText = StringUtility::Format("{}##{}", cTimer, action);
                 if (ImGui::Button(btnText.c_str(), buttonSize)) {
@@ -637,9 +632,9 @@ void KeyPanel::processGui() {
               ImGui::TableSetColumnIndex(2);
               if (!gamepadAvailable) ImGui::BeginDisabled();
               {
-                const SDL_GamepadButton bindPad = keyBindData.gamepadButton;
+                const SDL::GamepadButton bindPad = keyBindData.gamepadButton;
 
-                String padButtonName = SDL_GetGamepadStringForButton(bindPad);
+                String padButtonName = SDL::GetGamepadStringForButton(bindPad);
 
                 if (padButtonName.empty()) padButtonName = std::format("Button{:02d}", static_cast<int16_t>(bindPad));
 
@@ -727,17 +722,17 @@ void KeyPanel::processGui() {
                     closeButton(80);
 
                     if (popupData1.isKeyboard) {
-                      for (const SDL_Scancode keyId : views::iota(0, SDL_SCANCODE_COUNT) | views::transform([](int i) {
-                                                        return static_cast<SDL_Scancode>(i);
-                                                      })) {
+                      for (const SDL::ScancodeRaw keyId :
+                           views::iota(0, SDL::SCANCODE_COUNT) |
+                             views::transform([](int i) { return static_cast<SDL::ScancodeRaw>(i); })) {
                         if (const KeyState state = input.getKeyState(keyId); state == KeyState::KEY_PUSH) {
                           popupData1.pressedKey = keyId;
                           break;
                         }
                       }
                     } else {
-                      for (int16_t button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++) {
-                        if (const KeyState state = input.getGamepadState(0, static_cast<SDL_GamepadButton>(button));
+                      for (int16_t button = 0; button < SDL::GAMEPAD_BUTTON_COUNT; button++) {
+                        if (const KeyState state = input.getGamepadState(0, static_cast<SDL::GamepadButton>(button));
                             state == KeyState::KEY_PUSH) {
                           popupData1.pressedKey = button;
                           break;
@@ -803,11 +798,11 @@ void KeyPanel::processGui() {
 
                     if (popupData1.pressedKey >= 0) {
                       if (popupData1.isKeyboard) {
-                        keyBindData->keyboardButton = static_cast<SDL_Scancode>(popupData1.pressedKey);
+                        keyBindData->keyboardButton = static_cast<SDL::ScancodeRaw>(popupData1.pressedKey);
                         keyBindData->fadeTimer[0] = getCurrentMs();
                       } else {
                         keyBindData->gamepadDevice = 0;
-                        keyBindData->gamepadButton = static_cast<SDL_GamepadButton>(popupData1.pressedKey);
+                        keyBindData->gamepadButton = static_cast<SDL::GamepadButton>(popupData1.pressedKey);
                         keyBindData->fadeTimer[1] = getCurrentMs();
                       }
                     }
@@ -834,39 +829,38 @@ void KeyPanel::processGui() {
           auto displayDevice = [&](const char *title,
                                    const Option<const char *>
                                      productString,
-                                   const Option<SDL_GUID> &productGuid,
+                                   const Option<SDL::GUID> &productGuid,
                                    const uint32_t instanceID,
                                    const uint16_t vendorID,
                                    const uint16_t productID) {
-            ImGui::Text(title);
+            ImGui::Text("%s", title);
             ImGui::Indent(32);
 
             auto addText = [](const char *text1, const String &text2, const float offset = 150) {
-              ImGui::Text(text1);
+              ImGui::Text("%s", text1);
               ImGui::SameLine(offset);
-              ImGui::Text(text2.c_str());
+              ImGui::Text("%s", text2.c_str());
             };
 
             if (productString) addText("Product name:", *productString);
 
             if (productGuid) {
-              static Array<char, 128> guidBuffer;
-              SDL_GUIDToString(*productGuid, guidBuffer.data(), sizeof(guidBuffer));
-              addText("Product GUID:", guidBuffer.data());
+              static String guid = productGuid->ToString();
+              addText("Product GUID:", guid);
             }
             if (instanceID) addText("Instance ID:", std::format("0x{:08X}", instanceID));
 
             if (vendorID) {
               ImGui::Text("Vendor ID:");
               ImGui::SameLine(32 + 80);
-              ImGui::Text(std::format("0x{:04x}", vendorID).c_str());
+              ImGui::Text("0x%04x", vendorID);
             }
 
             if (productID) {
               ImGui::SameLine(200);
               ImGui::Text("Product ID:");
               ImGui::SameLine(200 + 80);
-              ImGui::Text(std::format("0x{:04x}", productID).c_str());
+              ImGui::Text("0x%04x", productID);
             }
 
             ImGui::Unindent(32);
@@ -1096,7 +1090,7 @@ void KeyPanel::processGui() {
       //           drawList->AddCircle(circleCenter, 10, colorEdge, 16);
       //         };
       //
-      //         for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT;) {
+      //         for (int i = 0; i < SDL::GAMEPAD_BUTTON_COUNT;) {
       //           ImGui::SetCursorPosX(cursorX);
       //           addButton(i);
       //
@@ -1206,9 +1200,8 @@ void OptionPanel::processGui() {
 }
 
 void OptionPanel::browseExecutablePath() {
-  SDL_ShowOpenFileDialog(
-    [](void *userdata, const char *const *filelist, int /*filter*/) {
-      OptionPanel &panel = *static_cast<OptionPanel *>(userdata);
+  SDL::ShowOpenFileDialog(
+    [&](const char *const *filelist, int /*filter*/) {
       if (*filelist) {
         const path_t path{*filelist};
 
@@ -1218,17 +1211,12 @@ void OptionPanel::browseExecutablePath() {
 
           if (fs::path relative = canonicalPath.lexically_relative(canonicalBase);
               !relative.empty() && *relative.begin() != "..") {
-            panel.mExecutablePath = relative.string();
+            mExecutablePath = relative.string();
           }
         } catch (...) {
         }
       }
     },
-    this,
-    mMainWindow.mWindow.get(),
-    nullptr,
-    0,
-    nullptr,
-    false
+    mMainWindow.mWindow
   );
 }

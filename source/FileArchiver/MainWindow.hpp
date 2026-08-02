@@ -62,7 +62,7 @@ private:
   void removeAllFiles();
 
   void processGui() override;
-  void processFileTree();
+  void processFileTree() const;
 
   void startArchive();
 

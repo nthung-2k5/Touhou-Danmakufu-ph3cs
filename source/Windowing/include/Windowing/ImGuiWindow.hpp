@@ -12,7 +12,13 @@ class BaseImGuiWindow {
 protected:
   ImGuiIO *mIo{nullptr};
 
+  SDL::WindowRef mWindowRef;
+  SDL::GPUDeviceRef mGPUDeviceRef;
+
 public:
+  BaseImGuiWindow(const SDL::Window &window, const SDL::GPUDevice &gpuDevice)
+      : mWindowRef{window}, mGPUDeviceRef{gpuDevice} {}
+
   virtual ~BaseImGuiWindow() = default;
   Array<ImVec4, ImGuiCol_COUNT> defaultStyleColors;
 
@@ -28,7 +34,7 @@ protected:
 
 public:
   virtual bool loop();
-  virtual bool onEvent(SDL_Event &event);
+  virtual bool onEvent(const SDL::Event &event);
 };
 
 class DnhImGuiWindow : public BaseWindow, public BaseImGuiWindow {
@@ -37,7 +43,7 @@ public:
   ~DnhImGuiWindow() override;
 
   bool loop() override;
-  bool onEvent(SDL_Event &event) override;
+  bool onEvent(const SDL::Event &event) override;
 };
 
 namespace ImGuiExt { // NOLINT(*-identifier-naming)

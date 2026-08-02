@@ -1,12 +1,10 @@
 #include "ImGuiWindow.hpp"
 
-#include <glbinding/gl/gl.h>
 #include <imgui.h>
-#include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlgpu3.h>
 #include <imgui_internal.h>
 
-using namespace gl;
 using namespace danmakufu;
 
 #define NO_INIT                                                                                                        \
@@ -59,31 +57,46 @@ void BaseImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
 }
 
 bool BaseImGuiWindow::loop() {
-  ImGui_ImplOpenGL3_NewFrame();
+  ImGui_ImplSDLGPU3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
 
   processGui();
 
-  ImGui::EndFrame();
-  glViewport(0, 0, static_cast<int>(mIo->DisplaySize.x), static_cast<int>(mIo->DisplaySize.y));
-  glClearColor(0, 0, 0, 1);
-  glClear(GL_COLOR_BUFFER_BIT);
   ImGui::Render();
-  ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+  ImDrawData *drawData = ImGui::GetDrawData();
+  const bool isMinimized = drawData->DisplaySize.x <= 0.0f || drawData->DisplaySize.y <= 0.0f;
 
-  if (mIo->ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-    SDL_Window *backupCurrentWindow = SDL_GL_GetCurrentWindow();
-    const SDL_GLContext backupCurrentContext = SDL_GL_GetCurrentContext();
-    ImGui::UpdatePlatformWindows();
-    ImGui::RenderPlatformWindowsDefault();
-    SDL_GL_MakeCurrent(backupCurrentWindow, backupCurrentContext);
+  SDL::GPUCommandBuffer commandBuffer = mGPUDeviceRef.AcquireCommandBuffer(); // Acquire a GPU command buffer
+
+  const SDL::GPUTexture swapchainTexture = commandBuffer.WaitAndAcquireSwapchainTexture(mWindowRef, nullptr, nullptr);
+
+  if (swapchainTexture && !isMinimized) {
+    // This is mandatory: call ImGui_ImplSDLGPU3_PrepareDrawData() to upload the vertex/index buffer!
+    ImGui_ImplSDLGPU3_PrepareDrawData(drawData, commandBuffer);
+
+    const SDL::GPUColorTargetInfo targetInfo = {
+      .texture = swapchainTexture,
+      .mip_level = 0,
+      .layer_or_depth_plane = 0,
+      .clear_color = SDL::FColor{0, 0, 0, 1},
+      .load_op = SDL::GPU_LOADOP_CLEAR,
+      .store_op = SDL::GPU_STOREOP_STORE,
+      .cycle = false,
+    };
+    SDL::GPURenderPass renderPass = commandBuffer.BeginRenderPass({{targetInfo}}, None);
+
+    ImGui_ImplSDLGPU3_RenderDrawData(drawData, commandBuffer, renderPass);
+
+    renderPass.End();
   }
+
+  commandBuffer.Submit();
 
   return true;
 }
 
-bool BaseImGuiWindow::onEvent(SDL_Event &event) {
+bool BaseImGuiWindow::onEvent(const SDL::Event &event) {
   switch (event.type) {
   case SDL_EVENT_KEY_DOWN:
     if (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) {
@@ -96,21 +109,31 @@ bool BaseImGuiWindow::onEvent(SDL_Event &event) {
   return true;
 }
 
-DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config) : BaseWindow{config} {
+DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config)
+    : BaseWindow{config}, BaseImGuiWindow{mWindow, mGPUDevice} {
   if (!isInitialized()) return;
 
   if (!initializeImGui()) NO_INIT
 
-  if (!ImGui_ImplSDL3_InitForOpenGL(mWindow.get(), mGLContext.get())) NO_INIT;
-  if (!ImGui_ImplOpenGL3_Init("#version 330")) NO_INIT;
+  if (!ImGui_ImplSDL3_InitForSDLGPU(mWindow.get())) NO_INIT;
+
+  ImGui_ImplSDLGPU3_InitInfo initInfo = {};
+  initInfo.Device = mGPUDevice.get();
+  initInfo.ColorTargetFormat = mGPUDevice.GetSwapchainTextureFormat(mWindow);
+  initInfo.MSAASamples = SDL::GPU_SAMPLECOUNT_1;
+  initInfo.SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR;
+  initInfo.PresentMode = SDL::GPU_PRESENTMODE_VSYNC;
+
+  if (!ImGui_ImplSDLGPU3_Init(&initInfo)) NO_INIT;
 
   initializeSystemFonts();
-  ImGui::PushFont(mIo->Fonts->Fonts[0], 0);
+  ImGui::PushFont(mIo->Fonts->Fonts.front(), 0);
 }
 
 DnhImGuiWindow::~DnhImGuiWindow() {
   if (isInitialized()) {
-    ImGui_ImplOpenGL3_Shutdown();
+    mGPUDeviceRef.WaitForIdle();
+    ImGui_ImplSDLGPU3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
   }
@@ -122,7 +145,7 @@ bool DnhImGuiWindow::loop() {
   return BaseWindow::loop();
 }
 
-bool DnhImGuiWindow::onEvent(SDL_Event &event) {
+bool DnhImGuiWindow::onEvent(const SDL::Event &event) {
   BaseImGuiWindow::onEvent(event);
   return BaseWindow::onEvent(event);
 }

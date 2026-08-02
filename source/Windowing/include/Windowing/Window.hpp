@@ -19,8 +19,8 @@ struct WindowConfiguration {
 //****************************************************************************
 class BaseWindow {
 protected:
-  Box<SDL_Window, decltype(&SDL_DestroyWindow)> mWindow;
-  Box<SDL_GLContextState, decltype(&SDL_GL_DestroyContext)> mGLContext;
+  SDL::Window mWindow;
+  SDL::GPUDevice mGPUDevice;
 
   bool mInitialized{true};
 
@@ -32,13 +32,13 @@ public:
 
   bool isWindowVisible() const;
 
-  void setWindowVisible(bool visible) const;
+  void setWindowVisible(bool visible);
 
   virtual bool loop();
 
-  virtual bool onEvent(SDL_Event &event);
+  virtual bool onEvent(const SDL::Event &event);
 
-  void moveWindowCenter() const;
+  void moveWindowCenter();
 
   bool isInitialized() const { return mInitialized; }
 };

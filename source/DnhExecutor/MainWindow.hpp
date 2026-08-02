@@ -7,6 +7,6 @@ public:
   explicit MainWindow();
 
   bool loop() override;
-  bool onEvent(SDL_Event &event) override;
+  bool onEvent(const SDL::Event &event) override;
 };
 }
