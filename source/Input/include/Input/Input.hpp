@@ -8,18 +8,18 @@ class Input final : public Singleton<Input> {
 public:
   struct KeyboardInputDevice {
     struct Metadata {
-      SDL_KeyboardID id{};
+      SDL::KeyboardID id{};
       const char *name{};
     };
 
     Vec<Metadata> keyboardList;
 
-    BitArray<SDL_SCANCODE_COUNT> state{};
+    BitArray<SDL::SCANCODE_COUNT> state{};
   };
 
   struct MouseInputDevice {
     struct Metadata {
-      SDL_MouseID id{};
+      SDL::MouseID id{};
       const char *name{};
     };
 
@@ -31,17 +31,17 @@ public:
   };
 
   struct GamepadInputDevice {
-    SDL_JoystickID id{};
-    Box<SDL_Gamepad, decltype(&SDL_CloseGamepad)> gamepad{nullptr, &SDL_CloseGamepad};
+    SDL::JoystickID id{};
+    SDL::Gamepad gamepad;
 
     const char *name{};
-    SDL_GUID productGuid{};
+    SDL::GUID productGuid{};
     uint16_t vendorID{};
     uint16_t productID{};
 
     ivec2 axisRaw{};   // Raw axis values (-32768 to 32767)
     vec2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
-    BitArray<SDL_GAMEPAD_BUTTON_COUNT> buttons{};
+    BitArray<SDL::GAMEPAD_BUTTON_COUNT> buttons{};
 
     float responseThreshold;
   };
@@ -49,7 +49,7 @@ public:
   struct GamepadState {
     Array<KeyState, 4> axisState{};
     Array<KeyState, 4> dPadState{};
-    Array<KeyState, SDL_GAMEPAD_BUTTON_COUNT> buttonState{};
+    Array<KeyState, SDL::GAMEPAD_BUTTON_COUNT> buttonState{};
   };
 
 private:
@@ -57,15 +57,15 @@ private:
   MouseInputDevice mMouseDevice;
   Vec<GamepadInputDevice> mGamepadDeviceList;
 
-  Array<KeyState, SDL_SCANCODE_COUNT> mKeyboardState{}; // Keyboard key states
-  Array<KeyState, MOUSE_BUTTON_COUNT> mMouseState{};    // Mouse key states
-  Vec<GamepadState> mGamepadState;                      // Gamepad key states
+  Array<KeyState, SDL::SCANCODE_COUNT> mKeyboardState{}; // Keyboard key states
+  Array<KeyState, MOUSE_BUTTON_COUNT> mMouseState{};     // Mouse key states
+  Vec<GamepadState> mGamepadState;                       // Gamepad key states
 
   bool pollKeyboard();
   bool pollMouse();
   bool pollGamepad();
 
-  KeyState getKeyboardKeyState(SDL_Scancode code, KeyState state) const;
+  KeyState getKeyboardKeyState(SDL::Scancode code, KeyState state) const;
   KeyState getMouseButtonState(MouseButton button, KeyState state) const;
 
   static KeyState getGamepadButtonState(const GamepadInputDevice &device, int16_t button, KeyState state);
@@ -81,11 +81,11 @@ public:
   ~Input() override;
 
   void update();
-  void onEvent(const SDL_Event &event);
+  void onEvent(const SDL::Event &event);
 
-  KeyState getKeyState(SDL_Scancode key) const;
+  KeyState getKeyState(SDL::Scancode key) const;
   KeyState getMouseState(MouseButton button) const;
-  KeyState getGamepadState(int16_t padNo, SDL_GamepadButton button) const;
+  KeyState getGamepadState(int16_t padNo, SDL::GamepadButton button) const;
 
   float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
 

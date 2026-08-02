@@ -9,8 +9,10 @@
 Input::Input() {
   DNH_LOG_DEBUG("Input: Initializing");
 
-  if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD)) {
-    throw Exception(std::format("Input: Failed to initialize SDL joystick subsystem. [{}]", SDL_GetError()));
+  try {
+    SDL::InitSubSystem(SDL::INIT_JOYSTICK | SDL::INIT_GAMEPAD);
+  } catch (const SDL::Error &err) {
+    throw Exception(std::format("Input: Failed to initialize SDL joystick subsystem. [{}]", err.str()));
   }
 
   DNH_LOG_DEBUG("Input: Initialized");
@@ -18,11 +20,11 @@ Input::Input() {
 
 Input::~Input() {
   DNH_LOG_DEBUG("Input: Finalizing");
-  SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
+  SDL::QuitSubSystem(SDL::INIT_JOYSTICK | SDL::INIT_GAMEPAD);
   DNH_LOG_DEBUG("Input: Finalized");
 }
 
-KeyState Input::getKeyboardKeyState(const SDL_Scancode code, const KeyState state) const {
+KeyState Input::getKeyboardKeyState(const SDL::Scancode code, const KeyState state) const {
   return getKeyState(mKeyboardDevice.state.test(code), state);
 }
 
@@ -51,7 +53,7 @@ KeyState Input::getGamepadAxisState(const GamepadInputDevice &device, const Dire
 
 KeyState Input::getGamepadDPadDirection(const GamepadInputDevice &device, const Direction direction,
                                         const KeyState state) {
-  return getKeyState(device.buttons.test(SDL_GAMEPAD_BUTTON_DPAD_UP + +direction), state);
+  return getKeyState(device.buttons.test(SDL::GAMEPAD_BUTTON_DPAD_UP + +direction), state);
 }
 
 KeyState Input::getKeyState(const bool pressed, const KeyState prevState) {
@@ -62,18 +64,15 @@ KeyState Input::getKeyState(const bool pressed, const KeyState prevState) {
 }
 
 bool Input::pollKeyboard() {
-  int num{};
-  const bool *state = SDL_GetKeyboardState(&num);
-
-  for (const int i : views::iota(0, num)) {
-    mKeyboardDevice.state.set(i, state[i]);
+  for (auto [i, state] : SDL::GetKeyboardState() | views::enumerate) {
+    mKeyboardDevice.state.set(i, state);
   }
 
   return true;
 }
 
 bool Input::pollMouse() {
-  const BitArray<32> state = SDL_GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
+  const BitArray<32> state = SDL::GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
 
   for (const size_t i : views::iota(0ULL, mMouseDevice.state.size())) {
     mMouseDevice.state.set(i, state.test(i));
@@ -83,8 +82,8 @@ bool Input::pollMouse() {
 }
 
 static ivec2 getGamepadAxisVector(const ivec2 axis, const float deadzone) {
-  const float nx = static_cast<float>(axis.x) / SDL_JOYSTICK_AXIS_MAX;
-  const float ny = static_cast<float>(axis.y) / SDL_JOYSTICK_AXIS_MAX;
+  const float nx = static_cast<float>(axis.x) / SDL::JOYSTICK_AXIS_MAX;
+  const float ny = static_cast<float>(axis.y) / SDL::JOYSTICK_AXIS_MAX;
 
   const float magnitude = std::hypot(nx, ny);
 
@@ -102,16 +101,16 @@ static ivec2 getGamepadAxisVector(const ivec2 axis, const float deadzone) {
 bool Input::pollGamepad() {
   for (auto &device : mGamepadDeviceList) {
     if (device.gamepad) {
-      int rawX = SDL_GetGamepadAxis(device.gamepad.get(), SDL_GAMEPAD_AXIS_LEFTX);
-      int rawY = SDL_GetGamepadAxis(device.gamepad.get(), SDL_GAMEPAD_AXIS_LEFTY);
+      int rawX = device.gamepad.GetAxis(SDL::GAMEPAD_AXIS_LEFTX);
+      int rawY = device.gamepad.GetAxis(SDL::GAMEPAD_AXIS_LEFTY);
       device.axisRaw = {rawX, rawY};
       device.axisVector = getGamepadAxisVector(device.axisRaw, device.responseThreshold);
 
-      for (size_t button : views::iota(0, SDL_GAMEPAD_BUTTON_COUNT)) {
-        device.buttons.set(button, SDL_GetGamepadButton(device.gamepad.get(), static_cast<SDL_GamepadButton>(button)));
+      for (size_t button : views::iota(0, SDL::GAMEPAD_BUTTON_COUNT)) {
+        device.buttons.set(button, device.gamepad.GetButton(static_cast<SDL::GamepadButton>(button)));
       }
-    } else if (!SDL_GamepadConnected(device.gamepad.get())) {
-      device.gamepad.reset(SDL_OpenGamepad(device.id));
+    } else if (!device.gamepad.Connected()) {
+      device.gamepad = SDL::OpenGamepad(device.id);
     }
   }
   return true;
@@ -123,7 +122,7 @@ void Input::update() {
   this->pollGamepad();
 
   for (auto [key, state] : mKeyboardState | views::enumerate) {
-    state = getKeyboardKeyState(static_cast<SDL_Scancode>(key), state);
+    state = getKeyboardKeyState(static_cast<SDL::ScancodeRaw>(key), state);
   }
 
   for (auto [button, state] : mMouseState | views::enumerate) {
@@ -155,14 +154,14 @@ void Input::update() {
     GET_DPAD_STATE(RIGHT);
 #undef GET_DPAD_STATE
 
-    for (const int16_t button : views::iota(0, SDL_GAMEPAD_BUTTON_COUNT)) {
+    for (const int16_t button : views::iota(0, SDL::GAMEPAD_BUTTON_COUNT)) {
       state.buttonState.at(button) = getGamepadButtonState(device, button, state.buttonState.at(button));
     }
   }
 
   for (const auto &vk : mKeyMap | views::values) {
     auto state = KeyState::KEY_FREE;
-    if (std::is_between<true>(vk->scancode, 0, SDL_SCANCODE_COUNT)) state = mKeyboardState.at(vk->scancode);
+    if (vk->scancode >= 0 && vk->scancode < SDL::SCANCODE_COUNT) state = mKeyboardState.at(vk->scancode);
     if (state == KeyState::KEY_FREE) {
       if (const int16_t indexPad = vk->gamepadIndex; std::is_between<true>(indexPad, 0, mGamepadDeviceList.size())) {
         if (std::is_between<true>(vk->gamepadButton, 0, mGamepadState.at(indexPad).buttonState.size()))
@@ -174,47 +173,47 @@ void Input::update() {
   }
 }
 
-void Input::onEvent(const SDL_Event &event) {
+void Input::onEvent(const SDL::Event &event) {
   switch (event.type) {
-  case SDL_EVENT_KEYBOARD_ADDED: {
+  case SDL::EVENT_KEYBOARD_ADDED: {
     const auto id = event.kdevice.which;
     mKeyboardDevice.keyboardList.push_back(KeyboardInputDevice::Metadata{.id = id,
-                                                                         .name = SDL_GetKeyboardNameForID(id)});
+                                                                         .name = SDL::GetKeyboardNameForID(id)});
     break;
   }
-  case SDL_EVENT_KEYBOARD_REMOVED: {
+  case SDL::EVENT_KEYBOARD_REMOVED: {
     auto id = event.kdevice.which;
     std::erase_if(mKeyboardDevice.keyboardList, [id](const auto &meta) { return meta.id == id; });
     break;
   }
-  case SDL_EVENT_MOUSE_ADDED: {
+  case SDL::EVENT_MOUSE_ADDED: {
     const auto id = event.mdevice.which;
-    mMouseDevice.mouseList.push_back(MouseInputDevice::Metadata{.id = id, .name = SDL_GetMouseNameForID(id)});
+    mMouseDevice.mouseList.push_back(MouseInputDevice::Metadata{.id = id, .name = SDL::GetMouseNameForID(id)});
     break;
   }
-  case SDL_EVENT_MOUSE_REMOVED: {
+  case SDL::EVENT_MOUSE_REMOVED: {
     auto id = event.mdevice.which;
     std::erase_if(mMouseDevice.mouseList, [id](const auto &meta) { return meta.id == id; });
     break;
   }
-  case SDL_EVENT_GAMEPAD_ADDED: {
+  case SDL::EVENT_GAMEPAD_ADDED: {
     const auto id = event.gdevice.which;
     GamepadInputDevice device;
-    device.gamepad.reset(SDL_OpenGamepad(id));
+    device.gamepad = SDL::OpenGamepad(id);
     if (!device.gamepad) {
-      DNH_LOG_WARNING("Input: Failed to open gamepad device with ID {}. [{}]", id, SDL_GetError());
+      DNH_LOG_WARNING("Input: Failed to open gamepad device with ID {}. [{}]", id, SDL::GetError());
       break;
     }
     device.id = id;
 
-    device.name = SDL_GetGamepadNameForID(id);
-    device.vendorID = SDL_GetGamepadVendorForID(id);
-    device.productID = SDL_GetGamepadProductForID(id);
-    device.productGuid = SDL_GetGamepadGUIDForID(id);
+    device.name = SDL::GetGamepadNameForID(id);
+    device.vendorID = SDL::GetGamepadVendorForID(id);
+    device.productID = SDL::GetGamepadProductForID(id);
+    device.productGuid = SDL::GetGamepadGUIDForID(id);
 
-    // TODO: Firmware Version (SDL_GetJoystickProductVersionForID)
-    // TODO: Serial Number (SDL_GetJoystickSerial (after opening))
-    // TODO: Device Path (SDL_GetJoystickPathForID)
+    // TODO: Firmware Version (SDL::GetJoystickProductVersionForID)
+    // TODO: Serial Number (SDL::GetJoystickSerial (after opening))
+    // TODO: Device Path (SDL::GetJoystickPathForID)
 
     device.axisRaw = {};
     device.axisVector = {};
@@ -223,7 +222,7 @@ void Input::onEvent(const SDL_Event &event) {
     mGamepadDeviceList.push_back(MOVE(device));
     break;
   }
-  case SDL_EVENT_GAMEPAD_REMOVED: {
+  case SDL::EVENT_GAMEPAD_REMOVED: {
     auto id = event.gdevice.which;
     std::erase_if(mGamepadDeviceList, [id](const auto &device) { return device.id == id; });
     break;
@@ -233,8 +232,8 @@ void Input::onEvent(const SDL_Event &event) {
   }
 }
 
-KeyState Input::getKeyState(const SDL_Scancode key) const {
-  if (key >= SDL_SCANCODE_COUNT) return KeyState::KEY_FREE;
+KeyState Input::getKeyState(const SDL::Scancode key) const {
+  if (key >= SDL::SCANCODE_COUNT) return KeyState::KEY_FREE;
   return mKeyboardState.at(key);
 }
 
@@ -243,7 +242,7 @@ KeyState Input::getMouseState(const MouseButton button) const {
   return mMouseState.at(button);
 }
 
-KeyState Input::getGamepadState(const int16_t padNo, const SDL_GamepadButton button) const {
+KeyState Input::getGamepadState(const int16_t padNo, const SDL::GamepadButton button) const {
   auto res = KeyState::KEY_FREE;
   if (padNo < mGamepadState.size()) res = mGamepadState.at(padNo).buttonState.at(button);
   return res;
