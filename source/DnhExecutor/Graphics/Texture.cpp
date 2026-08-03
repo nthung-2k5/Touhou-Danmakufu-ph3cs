@@ -4,24 +4,6 @@
 #include <SDL3_image/SDL_image.h>
 
 using namespace danmakufu;
-using GLTexture = globjects::Texture;
-using Framebuffer = globjects::Framebuffer;
-using Renderbuffer = globjects::Renderbuffer;
-
-static constexpr size_t getBitsPerPixel(const GLenum internalFormat) {
-  switch (internalFormat) {
-  case GL_RGBA8:
-    return 4;
-  case GL_RGB8:
-    return 3;
-  case GL_RG16F:
-    return 4;
-  case GL_RGBA16F:
-    return 8;
-  default:
-    return 4;
-  }
-}
 
 usize Texture::resourceSize() const {
   size_t totalPixels = mWidth * mHeight;
@@ -36,67 +18,41 @@ usize Texture::resourceSize() const {
     }
   }
 
-  return totalPixels * getBitsPerPixel(mInternalFormat);
+  return totalPixels * 4;
 }
 
 //****************************************************************************
 // Texture
 //****************************************************************************
 bool Texture::Loader::loadInBackground() {
-  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> surface{
-    IMG_Load_IO(mStream->baseStream(), false),
-    SDL_DestroySurface,
-  };
-  if (!surface) {
-    DNH_LOG_ERROR("SDL_image could not load {}: {}", name(), SDL_GetError());
+  SDL::GPUCommandBuffer commandBuffer = mGPUDevice.AcquireCommandBuffer();
+  SDL::GPUCopyPass copyPass = commandBuffer.BeginCopyPass();
+
+  int width, height;
+  asset().mTexture = IMG_LoadGPUTexture_IO(mGPUDevice, copyPass, mStream->baseStream(), false, &width, &height);
+
+  if (!asset().mTexture) {
+    DNH_LOG_ERROR("Failed to load GPU texture {} from stream: {}", name(), SDL::GetError());
     return false;
   }
 
-  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> optimizedSurface{
-    SDL_ConvertSurface(surface.get(), SDL_PIXELFORMAT_RGBA32),
-    SDL_DestroySurface,
-  };
-  if (!optimizedSurface) {
-    DNH_LOG_ERROR("SDL_ConvertSurface failed for {}: {}", name(), SDL_GetError());
-    return false;
-  }
-
-  asset().mWidth = static_cast<u32>(optimizedSurface->w);
-  asset().mHeight = static_cast<u32>(optimizedSurface->h);
+  asset().mWidth = static_cast<u32>(width);
+  asset().mHeight = static_cast<u32>(height);
   asset().mMipLevels = mGenerateMipmap ? static_cast<u32>(std::bit_width(std::max(asset().mWidth, asset().mHeight)))
                                        : 1;
 
-  mRawData.resize(optimizedSurface->h * optimizedSurface->pitch);
-  ranges::copy_n(static_cast<byte *>(optimizedSurface->pixels), mRawData.size(), mRawData.begin());
+  copyPass.End();
 
-  return true;
-}
-
-bool Texture::Loader::finalizeOnMainThread() {
-  // OpenGL Upload
-  auto texture = std::make_unique<GLTexture>(GL_TEXTURE_2D);
-
-  // Standard parameters
-  texture->setParameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  texture->setParameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-  const GLenum minFilter = mGenerateMipmap ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
-  texture->setParameter(GL_TEXTURE_MIN_FILTER, minFilter);
-  texture->setParameter(GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-  // Upload the pixels
-  // Note: SDL_PIXELFORMAT_RGBA32 maps to GL_RGBA and GL_UNSIGNED_BYTE
-  texture->image2D(0, GL_RGBA8, asset().mWidth, asset().mHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, mRawData.data());
-
-  // Handle Mipmaps
-  if (mGenerateMipmap) {
-    texture->generateMipmap();
+  if (mGenerateMipmap && asset().mMipLevels > 1) {
+    commandBuffer.GenerateMipmapsForTexture(asset().mTexture);
   }
 
-  asset().mTexture = std::move(texture);
+  commandBuffer.Submit();
 
   return true;
 }
+
+bool Texture::Loader::finalizeOnMainThread() { return true; }
 
 bool Texture::RenderTargetLoader::loadInBackground() { return true; }
 
@@ -105,20 +61,36 @@ bool Texture::RenderTargetLoader::finalizeOnMainThread() {
   asset().mWidth = mWidth;
   asset().mHeight = mHeight;
 
-  asset().mFbo = std::make_unique<Framebuffer>();
+  // 1. Create Color Texture (Texture)
+  asset().mTexture = mGPUDevice.CreateTexture({
+    .type = SDL::GPU_TEXTURETYPE_2D,
+    .format = SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
+    .usage = SDL::GPU_TEXTUREUSAGE_COLOR_TARGET | SDL::GPU_TEXTUREUSAGE_SAMPLER,
+    .width = mWidth,
+    .height = mHeight,
+    .layer_count_or_depth = 1,
+    .num_levels = 1,
+    .sample_count = SDL::GPU_SAMPLECOUNT_1,
+  });
+  if (!asset().mTexture) {
+    DNH_LOG_ERROR("Failed to create color target texture for [{}]", asset().name());
+    return false;
+  }
 
-  // 1. Create Color Attachment (Texture)
-  asset().mTexture = std::make_unique<GLTexture>(GL_TEXTURE_2D);
-  asset().mTexture->image2D(0, GL_RGBA8, mWidth, mHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-  asset().mFbo->attachTexture(GL_COLOR_ATTACHMENT0, asset().mTexture.get(), 0);
+  // 2. Create Depth Texture (Renderbuffer)
+  asset().mDepthTexture = mGPUDevice.CreateTexture({
+    .type = SDL::GPU_TEXTURETYPE_2D,
+    .format = SDL::GPU_TEXTUREFORMAT_D16_UNORM,
+    .usage = SDL::GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
+    .width = mWidth,
+    .height = mHeight,
+    .layer_count_or_depth = 1,
+    .num_levels = 1,
+    .sample_count = SDL::GPU_SAMPLECOUNT_1,
+  });
 
-  // 2. Create Depth Attachment (Renderbuffer)
-  asset().mRbo = std::make_unique<Renderbuffer>();
-  asset().mRbo->storage(GL_DEPTH_COMPONENT16, mWidth, mHeight);
-  asset().mFbo->attachRenderBuffer(GL_DEPTH_ATTACHMENT, asset().mRbo.get());
-
-  if (asset().mFbo->checkStatus() != GL_FRAMEBUFFER_COMPLETE) {
-    DNH_LOG_ERROR("Failed to create render target [{}]: Framebuffer is incomplete", asset().name());
+  if (!asset().mDepthTexture) {
+    DNH_LOG_ERROR("Failed to create depth target texture for [{}]", asset().name());
     return false;
   }
 
@@ -132,9 +104,7 @@ const String TextureManager::TARGET_TRANSITION = "__RENDERTARGET_TRANSITION__";
 
 TextureManager::TextureManager() { createRenderTarget(TARGET_TRANSITION); }
 
-Rc<Texture> TextureManager::texture(const String &name) {
-  return fetchCache(name);
-}
+Rc<Texture> TextureManager::texture(const String &name) { return fetchCache(name); }
 
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
   Lock lock(this->lock());
@@ -144,7 +114,7 @@ Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMip
     return tex;
   }
 
-  return loadFromFile<Texture::Loader>(path, genMipmap);
+  return loadFromFile<Texture::Loader>(path, genMipmap, mGPUDevice);
 }
 
 Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
@@ -155,7 +125,7 @@ Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool g
     return tex;
   }
 
-  return loadFromFileAsync<Texture::Loader>(path, genMipmap);
+  return loadFromFileAsync<Texture::Loader>(path, genMipmap, mGPUDevice);
 }
 
 Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 width, const u32 height) {
@@ -167,7 +137,7 @@ Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 wid
     return tex;
   }
 
-  return load<Texture::RenderTargetLoader>(name, width, height);
+  return load<Texture::RenderTargetLoader>(name, width, height, mGPUDevice);
 }
 
 //****************************************************************************
@@ -276,7 +246,7 @@ const ImGuiTableSortSpecs *TextureManager::InfoPanel::TextureDisplay::imguiSortS
 TextureManager::InfoPanel::TextureDisplay::TextureDisplay(const Rc<Texture> &data)
     : address(data.get()), strAddress(std::format("{}", address)) {
 
-  fileName = path_t{data->name()}.filename().string();
+  fileName = Path::fileName(data->name());
   fullPath = data->name();
 
   usageCount = data.use_count() - 1;

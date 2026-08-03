@@ -5,17 +5,13 @@
 #include "Graphics.hpp"
 #include "Utility/ImGuiLogWindow.hpp"
 
-#include <globjects/Framebuffer.h>
-#include <globjects/Renderbuffer.h>
-#include <globjects/Texture.h>
-
 namespace danmakufu {
 enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
 //****************************************************************************
 // Texture
 //****************************************************************************
-class  Texture final : public Asset {
+class Texture final : public Asset {
 public:
   class Loader;
   class RenderTargetLoader;
@@ -25,47 +21,39 @@ public:
   ~Texture() override = default;
 
   // --- Logic ---
-  [[nodiscard]] GETTER(texture, mTexture.get())
+  [[nodiscard]] GETTER(handle, mTexture);
 
-  [[nodiscard]] GETTER(framebuffer, mFbo.get()) // Only for Render Targets
+  [[nodiscard]] GETTER(size, (uvec2{mWidth, mHeight}));
 
-  [[nodiscard]] GETTER(renderbuffer, mRbo.get()) // Only for Render Targets
+  [[nodiscard]] GETTER(width, mWidth);
 
-  [[nodiscard]] GETTER(size, (uvec2{mWidth, mHeight}))
+  [[nodiscard]] GETTER(height, mHeight);
 
-  [[nodiscard]] GETTER(width, mWidth)
-
-  [[nodiscard]] GETTER(height, mHeight)
-
-  [[nodiscard]] GETTER(type, mType)
+  [[nodiscard]] GETTER(type, mType);
 
   [[nodiscard]] usize resourceSize() const;
 
 private:
   TextureType mType{TextureType::TEXTURE};
 
-  // OpenGL Resources
-  Box<globjects::Texture> mTexture{nullptr};
-
-  Box<globjects::Framebuffer> mFbo{nullptr};  // Only for Render Targets
-  Box<globjects::Renderbuffer> mRbo{nullptr}; // Depth/Stencil buffer
+  SDL::GPUTexture mTexture{nullptr};
+  Option<SDL::GPUTexture> mDepthTexture{nullptr};  // Only for Render Targets - Depth/Stencil buffer
 
   u32 mWidth = 0;
   u32 mHeight = 0;
-  GLenum mInternalFormat = GL_RGBA8;
-  GLenum mPixelFormat = GL_RGBA;
   u32 mMipLevels = 1;
 };
 
 class Texture::Loader : public AssetLoader<Texture> {
 public:
-  explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap)
-      : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap} {}
+  explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap,
+                  const SDL::GPUDeviceRef gpuDevice)
+      : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap}, mGPUDevice{gpuDevice} {}
 
 private:
-  Vec<byte> mRawData; // Only used during loading, released after finalization
   Rc<Stream> mStream;
   bool mGenerateMipmap;
+  SDL::GPUDeviceRef mGPUDevice;
 
 protected:
   bool loadInBackground() override;
@@ -80,8 +68,8 @@ protected:
 
 class Texture::RenderTargetLoader : public AssetLoader<Texture> {
 public:
-  explicit RenderTargetLoader(const Rc<Texture> &asset, const u32 width, const u32 height)
-      : AssetLoader{asset}, mWidth{width}, mHeight{height} {}
+  explicit RenderTargetLoader(const Rc<Texture> &asset, const u32 width, const u32 height, const SDL::GPUDeviceRef gpuDevice)
+      : AssetLoader{asset}, mWidth{width}, mHeight{height}, mGPUDevice{gpuDevice} {}
 
 protected:
   bool loadInBackground() override;
@@ -96,6 +84,7 @@ protected:
 private:
   u32 mWidth;
   u32 mHeight;
+  SDL::GPUDeviceRef mGPUDevice;
 };
 
 //****************************************************************************
@@ -119,8 +108,13 @@ public:
 
   Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
 
+  static void initialize(const SDL::GPUDevice &gpuDevice) {
+    instance().mGPUDevice = gpuDevice;
+  }
+
 private:
   Rc<InfoPanel> mInfoPanel;
+  SDL::GPUDeviceRef mGPUDevice;
 
   static const String TARGET_TRANSITION;
 };
