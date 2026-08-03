@@ -1,6 +1,6 @@
 #pragma once
 
-#include <SDL3pp_main_class.h>
+#include <SDL3pp/SDL3pp_main_class.h>
 
 namespace danmakufu {
 //****************************************************************************

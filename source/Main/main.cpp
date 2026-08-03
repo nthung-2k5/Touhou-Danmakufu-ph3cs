@@ -1,7 +1,7 @@
 #include "Application.hpp"
 
 #define SDL3PP_MAIN_USE_CLASS_CALLBACKS
-#include <SDL3pp_main.h>
+#include <SDL3pp/SDL3pp_main.h>
 
 using namespace danmakufu;
 

@@ -2,8 +2,9 @@
 
 #include <Version.hpp>
 
-#include "Core/Math.hpp"
 #include "Core/Types.hpp"
+
+#include <glm/vec2.hpp>
 
 //*******************************************************************
 // DnhConfiguration
@@ -31,7 +32,7 @@ public:
   RefreshRate fpsType{RefreshRate::FPS_NORMAL};
   int fastModeSpeed{20};
 
-  Vec<ivec2> windowSizeList;
+  Vec<glm::ivec2> windowSizeList;
   int windowSizeIndex{0};
 
   bool useVSync{true};
@@ -57,5 +58,5 @@ public:
 
   Rc<InputMapping> getVirtualKey(VirtualKey id) const;
 
-  ivec2 windowSize() const;
+  glm::ivec2 windowSize() const;
 };

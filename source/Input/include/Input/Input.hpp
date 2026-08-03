@@ -1,6 +1,7 @@
 #pragma once
-#include "Core/Math.hpp"
 #include "Core/Types.hpp"
+
+#include <glm/vec2.hpp>
 
 class Input final : public Singleton<Input> {
   friend class Singleton;
@@ -25,7 +26,7 @@ public:
 
     Vec<Metadata> mouseList;
 
-    vec2 position;
+    glm::vec2 position;
     float deltaZ{};
     BitArray<MOUSE_BUTTON_COUNT> state{};
   };
@@ -39,8 +40,8 @@ public:
     uint16_t vendorID{};
     uint16_t productID{};
 
-    ivec2 axisRaw{};   // Raw axis values (-32768 to 32767)
-    vec2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
+    glm::ivec2 axisRaw{};   // Raw axis values (-32768 to 32767)
+    glm::vec2 axisVector{}; // Normalized axis vector (-1.0 to 1.0, 0.0 means < deadzone)
     BitArray<SDL::GAMEPAD_BUTTON_COUNT> buttons{};
 
     float responseThreshold;
@@ -89,7 +90,7 @@ public:
 
   float getMouseMoveZ() const { return mMouseDevice.deltaZ; }
 
-  vec2 getMousePosition() const { return mMouseDevice.position; }
+  glm::vec2 getMousePosition() const { return mMouseDevice.position; }
 
   void resetInputState();
   void resetMouseState();

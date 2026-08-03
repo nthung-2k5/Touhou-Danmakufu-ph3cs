@@ -1,6 +1,6 @@
 #pragma once
 #define CORRADE_STRUCTURED_BINDINGS
-#include "external/MagnumMath.hpp"
+#include <Magnum/MagnumMath.hpp>
 
 // NOLINTBEGIN(readability-identifier-naming)
 namespace Math {

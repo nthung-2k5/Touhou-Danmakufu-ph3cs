@@ -12,6 +12,7 @@
 #include <memory>
 
 using namespace std::string_view_literals;
+using namespace glm;
 
 //*******************************************************************
 // DnhConfiguration
