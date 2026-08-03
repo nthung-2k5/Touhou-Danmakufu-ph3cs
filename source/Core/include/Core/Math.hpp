@@ -428,6 +428,8 @@ template <ColorComponent Dst, ColorComponent Src> [[nodiscard]] constexpr Dst co
     Src const clamped = glm::clamp(c, static_cast<Src>(0.0), static_cast<Src>(1.0));
     return static_cast<Dst>(clamped * static_cast<Src>(max_val));
   }
+
+  std::unreachable();
 }
 
 // --- 2. Color Struct ---
