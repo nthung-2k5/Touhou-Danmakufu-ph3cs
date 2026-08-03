@@ -1,5 +1,8 @@
 #include "Application.hpp"
 
+#define SDL3PP_MAIN_USE_CLASS_CALLBACKS
+#include <SDL3pp_main.h>
+
 using namespace danmakufu;
 
 //*******************************************************************
@@ -44,4 +47,8 @@ SDL::AppResult Application::Event(const SDL::Event &ev) {
 void Application::quit(SDL::AppResult /*result*/) {
   finalize();
   SDL_Quit();
+}
+
+SDL::AppInterface *SDL_AppCreate(int argc, char *argv[]) {
+  return new Application();
 }

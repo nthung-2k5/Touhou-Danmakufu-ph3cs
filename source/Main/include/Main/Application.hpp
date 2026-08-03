@@ -1,13 +1,12 @@
 #pragma once
 
-#define SDL3PP_MAIN_USE_CLASS_CALLBACKS
-#include <SDL3pp_main.h>
+#include <SDL3pp_main_class.h>
 
 namespace danmakufu {
 //****************************************************************************
 // Application
 //****************************************************************************
-class Application final : SDL::AppInterface {
+class Application final : public SDL::AppInterface {
   bool mRunning{true};
   bool mActive{true};
 
@@ -20,11 +19,6 @@ protected:
 public:
   Application() = default;
   ~Application() override = default;
-
-  static Application &instance() {
-    static Application instance;
-    return instance;
-  }
 
   Application(const Application &) = delete;
   Application(Application &&) = delete;
