@@ -16,7 +16,7 @@ protected:
   SDL::GPUDeviceRef mGPUDeviceRef;
 
 public:
-  BaseImGuiWindow(const SDL::Window &window, const SDL::GPUDevice &gpuDevice)
+  BaseImGuiWindow(const SDL::WindowRef window, const SDL::GPUDeviceRef gpuDevice)
       : mWindowRef{window}, mGPUDeviceRef{gpuDevice} {}
 
   virtual ~BaseImGuiWindow() = default;

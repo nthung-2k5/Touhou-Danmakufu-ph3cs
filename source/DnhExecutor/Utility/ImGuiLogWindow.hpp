@@ -10,24 +10,26 @@ namespace danmakufu {
 class LogPanel;
 
 class ImGuiLogWindow final : public BaseImGuiWindow {
-  void setImGuiStyle(float scale) override;
   Mutex mMutex;
 
+protected:
+  void setImGuiStyle(float scale) override;
+  void processGui() override;
+
 public:
-  ImGuiLogWindow();
+  ImGuiLogWindow(const SDL::WindowRef window, const SDL::GPUDeviceRef gpuDevice) : BaseImGuiWindow{window, gpuDevice} {}
+
   ~ImGuiLogWindow() override;
 
-  bool initialize(SDL_Window *window, SDL_GLContext glContext);
-
-  void processGui() override;
+  bool initialize();
 
   class EventLogPanel;
   class InfoPanel;
 
 private:
-  bool mEnabled;
+  bool mEnabled{false};
 
-  bool mTabInitialized;
+  bool mTabInitialized{false};
   String initialPanel;
 
   LinkedList<Rc<LogPanel>> mPanels;
@@ -57,6 +59,7 @@ class LogPanel {
   String mName;
   String mDisplayName;
   bool mActive{false};
+
 protected:
   LogPanel(String name, String displayName) : mName{MOVE(name)}, mDisplayName{MOVE(displayName)} {}
 
@@ -115,17 +118,16 @@ public:
   void copyEventsToClipboard() const;
 
 protected:
-  void write_log(
-      const quill::MacroMetadata *log_metadata, uint64_t log_timestamp, Str thread_id, Str thread_name,
-      const String &process_id, Str logger_name, quill::LogLevel log_level, Str log_level_description,
-      Str log_level_short_code, const Vec<Pair<String, String>> *named_args, Str log_message,
-      Str log_statement) override;
+  void write_log(const quill::MacroMetadata *log_metadata, uint64_t log_timestamp, Str thread_id, Str thread_name,
+                 const String &process_id, Str logger_name, quill::LogLevel log_level, Str log_level_description,
+                 Str log_level_short_code, const Vec<Pair<String, String>> *named_args, Str log_message,
+                 Str log_statement) override;
 
   void flush_sink() override { /* No need to flush */ }
 };
 
 class ImGuiLogWindow::InfoPanel : public LogPanel {
-  const CpuInformation& mCpuInfo{System::getCpuInfo()};
+  const CpuInformation &mCpuInfo{System::getCpuInfo()};
 
   double mAvailableRAM{}, mMaximumRAM{};
   float mCpuUsageRate{};

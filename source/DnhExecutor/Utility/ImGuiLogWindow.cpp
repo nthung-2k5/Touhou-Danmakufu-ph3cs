@@ -4,8 +4,8 @@
 #include "Core/Math.hpp"
 #include "Core/Path.hpp"
 
-#include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlgpu3.h>
 
 #include <hwinfo/hwinfo.h>
 #include <hwinfo/utils/unit.h>
@@ -17,21 +17,28 @@ using namespace danmakufu;
 //*******************************************************************
 // Logger
 //*******************************************************************
-ImGuiLogWindow::ImGuiLogWindow() = default;
-
 ImGuiLogWindow::~ImGuiLogWindow() {
-  ImGui_ImplOpenGL3_Shutdown();
+  mGPUDeviceRef.WaitForIdle();
+  ImGui_ImplSDLGPU3_Shutdown();
   ImGui_ImplSDL3_Shutdown();
   ImGui::DestroyContext();
 }
 
-bool ImGuiLogWindow::initialize(SDL_Window *window, const SDL_GLContext glContext) {
+bool ImGuiLogWindow::initialize() {
   if (!initializeImGui()) return false;
 
   mIo->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // Enable Multi-Viewport / Platform Windows
 
-  if (!ImGui_ImplSDL3_InitForOpenGL(window, glContext)) return false;
-  if (!ImGui_ImplOpenGL3_Init("#version 330")) return false;
+  if (!ImGui_ImplSDL3_InitForSDLGPU(mWindowRef)) return false;
+
+  ImGui_ImplSDLGPU3_InitInfo initInfo = {};
+  initInfo.Device = mGPUDeviceRef.get();
+  initInfo.ColorTargetFormat = mGPUDeviceRef.GetSwapchainTextureFormat(mWindowRef);
+  initInfo.MSAASamples = SDL::GPU_SAMPLECOUNT_1;
+  initInfo.SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR;
+  initInfo.PresentMode = SDL::GPU_PRESENTMODE_VSYNC;
+
+  if (!ImGui_ImplSDLGPU3_Init(&initInfo)) return false;
 
   initializeSystemFonts();
   setImGuiStyle(1);
