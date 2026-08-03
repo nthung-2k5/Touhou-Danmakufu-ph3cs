@@ -58,7 +58,7 @@ find_path(MINIAUDIO_INCLUDE_DIRS "miniaudio.h")
 target_include_directories(DnhExecutor PRIVATE ${MINIAUDIO_INCLUDE_DIRS})
 
 find_package(cpuid CONFIG REQUIRED)
-find_package(PhysFS REQUIRED)
+#find_package(PhysFS REQUIRED)
 find_package(lfreist-hwinfo CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
@@ -77,7 +77,7 @@ target_link_libraries(DnhExecutor PRIVATE
 
     cpuid::cpuid
     lfreist-hwinfo::hwinfo
-    ${PHYSFS_LIBRARY}
+#    ${PHYSFS_LIBRARY}
     glm::glm-header-only
     SDL3_image::SDL3_image-static
     SDL3_ttf::SDL3_ttf
