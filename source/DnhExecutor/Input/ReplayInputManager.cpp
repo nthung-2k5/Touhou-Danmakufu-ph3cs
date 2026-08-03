@@ -21,14 +21,14 @@ void ReplayInputManager::update() {
         // Read actual state
         state = mInput.getVirtualKeyState(vk);
 
-        ReplayData data = {vk, mFrame, state};
+        ReplayData data = {.id = vk, .frame = mFrame, .state = state};
         addData(MOVE(data));
       }
     } else {
       // Record state changes
       for (auto &[vk, oldState] : mTargetKeys) {
         if (const KeyState currentState = mInput.getVirtualKeyState(vk); currentState != oldState) {
-          ReplayData data = {vk, mFrame, currentState};
+          ReplayData data = {.id = vk, .frame = mFrame, .state = currentState};
           addData(MOVE(data));
 
           oldState = currentState;

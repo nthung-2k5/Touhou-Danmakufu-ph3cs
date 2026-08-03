@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Core/Exception.hpp"
 #include "Core/VLArray.hpp"
 
