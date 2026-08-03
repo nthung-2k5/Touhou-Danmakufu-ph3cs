@@ -261,6 +261,8 @@ inline float operator*(const Magnum::Rad &rad) { return static_cast<float>(rad);
 
 inline float operator*(const Magnum::Deg &rad) { return static_cast<float>(rad); }
 
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#define GLM_FORCE_LEFT_HANDED
 #include <glm/glm.hpp>
 
 namespace glm {
