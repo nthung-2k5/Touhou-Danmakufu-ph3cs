@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.28)
 set(VCPKG_OVERLAY_PORTS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-ports")
 set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-triplets")
 
-project(GcProject VERSION 1.4.0.1 LANGUAGES CXX)
+project(Touhou-Danmakufu-ph3cs VERSION 1.4.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
