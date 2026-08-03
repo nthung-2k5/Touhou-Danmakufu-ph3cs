@@ -6,7 +6,7 @@
 namespace Log {
 void initialize(Span<Rc<quill::Sink>> additionalSinks = {});
 quill::Logger *instance();
-}; // namespace Log
+} // namespace Log
 
 #define DNH_LOG_TRACE_L3(fmt, ...) LOG_TRACE_L3(Log::instance(), fmt, ##__VA_ARGS__)
 #define DNH_LOG_TRACE_L2(fmt, ...) LOG_TRACE_L2(Log::instance(), fmt, ##__VA_ARGS__)
