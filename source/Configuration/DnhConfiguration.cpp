@@ -22,21 +22,21 @@ DnhConfiguration::DnhConfiguration() {
     keyMap[key] = std::make_shared<InputMapping>(MOVE(map));
   };
 
-  addKey(VirtualKey::KEY_LEFT, InputMapping(SDL_SCANCODE_LEFT, 0, SDL_GAMEPAD_BUTTON_DPAD_LEFT));
-  addKey(VirtualKey::KEY_RIGHT, InputMapping(SDL_SCANCODE_RIGHT, 0, SDL_GAMEPAD_BUTTON_DPAD_RIGHT));
-  addKey(VirtualKey::KEY_UP, InputMapping(SDL_SCANCODE_UP, 0, SDL_GAMEPAD_BUTTON_DPAD_UP));
-  addKey(VirtualKey::KEY_DOWN, InputMapping(SDL_SCANCODE_DOWN, 0, SDL_GAMEPAD_BUTTON_DPAD_DOWN));
+  addKey(VirtualKey::KEY_LEFT, InputMapping(SDL::SCANCODE_LEFT, 0, SDL::GAMEPAD_BUTTON_DPAD_LEFT));
+  addKey(VirtualKey::KEY_RIGHT, InputMapping(SDL::SCANCODE_RIGHT, 0, SDL::GAMEPAD_BUTTON_DPAD_RIGHT));
+  addKey(VirtualKey::KEY_UP, InputMapping(SDL::SCANCODE_UP, 0, SDL::GAMEPAD_BUTTON_DPAD_UP));
+  addKey(VirtualKey::KEY_DOWN, InputMapping(SDL::SCANCODE_DOWN, 0, SDL::GAMEPAD_BUTTON_DPAD_DOWN));
 
-  addKey(VirtualKey::KEY_OK, InputMapping(SDL_SCANCODE_Z, 0, SDL_GAMEPAD_BUTTON_SOUTH));
-  addKey(VirtualKey::KEY_CANCEL, InputMapping(SDL_SCANCODE_X, 0, SDL_GAMEPAD_BUTTON_EAST));
+  addKey(VirtualKey::KEY_OK, InputMapping(SDL::SCANCODE_Z, 0, SDL::GAMEPAD_BUTTON_SOUTH));
+  addKey(VirtualKey::KEY_CANCEL, InputMapping(SDL::SCANCODE_X, 0, SDL::GAMEPAD_BUTTON_EAST));
 
-  addKey(VirtualKey::KEY_SHOT, InputMapping(SDL_SCANCODE_Z, 0, SDL_GAMEPAD_BUTTON_SOUTH));
-  addKey(VirtualKey::KEY_BOMB, InputMapping(SDL_SCANCODE_X, 0, SDL_GAMEPAD_BUTTON_EAST));
-  addKey(VirtualKey::KEY_SLOWMOVE, InputMapping(SDL_SCANCODE_LSHIFT, 0, SDL_GAMEPAD_BUTTON_WEST));
-  addKey(VirtualKey::KEY_USER1, InputMapping(SDL_SCANCODE_C, 0, SDL_GAMEPAD_BUTTON_NORTH));
-  addKey(VirtualKey::KEY_USER2, InputMapping(SDL_SCANCODE_V, 0, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER));
+  addKey(VirtualKey::KEY_SHOT, InputMapping(SDL::SCANCODE_Z, 0, SDL::GAMEPAD_BUTTON_SOUTH));
+  addKey(VirtualKey::KEY_BOMB, InputMapping(SDL::SCANCODE_X, 0, SDL::GAMEPAD_BUTTON_EAST));
+  addKey(VirtualKey::KEY_SLOWMOVE, InputMapping(SDL::SCANCODE_LSHIFT, 0, SDL::GAMEPAD_BUTTON_WEST));
+  addKey(VirtualKey::KEY_USER1, InputMapping(SDL::SCANCODE_C, 0, SDL::GAMEPAD_BUTTON_NORTH));
+  addKey(VirtualKey::KEY_USER2, InputMapping(SDL::SCANCODE_V, 0, SDL::GAMEPAD_BUTTON_LEFT_SHOULDER));
 
-  addKey(VirtualKey::KEY_PAUSE, InputMapping(SDL_SCANCODE_ESCAPE, 0, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+  addKey(VirtualKey::KEY_PAUSE, InputMapping(SDL::SCANCODE_ESCAPE, 0, SDL::GAMEPAD_BUTTON_RIGHT_SHOULDER));
 
   for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
     windowSizeList.push_back({static_cast<int>(renderWidth * mult), static_cast<int>(renderHeight * mult)});
@@ -151,9 +151,9 @@ bool DnhConfiguration::loadConfigFile() {
 
         for (size_t i = 0; i < mapKeyCount; i++) {
           auto id = reader.read<VirtualKey>();
-          const auto scancode = reader.read<SDL_Scancode>();
+          const auto scancode = reader.read<SDL::Scancode>();
           const auto index = reader.read<int16_t>();
-          const auto button = reader.read<SDL_GamepadButton>();
+          const auto button = reader.read<SDL::GamepadButton>();
 
           keyMap[id] = std::make_shared<InputMapping>(scancode, index, button);
         }

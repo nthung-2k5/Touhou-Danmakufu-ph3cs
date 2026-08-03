@@ -98,7 +98,7 @@ bool BaseImGuiWindow::loop() {
 
 bool BaseImGuiWindow::onEvent(const SDL::Event &event) {
   switch (event.type) {
-  case SDL_EVENT_KEY_DOWN:
+  case SDL::EVENT_KEY_DOWN:
     if (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) {
       return true; // Prevent Alt key from triggering menu bar shortcuts (e.g. Alt+F for File menu)
     }
@@ -141,7 +141,6 @@ DnhImGuiWindow::~DnhImGuiWindow() {
 
 bool DnhImGuiWindow::loop() {
   BaseImGuiWindow::loop();
-  SDL_GL_SwapWindow(mWindow.get());
   return BaseWindow::loop();
 }
 
