@@ -11,18 +11,24 @@ struct WindowConfiguration {
   Option<int> maxWidth;
   Option<int> maxHeight;
   Option<int> multiSamples;
+  Option<bool> vsync;
   bool resizable;
 };
 
-//****************************************************************************
-// BaseWindow
-//****************************************************************************
+class DnhImGuiWindow;
+
 class BaseWindow {
-protected:
   SDL::Window mWindow;
   SDL::GPUDevice mGPUDevice;
 
   bool mInitialized{true};
+
+protected:
+  friend DnhImGuiWindow;
+
+  SDL::WindowRef window() const { return mWindow; }
+
+  SDL::GPUDeviceRef gpuDevice() const { return mGPUDevice; }
 
   static void quit();
 
@@ -40,6 +46,6 @@ public:
 
   void moveWindowCenter();
 
-  bool isInitialized() const { return mInitialized; }
+  GETTER(isInitialized, mInitialized);
 };
 } // namespace danmakufu

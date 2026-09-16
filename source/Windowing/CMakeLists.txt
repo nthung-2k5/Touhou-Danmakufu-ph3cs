@@ -1,5 +1,4 @@
-add_library(DnhWindow OBJECT Window.cpp ImGuiWindow.cpp
-)
+add_library(DnhWindow OBJECT Window.cpp ImGuiWindow.cpp)
 
 target_include_directories(DnhWindow PUBLIC include PRIVATE include/Windowing)
 

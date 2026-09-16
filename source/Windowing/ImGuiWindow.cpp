@@ -20,13 +20,9 @@ bool BaseImGuiWindow::initializeImGui() {
   if (!ImGui::CreateContext()) return false;
 
   mIo = &ImGui::GetIO();
-  mIo->IniFilename = nullptr;      // Disable default save/load of imgui.ini
-  mIo->ConfigDpiScaleFonts = true; // Enable automatic DPI-based font scaling (in docking branch: also scales non-font
-  // sizes, but we bake a fixed style scale in resetFont() so it doesn't matter)
-  mIo->ConfigDpiScaleViewports = true; // Enable automatic DPI-based scaling of multi-viewports, so that on a 4K display
-                                       // the ImGui windows created
-  // by other viewports are also scaled to be the right size (in docking branch: also scales non-font sizes,
-  // but we bake a fixed style scale in resetFont() so it doesn't matter)
+  mIo->IniFilename = nullptr;          // Disable default save/load of imgui.ini
+  mIo->ConfigDpiScaleFonts = true;     // Enable automatic DPI-based font scaling
+  mIo->ConfigDpiScaleViewports = true; // Enable automatic DPI-based scaling of multi-viewports
   return true;
 }
 
@@ -51,7 +47,7 @@ void BaseImGuiWindow::initializeSystemFonts() {
 void BaseImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
   if (ImGui::GetCurrentContext() == nullptr) return;
 
-  std::copy_n(style.Colors, defaultStyleColors.size(), defaultStyleColors.data());
+  ranges::copy(style.Colors, defaultStyleColors.begin());
 
   ImGui::GetStyle() = style;
 }
@@ -67,9 +63,9 @@ bool BaseImGuiWindow::loop() {
   ImDrawData *drawData = ImGui::GetDrawData();
   const bool isMinimized = drawData->DisplaySize.x <= 0.0f || drawData->DisplaySize.y <= 0.0f;
 
-  SDL::GPUCommandBuffer commandBuffer = mGPUDeviceRef.AcquireCommandBuffer(); // Acquire a GPU command buffer
+  SDL::GPUCommandBuffer commandBuffer = mGPUDevice.AcquireCommandBuffer(); // Acquire a GPU command buffer
 
-  const SDL::GPUTexture swapchainTexture = commandBuffer.WaitAndAcquireSwapchainTexture(mWindowRef, nullptr, nullptr);
+  const SDL::GPUTexture swapchainTexture = commandBuffer.WaitAndAcquireSwapchainTexture(mWindow, nullptr, nullptr);
 
   if (swapchainTexture && !isMinimized) {
     // This is mandatory: call ImGui_ImplSDLGPU3_PrepareDrawData() to upload the vertex/index buffer!
@@ -97,42 +93,41 @@ bool BaseImGuiWindow::loop() {
 }
 
 bool BaseImGuiWindow::onEvent(const SDL::Event &event) {
-  switch (event.type) {
-  case SDL::EVENT_KEY_DOWN:
+  if (event.type == SDL::EVENT_KEY_DOWN) {
     if (event.key.key == SDLK_LALT || event.key.key == SDLK_RALT) {
       return true; // Prevent Alt key from triggering menu bar shortcuts (e.g. Alt+F for File menu)
     }
-  default:
-    break;
   }
+
   ImGui_ImplSDL3_ProcessEvent(&event);
   return true;
 }
 
 DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config)
-    : BaseWindow{config}, BaseImGuiWindow{mWindow, mGPUDevice} {
+    : BaseWindow{config}, BaseImGuiWindow{BaseWindow::window(), BaseWindow::gpuDevice()} {
   if (!isInitialized()) return;
 
-  if (!initializeImGui()) NO_INIT
+  if (!initializeImGui()) NO_INIT;
 
-  if (!ImGui_ImplSDL3_InitForSDLGPU(mWindow.get())) NO_INIT;
+  if (!ImGui_ImplSDL3_InitForSDLGPU(window().get())) NO_INIT;
 
-  ImGui_ImplSDLGPU3_InitInfo initInfo = {};
-  initInfo.Device = mGPUDevice.get();
-  initInfo.ColorTargetFormat = mGPUDevice.GetSwapchainTextureFormat(mWindow);
-  initInfo.MSAASamples = SDL::GPU_SAMPLECOUNT_1;
-  initInfo.SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR;
-  initInfo.PresentMode = SDL::GPU_PRESENTMODE_VSYNC;
+  ImGui_ImplSDLGPU3_InitInfo initInfo = {
+    .Device = gpuDevice().get(),
+    .ColorTargetFormat = gpuDevice().GetSwapchainTextureFormat(window()),
+    .MSAASamples = SDL::GPU_SAMPLECOUNT_1,
+    .SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR,
+    .PresentMode = SDL::GPU_PRESENTMODE_VSYNC,
+  };
 
   if (!ImGui_ImplSDLGPU3_Init(&initInfo)) NO_INIT;
 
   initializeSystemFonts();
-  ImGui::PushFont(mIo->Fonts->Fonts.front(), 0);
+  ImGui::PushFont(Io()->Fonts->Fonts.front(), 0);
 }
 
 DnhImGuiWindow::~DnhImGuiWindow() {
   if (isInitialized()) {
-    mGPUDeviceRef.WaitForIdle();
+    gpuDevice().WaitForIdle();
     ImGui_ImplSDLGPU3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();

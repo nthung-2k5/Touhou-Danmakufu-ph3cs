@@ -34,10 +34,12 @@ BaseWindow::BaseWindow(const WindowConfiguration &config)
   mWindow.SetMaximumSize({.x = config.maxWidth.value_or(0), .y = config.maxHeight.value_or(0)});
   mWindow.SetResizable(config.resizable);
 
-  mGPUDevice = {SDL::GPU_SHADERFORMAT_SPIRV | SDL::GPU_SHADERFORMAT_DXIL | SDL::GPU_SHADERFORMAT_MSL |
-                  SDL::GPU_SHADERFORMAT_METALLIB,
-                true,
-                nullptr};
+  mGPUDevice = {
+    SDL::GPU_SHADERFORMAT_SPIRV | SDL::GPU_SHADERFORMAT_DXIL | SDL::GPU_SHADERFORMAT_MSL |
+      SDL::GPU_SHADERFORMAT_METALLIB,
+    true,
+    nullptr,
+  };
 
   if (!mGPUDevice) NO_INIT
 
@@ -45,7 +47,11 @@ BaseWindow::BaseWindow(const WindowConfiguration &config)
     mGPUDevice.ClaimWindow(mWindow);
   } catch (...) NO_INIT
 
-    mGPUDevice.SetSwapchainParameters(mWindow, SDL::GPU_SWAPCHAINCOMPOSITION_SDR, SDL::GPU_PRESENTMODE_VSYNC);
+    mGPUDevice.SetSwapchainParameters(
+      mWindow,
+      SDL::GPU_SWAPCHAINCOMPOSITION_SDR,
+      config.vsync.value_or(true) ? SDL::GPU_PRESENTMODE_VSYNC : SDL::GPU_PRESENTMODE_IMMEDIATE
+    );
 }
 
 bool BaseWindow::isWindowVisible() const { return (mWindow.GetFlags() & SDL::WINDOW_HIDDEN) == 0U; }

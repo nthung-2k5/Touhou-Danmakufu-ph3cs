@@ -9,17 +9,28 @@
 namespace danmakufu {
 // ------------------------------------------------------------------------
 class BaseImGuiWindow {
-protected:
   ImGuiIO *mIo{nullptr};
 
-  SDL::WindowRef mWindowRef;
-  SDL::GPUDeviceRef mGPUDeviceRef;
+  SDL::WindowRef mWindow;
+  SDL::GPUDeviceRef mGPUDevice;
+
+protected:
+  GETTER(window, mWindow);
+  GETTER(gpuDevice, mGPUDevice);
+  GETTER(Io, mIo);
 
 public:
   BaseImGuiWindow(const SDL::WindowRef window, const SDL::GPUDeviceRef gpuDevice)
-      : mWindowRef{window}, mGPUDeviceRef{gpuDevice} {}
+      : mWindow{window}, mGPUDevice{gpuDevice} {}
 
   virtual ~BaseImGuiWindow() = default;
+
+  BaseImGuiWindow(const BaseImGuiWindow &other) = delete;
+  BaseImGuiWindow &operator=(const BaseImGuiWindow &other) = delete;
+
+  BaseImGuiWindow(BaseImGuiWindow &&other) noexcept = default;
+  BaseImGuiWindow &operator=(BaseImGuiWindow &&other) noexcept = default;
+
   Array<ImVec4, ImGuiCol_COUNT> defaultStyleColors;
 
 protected:
@@ -38,6 +49,10 @@ public:
 };
 
 class DnhImGuiWindow : public BaseWindow, public BaseImGuiWindow {
+protected:
+  using BaseImGuiWindow::gpuDevice;
+  using BaseImGuiWindow::window;
+
 public:
   explicit DnhImGuiWindow(const WindowConfiguration &config);
   ~DnhImGuiWindow() override;
