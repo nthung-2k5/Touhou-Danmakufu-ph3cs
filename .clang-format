@@ -8,9 +8,11 @@ EmptyLineBeforeAccessModifier: Always
 
 AlignAfterOpenBracket: true
 BreakBeforeCloseBracketFunction: true
+BreakAfterOpenBracketFunction: true
 
 PenaltyBreakAssignment: 100000
-BinPackArguments: false
+PackArguments:
+  BinPack: OnePerLine
 AllowAllArgumentsOnNextLine: true
 
 ContinuationIndentWidth: 2
