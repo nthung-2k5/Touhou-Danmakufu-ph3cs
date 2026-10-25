@@ -68,3 +68,61 @@ jobs:
       # After the CMake build, not alongside it: both write managed/Danmakufu.Host/obj.
       - name: Managed tests
         run: dotnet test managed/Danmakufu.Host.Tests
+
+  linux-gcc:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # What vcpkg's SDL3 and the other ports build against, plus the autotools some ports use.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 ninja-build cmake pkg-config autoconf automake libtool nasm bison flex \
+            libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
+            libxtst-dev libxrender-dev libxinerama-dev libwayland-dev libxkbcommon-dev wayland-protocols \
+            libegl1-mesa-dev libgl-dev libgbm-dev libdrm-dev libdecor-0-dev libibus-1.0-dev libasound2-dev \
+            libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+
+      - name: Restore dependency caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}
+          restore-keys: deps-linux-gcc-
+
+      # vcpkg.json pins a builtin-baseline, which needs a full clone for version resolution.
+      - name: Install vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: cmake --preset linux-debug
+
+      - name: Build
+        run: cmake --build --preset linux-debug --parallel
+
+      # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
+      - name: Native tests
+        run: ctest --preset linux-debug
+
+      # After the CMake build, not alongside it: both write managed/Danmakufu.Host/obj.
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests
