@@ -12,7 +12,8 @@ void RandProvider::initialize(const uint32_t s) {
   mStates = {};
 
   static constexpr auto JUMP = std::to_array<uint64_t>(
-      {0x180ec6d33cfd0abaULL, 0xd5a61266f0c9392cULL, 0xa9582618e03fc9aaULL, 0x39abdc4529b1661cULL});
+    {0x180ec6d33cfd0abaULL, 0xd5a61266f0c9392cULL, 0xa9582618e03fc9aaULL, 0x39abdc4529b1661cULL}
+  );
 
   mSeed = s;
 

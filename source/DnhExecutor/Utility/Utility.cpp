@@ -1,6 +1,103 @@
 #include "Utility.hpp"
 
+#include "Core/Unicode.hpp"
+
 using namespace danmakufu;
+
+namespace {
+struct SplitPath {
+  Str drive;
+  Str dir;
+  Str name;
+  Str ext;
+};
+
+// Same decomposition as the CRT's _splitpath: an optional "X:" drive, the directory up to and
+// including the last separator, then the file name and the extension (from the last '.' of the
+// file name). The pieces view into `path`.
+SplitPath splitPath(const Str path) {
+  SplitPath res;
+  size_t dirStart = 0;
+  if (path.size() >= 2 && path[1] == ':') {
+    res.drive = path.substr(0, 2);
+    dirStart = 2;
+  }
+
+  size_t nameStart = dirStart;
+  if (const size_t sep = path.find_last_of("/\\"); sep != Str::npos && sep >= dirStart) nameStart = sep + 1;
+  res.dir = path.substr(dirStart, nameStart - dirStart);
+
+  const Str file = path.substr(nameStart);
+  if (const size_t dot = file.rfind('.'); dot != Str::npos) {
+    res.name = file.substr(0, dot);
+    res.ext = file.substr(dot);
+  } else {
+    res.name = file;
+  }
+  return res;
+}
+
+struct NormalizedPath {
+  String root; // "", "C:", "C:/", "/" or "//" (UNC)
+  Vec<String> segments;
+  bool trailingSlash{false};
+};
+
+// Lexical normalization: separators become '/', "." segments and empty segments are dropped, ".."
+// folds into the previous segment (and is dropped at a root). Never touches the file system.
+NormalizedPath normalizePath(const String &srcPath) {
+  const String p = StringUtils::replace(srcPath, '\\', '/');
+
+  NormalizedPath res;
+  size_t pos = 0;
+  if (p.size() >= 2 && p[1] == ':') {
+    res.root = p.substr(0, 2);
+    pos = 2;
+  }
+  if (pos < p.size() && p[pos] == '/') {
+    if (res.root.empty() && pos + 1 < p.size() && p[pos + 1] == '/' && (pos + 2 >= p.size() || p[pos + 2] != '/')) {
+      res.root = "//";
+      pos += 2;
+    } else {
+      res.root += '/';
+      ++pos;
+    }
+  }
+  const bool rooted = !res.root.empty() && res.root.back() == '/';
+
+  const Str rest = Str(p).substr(pos);
+  for (size_t start = 0; start <= rest.size();) {
+    size_t end = rest.find('/', start);
+    if (end == Str::npos) end = rest.size();
+    const Str seg = rest.substr(start, end - start);
+    start = end + 1;
+
+    if (seg.empty() || seg == ".") continue;
+    if (seg == "..") {
+      if (!res.segments.empty() && res.segments.back() != "..") {
+        res.segments.pop_back();
+      } else if (!rooted) {
+        res.segments.emplace_back(seg);
+      }
+      continue;
+    }
+    res.segments.emplace_back(seg);
+  }
+  res.trailingSlash = !p.empty() && p.back() == '/' && !res.segments.empty();
+  return res;
+}
+
+bool equalsIgnoreCase(const Str a, const Str b) {
+  return ranges::equal(a, b, [](const unsigned char x, const unsigned char y) {
+    return std::tolower(x) == std::tolower(y);
+  });
+}
+
+String toUtf8String(const path_t &path) {
+  const auto u8 = path.u8string();
+  return String(reinterpret_cast<const char *>(u8.data()), u8.size());
+}
+} // namespace
 
 //*******************************************************************
 // Encoding
@@ -76,6 +173,131 @@ static uint32_t nextUtf8(const Str text, size_t &i) {
 Vec<byte> Encoding::convert(const Encoding &srcEncoding, const Encoding &dstEncoding, const ReadOnlySpan<byte> bytes) {
   const String decoded = srcEncoding.getString(bytes);
   return dstEncoding.getBytes(decoded);
+}
+
+namespace {
+bool StartsWithBom(const byte *data, const size_t dataSize, const VLArray<byte> &bom) {
+  if (bom.empty() || dataSize < bom.size()) return false;
+  return std::equal(bom.begin(), bom.end(), data);
+}
+} // namespace
+
+Encoding::Type Encoding::Detect(const char *data, const size_t dataSize) {
+  const auto *bytes = reinterpret_cast<const byte *>(data);
+
+  if (StartsWithBom(bytes, dataSize, Encodings::utf8().getPreamble())) return Type::UTF8BOM;
+  if (StartsWithBom(bytes, dataSize, Encodings::unicode().getPreamble())) return Type::UTF16LE;
+  if (StartsWithBom(bytes, dataSize, Encodings::bigEndianUnicode().getPreamble())) return Type::UTF16BE;
+
+  // No recognized BOM - assume UTF-8 (this engine's own native String encoding; plain ASCII is a
+  // valid subset), matching the old detector's own fallback.
+  return Type::UTF8;
+}
+
+size_t Encoding::GetBomSize(const Type encoding) {
+  switch (encoding) {
+  case Type::UTF8BOM:
+    return Encodings::utf8().getPreamble().size();
+  case Type::UTF16LE:
+    return Encodings::unicode().getPreamble().size();
+  case Type::UTF16BE:
+    return Encodings::bigEndianUnicode().getPreamble().size();
+  case Type::UTF8:
+  case Type::UNKNOWN:
+  default:
+    return 0;
+  }
+}
+
+size_t Encoding::GetBomSize(const char *data, const size_t dataSize) { return GetBomSize(Detect(data, dataSize)); }
+
+size_t Encoding::GetCharSize(const Type encoding) {
+  switch (encoding) {
+  case Type::UTF16LE:
+  case Type::UTF16BE:
+    return 2;
+  case Type::UTF8:
+  case Type::UTF8BOM:
+  case Type::UNKNOWN:
+  default:
+    return 1;
+  }
+}
+
+wchar_t Encoding::BytesToWChar(const char *ptr, const Type encoding) {
+  const auto *bytes = reinterpret_cast<const byte *>(ptr);
+  switch (encoding) {
+  case Type::UTF16LE:
+    return static_cast<wchar_t>(bytes[0] | (bytes[1] << 8));
+  case Type::UTF16BE:
+    return static_cast<wchar_t>((bytes[0] << 8) | bytes[1]);
+  case Type::UTF8:
+  case Type::UTF8BOM:
+  case Type::UNKNOWN:
+  default:
+    return static_cast<wchar_t>(static_cast<unsigned char>(bytes[0]));
+  }
+}
+
+String Encoding::BytesToWString(const char *start, const char *end, const Type encoding) {
+  const auto size = static_cast<size_t>(end - start);
+  switch (encoding) {
+  case Type::UTF16LE:
+  case Type::UTF16BE: {
+    Vec<wchar_t> wide(size / 2);
+    for (size_t i = 0; i < wide.size(); ++i) {
+      wide[i] = BytesToWChar(start + i * 2, encoding);
+    }
+    String result = Unicode::toUtf8(std::wstring_view(wide.data(), wide.size()));
+    return result;
+  }
+  case Type::UTF8:
+  case Type::UTF8BOM:
+  case Type::UNKNOWN:
+  default:
+    return String(start, size);
+  }
+}
+
+String Encoding::BytesToWString(const char *start, const size_t length, const Type encoding) {
+  return BytesToWString(start, start + length, encoding);
+}
+
+String Encoding::WStringRepresentation(const Type encoding) {
+  switch (encoding) {
+  case Type::UTF8:
+    return "UTF-8";
+  case Type::UTF8BOM:
+    return "UTF-8 (BOM)";
+  case Type::UTF16LE:
+    return "UTF-16 LE";
+  case Type::UTF16BE:
+    return "UTF-16 BE";
+  case Type::UNKNOWN:
+  default:
+    return "Unknown";
+  }
+}
+
+const byte *Encoding::GetBom(const Type encoding) {
+  // Cached rather than returning Encodings::*().getPreamble().data() directly - getPreamble()
+  // returns its VLArray<byte> by value, so a pointer into that temporary would dangle immediately.
+  static const VLArray<byte> utf8Bom = Encodings::utf8().getPreamble();
+  static const VLArray<byte> utf16LeBom = Encodings::unicode().getPreamble();
+  static const VLArray<byte> utf16BeBom = Encodings::bigEndianUnicode().getPreamble();
+
+  switch (encoding) {
+  case Type::UTF8BOM:
+    return utf8Bom.data();
+  case Type::UTF16LE:
+    return utf16LeBom.data();
+  case Type::UTF16BE:
+    return utf16BeBom.data();
+  case Type::UTF8:
+  case Type::UNKNOWN:
+  default:
+    return nullptr;
+  }
 }
 
 size_t ASCIIEncoding::getByteCount(const Str text) const {
@@ -325,11 +547,11 @@ String UTF32Encoding::getString(const ReadOnlySpan<byte> bytes) const {
 }
 
 ParseResult StringUtils::parseEscapeSequence(const Str sv) {
-  if (sv.empty()) return { .value='\0', .remaining=sv };
+  if (sv.empty()) return {.value = '\0', .remaining = sv};
 
   // If not an escape sequence, return the char and move forward 1
   if (const char first = sv.at(0); first != '\\' || sv.size() < 2) {
-    return { .value=first, .remaining=sv.substr(1) };
+    return {.value = first, .remaining = sv.substr(1)};
   }
 
   // We have an escape sequence
@@ -337,26 +559,36 @@ ParseResult StringUtils::parseEscapeSequence(const Str sv) {
   const Str rest = sv.substr(2);
 
   switch (lead) {
-  case '\"': return { .value='\"', .remaining=rest };
-  case '\'': return { .value='\'', .remaining=rest };
-  case '\\': return { .value='\\', .remaining=rest };
-  case 'f':  return { .value='\f', .remaining=rest };
-  case 'n':  return { .value='\n', .remaining=rest };
-  case 'r':  return { .value='\r', .remaining=rest };
-  case 't':  return { .value='\t', .remaining=rest };
-  case 'v':  return { .value='\v', .remaining=rest };
-  case '0':  return { .value='\0', .remaining=rest };
+  case '\"':
+    return {.value = '\"', .remaining = rest};
+  case '\'':
+    return {.value = '\'', .remaining = rest};
+  case '\\':
+    return {.value = '\\', .remaining = rest};
+  case 'f':
+    return {.value = '\f', .remaining = rest};
+  case 'n':
+    return {.value = '\n', .remaining = rest};
+  case 'r':
+    return {.value = '\r', .remaining = rest};
+  case 't':
+    return {.value = '\t', .remaining = rest};
+  case 'v':
+    return {.value = '\v', .remaining = rest};
+  case '0':
+    return {.value = '\0', .remaining = rest};
   case 'x': {
     // Use std::from_chars for fast, non-allocating conversion
     unsigned int hex_val = 0;
     if (auto [ptr, ec] = std::from_chars(rest.data(), rest.data() + rest.size(), hex_val, 16); ec == std::errc{}) {
       // Update remaining view based on how many characters from_chars consumed
       const size_t consumed = ptr - rest.data();
-      return { .value=static_cast<char>(hex_val), .remaining=rest.substr(consumed) };
+      return {.value = static_cast<char>(hex_val), .remaining = rest.substr(consumed)};
     }
-    return { .value='x', .remaining=rest }; // Fallback if \x is followed by non-hex
+    return {.value = 'x', .remaining = rest}; // Fallback if \x is followed by non-hex
   }
-  default: return { .value=lead, .remaining=rest };
+  default:
+    return {.value = lead, .remaining = rest};
   }
 }
 
@@ -429,10 +661,8 @@ String StringUtils::trimStart(const Str input, const char trimChar) {
 }
 
 String StringUtils::trimEnd(Str input) {
-  const char *end = ranges::find_if_not(input | views::reverse, [](const unsigned char c) {
-                      return std::isspace(c);
-                    }).base();
-  return {input.begin(), end};
+  const size_t last = input.find_last_not_of(" \t\n\v\f\r"); // the characters std::isspace() accepts in the C locale
+  return String(input.substr(0, last == Str::npos ? 0 : last + 1));
 }
 
 String StringUtils::trimEnd(const Str input, const char trimChar) {
@@ -451,20 +681,32 @@ String StringUtils::toLower(Str input) {
 }
 
 //*******************************************************************
+// LocalDateTime
+//*******************************************************************
+LocalDateTime LocalDateTime::now() {
+  SDL_Time ticks = 0;
+  SDL_DateTime dt{};
+  SDL_GetCurrentTime(&ticks);
+  SDL_TimeToDateTime(ticks, &dt, true);
+  return {
+    static_cast<uint16_t>(dt.year),
+    static_cast<uint16_t>(dt.month),
+    static_cast<uint16_t>(dt.day_of_week),
+    static_cast<uint16_t>(dt.day),
+    static_cast<uint16_t>(dt.hour),
+    static_cast<uint16_t>(dt.minute),
+    static_cast<uint16_t>(dt.second),
+    static_cast<uint16_t>(dt.nanosecond / 1'000'000),
+  };
+}
+
+//*******************************************************************
 // ErrorUtility
 //*******************************************************************
-String ErrorUtility::GetLastErrorMessage(DWORD error) {
-  LPVOID lpMsgBuf;
-  ::FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-                  NULL,
-                  error,
-                  MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), // 既定の言語
-                  (LPTSTR)&lpMsgBuf,
-                  0,
-                  NULL);
-  String res = static_cast<wchar_t *>(lpMsgBuf);
-  ::LocalFree(lpMsgBuf);
-  return res;
+String ErrorUtility::GetLastErrorMessage() { return GetLastErrorMessage(static_cast<uint32_t>(errno)); }
+
+String ErrorUtility::GetLastErrorMessage(const uint32_t error) {
+  return std::generic_category().message(static_cast<int>(error));
 }
 
 String ErrorUtility::GetErrorMessage(const int type) {
@@ -482,18 +724,18 @@ String ErrorUtility::GetErrorMessage(const int type) {
 
 String ErrorUtility::GetFileNotFoundErrorMessage(const String &path, const bool bErrorExtended) {
   String res = GetErrorMessage(ERROR_FILE_NOTFOUND);
-  res += StringUtils::Format(" \"%s\"", path.c_str());
+  res += std::format(" \"{}\"", path);
   if (bErrorExtended) {
     // auto sysErr = std::system_error(errno, std::system_category());
-    // res += StringUtils::FormatToWide("\r\n  System: %s (code=%d)", sysErr.code().message(), sysErr.code().value());
-    res += StringUtils::Format("\r\n    System: %s", File::GetLastError().c_str());
+    // res += std::format("\r\n  System: {} (code={})", sysErr.code().message(), sysErr.code().value());
+    res += std::format("\r\n    System: {}", GetLastErrorMessage());
   }
   return res;
 }
 
 String ErrorUtility::GetParseErrorMessage(const String &path, int line, const String &what) {
   String res = GetErrorMessage(ERROR_PARSE);
-  res += StringUtils::Format(" path[%s] line[%d] msg[%s]", path.c_str(), line, what.c_str());
+  res += std::format(" path[{}] line[{}] msg[{}]", path, line, what);
   return res;
 }
 
@@ -501,105 +743,39 @@ String ErrorUtility::GetParseErrorMessage(const String &path, int line, const St
 // PathProperty
 //*******************************************************************
 String PathProperty::GetFileDirectory(const String &path) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(path);
-  p = p.parent_path();
-  return p.wstring() + L'/';
-#else
-  wchar_t pDrive[_MAX_PATH];
-  wchar_t pDir[_MAX_PATH];
-  _wsplitpath_s(path.c_str(), pDrive, _MAX_PATH, pDir, _MAX_PATH, nullptr, 0, nullptr, 0);
-  return String(pDrive) + String(pDir);
-#endif
+  const auto [drive, dir, name, ext] = splitPath(path);
+  return String(drive) + String(dir);
 }
 
 String PathProperty::GetDirectoryName(const String &path) {
   // Returns the name of the topmost directory.
-#ifdef __L_STD_FILESYSTEM
-  String dirChain = ReplaceYenToSlash(path_t(path).parent_path());
-  Vec<String> listDir = StringUtils::Split(dirChain, "/");
-  return listDir.back();
-#else
   String dir = GetFileDirectory(path);
-  dir = StringUtils::ReplaceAll(dir, "\\", "/");
-  Vec<String> strs = StringUtils::Split(dir, "/");
+  dir = StringUtils::replace(dir, "\\", "/");
+  Vec<String> strs = StringUtils::split(dir, '/');
   return strs[strs.size() - 1];
-#endif
 }
 
 String PathProperty::GetFileName(const String &path) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(path);
-  return p.filename();
-#else
-  wchar_t pFileName[_MAX_PATH];
-  wchar_t pExt[_MAX_PATH];
-  _wsplitpath_s(path.c_str(), nullptr, 0, nullptr, 0, pFileName, _MAX_PATH, pExt, _MAX_PATH);
-  return String(pFileName) + String(pExt);
-#endif
+  const auto [drive, dir, name, ext] = splitPath(path);
+  return String(name) + String(ext);
 }
 
-String PathProperty::GetDriveName(const String &path) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(path);
-  return (p.root_name() / p.root_directory());
-#else
-  wchar_t pDrive[_MAX_PATH];
-  _wsplitpath_s(path.c_str(), pDrive, _MAX_PATH, nullptr, 0, nullptr, 0, nullptr, 0);
-  return String(pDrive);
-#endif
-}
+String PathProperty::GetDriveName(const String &path) { return String(splitPath(path).drive); }
 
-String PathProperty::GetFileNameWithoutExtension(const String &path) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(path);
-  return p.stem();
-#else
-  wchar_t pFileName[_MAX_PATH];
-  _wsplitpath_s(path.c_str(), nullptr, 0, nullptr, 0, pFileName, _MAX_PATH, nullptr, 0);
-  return String(pFileName);
-#endif
-}
+String PathProperty::GetFileNameWithoutExtension(const String &path) { return String(splitPath(path).name); }
 
-String PathProperty::GetFileExtension(const String &path) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(path);
-  return p.extension();
-#else
-  wchar_t pExt[_MAX_PATH];
-  _wsplitpath_s(path.c_str(), nullptr, 0, nullptr, 0, nullptr, 0, pExt, _MAX_PATH);
-  return String(pExt);
-#endif
-}
+String PathProperty::GetFileExtension(const String &path) { return String(splitPath(path).ext); }
 
 const String &PathProperty::GetModuleName() {
-  static String moduleName;
-  if (moduleName.size() == 0) {
-    wchar_t modulePath[_MAX_PATH];
-    ZeroMemory(modulePath, sizeof(modulePath));
-    GetModuleFileName(NULL, modulePath, _MAX_PATH - 1);
-    moduleName = GetFileNameWithoutExtension(String(modulePath));
-  }
+  static const String moduleName = toUtf8String(Path::getExecutablePath().stem());
   return moduleName;
 }
 
+// The executable's directory, with a trailing separator.
 const String &PathProperty::GetModuleDirectory() {
-#ifdef __L_STD_FILESYSTEM
-  static String moduleDir;
-  if (moduleDir.size() == 0) {
-    wchar_t modulePath[_MAX_PATH];
-    ZeroMemory(modulePath, sizeof(modulePath));
-    GetModuleFileName(NULL, modulePath, _MAX_PATH - 1);
-    moduleDir = ReplaceYenToSlash(stdfs::path(modulePath).parent_path());
-    moduleDir = GetUnique(moduleDir) + "/";
-  }
+  static const String moduleDir =
+    toUtf8String(Path::getExecutableDirectory()) + static_cast<char>(path_t::preferred_separator);
   return moduleDir;
-#else
-  wchar_t modulePath[_MAX_PATH];
-  ZeroMemory(modulePath, sizeof(modulePath));
-  GetModuleFileName(NULL, modulePath, _MAX_PATH - 1);
-  return GetFileDirectory(String(modulePath));
-#endif
 }
 
 String PathProperty::GetDirectoryWithoutModuleDirectory(const String &path) {
@@ -630,29 +806,32 @@ String PathProperty::ReduceModuleDirectory(const String &path, String rep) {
   return res;
 }
 
+// Relative path from the directory `from` to `to`, reduced to its directory part. Empty if the two
+// live under different roots (drives).
 String PathProperty::GetRelativeDirectory(const String &from, const String &to) {
-#ifdef __L_STD_FILESYSTEM
-  std::error_code err;
-  path_t p = stdfs::relative(from, to, err);
+  const NormalizedPath f = normalizePath(from);
+  const NormalizedPath t = normalizePath(to);
+  if (!equalsIgnoreCase(f.root, t.root)) return {};
 
-  String res;
-  if (err.value() != 0) res = GetFileDirectory(p);
-#else
-  wchar_t path[_MAX_PATH];
-  BOOL b = PathRelativePathTo(path, from.c_str(), FILE_ATTRIBUTE_DIRECTORY, to.c_str(), FILE_ATTRIBUTE_DIRECTORY);
-
-  String res;
-  if (b) {
-    res = GetFileDirectory(path);
+  size_t common = 0;
+  while (common < f.segments.size() && common < t.segments.size() &&
+         equalsIgnoreCase(f.segments[common], t.segments[common])) {
+    ++common;
   }
-#endif
-  return res;
+
+  String rel;
+  for (size_t i = common; i < f.segments.size(); ++i) rel += "../";
+  for (size_t i = common; i < t.segments.size(); ++i) {
+    rel += t.segments[i];
+    if (i + 1 < t.segments.size()) rel += '/';
+  }
+  return GetFileDirectory(rel);
 }
 
 String PathProperty::ExtendRelativeToFull(const String &dir, String path) {
   path = ReplaceYenToSlash(path);
   if (path.size() >= 2) {
-    if (memcmp(&path[0], "./", sizeof(wchar_t) * 2U) == 0) {
+    if (memcmp(&path[0], "./", 2U) == 0) {
       path = path.substr(2);
       path = dir + path;
     }
@@ -666,36 +845,27 @@ String PathProperty::ExtendRelativeToFull(const String &dir, String path) {
   return path;
 }
 
-String PathProperty::ReplaceYenToSlash(const String &path) {
-  return StringUtils::ReplaceAll(path, L'\\', L'/');
-}
+String PathProperty::ReplaceYenToSlash(const String &path) { return StringUtils::replace(path, '\\', '/'); }
 
 String PathProperty::AppendSlash(const String &path) {
-  if (path.size() == 0 || path.back() == L'/') return path;
-  return path + L'/';
+  if (path.size() == 0 || path.back() == '/') return path;
+  return path + '/';
 }
 
+// Lexically normalized, with backslash separators (what shlwapi's PathCanonicalize produced).
 String PathProperty::Canonicalize(const String &srcPath) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(srcPath);
-  String res = stdfs::weakly_canonical(p);
-#else
-  wchar_t destPath[_MAX_PATH];
-  PathCanonicalize(destPath, srcPath.c_str());
-  String res(destPath);
-#endif
-  return res;
+  const NormalizedPath n = normalizePath(srcPath);
+
+  String res = n.root;
+  for (size_t i = 0; i < n.segments.size(); ++i) {
+    if (i > 0) res += '/';
+    res += n.segments[i];
+  }
+  if (n.trailingSlash) res += '/';
+  return StringUtils::replace(res, '/', '\\');
 }
 
-String PathProperty::MakePreferred(const String &srcPath) {
-#ifdef __L_STD_FILESYSTEM
-  path_t p(srcPath);
-  String res = p.make_preferred();
-#else
-  String res = StringUtils::ReplaceAll(path, "/", "\\");
-#endif
-  return res;
-}
+String PathProperty::MakePreferred(const String &srcPath) { return StringUtils::replace(srcPath, "/", "\\"); }
 
 String PathProperty::GetUnique(const String &srcPath) {
   const String p = Canonicalize(srcPath);
@@ -705,22 +875,32 @@ String PathProperty::GetUnique(const String &srcPath) {
 //*******************************************************************
 // Scanner
 //*******************************************************************
-Scanner::Scanner(char *str, size_t size) {
+namespace {
+// `this->Scanner::Scanner(buf)` (the old shape of these two constructors) doesn't actually
+// delegate in C++ - it constructs and immediately discards an unnamed temporary, leaving `this`
+// never actually initialized by the real constructor body below. Real delegation has to happen
+// through the member-initializer list, which needs the buffer built as a single expression.
+Vec<char> BuildScannerBuffer(const char *str, const size_t size) {
   Vec<char> buf;
   buf.resize(size);
   memcpy(&buf[0], str, size);
   buf.push_back('\0');
-  this->Scanner::Scanner(buf);
+  return buf;
 }
 
-Scanner::Scanner(const String &str) {
+Vec<char> BuildScannerBuffer(const String &str) {
   Vec<char> buf;
   buf.resize(str.size() + 1);
   memcpy(&buf[0], str.c_str(), str.size() + 1);
-  this->Scanner::Scanner(buf);
+  return buf;
 }
+} // namespace
 
-Scanner::Scanner(Vec<char> &buf) {
+Scanner::Scanner(char *str, size_t size) : Scanner(BuildScannerBuffer(str, size)) {}
+
+Scanner::Scanner(const String &str) : Scanner(BuildScannerBuffer(str)) {}
+
+Scanner::Scanner(const Vec<char> &buf) {
   bPermitSignNumber_ = true;
   buffer_ = buf;
   pointer_ = 0;
@@ -823,7 +1003,7 @@ void Scanner::_SkipSpace() {
 
 Token &Scanner::Next() {
   if (!HasNext()) {
-    //raiseError("Scanner::Next: End-of-file already reached.");
+    // raiseError("Scanner::Next: End-of-file already reached.");
     token_ = Token(Token::Type::TK_EOF, "", -1, -1);
     return token_;
   }
@@ -935,7 +1115,7 @@ Token &Scanner::Next() {
       _NextChar(); // Advance once after string end
     else {
       const String error = GetString(posStart, pointer_);
-      const String log = StringUtils::Format("Scanner::Next: Unterminated string. -> %s", error.c_str());
+      const String log = std::format("Scanner::Next: Unterminated string. -> {}", error);
       _RaiseError(log);
     }
     type = Token::Type::TK_STRING;
@@ -1016,7 +1196,7 @@ Token &Scanner::Next() {
 
   {
     String wstr = Encoding::BytesToWString(&buffer_[posStart], &buffer_[pointer_], typeEncoding_);
-    if (type == Token::Type::TK_STRING) wstr = StringUtils::ParseStringWithEscape(wstr);
+    if (type == Token::Type::TK_STRING) wstr = StringUtils::parseStringWithEscape(wstr);
     token_ = Token(type, wstr, posStart, pointer_);
   }
 
@@ -1030,14 +1210,14 @@ bool Scanner::HasNext() {
 
 void Scanner::CheckType(Token &tok, Token::Type type) {
   if (tok.mType != type) {
-    const String str = StringUtils::Format("CheckType error[%s]:", tok.mElement.c_str());
+    const String str = std::format("CheckType error[{}]:", tok.mElement);
     _RaiseError(str);
   }
 }
 
 void Scanner::CheckIdentifer(Token &tok, const String &id) {
   if (tok.mType != Token::Type::TK_ID || tok.GetIdentifier() != id) {
-    const String str = StringUtils::Format("CheckID error[%s]:", tok.mElement.c_str());
+    const String str = std::format("CheckID error[{}]:", tok.mElement);
     _RaiseError(str);
   }
 }
@@ -1059,7 +1239,7 @@ int Scanner::GetCurrentLine() {
 
 String Scanner::GetString(int start, int end) {
   String res = Encoding::BytesToWString(&buffer_[start], &buffer_[end], typeEncoding_);
-  res = StringUtils::ParseStringWithEscape(res);
+  res = StringUtils::parseStringWithEscape(res);
   return res;
 }
 
@@ -1080,7 +1260,7 @@ Vec<String> Scanner::GetArgumentList(bool bRequireEqual) {
   String tmp = "";
 
   auto _AddStr = [&]() {
-    tmp = StringUtils::Trim(tmp);
+    tmp = StringUtils::trim(tmp);
     if (tmp.size() > 0) res.push_back(tmp);
     tmp = "";
   };
@@ -1106,12 +1286,12 @@ Vec<String> Scanner::GetArgumentList(bool bRequireEqual) {
 
 // Token
 const char *Token::Type_Str[] = {
-  "TK_UNKNOWN", "TK_EOF",         "TK_NEWLINE", "TK_ID",       "TK_INT",   "TK_REA",    "TK_STRING",
+  "TK_UNKNOWN", "TK_EOF",         "TK_NEWLINE", "TK_ID",       "TK_INT",   "TK_REA",     "TK_STRING",
 
   "TK_OPENP",   "TK_CLOSEP",      "TK_OPENB",   "TK_CLOSEB",   "TK_OPENC", "TK_CLOSEC",  "TK_SHARP",
   "TK_PIPE",    "TK_AMPERSAND",
 
-  "TK_COMMA",   "TK_PERIOD",      "TK_EQUA",   "TK_ASTERISK", "TK_SLASH", "TK_COLON",   "TK_SEMICOLON",
+  "TK_COMMA",   "TK_PERIOD",      "TK_EQUA",    "TK_ASTERISK", "TK_SLASH", "TK_COLON",   "TK_SEMICOLON",
   "TK_TILDE",   "TK_EXCLAMATION", "TK_PLUS",    "TK_MINUS",    "TK_LESS",  "TK_GREATER",
 };
 
@@ -1162,245 +1342,200 @@ bool Token::asBoolean() const {
 //*******************************************************************
 // TextParser
 //*******************************************************************
-TextParser::TextParser() : scan_(Scanner("")) {}
-
-TextParser::TextParser(const String &src) : TextParser() { source(src); }
-
-TextParser::~TextParser() {}
-
-TextParser::Result TextParser::parseComparison(const int pos) {
-  Result res = parseSum(pos);
-  while (scan_.HasNext()) {
-    scan_.SetCurrentPointer(res.pos_);
-
-    Token &tok = scan_.Next();
-    Token::Type type = tok.type();
-    if (type == Token::Type::TK_EXCLAMATION || type == Token::Type::TK_EQUAL) {
-      // ==, !=
-      const bool bNot = type == Token::Type::TK_EXCLAMATION;
-      tok = scan_.Next();
-      type = tok.type();
-      if (type != Token::Type::TK_EQUAL) break;
-
-      const Result tRes = parseSum(scan_.GetCurrentPointer());
-      res.pos_ = tRes.pos_;
-      if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
-        res.valueBoolean_ = bNot ? res.valueBoolean_ != tRes.valueBoolean_ : res.valueBoolean_ == tRes.valueBoolean_;
-      } else if (res.type_ == Type::REAL && tRes.type_ == Type::REAL) {
-        res.valueBoolean_ = bNot ? res.valueReal_ != tRes.valueReal_ : res.valueReal_ == tRes.valueReal_;
-      } else {
-        raiseError("比較できない型");
-      }
-      res.type_ = Type::BOOLEAN;
-    } else if (type == Token::Type::TK_PIPE) {
-      tok = scan_.Next();
-      type = tok.type();
-      if (type != Token::Type::TK_PIPE) break;
-      const Result tRes = parseSum(scan_.GetCurrentPointer());
-      res.pos_ = tRes.pos_;
-      if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
-        res.valueBoolean_ = res.valueBoolean_ || tRes.valueBoolean_;
-      } else {
-        raiseError("真偽値以外での||");
-      }
-    } else if (type == Token::Type::TK_AMPERSAND) {
-      tok = scan_.Next();
-      type = tok.type();
-      if (type != Token::Type::TK_AMPERSAND) break;
-      const Result tRes = parseSum(scan_.GetCurrentPointer());
-      res.pos_ = tRes.pos_;
-      if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
-        res.valueBoolean_ = res.valueBoolean_ && tRes.valueBoolean_;
-      } else {
-        raiseError("真偽値以外での&&");
-      }
-    } else
-      break;
-  }
-  return res;
-}
-
-TextParser::Result TextParser::parseSum(const int pos) {
-  Result res = parseProduct(pos);
-  while (scan_.HasNext()) {
-    scan_.SetCurrentPointer(res.pos_);
-
-    Token &tok = scan_.Next();
-    const Token::Type type = tok.type();
-    if (type != Token::Type::TK_PLUS && type != Token::Type::TK_MINUS) break;
-
-    Result tRes = parseProduct(scan_.GetCurrentPointer());
-    if (res.IsString() || tRes.IsString()) {
-      res.type_ = Type::STRING;
-      res.valueString_ = res.GetString() + tRes.GetString();
-    } else {
-      if (tRes.type_ == Type::BOOLEAN) raiseError("真偽値の加算減算");
-      res.pos_ = tRes.pos_;
-      if (type == Token::Type::TK_PLUS)
-        res.valueReal_ += tRes.valueReal_;
-      else if (type == Token::Type::TK_MINUS)
-        res.valueReal_ -= tRes.valueReal_;
-    }
-  }
-
-  return res;
-}
-
-TextParser::Result TextParser::parseProduct(const int pos) {
-  Result res = parseTerm(pos);
-  while (scan_.HasNext()) {
-    scan_.SetCurrentPointer(res.pos_);
-    Token &tok = scan_.Next();
-    const Token::Type type = tok.type();
-    if (type != Token::Type::TK_ASTERISK && type != Token::Type::TK_SLASH) break;
-
-    const Result tRes = parseTerm(scan_.GetCurrentPointer());
-    if (tRes.type_ == Type::BOOLEAN) raiseError("真偽値の乗算除算");
-
-    res.type_ = tRes.type_;
-    res.pos_ = tRes.pos_;
-    if (type == Token::Type::TK_ASTERISK)
-      res.valueReal_ *= tRes.valueReal_;
-    else if (type == Token::Type::TK_SLASH)
-      res.valueReal_ /= tRes.valueReal_;
-  }
-
-  return res;
-}
-
-TextParser::Result TextParser::parseTerm(const int pos) {
-  scan_.SetCurrentPointer(pos);
-  Result res;
-  Token &tok = scan_.Next();
-
-  bool bMinus = false;
-  bool bNot = false;
-  const Token::Type type = tok.type();
-  if (type == Token::Type::TK_PLUS || type == Token::Type::TK_MINUS || type == Token::Type::TK_EXCLAMATION) {
-    if (type == Token::Type::TK_MINUS) bMinus = true;
-    if (type == Token::Type::TK_EXCLAMATION) bNot = true;
-    tok = scan_.Next();
-  }
-
-  if (tok.type() == Token::Type::TK_OPENP) {
-    res = parseComparison(scan_.GetCurrentPointer());
-    scan_.SetCurrentPointer(res.pos_);
-    tok = scan_.Next();
-    if (tok.type() != Token::Type::TK_CLOSEP) raiseError(")がありません");
-  } else {
-    const Token::Type type = tok.type();
-    if (type == Token::Type::TK_INT || type == Token::Type::TK_REAL) {
-      res.valueReal_ = tok.asReal();
-      res.type_ = Type::REAL;
-    } else if (type == Token::Type::TK_ID) {
-      const Result tRes = parseIdentifier(scan_.GetCurrentPointer());
-      res = tRes;
-    } else if (type == Token::Type::TK_STRING) {
-      res.valueString_ = tok.asString();
-      res.type_ = Type::STRING;
-    } else
-      raiseError(StringUtils::Format("不正なトークン:%s", tok.element().c_str()));
-  }
-
-  if (bMinus) {
-    if (res.type_ != Type::REAL) raiseError("実数以外での負記号");
-    res.valueReal_ = -res.valueReal_;
-  }
-  if (bNot) {
-    if (res.type_ != Type::BOOLEAN) raiseError("真偽値以外での否定");
-    res.valueBoolean_ = !res.valueBoolean_;
-  }
-
-  res.pos_ = scan_.GetCurrentPointer();
-
-  return res;
-}
-
-TextParser::Result TextParser::parseIdentifier(int pos) {
-  Result res;
-  res.pos_ = scan_.GetCurrentPointer();
-
-  Token &tok = scan_.GetToken();
-  const String id = tok.element();
-  if (id == "true") {
-    res.type_ = Type::BOOLEAN;
-    res.valueBoolean_ = true;
-  } else if (id == "false") {
-    res.type_ = Type::BOOLEAN;
-    res.valueBoolean_ = false;
-  } else {
-    raiseError(StringUtils::Format("不正な識別子:%s", id.c_str()));
-  }
-
-  return res;
-}
-
-void TextParser::source(const String &source) {
-  Vec<char> buf;
-  buf.resize(source.size() + 1);
-  memcpy(&buf[0], source.c_str(), source.size() + 1);
-
-  scan_ = Scanner(buf);
-  scan_.SetPermitSignNumber(false);
-}
-
-TextParser::Result TextParser::result() {
-  scan_.SetPointerBegin();
-  Result res = parseComparison(scan_.GetCurrentPointer());
-  if (scan_.HasNext()) raiseError(StringUtils::Format("不正なトークン:%s", scan_.GetToken().element().c_str()));
-  return res;
-}
-
-double TextParser::GetReal() {
-  scan_.SetPointerBegin();
-  Result res = parseSum(scan_.GetCurrentPointer());
-  if (scan_.HasNext()) raiseError(StringUtils::Format("不正なトークン:%s", scan_.GetToken().element().c_str()));
-  return res.GetReal();
-}
-
-//*******************************************************************
-// Font
-//*******************************************************************
-
-Font::Font() { hFont_ = nullptr; }
-
-Font::~Font() { this->Clear(); }
-
-void Font::Clear() {
-  if (hFont_) {
-    ::DeleteObject(hFont_);
-    hFont_ = nullptr;
-    ZeroMemory(&info_, sizeof(LOGFONT));
-  }
-}
-
-void Font::FCreateFont(const wchar_t *type, int size, bool bBold, bool bItalic, bool bLine) {
-  ZeroMemory(&info_, sizeof(info_));
-
-  info_.lfHeight = size;
-  info_.lfWeight = bBold ? FW_BOLD : FW_NORMAL;
-  info_.lfItalic = bItalic;
-  info_.lfUnderline = bLine;
-  // info_.lfStrikeOut = 1;
-  info_.lfCharSet = DetectCharset(type);
-  lstrcpy(info_.lfFaceName, type);
-
-  this->FCreateFontIndirect(info_);
-}
-
-void Font::FCreateFontIndirect(LOGFONT &fontInfo) {
-  if (hFont_) this->Clear();
-
-  hFont_ = ::CreateFontIndirect(&fontInfo);
-  info_ = fontInfo;
-
-  HDC hDC = ::GetDC(nullptr);
-  HFONT oldFont = static_cast<HFONT>(SelectObject(hDC, hFont_));
-
-  ::GetTextMetrics(hDC, &metrics_);
-
-  ::SelectObject(hDC, oldFont);
-  ::ReleaseDC(nullptr, hDC);
-}
+// TextParser::TextParser() : scan_(Scanner("")) {}
+//
+// TextParser::TextParser(const String &src) : TextParser() { source(src); }
+//
+// TextParser::~TextParser() {}
+//
+// TextParser::Result TextParser::parseComparison(const int pos) {
+//   Result res = parseSum(pos);
+//   while (scan_.HasNext()) {
+//     scan_.SetCurrentPointer(res.pos_);
+//
+//     Token &tok = scan_.Next();
+//     Token::Type type = tok.type();
+//     if (type == Token::Type::TK_EXCLAMATION || type == Token::Type::TK_EQUAL) {
+//       // ==, !=
+//       const bool bNot = type == Token::Type::TK_EXCLAMATION;
+//       tok = scan_.Next();
+//       type = tok.type();
+//       if (type != Token::Type::TK_EQUAL) break;
+//
+//       const Result tRes = parseSum(scan_.GetCurrentPointer());
+//       res.pos_ = tRes.pos_;
+//       if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
+//         res.valueBoolean_ = bNot ? res.valueBoolean_ != tRes.valueBoolean_ : res.valueBoolean_ == tRes.valueBoolean_;
+//       } else if (res.type_ == Type::REAL && tRes.type_ == Type::REAL) {
+//         res.valueBoolean_ = bNot ? res.valueReal_ != tRes.valueReal_ : res.valueReal_ == tRes.valueReal_;
+//       } else {
+//         raiseError("比較できない型");
+//       }
+//       res.type_ = Type::BOOLEAN;
+//     } else if (type == Token::Type::TK_PIPE) {
+//       tok = scan_.Next();
+//       type = tok.type();
+//       if (type != Token::Type::TK_PIPE) break;
+//       const Result tRes = parseSum(scan_.GetCurrentPointer());
+//       res.pos_ = tRes.pos_;
+//       if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
+//         res.valueBoolean_ = res.valueBoolean_ || tRes.valueBoolean_;
+//       } else {
+//         raiseError("真偽値以外での||");
+//       }
+//     } else if (type == Token::Type::TK_AMPERSAND) {
+//       tok = scan_.Next();
+//       type = tok.type();
+//       if (type != Token::Type::TK_AMPERSAND) break;
+//       const Result tRes = parseSum(scan_.GetCurrentPointer());
+//       res.pos_ = tRes.pos_;
+//       if (res.type_ == Type::BOOLEAN && tRes.type_ == Type::BOOLEAN) {
+//         res.valueBoolean_ = res.valueBoolean_ && tRes.valueBoolean_;
+//       } else {
+//         raiseError("真偽値以外での&&");
+//       }
+//     } else
+//       break;
+//   }
+//   return res;
+// }
+//
+// TextParser::Result TextParser::parseSum(const int pos) {
+//   Result res = parseProduct(pos);
+//   while (scan_.HasNext()) {
+//     scan_.SetCurrentPointer(res.pos_);
+//
+//     Token &tok = scan_.Next();
+//     const Token::Type type = tok.type();
+//     if (type != Token::Type::TK_PLUS && type != Token::Type::TK_MINUS) break;
+//
+//     Result tRes = parseProduct(scan_.GetCurrentPointer());
+//     if (res.IsString() || tRes.IsString()) {
+//       res.type_ = Type::STRING;
+//       res.valueString_ = res.GetString() + tRes.GetString();
+//     } else {
+//       if (tRes.type_ == Type::BOOLEAN) raiseError("真偽値の加算減算");
+//       res.pos_ = tRes.pos_;
+//       if (type == Token::Type::TK_PLUS)
+//         res.valueReal_ += tRes.valueReal_;
+//       else if (type == Token::Type::TK_MINUS)
+//         res.valueReal_ -= tRes.valueReal_;
+//     }
+//   }
+//
+//   return res;
+// }
+//
+// TextParser::Result TextParser::parseProduct(const int pos) {
+//   Result res = parseTerm(pos);
+//   while (scan_.HasNext()) {
+//     scan_.SetCurrentPointer(res.pos_);
+//     Token &tok = scan_.Next();
+//     const Token::Type type = tok.type();
+//     if (type != Token::Type::TK_ASTERISK && type != Token::Type::TK_SLASH) break;
+//
+//     const Result tRes = parseTerm(scan_.GetCurrentPointer());
+//     if (tRes.type_ == Type::BOOLEAN) raiseError("真偽値の乗算除算");
+//
+//     res.type_ = tRes.type_;
+//     res.pos_ = tRes.pos_;
+//     if (type == Token::Type::TK_ASTERISK)
+//       res.valueReal_ *= tRes.valueReal_;
+//     else if (type == Token::Type::TK_SLASH)
+//       res.valueReal_ /= tRes.valueReal_;
+//   }
+//
+//   return res;
+// }
+//
+// TextParser::Result TextParser::parseTerm(const int pos) {
+//   scan_.SetCurrentPointer(pos);
+//   Result res;
+//   Token &tok = scan_.Next();
+//
+//   bool bMinus = false;
+//   bool bNot = false;
+//   const Token::Type type = tok.type();
+//   if (type == Token::Type::TK_PLUS || type == Token::Type::TK_MINUS || type == Token::Type::TK_EXCLAMATION) {
+//     if (type == Token::Type::TK_MINUS) bMinus = true;
+//     if (type == Token::Type::TK_EXCLAMATION) bNot = true;
+//     tok = scan_.Next();
+//   }
+//
+//   if (tok.type() == Token::Type::TK_OPENP) {
+//     res = parseComparison(scan_.GetCurrentPointer());
+//     scan_.SetCurrentPointer(res.pos_);
+//     tok = scan_.Next();
+//     if (tok.type() != Token::Type::TK_CLOSEP) raiseError(")がありません");
+//   } else {
+//     const Token::Type type = tok.type();
+//     if (type == Token::Type::TK_INT || type == Token::Type::TK_REAL) {
+//       res.valueReal_ = tok.asReal();
+//       res.type_ = Type::REAL;
+//     } else if (type == Token::Type::TK_ID) {
+//       const Result tRes = parseIdentifier(scan_.GetCurrentPointer());
+//       res = tRes;
+//     } else if (type == Token::Type::TK_STRING) {
+//       res.valueString_ = tok.asString();
+//       res.type_ = Type::STRING;
+//     } else
+//       raiseError(StringUtils::Format("不正なトークン:%s", tok.element().c_str()));
+//   }
+//
+//   if (bMinus) {
+//     if (res.type_ != Type::REAL) raiseError("実数以外での負記号");
+//     res.valueReal_ = -res.valueReal_;
+//   }
+//   if (bNot) {
+//     if (res.type_ != Type::BOOLEAN) raiseError("真偽値以外での否定");
+//     res.valueBoolean_ = !res.valueBoolean_;
+//   }
+//
+//   res.pos_ = scan_.GetCurrentPointer();
+//
+//   return res;
+// }
+//
+// TextParser::Result TextParser::parseIdentifier(int pos) {
+//   Result res;
+//   res.pos_ = scan_.GetCurrentPointer();
+//
+//   Token &tok = scan_.GetToken();
+//   const String id = tok.element();
+//   if (id == "true") {
+//     res.type_ = Type::BOOLEAN;
+//     res.valueBoolean_ = true;
+//   } else if (id == "false") {
+//     res.type_ = Type::BOOLEAN;
+//     res.valueBoolean_ = false;
+//   } else {
+//     raiseError(StringUtils::Format("不正な識別子:%s", id.c_str()));
+//   }
+//
+//   return res;
+// }
+//
+// void TextParser::source(const String &source) {
+//   Vec<char> buf;
+//   buf.resize(source.size() + 1);
+//   memcpy(&buf[0], source.c_str(), source.size() + 1);
+//
+//   scan_ = Scanner(buf);
+//   scan_.SetPermitSignNumber(false);
+// }
+//
+// TextParser::Result TextParser::result() {
+//   scan_.SetPointerBegin();
+//   Result res = parseComparison(scan_.GetCurrentPointer());
+//   if (scan_.HasNext()) raiseError(StringUtils::Format("不正なトークン:%s", scan_.GetToken().element().c_str()));
+//   return res;
+// }
+//
+// double TextParser::GetReal() {
+//   scan_.SetPointerBegin();
+//   Result res = parseSum(scan_.GetCurrentPointer());
+//   if (scan_.HasNext()) raiseError(StringUtils::Format("不正なトークン:%s", scan_.GetToken().element().c_str()));
+//   return res.GetReal();
+// }
 
 #pragma warning(disable : 4129) // Unrecognized escape character

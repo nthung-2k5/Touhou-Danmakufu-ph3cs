@@ -6,11 +6,9 @@
 namespace danmakufu {
 class Graphics;
 
-//*******************************************************************
-// WorldCamera
-//*******************************************************************
 class WorldCamera {
   friend class Graphics;
+
 public:
   enum class Mode : uint8_t { NORMAL, LOOKAT };
 
@@ -24,19 +22,19 @@ private:
   vec3 mLookAtPosition{};
 
   float mRadius{500.f};
-  Magnum::Rad mAzimuth;
-  Magnum::Rad mElevation;
+  Math::Rad mAzimuth;
+  Math::Rad mElevation;
 
-  Magnum::Rad mYaw;
-  Magnum::Rad mPitch;
-  Magnum::Rad mRoll;
+  Math::Rad mYaw;
+  Math::Rad mPitch;
+  Math::Rad mRoll;
 
   float mProjectionWidth{384.f};
   float mProjectionHeight{448.f};
   float mNearClip{10.f};
   float mFarClip{2000.f};
 
-  CameraData& mCameraData;
+  CameraData &mCameraData;
 
   mat4 mInverseViewMatrix{1.f};
   mat4 mTransposeViewMatrix{1.f};
@@ -119,9 +117,6 @@ public:
   void popMatrixState();
 };
 
-//*******************************************************************
-// ScreenCamera
-//*******************************************************************
 class ScreenCamera {
   Graphics &mGraphics;
 
@@ -130,7 +125,7 @@ class ScreenCamera {
   vec2 mFocusPosition{400, 300};
 
   vec2 mRatio{1.f, 1.f};
-  Magnum::Rad mRotation{0};
+  Math::Rad mRotation{0};
 
   irect mClipRange;
 

@@ -1,27 +1,51 @@
 #pragma once
 
+#include "Assets/AssetInfoPanel.hpp"
 #include "Assets/AssetManager.hpp"
 #include "File/FileManager.hpp"
+#include "GL.hpp"
 #include "Graphics.hpp"
-#include "Utility/ImGuiLogWindow.hpp"
 
 namespace danmakufu {
+class AssetRegistry;
+
 enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
 //****************************************************************************
 // Texture
+//	2D RGBA8 GL texture. Pixel rows are stored top-row-first (row 0 = top of the image) and
+//	render targets are drawn with a top-left clip origin (see GLState), so v = 0 is always the
+//	top edge - the same convention the engine's UVs and matrices were authored for.
 //****************************************************************************
 class Texture final : public Asset {
 public:
   class Loader;
   class RenderTargetLoader;
+  class PixelLoader;
 
   explicit Texture(const String &name) : Asset{name} {}
 
-  ~Texture() override = default;
+  ~Texture() override;
 
   // --- Logic ---
-  [[nodiscard]] GETTER(handle, mTexture);
+  // GL texture name of the colour image. Bind to a unit with glBindTextureUnit.
+  [[nodiscard]] GLuint handle() const { return mTexture.get(); }
+
+  [[nodiscard]] bool hasDepth() const { return static_cast<bool>(mDepthTexture); }
+
+  // Render targets only: FBO with this texture as colour attachment 0 (and the depth texture, if
+  // any, as the depth attachment). 0 for plain textures.
+  [[nodiscard]] GLuint framebuffer() const { return mFramebuffer.get(); }
+
+  // Multisampled render targets only (samples() > 1): a second FBO backed by multisample textures.
+  // Draw into this one, then resolve() into the plain framebuffer() so the colour texture can be
+  // sampled by later passes. 0 / 0 when the target is single-sampled.
+  [[nodiscard]] GLuint msaaFramebuffer() const { return mMsFramebuffer.get(); }
+
+  [[nodiscard]] GETTER(samples, mSamples);
+
+  // Resolves the multisample buffers (colour, plus depth when present) into framebuffer().
+  void resolve() const;
 
   [[nodiscard]] GETTER(size, (uvec2{mWidth, mHeight}));
 
@@ -36,8 +60,14 @@ public:
 private:
   TextureType mType{TextureType::TEXTURE};
 
-  SDL::GPUTexture mTexture{nullptr};
-  Option<SDL::GPUTexture> mDepthTexture{nullptr};  // Only for Render Targets - Depth/Stencil buffer
+  gl::Texture mTexture;
+  gl::Texture mDepthTexture;    // Only for render targets - depth buffer
+  gl::Framebuffer mFramebuffer; // Only for render targets
+
+  gl::Texture mMsColor;            // Only for multisampled render targets
+  gl::Texture mMsDepth;
+  gl::Framebuffer mMsFramebuffer;
+  u32 mSamples = 0;
 
   u32 mWidth = 0;
   u32 mHeight = 0;
@@ -46,14 +76,19 @@ private:
 
 class Texture::Loader : public AssetLoader<Texture> {
 public:
-  explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap,
-                  const SDL::GPUDeviceRef gpuDevice)
-      : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap}, mGPUDevice{gpuDevice} {}
+  explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap)
+      : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap} {}
+
+  // loadInBackground() is pure CPU (image decode + conversion to tightly-packed RGBA8); every GL
+  // call happens in finalizeOnMainThread() on the context thread.
+  static constexpr bool kBackgroundSafe = true;
 
 private:
   Rc<Stream> mStream;
   bool mGenerateMipmap;
-  SDL::GPUDeviceRef mGPUDevice;
+  Vec<byte> mRawData; // Only used during loading, released after finalization
+  u32 mDecodedWidth{0};
+  u32 mDecodedHeight{0};
 
 protected:
   bool loadInBackground() override;
@@ -66,10 +101,31 @@ protected:
   }
 };
 
+class Texture::PixelLoader : public AssetLoader<Texture> {
+public:
+  explicit PixelLoader(const Rc<Texture> &asset, const u32 width, const u32 height, Vec<u8> pixels)
+      : AssetLoader{asset}, mWidth{width}, mHeight{height}, mPixels{MOVE(pixels)} {}
+
+protected:
+  bool loadInBackground() override { return true; }
+
+  bool finalizeOnMainThread() override;
+
+  void fallback() override { DNH_LOG_ERROR("Failed to create texture from pixels [{}]", name()); }
+
+private:
+  u32 mWidth;
+  u32 mHeight;
+  Vec<u8> mPixels;
+};
+
 class Texture::RenderTargetLoader : public AssetLoader<Texture> {
 public:
-  explicit RenderTargetLoader(const Rc<Texture> &asset, const u32 width, const u32 height, const SDL::GPUDeviceRef gpuDevice)
-      : AssetLoader{asset}, mWidth{width}, mHeight{height}, mGPUDevice{gpuDevice} {}
+  explicit RenderTargetLoader(
+    const Rc<Texture> &asset, const u32 width, const u32 height, const bool includeDepth = true,
+    const u32 samples = 0
+  )
+      : AssetLoader{asset}, mWidth{width}, mHeight{height}, mIncludeDepth{includeDepth}, mSamples{samples} {}
 
 protected:
   bool loadInBackground() override;
@@ -84,80 +140,61 @@ protected:
 private:
   u32 mWidth;
   u32 mHeight;
-  SDL::GPUDeviceRef mGPUDevice;
+  bool mIncludeDepth;
+  u32 mSamples;
 };
 
 //****************************************************************************
 // TextureManager
 //****************************************************************************
-class TextureManager final : public AssetManager<Texture>, public Singleton<TextureManager> {
-  friend class Singleton;
+class TextureManager final : public AssetManager<Texture> {
+  friend class AssetRegistry;
 
-  TextureManager();
-  ~TextureManager() override = default;
+  explicit TextureManager(tf::Executor &executor);
+
+  static constexpr auto MAX_RESERVED_RENDERTARGET = 3;
+
+  Rc<AssetInfoPanel<Texture>> mInfoPanel;
+
+  static const String TARGET_TRANSITION;
+
+  static Vec<AssetColumn<Texture>> infoColumns();
 
 public:
-  class InfoPanel;
+  // Public so Box<TextureManager> (std::unique_ptr, AssetRegistry.hpp) can destroy it via
+  // the default deleter - friend class AssetRegistry above only grants AssetRegistry's own
+  // code access, not std::default_delete<TextureManager>'s. The constructor stays private:
+  // that is the invariant that actually matters (only AssetRegistry may create one).
+  ~TextureManager() override = default;
 
-  Rc<Texture> texture(const String &name);
+  static TextureManager &instance();
+
+  Rc<Texture> texture(const String &name) const { return find(name); }
 
   // --- Creation Methods ---
   Rc<Texture> createFromFile(const String &path, bool genMipmap);
-  Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
-  Rc<Texture> createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U);
+  Rc<Texture>
+  createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U, bool includeDepth = true, u32 samples = 0U);
+  Rc<Texture> createFromPixels(const String &name, u32 width, u32 height, Vec<u8> pixels);
 
-  Rc<InfoPanel> infoPanel() const { return mInfoPanel; }
+  // Not cached under a shared name: the caller owns the only reference. Use for one-shot
+  // or high-cardinality surfaces (e.g. per-glyph atlases, see Graphics/DxText.cpp) that
+  // would otherwise grow the name->asset cache without bound, one dead entry per call.
+  Rc<Texture> createAnonymousFromPixels(String debugName, u32 width, u32 height, Vec<u8> pixels);
 
-  static void initialize(const SDL::GPUDevice &gpuDevice) {
-    instance().mGPUDevice = gpuDevice;
-  }
+  // Loads an encoded image (PNG/JPG/...) from an arbitrary in-memory stream instead of a
+  // FileManager-resolved path - used for embedded textures pulled out of a model file by
+  // Mesh::Loader (Graphics/Mesh.cpp).
+  Rc<Texture> createFromStream(const String &name, const Rc<Stream> &stream, bool genMipmap);
 
-private:
-  Rc<InfoPanel> mInfoPanel;
-  SDL::GPUDeviceRef mGPUDevice;
+  Rc<AssetInfoPanel<Texture>> infoPanel() const { return mInfoPanel; }
 
-  static const String TARGET_TRANSITION;
-};
+  static String reservedRenderTargetName(int index);
 
-//****************************************************************************
-// TextureManager::InfoPanel
-//****************************************************************************
-class TextureManager::InfoPanel final : public LogPanel {
-  struct TextureDisplay {
-    enum class Column : u8 {
-      Address,
-      Name,
-      FullPath,
-      Uses,
-      Size,
-      _NoSort,
-    };
-
-    void *address;
-    String strAddress;
-    String fileName;
-    String fullPath;
-    long usageCount;
-    u32 width;
-    u32 height;
-    u32 size;
-
-    Weak<Texture> dataRef;
-    TextureType textureType;
-
-    explicit TextureDisplay(const Rc<Texture> &data);
-
-    static const ImGuiTableSortSpecs *imguiSortSpecs;
-    static bool IMGUI_CDECL compare(const TextureDisplay &a, const TextureDisplay &b);
-  };
-
-  Vec<TextureDisplay> mDisplayList;
-  TextureManager &mManager{instance()};
-
-public:
-  InfoPanel();
-
-  void update() override;
-  void processGui() override;
+  // Builds the primary/secondary/reserved render targets sized to Graphics::instance()'s
+  // current render size and registers the primary/secondary ones with Graphics. Called
+  // once by AssetRegistry::initialize(), after Graphics::initialize() and after this
+  // manager's own construction (which only creates TARGET_TRANSITION - see the ctor).
+  void initializeBackBuffers();
 };
 } // namespace danmakufu

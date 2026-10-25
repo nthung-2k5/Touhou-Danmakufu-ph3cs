@@ -1,0 +1,275 @@
+#include "Mesh.hpp"
+
+#include "../Utility/Utility.hpp"
+#include "Assets/AssetRegistry.hpp"
+#include "Core/Stream.hpp"
+#include "../File/FileManager.hpp"
+
+#include <assimp/IOStream.hpp>
+#include <assimp/IOSystem.hpp>
+#include <assimp/Importer.hpp>
+#include <assimp/material.h>
+#include <assimp/postprocess.h>
+#include <assimp/scene.h>
+
+#include <glm/gtc/matrix_inverse.hpp>
+#include <glm/mat3x3.hpp>
+
+using namespace danmakufu;
+
+namespace {
+mat4 toGlm(const aiMatrix4x4 &m) {
+  // Assimp matrices are row-major; glm's mat4 constructor takes columns first, so this is a
+  // transposing conversion (m.a1..a4 is Assimp's first row, laid out here as glm's first column).
+  return mat4{
+    m.a1,
+    m.b1,
+    m.c1,
+    m.d1,
+    m.a2,
+    m.b2,
+    m.c2,
+    m.d2,
+    m.a3,
+    m.b3,
+    m.c3,
+    m.d3,
+    m.a4,
+    m.b4,
+    m.c4,
+    m.d4,
+  };
+}
+
+// Assimp reading through the engine's file system (so archives work), including the files a model refers to - a .mtl next to
+// a .obj, a .bin next to a .gltf. The model itself comes from the stream the loader already holds.
+class StreamIOStream final : public Assimp::IOStream {
+  Rc<Stream> mStream;
+
+public:
+  explicit StreamIOStream(Rc<Stream> stream) : mStream{MOVE(stream)} {}
+
+  size_t Read(void *buffer, const size_t size, const size_t count) override {
+    return size == 0 ? 0 : mStream->read(static_cast<byte *>(buffer), size * count) / size;
+  }
+
+  size_t Write(const void *, size_t, size_t) override { return 0; }
+
+  aiReturn Seek(const size_t offset, const aiOrigin origin) override {
+    const SeekOrigin from = origin == aiOrigin_CUR ? SeekOrigin::Current
+                            : origin == aiOrigin_END ? SeekOrigin::End
+                                                     : SeekOrigin::Begin;
+    mStream->seek(static_cast<isize>(offset), from);
+    return aiReturn_SUCCESS;
+  }
+
+  size_t Tell() const override { return static_cast<size_t>(mStream->position()); }
+
+  size_t FileSize() const override { return mStream->length(); }
+
+  void Flush() override {}
+};
+
+class EngineIOSystem final : public Assimp::IOSystem {
+  String mMainName;
+  Rc<Stream> mMainStream;
+
+  Rc<Stream> open(const char *path) const {
+    if (mMainName == path) {
+      mMainStream->position(0);
+      return mMainStream;
+    }
+
+    try {
+      return FileManager::instance().getFileStream(path);
+    } catch (const std::exception &) {
+      return nullptr;
+    }
+  }
+
+public:
+  EngineIOSystem(String mainName, Rc<Stream> mainStream) : mMainName{MOVE(mainName)}, mMainStream{MOVE(mainStream)} {}
+
+  bool Exists(const char *path) const override { return open(path) != nullptr; }
+
+  char getOsSeparator() const override { return '/'; }
+
+  Assimp::IOStream *Open(const char *path, const char *mode) override {
+    if (mode[0] != 'r') return nullptr;
+    Rc<Stream> stream = open(path);
+    return stream ? new StreamIOStream(MOVE(stream)) : nullptr;
+  }
+
+  void Close(Assimp::IOStream *stream) override { delete stream; }
+};
+} // namespace
+
+//****************************************************************************
+// Mesh::Loader
+//****************************************************************************
+bool Mesh::Loader::loadInBackground() {
+  Assimp::Importer importer;
+  importer.SetIOHandler(new EngineIOSystem(name(), mStream));
+
+  // ConvertToLeftHanded matches the old .mqo pipeline's manual Z-negation (D3D9's left-handed
+  // convention) - implies FlipWindingOrder and FlipUVs. Triangulate/JoinIdenticalVertices are
+  // required since RenderMesh only ever draws indexed triangle lists; GenSmoothNormals only
+  // fills in meshes that don't already have normals.
+  constexpr unsigned flags = aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_GenSmoothNormals |
+                             aiProcess_ImproveCacheLocality | aiProcess_ValidateDataStructure |
+                             aiProcess_ConvertToLeftHanded;
+
+  const aiScene *scene = importer.ReadFile(name().c_str(), flags);
+  if (!scene || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE) || !scene->mRootNode) {
+    DNH_LOG_ERROR("Mesh: Assimp failed to import [{}]: {}", name(), importer.GetErrorString());
+    return false;
+  }
+
+  const String baseDirectory{PathProperty::GetFileDirectory(name())};
+  processNode(*scene, *scene->mRootNode, mat4{1.f}, baseDirectory);
+
+  if (asset().mBuckets.empty()) {
+    DNH_LOG_ERROR("Mesh: No renderable geometry found in [{}]", name());
+    return false;
+  }
+
+  return true;
+}
+
+void Mesh::Loader::processNode(
+  const aiScene &scene, const aiNode &node, const mat4 &parentTransform, const String &baseDirectory
+) {
+  const mat4 worldTransform = parentTransform * toGlm(node.mTransformation);
+
+  for (unsigned i = 0; i < node.mNumMeshes; ++i) {
+    const aiMesh &mesh = *scene.mMeshes[node.mMeshes[i]];
+    if (mesh.mNumVertices == 0 || mesh.mNumFaces == 0) continue;
+
+    asset().mBuckets.push_back(buildBucket(scene, mesh, worldTransform, baseDirectory));
+  }
+
+  for (unsigned i = 0; i < node.mNumChildren; ++i) {
+    processNode(scene, *node.mChildren[i], worldTransform, baseDirectory);
+  }
+}
+
+MeshBucket Mesh::Loader::buildBucket(
+  const aiScene &scene, const aiMesh &mesh, const mat4 &transform, const String &baseDirectory
+) {
+  MeshBucket bucket;
+
+  const mat3 normalMatrix = glm::inverseTranspose(mat3{transform});
+
+  bucket.vertices.reserve(mesh.mNumVertices);
+  for (unsigned i = 0; i < mesh.mNumVertices; ++i) {
+    const aiVector3D &p = mesh.mVertices[i];
+    const auto worldPos = vec3{transform * vec4{p.x, p.y, p.z, 1.f}};
+
+    vec3 normal{0.f, 0.f, 1.f};
+    if (mesh.HasNormals()) {
+      const aiVector3D &n = mesh.mNormals[i];
+      normal = glm::normalize(normalMatrix * vec3{n.x, n.y, n.z});
+    }
+
+    vec2 uv{0.f, 0.f};
+    if (mesh.HasTextureCoords(0)) {
+      const aiVector3D &t = mesh.mTextureCoords[0][i];
+      uv = vec2{t.x, t.y};
+    }
+
+    u8color4 color(255, 255, 255, 255);
+    if (mesh.HasVertexColors(0)) {
+      const aiColor4D &c = mesh.mColors[0][i];
+      color = u8color4(
+        static_cast<u8>(std::clamp(c.r, 0.f, 1.f) * 255.f),
+        static_cast<u8>(std::clamp(c.g, 0.f, 1.f) * 255.f),
+        static_cast<u8>(std::clamp(c.b, 0.f, 1.f) * 255.f),
+        static_cast<u8>(std::clamp(c.a, 0.f, 1.f) * 255.f)
+      );
+    }
+
+    bucket.vertices.push_back(Vertex3D{.position = worldPos, .color = color, .texCoord = uv, .normal = normal});
+  }
+
+  bucket.indices.reserve(static_cast<size_t>(mesh.mNumFaces) * 3);
+  for (unsigned i = 0; i < mesh.mNumFaces; ++i) {
+    const aiFace &face = mesh.mFaces[i];
+    if (face.mNumIndices != 3) continue; // aiProcess_Triangulate guarantees this; defensive skip otherwise
+    for (unsigned j = 0; j < 3; ++j) {
+      bucket.indices.push_back(static_cast<u16>(std::min<unsigned>(face.mIndices[j], 65535U)));
+    }
+  }
+
+  if (mesh.mMaterialIndex < scene.mNumMaterials) {
+    bucket.texture = resolveMaterialTexture(scene, *scene.mMaterials[mesh.mMaterialIndex], baseDirectory);
+  }
+
+  return bucket;
+}
+
+Rc<Texture>
+Mesh::Loader::resolveMaterialTexture(const aiScene &scene, const aiMaterial &material, const String &baseDirectory) {
+  aiString texPath;
+  const bool hasTexture = material.GetTexture(aiTextureType_BASE_COLOR, 0, &texPath) == aiReturn_SUCCESS ||
+                          material.GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == aiReturn_SUCCESS;
+  if (!hasTexture || texPath.length == 0) return nullptr;
+
+  const Str rawPath{texPath.C_Str()};
+
+  // Embedded texture ("*N" indexes scene.mTextures) - common for glTF/.glb/.fbx exports that
+  // pack images into the model file itself instead of referencing an external file.
+  if (rawPath.starts_with('*')) {
+    int index;
+    if (auto [ptr, ec] = std::from_chars(rawPath.data() + 1, rawPath.data() + rawPath.size(), index);
+        ec != std::errc{} || index < 0 || static_cast<unsigned>(index) >= scene.mNumTextures)
+      return nullptr;
+
+    const aiTexture &embedded = *scene.mTextures[index];
+    const String embeddedName = std::format("{}#{}", name(), index);
+
+    if (embedded.mHeight == 0) {
+      // Compressed image data (PNG/JPG/...); mWidth holds the byte length in this case.
+      const auto *bytes = reinterpret_cast<const byte *>(embedded.pcData);
+      const auto stream = std::make_shared<MemoryStream>(Vec<byte>(bytes, bytes + embedded.mWidth));
+      return TextureManager::instance().createFromStream(embeddedName, stream, true);
+    }
+
+    // Uncompressed texel array.
+    Vec<u8> pixels(static_cast<size_t>(embedded.mWidth) * embedded.mHeight * 4);
+    for (size_t i = 0; i < static_cast<size_t>(embedded.mWidth) * embedded.mHeight; ++i) {
+      const auto &[b, g, r, a] = embedded.pcData[i];
+      pixels[i * 4 + 0] = r;
+      pixels[i * 4 + 1] = g;
+      pixels[i * 4 + 2] = b;
+      pixels[i * 4 + 3] = a;
+    }
+    return TextureManager::instance().createFromPixels(embeddedName, embedded.mWidth, embedded.mHeight, MOVE(pixels));
+  }
+
+  // External file, referenced relative to the mesh file's own directory.
+  // (Pre-existing typo fixed in passing: PathProperty::ReplaceYenToSlash, not Path::ReplaceYenToSlash
+  // - the latter doesn't exist on Core/Path.hpp's Path class.)
+  String relativePath = PathProperty::ReplaceYenToSlash(String{rawPath});
+  if (relativePath.find(':') != String::npos || relativePath.starts_with('/')) {
+    // Some exporters bake an absolute/drive-rooted path in; sanitize() would reject that anyway,
+    // so fall back to just the filename, resolved relative to the mesh's own directory.
+    relativePath = PathProperty::GetFileName(relativePath);
+  }
+
+  const String fullPath = PathProperty::GetUnique(baseDirectory + relativePath);
+  const Rc<Texture> texture = TextureManager::instance().createFromFile(fullPath, true);
+  return (!texture || texture->state() == AssetState::Error) ? nullptr : texture;
+}
+
+//****************************************************************************
+// MeshManager
+//****************************************************************************
+MeshManager &MeshManager::instance() { return AssetRegistry::instance().meshes(); }
+
+Rc<Mesh> MeshManager::createFromFile(const String &path) {
+  // Assimp's ReadFileFromMemory hint wants the extension without the leading dot.
+  String extension = PathProperty::GetFileExtension(path);
+  if (!extension.empty() && extension.front() == '.') extension.erase(0, 1);
+
+  return getOrCreateFromFile<Mesh::Loader>(path, extension);
+}

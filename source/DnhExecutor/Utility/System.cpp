@@ -2,16 +2,13 @@
 
 #include "Core/Exception.hpp"
 
-#ifdef _WIN32
-#include <dwrite.h>
-#include <windows.h>
-#pragma comment(lib, "dwrite.lib")
-#elifdef __APPLE__
-#include <CoreText/CoreText.h>
-#include <Foundation/Foundation.h>
-#elifdef __linux__
-#include <fontconfig/fontconfig.h>
-#endif
+const CpuInformation System::cpuInfo;
+
+#include "Core/Unicode.hpp"
+
+#include <fstream>
+#include <future>
+#include <thread>
 
 //*******************************************************************
 // System
@@ -45,103 +42,209 @@ void System::testSIMDSupport() {
   }
 }
 
+//*******************************************************************
+// System font lookup
+//   Family name -> font file, by reading the `name` tables of the font files in the OS font
+//   folders (TrueType/OpenType, including .ttc collections). Matches every localized family name
+//   in the table, so both "MS Gothic" and "ＭＳ ゴシック" find the same file.
+//*******************************************************************
+namespace {
+struct FontFace {
+  path_t path;
+  bool regular; // the family's upright, normal-weight face
+};
+
+using FontIndex = HashMap<String, Vec<FontFace>>;
+
+String asciiLower(String s) {
+  ranges::transform(s, s.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return s;
+}
+
+uint16_t be16(const uint8_t *p) { return static_cast<uint16_t>(p[0] << 8 | p[1]); }
+
+uint32_t be32(const uint8_t *p) { return static_cast<uint32_t>(p[0]) << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
+
+bool readAt(std::ifstream &file, const uint64_t offset, uint8_t *dst, const size_t size) {
+  file.clear();
+  file.seekg(static_cast<std::streamoff>(offset));
+  return static_cast<bool>(file.read(reinterpret_cast<char *>(dst), static_cast<std::streamsize>(size)));
+}
+
+// Registers the faces of the font whose table directory starts at `offset`.
+void indexFont(std::ifstream &file, const uint64_t offset, const path_t &path, FontIndex &index) {
+  uint8_t header[12];
+  if (!readAt(file, offset, header, sizeof(header))) return;
+
+  const uint32_t version = be32(header);
+  if (version != 0x00010000 && version != 0x4F54544F /*OTTO*/ && version != 0x74727565 /*true*/) return;
+
+  const uint16_t tableCount = be16(header + 4);
+  Vec<uint8_t> directory(static_cast<size_t>(tableCount) * 16);
+  if (!readAt(file, offset + 12, directory.data(), directory.size())) return;
+
+  uint32_t nameOffset = 0;
+  uint32_t nameLength = 0;
+  for (size_t i = 0; i < tableCount; ++i) {
+    const uint8_t *record = directory.data() + i * 16;
+    if (be32(record) == 0x6E616D65 /*name*/) {
+      nameOffset = be32(record + 8);
+      nameLength = be32(record + 12);
+      break;
+    }
+  }
+  if (nameLength < 6 || nameLength > (1u << 22)) return;
+
+  Vec<uint8_t> table(nameLength);
+  if (!readAt(file, nameOffset, table.data(), table.size())) return;
+
+  const uint16_t recordCount = be16(table.data() + 2);
+  const uint32_t stringBase = be16(table.data() + 4);
+  if (6 + static_cast<size_t>(recordCount) * 12 > table.size()) return;
+
+  // name IDs: 1 family, 2 subfamily, 16 typographic family, 17 typographic subfamily
+  Vec<String> families;
+  String subfamily;
+  String typoSubfamily;
+  for (size_t i = 0; i < recordCount; ++i) {
+    const uint8_t *record = table.data() + 6 + i * 12;
+    const uint16_t platform = be16(record);
+    const uint16_t nameId = be16(record + 6);
+    const uint32_t length = be16(record + 8);
+    const uint32_t start = stringBase + be16(record + 10);
+    if (nameId != 1 && nameId != 2 && nameId != 16 && nameId != 17) continue;
+    if (start + length > table.size()) continue;
+
+    const uint8_t *data = table.data() + start;
+    String text;
+    if (platform == 3 || platform == 0) { // Windows / Unicode: UTF-16BE
+      std::u16string wide(length / 2, u'\0');
+      for (size_t k = 0; k < wide.size(); ++k) wide[k] = static_cast<char16_t>(be16(data + k * 2));
+      text = Unicode::toUtf8(wide);
+    } else if (platform == 1) { // Macintosh: only the ASCII subset is usable
+      text.assign(reinterpret_cast<const char *>(data), length);
+      if (ranges::any_of(text, [](const unsigned char c) { return c >= 0x80; })) continue;
+    } else {
+      continue;
+    }
+    if (text.empty()) continue;
+
+    if (nameId == 1 || nameId == 16) {
+      families.push_back(MOVE(text));
+    } else if (nameId == 2 && subfamily.empty()) {
+      subfamily = asciiLower(text);
+    } else if (nameId == 17 && typoSubfamily.empty()) {
+      typoSubfamily = asciiLower(text);
+    }
+  }
+
+  const String &style = typoSubfamily.empty() ? subfamily : typoSubfamily;
+  const bool regular = style == "regular" || style == "normal";
+  for (const String &family : families) {
+    auto &faces = index[asciiLower(family)];
+    // collections list the same family under several name IDs/languages: keep one entry per file
+    if (ranges::none_of(faces, [&](const FontFace &f) { return f.path == path && f.regular == regular; })) {
+      faces.push_back({path, regular});
+    }
+  }
+}
+
+void indexFontFile(const path_t &path, FontIndex &index) {
+  std::ifstream file(path, std::ios::binary);
+  if (!file) return;
+
+  uint8_t header[12];
+  if (!readAt(file, 0, header, sizeof(header))) return;
+
+  if (be32(header) == 0x74746366 /*ttcf*/) {
+    const uint32_t count = std::min<uint32_t>(be32(header + 8), 64);
+    Vec<uint8_t> offsets(static_cast<size_t>(count) * 4);
+    if (!readAt(file, 12, offsets.data(), offsets.size())) return;
+    for (size_t i = 0; i < count; ++i) indexFont(file, be32(offsets.data() + i * 4), path, index);
+  } else {
+    indexFont(file, 0, path, index);
+  }
+}
+
+Vec<path_t> systemFontDirectories() {
+  const auto env = [](const char *name) -> String {
+    const char *value = SDL_GetEnvironmentVariable(SDL_GetEnvironment(), name);
+    return value ? value : "";
+  };
+
+  Vec<path_t> dirs;
+#ifdef _WIN32
+  String windir = env("WINDIR");
+  if (windir.empty()) windir = env("SystemRoot");
+  if (windir.empty()) windir = "C:\\Windows";
+  dirs.emplace_back(path_t(windir) / "Fonts");
+  if (const String local = env("LOCALAPPDATA"); !local.empty()) dirs.emplace_back(path_t(local) / "Microsoft/Windows/Fonts");
+#elifdef __APPLE__
+  dirs.emplace_back("/System/Library/Fonts");
+  dirs.emplace_back("/Library/Fonts");
+  if (const String home = env("HOME"); !home.empty()) dirs.emplace_back(path_t(home) / "Library/Fonts");
+#else
+  dirs.emplace_back("/usr/share/fonts");
+  dirs.emplace_back("/usr/local/share/fonts");
+  if (const String home = env("HOME"); !home.empty()) {
+    dirs.emplace_back(path_t(home) / ".fonts");
+    dirs.emplace_back(path_t(home) / ".local/share/fonts");
+  }
+#endif
+  return dirs;
+}
+
+// Built on first use. Opening a few hundred font files is I/O-bound (every open can trigger a virus
+// scan), so the files are indexed by several threads.
+const FontIndex &systemFontIndex() {
+  static const FontIndex index = [] {
+    Vec<path_t> files;
+    for (const path_t &dir : systemFontDirectories()) {
+      std::error_code ec;
+      for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
+           !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        const String ext = asciiLower(it->path().extension().string());
+        if (ext == ".ttf" || ext == ".ttc" || ext == ".otf" || ext == ".otc") files.push_back(it->path());
+      }
+    }
+
+    const size_t workers = std::clamp<size_t>(std::thread::hardware_concurrency(), 1, 8);
+    Vec<FontIndex> partial(workers);
+    Vec<std::future<void>> jobs;
+    for (size_t w = 0; w < workers; ++w) {
+      jobs.push_back(std::async(std::launch::async, [&files, &partial, w, workers] {
+        for (size_t i = w; i < files.size(); i += workers) indexFontFile(files[i], partial[w]);
+      }));
+    }
+    for (auto &job : jobs) job.get();
+
+    FontIndex res;
+    for (auto &part : partial) {
+      for (auto &[name, faces] : part) {
+        auto &dst = res[name];
+        dst.insert(dst.end(), std::make_move_iterator(faces.begin()), std::make_move_iterator(faces.end()));
+      }
+    }
+    // the threads finish in any order: keep the "any face" fallback deterministic
+    for (auto &faces : res | views::values) {
+      ranges::sort(faces, [](const FontFace &x, const FontFace &y) { return x.path < y.path; });
+    }
+    return res;
+  }();
+  return index;
+}
+} // namespace
+
 Result<path_t, String> System::getSystemFontFilePath(const String &faceName) {
   if (faceName.empty()) return std::unexpected("Face name cannot be empty.");
 
-#ifdef _WIN32
-  // --- Windows Implementation (DirectWrite) ---
-  IDWriteFactory *factory = nullptr;
-  DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown **>(&factory));
+  const FontIndex &index = systemFontIndex();
+  const auto it = index.find(asciiLower(faceName));
+  if (it == index.end() || it->second.empty()) return std::unexpected("Font family not found.");
 
-  IDWriteFontCollection *collection = nullptr;
-  factory->GetSystemFontCollection(&collection);
-
-  uint32_t index = 0;
-  BOOL exists = FALSE;
-  const WString wFaceName(faceName.begin(), faceName.end());
-  collection->FindFamilyName(wFaceName.c_str(), &index, &exists);
-
-  if (exists == 0) return std::unexpected("Font family not found.");
-
-  IDWriteFontFamily *family = nullptr;
-  collection->GetFontFamily(index, &family);
-
-  IDWriteFont *font = nullptr;
-  family->GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, &font);
-
-  IDWriteFontFace *fontFace = nullptr;
-  font->CreateFontFace(&fontFace);
-
-  uint32_t numberOfFiles = 0;
-  fontFace->GetFiles(&numberOfFiles, nullptr);
-
-  if (numberOfFiles == 0) return std::unexpected("No font files associated with this face.");
-
-  IDWriteFontFile *fontFile = nullptr;
-  fontFace->GetFiles(&numberOfFiles, &fontFile);
-
-  const void *referenceKey = nullptr;
-  uint32_t referenceKeySize = 0;
-  fontFile->GetReferenceKey(&referenceKey, &referenceKeySize);
-
-  IDWriteFontFileLoader *loader = nullptr;
-  fontFile->GetLoader(&loader);
-
-  // This part simplifies finding local paths (works for most system fonts)
-  IDWriteLocalFontFileLoader *localLoader = nullptr;
-  if (SUCCEEDED(
-          loader->QueryInterface(__uuidof(IDWriteLocalFontFileLoader), reinterpret_cast<void **>(&localLoader)))) {
-    uint32_t pathLength = 0;
-    localLoader->GetFilePathLengthFromKey(referenceKey, referenceKeySize, &pathLength);
-
-    WString pathBuf(pathLength, L'\0');
-    localLoader->GetFilePathFromKey(referenceKey, referenceKeySize, pathBuf.data(), pathLength + 1);
-
-    return pathBuf;
-  }
-  return std::unexpected("Could not resolve local path for font.");
-
-#elifdef __APPLE__
-  // --- macOS Implementation (CoreText) ---
-  @autoreleasepool {
-    NSString *nsFaceName = [NSString stringWithUTF8String:faceName.data()];
-    CTFontDescriptorRef desc = CTFontDescriptorCreateWithNameAndSize((CFStringRef)nsFaceName, 0.0);
-    CFURLRef url = (CFURLRef)CTFontDescriptorCopyAttribute(desc, kCTFontURLAttribute);
-
-    if (!url) return std::unexpected("Font not found.");
-
-    UInt8 path[PATH_MAX];
-    if (CFURLGetFileSystemRepresentation(url, true, path, PATH_MAX)) {
-      fs::path resultPath((const char *)path);
-      CFRelease(url);
-      CFRelease(desc);
-      return resultPath;
-    }
-    return std::unexpected("Failed to convert font URL to path.");
-  }
-
-#elifdef __linux__
-  // --- Linux Implementation (Fontconfig) ---
-  FcConfig *config = FcInitLoadConfigAndFonts();
-  FcPattern *pat = FcNameParse(reinterpret_cast<const FcChar8 *>(faceName.data()));
-
-  FcConfigSubstitute(config, pat, FcMatchPattern);
-  FcDefaultSubstitute(pat);
-
-  FcResult result;
-  FcPattern *font = FcFontMatch(config, pat, &result);
-
-  if (font) {
-    FcChar8 *file = nullptr;
-    if (FcPatternGetString(font, FC_FILE, 0, &file) == FcResultMatch) {
-      fs::path fontPath(reinterpret_cast<char *>(file));
-      FcPatternDestroy(font);
-      FcPatternDestroy(pat);
-      return fontPath;
-    }
-  }
-  return std::unexpected("Font not found via Fontconfig.");
-#else
-  return std::unexpected("Unsupported platform.");
-#endif
+  // Prefer the family's regular face; otherwise any face of it.
+  const auto &faces = it->second;
+  const auto regular = ranges::find_if(faces, [](const FontFace &f) { return f.regular; });
+  return (regular != faces.end() ? *regular : faces.front()).path;
 }

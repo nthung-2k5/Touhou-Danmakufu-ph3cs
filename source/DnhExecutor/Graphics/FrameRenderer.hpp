@@ -1,0 +1,94 @@
+#pragma once
+
+#include "RenderLayer.hpp"
+#include "UBO.hpp"
+
+namespace danmakufu {
+//****************************************************************************
+// FrameRenderer
+//	Drives one frame's scene rendering: draws the three RenderLayers into
+//	their offscreen targets, composites them back into the frame accumulator,
+//	then draws the accumulator through the active DisplaySettings into the
+//	window's default framebuffer.
+//
+//	Frame flow (see Graphics/RenderLayer.hpp for what a "layer" is):
+//	  for layer in {Background, World, Stage}:
+//	    blit(accumulator -> layer.target)          // seed, so dest-reading blend
+//	                                                // modes (MULTIPLY, SHADOW, ...) see
+//	                                                // what's already been drawn
+//	    bind layer.target's FBO (Background clears colour; World also clears depth)
+//	      for sub in layer.sublayers (ascending, visible):
+//	        for obj in sub.queue: obj->record(ctx)   // ctx.shaderOverride = sub.shaderOverride
+//	    composite layer.target -> accumulator (blit, or a full-screen pass through
+//	                                            layerEffect(layer) if one is set)
+//	  drawDisplay(accumulator -> default framebuffer, through DisplaySettings::mDisplayMatrix)
+//	  drawOverlay(secondaryRenderTarget -> default framebuffer, then clear it)
+//
+//	Everything above the display pass runs with a top-left clip origin (GLState); the two
+//	present passes switch to the default framebuffer's bottom-left origin and back.
+//
+//	MainWindow::loop() calls render() once per frame on the GL-context thread and swaps buffers
+//	afterwards.
+//****************************************************************************
+class FrameRenderer final : public Singleton<FrameRenderer> {
+  friend class Singleton;
+
+  RenderLayerStack mLayers;
+  float mTime{0.f};
+
+  FrameRenderer() = default;
+
+  // A queued "render this into a texture" request (ObjRender RenderToTexture A1/B1 of the old API), run at the
+  // start of render() in request order, before the layers are drawn.
+  struct TexturePass {
+    Rc<Texture> target;
+    bool clear{false};
+    RenderLayer layer{RenderLayer::World};
+    size_t subMin{0};
+    size_t subMax{0};
+    RenderObject *object{nullptr}; // set: draw just this object (full-target orthographic) instead of a sub-layer range
+  };
+  Vec<TexturePass> mTexturePasses;
+  bool mCaptureRequested{false};
+  bool mUseBackdrop{false};
+  Rc<Texture> mBackdrop; // created on first capture
+
+  void runTexturePasses();
+
+  // Draws sub-layers [subMin, subMax] of `layer` into whatever framebuffer is bound (`target` supplies the size
+  // and depth info). Hidden sub-layers are skipped unless `ignoreVisibility`.
+  void drawSublayers(RenderLayer layer, const Texture &target, size_t subMin, size_t subMax, bool ignoreVisibility);
+
+  void drawLayer(RenderLayer layer, const Rc<Texture> &accumulator);
+  void compositeLayer(RenderLayer layer, const Rc<Texture> &accumulator);
+  void drawDisplay(uvec2 windowSize);
+  void drawOverlay(uvec2 windowSize);
+
+  // Draws a 3-vertex fullscreen triangle with `program`, sampling `source` on unit 0 and
+  // reading ObjectData from `objectData`.
+  void drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData) const;
+
+public:
+  static void initialize();
+
+  RenderLayerStack &layers() { return mLayers; }
+
+  // Render sub-layers [subMin, subMax] of `layer` (hidden ones included) into `target` this frame; `clear` empties it
+  // first. World content is laid out as on screen, i.e. inside the STG frame rectangle of the target.
+  // Freezes this frame's finished picture (all three layers composited, before it is presented) into a private texture...
+  void captureBackdrop() { mCaptureRequested = true; }
+
+  // ... which, once enabled, the background layer starts every frame from (instead of transparent): the stage's last
+  // frame behind the end scene. It is copied into the layer, not drawn, so the layer's own objects go on top as usual.
+  void useBackdrop(const bool enable) { mUseBackdrop = enable; }
+
+  void requestTexturePass(const Rc<Texture> &target, RenderLayer layer, size_t subMin, size_t subMax, bool clear);
+
+  // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame.
+  void requestObjectPass(const Rc<Texture> &target, RenderObject *object, bool clear);
+
+  // Renders the full scene into the window's default framebuffer (size in pixels). The caller
+  // swaps buffers afterwards.
+  void render(uvec2 windowSize, float deltaSeconds);
+};
+} // namespace danmakufu

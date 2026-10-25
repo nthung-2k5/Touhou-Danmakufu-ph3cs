@@ -1,4 +1,5 @@
 #pragma once
+#include "AssetLoader.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "File/FileManager.hpp"
@@ -8,256 +9,328 @@
 namespace danmakufu {
 class FileManager;
 
-enum class AssetState : uint8_t { Loading, Loaded, Ready, Error };
-
-class Asset {
+//****************************************************************************
+// IAssetManager
+//	Non-template hook so AssetRegistry can pump/prune/tear down every concrete asset
+//	manager (TextureManager, ShaderManager, MeshManager, AudioManager, ...) uniformly,
+//	without needing to know each one's asset type T.
+//****************************************************************************
+class IAssetManager {
 public:
-  Asset(const Asset &other) = delete;
+  virtual ~IAssetManager() = default;
 
-  Asset(Asset &&other) noexcept
-      : mName{std::move(other.mName)}, mState{other.mState.exchange(AssetState::Error, memory_order::acq_rel)} {}
+  virtual Str typeName() const = 0;
 
-  Asset &operator=(const Asset &other) = delete;
+  // Drains completed background loads onto the main thread (finalizeOnMainThread) and
+  // then prunes expired cache entries. Call exactly once per frame, main thread only.
+  virtual void update() = 0;
 
-  Asset &operator=(Asset &&other) noexcept {
-    if (this == &other) return *this;
-    mName = std::move(other.mName);
-    mState = other.mState.exchange(AssetState::Error, memory_order::acq_rel);
-    return *this;
-  }
+  // Reclaims cache slots whose weak_ptr has expired. update() already does this; call
+  // directly only if you need it between frames (e.g. after a bulk unload).
+  virtual void prune() = 0;
 
-private:
-  String mName;
-  std::atomic<AssetState> mState{AssetState::Loading};
+  // Drops every name -> asset lookup. Assets a caller still holds an Rc<T> to keep
+  // working; they simply stop being findable/shareable by name until reloaded.
+  virtual void clear() = 0;
 
-protected:
-  template <typename T> T readyOrElse(T value, T fallback) const {
-    return state() == AssetState::Ready ? value : fallback;
-  }
-
-public:
-  explicit Asset(String name) : mName{MOVE(name)} {}
-
-  const String &name() const { return mName; }
-
-  AssetState state() const { return mState.load(memory_order::acquire); }
-
-  void state(const AssetState state) { mState.store(state, memory_order::release); }
-
-  bool isFinished() const { return state() >= AssetState::Ready; }
-
-  virtual ~Asset() = default;
+  virtual usize cachedCount() const = 0;
 };
 
+//****************************************************************************
+// AssetManager<T>
+//	Generic weak-pointer cache + two-phase loader driver shared by every asset type.
+//	The cache maps an asset's name to a Weak<T>; strong ownership always lives with
+//	callers. Concrete managers (TextureManager, ...) are thin wrappers that call
+//	getOrCreate()/getOrCreateFromFile() with the right Loader and arguments - see those
+//	for the locking contract: the cache mutex is only ever held for O(1) map operations,
+//	never across a load (file IO / decode / GPU upload).
+//****************************************************************************
 template <class T>
   requires std::derived_from<T, Asset>
-class AssetLoader {
-  Rc<T> mAsset;
-
-protected:
-  T &asset() const { return *mAsset; }
-
-  // Stage 1: Heavy lifting (Runs on Taskflow Worker). Returns true on success, false on error
-  virtual bool loadInBackground() = 0;
-
-  // Stage 2: Engine API calls (Runs on Main Thread). Returns true on success, false on error
-  virtual bool finalizeOnMainThread() = 0;
-
-  virtual void fallback() = 0;
-
-public:
-  virtual ~AssetLoader() = default;
-
-  explicit AssetLoader(Rc<T> asset) : mAsset{MOVE(asset)} {}
-
-  const String &name() const { return mAsset->name(); }
-
-  bool load() {
-    if (mAsset->state() != AssetState::Loading) {
-      return false;
-    }
-
-    if (!loadInBackground()) {
-      mAsset->state(AssetState::Error);
-      fallback();
-      return false;
-    }
-
-    mAsset->state(AssetState::Loaded);
-    return true;
-  }
-
-  bool finalize() {
-    if (mAsset->state() != AssetState::Loaded) {
-      return false;
-    }
-
-    if (!finalizeOnMainThread()) {
-      mAsset->state(AssetState::Error);
-      fallback();
-      return false;
-    }
-
-    mAsset->state(AssetState::Ready);
-    return true;
-  }
-};
-
-template <class T>
-  requires std::derived_from<T, Asset>
-class AssetManager {
-  static FileManager *mFileManager;
-
-  tf::Executor mExecutor;
+class AssetManager : public IAssetManager {
+  Str mTypeName;
+  tf::Executor &mExecutor; // shared across every manager - owned by AssetRegistry, not here
 
   Vec<Box<AssetLoader<T>>> mPendingFinalization;
   Mutex mQueueMutex;
 
-  // --- The Cache ---
-  // Maps the asset's name to a weak_ptr.
-  Dictionary<Weak<T>> mCache;
-  Mutex mCacheMutex; // Protects concurrent reads/writes to the map
+  // --- The cache ---
+  mutable Dictionary<Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
+  HashSet<String> mInFlight;          // keys currently being loaded (sync or async)
+  mutable Mutex mCacheMutex;          // protects mCache and mInFlight together
 
-  std::variant<Pair<String, Rc<Stream>>, Rc<T>> streamOrCache(const String &name) {
-    const Option<String> sanitizedName = Path::sanitize(name);
-    if (!sanitizedName) {
-      DNH_LOG_ERROR("Invalid asset name: {}", name);
-      return nullptr;
+  // Must be called with mCacheMutex held. Returns a live, non-Error asset on a genuine
+  // cache hit; otherwise erases whatever stale/expired/permanently-failed entry it found
+  // (if any) and returns nullptr, so the caller can proceed to (re)load.
+  Rc<T> lookupLocked(const String &key) const {
+    const auto itr = mCache.find(key);
+    if (itr == mCache.end()) return nullptr;
+
+    if (Rc<T> cached = itr->second.lock()) {
+      if (cached->state() != AssetState::Error) return cached;
+      // Cached but permanently failed - fall through and erase so a retry can happen.
     }
 
-    if (const Rc<T> cachedAsset = fetchCache(*sanitizedName)) {
-      return cachedAsset;
-    }
-
-    Rc<Stream> fileStream = mFileManager->getFileStream(*sanitizedName);
-    if (!fileStream) {
-      DNH_LOG_ERROR("Failed to load asset [{}]: File not found", *sanitizedName);
-      return nullptr;
-    }
-
-    return Pair{*sanitizedName, fileStream};
-  }
-
-protected:
-  virtual ~AssetManager() { mExecutor.wait_for_all(); }
-
-  Mutex& lock() { return mCacheMutex; }
-
-  auto validAssets() {
-    return mCache | views::values | std::views::filter([](const Weak<T> &ptr) { return !ptr.expired(); })
-                  | std::views::transform([](const Weak<T> &ptr) { return ptr.lock(); });
-  }
-
-  Rc<T> fetchCache(const String &name) {
-    Lock lock(mCacheMutex);
-    if (const auto itr = mCache.find(name); itr != mCache.end()) {
-      // .lock() attempts to convert the weak_ptr into a shared_ptr.
-      // If the asset is still alive in the game, this succeeds.
-      if (const Rc<T> cachedAsset = itr->second.lock()) {
-        // Cast it back to the requested derived type (e.g., Texture)
-        return cachedAsset;
-      }
-
-      mCache.erase(itr); // Asset was destroyed, remove the stale entry from cache
-      // If .lock() returns null, the asset previously existed but was
-      // destroyed by the engine. We will just overwrite it below.
-    }
+    mCache.erase(itr);
     return nullptr;
   }
 
-  template <class L, typename... Args>
-    requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> load(const String &name, Args &&...args) {
-    Rc<T> asset = std::make_shared<T>(name);
+  // RAII cleanup for the mInFlight reservation taken in getOrCreate()/getOrCreateAsync().
+  // Without this, a loader constructor, load(), or finalize() that throws would leave the
+  // key stuck in mInFlight forever - every future load of that name would then fail with
+  // "Concurrent/recursive load" even though nothing is actually still loading it.
+  class InFlightGuard {
+    AssetManager &mManager;
+    String mKey;
+    bool mArmed = true;
 
-    if (L loader(asset, std::forward<Args>(args)...); loader.load() && loader.finalize()) {
-      Lock lock(mCacheMutex);
-      mCache.insert_or_assign(name, MOVE(asset));
+  public:
+    InFlightGuard(AssetManager &manager, String key) : mManager{manager}, mKey{MOVE(key)} {}
+
+    InFlightGuard(const InFlightGuard &) = delete;
+    InFlightGuard &operator=(const InFlightGuard &) = delete;
+
+    ~InFlightGuard() {
+      if (mArmed) {
+        Lock lock(mManager.mCacheMutex);
+        mManager.mInFlight.erase(mKey);
+      }
     }
 
-    return asset;
+    // Call once loading is done (success or documented failure) to erase the reservation
+    // under the SAME lock acquisition as whatever else the caller needs to do (e.g. the
+    // cache insert on success) - disarms the destructor's own erase so it doesn't run twice.
+    void release() { mArmed = false; }
+  };
+
+protected:
+  AssetManager(Str typeName, tf::Executor &executor) : mTypeName{typeName}, mExecutor{executor} {}
+
+  ~AssetManager() override { mExecutor.wait_for_all(); }
+
+  // Key is used verbatim - for synthetic names ("__RENDERTARGET_TRANSITION__", "sprite2d",
+  // a script-supplied logical name, ...) that are not filesystem paths and must not be
+  // sanitized. See getOrCreateFromFile() for the path-keyed variant.
+  template <class L, class... Args>
+    requires std::derived_from<L, AssetLoader<T>>
+  Rc<T> getOrCreate(String key, Args &&...args) {
+    {
+      Lock lock(mCacheMutex);
+      if (Rc<T> hit = lookupLocked(key)) return hit;
+      if (!mInFlight.insert(key).second) {
+        DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
+        return nullptr;
+      }
+    }
+    InFlightGuard guard{*this, key}; // erases the mInFlight reservation even if L throws
+
+    // --- unlocked: file IO, decode, GPU upload happen here ---
+    Rc<T> asset = std::make_shared<T>(key);
+    L loader(asset, std::forward<Args>(args)...);
+    const bool ok = loader.load() && loader.finalize();
+
+    Lock lock(mCacheMutex);
+    guard.release();
+    mInFlight.erase(key);
+    if (ok) mCache.insert_or_assign(MOVE(key), asset);
+    return asset; // Error-state asset on failure, but never cached
   }
 
-  template <class L, typename... Args>
+  // Key = Path::sanitize(path). Resolves the stream through FileManager and passes it to
+  // L as the first loader argument (ahead of args...). Returns nullptr only for an
+  // invalid name or a missing file (both logged) - a cache hit is never null.
+  template <class L, class... Args>
     requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> loadAsync(const String &name, Args &&...args) {
-    Rc<T> asset = std::make_shared<T>(name);
+  Rc<T> getOrCreateFromFile(const String &path, Args &&...args) {
+    const Option<String> key = Path::sanitize(path);
+    if (!key) {
+      DNH_LOG_ERROR("Invalid asset path: {}", path);
+      return nullptr;
+    }
+    return getOrCreateFromFile<L>(*key, path, std::forward<Args>(args)...);
+  }
+
+  // Explicit-key overload for asset types whose identity is richer than the raw path
+  // (e.g. a font's identity is path+size+style). `key` drives the cache/mInFlight;
+  // `path` is still sanitized and resolved for the actual file read.
+  template <class L, class... Args>
+    requires std::derived_from<L, AssetLoader<T>>
+  Rc<T> getOrCreateFromFile(String key, const String &path, Args &&...args) {
+    {
+      Lock lock(mCacheMutex);
+      if (Rc<T> hit = lookupLocked(key)) return hit;
+    }
+
+    const Option<String> sanitizedPath = Path::sanitize(path);
+    if (!sanitizedPath) {
+      DNH_LOG_ERROR("Invalid asset path: {}", path);
+      return nullptr;
+    }
+
+    Rc<Stream> fileStream = FileManager::instance().getFileStream(*sanitizedPath);
+    if (!fileStream) {
+      DNH_LOG_ERROR("Failed to load asset [{}]: File not found", *sanitizedPath);
+      return nullptr;
+    }
+
+    return getOrCreate<L>(MOVE(key), fileStream, std::forward<Args>(args)...);
+  }
+
+  // Async counterparts. L must opt in via `static constexpr bool kBackgroundSafe = true;`
+  // (see AssetLoader<T>) - this is checked at compile time so a loader that hasn't been
+  // reviewed for thread safety can't be dispatched to a worker by accident.
+  //
+  // A key already in flight is treated the same as the sync path: logged and refused
+  // rather than started twice. There is deliberately no blocking rendezvous for a second
+  // caller yet - add one (condition_variable on mInFlight) only once something actually
+  // needs to wait rather than poll state().
+  template <class L, class... Args>
+    requires std::derived_from<L, AssetLoader<T>>
+  Rc<T> getOrCreateAsync(String key, Args &&...args) {
+    static_assert(L::kBackgroundSafe, "Loader is not marked kBackgroundSafe - see AssetLoader<T>::kBackgroundSafe.");
 
     {
       Lock lock(mCacheMutex);
-      mCache.insert_or_assign(name, asset);
+      if (Rc<T> hit = lookupLocked(key)) return hit;
+      if (!mInFlight.insert(key).second) {
+        DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
+        return nullptr;
+      }
     }
 
-    mExecutor.silent_async([this, asset, ... args = std::forward<Args>(args)] mutable  {
-      if (Box<AssetLoader<T>> loader = std::make_unique<L>(asset, std::forward<Args>(args)...); loader->load()) {
-        Lock lock(mQueueMutex);
-        mPendingFinalization.emplace_back(MOVE(loader));
+    Rc<T> asset = std::make_shared<T>(key);
+
+    // Args are captured once and consumed once (the lambda runs exactly one time), as
+    // plain captured members rather than a second std::forward - forwarding twice from
+    // the same capture is a use-after-move waiting to happen for by-value arguments.
+    mExecutor.silent_async([this, asset, key, ... args = std::forward<Args>(args)]() mutable {
+      try {
+        Box<AssetLoader<T>> loader = std::make_unique<L>(asset, args...);
+        const bool loaded = loader->load(); // Stage 1, this worker thread
+
+        if (loaded) {
+          Lock lock(mQueueMutex);
+          mPendingFinalization.emplace_back(MOVE(loader));
+          return;
+        }
+      } catch (const std::exception &e) {
+        DNH_LOG_ERROR("Asset [{}]: exception during background load: {}", key, e.what());
+        asset->state(AssetState::Error);
+      } catch (...) {
+        DNH_LOG_ERROR("Asset [{}]: unknown exception during background load", key);
+        asset->state(AssetState::Error);
       }
+
+      // Reached only on a false/thrown load(): no loader was queued for update() to drain,
+      // so the mInFlight reservation must be released here instead.
+      Lock lock(mCacheMutex);
+      mInFlight.erase(key);
     });
 
     return asset;
   }
 
-  template <class L, typename... Args>
+  // Reads the file synchronously on the calling thread (FileManager/archive access is
+  // not guaranteed safe from a worker) and dispatches only the decode step async.
+  template <class L, class... Args>
     requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> loadFromFile(const String &name, Args &&...args) {
-    auto result = streamOrCache(name);
+  Rc<T> getOrCreateFromFileAsync(const String &path, Args &&...args) {
+    static_assert(L::kBackgroundSafe, "Loader is not marked kBackgroundSafe - see AssetLoader<T>::kBackgroundSafe.");
 
-    if (Rc<T>* cache = std::get_if<Rc<T>>(&result)) { // Cache hit
-      return *cache;
+    const Option<String> key = Path::sanitize(path);
+    if (!key) {
+      DNH_LOG_ERROR("Invalid asset path: {}", path);
+      return nullptr;
     }
 
-    const auto& [sanitizedName, fileStream] = std::get<0>(result);
-    return load<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
-  }
-
-  template <class L, typename... Args>
-    requires std::derived_from<L, AssetLoader<T>>
-  Rc<T> loadFromFileAsync(const String &name, Args &&...args) {
-    auto result = streamOrCache(name);
-
-    if (Rc<T>* cache = std::get_if<Rc<T>>(&result)) { // Cache hit
-      return *cache;
+    {
+      Lock lock(mCacheMutex);
+      if (Rc<T> hit = lookupLocked(*key)) return hit;
     }
 
-    const auto& [sanitizedName, fileStream] = std::get<0>(result);
-    return loadAsync<L>(sanitizedName, fileStream, std::forward<Args>(args)...);
+    Rc<Stream> fileStream = FileManager::instance().getFileStream(*key);
+    if (!fileStream) {
+      DNH_LOG_ERROR("Failed to load asset [{}]: File not found", *key);
+      return nullptr;
+    }
+
+    return getOrCreateAsync<L>(MOVE(*key), fileStream, std::forward<Args>(args)...);
   }
 
 public:
-  static void initialize(FileManager *fileManager) { mFileManager = fileManager; }
+  Str typeName() const override { return mTypeName; }
 
-  void clear() {
+  // Direct-lookup accessor for concrete managers' texture()/program()/mesh()/source().
+  Rc<T> find(const String &key) const {
+    Lock lock(mCacheMutex);
+    return lookupLocked(key);
+  }
+
+  // Point-in-time list of every currently-live cached asset, safe to iterate without
+  // holding any lock (each entry is a strong Rc<T> taken under the lock, then released).
+  Vec<Rc<T>> snapshot() const {
+    Lock lock(mCacheMutex);
+    Vec<Rc<T>> out;
+    out.reserve(mCache.size());
+    for (const auto &w : mCache | views::values)
+      if (Rc<T> rc = w.lock()) out.push_back(rc);
+    return out;
+  }
+
+  usize cachedCount() const override {
+    Lock lock(mCacheMutex);
+    return mCache.size();
+  }
+
+  // Removes the cache entry for `name`. Tries the name as given first (so synthetic,
+  // non-path keys work), then its sanitized form if that differs - loadFromFile-style
+  // callers key on the sanitized path, so unload() must be able to find that too.
+  void unload(const String &name) {
+    const Option<String> sanitized = Path::sanitize(name); // computed outside the lock
+    Lock lock(mCacheMutex);
+    if (mCache.erase(name) > 0) return;
+    if (sanitized && *sanitized != name) mCache.erase(*sanitized);
+  }
+
+  // Removes the cache entry for `asset`, but only if it is still the entry mapped under
+  // that name - never evicts a different, newer asset that happens to reuse the name.
+  void unload(const Rc<T> &asset) {
+    if (!asset) return;
+    Lock lock(mCacheMutex);
+    if (const auto itr = mCache.find(asset->name()); itr != mCache.end() && itr->second.lock() == asset) {
+      mCache.erase(itr);
+    }
+  }
+
+  void clear() override {
     Lock lock(mCacheMutex);
     mCache.clear();
   }
 
-  void unload(const String &name) {
-    // const Option<String> sanitizedName = Path::sanitize(name);
-    // if (!sanitizedName) {
-    //   DNH_LOG_ERROR("Invalid asset name: {}", name);
-    //   return;
-    // }
-
+  void prune() override {
     Lock lock(mCacheMutex);
-    // mCache.erase(*sanitizedName);
-    mCache.erase(name);
+    std::erase_if(mCache, [](const auto &kv) { return kv.second.expired(); });
   }
 
-  void update() {
-    Lock lock(mQueueMutex);
-
-    for (Box<AssetLoader<T>> &loader : mPendingFinalization) {
-      if (!loader) { // Happens when the user "cancel" the async loading by destroying the Rc
-        Lock cacheLock(mCacheMutex);
-        mCache.erase(loader->name());
-        continue;
-      }
-
-      loader->finalize();
+  void update() override {
+    Vec<Box<AssetLoader<T>>> pending;
+    {
+      Lock lock(mQueueMutex);
+      pending.swap(mPendingFinalization);
     }
 
-    mPendingFinalization.clear();
-  };
+    for (Box<AssetLoader<T>> &loader : pending) {
+      if (!loader) continue;
+
+      const String key = loader->name();
+      const bool ok = loader->finalize(); // main thread: GPU uploads etc. happen here
+
+      Lock lock(mCacheMutex);
+      mInFlight.erase(key);
+      if (ok) mCache.insert_or_assign(key, loader->asAsset());
+    }
+
+    prune();
+  }
 };
 } // namespace danmakufu

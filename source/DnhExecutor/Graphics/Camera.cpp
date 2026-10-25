@@ -2,14 +2,12 @@
 
 #include "Graphics.hpp"
 
+#include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/euler_angles.hpp>
 
 using namespace danmakufu;
-using namespace Magnum::Math::Literals;
+using namespace Math::Literals;
 
-//*******************************************************************
-// WorldCamera
-//*******************************************************************
 WorldCamera::WorldCamera(Graphics &graphics) : mGraphics{graphics}, mCameraData{graphics.mCameraData} { reset(); }
 
 void WorldCamera::reset() {
@@ -21,7 +19,7 @@ void WorldCamera::reset() {
 }
 
 mat4 WorldCamera::lookAtMatrix() {
-  vec3 upVector{0, -1, 0};
+  vec3 upVector{0, 1, 0};
   {
     const mat4 matRot = glm::yawPitchRoll(*mYaw, *mPitch, *mRoll);
     upVector = {matRot * vec4{upVector, 1.0f}};
@@ -91,9 +89,6 @@ void WorldCamera::popMatrixState() {
   mMatrixStateList.pop_back();
 }
 
-//*******************************************************************
-// ScreenCamera
-//*******************************************************************
 void ScreenCamera::reset() {
   ivec2 size = mGraphics.renderSize();
 
@@ -124,7 +119,7 @@ vec2 ScreenCamera::topLeft(const vec2 focus, const vec2 ratio) const {
 }
 
 vec2 ScreenCamera::topLeft(const vec2 focus, const vec2 ratio, const irect clip) {
-  return static_cast<vec2>(clip.center()) - (focus - static_cast<vec2>(clip.top_left())) * ratio;
+  return static_cast<vec2>(clip.center()) - (focus - static_cast<vec2>(clip.bottom_left())) * ratio;
 }
 
 void ScreenCamera::updateMatrix() {

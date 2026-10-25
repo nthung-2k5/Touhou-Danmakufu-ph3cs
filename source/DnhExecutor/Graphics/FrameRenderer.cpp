@@ -1,0 +1,347 @@
+#include "FrameRenderer.hpp"
+
+#include "Camera.hpp"
+#include "GLState.hpp"
+#include "Graphics.hpp"
+#include "RenderObject.hpp"
+#include "Texture.hpp"
+
+using namespace danmakufu;
+
+namespace {
+// Background/Stage have no active camera - a flat orthographic projection mapping pixel
+// space directly to clip space (identical to Graphics::viewportMatrix()) stands in for both
+// the 2D and 3D camera slots RenderContext expects, so RenderObject::recordIndexed doesn't
+// need a third code path for "no camera".
+CameraData orthoCameraData(const mat4 &viewportMatrix) {
+  return CameraData{
+    .viewProjectionMatrix = viewportMatrix,
+    .viewMatrix = mat4{1.f},
+    .projectionMatrix = viewportMatrix,
+    .viewPosition = vec3{0.f},
+  };
+}
+
+void blit(const Texture &from, const Texture &to) {
+  glBlitNamedFramebuffer(
+    from.framebuffer(),
+    to.framebuffer(),
+    0,
+    0,
+    static_cast<GLint>(from.width()),
+    static_cast<GLint>(from.height()),
+    0,
+    0,
+    static_cast<GLint>(to.width()),
+    static_cast<GLint>(to.height()),
+    GL_COLOR_BUFFER_BIT,
+    GL_NEAREST
+  );
+}
+} // namespace
+
+void FrameRenderer::initialize() {
+  FrameRenderer &inst = instance();
+  inst.mLayers.allocateTargets(Graphics::instance().renderSize());
+}
+
+void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumulator) {
+  Rc<Texture> &target = mLayers.target(layer);
+  if (!target || target->state() != AssetState::Ready) return;
+
+  const bool isWorld = layer == RenderLayer::World;
+  const bool accumulatorReady = accumulator && accumulator->state() == AssetState::Ready;
+
+  // Seed the layer target with whatever's been composited so far, so blend modes that read
+  // the destination (MULTIPLY, SHADOW, INV_DESTRGB, ALPHA) see the correct backdrop.
+  // Background starts the frame, so it has nothing to seed from - it clears to transparent
+  // below instead.
+  // With MSAA the layer is drawn into the target's multisampled twin and resolved into the plain
+  // texture afterwards (see the end of this function); otherwise straight into the texture's FBO.
+  const bool multisampled = target->samples() > 1;
+  const GLuint drawFbo = multisampled ? target->msaaFramebuffer() : target->framebuffer();
+
+  if (layer != RenderLayer::Background && accumulatorReady) {
+    // A single-sample -> multisample blit replicates each pixel across its samples.
+    glBlitNamedFramebuffer(
+      accumulator->framebuffer(), drawFbo, 0, 0, static_cast<GLint>(accumulator->width()),
+      static_cast<GLint>(accumulator->height()), 0, 0, static_cast<GLint>(target->width()),
+      static_cast<GLint>(target->height()), GL_COLOR_BUFFER_BIT, GL_NEAREST
+    );
+  }
+
+  GLState &state = GLState::instance();
+  state.bindFramebuffer(drawFbo);
+  state.clipOriginUpperLeft(true);
+
+  if (layer == RenderLayer::Background) {
+    constexpr Array<GLfloat, 4> transparent{0.f, 0.f, 0.f, 0.f};
+    glClearNamedFramebufferfv(drawFbo, GL_COLOR, 0, transparent.data());
+
+    if (mUseBackdrop && mBackdrop && mBackdrop->state() == AssetState::Ready) {
+      glBlitNamedFramebuffer(
+        mBackdrop->framebuffer(), drawFbo, 0, 0, static_cast<GLint>(mBackdrop->width()),
+        static_cast<GLint>(mBackdrop->height()), 0, 0, static_cast<GLint>(target->width()),
+        static_cast<GLint>(target->height()), GL_COLOR_BUFFER_BIT, GL_NEAREST
+      );
+    }
+  }
+
+  const bool hasDepth = isWorld && target->hasDepth();
+  if (hasDepth) {
+    // Depth clears honour the depth write mask.
+    state.depth(false, true);
+    constexpr GLfloat farDepth = 1.0f;
+    glClearNamedFramebufferfv(drawFbo, GL_DEPTH, 0, &farDepth);
+  }
+
+  drawSublayers(layer, *target, 0, SIZE_MAX, false);
+
+  if (multisampled) target->resolve();
+}
+
+void FrameRenderer::drawSublayers(
+  const RenderLayer layer, const Texture &target, const size_t subMin, const size_t subMax, const bool ignoreVisibility
+) {
+  const bool isWorld = layer == RenderLayer::World;
+  const bool hasDepth = isWorld && target.hasDepth();
+
+  Graphics &graphics = Graphics::instance();
+
+  if (isWorld) {
+    const irect frame = graphics.worldViewportRect();
+    glViewport(frame.x(), frame.y(), frame.width(), frame.height());
+  } else {
+    glViewport(0, 0, static_cast<GLsizei>(target.width()), static_cast<GLsizei>(target.height()));
+  }
+
+  const CameraData ortho = orthoCameraData(isWorld ? graphics.worldViewportMatrix() : graphics.viewportMatrix());
+  const CameraData world = graphics.camera()->uniform();
+
+  auto &subs = mLayers.sublayers(layer);
+  for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
+    auto &[queue, shaderOverride, visible] = subs[i];
+    if ((!visible && !ignoreVisibility) || queue.empty()) continue;
+
+    const RenderContext ctx{
+      .camera2D = ortho, // World's 2D content still uses the flat screen camera;
+      .camera3D = isWorld ? world : ortho, // only 3D content picks up `world`.
+      .fog = graphics.fogState(),
+      .light = graphics.lightState(),
+      .hasDepthTarget = hasDepth,
+      .time = mTime,
+      .shaderOverride = shaderOverride,
+    };
+
+    for (RenderObject *obj : queue) {
+      if (obj) obj->record(ctx);
+    }
+  }
+}
+
+void FrameRenderer::requestTexturePass(
+  const Rc<Texture> &target, const RenderLayer layer, const size_t subMin, const size_t subMax, const bool clear
+) {
+  if (!target) return;
+  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .layer = layer, .subMin = subMin, .subMax = subMax});
+}
+
+void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *object, const bool clear) {
+  if (!target || !object) return;
+  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .object = object});
+}
+
+void FrameRenderer::runTexturePasses() {
+  if (mTexturePasses.empty()) return;
+
+  GLState &state = GLState::instance();
+  Graphics &graphics = Graphics::instance();
+
+  for (const TexturePass &pass : mTexturePasses) {
+    if (pass.target->state() != AssetState::Ready || pass.target->framebuffer() == 0) continue;
+
+    state.bindFramebuffer(pass.target->framebuffer());
+    state.clipOriginUpperLeft(true);
+
+    if (pass.clear) {
+      constexpr Array<GLfloat, 4> transparent{0.f, 0.f, 0.f, 0.f};
+      glClearNamedFramebufferfv(pass.target->framebuffer(), GL_COLOR, 0, transparent.data());
+      if (pass.target->hasDepth()) {
+        state.depth(false, true); // depth clears honour the depth write mask
+        constexpr GLfloat farDepth = 1.0f;
+        glClearNamedFramebufferfv(pass.target->framebuffer(), GL_DEPTH, 0, &farDepth);
+      }
+    }
+
+    if (pass.object) {
+      glViewport(0, 0, static_cast<GLsizei>(pass.target->width()), static_cast<GLsizei>(pass.target->height()));
+
+      const CameraData ortho = orthoCameraData(graphics.viewportMatrix());
+      const RenderContext ctx{
+        .camera2D = ortho,
+        .camera3D = ortho,
+        .fog = graphics.fogState(),
+        .light = graphics.lightState(),
+        .hasDepthTarget = false,
+        .time = mTime,
+        .shaderOverride = nullptr,
+      };
+
+      const bool wasVisible = pass.object->visible;
+      pass.object->visible = true; // the source object is typically kept hidden from the normal pass
+      pass.object->record(ctx);
+      pass.object->visible = wasVisible;
+    } else {
+      drawSublayers(pass.layer, *pass.target, pass.subMin, pass.subMax, true);
+    }
+  }
+
+  mTexturePasses.clear();
+}
+
+void FrameRenderer::drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData) const {
+  GLState &state = GLState::instance();
+  PipelineCache &cache = PipelineCache::instance();
+
+  state.useProgram(program.handle());
+  state.bindVertexArray(cache.vertexArray(VertexFormat::None)); // positions come from gl_VertexID
+
+  glBindTextureUnit(0, source.handle());
+  glBindSampler(0, cache.sampler(SamplerKey{}));
+
+  UniformStream::instance().push(UniformStream::OBJECT, objectData);
+
+  glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &accumulator) {
+  const Rc<Texture> &target = mLayers.target(layer);
+  if (!target || target->state() != AssetState::Ready || !accumulator || accumulator->state() != AssetState::Ready)
+    return;
+
+  const Rc<Program> &effect = mLayers.layerEffect(layer);
+  if (!effect || effect->state() != AssetState::Ready) {
+    // No per-layer effect: a straight framebuffer blit is equivalent to (and cheaper than) a
+    // full-screen textured pass.
+    blit(*target, *accumulator);
+    return;
+  }
+
+  GLState &state = GLState::instance();
+  state.bindFramebuffer(accumulator->framebuffer());
+  state.clipOriginUpperLeft(true);
+  state.apply(BlendMode::NONE, CullMode::NONE, false, false, false);
+  glViewport(0, 0, static_cast<GLsizei>(accumulator->width()), static_cast<GLsizei>(accumulator->height()));
+
+  const ObjectData objectData{
+    .modelMatrix = mat4{1.f},
+    .color = vec4{1.f},
+    .time = mTime,
+    .flags = 0,
+  };
+  drawFullscreen(*effect, *target, objectData);
+}
+
+void FrameRenderer::drawDisplay(const uvec2 windowSize) {
+  Graphics &graphics = Graphics::instance();
+  const Texture &primary = graphics.defaultBackBufferRenderTarget();
+  if (primary.state() != AssetState::Ready) return;
+
+  const DisplaySettings *display = graphics.displaySettings();
+  const Rc<Program> shader = display->shader && display->shader->state() == AssetState::Ready
+                               ? display->shader
+                               : ShaderManager::instance().builtin("display");
+  if (!shader || shader->state() != AssetState::Ready) return;
+
+  GLState &state = GLState::instance();
+  // The window system shows the default framebuffer's row 0 at the bottom, so unlike every
+  // offscreen pass this one uses GL's native lower-left origin (see GLState).
+  state.bindFramebuffer(0);
+  state.clipOriginUpperLeft(false);
+  state.apply(BlendMode::NONE, CullMode::NONE, false, false, false);
+
+  glViewport(0, 0, static_cast<GLsizei>(windowSize.x), static_cast<GLsizei>(windowSize.y));
+  constexpr Array<GLfloat, 4> black{0.f, 0.f, 0.f, 1.f};
+  glClearNamedFramebufferfv(0, GL_COLOR, 0, black.data());
+
+  const ObjectData objectData{
+    .modelMatrix = display->mDisplayMatrix,
+    .color = vec4{1.f},
+    .time = mTime,
+    .flags = 0,
+  };
+  drawFullscreen(*shader, primary, objectData);
+}
+
+void FrameRenderer::drawOverlay(const uvec2 windowSize) {
+  const Graphics &graphics = Graphics::instance();
+  const Rc<Texture> &overlay = graphics.secondaryRenderTarget();
+  if (!overlay || overlay->state() != AssetState::Ready) return;
+
+  const Rc<Program> shader = ShaderManager::instance().builtin("composite");
+  if (!shader || shader->state() != AssetState::Ready) return;
+
+  GLState &state = GLState::instance();
+  state.bindFramebuffer(0);
+  state.clipOriginUpperLeft(false);
+  state.apply(BlendMode::ALPHA, CullMode::NONE, false, false, false);
+
+  glViewport(0, 0, static_cast<GLsizei>(windowSize.x), static_cast<GLsizei>(windowSize.y));
+
+  const ObjectData objectData{
+    .modelMatrix = mat4{1.f},
+    .color = vec4{1.f},
+    .time = mTime,
+    .flags = 0,
+  };
+  drawFullscreen(*shader, *overlay, objectData);
+
+  // The overlay is a persistent "draw once, present every frame until redrawn" surface (the
+  // legacy secondary back buffer) - clear it now so next frame starts blank unless a script
+  // draws to it again.
+  constexpr Array<GLfloat, 4> transparent{0.f, 0.f, 0.f, 0.f};
+  glClearNamedFramebufferfv(overlay->framebuffer(), GL_COLOR, 0, transparent.data());
+}
+
+void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
+  mTime += deltaSeconds;
+
+  Graphics &graphics = Graphics::instance();
+  graphics.camera()->updateWorldViewMatrix(); // (the camera setters do not flag a change, and it is cheap)
+  if (graphics.camera()->isProjectionMatrixChanged()) graphics.camera()->updateProjectionMatrix();
+  graphics.camera()->updateViewProjectionMatrix();
+  graphics.camera2D()->updateMatrix();
+
+  UniformStream::instance().beginFrame();
+
+  // Render-to-texture requests first: the layers below may sample the results.
+  runTexturePasses();
+
+  const Rc<Texture> accumulator = graphics.primaryRenderTarget();
+
+  for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
+    drawLayer(layer, accumulator);
+    compositeLayer(layer, accumulator);
+  }
+
+  if (mCaptureRequested) {
+    mCaptureRequested = false;
+    if (!mBackdrop) {
+      mBackdrop = TextureManager::instance().createRenderTarget(
+        "__BACKDROP__", accumulator->width(), accumulator->height(), false
+      );
+    }
+    if (mBackdrop && mBackdrop->state() == AssetState::Ready) blit(*accumulator, *mBackdrop);
+  }
+
+  drawDisplay(windowSize);
+  drawOverlay(windowSize);
+
+  // Leave the context in the renderer's baseline (top-left origin, default framebuffer) so the
+  // next frame - and anything else sharing the context - starts from a known state.
+  GLState::instance().clipOriginUpperLeft(true);
+
+  UniformStream::instance().endFrame();
+
+  mLayers.clear();
+}

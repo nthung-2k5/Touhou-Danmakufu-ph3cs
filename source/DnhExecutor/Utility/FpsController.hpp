@@ -1,12 +1,21 @@
 #pragma once
 
+struct DnhConfiguration;
+
 namespace danmakufu {
-class FpsRegulator;
+//*******************************************************************
+// FpsRegulator
+//*******************************************************************
+class FpsRegulator {
+public:
+  virtual ~FpsRegulator() = default;
+  virtual int fps() = 0;
+};
 
 //*******************************************************************
-// FpsController
+// BaseFpsController
 //*******************************************************************
-class FpsController {
+class BaseFpsController {
 protected:
   int mFps{60};
 
@@ -18,11 +27,11 @@ protected:
   Vec<Box<FpsRegulator>> mFpsRegulators;
 
 public:
-  virtual ~FpsController() = default;
+  virtual ~BaseFpsController() = default;
 
   virtual void fps(const int fps) { mFps = fps; }
 
-  virtual int fps() { return mFps; }
+  virtual int fps() const { return mFps; }
 
   virtual Pair<bool, bool> advance() = 0;
 
@@ -34,23 +43,23 @@ public:
 
   virtual float currentRenderFps() { return currentFps(); }
 
-  bool isFastMode() const { return mFastMode; }
+  virtual bool isFastMode() const { return mFastMode; }
 
-  void isFastMode(const bool b) { mFastMode = b; }
+  virtual void isFastMode(const bool b) { mFastMode = b; }
 
-  void fastModeRate(const size_t fpsRate) { mFastModeFps = fpsRate; }
+  virtual void fastModeRate(const size_t fpsRate) { mFastModeFps = fpsRate; }
 
-  void addFpsRegulator(Box<FpsRegulator> &&reg) { mFpsRegulators.emplace_back(MOVE(reg)); }
+  virtual void addFpsRegulator(Box<FpsRegulator> &&reg) { mFpsRegulators.emplace_back(MOVE(reg)); }
 
-  void removeFpsRegulator(const FpsRegulator *obj);
+  virtual void removeFpsRegulator(const FpsRegulator *obj);
 
-  int regulatedFps() const;
+  virtual int regulatedFps() const;
 };
 
 //*******************************************************************
 // StaticFpsController
 //*******************************************************************
-class StaticFpsController final : public FpsController {
+class StaticFpsController final : public BaseFpsController {
   float mCurrentFps{60};
 
   size_t mSkipRate{0};
@@ -88,7 +97,7 @@ public:
 //*******************************************************************
 // VariableFpsController
 //*******************************************************************
-class VariableFpsController final : public FpsController {
+class VariableFpsController final : public BaseFpsController {
   float mCurrentUpdateFps{0};
   float mCurrentRenderFps{0};
   bool mFrameRendered{false};
@@ -126,11 +135,45 @@ public:
 };
 
 //*******************************************************************
-// FpsRegulator
+// FpsController
 //*******************************************************************
-class FpsRegulator {
+class FpsController final : public BaseFpsController, public Singleton<FpsController> {
+  friend class Singleton;
+
+  SDL::Scancode mFastModeKey;
+  Rc<BaseFpsController> mController;
+
 public:
-  virtual ~FpsRegulator() = default;
-  virtual int fps() = 0;
+  static void initialize(const DnhConfiguration &config);
+
+  void fps(const int fps) override { mController->fps(fps); }
+
+  int fps() const override { return mController->fps(); }
+
+  Pair<bool, bool> advance() override { return mController->advance(); }
+
+  void criticalFrame() override { mController->criticalFrame(); }
+
+  float currentFps() override { return mController->currentFps(); }
+
+  float currentWorkFps() override { return mController->currentWorkFps(); }
+
+  float currentRenderFps() override { return mController->currentRenderFps(); }
+
+  bool isFastMode() const override { return mController->isFastMode(); }
+
+  void isFastMode(const bool b) override { mController->isFastMode(b); }
+
+  void fastModeRate(const size_t rate) override { mController->fastModeRate(rate); }
+
+  void addFpsRegulator(Box<FpsRegulator> &&obj) override { mController->addFpsRegulator(MOVE(obj)); }
+
+  void removeFpsRegulator(const FpsRegulator *obj) override { mController->removeFpsRegulator(obj); }
+
+  int regulatedFps() const override { return mController->regulatedFps(); }
+
+  SDL::Scancode fastModeKey() const { return mFastModeKey; }
+
+  void fastModeKey(const SDL::Scancode key) { mFastModeKey = key; }
 };
 } // namespace danmakufu

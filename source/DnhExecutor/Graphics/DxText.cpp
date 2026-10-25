@@ -1,262 +1,161 @@
 #include "DxText.hpp"
-#include "Graphics.hpp"
+
+#include <glm/ext/matrix_transform.hpp>
+
+#include "Camera.hpp"
+#include "Core/Log.hpp"
+#include "FrameRenderer.hpp"
 #include "RenderObject.hpp"
+#include "Utility/MarkupParser.hpp"
+#include "Utility/System.hpp"
 
 using namespace danmakufu;
 
-// TODO: Replace text renderer with Freetype
-
 //*******************************************************************
-// DxCharGlyph
+// CharGlyph
 //*******************************************************************
-DxCharGlyph::DxCharGlyph(UINT code) : mGlyphCode(code) {}
+CharGlyph::CharGlyph(const u32 code) : mGlyphCode{code} {}
 
-bool DxCharGlyph::Create(gstd::CriticalSection &cs, const Font &winFont, const DxFont *dxFont) {
-  Lock lock(cs);
-  {
-    static short colorTop[4];
-    static short colorBottom[4];
-    static short colorBorder[4];
-    ColorAccess::ToByteArray(dxFont->GetTopColor(), colorTop);
-    ColorAccess::ToByteArray(dxFont->GetBottomColor(), colorBottom);
-    ColorAccess::ToByteArray(dxFont->GetBorderColor(), colorBorder);
+bool CharGlyph::create(Mutex & /*mutex*/, SDL::FontRef font, const TextFont *textFont) {
+  // The caller (TextRenderer::createRenderObject) already holds TextRenderer::mLock - taking the same
+  // non-recursive mutex again here deadlocked every glyph build, so the lock is the caller's job.
 
-    TextBorderType typeBorder = dxFont->GetBorderType();
-    LONG widthBorder = typeBorder != TextBorderType::None ? dxFont->GetBorderWidth() : 0L;
+  const u8color4 colorTop = textFont->color.first;
+  const u8color4 colorBottom = textFont->color.second;
+  const u8color4 colorBorder = textFont->borderColor;
+  const TextBorderType typeBorder = textFont->borderType;
+  const int widthBorder = typeBorder != TextBorderType::None ? textFont->borderWidth : 0;
 
-    //--------------------------------------------------------------
+  SDL::Surface fillSurf = font.RenderGlyph_Blended(mGlyphCode, SDL::Color{255, 255, 255, 255});
+  if (!fillSurf) return false;
 
-    HDC hDC = ::GetDC(nullptr);
-    HFONT oldFont = (HFONT)::SelectObject(hDC, winFont.GetHandle());
+  const int fw = fillSurf.GetWidth();
+  const int fh = fillSurf.GetHeight();
 
-    //--------------------------------------------------------------
+  int minx = 0, maxx = 0, miny = 0, maxy = 0, advance = 0;
+  font.GetGlyphMetrics(mGlyphCode, &minx, &maxx, &miny, &maxy, &advance);
 
-    const TEXTMETRIC &tm = winFont.GetMetrics();
+  const int totalW = fw + widthBorder * 2;
+  const int totalH = fh + widthBorder * 2;
+  if (totalW <= 0 || totalH <= 0 || totalW >= 8192 || totalH >= 8192) return false;
 
-    const UINT uFormat = GGO_GRAY8_BITMAP;
-    const UINT BMP_LEVEL = 64 + 1;
-    const UINT BMP_LEVEL_1 = BMP_LEVEL - 1;
+  mSize = uvec2{static_cast<u32>(advance + widthBorder * 2), static_cast<u32>(font.GetHeight() + widthBorder * 2)};
+  mMaxSize = uvec2{static_cast<u32>(totalW), static_cast<u32>(totalH)};
+  // SDL_ttf's glyph surface is the whole character cell (advance wide, line high) with the glyph already
+  // placed inside it, so the only offset left is the extra border padding around the cell.
+  mBearing = ivec2{-widthBorder, -widthBorder};
 
-    static constexpr MAT2 mat = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
-    DWORD size = ::GetGlyphOutline(hDC, mGlyphCode, uFormat, &glpMet_, 0, nullptr, &mat);
+  Vec<u8> pixels(static_cast<size_t>(totalW) * totalH * 4, 0);
+  auto blendPixel = [&](const int x, const int y, u8color4 c) {
+    if (x < 0 || x >= totalW || y < 0 || y >= totalH || c.a() == 0) return;
+    const size_t idx = (static_cast<size_t>(y) * totalW + x) * 4;
+    const float srcA = c.a() / 255.0f;
+    const float dstA = pixels[idx + 3] / 255.0f;
+    const float outA = srcA + dstA * (1.0f - srcA);
+    if (outA <= 0.0f) return;
+    auto blendCh = [&](const u8 s, const u8 d) {
+      const float v = (s * srcA + d * dstA * (1.0f - srcA)) / outA;
+      return static_cast<u8>(std::clamp(v, 0.0f, 255.0f));
+    };
+    pixels[idx + 0] = blendCh(c.r(), pixels[idx + 0]);
+    pixels[idx + 1] = blendCh(c.g(), pixels[idx + 1]);
+    pixels[idx + 2] = blendCh(c.b(), pixels[idx + 2]);
+    pixels[idx + 3] = static_cast<u8>(std::clamp(outA * 255.0f, 0.0f, 255.0f));
+  };
 
-    UINT iBmp_w = Math::CeilBase<UINT>(glpMet_.gmBlackBoxX, 4);
-    UINT iBmp_h = glpMet_.gmBlackBoxY;
-
-    mSize.x = glpMet_.gmCellIncX + widthBorder * 2;
-    mSize.y = tm.tmHeight + widthBorder * 2;
-
-    FLOAT iBmp_h_inv = 1.0f / iBmp_h;
-    LONG glyphOriginX = glpMet_.gmptGlyphOrigin.x;
-    LONG glyphOriginY = tm.tmAscent - glpMet_.gmptGlyphOrigin.y;
-    mMaxSize.x = iBmp_w + widthBorder * 2 + glyphOriginX + (tm.tmItalic ? tm.tmOverhang : 0);
-    mMaxSize.y = iBmp_h + widthBorder * 2 + glyphOriginY;
-
-    //--------------------------------------------------------------
-
-    if (mMaxSize.x >= 8192 || mMaxSize.y >= 8192) return false;
-    u32 widthTexture = std::bit_ceil(mMaxSize.x);
-    u32 heightTexture = std::bit_ceil(mMaxSize.y);
-
-    //--------------------------------------------------------------
-
-    IDirect3DTexture9 *pTexture = nullptr;
-    IDirect3DDevice9 *device = Graphics::GetBase()->GetDevice();
-    HRESULT hr = device->CreateTexture(
-      widthTexture, heightTexture, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &pTexture, nullptr
+  if (widthBorder > 0) {
+    font.SetOutline(widthBorder);
+    SDL::Surface borderSurf = font.RenderGlyph_Blended(
+      mGlyphCode, SDL::Color{colorBorder.r(), colorBorder.g(), colorBorder.b(), 255}
     );
-    if (FAILED(hr)) return false;
+    font.SetOutline(0);
 
-    D3DLOCKED_RECT lock;
-    if (FAILED(pTexture->LockRect(0, &lock, nullptr, D3DLOCK_DISCARD))) {
-      ptr_release(pTexture);
-      return false;
-    }
-
-    {
-      Vec<BYTE> buf;
-      buf.resize(size);
-
-      ::GetGlyphOutline(hDC, mGlyphCode, uFormat, &glpMet_, size, buf.data(), &mat);
-
-      // Restore previous font handle and discard the device context
-      ::SelectObject(hDC, oldFont);
-      ::ReleaseDC(nullptr, hDC);
-
-      /*
-      {
-              auto _GenUnderline = [&](FLOAT ty, FLOAT sz) {
-                      FLOAT flStart = ty - sz;
-                      FLOAT flEnd = ty + sz;
-                      LONG llStart = std::floorf(flStart);
-                      LONG llEnd = std::ceilf(flEnd);
-
-                      for (LONG iy = std::max(llStart, 0L); iy < std::min(llEnd, mMaxSize.y); ++iy) {
-                              LONG yBmp = iy - glyphOriginY - widthBorder;
-                              for (LONG ix = 0; ix < mMaxSize.x; ++ix) {
-                                      LONG xBmp = ix - glyphOriginX - widthBorder;
-                                      if ((xBmp >= 0 && xBmp < iBmp_w) && (yBmp >= 0 && yBmp < iBmp_h))
-                                              ptr[std::min(iBmp_w * yBmp + xBmp, size - 1)] = BMP_LEVEL;
-                              }
-                      }
-              };
-
-              FLOAT lineSize = std::max(tm.tmHeight * 0.02f, 0.5f);
-
-              if (tm.tmUnderlined)
-                      _GenUnderline(tm.tmAscent, lineSize);
-              if (tm.tmStruckOut)
-                      _GenUnderline(tm.tmInternalLeading + (tm.tmHeight - tm.tmAscent) + tm.tmAscent / 2L, lineSize);
+    if (borderSurf) {
+      auto blk = borderSurf.Lock();
+      const int bw = borderSurf.GetWidth();
+      const int bh = borderSurf.GetHeight();
+      for (int y = 0; y < bh; ++y) {
+        for (int x = 0; x < bw; ++x) {
+          const SDL::Color px = SDL::ReadSurfacePixel(blk, SDL::Point{x, y});
+          blendPixel(x, y, u8color4(colorBorder.r(), colorBorder.g(), colorBorder.b(), px.a));
+        }
       }
-      */
-
-      FillMemory(lock.pBits, lock.Pitch * mMaxSize.y, 0);
-
-      if (size > 0) {
-        auto _GenRow = [&](LONG iy) {
-          LONG yBmp = iy - glyphOriginY - widthBorder;
-
-          float yColorLerp = yBmp * iBmp_h_inv;
-          short colorR = Math::Lerp::Linear(colorTop[1], colorBottom[1], yColorLerp);
-          short colorG = Math::Lerp::Linear(colorTop[2], colorBottom[2], yColorLerp);
-          short colorB = Math::Lerp::Linear(colorTop[3], colorBottom[3], yColorLerp);
-
-          for (LONG ix = 0; ix < mMaxSize.x; ++ix) {
-            LONG xBmp = ix - glyphOriginX - widthBorder;
-            bool bInsideBmp = (xBmp >= 0 && xBmp < iBmp_w) && (yBmp >= 0 && yBmp < iBmp_h);
-
-            D3DCOLOR color = 0x00000000;
-
-            short alpha = bInsideBmp ? (255 * buf[iBmp_w * yBmp + xBmp] / BMP_LEVEL_1) : 0;
-
-            if (typeBorder != TextBorderType::None && alpha != 255) {
-              if (alpha == 0) { // Generate external borders
-                size_t count = 0;
-                LONG minAlphaEnableDist = 255 * 255;
-
-                const LONG D_MARGIN = widthBorder + 0;
-                LONG bx = typeBorder == TextBorderType::Full ? xBmp + D_MARGIN : xBmp + 1;
-                LONG by = typeBorder == TextBorderType::Full ? yBmp + D_MARGIN : yBmp + 1;
-
-                for (LONG ax = xBmp - D_MARGIN; ax <= bx; ++ax) {
-                  for (LONG ay = yBmp - D_MARGIN; ay <= by; ++ay) {
-                    LONG dist = abs(ax - xBmp) + abs(ay - yBmp);
-                    if (dist > D_MARGIN || dist == 0) continue;
-
-                    bool _bInsideBmp = (ax >= 0 && ax < iBmp_w) && (ay >= 0 && ay < iBmp_h);
-
-                    LONG tAlpha = _bInsideBmp ? (255 * buf[iBmp_w * ay + ax]) / BMP_LEVEL_1 : 0;
-                    if (tAlpha > 0 && dist < minAlphaEnableDist) minAlphaEnableDist = dist;
-
-                    LONG tCount = tAlpha / dist * 2L;
-                    if (typeBorder == TextBorderType::Shadow && (ax >= xBmp || ay >= yBmp)) tCount /= 2L;
-                    count += tCount;
-                  }
-                }
-
-                size_t destAlpha = 0;
-                if (minAlphaEnableDist < widthBorder)
-                  destAlpha = 255;
-                else if (minAlphaEnableDist == widthBorder)
-                  destAlpha = count;
-                else
-                  destAlpha = 0;
-
-                // color = ColorAccess::SetColorA(color, ColorAccess::GetColorA(colorBorder)*count/255);
-                byte c_a = (byte)ColorAccess::ClampColorRet(colorBorder[0] * destAlpha / 255);
-                color = D3DCOLOR_ARGB(c_a, colorBorder[1], colorBorder[2], colorBorder[3]);
-              } else { // Generate internal borders + smooth outlines
-                size_t count = 0;
-
-                const LONG C_DIST = 1;
-                LONG bx = typeBorder == TextBorderType::Full ? xBmp + C_DIST : xBmp + 1;
-                LONG by = typeBorder == TextBorderType::Full ? yBmp + C_DIST : yBmp + 1;
-
-                for (LONG ax = xBmp - C_DIST; ax <= bx; ++ax) {
-                  for (LONG ay = yBmp - C_DIST; ay <= by; ++ay) {
-                    bool _bInsideBmp = (ax >= 0 && ax < iBmp_w) && (ay >= 0 && ay < iBmp_h);
-                    if (!_bInsideBmp) continue;
-                    if (buf[iBmp_w * ay + ax]) ++count;
-                  }
-                }
-
-                {
-                  LONG oAlpha = std::min(count >= 2 ? alpha : alpha + 64, 255);
-                  LONG bAlpha = 255 - oAlpha;
-                  short c_r = colorR * oAlpha / 255 + colorBorder[1] * bAlpha / 255;
-                  short c_g = colorG * oAlpha / 255 + colorBorder[2] * bAlpha / 255;
-                  short c_b = colorB * oAlpha / 255 + colorBorder[3] * bAlpha / 255;
-                  __m128i c = Vectorize::SetI(0, c_r, c_g, c_b);
-                  color = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
-                  color = (color & 0x00ffffff) | 0xff000000;
-                }
-              }
-            } else { // Font outline
-              if (typeBorder != TextBorderType::None && alpha > 0) alpha = 255;
-              color = (D3DCOLOR_XRGB(colorR, colorG, colorB) & 0x00ffffff) | (alpha << 24);
-            }
-
-            memcpy((BYTE *)lock.pBits + lock.Pitch * iy + 4 * ix, &color, sizeof(D3DCOLOR));
-          }
-        };
-
-        ParallelFor(mMaxSize.y, _GenRow);
-      }
-
-      pTexture->UnlockRect(0);
     }
-
-    mTexture = make_shared<Texture>();
-    mTexture->SetTexture(pTexture);
   }
 
-  return true;
+  {
+    auto flk = fillSurf.Lock();
+    for (int y = 0; y < fh; ++y) {
+      const float t = fh > 1 ? static_cast<float>(y) / static_cast<float>(fh - 1) : 0.0f;
+      const u8 r = static_cast<u8>(std::lerp(static_cast<float>(colorTop.r()), static_cast<float>(colorBottom.r()), t));
+      const u8 g = static_cast<u8>(std::lerp(static_cast<float>(colorTop.g()), static_cast<float>(colorBottom.g()), t));
+      const u8 b = static_cast<u8>(std::lerp(static_cast<float>(colorTop.b()), static_cast<float>(colorBottom.b()), t));
+      for (int x = 0; x < fw; ++x) {
+        const SDL::Color px = SDL::ReadSurfacePixel(flk, SDL::Point{x, y});
+        blendPixel(x + widthBorder, y + widthBorder, u8color4(r, g, b, px.a));
+      }
+    }
+  }
+
+  // createAnonymousFromPixels(), not createFromPixels(): each glyph raster gets a unique
+  // debug name (there is no shared identity to cache under - CharCache is the only owner
+  // of this Rc<Texture>), so going through the shared name->asset cache would grow it by
+  // one permanently-dead entry per glyph ever drawn.
+  static std::atomic<u64> nextGlyphTextureId{0};
+  const String debugName = std::format(
+    "glyph_{}_{}", static_cast<unsigned long long>(mGlyphCode), nextGlyphTextureId++
+  );
+  mTexture = TextureManager::instance().createAnonymousFromPixels(
+    debugName, static_cast<u32>(totalW), static_cast<u32>(totalH), MOVE(pixels)
+  );
+
+  return mTexture != nullptr && mTexture->state() != AssetState::Error;
 }
 
 //*******************************************************************
-// DxCharCache
+// CharCache
 //*******************************************************************
-DxCharCache::DxCharCache() { countPri_ = 0; }
+CharCache::CharCache() { countPri_ = 0; }
 
-DxCharCache::~DxCharCache() { clear(); }
+CharCache::~CharCache() { clear(); }
 
-void DxCharCache::arrange() {
+void CharCache::arrange() {
   countPri_ = 0;
 
-  BTreeMap<int, DxCharCacheKey> mapPriKeyLast = mapPriKey_;
+  BTreeMap<int, CharCacheKey> mapPriKeyLast = mPriorityKeyMap;
 
-  mapPriKey_.clear();
-  mapKeyPri_.clear();
+  mPriorityKeyMap.clear();
+  mKeyPriorityMap.clear();
 
   for (auto &key : mapPriKeyLast | views::values) {
     int pri = countPri_;
 
-    mapPriKey_[pri] = key;
-    mapKeyPri_[key] = pri;
+    mPriorityKeyMap[pri] = key;
+    mKeyPriorityMap[key] = pri;
 
     countPri_++;
   }
 }
 
-void DxCharCache::clear() {
-  mapPriKey_.clear();
-  mapKeyPri_.clear();
+void CharCache::clear() {
+  mPriorityKeyMap.clear();
+  mKeyPriorityMap.clear();
   mCache.clear();
 }
 
-DxCharGlyph *DxCharCache::glyph(const DxCharCacheKey &key) {
-  auto itr = mCache.find(key);
+CharGlyph *CharCache::glyph(const CharCacheKey &key) {
+  const auto itr = mCache.find(key);
   if (itr != mCache.end()) {
     return &itr->second;
     /*
                     //キーの優先順位をトップにする
-                    int tPri = mapKeyPri_[key];
-                    mapPriKey_.erase(tPri);
+                    int tPri = mKeyPriorityMap[key];
+                    mPriorityKeyMap.erase(tPri);
 
                     countPri_++;
                     int nPri = countPri_;
-                    mapKeyPri_[key] = nPri;
-                    mapPriKey_[nPri] = key;
+                    mKeyPriorityMap[key] = nPri;
+                    mPriorityKeyMap[nPri] = key;
 
                     if(countPri_ >= INT_MAX)
                     {
@@ -268,1361 +167,623 @@ DxCharGlyph *DxCharCache::glyph(const DxCharCacheKey &key) {
   return nullptr;
 }
 
-DxCharGlyph *DxCharCache::addGlyph(const DxCharCacheKey &key, DxCharGlyph &&value) {
+CharGlyph *CharCache::addGlyph(const CharCacheKey &key, CharGlyph &&value) {
   if (mCache.size() >= MAX) {
     mCache.clear();
     /*
                     //優先度の低いキャッシュを削除
-                    BTreeMap<int, DxCharCacheKey>::iterator itrMinPri = mapPriKey_.begin();
+                    BTreeMap<int, CharCacheKey>::iterator itrMinPri = mPriorityKeyMap.begin();
                     int minPri = itrMinPri->first;
-                    DxCharCacheKey keyMinPri = itrMinPri->second;
+                    CharCacheKey keyMinPri = itrMinPri->second;
 
                     mCache.erase(keyMinPri);
-                    mapKeyPri_.erase(keyMinPri);
-                    mapPriKey_.erase(minPri);
+                    mKeyPriorityMap.erase(keyMinPri);
+                    mPriorityKeyMap.erase(minPri);
     */
   }
 
   // bool bExist = mCache.find(key) != mCache.end();
   // if (bExist) return;
-  auto placedPair = mCache.insert({key, value});
-  return &placedPair.first->second;
+  const auto [fst, snd] = mCache.insert({key, value});
+  return &fst->second;
 }
 
-//*******************************************************************
-// DxTextScanner
-//*******************************************************************
-static const DxTextToken::Type TOKEN_TAG_START = DxTextToken::Type::OpenB;
-static const DxTextToken::Type TOKEN_TAG_END = DxTextToken::Type::CloseB;
-static const String TAG_START = "[";
-static const String TAG_END = "]";
-static const String TAG_NEW_LINE = "r";
-static const String TAG_RUBY = "ruby";
-static const String TAG_FONT = "font";
-static const String TAG_FONT2 = "f";
-static const wchar_t CHAR_TAG_START = L'[';
-static const wchar_t CHAR_TAG_END = L']';
+namespace {
+class TextParser {
+public:
+  static Vec<NodeTag> convertSequence(const Vec<Box<MarkupNode>> &astNodes) {
+    Vec<NodeTag> sequence;
 
-DxTextScanner::DxTextScanner(wchar_t *str, size_t charCount) {
-  Vec<wchar_t> buf;
-  buf.resize(charCount);
-  if (buf.size() != 0) {
-    memcpy(&buf[0], str, charCount * sizeof(wchar_t));
-  }
-
-  buf.push_back(L'\0');
-  this->DxTextScanner::DxTextScanner(buf);
-}
-
-DxTextScanner::DxTextScanner(const String &str) {
-  Vec<wchar_t> buf;
-  buf.resize(str.size() + 1);
-  memcpy(&buf[0], str.c_str(), (str.size() + 1) * sizeof(wchar_t));
-  this->DxTextScanner::DxTextScanner(buf);
-}
-
-DxTextScanner::DxTextScanner(Vec<wchar_t> &buf) {
-  buffer_ = buf;
-  pointer_ = buffer_.begin();
-  end_ = buffer_.end();
-
-  line_ = 1;
-  bTagScan_ = false;
-}
-
-DxTextScanner::~DxTextScanner() {}
-
-bool DxTextScanner::_CheckEnd() {
-  if (!HasNext()) {
-    String source;
-    source.resize(std::min(buffer_.size(), 512U));
-    memcpy(&source[0], &buffer_[0], source.size() * sizeof(wchar_t));
-    String log = StringUtility::Format("_NextChar(Text): Unexpected end-of-file while parsing text. -> %s",
-                                             source.c_str());
-    _RaiseError(log);
-    return true;
-  }
-  return false;
-}
-
-wchar_t DxTextScanner::_NextChar() {
-  _CheckEnd();
-
-  ++pointer_;
-  if (*pointer_ == L'\n') ++line_;
-
-  return *pointer_;
-}
-
-wchar_t DxTextScanner::_PeekNextChar(int index) {
-  auto itr = pointer_ + index;
-  if (itr >= end_) return L'\0';
-  return *itr;
-}
-
-void DxTextScanner::_SkipSpace() {
-  wchar_t ch = *pointer_;
-  while (true) {
-    if (!std::iswspace(ch)) break;
-    ch = _NextChar();
-  }
-}
-
-void DxTextScanner::_RaiseError(const String &str) { throw gstd::wexception(str); }
-
-bool DxTextScanner::_IsTextStartSign() {
-  if (bTagScan_) return false;
-
-  wchar_t prev = pointer_ == buffer_.begin() ? '\0' : pointer_[-1];
-  wchar_t ch = *pointer_;
-
-  return prev == '\\' || ch != CHAR_TAG_START;
-}
-
-bool DxTextScanner::_IsTextScan() {
-  wchar_t prev = *pointer_;
-  wchar_t ch = _NextChar();
-  if (!HasNext()) {
-    return false;
-  } else if (prev != '\\') {
-    if (ch == CHAR_TAG_END) _RaiseError("DxTextScanner: Unexpected tag end token (]) in text.");
-    return ch != CHAR_TAG_START;
-  }
-  return true;
-}
-
-DxTextToken &DxTextScanner::GetToken() { return token_; }
-
-DxTextToken &DxTextScanner::Next() {
-  _CheckEnd();
-  //_SkipComment();
-
-  wchar_t ch = *pointer_;
-  if (ch == L'\0') {
-    token_ = DxTextToken(TkType::Eof, "\0");
-    return token_;
-  }
-
-  TkType type = TkType::Unknown;
-  Vec<wchar_t>::iterator posStart = pointer_;
-
-  if (_IsTextStartSign()) { // Regular text
-    ch = *pointer_;
-    posStart = pointer_;
-
-    while (_IsTextScan())
-      ;
-
-    ch = *pointer_;
-
-    type = TkType::Text;
-    String text = String(posStart, pointer_);
-    // text = StringUtility::ParseStringWithEscape(text);
-    token_ = DxTextToken(type, text);
-  } else { // Text tag contents
-    switch (ch) {
-    case L'\0':
-      type = TkType::Eof;
-      break;
-
-#define DEF_CASE(_ch, _tok)                                                                                            \
-  case _ch:                                                                                                            \
-    _NextChar();                                                                                                       \
-    type = _tok;                                                                                                       \
-    break;
-      DEF_CASE(L'(', TkType::OpenP);
-      DEF_CASE(L')', TkType::CloseP);
-      DEF_CASE(L'[', TkType::OpenB);
-      DEF_CASE(L']', TkType::CloseB);
-      DEF_CASE(L'{', TkType::OpenC);
-      DEF_CASE(L'}', TkType::CloseC);
-      DEF_CASE(L',', TkType::Comma);
-      DEF_CASE(L'=', TkType::Equal);
-      DEF_CASE(L':', TkType::Colon);
-      DEF_CASE(L';', TkType::Semicolon);
-#undef DEF_CASE
-
-    case L'\"': {
-      ch = _NextChar();
-      while (true) {
-        if (ch == L'\\')
-          ch = _NextChar(); // Skip escaped characters
-        else if (ch == L'\"')
-          break;
-        ch = _NextChar();
-      }
-      if (ch == L'\"')
-        _NextChar();
-      else
-        _RaiseError("Next(Text): Unexpected end-of-file while parsing string.");
-      type = TkType::String;
-      break;
-    }
-
-    // Newlines
-    case L'\r':
-    case L'\n':
-      // Skip other successive newlines
-      while (ch == L'\r' || ch == L'\n')
-        ch = _NextChar();
-      type = TkType::Newline;
-      break;
-
-    default: {
-      wchar_t ch2 = _PeekNextChar(1);
-      if (iswdigit(ch) || (ch == L'-' && iswdigit(ch2))) {
-        if (ch == L'-') ch = _NextChar();
-
-        wchar_t firstNum = ch;
-        ch = _NextChar();
-
-        if (firstNum == '0' && ch == 'x') {
-          type = TkType::Hex;
-
-          ch = _NextChar();
-          while (iswxdigit(ch))
-            ch = _NextChar();
-        } else {
-          type = TkType::Int;
-
-          while (iswdigit(ch))
-            ch = _NextChar();
-
-          if (ch == L'.') {
-            // Int -> Real
-            ch = _NextChar();
-            while (iswdigit(ch))
-              ch = _NextChar();
-            type = TkType::Real;
-          }
-          if (towlower(ch) == L'e') {
-            // Exponent format
-            ch = _NextChar();
-            if (ch == L'-') ch = _NextChar();
-            while (iswdigit(ch))
-              ch = _NextChar();
-            type = TkType::Real;
-          }
-        }
-      } else if (iswalpha(ch) || ch == L'_') {
-        while (iswalpha(ch) || iswdigit(ch) || ch == L'_')
-          ch = _NextChar();
-        type = TkType::Identifier;
+    for (const auto &astNode : astNodes) {
+      if (astNode->type == NodeType::Text) {
+        sequence.emplace_back(TextTag{.text = astNode->textContent});
+      } else if (astNode->tagName == "r") {
+        sequence.emplace_back(NewlineTag{});
+      } else if (astNode->tagName == "font" || astNode->tagName == "f") {
+        sequence.emplace_back(parseFontProps(*astNode));
+      } else if (astNode->tagName == "ruby") {
+        sequence.emplace_back(parseRubyProps(*astNode));
       } else {
-        _NextChar();
-        type = TkType::Unknown;
+        sequence.emplace_back(UnknownTag{.name = astNode->tagName});
       }
-      break;
-    }
     }
 
-    if (type == TOKEN_TAG_START)
-      bTagScan_ = true;
-    else if (type == TOKEN_TAG_END)
-      bTagScan_ = false;
+    return sequence;
+  }
 
-    {
-      String wstr = String(posStart, pointer_);
-      if (type == TkType::String) wstr = StringUtility::ParseStringWithEscape(wstr);
-      token_ = DxTextToken(type, wstr);
+private:
+  static bool hasFlag(const MarkupNode &node, const std::initializer_list<Str> keys) {
+    for (auto key : keys) {
+      if (node.parameters.contains(key)) return true;
+    }
+    return false;
+  }
+
+  static Option<String> getString(const MarkupNode &node, const std::initializer_list<Str> keys) {
+    for (auto key : keys) {
+      if (auto it = node.parameters.find(key); it != node.parameters.end() && it->second.has_value()) {
+        return it->second;
+      }
+    }
+    return None;
+  }
+
+  static Option<float> getFloat(const MarkupNode &node, const std::initializer_list<Str> keys) {
+    const auto str = getString(node, keys);
+    if (!str) return None;
+    try {
+      return std::stof(*str);
+    } catch (...) {
+      return None;
     }
   }
 
-  return token_;
-}
+  static Option<bool> getBool(const MarkupNode &node, const std::initializer_list<Str> keys) {
+    const auto str = getString(node, keys);
+    if (!str) return None;
 
-bool DxTextScanner::HasNext() {
-  return pointer_ != buffer_.end() && *pointer_ != L'\0' && token_.GetType() != TkType::Eof;
-}
+    String lowerStr = *str;
+    ranges::transform(lowerStr, lowerStr.begin(), tolower);
 
-void DxTextScanner::CheckType(DxTextToken &tok, TkType type) {
-  if (tok.type_ != type) {
-    String str = StringUtility::Format("DxTextScanner; Invalid type -> \"%s\"", tok.element_.c_str());
-    _RaiseError(str);
+    if (lowerStr == "1" || lowerStr == "true") return true;
+    if (lowerStr == "0" || lowerStr == "false") return false;
+    return None;
   }
-}
 
-void DxTextScanner::CheckIdentifer(DxTextToken &tok, const String &id) {
-  if (tok.type_ != TkType::Identifier || tok.GetIdentifier() != id) {
-    String str = StringUtility::Format("DxTextScanner; Invalid identifier, expected \"%s\" -> \"%s\"",
-                                             id.c_str(),
-                                             tok.element_.c_str());
-    _RaiseError(str);
+  static Option<u8color3> parseColorString(const Option<String> &str) {
+    if (!str) return None;
+
+    constexpr auto colorPattern = ctll::fixed_string{"^\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)$"};
+    if (const auto match = ctre::match<colorPattern>(*str)) {
+      return u8color3{
+        static_cast<u8>(std::stoi(match.get<1>().to_string())),
+        static_cast<u8>(std::stoi(match.get<2>().to_string())),
+        static_cast<u8>(std::stoi(match.get<3>().to_string())),
+      };
+    }
+    return None;
   }
-}
 
-int DxTextScanner::GetCurrentLine() { return line_; }
-
-int DxTextScanner::SearchCurrentLine() {
-  int line = 1;
-  wchar_t *pbuf = &(*buffer_.begin());
-  wchar_t *ebuf = &(*pointer_);
-  while (true) {
-    if (pbuf >= ebuf)
-      break;
-    else if (*pbuf == L'\n')
-      line++;
-
-    pbuf++;
-  }
-  return line;
-}
-
-Vec<wchar_t>::iterator DxTextScanner::GetCurrentPointer() { return pointer_; }
-
-void DxTextScanner::SetCurrentPointer(Vec<wchar_t>::iterator pos) { pointer_ = pos; }
-
-int DxTextScanner::GetCurrentPosition() {
-  if (buffer_.size() == 0) return 0;
-  wchar_t *pos = (wchar_t *)&*pointer_;
-  return pos - &buffer_[0];
-}
-
-// DxTextToken
-String &DxTextToken::GetIdentifier() {
-  if (type_ != Type::Identifier) {
-    String err = StringUtility::Format("DxTextToken: Invalid type; expected type \"%s\" -> \"%s\"",
-                                             "Identifier",
-                                             element_.c_str());
-    throw err;
-  }
-  return element_;
-}
-
-String DxTextToken::GetString() {
-  if (type_ != Type::String) {
-    String err = StringUtility::Format("DxTextToken: Invalid type; expected type \"%s\" -> \"%s\"",
-                                             "String",
-                                             element_.c_str());
-    throw err;
-  }
-  return element_.substr(1, element_.size() - 2);
-}
-
-int64_t DxTextToken::GetInteger() {
-  switch (type_) {
-  case Type::Int:
-    return StringUtility::ToInteger(element_);
-  case Type::Hex:
-    return wcstoll(element_.c_str(), nullptr, 16);
-  }
-  String err = StringUtility::Format("DxTextToken: Invalid type; expected type \"%s\" -> \"%s\"",
-                                           "Integer",
-                                           element_.c_str());
-  throw err;
-}
-
-double DxTextToken::GetReal() {
-  if (type_ != Type::Real && type_ != Type::Int) {
-    String err = StringUtility::Format("DxTextToken: Invalid type; expected type \"%s\" -> \"%s\"",
-                                             "Rea",
-                                             element_.c_str());
-    throw err;
-  }
-  return StringUtility::ToDouble(element_);
-}
-
-bool DxTextToken::GetBoolean() {
-  if (type_ == Type::Real || type_ == Type::Int) return GetReal() == 1;
-  return element_ == "true";
-}
-
-//*******************************************************************
-// DxTextTag and friends
-//*******************************************************************
-DxTextTag::DxTextTag(TextTagType typeTag) : indexTag_(0), typeTag_(typeTag) {}
-
-DxTextTag_Ruby::DxTextTag_Ruby() : DxTextTag(TextTagType::Ruby), leftMargin_(0), topMargin_(0) {}
-
-DxTextTag_Font::DxTextTag_Font() : DxTextTag(TextTagType::Font), offset_({0, 0}) {}
-
-//*******************************************************************
-// DxTextLine
-//*******************************************************************
-DxTextLine::DxTextLine() : width_(0), height_(0), sidePitch_(0) {}
-
-DxTextLine::DxTextLine(const DxTextLine &other)
-    : width_(other.width_), height_(other.height_), sidePitch_(other.sidePitch_), code_(other.code_) {
-  tag_.reserve(other.tag_.size());
-  for (auto &ot : other.tag_) {
-    tag_.push_back(Box<DxTextTag>(ot->Clone()));
-  }
-}
-
-DxTextLine &DxTextLine::operator=(DxTextLine other) noexcept {
-  this->swap(other);
-  return *this;
-}
-
-void DxTextLine::swap(DxTextLine &other) noexcept {
-  std::swap(width_, other.width_);
-  std::swap(height_, other.height_);
-  std::swap(sidePitch_, other.sidePitch_);
-  std::swap(code_, other.code_);
-  std::swap(tag_, other.tag_);
-}
-
-//*******************************************************************
-// DxTextInfo
-//*******************************************************************
-DxTextInfo::DxTextInfo() : totalWidth_(0), totalHeight_(0), lineValidStart_(1), lineValidEnd_(0), bAutoIndent_(false) {}
-
-//*******************************************************************
-// DxTextRenderer
-// テキスト描画エンジン
-//*******************************************************************
-
-// DxTextRenderObject
-DxTextRenderObject::DxTextRenderObject() {
-  position_.x = 0;
-  position_.y = 0;
-
-  scale_ = D3DXVECTOR3(1.0f, 1.0f, 1.0f);
-  center_ = D3DXVECTOR2(0.0f, 0.0f);
-  bAutoCenter_ = true;
-  bPermitCamera_ = true;
-}
-
-DxTextRenderObject::~DxTextRenderObject() { listData_.clear(); }
-
-void DxTextRenderObject::Render() {
-  D3DXVECTOR2 angZero(1, 0);
-  DxTextRenderObject::Render(angZero, angZero, angZero);
-}
-
-void DxTextRenderObject::Render(const D3DXVECTOR2 &angX, const D3DXVECTOR2 &angY, const D3DXVECTOR2 &angZ) {
-  D3DXVECTOR2 position = D3DXVECTOR2(position_.x, position_.y);
-
-  auto &camera = Graphics::GetBase()->GetCamera2D();
-  bool bCamera = camera->isEnabled() && bPermitCamera_;
-
-  D3DXVECTOR2 center = center_;
-  if (bAutoCenter_) {
-    DxRect<int> rect;
-
-    for (auto &obj : listData_) {
-      DxRect<double> rcDest = obj.sprite->GetDestinationRect();
-
-      rect.left = std::min(rect.left, (int)rcDest.left);
-      rect.top = std::min(rect.top, (int)rcDest.top);
-      rect.right = std::max(rect.right, (int)rcDest.right);
-      rect.bottom = std::max(rect.bottom, (int)rcDest.bottom);
+  static Option<u8color3> extractColor(const MarkupNode &node, Str compositeKey, Str rKey, Str gKey, Str bKey) {
+    if (const auto colorOpt = parseColorString(getString(node, {compositeKey}))) {
+      return colorOpt;
     }
 
-    center = {
-      std::roundf((rect.right + rect.left) / 2.0f),
-      std::roundf((rect.bottom + rect.top) / 2.0f),
+    const auto r = getFloat(node, {rKey});
+    const auto g = getFloat(node, {gKey});
+
+    if (const auto b = getFloat(node, {bKey}); r && g && b) {
+      return u8color3{static_cast<u8>(*r), static_cast<u8>(*g), static_cast<u8>(*b)};
+    }
+    return None;
+  }
+
+  static FontTag parseFontProps(const MarkupNode &node) {
+    return {
+      .reset = hasFlag(node, {"reset", "rs", "r", "clear", "clr", "c"}),
+      .size = getFloat(node, {"size", "sz"}),
+      .ox = getFloat(node, {"ox"}),
+      .oy = getFloat(node, {"oy"}),
+      .italic = getBool(node, {"it"}),
+      .weight = getFloat(node, {"wg"}),
+      .backgroundColor = extractColor(node, "bc", "br", "bg", "bb"),
+      .textColor = extractColor(node, "tc", "tr", "tg", "tb"),
+      .outlineColor = extractColor(node, "oc", "or", "og", "ob"),
     };
   }
 
-  for (auto &obj : listData_) {
-    D3DXVECTOR2 bias = D3DXVECTOR2(obj.bias.x, obj.bias.y);
-    shared_ptr<Sprite2D> sprite = obj.sprite;
+  static RubyTag parseRubyProps(const MarkupNode &node) {
+    return {
+      .rubyBase = getString(node, {"rb"}).value(),
+      .rubyText = getString(node, {"rt"}).value(),
+      .size = getFloat(node, {"sz"}),
+      .weight = getFloat(node, {"wg"}),
+      .leftMargin = getFloat(node, {"ox"}),
+      .topMargin = getFloat(node, {"op"}),
+    };
+  }
+};
+} // namespace
 
-    sprite->SetColorRGB(color_);
-    sprite->SetAlpha(ColorAccess::GetColorA(color_));
+//*******************************************************************
+// TextRenderObject
+//*******************************************************************
+void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
+  if (mSprites.empty()) return;
 
-    D3DXMATRIX matWorld = RenderObject::CreateWorldMatrixText2D(
-      center,
-      scale_,
-      angX,
-      angY,
-      angZ,
-      position,
-      bias,
-      bCamera ? &Graphics::GetBase()->GetCamera2D()->matrix() : nullptr
+  if (!mGroupMatrix) mGroupMatrix = std::make_shared<mat4>();
+
+  const vec2 pivot = mAutoCenter ? mCenter : vec2{0.f};
+  mat4 mat = glm::translate(mat4{1.f}, vec3(mPosition, 0.f));
+  mat = glm::rotate(mat, mAngle.z, vec3{0, 0, 1});
+  mat = glm::rotate(mat, mAngle.y, vec3{0, 1, 0});
+  mat = glm::rotate(mat, mAngle.x, vec3{1, 0, 0});
+  mat = glm::scale(mat, mScale);
+  mat = glm::translate(mat, vec3(-pivot, 0.f));
+  *mGroupMatrix = mat;
+
+  for (auto &sprite : mSprites) {
+    sprite->color = mColor;
+    sprite->blendMode = mBlendMode;
+    sprite->material.shader = mShader;
+    sprite->transform.relativeMatrix = mGroupMatrix;
+    sprite->layer = layer;
+    sprite->subLayer = subLayer;
+    FrameRenderer::instance().layers().enqueue(*sprite);
+  }
+}
+
+//*******************************************************************
+// TextRenderer
+// テキスト描画エンジン
+//*******************************************************************
+void TextRenderer::initialize() {
+  // SDL_ttf must be initialised before any SDL::Font is opened (every Text opens its own).
+  if (TTF_WasInit() == 0 && !TTF_Init()) {
+    DNH_LOG_ERROR("TextRenderer: TTF_Init failed. [{}]", SDL_GetError());
+  }
+
+  Lock lock(instance().lock());
+  // No shared "current font" to prime anymore - each Text owns its own SDL::Font
+  // (see Text::Text()'s default GOTHIC font). Nothing to do here beyond touching the
+  // singleton so it constructs before first use.
+}
+
+namespace {
+// Applies a resolved TextStyle's size/weight/italic onto a shared SDL::Font before
+// measuring/rendering with it - mirrors the old code's SelectObject(hDC, font) pattern of
+// swapping in a differently-configured font per span, just mutating one shared SDL::Font in
+// place instead of juggling GDI font handles.
+void applyStyle(SDL::FontRef font, const TextStyle &style, const Text *dxText) {
+  font.SetSize(style.size.value_or(dxText->fontSize()));
+  SDL::FontStyleFlags flags = dxText->baseFontStyle() & SDL::STYLE_UNDERLINE;
+  if (style.italic.value_or(dxText->isFontItalic())) flags |= SDL::STYLE_ITALIC;
+  if (style.weight.value_or(dxText->fontWeight()) >= 700) flags |= SDL::STYLE_BOLD;
+  font.SetStyle(flags);
+}
+
+// Merges a span's color overrides onto the Text's base TextFont - used as the CharCacheKey/
+// CharGlyph::create font for glyphs from that span. Only RGB is overridden (TextStyle's colors
+// are u8color3); alpha always comes from the base font.
+TextFont resolveFont(const TextFont &base, const TextStyle &style) {
+  TextFont f = base;
+  if (style.topColor)
+    f.color.first = u8color4(style.topColor->r(), style.topColor->g(), style.topColor->b(), base.color.first.a());
+  if (style.bottomColor)
+    f.color.second = u8color4(
+      style.bottomColor->r(), style.bottomColor->g(), style.bottomColor->b(), base.color.second.a()
     );
-
-    sprite->SetPermitCamera(false);
-    sprite->SetShader(shader_);
-    // sprite->SetPosition(pos);
-    // sprite->SetScale(mScale);
-    sprite->SetDisableMatrixTransformation(true);
-    sprite->Render(matWorld);
-  }
+  if (style.borderColor)
+    f.borderColor = u8color4(
+      style.borderColor->r(), style.borderColor->g(), style.borderColor->b(), base.borderColor.a()
+    );
+  return f;
 }
+} // namespace
 
-void DxTextRenderObject::AddRenderObject(shared_ptr<Sprite2D> obj) {
-  ObjectData data;
-  ZeroMemory(&data.bias, sizeof(POINT));
-  data.sprite = obj;
-  listData_.push_back(data);
-}
+// Measures text (already tag-free - the caller resolved markup into spans) against font's
+// CURRENT size/style, appending PlacedGlyphs to destLine and wrapping into new lines (pushed
+// onto textInfo) whenever maxWidth is exceeded. Returns false if maxHeight was exceeded and the
+// caller should stop laying out entirely (matches the old _GetTextInfoSub's "res=false" cutoff).
+bool TextRenderer::_LayoutSpanText(
+  TextLine &destLine, TextInfo &textInfo, const Str text, const TextStyle &style, const SDL::FontRef font, Text *dxText,
+  float &totalWidth, float &totalHeight
+) {
+  const float sidePitch = dxText->sidePitch();
+  const float linePitch = dxText->linePitch();
+  const float maxWidth = static_cast<float>(dxText->maxWidth());
+  const float maxHeight = static_cast<float>(dxText->maxHeight());
+  const TextFont &dxFont = dxText->font();
+  const float borderWidth = static_cast<float>(dxFont.borderType != TextBorderType::None ? dxFont.borderWidth : 0);
+  const float lineHeight = static_cast<float>(font.GetHeight()) + borderWidth * 2.0f;
 
-void DxTextRenderObject::AddRenderObject(shared_ptr<DxTextRenderObject> obj, const POINT &bias) {
-  for (auto &data : obj->listData_) {
-    data.bias = bias;
-    listData_.push_back(data);
+  const char *ptr = text.data();
+  size_t remaining = text.size();
+
+  while (remaining > 0) {
+    const u32 code = SDL::StepUTF8(&ptr, &remaining);
+    if (code == 0) break;
+
+    int minx = 0, maxx = 0, miny = 0, maxy = 0, advance = 0;
+    font.GetGlyphMetrics(code, &minx, &maxx, &miny, &maxy, &advance);
+    // The original stepped by the cell width plus ONE border width (each glyph's cell carries a border on both sides, but
+    // neighbours share the one between them).
+    const float glyphWidth = static_cast<float>(advance) + borderWidth + sidePitch;
+
+    if (maxHeight > 0.0f && totalHeight + lineHeight > maxHeight) return false;
+
+    if (maxWidth > 0.0f && !destLine.glyphs.empty() && destLine.width + glyphWidth > maxWidth) {
+      totalWidth = std::max(totalWidth, destLine.width);
+      totalHeight += destLine.height + linePitch;
+      textInfo.AddTextLine(MOVE(destLine));
+      destLine = TextLine();
+    }
+
+    destLine.glyphs.push_back(PlacedGlyph{.code = code, .offset = vec2(destLine.width, 0.0f), .style = style});
+    destLine.width += glyphWidth;
+    destLine.height = std::max(destLine.height, lineHeight);
   }
-}
 
-// DxTextRenderer
-DxTextRenderer *DxTextRenderer::thisBase_ = nullptr;
-
-DxTextRenderer::DxTextRenderer() { colorVertex_ = D3DCOLOR_ARGB(255, 255, 255, 255); }
-
-DxTextRenderer::~DxTextRenderer() {}
-
-bool DxTextRenderer::Initialize() {
-  if (thisBase_) return false;
-
-  {
-    Lock lock(GetLock());
-
-    winFont_.FCreateFont(Font::GOTHIC, 20, true);
-  }
-
-  thisBase_ = this;
   return true;
 }
 
-void DxTextRenderer::SetFont(LOGFONT &logFont) {
-  Lock lock(GetLock());
+TextInfo TextRenderer::createTextInfo(Text *dxText) {
+  Lock lock(mLock);
 
-  winFont_.FCreateFontIndirect(logFont);
-}
+  TextInfo res;
 
-SIZE DxTextRenderer::_GetTextSize(HDC hDC, wchar_t *pText) {
-  // 文字コード
-  int charCount = 1;
-  int code = 0;
+  const TextFont &font = dxText->font();
+  if (!font.mSDLFont) return res;
+  const SDL::FontRef sdlFont = *font.mSDLFont;
 
-  // 文字サイズ計算
-  SIZE size;
-  ::GetTextExtentPoint32(hDC, pText, charCount, &size);
-  return size;
-}
+  const int borderWidth = font.borderType != TextBorderType::None ? font.borderWidth : 0;
+  const irect margin = dxText->margin();
 
-bool DxTextRenderer::_GetTextInfoSub(DxTextLine &destLine, const String &text, DxText *dxText,
-                                     DxTextInfo *textInfo, HDC &hDC, LONG &totalWidth, LONG &totalHeight) {
-  bool res = true;
+  const TextStyle baseStyle{
+    .size = dxText->fontSize(),
+    .weight = dxText->fontWeight(),
+    .italic = dxText->isFontItalic(),
+    .topColor = font.color.first.rgb(),
+    .bottomColor = font.color.second.rgb(),
+    .borderColor = font.borderColor.rgb(),
+  };
 
-  DxFont &dxFont = dxText->GetFont();
-  float sidePitch = dxText->GetSidePitch();
-  float linePitch = dxText->GetLinePitch();
-  LONG widthMax = dxText->GetMaxWidth();
-  LONG heightMax = dxText->GetMaxHeight();
-  LONG widthBorder = dxFont.GetBorderType() != TextBorderType::None ? dxFont.GetBorderWidth() : 0L;
+  Vec<TextSpan> spans;
+  if (dxText->isSyntacticAnalysis()) {
+    const String text = _ReplaceRenderText(String(dxText->text()));
+    const auto ast = MarkupParser::parse(text);
+    const auto sequence = TextParser::convertSequence(ast);
 
-  destLine.SetSidePitch(sidePitch);
-
-  if (widthMax > 0 && widthMax < dxText->GetFontSize()) return false;
-
-  const String strFirstForbid = "」、。";
-
-  wchar_t *pText = const_cast<wchar_t *>(text.data());
-  wchar_t *eText = const_cast<wchar_t *>(text.data() + text.size());
-  while (true) {
-    if (*pText == L'\0' || pText >= eText) break;
-
-    // 文字コード
-    int charCount = 1;
-    UINT code = *pText;
-
-    // 禁則処理
-    SIZE sizeNext;
-    ZeroMemory(&sizeNext, sizeof(SIZE));
-    wchar_t *pNextChar = pText + charCount;
-    if (pNextChar < eText) {
-      // 次の文字
-      String strNext = "";
-      strNext.resize(1);
-      memcpy(&strNext[0], pNextChar, strNext.size() * sizeof(wchar_t));
-
-      bool bFirstForbid = strFirstForbid.find(strNext) != String::npos;
-      if (bFirstForbid) sizeNext = _GetTextSize(hDC, pNextChar);
+    TextSpanBuilder builder(baseStyle);
+    for (auto &tag : sequence) {
+      std::visit(
+        overloaded{
+          [&](const TextTag &t) { builder.text(t.text); },
+          [&](const NewlineTag &) { builder.newline(); },
+          [&](const FontTag &f) {
+            if (f.reset) builder.clear();
+            if (f.size) builder.size(static_cast<int>(*f.size));
+            if (f.ox) builder.offsetX(*f.ox);
+            if (f.oy) builder.offsetY(*f.oy);
+            if (f.italic) builder.italic(*f.italic);
+            if (f.weight) builder.weight(static_cast<int>(*f.weight));
+            if (f.backgroundColor) builder.bottomColor(*f.backgroundColor);
+            if (f.textColor) builder.topColor(*f.textColor);
+            if (f.outlineColor) builder.borderColor(*f.outlineColor);
+          },
+          [&](const RubyTag &r) {
+            RubyConfig cfg;
+            cfg.text = r.rubyText;
+            if (r.size) cfg.size = static_cast<int>(*r.size);
+            if (r.weight) cfg.weight = static_cast<int>(*r.weight);
+            cfg.margin = vec2(r.leftMargin.value_or(0.0f), r.topMargin.value_or(0.0f));
+            builder.ruby(r.rubyBase, cfg);
+          },
+          [](const UnknownTag &) {
+            // UnknownTag: ignored
+          },
+        },
+        tag
+      );
     }
+    spans = builder.extract();
+  } else {
+    spans.push_back(TextSpan{.text = _ReplaceRenderText(String(dxText->text())), .style = baseStyle});
+  }
 
-    // 文字サイズ計算
-    SIZE size = _GetTextSize(hDC, pText);
-    LONG lw = size.cx + widthBorder + sidePitch;
-    LONG lh = size.cy;
-    if (heightMax > 0 && totalHeight + size.cy > heightMax) {
-      res = false;
-      break;
-    }
-    if (widthMax > 0 && destLine.width_ + lw + sizeNext.cx >= widthMax) {
-      // 改行
-      totalWidth = std::max(totalWidth, destLine.width_);
-      totalHeight += destLine.height_ + linePitch;
+  float totalWidth = 0.0f;
+  float totalHeight = 0.0f;
+  TextLine curLine;
+  curLine.width = static_cast<float>(margin.x());
 
-      // Move value then re-init
-      textInfo->AddTextLine(MOVE(destLine));
-      destLine = DxTextLine();
-
-      destLine.SetSidePitch(sidePitch);
-
+  for (auto &[text, style, ruby, isNewline] : spans) {
+    if (isNewline) {
+      totalWidth = std::max(totalWidth, curLine.width);
+      totalHeight += curLine.height + dxText->linePitch();
+      res.AddTextLine(MOVE(curLine));
+      curLine = TextLine();
       continue;
     }
 
-    destLine.width_ += lw;
-    destLine.height_ = std::max(destLine.height_, lh);
-    destLine.code_.push_back(code);
+    applyStyle(sdlFont, style, dxText);
 
-    pText += charCount;
+    if (ruby) {
+      const float lineStartX = curLine.width;
+      if (!_LayoutSpanText(curLine, res, text, style, sdlFont, dxText, totalWidth, totalHeight)) break;
+      const float baseWidth = curLine.width - lineStartX;
+
+      TextStyle rubyStyle = style;
+      const int rubySize = ruby->size.value_or(dxText->fontSize() / 2);
+      rubyStyle.size = rubySize;
+      applyStyle(sdlFont, rubyStyle, dxText);
+
+      curLine.rubies.emplace_back(
+        vec2(lineStartX + ruby->margin.x, -static_cast<float>(rubySize) + ruby->margin.y),
+        ruby->text,
+        rubyStyle,
+        baseWidth
+      );
+
+      applyStyle(sdlFont, style, dxText);
+    } else {
+      if (!_LayoutSpanText(curLine, res, text, style, sdlFont, dxText, totalWidth, totalHeight)) break;
+    }
   }
+
+  if (!curLine.glyphs.empty() || res.GetLineCount() == 0) {
+    totalWidth = std::max(totalWidth, curLine.width);
+    totalHeight += curLine.height;
+    res.AddTextLine(MOVE(curLine));
+  }
+
+  res.totalWidth = totalWidth + static_cast<float>(borderWidth);
+  res.totalHeight = totalHeight + static_cast<float>(borderWidth);
 
   return res;
 }
 
-Vec<String> GetScannerStringArgumentList(DxTextScanner &scan, Vec<wchar_t>::iterator beg) {
-  Vec<String> list;
-
-  scan.SetCurrentPointer(beg);
-
-  DxTextToken &tok = scan.Next();
-  String tmp = "";
-
-  auto _AddStr = [&]() {
-    tmp = StringUtility::Trim(tmp);
-    if (tmp.size() > 0) list.push_back(tmp);
-    tmp = "";
-  };
-
-  if (tok.GetType() == DxTextToken::Type::OpenP) {
-    while (true) {
-      tok = scan.Next();
-
-      DxTextToken::Type type = tok.GetType();
-      if (type == DxTextToken::Type::CloseP || type == DxTextToken::Type::Comma) {
-        _AddStr();
-        if (type == DxTextToken::Type::CloseP) break;
-      } else
-        tmp += tok.GetElement();
-    }
-  } else {
-    tmp = tok.GetElement();
-    _AddStr();
-  }
-
-  return list;
-}
-
-DxTextInfo DxTextRenderer::CreateTextInfo(DxText *dxText) {
-  Lock lock(GetLock());
-
-  SetFont(dxText->dxFont_.GetLogFont());
-
-  DxTextInfo res;
-
-  const String &text = dxText->GetText();
-  DxFont &dxFont = dxText->GetFont();
-  LONG linePitch = dxText->GetLinePitch();
-  LONG widthMax = dxText->GetMaxWidth();
-  LONG heightMax = dxText->GetMaxHeight();
-  DxRect<LONG> &margin = dxText->GetMargin();
-
-  optional<Font> fontTemp;
-
-  HDC hDC = ::GetDC(nullptr);
-  HFONT oldFont = (HFONT)::SelectObject(hDC, winFont_.GetHandle());
-
-  bool bEnd = false;
-  LONG totalWidth = 0;
-  LONG totalHeight = 0;
-  LONG widthBorder = dxFont.GetBorderType() != TextBorderType::None ? dxFont.GetBorderWidth() : 0L;
-
-  struct TempFontData {
-    D3DCOLOR colorTop;
-    D3DCOLOR colorBottom;
-    D3DCOLOR colorBorder;
-    bool italic;
-    bool underl;
-    bool strike;
-  };
-
-  const TempFontData orgFontData = {dxFont.GetTopColor(),
-                                    dxFont.GetBottomColor(),
-                                    dxFont.GetBorderColor(),
-                                    (bool)dxFont.GetLogFont().lfItalic,
-                                    (bool)dxFont.GetLogFont().lfUnderline,
-                                    (bool)dxFont.GetLogFont().lfStrikeOut};
-  TempFontData curFontData = orgFontData;
-
-  DxTextLine textLine;
-  textLine.width_ = margin.left;
-
-  if (dxText->IsSyntacticAnalysis()) {
-    DxTextScanner scan(text);
-    while (!bEnd) {
-      if (!scan.HasNext()) {
-        // 残りを加える
-        if (textLine.code_.size() > 0) {
-          totalWidth = std::max(totalWidth, textLine.width_);
-          totalHeight += textLine.height_;
-
-          // Copy and add
-          res.AddTextLine(DxTextLine(textLine));
-        }
-        break;
-      }
-
-      DxTextToken &tok = scan.Next();
-      DxTextToken::Type typeToken = tok.GetType();
-      if (typeToken == DxTextToken::Type::Text) {
-        String text = tok.GetElement();
-        text = _ReplaceRenderText(text);
-        if (text.size() == 0 || text == "") continue;
-
-        if (!_GetTextInfoSub(textLine, text, dxText, &res, hDC, totalWidth, totalHeight)) bEnd = true;
-      } else if (typeToken == TOKEN_TAG_START) {
-        size_t indexTag = textLine.code_.size();
-
-        tok = scan.Next();
-        const String &element = tok.GetElement();
-
-        if (element == TAG_NEW_LINE) {
-          if (textLine.height_ == 0) {
-            // Insert a dummy space if there is no text
-            _GetTextInfoSub(textLine, " ", dxText, &res, hDC, totalWidth, totalHeight);
-          }
-
-          totalWidth = std::max(totalWidth, textLine.width_);
-          totalHeight += textLine.height_ + linePitch;
-
-          // Move value then re-init
-          res.AddTextLine(MOVE(textLine));
-          textLine = DxTextLine();
-        } else if (element == TAG_RUBY) {
-          struct Data {
-            Box<DxTextTag_Ruby> tag;
-            LONG sizeOff = 0;
-            LONG weightRuby = FW_BOLD;
-            LONG leftOff = 0;
-            LONG topOff = 0;
-            LONG pitchOff = 0;
-          } data;
-
-          data.tag.reset(new DxTextTag_Ruby());
-          data.tag->SetTagIndex(indexTag);
-
-          //--------------------------------------------------------------
-
-          auto _FuncSetText = [](Data *i, DxTextScanner &sc) { i->tag->SetText(sc.Next().GetString()); };
-          auto _FuncSetRuby = [](Data *i, DxTextScanner &sc) { i->tag->SetRuby(sc.Next().GetString()); };
-          auto _FuncSetSize = [](Data *i, DxTextScanner &sc) { i->sizeOff = sc.Next().GetInteger(); };
-          auto _FuncSetWeight = [](Data *i, DxTextScanner &sc) { i->weightRuby = sc.Next().GetInteger(); };
-          auto _FuncSetLeft = [](Data *i, DxTextScanner &sc) { i->leftOff = sc.Next().GetInteger(); };
-          auto _FuncSetTop = [](Data *i, DxTextScanner &sc) { i->topOff = sc.Next().GetInteger(); };
-          auto _FuncSetPitch = [](Data *i, DxTextScanner &sc) { i->pitchOff = sc.Next().GetInteger(); };
-
-          // Do NOT use [&] lambdas
-          static const HashMap<String, std::function<void(Data *, DxTextScanner &)>> mapFunc = {
-            {"rb", _FuncSetText},
-            {"rt", _FuncSetRuby},
-            {"size", _FuncSetSize},
-            {"sz", _FuncSetSize},
-            {"wg", _FuncSetWeight},
-            {"ox", _FuncSetLeft},
-            {"oy", _FuncSetTop},
-            {"op", _FuncSetPitch},
-          };
-
-          //--------------------------------------------------------------
-
-          while (true) {
-            tok = scan.Next();
-            if (tok.GetType() == TOKEN_TAG_END) break;
-            const String &str = tok.GetElement();
-
-            auto itrFind = mapFunc.find(str);
-            if (itrFind != mapFunc.end()) {
-              scan.CheckType(scan.Next(), DxTextToken::Type::Equal);
-              itrFind->second(&data, scan);
-            }
-          }
-
-          size_t linePos = res.GetLineCount();
-          size_t codeCount = textLine.GetTextCodes().size();
-
-          const String &text = data.tag->GetText();
-
-          DxTextLine textLineRuby = textLine;
-          _GetTextInfoSub(textLine, text, dxText, &res, hDC, totalWidth, totalHeight);
-
-          SIZE sizeTextBase;
-          ::GetTextExtentPoint32(hDC, &text[0], text.size(), &sizeTextBase);
-
-          LONG rubyFontWidth = dxText->GetFontSize() / 2L + data.sizeOff;
-          size_t rubyCount = StringUtility::CountAsciiSizeCharacter(data.tag->GetRuby());
-          if (rubyCount > 0) {
-            LONG rubySpace = std::max(sizeTextBase.cx - rubyFontWidth / 2L, 0L);
-            LONG rubyGap = rubySpace / std::max((LONG)rubyCount, 1L) - rubyFontWidth / 2L;
-            LONG rubyPitch = std::clamp(rubyGap, 0L, (LONG)(rubyFontWidth * 1.2f));
-
-            data.tag->SetLeftMargin(data.leftOff);
-            data.tag->SetTopMargin(data.topOff);
-
-            shared_ptr<DxText> dxTextRuby(new DxText());
-            dxTextRuby->SetText(data.tag->GetRuby());
-            dxTextRuby->SetFont(dxFont);
-            dxTextRuby->SetPosition(dxText->GetPosition());
-            dxTextRuby->SetMaxWidth(dxText->GetMaxWidth());
-            dxTextRuby->SetSidePitch(rubyPitch + data.pitchOff);
-            dxTextRuby->SetLinePitch(linePitch + dxText->GetFontSize() - rubyFontWidth);
-            dxTextRuby->SetFontWeight(data.weightRuby);
-            dxTextRuby->SetFontItalic(false);
-            dxTextRuby->SetFontUnderLine(false);
-            dxTextRuby->SetFontSize(rubyFontWidth);
-            dxTextRuby->SetFontBorderWidth(dxFont.GetBorderWidth() / 2);
-            data.tag->SetRenderText(dxTextRuby);
-
-            size_t currentCodeCount = textLineRuby.GetTextCodes().size();
-            if (codeCount == currentCodeCount) {
-              // タグが完全に次の行に回る場合
-              data.tag->SetTagIndex(0);
-              textLine.tag_.push_back(MOVE(data.tag));
-            } else {
-              textLineRuby.tag_.push_back(MOVE(data.tag));
-            }
-          }
-        } else if (element == TAG_FONT || element == TAG_FONT2) {
-          DxFont font = dxText->GetFont();
-          LOGFONT &logFont = font.GetLogFont();
-
-          struct Data {
-            Box<DxTextTag_Font> tag;
-            bool bClear = false;
-            TempFontData *fontData = nullptr;
-            LOGFONT *logFont = nullptr;
-          } data;
-
-          data.tag.reset(new DxTextTag_Font());
-          data.tag->SetTagIndex(indexTag);
-          data.fontData = &curFontData;
-          data.logFont = &logFont;
-
-          //--------------------------------------------------------------
-
-#define CHK_EQ                                                                                                         \
-  scan.CheckType(scan.Next(), DxTextToken::Type::Equal);                                                               \
-  auto pointerBefore = scan.GetCurrentPointer();                                                                       \
-  DxTextToken &arg = scan.Next();
-#define INIT_LAMBDA(_name) auto _name = [](Data * i, DxTextScanner & scan)
-#define INIT_LAMBDA2(_name) auto _name = [&](Data * i, DxTextScanner & scan)
-          INIT_LAMBDA(_FuncClear) { i->bClear = true; };
-          INIT_LAMBDA(_FuncSetSize) {
-            CHK_EQ;
-            i->logFont->lfHeight = arg.GetInteger();
-          };
-          INIT_LAMBDA(_FuncSetWeight) {
-            CHK_EQ;
-            i->logFont->lfWeight = arg.GetInteger();
-          };
-          INIT_LAMBDA(_FuncSetItalic) {
-            CHK_EQ;
-            i->fontData->italic = arg.GetBoolean();
-          };
-          INIT_LAMBDA(_FuncSetOffX) {
-            CHK_EQ;
-            i->tag->GetOffset().x = arg.GetInteger();
-          };
-          INIT_LAMBDA(_FuncSetOffY) {
-            CHK_EQ;
-            i->tag->GetOffset().y = arg.GetInteger();
-          };
-
-          auto __FuncSetColor_S = [](int col, D3DCOLOR *dst, DWORD mask, byte shift) {
-            byte c = ColorAccess::ClampColorRet(col);
-            *dst = ((*dst) & mask) | (c << shift);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SB_R) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBottom, 0xff00ffff, 16);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SB_G) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBottom, 0xffff00ff, 8);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SB_B) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBottom, 0xffffff00, 0);
-          };
-          INIT_LAMBDA2(_FuncSetColor_ST_R) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorTop, 0xff00ffff, 16);
-          };
-          INIT_LAMBDA2(_FuncSetColor_ST_G) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorTop, 0xffff00ff, 8);
-          };
-          INIT_LAMBDA2(_FuncSetColor_ST_B) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorTop, 0xffffff00, 0);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SO_R) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBorder, 0xff00ffff, 16);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SO_G) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBorder, 0xffff00ff, 8);
-          };
-          INIT_LAMBDA2(_FuncSetColor_SO_B) {
-            CHK_EQ;
-            __FuncSetColor_S(arg.GetInteger(), &i->fontData->colorBorder, 0xffffff00, 0);
-          };
-
-          auto __FuncSetColor_P = [](DxTextScanner &scan, Vec<wchar_t>::iterator before, D3DCOLOR *dst) {
-            scan.SetCurrentPointer(before);
-            if (scan.GetToken().GetType() == DxTextToken::Type::OpenP) {
-              Vec<String> list = GetScannerStringArgumentList(scan, before);
-              if (list.size() >= 3) {
-                byte r = ColorAccess::ClampColorRet(StringUtility::ToInteger(list[0]));
-                byte g = ColorAccess::ClampColorRet(StringUtility::ToInteger(list[1]));
-                byte b = ColorAccess::ClampColorRet(StringUtility::ToInteger(list[2]));
-                *dst = ((*dst) & 0xff000000) | (D3DCOLOR_XRGB(r, g, b) & 0x00ffffff);
-              }
-            } else {
-              uint32_t color = scan.GetToken().GetInteger();
-              *dst = ((*dst) & 0xff000000) | (color & 0x00ffffff);
-            }
-          };
-          INIT_LAMBDA2(_FuncSetColor_P_B) {
-            CHK_EQ;
-            __FuncSetColor_P(scan, pointerBefore, &i->fontData->colorBottom);
-          };
-          INIT_LAMBDA2(_FuncSetColor_P_T) {
-            CHK_EQ;
-            __FuncSetColor_P(scan, pointerBefore, &i->fontData->colorTop);
-          };
-          INIT_LAMBDA2(_FuncSetColor_P_O) {
-            CHK_EQ;
-            __FuncSetColor_P(scan, pointerBefore, &i->fontData->colorBorder);
-          };
-#undef CHK_EQ
-#undef INIT_LAMBDA
-#undef INIT_LAMBDA2
-
-          // Do NOT use [&] lambdas
-          static const HashMap<String, std::function<void(Data *, DxTextScanner &)>> mapFunc = {
-            {"r", _FuncClear},
-            {"rs", _FuncClear},
-            {"reset", _FuncClear},
-            {"c", _FuncClear},
-            {"clr", _FuncClear},
-            {"clear", _FuncClear},
-
-            {"sz", _FuncSetSize},
-            {"size", _FuncSetSize},
-            {"wg", _FuncSetWeight},
-            {"it", _FuncSetItalic},
-            //{ "un", LAMBDA_SET_B(fontData->underl) },		//doesn't work
-            //{ "st", LAMBDA_SET_B(fontData->strike) },		//doesn't work
-            {"ox", _FuncSetOffX},
-            {"oy", _FuncSetOffY},
-
-            {"br", _FuncSetColor_SB_R},
-            {"bg", _FuncSetColor_SB_G},
-            {"bb", _FuncSetColor_SB_B},
-            {"tr", _FuncSetColor_ST_R},
-            {"tg", _FuncSetColor_ST_G},
-            {"tb", _FuncSetColor_ST_B},
-            {"or", _FuncSetColor_SO_R},
-            {"og", _FuncSetColor_SO_G},
-            {"ob", _FuncSetColor_SO_B},
-
-            {"bc", _FuncSetColor_P_B},
-            {"tc", _FuncSetColor_P_T},
-            {"oc", _FuncSetColor_P_O},
-          };
-
-          //--------------------------------------------------------------
-
-          while (true) {
-            tok = scan.Next();
-            if (tok.GetType() == TOKEN_TAG_END) break;
-            // else if (tok.GetType() == DxTextToken::Type::TK_COMMA) continue;
-            String command = tok.GetElement();
-
-            auto itrFind = mapFunc.find(command);
-            if (itrFind != mapFunc.end()) itrFind->second(&data, scan);
-          }
-
-          if (data.bClear) {
-            widthBorder = dxFont.GetBorderType() != TextBorderType::None ? dxFont.GetBorderWidth() : 0L;
-
-            fontTemp = {};
-            ::SelectObject(hDC, oldFont);
-
-            curFontData = orgFontData;
-          } else {
-            widthBorder = font.GetBorderType() != TextBorderType::None ? font.GetBorderWidth() : 0L;
-
-            fontTemp = Font();
-            fontTemp->FCreateFontIndirect(logFont);
-
-            ::SelectObject(hDC, fontTemp->GetHandle());
-          }
-
-          font.SetBottomColor(curFontData.colorBottom);
-          font.SetTopColor(curFontData.colorTop);
-          font.SetBorderColor(curFontData.colorBorder);
-          logFont.lfItalic = curFontData.italic;
-          logFont.lfUnderline = curFontData.underl;
-          logFont.lfStrikeOut = curFontData.strike;
-
-          data.tag->SetFont(font);
-          textLine.tag_.push_back(MOVE(data.tag));
-        } else {
-          String text = TAG_START;
-          text += tok.GetElement();
-          while (true) {
-            if (tok.GetType() == TOKEN_TAG_END) break;
-            tok = scan.Next();
-            text += tok.GetElement();
-          }
-          text = _ReplaceRenderText(text);
-          if (text.size() == 0 || text == "") continue;
-
-          if (!_GetTextInfoSub(textLine, text, dxText, &res, hDC, totalWidth, totalHeight)) bEnd = true;
-        }
-      }
-    }
-  } else {
-    String text = dxText->GetText();
-    text = _ReplaceRenderText(text);
-    if (text.size() > 0) {
-      _GetTextInfoSub(textLine, text, dxText, &res, hDC, totalWidth, totalHeight);
-      res.AddTextLine(DxTextLine(textLine));
-    }
-  }
-
-  res.totalWidth_ = totalWidth + widthBorder;
-  res.totalHeight_ = totalHeight + widthBorder;
-  ::SelectObject(hDC, oldFont);
-  ::ReleaseDC(nullptr, hDC);
-
-  return res;
-}
-
-String DxTextRenderer::_ReplaceRenderText(String text) {
-  // StringUtility::ReplaceAll(text, x, L'\0') is "erase all occurences of x"
-  text = StringUtility::ReplaceAll(text, L'\r', L'\0');
-  text = StringUtility::ReplaceAll(text, L'\n', L'\0');
-  text = StringUtility::ReplaceAll(text, L'\t', L'\0');
-  text = StringUtility::ReplaceAll(text, "&nbsp;", " ");
-  text = StringUtility::ReplaceAll(text, "&quot;", "\"");
-  text = StringUtility::ReplaceAll(text, "&osb;", "[");
-  text = StringUtility::ReplaceAll(text, "&csb;", "]");
+String TextRenderer::_ReplaceRenderText(String text) {
+  text = StringUtils::replace(text, "\r", "");
+  text = StringUtils::replace(text, "\n", "");
+  text = StringUtils::replace(text, "\t", "");
+  text = StringUtils::replace(text, "&nbsp;", " ");
+  text = StringUtils::replace(text, "&quot;", "\"");
+  text = StringUtils::replace(text, "&osb;", "[");
+  text = StringUtils::replace(text, "&csb;", "]");
   return text;
 }
 
-void DxTextRenderer::_CreateRenderObject(shared_ptr<DxTextRenderObject> objRender, DxText *pDxText, const POINT &pos,
-                                         DxFont dxFont, const DxTextLine &textLine) {
-  SetFont(dxFont.GetLogFont());
+// Looks up (or creates) the cached glyph bitmap for `code` at the given resolved font/style, and
+// builds a fresh Sprite2D positioned at `offset` (+ the glyph's own bearing). Applies size/style
+// to `font` itself first, so the CharCacheKey built here and the font state CharGlyph::create
+// actually renders with are always in sync (see CharCacheKey's size_/weight_/italic_ fields).
+Rc<Sprite2D> TextRenderer::_GetGlyphSprite(
+  const u32 code, const TextFont &dxFont, const TextStyle &style, const SDL::FontRef font, Text *dxText,
+  const vec2 offset
+) {
+  applyStyle(font, style, dxText);
 
-  DxCharCacheKey keyFont;
-  keyFont.font_ = dxFont;
+  CharCacheKey key;
+  key.mGlyphCode = code;
+  key.font_ = dxFont;
+  key.size_ = style.size.value_or(dxText->fontSize());
+  key.weight_ = style.weight.value_or(dxText->fontWeight());
+  key.italic_ = style.italic.value_or(dxText->isFontItalic());
 
-  LONG textHeight = textLine.GetHeight();
-
-  LONG xRender = pos.x;
-  LONG yRender = pos.y;
-  LONG xOffset = 0;
-  LONG yOffset = 0;
-
-  size_t countTag = textLine.GetTagCount();
-  size_t indexTag = 0;
-  size_t countCode = textLine.code_.size();
-
-  for (size_t iCode = 0; iCode < countCode; ++iCode) {
-    for (; indexTag < countTag;) {
-      const DxTextTag *tag = textLine.GetTag(indexTag);
-
-      size_t tagNo = tag->GetTagIndex();
-      if (tagNo != iCode) break;
-
-      TextTagType type = tag->GetTagType();
-      if (type == TextTagType::Font) {
-        DxTextTag_Font *font = (DxTextTag_Font *)tag;
-
-        dxFont = font->GetFont();
-        keyFont.font_ = dxFont;
-        xOffset = font->GetOffset().x;
-        yOffset = font->GetOffset().y;
-
-        {
-          Lock lock(GetLock());
-
-          winFont_.FCreateFontIndirect(dxFont.GetLogFont());
-        }
-
-        indexTag++;
-      } else if (type == TextTagType::Ruby) {
-        DxTextTag_Ruby *ruby = (DxTextTag_Ruby *)tag;
-
-        shared_ptr<DxText> textRuby = ruby->GetRenderText();
-
-        DxRect<LONG> margin;
-        margin.left = xRender + ruby->GetLeftMargin();
-        margin.top = pos.y - textRuby->GetFontSize() + ruby->GetTopMargin();
-        textRuby->SetMargin(margin);
-
-        POINT bias = {0, 0};
-
-        objRender->AddRenderObject(textRuby->CreateRenderObject(), bias);
-
-        SetFont(dxFont.GetLogFont());
-
-        indexTag++;
-      } else
-        break;
-    }
-
-    LONG yGap = 0L;
-    yRender = pos.y + yGap;
-
-    keyFont.code_ = textLine.code_[iCode];
-
-    DxCharGlyph *dxChar = cache_.glyph(keyFont);
-    if (dxChar == nullptr) {
-      DxCharGlyph newGlyph(keyFont.code_);
-
-      bool ok = newGlyph.Create(GetLock(), winFont_, &dxFont);
-      if (ok) {
-        dxChar = cache_.addGlyph(keyFont, MOVE(newGlyph));
-      }
-    }
-
-    if (dxChar) {
-      shared_ptr<Sprite2D> spriteText(new Sprite2D());
-      spriteText->SetTexture(dxChar->GetTexture());
-
-      //		int objWidth = texture->width();//dxChar->width();
-      //		int objHeight = texture->height();//dxChar->height();
-      LONG charWidth = dxChar->GetMaxSize().x;
-      LONG charHeight = dxChar->GetMaxSize().y;
-
-      DxRect<LONG> rcDest(
-        xRender + xOffset, yRender + yOffset, charWidth + xRender + xOffset, charHeight + yRender + yOffset
-      );
-      DxRect<LONG> rcSrc(0, 0, charWidth, charHeight);
-      spriteText->SetVertex(rcSrc, rcDest, colorVertex_);
-
-      objRender->AddRenderObject(shared_ptr<Sprite2D>(spriteText));
-
-      LONG chrWidth = 0;
-      if (pDxText->GetFixedWidth() > 0)
-        chrWidth = pDxText->GetFixedWidth();
-      else
-        chrWidth = dxChar->GetSize().x - dxFont.GetBorderWidth();
-      xRender += chrWidth + textLine.GetSidePitch();
-    }
+  CharGlyph *glyph = cache_.glyph(key);
+  if (glyph == nullptr) {
+    CharGlyph newGlyph(code);
+    if (!newGlyph.create(mLock, font, &dxFont)) return nullptr;
+    glyph = cache_.addGlyph(key, MOVE(newGlyph));
   }
+
+  auto sprite = std::make_shared<Sprite2D>();
+  sprite->material.texture = glyph->texture();
+  sprite->sourceRect(irect{0, 0, static_cast<int>(glyph->maxSize().x), static_cast<int>(glyph->maxSize().y)});
+  sprite->destinationRect(
+    rect{0.0f, 0.0f, static_cast<float>(glyph->maxSize().x), static_cast<float>(glyph->maxSize().y)}
+  );
+  sprite->color = mVertexColor;
+  sprite->transform.position = vec3(
+    offset.x + static_cast<float>(glyph->bearing().x), offset.y + static_cast<float>(glyph->bearing().y), 0.0f
+  );
+
+  return sprite;
 }
 
-shared_ptr<DxTextRenderObject> DxTextRenderer::CreateRenderObject(DxText *dxText, const DxTextInfo &textInfo) {
-  {
-    Lock lock(lock_);
+// Walks the already-laid-out TextInfo (see createTextInfo) line by line, applying
+// horizontal/vertical alignment and margins, and builds one Sprite2D per glyph (base text and
+// ruby annotations alike) via _GetGlyphSprite. Much simpler than the old code since layout
+// (line-wrapping, per-glyph style resolution) already happened in createTextInfo - this is pure
+// placement + cache lookup now, no GDI HDC/tag-scanner state machine.
+Rc<TextRenderObject> TextRenderer::createRenderObject(Text *text, const TextInfo &textInfo) {
+  Lock lock(mLock);
 
-    shared_ptr<DxTextRenderObject> objRender(new DxTextRenderObject());
-    objRender->SetPosition(dxText->GetPosition());
-    objRender->SetVertexColor(dxText->GetVertexColor());
-    objRender->SetPermitCamera(dxText->IsPermitCamera());
-    objRender->SetShader(dxText->GetShader());
+  auto render = std::make_shared<TextRenderObject>();
+  render->position(vec2(text->position()));
+  render->vertexColor(text->vertexColor());
+  render->isPermitCamera(text->isPermitCamera());
+  render->shader(text->shader());
 
-    DxFont &dxFont = dxText->GetFont();
-    LONG linePitch = dxText->GetLinePitch();
-    LONG widthMax = dxText->GetMaxWidth();
-    LONG heightMax = dxText->GetMaxHeight();
-    DxRect<LONG> &margin = dxText->GetMargin();
-    TextAlignment alignmentHorizontal = dxText->GetHorizontalAlignment();
-    TextAlignment alignmentVertical = dxText->GetVerticalAlignment();
+  const TextFont &dxFont = text->font();
+  if (!dxFont.mSDLFont) return render;
+  const SDL::FontRef font = *dxFont.mSDLFont;
 
-    {
-      POINT pos = {0, 0};
+  const float maxWidth = static_cast<float>(text->maxWidth());
+  const float maxHeight = static_cast<float>(text->maxHeight());
+  const irect margin = text->margin();
+  const TextAlignment horizontalAlignment = text->horizontalAlignment();
+  const TextAlignment verticalAlignment = text->verticalAlignment();
+  const bool bAutoIndent = textInfo.IsAutoIndent();
 
-      bool bAutoIndent = textInfo.IsAutoIndent();
+  vec2 pos{0.0f, 0.0f};
+  switch (verticalAlignment) {
+  case TextAlignment::Center:
+    pos.y = maxHeight / 2.0f - textInfo.GetTotalHeight() / 2.0f;
+    break;
+  case TextAlignment::Bottom:
+    pos.y = maxHeight - textInfo.GetTotalHeight();
+    break;
+  case TextAlignment::Top:
+  default:
+    break;
+  }
+  pos.y += static_cast<float>(margin.y());
 
-      switch (alignmentVertical) {
-      case TextAlignment::Center: {
-        LONG cy = pos.y + heightMax / 2L;
-        pos.y = cy - textInfo.totalHeight_ / 2L;
-        break;
-      }
-      case TextAlignment::Bottom: {
-        LONG by = pos.y + heightMax;
-        pos.y = by - textInfo.totalHeight_;
-        break;
-      }
-      case TextAlignment::Top:
-      default:
-        break;
-      }
-      pos.y += margin.top;
+  const int lineStart = textInfo.GetValidStartLine() - 1;
+  const int lineEnd = textInfo.GetValidEndLine() - 1;
+  const int lineCount = static_cast<int>(textInfo.GetLineCount());
 
-      LONG heightTotal = 0L;
+  for (int iLine = lineStart; iLine <= lineEnd && iLine >= 0 && iLine < lineCount; ++iLine) {
+    const auto &[width, height, glyphs, ruby] = textInfo.GetTextLine(iLine);
 
-      size_t countLine = textInfo.textLine_.size();
-      int lineStart = textInfo.GetValidStartLine() - 1;
-      int lineEnd = textInfo.GetValidEndLine() - 1;
+    pos.x = iLine == 0 ? static_cast<float>(margin.x()) : 0.0f;
 
-      for (int iLine = lineStart; iLine <= lineEnd; iLine++) {
-        const DxTextLine &textLine = textInfo.GetTextLine(iLine);
+    switch (horizontalAlignment) {
+    case TextAlignment::Center:
+      pos.x = maxWidth / 2.0f - width / 2.0f;
+      break;
+    case TextAlignment::Right:
+      pos.x = maxWidth - width;
+      break;
+    case TextAlignment::Left:
+    default:
+      if (iLine >= 1 && bAutoIndent) pos.x = text->fontSize();
+      break;
+    }
 
-        pos.x = 0;
-        if (iLine == 0) pos.x += margin.left;
+    if (maxHeight > 0.0f && pos.y + height > maxHeight) break;
 
-        switch (alignmentHorizontal) {
-        case TextAlignment::Center: {
-          LONG cx = pos.x + widthMax / 2L;
-          pos.x = cx - textLine.width_ / 2L;
-          break;
-        }
-        case TextAlignment::Right: {
-          LONG rx = pos.x + widthMax;
-          pos.x = rx - textLine.width_;
-          break;
-        }
-        case TextAlignment::Left:
-        default:
-          if (iLine >= 1 && bAutoIndent) pos.x = dxText->GetFontSize();
-          break;
-        }
+    for (const auto &[code, offset, style] : glyphs) {
+      const TextFont glyphFont = resolveFont(dxFont, style);
+      if (Rc<Sprite2D> sprite = _GetGlyphSprite(code, glyphFont, style, font, text, pos + offset + style.offset))
+        render->addGlyph(MOVE(sprite));
+    }
 
-        heightTotal += textLine.height_ + linePitch;
-        if (heightMax > 0 && heightTotal > heightMax) break;
+    for (const RubyPlacement &rb : ruby) {
+      const TextFont rubyFont = resolveFont(dxFont, rb.style);
+      float rx = pos.x + rb.offset.x;
+      const char *ptr = rb.text.data();
+      size_t remaining = rb.text.size();
+      while (remaining > 0) {
+        const u32 code = SDL::StepUTF8(&ptr, &remaining);
+        if (code == 0) break;
+        if (Rc<Sprite2D> sprite = _GetGlyphSprite(code, rubyFont, rb.style, font, text, vec2(rx, pos.y + rb.offset.y)))
+          render->addGlyph(MOVE(sprite));
 
-        _CreateRenderObject(objRender, dxText, pos, dxFont, textLine);
-
-        pos.y += textLine.height_ + linePitch;
+        int minx = 0, maxx = 0, miny = 0, maxy = 0, advance = 0;
+        font.GetGlyphMetrics(code, &minx, &maxx, &miny, &maxy, &advance);
+        rx += static_cast<float>(advance);
       }
     }
 
-    return objRender;
+    pos.y += height + text->linePitch();
   }
+
+  return render;
 }
 
-void DxTextRenderer::Render(DxText *dxText) {
-  DxTextInfo textInfo = CreateTextInfo(dxText);
-  Render(dxText, textInfo);
-}
-
-void DxTextRenderer::Render(DxText *dxText, const DxTextInfo &textInfo) {
-  {
-    Lock lock(lock_);
-
-    shared_ptr<DxTextRenderObject> objRender = CreateRenderObject(dxText, textInfo);
-    objRender->Render();
+bool TextRenderer::addFontFromFile(const Str path) {
+  const Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  if (!stream) {
+    throw Exception::fileNotFound(path);
   }
-}
 
-bool DxTextRenderer::AddFontFromFile(const String &path) {
-  String pathReduce = PathProperty::ReduceModuleDirectory(path);
+  auto font = std::make_shared<SDL::Font>(stream->baseStream(), 16);
+  if (font) {
+    Lock lock(mLock);
+    mFontCacheMap.insert_or_assign(Path::sanitize(path).value(), font);
+    DNH_LOG_INFO("addFontFromFile: Font loaded. [{}]", Path::sanitize(path).value());
+  } else {
+    DNH_LOG_ERROR("addFontFromFile: Failed to load font. [{}]", Path::sanitize(path).value());
+  }
 
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open())
-    throw gstd::wexception("AddFontFromFile: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
-
-  String source = reader->ReadToString();
-
-  DWORD count = 0;
-  HANDLE hFont = ::AddFontMemResourceEx((LPVOID)source.c_str(), source.size(), nullptr, &count);
-
-  Logger::WriteTop(StringUtility::Format("AddFontFromFile: Font loaded. [%s]", pathReduce.c_str()));
-  return hFont != 0;
+  return font != nullptr;
 }
 
 //*******************************************************************
-// DxText
+// Text
 // テキスト描画
 //*******************************************************************
-DxText::DxText() {
-  dxFont_.SetTopColor(D3DCOLOR_ARGB(255, 255, 255, 255));
-  dxFont_.SetBottomColor(D3DCOLOR_ARGB(255, 255, 255, 255));
-  dxFont_.SetBorderType(TextBorderType::None);
-  dxFont_.SetBorderWidth(0);
-  dxFont_.SetBorderColor(D3DCOLOR_ARGB(255, 255, 255, 255));
+Text::Text() {
+  mFont.color.first = {255, 255, 255, 255};
+  mFont.color.second = {255, 255, 255, 255};
+  mFont.borderType = TextBorderType::None;
+  mFont.borderWidth = 0;
+  mFont.borderColor = {255, 255, 255, 255};
 
-  LOGFONT logFont;
-  ZeroMemory(&logFont, sizeof(LOGFONT));
-  logFont.lfEscapement = 0;
-  logFont.lfWidth = 0;
-  // logFont.lfStrikeOut = 1;
-  logFont.lfCharSet = ANSI_CHARSET;
-  SetFont(logFont);
-  SetFontSize(20);
-  SetFontType(Font::GOTHIC);
-  SetFontWeight(FW_DONTCARE);
-  SetFontItalic(false);
-  SetFontUnderLine(false);
-
-  pos_.x = 0;
-  pos_.y = 0;
-  widthMax_ = 0;
-  heightMax_ = 0;
-  sidePitch_ = 0;
-  linePitch_ = 4;
-  fixedWidth_ = 0;
-  alignmentHorizontal_ = TextAlignment::Left;
-  alignmentVertical_ = TextAlignment::Top;
-
-  colorVertex_ = D3DCOLOR_ARGB(255, 255, 255, 255);
-  bPermitCamera_ = true;
-  bSyntacticAnalysis_ = true;
-
-  textHash_ = 0;
+  // The engine's default gothic font isn't installed everywhere (e.g. Meiryo is missing on some
+  // Windows installs): fall back through a few common system faces rather than failing to build text.
+  Rc<SDL::Font> font;
+  try {
+    font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20);
+  } catch (...) {
+    for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Arial"}) {
+      const auto path = System::getSystemFontFilePath(face);
+      if (!path) continue;
+      try {
+        font = std::make_shared<SDL::Font>(path->string(), 20);
+        break;
+      } catch (...) {
+      }
+    }
+  }
+  if (!font) throw Exception("Text: no usable system font found");
+  this->font(MOVE(font));
 }
 
-DxText::~DxText() {}
+Text::~Text() = default;
 
-void DxText::Copy(const DxText &src) {
-  dxFont_ = src.dxFont_;
-  pos_ = src.pos_;
-  widthMax_ = src.widthMax_;
-  heightMax_ = src.heightMax_;
-  sidePitch_ = src.sidePitch_;
-  linePitch_ = src.linePitch_;
-  fixedWidth_ = src.fixedWidth_;
-  margin_ = src.margin_;
-  alignmentHorizontal_ = src.alignmentHorizontal_;
-  alignmentVertical_ = src.alignmentVertical_;
-  colorVertex_ = src.colorVertex_;
-  text_ = src.text_;
+bool Text::fontFace(const String &faceName) {
+  const auto path = System::getSystemFontFilePath(faceName);
+  if (!path) return false;
+
+  try {
+    const float size = mFont.mSDLFont->GetSize();
+    auto font = std::make_shared<SDL::Font>(path->string(), size);
+    font->SetStyle(mBaseStyle);
+    mFont.mSDLFont = MOVE(font);
+    return true;
+  } catch (...) {
+    return false;
+  }
 }
 
-void DxText::SetFontType(const wchar_t *type) {
-  LOGFONT &info = dxFont_.GetLogFont();
-  lstrcpy(info.lfFaceName, type);
-
-  info.lfCharSet = Font::DetectCharset(type);
+void Text::Copy(const Text &src) {
+  mFont = src.mFont;
+  mBaseStyle = src.mBaseStyle;
+  mPosition = src.mPosition;
+  mMaxSize = src.mMaxSize;
+  mSidePitch = src.mSidePitch;
+  mLinePitch = src.mLinePitch;
+  mFixedWidth = src.mFixedWidth;
+  mMargin = src.mMargin;
+  mHorizontalAlignment = src.mHorizontalAlignment;
+  mVerticalAlignment = src.mVerticalAlignment;
+  mVertexColor = src.mVertexColor;
+  mText = src.mText;
 }
 
-void DxText::Render() {
-  DxTextRenderer *renderer = DxTextRenderer::GetBase();
+TextInfo Text::createTextInfo() {
+  TextRenderer &renderer = TextRenderer::instance();
 
-  renderer->SetVertexColor(colorVertex_);
-  renderer->Render(this);
+  renderer.vertexColor(mVertexColor);
+
+  return renderer.createTextInfo(this);
 }
 
-void DxText::Render(const DxTextInfo &textInfo) {
-  DxTextRenderer *renderer = DxTextRenderer::GetBase();
+Rc<TextRenderObject> Text::createRenderObject() {
+  TextRenderer &renderer = TextRenderer::instance();
 
-  renderer->SetVertexColor(colorVertex_);
-  renderer->Render(this, textInfo);
+  renderer.vertexColor(mVertexColor);
+
+  const TextInfo textInfo = renderer.createTextInfo(this);
+  return renderer.createRenderObject(this, textInfo);
 }
 
-DxTextInfo DxText::CreateTextInfo() {
-  DxTextRenderer *renderer = DxTextRenderer::GetBase();
+Rc<TextRenderObject> Text::createRenderObject(const TextInfo &textInfo) {
+  TextRenderer &renderer = TextRenderer::instance();
 
-  renderer->SetVertexColor(colorVertex_);
-
-  return renderer->CreateTextInfo(this);
-}
-
-shared_ptr<DxTextRenderObject> DxText::CreateRenderObject() {
-  DxTextRenderer *renderer = DxTextRenderer::GetBase();
-
-  renderer->SetVertexColor(colorVertex_);
-
-  DxTextInfo textInfo = renderer->CreateTextInfo(this);
-  return renderer->CreateRenderObject(this, textInfo);
-}
-
-shared_ptr<DxTextRenderObject> DxText::CreateRenderObject(const DxTextInfo &textInfo) {
-  DxTextRenderer *renderer = DxTextRenderer::GetBase();
-
-  renderer->SetVertexColor(colorVertex_);
-  return renderer->CreateRenderObject(this, textInfo);
+  renderer.vertexColor(mVertexColor);
+  return renderer.createRenderObject(this, textInfo);
 }

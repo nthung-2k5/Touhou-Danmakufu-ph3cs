@@ -1,14 +1,17 @@
 #pragma once
 
+#include <tuple>
+
 #include "RenderObject.hpp"
 #include "Texture.hpp"
+#include "Utility/Utility.hpp"
 
 namespace danmakufu {
-class DxCharGlyph;
-class DxCharCache;
-class DxCharCacheKey;
-class DxTextRenderer;
-class DxText;
+class CharGlyph;
+class CharCache;
+class CharCacheKey;
+class TextRenderer;
+class Text;
 
 enum class TextBorderType : uint8_t {
   None,
@@ -27,11 +30,13 @@ enum class TextAlignment : uint8_t {
 };
 
 //*******************************************************************
-// DxFont
+// TextFont
 //*******************************************************************
-struct DxFont {
-  friend DxCharCache;
-  friend DxCharCacheKey;
+struct TextFont {
+  friend CharCache;
+  friend CharCacheKey;
+  friend Text;
+  friend TextRenderer;
 
   Pair<u8color4> color{{255, 128, 128, 255}, {255, 32, 32, 255}};
 
@@ -40,73 +45,88 @@ struct DxFont {
   u8color4 borderColor{128, 255, 255, 255};
 
 protected:
-  LOGFONT info_;
+  Rc<SDL::Font> mSDLFont;
 };
 
 //*******************************************************************
-// DxCharGlyph
+// CharGlyph
 // 文字1文字のテクスチャ
 //*******************************************************************
-class DxCharGlyph {
+class CharGlyph {
   Rc<Texture> mTexture;
   u32 mGlyphCode;
 
-  GLYPHMETRICS glpMet_;
-  uvec2 mSize;
-  uvec2 mMaxSize;
+  uvec2 mSize;    // advance box used to lay out the next glyph (advance + 2*border, lineHeight + 2*border)
+  uvec2 mMaxSize; // actual composited bitmap/texture size (border-inclusive)
+  ivec2 mBearing; // offset from the pen position to the bitmap's top-left corner
 
 public:
-  explicit DxCharGlyph(u32 code);
+  explicit CharGlyph(u32 code);
 
-  bool Create(gstd::CriticalSection &cs, const gstd::Font &winFont, const DxFont *dxFont);
+  bool create(Mutex &mutex, SDL::FontRef font, const TextFont *textFont);
 
-  Rc<Texture> GetTexture() { return mTexture; }
-
+  GETTER(texture, mTexture)
   GETTER(glyphCode, mGlyphCode)
   GETTER(size, mSize)
   GETTER(maxSize, mMaxSize)
-
-  const GLYPHMETRICS *GetGM() const { return &glpMet_; }
+  GETTER(bearing, mBearing)
 };
 
 //*******************************************************************
-// DxCharCache
+// CharCache
 // 文字キャッシュ
 //*******************************************************************
-class DxCharCacheKey {
-  friend DxCharCache;
-  friend DxTextRenderer;
+class CharCacheKey {
+  friend CharCache;
+  friend TextRenderer;
 
   u32 mGlyphCode;
-  DxFont font_;
+  TextFont font_;
+
+  // Size/weight/italic aren't part of TextFont (they live on the mutable shared SDL::Font
+  // instead, applied via TextRenderer's applyStyle() before each glyph is created) - captured
+  // here explicitly from the resolved TextStyle so glyphs at different sizes sharing the same
+  // underlying SDL::Font don't collide in the cache.
+  int size_{0};
+  int weight_{0};
+  bool italic_{false};
+
+  // Identity for cache lookup/ordering - every field that actually affects the rendered glyph
+  // bitmap (glyph code, gradient colors, border style/width/color, size/weight/italic, and which
+  // SDL::Font is in use). u8color4 has no ordering operator of its own, so this decomposes into
+  // scalar channels.
+  auto tie() const {
+    return std::make_tuple(
+      mGlyphCode,
+      font_.color.first.r(),
+      font_.color.first.g(),
+      font_.color.first.b(),
+      font_.color.first.a(),
+      font_.color.second.r(),
+      font_.color.second.g(),
+      font_.color.second.b(),
+      font_.color.second.a(),
+      font_.borderType,
+      font_.borderWidth,
+      font_.borderColor.r(),
+      font_.borderColor.g(),
+      font_.borderColor.b(),
+      font_.borderColor.a(),
+      size_,
+      weight_,
+      italic_,
+      font_.mSDLFont.get()
+    );
+  }
 
 public:
-  bool operator==(const DxCharCacheKey &key) const {
-    bool res = true;
-    res &= (code_ == key.code_);
-    res &= (font_.colorTop_ == key.font_.colorTop_);
-    res &= (font_.colorBottom_ == key.font_.colorBottom_);
-    res &= (font_.typeBorder_ == key.font_.typeBorder_);
-    res &= (font_.widthBorder_ == key.font_.widthBorder_);
-    res &= (font_.colorBorder_ == key.font_.colorBorder_);
-    if (!res) return res;
-    res &= (memcmp(&key.font_.info_, &font_.info_, sizeof(LOGFONT)) == 0);
-    return res;
-  }
+  bool operator==(const CharCacheKey &key) const { return tie() == key.tie(); }
 
-  bool operator<(const DxCharCacheKey &key) const {
-    if (code_ != key.code_) return code_ < key.code_;
-    if (font_.colorTop_ != key.font_.colorTop_) return font_.colorTop_ < key.font_.colorTop_;
-    if (font_.colorBottom_ != key.font_.colorBottom_) return font_.colorBottom_ < key.font_.colorBottom_;
-    if (font_.typeBorder_ != key.font_.typeBorder_) return (font_.typeBorder_ < key.font_.typeBorder_);
-    if (font_.widthBorder_ != key.font_.widthBorder_) return font_.widthBorder_ < key.font_.widthBorder_;
-    if (font_.colorBorder_ != key.font_.colorBorder_) return font_.colorBorder_ < key.font_.colorBorder_;
-    return (memcmp(&key.font_.info_, &font_.info_, sizeof(LOGFONT)) < 0);
-  }
+  bool operator<(const CharCacheKey &key) const { return tie() < key.tie(); }
 };
 
-class DxCharCache {
-  friend DxTextRenderer;
+class CharCache {
+  friend TextRenderer;
 
 public:
   enum : size_t {
@@ -115,22 +135,22 @@ public:
 
 private:
   int countPri_;
-  BTreeMap<DxCharCacheKey, DxCharGlyph> mCache;
-  BTreeMap<int, DxCharCacheKey> mapPriKey_;
-  BTreeMap<DxCharCacheKey, int> mapKeyPri_;
+  BTreeMap<CharCacheKey, CharGlyph> mCache;
+  BTreeMap<int, CharCacheKey> mPriorityKeyMap;
+  BTreeMap<CharCacheKey, int> mKeyPriorityMap;
 
   void arrange();
 
 public:
-  DxCharCache();
-  ~DxCharCache();
+  CharCache();
+  ~CharCache();
 
   void clear();
 
   size_t count() const { return mCache.size(); }
 
-  DxCharGlyph *glyph(const DxCharCacheKey &key);
-  DxCharGlyph *addGlyph(const DxCharCacheKey &key, DxCharGlyph &&value);
+  CharGlyph *glyph(const CharCacheKey &key);
+  CharGlyph *addGlyph(const CharCacheKey &key, CharGlyph &&value);
 };
 
 // Holds the formatting properties for a standard text span
@@ -140,8 +160,8 @@ struct TextStyle {
   Option<bool> italic;
   vec2 offset;
 
-  Option<u8color3> bottomColor;
   Option<u8color3> topColor;
+  Option<u8color3> bottomColor;
   Option<u8color3> borderColor;
 
   bool operator==(const TextStyle &) const = default;
@@ -293,8 +313,6 @@ public:
     return *this;
   }
 
-  // --- Generators (Push spans to the vector) ---
-
   // Appends a standard text span
   TextSpanBuilder &text(const Str t) {
     if (!t.empty()) {
@@ -305,16 +323,20 @@ public:
 
   // Tag: [r] - Appends a newline and resets formatting
   TextSpanBuilder &newline() {
-    spans.push_back(TextSpan{.style = currentStyle, .isNewline = true});
+    spans.emplace_back(TextSpan{.style = currentStyle, .isNewline = true});
     clear(); // Vanilla behavior: [r] also resets formatting from other tags
     return *this;
   }
 
-  // Tag: [ruby] - Appends a furigana span using C++20 designated initializers
+  // Tag: [ruby] - Appends a furigana span
   TextSpanBuilder &ruby(const Str rb, RubyConfig config) {
-    spans.push_back(TextSpan{.text = String(rb), // rb is the main text at the bottom
-                             .style = currentStyle,  // Base text still respects current font style
-                             .ruby = MOVE(config)});
+    spans.emplace_back(
+      TextSpan{
+        .text = String(rb),    // rb is the main text at the bottom
+        .style = currentStyle, // Base text still respects current font style
+        .ruby = MOVE(config),
+      }
+    );
     return *this;
   }
 
@@ -326,67 +348,90 @@ public:
 };
 
 //*******************************************************************
-// DxTextRenderer
+// TextRenderer
 // テキスト描画エンジン
 //*******************************************************************
-class DxTextLine;
-class DxTextInfo;
-
-class DxTextLine {
-  friend DxTextRenderer;
-
-protected:
-  LONG width_;
-  LONG height_;
-  LONG sidePitch_;
-
-  Vec<UINT> code_;
-
-  Vec<Box<DxTextTag>> tag_;
-
-public:
-  DxTextLine();
-  DxTextLine(const DxTextLine &other);
-
-  DxTextLine &operator=(DxTextLine other) noexcept;
-  void swap(DxTextLine &other) noexcept;
-
-  LONG GetWidth() const { return width_; }
-
-  LONG GetHeight() const { return height_; }
-
-  LONG GetSidePitch() const { return sidePitch_; }
-
-  void SetSidePitch(const LONG pitch) { sidePitch_ = pitch; }
-
-  const Vec<UINT> &GetTextCodes() const { return code_; }
-
-  size_t GetTextCodeCount() const { return code_.size(); }
-
-  size_t GetTagCount() const { return tag_.size(); }
-
-  const DxTextTag *GetTag(size_t index) const { return tag_[index].get(); }
+// Text Node
+struct TextTag {
+  String text;
 };
 
-class DxTextInfo {
-  friend DxTextRenderer;
+// [r] Tag
+struct NewlineTag {};
+
+// [font] Tag
+struct FontTag {
+  bool reset{false};
+  Option<float> size;
+  Option<float> ox;
+  Option<float> oy;
+  Option<bool> italic;
+  Option<float> weight;
+
+  Option<u8color3> backgroundColor;
+  Option<u8color3> textColor;
+  Option<u8color3> outlineColor;
+};
+
+// [ruby] Tag
+struct RubyTag {
+  String rubyBase;          // rb
+  String rubyText;          // rt
+  Option<float> size;       // sz
+  Option<float> weight;     // wg
+  Option<float> leftMargin; // ox
+  Option<float> topMargin;  // op
+};
+
+struct UnknownTag {
+  String name;
+};
+
+using NodeTag = std::variant<TextTag, NewlineTag, FontTag, RubyTag, UnknownTag>;
+
+// One laid-out glyph within a TextLine - position is relative to the line's top-left, in the
+// text block's own local space (before Text::position()/scale()/angle() are applied).
+struct PlacedGlyph {
+  u32 code;
+  vec2 offset;
+  TextStyle style;
+};
+
+// A [ruby] annotation sitting above a run of base-text glyphs.
+struct RubyPlacement {
+  vec2 offset; // top-left of the ruby text, in the line's local space
+  String text;
+  TextStyle style; // already has .size overridden to the ruby's (smaller) size
+  float basePitch; // side pitch to use between ruby glyphs, pre-computed to spread across baseWidth
+};
+
+struct TextLine {
+  friend TextRenderer;
+
+  float width{0};
+  float height{0};
+
+  Vec<PlacedGlyph> glyphs;
+  Vec<RubyPlacement> rubies;
+};
+
+class TextInfo {
+  friend TextRenderer;
 
 protected:
-  LONG totalWidth_;
-  LONG totalHeight_;
+  float totalWidth{0};
+  float totalHeight{0};
 
-  int lineValidStart_;
-  int lineValidEnd_;
-  bool bAutoIndent_;
+  int lineValidStart_{1};
+  int lineValidEnd_{0};
+  bool bAutoIndent_{false};
 
-  Vec<DxTextLine> textLine_;
+  Vec<TextLine> textLine_;
 
 public:
-  DxTextInfo();
+  float GetTotalWidth() const { return totalWidth; }
 
-  LONG GetTotalWidth() const { return totalWidth_; }
-
-  LONG GetTotalHeight() const { return totalHeight_; }
+  float GetTotalHeight() const { return totalHeight; }
 
   int GetValidStartLine() const { return lineValidStart_; }
 
@@ -402,251 +447,217 @@ public:
 
   size_t GetLineCount() const { return textLine_.size(); }
 
-  void AddTextLine(DxTextLine &&text) { textLine_.push_back(text), lineValidEnd_++; }
-
-  const DxTextLine &GetTextLine(const size_t pos) const { return textLine_[pos]; }
-};
-
-class DxTextRenderObject {
-  struct ObjectData {
-    POINT bias;
-    shared_ptr<Sprite2D> sprite;
-  };
-
-protected:
-  POINT position_;    // 移動先座標
-  D3DXVECTOR3 scale_; // 拡大率
-  D3DXVECTOR3 angle_;
-  D3DCOLOR color_;
-  std::list<ObjectData> listData_;
-  D3DXVECTOR2 center_; // 座標変換の中心
-  bool bAutoCenter_;
-  bool bPermitCamera_;
-  shared_ptr<Shader> shader_;
-
-public:
-  DxTextRenderObject();
-  virtual ~DxTextRenderObject();
-
-  void Render();
-  void Render(const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY, const D3DXVECTOR2 &angleZ);
-  void AddRenderObject(shared_ptr<Sprite2D> obj);
-  void AddRenderObject(shared_ptr<DxTextRenderObject> obj, const POINT &bias);
-
-  POINT &GetPosition() { return position_; }
-
-  void SetPosition(const POINT &pos) {
-    position_.x = pos.x;
-    position_.y = pos.y;
+  void AddTextLine(TextLine &&line) {
+    textLine_.push_back(MOVE(line));
+    lineValidEnd_++;
   }
 
-  void SetPosition(const LONG x, const LONG y) {
-    position_.x = x;
-    position_.y = y;
-  }
-
-  void SetVertexColor(D3DCOLOR color) { color_ = color; }
-
-  void SetAngle(const D3DXVECTOR3 &angle) { angle_ = angle; }
-
-  void SetScale(const D3DXVECTOR3 &scale) { scale_ = scale; }
-
-  void SetTransCenter(const D3DXVECTOR2 &center) { center_ = center; }
-
-  void SetAutoCenter(const bool bAuto) { bAutoCenter_ = bAuto; }
-
-  void SetPermitCamera(const bool bPermit) { bPermitCamera_ = bPermit; }
-
-  shared_ptr<Shader> GetShader() { return shader_; }
-
-  void SetShader(shared_ptr<Shader> shader) { shader_ = shader; }
+  const TextLine &GetTextLine(const size_t pos) const { return textLine_[pos]; }
 };
 
-class DxTextRenderer {
-  static DxTextRenderer *thisBase_;
-
+// Owns one Sprite2D per placed glyph (base text + any ruby annotations). All sprites share a
+// single group transform (position/scale/angle/pivot) via Transform::relativeMatrix - the same
+// pattern DxScriptRenderObject uses for ObjRender_SetRelativeObject (Graphics/RenderObject.cpp).
+// No per-object 2D-camera toggle exists in the new renderer (RenderContext::camera2D applies
+// uniformly per layer, see the M2.1 DxScriptPrimitiveObject2D::SetPermitCamera precedent) -
+// isPermitCamera is kept as a property for API compatibility but is otherwise a documented no-op;
+// which layer a Text ends up enqueued into is what actually determines camera sensitivity now.
+class TextRenderObject {
 protected:
-  DxCharCache cache_;
-  gstd::Font winFont_;
-  D3DCOLOR colorVertex_;
-  gstd::CriticalSection lock_;
+  vec2 mPosition{0.f};
+  vec3 mScale{1.f, 1.f, 1.f};
+  vec3 mAngle{0.f, 0.f, 0.f};
+  u8color4 mColor{255, 255, 255, 255};
+  vec2 mCenter{0.f};
+  bool mAutoCenter{true};
+  bool mPermitCamera{true};
+  Rc<Program> mShader;
+  BlendMode mBlendMode{BlendMode::ALPHA};
 
-  SIZE _GetTextSize(HDC hDC, wchar_t *pText);
-
-  bool _GetTextInfoSub(DxTextLine &destLine, const String &text, DxText *dxText, DxTextInfo *textInfo, HDC &hDC,
-                       LONG &totalWidth, LONG &totalHeight);
-
-  void _CreateRenderObject(shared_ptr<DxTextRenderObject> objRender, DxText *pDxText, const POINT &pos, DxFont dxFont,
-                           const DxTextLine &textLine);
-
-  String _ReplaceRenderText(String text);
+  Vec<Rc<Sprite2D>> mSprites;
+  Rc<mat4> mGroupMatrix;
 
 public:
-  DxTextRenderer();
-  virtual ~DxTextRenderer();
+  TextRenderObject() = default;
+  virtual ~TextRenderObject() = default;
 
-  static DxTextRenderer *GetBase() { return thisBase_; }
+  void addGlyph(Rc<Sprite2D> sprite) { mSprites.push_back(MOVE(sprite)); }
 
-  gstd::CriticalSection &GetLock() { return lock_; }
+  void addRenderObject(const Rc<TextRenderObject> &obj) { mSprites.append_range(obj->mSprites); }
 
-  bool Initialize();
+  // Refreshes the shared group transform from position/scale/angle/pivot, then enqueues every
+  // glyph sprite into FrameRenderer's collect pass for the given layer.
+  void enqueue(RenderLayer layer, u16 subLayer);
 
-  void ClearCache() { cache_.Clear(); }
+  PROPERTY(position, mPosition)
+  PROPERTY(vertexColor, mColor)
+  PROPERTY(angle, mAngle)
+  PROPERTY(scale, mScale)
+  PROPERTY(transCenter, mCenter)
+  PROPERTY(autoCenter, mAutoCenter)
+  PROPERTY(isPermitCamera, mPermitCamera)
+  PROPERTY(shader, mShader)
+  PROPERTY(blendMode, mBlendMode)
+};
 
-  void SetFont(LOGFONT &logFont);
+class TextRenderer final : public Singleton<TextRenderer> {
+  friend Singleton;
 
-  void SetVertexColor(D3DCOLOR color) { colorVertex_ = color; }
+  TextRenderer() = default;
 
-  DxTextInfo CreateTextInfo(DxText *dxText);
+protected:
+  CharCache cache_;
+  u8color4 mVertexColor{255, 255, 255, 255};
+  Mutex mLock;
+  HashMap<String, Rc<SDL::Font>> mFontCacheMap;
 
-  shared_ptr<DxTextRenderObject> CreateRenderObject(DxText *dxText, const DxTextInfo &textInfo);
+  // Measures one span's text against the given font (font size/style are the caller's
+  // responsibility to have already applied via SDL::Font::SetSize/SetStyle) and appends glyphs
+  // to destLine, wrapping into a new line (pushed onto textInfo) whenever maxWidth is exceeded.
+  // Returns false if maxHeight was exceeded and layout should stop entirely.
+  bool _LayoutSpanText(
+    TextLine &destLine, TextInfo &textInfo, Str text, const TextStyle &style, SDL::FontRef font, Text *dxText,
+    float &totalWidth, float &totalHeight
+  );
 
-  void Render(DxText *dxText);
-  void Render(DxText *dxText, const DxTextInfo &textInfo);
+  Rc<Sprite2D> _GetGlyphSprite(
+    u32 code, const TextFont &dxFont, const TextStyle &style, SDL::FontRef font, Text *dxText, vec2 offset
+  );
 
-  size_t GetCacheCount() { return cache_.count(); }
+  // Strips characters createTextInfo doesn't want reaching the markup parser/layout (raw
+  // newlines/tabs, which [r] and word-wrap already handle) and expands the handful of HTML-style
+  // entities the script-facing text format supports.
+  static String _ReplaceRenderText(String text);
 
-  bool AddFontFromFile(const String &path);
+public:
+  Mutex &lock() { return mLock; }
+
+  static void initialize();
+
+  void clearCache() { cache_.clear(); }
+
+  PROPERTY(vertexColor, mVertexColor)
+
+  TextInfo createTextInfo(Text *text);
+
+  Rc<TextRenderObject> createRenderObject(Text *text, const TextInfo &textInfo);
+
+  size_t cacheCount() const { return cache_.count(); }
+
+  bool addFontFromFile(Str path);
 };
 
 //*******************************************************************
-// DxText
+// Text
 // テキスト描画
 //*******************************************************************
-class DxText {
-  friend DxTextRenderer;
+class Text {
+  friend TextRenderer;
 
 protected:
-  DxFont dxFont_;
+  TextFont mFont;
+  SDL::FontStyleFlags mBaseStyle{SDL::STYLE_NORMAL};
 
-  POINT pos_;
-  LONG widthMax_;
-  LONG heightMax_;
-  float sidePitch_;
-  float linePitch_;
-  float fixedWidth_;
-  DxRect<LONG> margin_;
-  TextAlignment alignmentHorizontal_;
-  TextAlignment alignmentVertical_;
-  D3DCOLOR colorVertex_;
-  bool bPermitCamera_;
-  bool bSyntacticAnalysis_;
-
-  shared_ptr<Shader> shader_;
-  String text_;
-  size_t textHash_;
-
-public:
-  DxText();
-  virtual ~DxText();
-
-  void Copy(const DxText &src);
-  virtual void Render();
-  void Render(const DxTextInfo &textInfo);
-
-  DxTextInfo CreateTextInfo();
-  shared_ptr<DxTextRenderObject> CreateRenderObject();
-  shared_ptr<DxTextRenderObject> CreateRenderObject(const DxTextInfo &textInfo);
-
-  DxFont &GetFont() { return dxFont_; }
-
-  void SetFont(DxFont &font) { dxFont_ = font; }
-
-  void SetFont(LOGFONT &logFont) { dxFont_.SetLogFont(logFont); }
-
-  void SetFontType(const wchar_t *type);
-
-  LONG GetFontSize() { return dxFont_.GetLogFont().lfHeight; }
-
-  void SetFontSize(LONG size) { dxFont_.GetLogFont().lfHeight = size; }
-
-  LONG GetFontWeight() { return dxFont_.GetLogFont().lfWeight; }
-
-  void SetFontWeight(LONG weight) { dxFont_.GetLogFont().lfWeight = weight; }
-
-  bool GetFontItalic() { return dxFont_.GetLogFont().lfItalic; }
-
-  void SetFontItalic(bool bItalic) { dxFont_.GetLogFont().lfItalic = bItalic; }
-
-  bool GetFontUnderLine() { return dxFont_.GetLogFont().lfUnderline; }
-
-  void SetFontUnderLine(bool bLine) { dxFont_.GetLogFont().lfUnderline = bLine; }
-
-  void SetFontCharset(BYTE set) { dxFont_.GetLogFont().lfCharSet = set; }
-
-  void SetFontColorTop(D3DCOLOR color) { dxFont_.SetTopColor(color); }
-
-  void SetFontColorBottom(D3DCOLOR color) { dxFont_.SetBottomColor(color); }
-
-  void SetFontBorderWidth(LONG width) { dxFont_.SetBorderWidth(width); }
-
-  void SetFontBorderType(TextBorderType type) { dxFont_.SetBorderType(type); }
-
-  void SetFontBorderColor(D3DCOLOR color) { dxFont_.SetBorderColor(color); }
-
-  POINT &GetPosition() { return pos_; }
-
-  void SetPosition(const LONG x, const LONG y) {
-    pos_.x = x;
-    pos_.y = y;
+  void setStyleFlag(const SDL::FontStyleFlags flag, const bool on) {
+    if (on) {
+      mBaseStyle |= flag;
+    } else {
+      mBaseStyle &= ~flag;
+    }
+    mFont.mSDLFont->SetStyle(mBaseStyle);
   }
 
-  void SetPosition(const POINT &pos) { pos_ = pos; }
+  ivec2 mPosition{};
+  ivec2 mMaxSize{};
+  float mSidePitch{};
+  float mLinePitch{4};
+  float mFixedWidth{0};
+  irect mMargin;
+  TextAlignment mHorizontalAlignment{TextAlignment::Left};
+  TextAlignment mVerticalAlignment{TextAlignment::Top};
+  u8color4 mVertexColor{255, 255, 255, 255};
+  bool mPermitCamera{true};
+  bool mSyntacticAnalysis{true};
 
-  LONG GetMaxWidth() { return widthMax_; }
+  Rc<Program> mShader;
+  String mText;
+  size_t mTextHash{};
 
-  void SetMaxWidth(const LONG width) { widthMax_ = width; }
+public:
+  Text();
+  virtual ~Text();
 
-  LONG GetMaxHeight() { return heightMax_; }
+  void Copy(const Text &src);
 
-  void SetMaxHeight(const LONG height) { heightMax_ = height; }
+  TextInfo createTextInfo();
+  Rc<TextRenderObject> createRenderObject();
+  Rc<TextRenderObject> createRenderObject(const TextInfo &textInfo);
 
-  float GetSidePitch() { return sidePitch_; }
+  TextFont &font() { return mFont; }
 
-  void SetSidePitch(const float pitch) { sidePitch_ = pitch; }
+  void font(const TextFont &font) { mFont = font; }
 
-  float GetLinePitch() { return linePitch_; }
+  void font(Rc<SDL::Font> font) { mFont.mSDLFont = MOVE(font); }
 
-  void SetLinePitch(const float pitch) { linePitch_ = pitch; }
+  GETTER(fontSize, mFont.mSDLFont->GetSize())
 
-  float GetFixedWidth() { return fixedWidth_; }
+  void fontSize(auto value) { mFont.mSDLFont->SetSize(value); }
 
-  void SetFixedWidth(const float width) { fixedWidth_ = width; }
+  // Bold/italic/underline are tracked here, NOT read back from the SDL font: layout applies each
+  // span's resolved style onto the (shared, mutable) SDL::Font (see applyStyle in DxText.cpp), which
+  // would otherwise overwrite a flag set through these setters.
+  GETTER(fontWeight, (mBaseStyle & SDL::STYLE_BOLD) != 0 ? 700 : mFont.mSDLFont->GetWeight())
 
-  DxRect<LONG> &GetMargin() { return margin_; }
+  GETTER(baseFontStyle, mBaseStyle)
 
-  void SetMargin(DxRect<LONG> &margin) { margin_ = margin; }
+  GETTER(isFontBold, (mBaseStyle & SDL::STYLE_BOLD) != 0)
 
-  TextAlignment GetHorizontalAlignment() { return alignmentHorizontal_; }
+  void isFontBold(const bool bold) { setStyleFlag(SDL::STYLE_BOLD, bold); }
 
-  void SetHorizontalAlignment(const TextAlignment value) { alignmentHorizontal_ = value; }
+  GETTER(isFontItalic, (mBaseStyle & SDL::STYLE_ITALIC) != 0)
 
-  TextAlignment GetVerticalAlignment() { return alignmentVertical_; }
+  void isFontItalic(const bool italic) { setStyleFlag(SDL::STYLE_ITALIC, italic); }
 
-  void SetVerticalAlignment(const TextAlignment value) { alignmentVertical_ = value; }
+  GETTER(isFontUnderline, (mBaseStyle & SDL::STYLE_UNDERLINE) != 0)
 
-  D3DCOLOR GetVertexColor() { return colorVertex_; }
+  void isFontUnderLine(const bool underline) { setStyleFlag(SDL::STYLE_UNDERLINE, underline); }
 
-  void SetVertexColor(D3DCOLOR color) { colorVertex_ = color; }
+  // Switches to a system-installed font by face name (e.g. "MS Gothic"), keeping size and style.
+  // Returns false (and keeps the current font) if the face can't be found/opened.
+  bool fontFace(const String &faceName);
 
-  bool IsPermitCamera() { return bPermitCamera_; }
+  SETTER(fontTopColor, mFont.color.first)
+  SETTER(fontBottomColor, mFont.color.second)
+  SETTER(fontBorderWidth, mFont.borderWidth)
+  SETTER(fontBorderType, mFont.borderType)
+  SETTER(fontBorderColor, mFont.borderColor)
 
-  void SetPermitCamera(const bool bPermit) { bPermitCamera_ = bPermit; }
+  PROPERTY(position, mPosition)
 
-  bool IsSyntacticAnalysis() { return bSyntacticAnalysis_; }
+  PROPERTY(maxWidth, mMaxSize.x)
+  PROPERTY(maxHeight, mMaxSize.y)
 
-  void SetSyntacticAnalysis(const bool bEnable) { bSyntacticAnalysis_ = bEnable; }
+  PROPERTY(sidePitch, mSidePitch)
+  PROPERTY(linePitch, mLinePitch)
 
-  String &GetText() { return text_; }
+  PROPERTY(fixedWidth, mFixedWidth)
 
-  void SetText(const String &text) { text_ = text; }
+  PROPERTY(margin, mMargin)
 
-  void SetTextHash(const size_t hash) { textHash_ = hash; }
+  PROPERTY(horizontalAlignment, mHorizontalAlignment)
+  PROPERTY(verticalAlignment, mVerticalAlignment)
 
-  size_t GetTextHash() { return textHash_; }
+  PROPERTY(vertexColor, mVertexColor)
 
-  shared_ptr<Shader> GetShader() { return shader_; }
+  PROPERTY(isPermitCamera, mPermitCamera)
 
-  void SetShader(shared_ptr<Shader> shader) { shader_ = shader; }
+  PROPERTY(isSyntacticAnalysis, mSyntacticAnalysis)
+
+  Str text() const { return mText; }
+
+  void text(const Str text) { mText = text; }
+
+  PROPERTY(textHash, mTextHash)
+  PROPERTY(shader, mShader)
 };
 } // namespace danmakufu

@@ -3,6 +3,7 @@
 #include "Utility/ImGuiLogWindow.hpp"
 
 #include <hwinfo/cpu.h>
+#include <hwinfo/gpu.h>
 #include <hwinfo/mainboard.h>
 #include <hwinfo/os.h>
 #include <hwinfo/ram.h>
@@ -10,42 +11,47 @@
 namespace danmakufu {
 //****************************************************************************
 // SystemInfoPanel
+//	"System" tab of the log window: OS / board / CPU / RAM (hwinfo), GPUs (hwinfo) plus the live
+//	OpenGL renderer strings, and the audio devices SDL can see. Construct it while the game
+//	window's GL context is current (it reads glGetString once).
 //****************************************************************************
 class SystemInfoPanel final : public LogPanel {
-  struct SystemData {
+  struct GlInfo {
+    String vendor;
+    String renderer;
+    String version;
+    String glslVersion;
+  };
 
-    struct VideoController {
-      String name;
-      String compatibility;
-      uint64_t ram;
-      String driverVersion;
-    };
-
-    Vec<String> soundDevices;
-
-    Vec<VideoController> videoControllers;
+  struct AudioDevice {
+    String name;
+    bool isDefault;
   };
 
   struct Processor {
     hwinfo::CPU info;
 
-    // \Processor Information(*)\Processor Frequency
-    // \Processor Information(*)\% of Maximum Frequency
-    // \Processor Information(*)\% Processor Time
-    double maxFreq;
-    double rateFreq;
-    double time;
+    double utilization{0}; // percent, last sample
+    double smoothed{0};    // what the progress bar shows (low-pass filtered)
+    Vec<double> history;   // percent samples, oldest first
 
-    double prevRender = 0;
-    Vec<double> utilizationHistory;
     void addHistory(double value);
   };
 
   hwinfo::OS mOperatingSystem;
   hwinfo::MainBoard mMotherboard;
   hwinfo::Memory mMemory;
-  Vec<hwinfo::CPU> mProcessors;
-  Vec<String> mSoundDevices;
+  Vec<Processor> mProcessors;
+  Vec<hwinfo::GPU> mGpus;
+  GlInfo mGl;
+  Vec<AudioDevice> mPlaybackDevices;
+  Vec<AudioDevice> mCaptureDevices;
+
+  double mFreeRamMiB{0};
+  double mTotalRamMiB{0};
+  stdch::steady_clock::time_point mLastSample{};
+
+  void queryAudioDevices();
 
 public:
   SystemInfoPanel();

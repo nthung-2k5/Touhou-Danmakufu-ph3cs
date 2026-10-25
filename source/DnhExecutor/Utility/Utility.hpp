@@ -1,12 +1,16 @@
 #pragma once
 
+#include "Assets/AssetManager.hpp"
 #include "Core/Exception.hpp"
+#include "Core/Log.hpp"
+#include "Core/Math.hpp"
+#include "Core/Path.hpp"
+#include "Core/Types.hpp"
 #include "Core/VLArray.hpp"
 
+#include <any>
 #include <numbers>
 #include <utility>
-
-#pragma once
 
 namespace danmakufu {
 //================================================================
@@ -105,8 +109,37 @@ public:
   [[nodiscard]] virtual size_t getCharCount(ReadOnlySpan<byte> bytes) const = 0;
   [[nodiscard]] virtual String getString(ReadOnlySpan<byte> bytes) const = 0;
 
-  [[nodiscard]] static Vec<byte> convert(const Encoding &srcEncoding, const Encoding &dstEncoding,
-                                         ReadOnlySpan<byte> bytes);
+  [[nodiscard]] static Vec<byte>
+  convert(const Encoding &srcEncoding, const Encoding &dstEncoding, ReadOnlySpan<byte> bytes);
+
+  // BOM-sniffing detection, restored for Scanner/ScriptEngineData (GcLib/gstd) - this doesn't
+  // exist on the C#-style Encoding/Encodings abstraction above (which assumes the encoding is
+  // already known), but Scanner needs to guess a raw script file's encoding from its leading
+  // bytes before it can read it at all. Built directly on Encodings::*()'s own getPreamble() data
+  // rather than hardcoding BOM byte sequences a second time.
+  enum class Type : u8 {
+    UNKNOWN,
+    UTF8,
+    UTF8BOM,
+    UTF16LE,
+    UTF16BE,
+  };
+
+  [[nodiscard]] static Type Detect(const char *data, size_t dataSize);
+  [[nodiscard]] static size_t GetBomSize(Type encoding);
+  [[nodiscard]] static size_t GetBomSize(const char *data, size_t dataSize);
+
+  // Scanner reads the raw script buffer byte-by-byte (or 2-bytes-at-a-time for UTF-16), never
+  // actually decoding multi-byte UTF-8 sequences - valid because UTF-8 continuation bytes never
+  // collide with the ASCII delimiter/punctuation values the lexer actually branches on, so
+  // multi-byte identifiers/strings pass through untouched as opaque byte ranges either way.
+  [[nodiscard]] static size_t GetCharSize(Type encoding);
+  [[nodiscard]] static wchar_t BytesToWChar(const char *ptr, Type encoding);
+  [[nodiscard]] static String BytesToWString(const char *start, const char *end, Type encoding);
+  [[nodiscard]] static String BytesToWString(const char *start, size_t length, Type encoding);
+
+  [[nodiscard]] static String WStringRepresentation(Type encoding);
+  [[nodiscard]] static const byte *GetBom(Type encoding);
 };
 
 class ASCIIEncoding final : public Encoding {
@@ -270,6 +303,24 @@ public:
 };
 
 //================================================================
+// LocalDateTime
+// Same 16-byte layout and field names as Win32's SYSTEMTIME: replay files store it verbatim
+// (ReplayInformation's "date" record), so it must stay binary-compatible.
+struct LocalDateTime {
+  uint16_t wYear{};
+  uint16_t wMonth{};
+  uint16_t wDayOfWeek{};
+  uint16_t wDay{};
+  uint16_t wHour{};
+  uint16_t wMinute{};
+  uint16_t wSecond{};
+  uint16_t wMilliseconds{};
+
+  static LocalDateTime now();
+};
+static_assert(sizeof(LocalDateTime) == 16);
+
+//================================================================
 // ErrorUtility
 class ErrorUtility {
 public:
@@ -280,9 +331,10 @@ public:
     ERROR_OUTOFRANGE_INDEX,
   };
 
-  static String GetLastErrorMessage(DWORD error);
+  // Message text for an errno value; the no-argument form uses the current errno.
+  static String GetLastErrorMessage(uint32_t error);
 
-  static String GetLastErrorMessage() { return GetLastErrorMessage(GetLastError()); }
+  static String GetLastErrorMessage();
 
   static String GetErrorMessage(int type);
   static String GetFileNotFoundErrorMessage(const String &path, bool bErrorExtended = false);
@@ -472,7 +524,7 @@ protected:
 public:
   Scanner(char *str, size_t size);
   explicit Scanner(const String &str);
-  explicit Scanner(Vec<char> &buf);
+  explicit Scanner(const Vec<char> &buf);
   virtual ~Scanner();
 
   void SetPermitSignNumber(const bool bEnable) { bPermitSignNumber_ = bEnable; }
@@ -505,122 +557,132 @@ public:
 
 //================================================================
 // TextParser
-class TextParser {
-public:
-  enum class Type : byte {
-    REAL,
-    BOOLEAN,
-    STRING,
-  };
-
-  class Result {
-    friend TextParser;
-
-  protected:
-    Type type_;
-    int pos_;
-    String valueString_;
-
-    union {
-      double valueReal_;
-      bool valueBoolean_;
-    };
-
-  public:
-    virtual ~Result() {};
-
-    Type GetType() { return type_; }
-
-    double GetReal() {
-      double res = valueReal_;
-      if (IsBoolean()) res = valueBoolean_ ? 1.0 : 0.0;
-      if (IsString()) res = StringUtils::ToDouble(valueString_);
-      return res;
-    }
-
-    void SetReal(const double value) {
-      type_ = Type::REAL;
-      valueReal_ = value;
-    }
-
-    bool GetBoolean() {
-      bool res = valueBoolean_;
-      if (IsReal()) res = valueReal_ != 0.0 ? true : false;
-      if (IsString()) res = valueString_ == "true" ? true : false;
-      return res;
-    }
-
-    void SetBoolean(const bool value) {
-      type_ = Type::BOOLEAN;
-      valueBoolean_ = value;
-    }
-
-    String GetString() {
-      String res = valueString_;
-      if (IsReal()) res = std::to_string(valueReal_);
-      if (IsBoolean()) res = valueBoolean_ ? "true" : "false";
-      return res;
-    }
-
-    void SetString(const String &value) {
-      type_ = Type::STRING;
-      valueString_ = value;
-    }
-
-    bool IsReal() { return type_ == Type::REAL; }
-
-    bool IsBoolean() { return type_ == Type::BOOLEAN; }
-
-    bool IsString() { return type_ == Type::STRING; }
-  };
-
-protected:
-  Scanner scan_;
-
-  static void raiseError(const String &message) { throw Exception(message); }
-
-  Result parseComparison(int pos);
-  Result parseSum(int pos);
-  Result parseProduct(int pos);
-  Result parseTerm(int pos);
-  virtual Result parseIdentifier(int pos);
-
-public:
-  TextParser();
-  explicit TextParser(const String &src);
-  virtual ~TextParser();
-
-  void source(const String &source);
-  Result result();
-  double GetReal();
-};
+// class TextParser {
+// public:
+//   enum class Type : byte {
+//     REAL,
+//     BOOLEAN,
+//     STRING,
+//   };
+//
+//   class Result {
+//     friend TextParser;
+//
+//   protected:
+//     Type type_;
+//     int pos_;
+//     String valueString_;
+//
+//     union {
+//       double valueReal_;
+//       bool valueBoolean_;
+//     };
+//
+//   public:
+//     virtual ~Result() {};
+//
+//     Type GetType() { return type_; }
+//
+//     double GetReal() {
+//       double res = valueReal_;
+//       if (IsBoolean()) res = valueBoolean_ ? 1.0 : 0.0;
+//       if (IsString()) res = StringUtils::ToDouble(valueString_);
+//       return res;
+//     }
+//
+//     void SetReal(const double value) {
+//       type_ = Type::REAL;
+//       valueReal_ = value;
+//     }
+//
+//     bool GetBoolean() {
+//       bool res = valueBoolean_;
+//       if (IsReal()) res = valueReal_ != 0.0 ? true : false;
+//       if (IsString()) res = valueString_ == "true" ? true : false;
+//       return res;
+//     }
+//
+//     void SetBoolean(const bool value) {
+//       type_ = Type::BOOLEAN;
+//       valueBoolean_ = value;
+//     }
+//
+//     String GetString() {
+//       String res = valueString_;
+//       if (IsReal()) res = std::to_string(valueReal_);
+//       if (IsBoolean()) res = valueBoolean_ ? "true" : "false";
+//       return res;
+//     }
+//
+//     void SetString(const String &value) {
+//       type_ = Type::STRING;
+//       valueString_ = value;
+//     }
+//
+//     bool IsReal() { return type_ == Type::REAL; }
+//
+//     bool IsBoolean() { return type_ == Type::BOOLEAN; }
+//
+//     bool IsString() { return type_ == Type::STRING; }
+//   };
+//
+// protected:
+//   Scanner scan_;
+//
+//   static void raiseError(const String &message) { throw Exception(message); }
+//
+//   Result parseComparison(int pos);
+//   Result parseSum(int pos);
+//   Result parseProduct(int pos);
+//   Result parseTerm(int pos);
+//   virtual Result parseIdentifier(int pos);
+//
+// public:
+//   TextParser();
+//   explicit TextParser(const String &src);
+//   virtual ~TextParser();
+//
+//   void source(const String &source);
+//   Result result();
+//   double GetReal();
+// };
 
 //================================================================
 // Font
-class Font {
-public:
-  // static constexpr auto GOTHIC  = "標準ゴシック";
-  // static constexpr auto MINCHO = "標準明朝";
-  static constexpr auto GOTHIC = "MS Gothic";
-  static constexpr auto MINCHO = "MS Mincho";
-
-protected:
-  HFONT hFont_;
-  LOGFONT info_;
-  TEXTMETRICW metrics_;
-
-public:
-  Font();
-  virtual ~Font();
-
-  void FCreateFont(const wchar_t *type, int size, bool bBold = false, bool bItalic = false, bool bLine = false);
-  void FCreateFontIndirect(LOGFONT &fontInfo);
-  void Clear();
-
-  HFONT GetHandle() const { return hFont_; }
-
-  const LOGFONT &GetInfo() const { return info_; }
-
-  const TEXTMETRICW &GetMetrics() const { return metrics_; }
-};
+//
+// A previous Asset-based Font/Font::Loader lived here, but had zero constructors
+// anywhere in the tree (not wired into any manager, no std::make_shared<Font> call site) and
+// its ctor silently discarded the size/style parameters it declared - entirely dead code,
+// removed rather than fixed in place. The real text path (Graphics/DxText.cpp) doesn't
+// use it: TextRenderer caches glyph *textures*, and font objects separately via
+// TextRenderer::mFontCacheMap (HashMap<String, Rc<SDL::Font>>, DxText.cpp), keyed on the
+// sanitized path alone.
+//
+// If a Font asset type returns, its identity is (path, size, style), not just the path -
+// AssetManager<T>::getOrCreateFromFile(String key, const String &path, Args&&...) exists
+// specifically for this case:
+//   static String key(Str path, float size, SDL::FontStyleFlags style)
+//     { return std::format("{}|{}|{}", path, size, +style); }
+//   getOrCreateFromFile<Font::Loader>(Font::key(path, size, style), path, size, style);
+//
+// SystemFont::GOTHIC/MINCHO below are what survives of the removed class - Text::Text()
+// (Graphics/DxText.cpp) genuinely uses GOTHIC as its default font. These are absolute OS
+// paths (e.g. C:\Windows\Fonts\meiryo.ttc), which Path::sanitize() rejects and FileManager
+// cannot resolve - system fonts are loaded directly (SDL::Font{path, size}), bypassing
+// FileManager entirely, same as TextRenderer::initializeSystemFonts presumably already does.
+namespace SystemFont {
+#ifdef SDL_PLATFORM_WINDOWS
+static constexpr auto GOTHIC = R"(C:\Windows\Fonts\meiryo.ttc)";
+static constexpr auto MINCHO = R"(C:\Windows\Fonts\yumin.ttf)";
+#elif SDL_PLATFORM_MACOS
+static constexpr auto GOTHIC = "/System/Library/Fonts/Supplemental/Hiragino Sans W3.ttc";
+static constexpr auto MINCHO = "/System/Library/Fonts/Supplemental/Hiragino Mincho ProN.ttc";
+#elif SDL_PLATFORM_LINUX // this is for Ubuntu/Debian/Mint only, sorry other distros :((
+static constexpr auto GOTHIC = "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc";
+static constexpr auto MINCHO = "/usr/share/fonts/truetype/noto/NotoSerifCJK-Regular.ttc";
+#endif
+} // namespace SystemFont
 } // namespace danmakufu
+
+// The legacy gameplay/script code (GcLib/, Common/) reaches everything in danmakufu:: unqualified.
+using namespace danmakufu;

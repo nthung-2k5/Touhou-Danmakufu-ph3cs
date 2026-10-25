@@ -1,0 +1,44 @@
+#include "RenderLayer.hpp"
+
+#include "RenderObject.hpp"
+#include "Texture.hpp"
+
+using namespace danmakufu;
+
+RenderLayerStack::RenderLayerStack() {
+  for (auto &subs : mLayers)
+    subs.resize(DEFAULT_SUBLAYER_COUNT);
+}
+
+SubLayer &RenderLayerStack::subLayer(const RenderLayer layer, const size_t index) {
+  Vec<SubLayer> &subs = sublayers(layer);
+  if (index >= subs.size()) subs.resize(index + 1);
+  return subs[index];
+}
+
+void RenderLayerStack::enqueue(RenderObject &obj) {
+  if (!obj.visible) return;
+
+  // A hidden sub-layer still collects its objects: it is only skipped when drawn to the screen, while
+  // render-to-texture passes (FrameRenderer::requestTexturePass) can still draw it.
+  subLayer(obj.layer, obj.subLayer).queue.push_back(&obj);
+}
+
+void RenderLayerStack::clear() {
+  for (auto &subs : mLayers)
+    for (auto &sub : subs)
+      sub.clear();
+}
+
+void RenderLayerStack::allocateTargets(const uvec2 size) {
+  static constexpr Array<Str, LAYER_COUNT> NAMES{"__LAYER_BACKGROUND__", "__LAYER_WORLD__", "__LAYER_STAGE__"};
+
+  for (size_t i = 0; i < LAYER_COUNT; ++i) {
+    // Only World is ever bound with a depth-stencil target (see FrameRenderer::drawLayer) -
+    // Background/Stage skip the allocation entirely.
+    const bool includeDepth = static_cast<RenderLayer>(i) == RenderLayer::World;
+    mTargets[i] = TextureManager::instance().createRenderTarget(
+      String{NAMES[i]}, size.x, size.y, includeDepth, static_cast<u32>(std::max(0, Graphics::instance().graphicsConfig().multiSamples))
+    );
+  }
+}

@@ -1,9 +1,12 @@
 #include "Texture.hpp"
+#include "Assets/AssetRegistry.hpp"
 #include "Graphics.hpp"
 
 #include <SDL3_image/SDL_image.h>
 
 using namespace danmakufu;
+
+Texture::~Texture() = default; // gl::Texture/gl::Framebuffer handles release themselves
 
 usize Texture::resourceSize() const {
   size_t totalPixels = mWidth * mHeight;
@@ -25,34 +28,75 @@ usize Texture::resourceSize() const {
 // Texture
 //****************************************************************************
 bool Texture::Loader::loadInBackground() {
-  SDL::GPUCommandBuffer commandBuffer = mGPUDevice.AcquireCommandBuffer();
-  SDL::GPUCopyPass copyPass = commandBuffer.BeginCopyPass();
-
-  int width, height;
-  asset().mTexture = IMG_LoadGPUTexture_IO(mGPUDevice, copyPass, mStream->baseStream(), false, &width, &height);
-
-  if (!asset().mTexture) {
-    DNH_LOG_ERROR("Failed to load GPU texture {} from stream: {}", name(), SDL::GetError());
+  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> surface{
+    IMG_Load_IO(mStream->baseStream(), false),
+    SDL_DestroySurface,
+  };
+  if (!surface) {
+    DNH_LOG_ERROR("SDL_image could not load {}: {}", name(), SDL_GetError());
     return false;
   }
 
-  asset().mWidth = static_cast<u32>(width);
-  asset().mHeight = static_cast<u32>(height);
-  asset().mMipLevels = mGenerateMipmap ? static_cast<u32>(std::bit_width(std::max(asset().mWidth, asset().mHeight)))
-                                       : 1;
-
-  copyPass.End();
-
-  if (mGenerateMipmap && asset().mMipLevels > 1) {
-    commandBuffer.GenerateMipmapsForTexture(asset().mTexture);
+  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> converted{
+    SDL_ConvertSurface(surface.get(), SDL_PIXELFORMAT_RGBA32),
+    SDL_DestroySurface,
+  };
+  if (!converted) {
+    DNH_LOG_ERROR("SDL_ConvertSurface failed for {}: {}", name(), SDL_GetError());
+    return false;
   }
 
-  commandBuffer.Submit();
+  mDecodedWidth = static_cast<u32>(converted->w);
+  mDecodedHeight = static_cast<u32>(converted->h);
+
+  // Repack to tightly-packed rows (the surface pitch may include padding).
+  const size_t rowBytes = static_cast<size_t>(converted->w) * 4;
+  mRawData.resize(rowBytes * static_cast<size_t>(converted->h));
+  for (int y = 0; y < converted->h; ++y) {
+    const auto *src = static_cast<const byte *>(converted->pixels) + static_cast<size_t>(y) * converted->pitch;
+    std::copy_n(src, rowBytes, mRawData.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(y) * rowBytes));
+  }
 
   return true;
 }
 
-bool Texture::Loader::finalizeOnMainThread() { return true; }
+bool Texture::Loader::finalizeOnMainThread() {
+  asset().mType = TextureType::TEXTURE;
+  asset().mWidth = mDecodedWidth;
+  asset().mHeight = mDecodedHeight;
+  asset().mMipLevels = mGenerateMipmap ? static_cast<u32>(std::bit_width(std::max(mDecodedWidth, mDecodedHeight))) : 1;
+
+  GLuint id = 0;
+  glCreateTextures(GL_TEXTURE_2D, 1, &id);
+  asset().mTexture.reset(id);
+
+  glObjectLabel(GL_TEXTURE, id, static_cast<GLsizei>(asset().name().size()), asset().name().c_str());
+  glTextureStorage2D(id, static_cast<GLsizei>(asset().mMipLevels), GL_RGBA8, mDecodedWidth, mDecodedHeight);
+  glTextureSubImage2D(id, 0, 0, 0, mDecodedWidth, mDecodedHeight, GL_RGBA, GL_UNSIGNED_BYTE, mRawData.data());
+
+  if (asset().mMipLevels > 1) glGenerateTextureMipmap(id);
+
+  mRawData.clear();
+  mRawData.shrink_to_fit();
+  return true;
+}
+
+bool Texture::PixelLoader::finalizeOnMainThread() {
+  asset().mType = TextureType::TEXTURE;
+  asset().mWidth = mWidth;
+  asset().mHeight = mHeight;
+  asset().mMipLevels = 1;
+
+  GLuint id = 0;
+  glCreateTextures(GL_TEXTURE_2D, 1, &id);
+  asset().mTexture.reset(id);
+
+  glObjectLabel(GL_TEXTURE, id, static_cast<GLsizei>(asset().name().size()), asset().name().c_str());
+  glTextureStorage2D(id, 1, GL_RGBA8, mWidth, mHeight);
+  glTextureSubImage2D(id, 0, 0, 0, mWidth, mHeight, GL_RGBA, GL_UNSIGNED_BYTE, mPixels.data());
+
+  return true;
+}
 
 bool Texture::RenderTargetLoader::loadInBackground() { return true; }
 
@@ -60,41 +104,91 @@ bool Texture::RenderTargetLoader::finalizeOnMainThread() {
   asset().mType = TextureType::RENDER_TARGET;
   asset().mWidth = mWidth;
   asset().mHeight = mHeight;
+  asset().mMipLevels = 1;
 
-  // 1. Create Color Texture (Texture)
-  asset().mTexture = mGPUDevice.CreateTexture({
-    .type = SDL::GPU_TEXTURETYPE_2D,
-    .format = SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
-    .usage = SDL::GPU_TEXTUREUSAGE_COLOR_TARGET | SDL::GPU_TEXTUREUSAGE_SAMPLER,
-    .width = mWidth,
-    .height = mHeight,
-    .layer_count_or_depth = 1,
-    .num_levels = 1,
-    .sample_count = SDL::GPU_SAMPLECOUNT_1,
-  });
-  if (!asset().mTexture) {
-    DNH_LOG_ERROR("Failed to create color target texture for [{}]", asset().name());
+  // 1. Colour texture
+  GLuint colorId = 0;
+  glCreateTextures(GL_TEXTURE_2D, 1, &colorId);
+  asset().mTexture.reset(colorId);
+  glObjectLabel(GL_TEXTURE, colorId, static_cast<GLsizei>(asset().name().size()), asset().name().c_str());
+  glTextureStorage2D(colorId, 1, GL_RGBA8, mWidth, mHeight);
+  glTextureParameteri(colorId, GL_TEXTURE_MAX_LEVEL, 0); // a single level: never sample a mip chain that isn't there
+
+  // 2. Depth texture, if requested
+  GLuint depthId = 0;
+  if (mIncludeDepth) {
+    glCreateTextures(GL_TEXTURE_2D, 1, &depthId);
+    asset().mDepthTexture.reset(depthId);
+    glTextureStorage2D(depthId, 1, GL_DEPTH_COMPONENT24, mWidth, mHeight);
+  } else {
+    asset().mDepthTexture.reset();
+  }
+
+  // 3. Framebuffer
+  GLuint fboId = 0;
+  glCreateFramebuffers(1, &fboId);
+  asset().mFramebuffer.reset(fboId);
+  glNamedFramebufferTexture(fboId, GL_COLOR_ATTACHMENT0, colorId, 0);
+  if (depthId != 0) glNamedFramebufferTexture(fboId, GL_DEPTH_ATTACHMENT, depthId, 0);
+  glNamedFramebufferDrawBuffer(fboId, GL_COLOR_ATTACHMENT0);
+
+  if (const GLenum status = glCheckNamedFramebufferStatus(fboId, GL_FRAMEBUFFER); status != GL_FRAMEBUFFER_COMPLETE) {
+    DNH_LOG_ERROR("Failed to create render target [{}]: framebuffer incomplete (0x{:x})", asset().name(), status);
     return false;
   }
 
-  // 2. Create Depth Texture (Renderbuffer)
-  asset().mDepthTexture = mGPUDevice.CreateTexture({
-    .type = SDL::GPU_TEXTURETYPE_2D,
-    .format = SDL::GPU_TEXTUREFORMAT_D16_UNORM,
-    .usage = SDL::GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET,
-    .width = mWidth,
-    .height = mHeight,
-    .layer_count_or_depth = 1,
-    .num_levels = 1,
-    .sample_count = SDL::GPU_SAMPLECOUNT_1,
-  });
+  // 4. Optional multisampled twin (MSAA): same attachments, but backed by multisample textures.
+  // Falls back to the single-sampled FBO when the driver can't do the requested count.
+  asset().mSamples = 0;
+  if (mSamples > 1) {
+    GLint maxColor = 0, maxDepth = 0;
+    glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxColor);
+    glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxDepth);
+    const GLint limit = mIncludeDepth ? std::min(maxColor, maxDepth) : maxColor;
+    const auto samples = static_cast<GLsizei>(std::min<GLint>(static_cast<GLint>(mSamples), limit));
 
-  if (!asset().mDepthTexture) {
-    DNH_LOG_ERROR("Failed to create depth target texture for [{}]", asset().name());
-    return false;
+    if (samples > 1) {
+      GLuint msColor = 0;
+      glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &msColor);
+      asset().mMsColor.reset(msColor);
+      glTextureStorage2DMultisample(msColor, samples, GL_RGBA8, mWidth, mHeight, GL_TRUE);
+
+      GLuint msDepth = 0;
+      if (mIncludeDepth) {
+        glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &msDepth);
+        asset().mMsDepth.reset(msDepth);
+        glTextureStorage2DMultisample(msDepth, samples, GL_DEPTH_COMPONENT24, mWidth, mHeight, GL_TRUE);
+      }
+
+      GLuint msFbo = 0;
+      glCreateFramebuffers(1, &msFbo);
+      asset().mMsFramebuffer.reset(msFbo);
+      glNamedFramebufferTexture(msFbo, GL_COLOR_ATTACHMENT0, msColor, 0);
+      if (msDepth != 0) glNamedFramebufferTexture(msFbo, GL_DEPTH_ATTACHMENT, msDepth, 0);
+      glNamedFramebufferDrawBuffer(msFbo, GL_COLOR_ATTACHMENT0);
+
+      if (glCheckNamedFramebufferStatus(msFbo, GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+        asset().mSamples = static_cast<u32>(samples);
+      } else {
+        DNH_LOG_WARNING("Render target [{}]: {}x MSAA framebuffer incomplete, using no MSAA", asset().name(), samples);
+        asset().mMsFramebuffer.reset();
+        asset().mMsColor.reset();
+        asset().mMsDepth.reset();
+      }
+    }
   }
 
   return true;
+}
+
+void Texture::resolve() const {
+  if (!mMsFramebuffer) return;
+
+  const GLbitfield mask = GL_COLOR_BUFFER_BIT | (mDepthTexture && mMsDepth ? GL_DEPTH_BUFFER_BIT : 0);
+  glBlitNamedFramebuffer(
+    mMsFramebuffer.get(), mFramebuffer.get(), 0, 0, static_cast<GLint>(mWidth), static_cast<GLint>(mHeight), 0, 0,
+    static_cast<GLint>(mWidth), static_cast<GLint>(mHeight), mask, GL_NEAREST
+  );
 }
 
 //****************************************************************************
@@ -102,196 +196,204 @@ bool Texture::RenderTargetLoader::finalizeOnMainThread() {
 //****************************************************************************
 const String TextureManager::TARGET_TRANSITION = "__RENDERTARGET_TRANSITION__";
 
-TextureManager::TextureManager() { createRenderTarget(TARGET_TRANSITION); }
+TextureManager::TextureManager(tf::Executor &executor) : AssetManager{"Texture", executor} {
+  createRenderTarget(TARGET_TRANSITION);
 
-Rc<Texture> TextureManager::texture(const String &name) { return fetchCache(name); }
+  mInfoPanel = std::make_shared<AssetInfoPanel<Texture>>("Texture", *this, infoColumns());
+}
+
+TextureManager &TextureManager::instance() { return AssetRegistry::instance().textures(); }
 
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
-  Lock lock(this->lock());
-
-  if (const auto tex = texture(path)) {
-    assert(tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
-    return tex;
-  }
-
-  return loadFromFile<Texture::Loader>(path, genMipmap, mGPUDevice);
+  Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);
+  assert(!tex || tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
+  return tex;
 }
 
-Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
-  Lock lock(this->lock());
+Rc<Texture>
+TextureManager::createRenderTarget(
+  const String &name, u32 width, u32 height, const bool includeDepth, const u32 samples
+) {
+  // 0 means "the render resolution" - glTextureStorage2D rejects zero-sized textures.
+  const u32 requestedWidth = width, requestedHeight = height;
+  if (width == 0U) width = Graphics::instance().renderWidth();
+  if (height == 0U) height = Graphics::instance().renderHeight();
 
-  if (const auto tex = texture(path)) {
-    assert(tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
-    return tex;
+  Rc<Texture> tex = getOrCreate<Texture::RenderTargetLoader>(name, width, height, includeDepth, samples);
+
+  if (tex && tex->type() != TextureType::RENDER_TARGET) {
+    DNH_LOG_ERROR("TextureManager: [{}] already exists as a non-render-target texture", name);
+  } else if (tex && requestedWidth != 0 && requestedHeight != 0 && (tex->width() != width || tex->height() != height)) {
+    // Reachable and benign: TARGET_TRANSITION and the reserved targets are first created
+    // with width=height=0 (sized later to the render resolution), so a later explicit-size
+    // request against an already-cached 0x0-requested-but-really-sized entry can disagree
+    // with the caller's expectation. Not fatal - just tell the caller they got the
+    // existing target's real size, not the one they asked for.
+    DNH_LOG_WARNING(
+      "TextureManager: render target [{}] requested at {}x{} but the cached target is {}x{}",
+      name,
+      width,
+      height,
+      tex->width(),
+      tex->height()
+    );
   }
 
-  return loadFromFileAsync<Texture::Loader>(path, genMipmap, mGPUDevice);
+  return tex;
 }
 
-Rc<Texture> TextureManager::createRenderTarget(const String &name, const u32 width, const u32 height) {
-  Lock lock(this->lock());
+Rc<Texture> TextureManager::createFromPixels(const String &name, const u32 width, const u32 height, Vec<u8> pixels) {
+  return getOrCreate<Texture::PixelLoader>(name, width, height, MOVE(pixels));
+}
 
-  if (const auto tex = texture(name)) {
-    assert(tex->type() == TextureType::RENDER_TARGET);        // Should not already exist as a texture
-    assert(tex->width() == width && tex->height() == height); // Should have the same dimensions if it already exists
-    return tex;
+Rc<Texture>
+TextureManager::createAnonymousFromPixels(String debugName, const u32 width, const u32 height, Vec<u8> pixels) {
+  // Deliberately bypasses getOrCreate()/the name->asset cache: callers with a
+  // high-cardinality or one-shot name (e.g. one texture per rendered glyph, see
+  // Graphics/DxText.cpp) would otherwise grow mCache by one dead entry per call, since
+  // nothing else ever looks the name back up. The caller is the only owner.
+  Rc<Texture> asset = std::make_shared<Texture>(MOVE(debugName));
+  Texture::PixelLoader loader(asset, width, height, MOVE(pixels));
+  if (!loader.load() || !loader.finalize()) {
+    DNH_LOG_ERROR("Failed to create anonymous texture from pixels [{}]", asset->name());
   }
+  return asset;
+}
 
-  return load<Texture::RenderTargetLoader>(name, width, height, mGPUDevice);
+Rc<Texture> TextureManager::createFromStream(const String &name, const Rc<Stream> &stream, const bool genMipmap) {
+  Rc<Texture> tex = getOrCreate<Texture::Loader>(name, stream, genMipmap);
+  assert(!tex || tex->type() == TextureType::TEXTURE);
+  return tex;
+}
+
+String TextureManager::reservedRenderTargetName(int index) {
+  return std::format("__RESERVED_RENDER_TARGET__{}", index);
+}
+
+void TextureManager::initializeBackBuffers() {
+  Graphics &graphics = Graphics::instance();
+
+  // Render targets are sized exactly to the internal game resolution (no power-of-two
+  // padding) - RenderLayerStack's three layer targets are sized identically so the
+  // seed/composite blits between them and the accumulator are always pixel-1:1. The final
+  // display pass (FrameRenderer::drawDisplay) is what scales this up to the window/swapchain.
+  const uvec2 renderSize = graphics.renderSize();
+
+  const Rc<Texture> primary = createRenderTarget("__PRIMARY_BACKSURFACE__", renderSize.x, renderSize.y);
+  if (!primary || primary->state() != AssetState::Ready) {
+    throw Exception("TextureManager: Failed to create primary back surface render target.");
+  }
+  graphics.defaultBackBufferRenderTarget(primary);
+
+  const Rc<Texture> secondary = createRenderTarget("__SECONDARY_BACKSURFACE__", renderSize.x, renderSize.y);
+  if (!secondary || secondary->state() != AssetState::Ready) {
+    throw Exception("TextureManager: Failed to create secondary backbuffer.");
+  }
+  graphics.secondaryRenderTarget(secondary);
+
+  for (int i = 0; i < MAX_RESERVED_RENDERTARGET; ++i) {
+    const String name = reservedRenderTargetName(i);
+    const Rc<Texture> target = createRenderTarget(name, renderSize.x, renderSize.y);
+
+    if (!target || target->state() != AssetState::Ready) {
+      throw Exception(std::format("TextureManager: Failed to create reserved render target {}.", i));
+    }
+  }
 }
 
 //****************************************************************************
-// TextureManager::InfoPanel
+// TextureManager info panel columns
 //****************************************************************************
-TextureManager::InfoPanel::InfoPanel() : LogPanel{"Texture"} {}
+Vec<AssetColumn<Texture>> TextureManager::infoColumns() {
+  Vec<AssetColumn<Texture>> columns;
+  columns.reserve(7);
 
-void TextureManager::InfoPanel::update() {
-  mDisplayList.clear();
-
-  {
-    Lock lock(mManager.lock());
-    mDisplayList.assign_range(mManager.validAssets() |
-                              views::transform([](const Rc<Texture> &tex) { return TextureDisplay{tex}; }));
-  }
-
-  // Sort new data as well
-  if (TextureDisplay::imguiSortSpecs) {
-    if (mDisplayList.size() > 1) {
-      ranges::sort(mDisplayList, TextureDisplay::compare);
+  // NOTE: every AssetColumn field is spelled out explicitly below, even ones left at their
+  // default - this build's GCC (16.1.0) fails to compile a designated-initializer list
+  // that *skips* a middle field (falling back to its default member initializer) when the
+  // aggregate is a push_back() argument, e.g. `.header = ..., .width = ..., .tooltip =
+  // ...` (skipping `stretch`/`defaultSort` in between) rejected with "no matching function
+  // for call to push_back(<brace-enclosed initializer list>)". Spelling every field avoids
+  // relying on that skip-with-default path entirely.
+  columns.push_back(
+    {
+      .header = "Address",
+      .width = 0.f,
+      .stretch = true,
+      .defaultSort = true,
+      .tooltip = false,
+      .text = [](const Rc<Texture> &t) { return std::format("{}", static_cast<void *>(t.get())); },
+      .order = [](const Rc<Texture> &a, const Rc<Texture> &b) { return a.get() <=> b.get(); },
     }
-  }
-}
-
-void TextureManager::InfoPanel::processGui() {
-  if (const float ht = ImGui::GetContentRegionAvail().y - 32;
-      ImGui::BeginChild("ptexture_child_table", ImVec2(0, ht), 0, ImGuiWindowFlags_HorizontalScrollbar)) {
-    constexpr ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable |
-                                      ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY |
-                                      ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
-                                      ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
-
-    if (ImGui::BeginTable("ptexture_table", 7, flags)) {
-      ImGui::TableSetupScrollFreeze(0, 1);
-
-      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort, sortNone = ImGuiTableColumnFlags_NoSort;
-      constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-      ImGui::TableSetupColumn("Address", sortDef, 0, +TextureDisplay::Column::Address);
-      ImGui::TableSetupColumn("Name", colFlags | sortDef, 160, +TextureDisplay::Column::Name);
-      ImGui::TableSetupColumn("Path", colFlags | sortDef, 200, +TextureDisplay::Column::FullPath);
-      ImGui::TableSetupColumn("Uses", sortDef, 0, +TextureDisplay::Column::Uses);
-      ImGui::TableSetupColumn("Width", sortNone, 0, +TextureDisplay::Column::_NoSort);
-      ImGui::TableSetupColumn("Height", sortNone, 0, +TextureDisplay::Column::_NoSort);
-      ImGui::TableSetupColumn("Size", colFlags | sortDef, 100, +TextureDisplay::Column::Size);
-
-      ImGui::TableHeadersRow();
-
-      if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
-        if (specs->SpecsDirty) {
-          TextureDisplay::imguiSortSpecs = specs;
-          if (mDisplayList.size() > 1) {
-            ranges::sort(mDisplayList, TextureDisplay::compare);
-          }
-          // TextureDisplay::imguiSortSpecs = nullptr;
-
-          specs->SpecsDirty = false;
-        }
-      }
-
-      {
-        ImGui::PushFont(nullptr, 15);
-
-#define SETCOL(_i, _s)                                                                                                 \
-  ImGui::TableSetColumnIndex(_i);                                                                                      \
-  ImGui::TextUnformatted((_s).c_str());
-
-        ImGuiListClipper clipper;
-        clipper.Begin(mDisplayList.size());
-        while (clipper.Step()) {
-          for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-            const TextureDisplay &item = mDisplayList[i];
-
-            ImGui::TableNextRow();
-
-            SETCOL(0, item.strAddress);
-
-            SETCOL(1, item.fileName);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fileName.c_str());
-
-            SETCOL(2, item.fullPath);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fullPath.c_str());
-
-            SETCOL(3, std::to_string(item.usageCount));
-            SETCOL(4, std::to_string(item.width));
-            SETCOL(5, std::to_string(item.height));
-            SETCOL(6, std::to_string(item.size));
-          }
-        }
-
-        ImGui::PopFont();
-      }
-
-      ImGui::EndTable();
+  );
+  columns.push_back(
+    {
+      .header = "Name",
+      .width = 160.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = true,
+      .text = [](const Rc<Texture> &t) { return String{Path::fileName(t->name())}; },
+      .order = [](
+                 const Rc<Texture> &a, const Rc<Texture> &b
+               ) { return Path::fileName(a->name()) <=> Path::fileName(b->name()); },
     }
-  }
-  ImGui::EndChild();
-
-  ImGui::Dummy(ImVec2(0, 4));
-  ImGui::Indent(6);
-}
-
-// --------------------------------------------------------------------------------------------
-
-const ImGuiTableSortSpecs *TextureManager::InfoPanel::TextureDisplay::imguiSortSpecs = nullptr;
-
-TextureManager::InfoPanel::TextureDisplay::TextureDisplay(const Rc<Texture> &data)
-    : address(data.get()), strAddress(std::format("{}", address)) {
-
-  fileName = Path::fileName(data->name());
-  fullPath = data->name();
-
-  usageCount = data.use_count() - 1;
-
-  width = data->width();
-  height = data->height();
-  size = data->resourceSize();
-
-  textureType = data->type();
-}
-
-bool TextureManager::InfoPanel::TextureDisplay::compare(const TextureDisplay &a, const TextureDisplay &b) {
-  for (const auto specs = Span{imguiSortSpecs->Specs, static_cast<size_t>(imguiSortSpecs->SpecsCount)};
-       const auto &spec : specs) {
-    std::strong_ordering rcmp = std::strong_ordering::equal;
-
-    switch (static_cast<Column>(spec.ColumnUserID)) {
-    case Column::Address:
-      rcmp = a.address <=> b.address;
-      break;
-    case Column::Uses:
-      rcmp = a.usageCount <=> b.usageCount;
-      break;
-    case Column::Size:
-      rcmp = a.size <=> b.size;
-      break;
-    case Column::Name:
-      rcmp = a.fileName <=> b.fileName;
-      break;
-    case Column::FullPath:
-      rcmp = a.fullPath <=> b.fullPath;
-      break;
-
-    default:
-      break;
+  );
+  columns.push_back(
+    {
+      .header = "Path",
+      .width = 200.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = true,
+      .text = [](const Rc<Texture> &t) { return t->name(); },
+      .order = [](const Rc<Texture> &a, const Rc<Texture> &b) { return a->name() <=> b->name(); },
     }
-
-    if (rcmp != 0) {
-      if (spec.SortDirection == ImGuiSortDirection_Ascending) {
-        return rcmp < 0;
-      }
-      return rcmp > 0;
+  );
+  columns.push_back(
+    {
+      .header = "Uses",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<Texture> &t) { return std::to_string(t.use_count() - 1); },
+      .order = [](const Rc<Texture> &a, const Rc<Texture> &b) { return a.use_count() <=> b.use_count(); },
     }
-  }
+  );
+  columns.push_back(
+    {
+      .header = "Width",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<Texture> &t) { return std::to_string(t->width()); },
+      .order = nullptr,
+    }
+  );
+  columns.push_back(
+    {
+      .header = "Height",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<Texture> &t) { return std::to_string(t->height()); },
+      .order = nullptr,
+    }
+  );
+  columns.push_back(
+    {
+      .header = "Size",
+      .width = 100.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<Texture> &t) { return std::to_string(t->resourceSize()); },
+      .order = [](const Rc<Texture> &a, const Rc<Texture> &b) { return a->resourceSize() <=> b->resourceSize(); },
+    }
+  );
 
-  // Final fallback
-  return a.address < b.address;
+  return columns;
 }

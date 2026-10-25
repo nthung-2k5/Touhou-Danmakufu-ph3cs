@@ -1,335 +1,220 @@
 #include "Shader.hpp"
-#include "GLSL.hpp"
 
-#include "Utility/ShaderParser.hpp"
-#include "Utility/Utility.hpp"
+#include "Assets/AssetRegistry.hpp"
+#include "shaders/Builtin.hpp"
 
-#include <globjects/base/StaticStringSource.h>
+#include "Core/Exception.hpp"
+#include "Core/Memory.hpp"
 
 using namespace danmakufu;
 
 //*******************************************************************
 // Program
 //*******************************************************************
+namespace {
+// Compiles one stage of `source`. The engine owns the #version line and the stage define, so a
+// user-supplied "#version" is dropped (with a warning) rather than producing a confusing
+// "must be first token" error. "#line 1" keeps reported line numbers equal to the file's.
+Option<gl::Shader> compileStage(const GLenum type, const String &programName, const String &source) {
+  const bool vertex = type == GL_VERTEX_SHADER;
+
+  // Only a #version directive at the start of a line counts (the text may legitimately appear in
+  // comments, e.g. this contract's own documentation).
+  String body = source;
+  for (size_t lineStart = 0; lineStart < body.size();) {
+    size_t first = lineStart;
+    while (first < body.size() && (body[first] == ' ' || body[first] == '\t')) ++first;
+    const size_t lineEnd = std::min(body.find('\n', lineStart), body.size());
+
+    if (body.compare(first, 8, "#version") == 0) {
+      DNH_LOG_WARNING("Shader [{}]: ignoring '#version' line - the engine always compiles as GLSL 4.60 core", programName);
+      body.replace(first, lineEnd - first, "//");
+      break;
+    }
+    lineStart = lineEnd + 1;
+  }
+
+  const String header = std::format(
+    "#version 460 core\n#define {} 1\n#line 1\n", vertex ? "VERTEX_SHADER" : "FRAGMENT_SHADER"
+  );
+  const Array<const GLchar *, 2> parts{header.c_str(), body.c_str()};
+
+  gl::Shader shader{glCreateShader(type)};
+  glShaderSource(shader.get(), static_cast<GLsizei>(parts.size()), parts.data(), nullptr);
+  glCompileShader(shader.get());
+
+  GLint ok = GL_FALSE;
+  glGetShaderiv(shader.get(), GL_COMPILE_STATUS, &ok);
+  if (ok == GL_TRUE) return shader;
+
+  GLint logLength = 0;
+  glGetShaderiv(shader.get(), GL_INFO_LOG_LENGTH, &logLength);
+  String log(static_cast<size_t>(std::max(logLength, 1)), '\0');
+  glGetShaderInfoLog(shader.get(), logLength, nullptr, log.data());
+
+  DNH_LOG_ERROR("Shader [{}]: {} stage failed to compile:\n{}", programName, vertex ? "vertex" : "fragment", log);
+  return None;
+}
+} // namespace
+
+u64 Program::nextId() {
+  static std::atomic<u64> counter{1};
+  return counter.fetch_add(1, std::memory_order::relaxed);
+}
 
 bool Program::Loader::loadInBackground() {
-  String vertexSource{ShaderLibrary::UBERSHADER};
-  String fragmentSource{ShaderLibrary::UBERSHADER};
+  mSource.assign(mStream->length(), '\0');
+  mStream->read(memory::asWritableBytes(mSource));
 
-  // TODO: optimize this
-  Vec vertexDefines = {ShaderLibrary::VERTEX_SHADER_DEFINES};
-  Vec fragmentDefines = {ShaderLibrary::FRAGMENT_SHADER_DEFINES};
-
-  vertexDefines.reserve(5);
-  fragmentDefines.reserve(5);
-
-#define COMMON_DEFINE(x)                                                                                               \
-  vertexDefines.emplace_back(ShaderLibrary::x##_DEFINES);                                                              \
-  fragmentDefines.emplace_back(ShaderLibrary::x##_DEFINES);
-
-  switch (mFormat) {
-  case ShaderFormat::SHADER_2D:
-    COMMON_DEFINE(RENDER_2D)
-    break;
-  case ShaderFormat::SHADER_3D:
-    COMMON_DEFINE(RENDER_3D)
-    break;
-  case ShaderFormat::SHADER_2D_INSTANCING:
-    COMMON_DEFINE(RENDER_2D)
-    COMMON_DEFINE(INSTANCING)
-    break;
-  case ShaderFormat::SHADER_3D_INSTANCING:
-    COMMON_DEFINE(RENDER_3D)
-    COMMON_DEFINE(INSTANCING)
-    break;
-  case ShaderFormat::VISUAL_INTERSECTION_A:
-    COMMON_DEFINE(VISUAL_INTERSECTION_A)
-    break;
-  case ShaderFormat::VISUAL_INTERSECTION_B:
-    COMMON_DEFINE(VISUAL_INTERSECTION_B)
-    break;
-  default:
-    DNH_LOG_ERROR("Unknown shader format for [{}]", name());
+  if (mSource.empty()) {
+    DNH_LOG_ERROR("Program: shader source is empty [{}]", name());
     return false;
   }
-#undef COMMON_DEFINE
-
-  if (mStream != nullptr) {
-    String source(mStream->length(), '\0');
-
-    mStream->read(memory::asWritableBytes(source));
-    if (source.empty()) return false;
-
-    auto parseResult = ShaderParser::parse(source);
-
-    if (!parseResult) {
-      DNH_LOG_ERROR("Failed to parse shader [{}]: {}", name(), parseResult.error());
-      return false;
-    }
-
-    auto &[vertex, fragment] = *parseResult;
-
-    if (!vertex.code.empty()) {
-      vertexDefines.emplace_back(ShaderLibrary::USER_VERTEX_DEFINES);
-
-      Array<Str, 2> userVertexCode = {vertex.headers, vertex.code};
-      vertexSource = StringUtils::replace(vertexSource,
-                                          ShaderLibrary::USER_VERTEX_PLACEHOLDER,
-                                          StringUtils::join('\n', userVertexCode));
-    }
-
-    if (!fragment.code.empty()) {
-      fragmentDefines.emplace_back(ShaderLibrary::USER_FRAGMENT_DEFINES);
-
-      Array<Str, 2> userFragmentCode = {fragment.headers, fragment.code};
-      fragmentSource = StringUtils::replace(fragmentSource,
-                                            ShaderLibrary::USER_VERTEX_PLACEHOLDER,
-                                            StringUtils::join('\n', userFragmentCode));
-    }
-  }
-
-  vertexSource = StringUtils::replace(vertexSource,
-                                      ShaderLibrary::DEFINES_PLACEHOLDER,
-                                      StringUtils::join('\n', vertexDefines));
-
-  fragmentSource = StringUtils::replace(fragmentSource,
-                                        ShaderLibrary::DEFINES_PLACEHOLDER,
-                                        StringUtils::join('\n', fragmentDefines));
-
-  auto vertexStringSource = globjects::Shader::sourceFromString(vertexSource);
-  auto fragmentStringSource = globjects::Shader::sourceFromString(fragmentSource);
-
-  ManagedShader vertexShader = {std::make_unique<globjects::Shader>(GL_VERTEX_SHADER, vertexStringSource.get()),
-                                MOVE(vertexStringSource)};
-  ManagedShader fragmentShader = {std::make_unique<globjects::Shader>(GL_FRAGMENT_SHADER, fragmentStringSource.get()),
-                                  MOVE(fragmentStringSource)};
-
-  asset().mVertexShader = MOVE(vertexShader);
-  asset().mFragmentShader = MOVE(fragmentShader);
 
   return true;
 }
 
 bool Program::Loader::finalizeOnMainThread() {
-  if (!asset().mVertexShader.first->compile()) {
-    DNH_LOG_ERROR("Failed to compile vertex shader [{}]: {}", name(), asset().mVertexShader.first->infoLog());
+  auto vertex = compileStage(GL_VERTEX_SHADER, name(), mSource);
+  if (!vertex) return false;
+
+  auto fragment = compileStage(GL_FRAGMENT_SHADER, name(), mSource);
+  if (!fragment) return false;
+
+  gl::Program program{glCreateProgram()};
+  glAttachShader(program.get(), vertex->get());
+  glAttachShader(program.get(), fragment->get());
+  glLinkProgram(program.get());
+  glDetachShader(program.get(), vertex->get());
+  glDetachShader(program.get(), fragment->get());
+
+  GLint ok = GL_FALSE;
+  glGetProgramiv(program.get(), GL_LINK_STATUS, &ok);
+  if (ok != GL_TRUE) {
+    GLint logLength = 0;
+    glGetProgramiv(program.get(), GL_INFO_LOG_LENGTH, &logLength);
+    String log(static_cast<size_t>(std::max(logLength, 1)), '\0');
+    glGetProgramInfoLog(program.get(), logLength, nullptr, log.data());
+
+    DNH_LOG_ERROR("Shader [{}]: failed to link:\n{}", name(), log);
     return false;
   }
 
-  if (!asset().mFragmentShader.first->compile()) {
-    DNH_LOG_ERROR("Failed to compile fragment shader [{}]: {}", name(), asset().mFragmentShader.first->infoLog());
-    return false;
-  }
+  glObjectLabel(GL_PROGRAM, program.get(), static_cast<GLsizei>(name().size()), name().c_str());
 
-  asset().attach(asset().mVertexShader.first.get(), asset().mFragmentShader.first.get());
-
+  asset().mProgram = MOVE(program);
+  mSource.clear();
   return true;
 }
+
+void Program::Loader::fallback() { DNH_LOG_ERROR("Failed to load shader [{}]", name()); }
 
 //*******************************************************************
 // ShaderManager
 //*******************************************************************
-ShaderManager::ShaderManager() = default;
+ShaderManager::ShaderManager(tf::Executor &executor) : AssetManager{"Shader", executor} {
+  static constexpr Array<Pair<Str, Str>, 9> BUILTINS{{
+    {"sprite2d", BuiltinShaders::sprite2d},
+    {"sprite3d", BuiltinShaders::sprite3d},
+    {"unlit3d", BuiltinShaders::unlit3d},
+    {"instanced2d", BuiltinShaders::instanced2d},
+    {"instanced3d", BuiltinShaders::instanced3d},
+    {"intersect_visual_a", BuiltinShaders::intersect_visual_a},
+    {"intersect_visual_b", BuiltinShaders::intersect_visual_b},
+    {"composite", BuiltinShaders::composite},
+    {"display", BuiltinShaders::display},
+  }};
 
-Rc<Program> ShaderManager::program(const String &name) { return fetchCache(name); }
+  for (const auto &[name, source] : BUILTINS) {
+    const String nameStr{name};
+    Rc<Program> program = createFromText(nameStr, String{source});
 
-Rc<Program> ShaderManager::createFromFile(const String &path, const ShaderFormat format) {
-  Lock lock(this->lock());
+    if (!program || !program->isFinished() || program->state() != AssetState::Ready) {
+      throw Exception(std::format("ShaderManager: failed to compile built-in shader [{}]", nameStr));
+    }
 
-  if (const auto shader = program(path)) {
-    return shader;
+    mBuiltins.insert_or_assign(nameStr, program);
   }
 
-  return loadFromFile<Program::Loader>(path, format);
+  mInfoPanel = std::make_shared<AssetInfoPanel<Program>>("Shader", *this, infoColumns());
 }
 
-Rc<Program> ShaderManager::createFromFileAsync(const String &path, const ShaderFormat format) {
-  Lock lock(this->lock());
+ShaderManager &ShaderManager::instance() { return AssetRegistry::instance().shaders(); }
 
-  if (const auto shader = program(path)) {
-    return shader;
-  }
-
-  return loadFromFileAsync<Program::Loader>(path, format);
+Rc<Program> ShaderManager::createFromFile(const String &path) {
+  return getOrCreateFromFile<Program::Loader>(path);
 }
 
-Rc<Program> ShaderManager::createFromText(const String &name, const String &source, const ShaderFormat format) {
-  Lock lock(this->lock());
-
-  if (const auto shader = program(name)) {
-    return shader;
-  }
-
+Rc<Program> ShaderManager::createFromText(const String &name, const String &source) {
   const auto stream = std::make_shared<MemoryStream>(memory::asBytes(source));
-  return load<Program::Loader>(name, stream, format);
+  return getOrCreate<Program::Loader>(name, stream);
 }
 
-Rc<Program> ShaderManager::createFromTextAsync(const String &name, const String &source, const ShaderFormat format) {
-  Lock lock(this->lock());
-
-  if (const auto shader = program(name)) {
-    return shader;
+Rc<Program> ShaderManager::builtin(const String &name) const {
+  if (const auto itr = mBuiltins.find(name); itr != mBuiltins.end()) {
+    return itr->second;
   }
 
-  const auto stream = std::make_shared<MemoryStream>(memory::asBytes(source));
-  return loadAsync<Program::Loader>(name, stream, format);
+  DNH_LOG_ERROR("ShaderManager: unknown built-in shader [{}]", name);
+  return nullptr;
 }
 
 //****************************************************************************
-// ShaderManager::InfoPanel
+// ShaderManager info panel columns
 //****************************************************************************
-ShaderManager::InfoPanel::InfoPanel() : LogPanel{"Shader"} {}
+Vec<AssetColumn<Program>> ShaderManager::infoColumns() {
+  ShaderManager *self = this;
 
-void ShaderManager::InfoPanel::update() {
-  mDisplayList.clear();
-  // Add built-in shaders
-#define ADD_BUILTIN(_eff, _name) addData(_name, (size_t)(_eff), nullptr);
+  Vec<AssetColumn<Program>> columns;
+  columns.reserve(4);
 
-  ADD_BUILTIN(renderLib->GetRender2DShader(), ShaderSource::nameRender2D_);
-  ADD_BUILTIN(renderLib->GetInstancing2DShader(), ShaderSource::nameHwInstance2D_);
-  ADD_BUILTIN(renderLib->GetInstancing3DShader(), ShaderSource::nameHwInstance3D_);
-  ADD_BUILTIN(renderLib->GetIntersectVisualShader1(), ShaderSource::nameIntersectVisual1_);
-  ADD_BUILTIN(renderLib->GetIntersectVisualShader2(), ShaderSource::nameIntersectVisual2_);
-
-#undef ADD_BUILTIN
-
-  {
-    Lock lock(mManager.lock());
-
-    // Add user shaders
-    mDisplayList.append_range(mManager.validAssets() |
-                              views::transform([](const Rc<Program> &data) { return ShaderDisplay(data); }));
-  }
-
-  // Sort new data as well
-  if (ShaderDisplay::imguiSortSpecs) {
-    if (mDisplayList.size() > 1) {
-      ranges::sort(mDisplayList, ShaderDisplay::compare);
+  // NOTE: every field is spelled out explicitly below, even defaults - see the identical
+  // comment in Graphics/Texture.cpp::infoColumns() for why.
+  columns.push_back(
+    {
+      .header = "Address",
+      .width = 0.f,
+      .stretch = true,
+      .defaultSort = true,
+      .tooltip = false,
+      .text = [](const Rc<Program> &p) { return std::format("{}", static_cast<void *>(p.get())); },
+      .order = [](const Rc<Program> &a, const Rc<Program> &b) { return a.get() <=> b.get(); },
     }
-  }
-}
-
-void ShaderManager::InfoPanel::processGui() {
-  auto &orgTextColor = ImGui::GetStyleColorVec4(ImGuiCol_Text);
-
-  auto tooltip = [&orgTextColor](const Action<> &gui) {
-    if (ImGui::BeginItemTooltip()) {
-      ImGui::PushStyleColor(ImGuiCol_Text, orgTextColor);
-      gui();
-      ImGui::PopStyleColor();
-
-      ImGui::EndTooltip();
+  );
+  columns.push_back(
+    {
+      .header = "Name",
+      .width = 220.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = true,
+      .text = [](const Rc<Program> &p) { return p->name(); },
+      .order = [](const Rc<Program> &a, const Rc<Program> &b) { return a->name() <=> b->name(); },
     }
-  };
-
-  if (const float ht = ImGui::GetContentRegionAvail().y;
-      ImGui::BeginChild("pshader_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-    constexpr ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable |
-                                      ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY |
-                                      ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
-                                      ImGuiTableFlags_Sortable /*| ImGuiTableFlags_SortMulti*/;
-
-    if (ImGui::BeginTable("pshader_table", 7, flags)) {
-      ImGui::TableSetupScrollFreeze(0, 1);
-
-      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort;
-      constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-      ImGui::TableSetupColumn("Address", sortDef, 0, +ShaderDisplay::Column::Address);
-      ImGui::TableSetupColumn("Name", colFlags | sortDef, 220, +ShaderDisplay::Column::Name);
-      ImGui::TableSetupColumn("Uses", sortDef, 0, +ShaderDisplay::Column::Uses);
-
-      ImGui::TableHeadersRow();
-
-      if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
-        if (specs->SpecsDirty) {
-          ShaderDisplay::imguiSortSpecs = specs;
-          if (mDisplayList.size() > 1) {
-            ranges::sort(mDisplayList, ShaderDisplay::compare);
-          }
-          // ShaderDisplay::imguiSortSpecs = nullptr;
-
-          specs->SpecsDirty = false;
-        }
-      }
-
-      {
-        ImGui::PushFont(nullptr, 15);
-
-#define SETCOL(_i, _s)                                                                                                 \
-  ImGui::TableSetColumnIndex(_i);                                                                                      \
-  ImGui::TextUnformatted((_s).c_str());
-
-        ImGuiListClipper clipper;
-        clipper.Begin(mDisplayList.size());
-        while (clipper.Step()) {
-          for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-            ShaderDisplay &item = mDisplayList[i];
-            const bool builtin = !item.dataRef.has_value();
-
-            ImGui::TableNextRow();
-
-            if (builtin) ImGui::PushStyleColor(ImGuiCol_Text, static_cast<ImVec4>(ImColor(32, 32, 192)));
-
-            SETCOL(0, item.strAddress);
-
-            SETCOL(1, item.name);
-            if (ImGui::IsItemHovered()) tooltip([&] { ImGui::TextUnformatted(item.name.c_str()); });
-
-            if (!builtin) {
-              SETCOL(2, std::to_string(item.usageCount));
-            } else {
-              ImGui::TableSetColumnIndex(2);
-              ImGui::Text("[internal]");
-            }
-
-            if (builtin) ImGui::PopStyleColor();
-          }
-        }
-
-        ImGui::PopFont();
-
-#undef SETCOL
-      }
-
-      ImGui::EndTable();
+  );
+  columns.push_back(
+    {
+      .header = "Uses",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<Program> &p) { return std::to_string(p.use_count() - 1); },
+      .order = [](const Rc<Program> &a, const Rc<Program> &b) { return a.use_count() <=> b.use_count(); },
     }
-  }
-  ImGui::EndChild();
-}
-
-ShaderManager::InfoPanel::ShaderDisplay::ShaderDisplay(const Rc<Program> &data)
-    : address{data.get()}, strAddress{std::format("{}", address)}, name{data->name()}, usageCount{data.use_count() - 1},
-      dataRef{data} {}
-
-const ImGuiTableSortSpecs *ShaderManager::InfoPanel::ShaderDisplay::imguiSortSpecs = nullptr;
-
-bool ShaderManager::InfoPanel::ShaderDisplay::compare(const ShaderDisplay &a, const ShaderDisplay &b) {
-  for (const auto specs = Span{imguiSortSpecs->Specs, static_cast<size_t>(imguiSortSpecs->SpecsCount)};
-       const auto &spec : specs) {
-    std::strong_ordering rcmp = std::strong_ordering::equal;
-
-    switch (static_cast<Column>(spec.ColumnUserID)) {
-    case Column::Address:
-      rcmp = a.address <=> b.address;
-      break;
-    case Column::Uses:
-      rcmp = a.usageCount <=> b.usageCount;
-      break;
-    case Column::Name:
-      rcmp = a.name <=> b.name;
-      break;
-    default:
-      break;
+  );
+  columns.push_back(
+    {
+      .header = "Builtin",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text =
+        [self](const Rc<Program> &p) { return self->mBuiltins.contains(p->name()) ? String{"yes"} : String{"no"}; },
+      .order = nullptr,
     }
+  );
 
-    if (rcmp != 0) {
-      if (spec.SortDirection == ImGuiSortDirection_Ascending) {
-        return rcmp < 0;
-      }
-      return rcmp > 0;
-    }
-  }
-
-  // Final fallback
-  return a.address < b.address;
+  return columns;
 }

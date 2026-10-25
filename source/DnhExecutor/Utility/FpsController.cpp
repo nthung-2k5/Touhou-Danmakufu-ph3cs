@@ -1,18 +1,19 @@
 #include "FpsController.hpp"
 
+#include "Configuration/DnhConfiguration.hpp"
 #include "System.hpp"
 
 using namespace danmakufu;
 using namespace stdch;
 
 //*******************************************************************
-// FpsController
+// BaseFpsController
 //*******************************************************************
-void FpsController::removeFpsRegulator(const FpsRegulator *obj) {
+void BaseFpsController::removeFpsRegulator(const FpsRegulator *obj) {
   std::erase_if(mFpsRegulators, [&](const Box<FpsRegulator> &x) { return x.get() == obj; });
 }
 
-int FpsController::regulatedFps() const {
+int BaseFpsController::regulatedFps() const {
   return ranges::fold_left(mFpsRegulators, mFps, [](int fps, const auto &obj) { return std::min(fps, obj->fps()); });
 }
 
@@ -163,4 +164,33 @@ Pair<bool, bool> VariableFpsController::advance() {
 
   mCriticalFrame = false;
   return {renderFrame, updateFrame};
+}
+
+//*******************************************************************
+// FpsController
+//*******************************************************************
+void FpsController::initialize(const DnhConfiguration &config) {
+  switch (config.fpsType) {
+  case RefreshRate::FPS_NORMAL:
+  case RefreshRate::FPS_HALF:
+  case RefreshRate::FPS_THIRD: {
+    const auto controller = new StaticFpsController();
+    if (config.fpsType == RefreshRate::FPS_HALF)
+      controller->skipRate(2);
+    else if (config.fpsType == RefreshRate::FPS_THIRD)
+      controller->skipRate(3);
+
+    instance().mController.reset(controller);
+    break;
+  }
+  case RefreshRate::FPS_VARIABLE: {
+    instance().mController.reset(new VariableFpsController());
+    break;
+  }
+  default:
+    std::unreachable();
+  }
+
+  instance().fps(config.standardFps);
+  instance().fastModeKey(SDL::SCANCODE_LCTRL);
 }

@@ -5,7 +5,7 @@
 #include "Core/Path.hpp"
 
 #include <imgui_impl_sdl3.h>
-#include <imgui_impl_sdlgpu3.h>
+#include <imgui_impl_opengl3.h>
 
 #include <hwinfo/hwinfo.h>
 #include <hwinfo/utils/unit.h>
@@ -18,38 +18,40 @@ using namespace danmakufu;
 // Logger
 //*******************************************************************
 ImGuiLogWindow::~ImGuiLogWindow() {
-  mGPUDeviceRef.WaitForIdle();
-  ImGui_ImplSDLGPU3_Shutdown();
-  ImGui_ImplSDL3_Shutdown();
-  ImGui::DestroyContext();
+  // Only tear down what initialize() actually brought up; ImGui's backends need this window's
+  // GL context current while they delete their GL objects.
+  if (ImGui::GetCurrentContext()) {
+    SDL_GL_MakeCurrent(window().get(), glContext());
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui::DestroyContext();
+  }
 }
 
-bool ImGuiLogWindow::initialize() {
+Rc<ImGuiLogWindow::EventLogPanel> ImGuiLogWindow::createEventLogSink() {
+  return std::static_pointer_cast<EventLogPanel>(
+    quill::Frontend::create_or_get_sink<EventLogPanel>("ImGuiLogWindow")
+  );
+}
+
+bool ImGuiLogWindow::initialize(const Rc<EventLogPanel> &eventLog) {
+  if (!isInitialized()) return false;
+
   if (!initializeImGui()) return false;
 
-  mIo->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // Enable Multi-Viewport / Platform Windows
 
-  if (!ImGui_ImplSDL3_InitForSDLGPU(mWindowRef)) return false;
+  SDL_GL_MakeCurrent(window().get(), glContext());
 
-  ImGui_ImplSDLGPU3_InitInfo initInfo = {};
-  initInfo.Device = mGPUDeviceRef.get();
-  initInfo.ColorTargetFormat = mGPUDeviceRef.GetSwapchainTextureFormat(mWindowRef);
-  initInfo.MSAASamples = SDL::GPU_SAMPLECOUNT_1;
-  initInfo.SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR;
-  initInfo.PresentMode = SDL::GPU_PRESENTMODE_VSYNC;
+  if (!ImGui_ImplSDL3_InitForOpenGL(window().get(), glContext())) return false;
 
-  if (!ImGui_ImplSDLGPU3_Init(&initInfo)) return false;
+  if (!ImGui_ImplOpenGL3_Init("#version 460")) return false;
 
   initializeSystemFonts();
   setImGuiStyle(1);
 
   mTabInitialized = false;
 
-  mEventLogPanel = std::static_pointer_cast<EventLogPanel>(
-    quill::Frontend::create_or_get_sink<EventLogPanel>("ImGuiLogWindow")
-  );
-
-  mEventLogPanel = std::make_shared<EventLogPanel>();
+  mEventLogPanel = eventLog;
   this->addPanel(mEventLogPanel);
 
   mInfoPanel = std::make_shared<InfoPanel>();
@@ -187,11 +189,32 @@ bool ImGuiLogWindow::addPanel(const Rc<LogPanel> &panel) {
 }
 
 bool ImGuiLogWindow::loop() {
+  // Closing the window only hides it; nothing to draw (or update) while hidden.
+  if (!isWindowVisible()) return true;
+
+  // Debug UI doesn't need the game's frame rate - ~30 Hz keeps the second swap chain cheap.
+  const auto now = stdch::steady_clock::now();
+  if (now - mLastRender < stdch::milliseconds(33)) return true;
+  mLastRender = now;
+
   for (const auto &panel : mPanels) {
     panel->update();
   }
 
   return BaseImGuiWindow::loop();
+}
+
+bool ImGuiLogWindow::onEvent(const SDL::Event &event) {
+  // The window's own close button hides it instead of ending the application.
+  if (event.type == SDL::EVENT_WINDOW_CLOSE_REQUESTED &&
+      event.window.windowID == BaseWindow::window().GetID()) {
+    setWindowVisible(false);
+    return true;
+  }
+
+  // ImGui's SDL backend ignores events addressed to other windows (the game window).
+  if (ImGui::GetCurrentContext()) BaseImGuiWindow::onEvent(event);
+  return true;
 }
 
 ImGuiLogWindow::EventLogPanel::EventLogPanel() : LogPanel{"Log"}, mLogDirty(false) {
@@ -203,13 +226,13 @@ ImGuiLogWindow::EventLogPanel::EventLogPanel() : LogPanel{"Log"}, mLogDirty(fals
 ImGuiLogWindow::EventLogPanel::~EventLogPanel() = default;
 
 void ImGuiLogWindow::EventLogPanel::update() {
-  if (mLogDirty.load(memory_order::acquire)) {
+  if (mLogDirty.load(std::memory_order::acquire)) {
     // Copy logs for rendering, can't happen at the same time as AddEvent
     Lock lock(mMutex);
 
     mEventsCopy = Vec<LogEntry>(mEvents.begin(), mEvents.end());
 
-    mLogDirty.store(false, memory_order::release);
+    mLogDirty.store(false, std::memory_order::release);
   }
 }
 
@@ -320,7 +343,7 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
 void ImGuiLogWindow::EventLogPanel::clearEvents() {
   Lock lock(mMutex);
   mEvents.clear();
-  mLogDirty.store(true, memory_order::release);
+  mLogDirty.store(true, std::memory_order::release);
 }
 
 void ImGuiLogWindow::EventLogPanel::copyEventsToClipboard() const {
@@ -332,12 +355,12 @@ void ImGuiLogWindow::EventLogPanel::copyEventsToClipboard() const {
   SDL_SetClipboardText(clipboardText.str().c_str());
 }
 
-void ImGuiLogWindow::EventLogPanel::write_log(const quill::MacroMetadata * /*log_metadata*/, uint64_t /*log_timestamp*/,
-                                              Str /*thread_id*/, Str /*thread_name*/, const String & /*process_id*/,
-                                              Str /*logger_name*/, const quill::LogLevel log_level,
-                                              Str /*log_level_description*/, Str /*log_level_short_code*/,
-                                              const Vec<Pair<String, String>> * /*named_args*/,
-                                              const Str /*log_message*/, const Str log_statement) {
+void ImGuiLogWindow::EventLogPanel::write_log(
+  const quill::MacroMetadata * /*log_metadata*/, uint64_t /*log_timestamp*/, Str /*thread_id*/, Str /*thread_name*/,
+  const String & /*process_id*/, Str /*logger_name*/, const quill::LogLevel log_level, Str /*log_level_description*/,
+  Str /*log_level_short_code*/, const Vec<Pair<String, String>> * /*named_args*/, const Str /*log_message*/,
+  const Str log_statement
+) {
   const LogEntry entry{.level = log_level, .text = String(log_statement)};
 
   {
@@ -349,7 +372,7 @@ void ImGuiLogWindow::EventLogPanel::write_log(const quill::MacroMetadata * /*log
     mEvents.push_back(entry);
   }
 
-  mLogDirty.store(true, memory_order::release);
+  mLogDirty.store(true, std::memory_order::release);
 }
 
 // ImGuiLogWindow::InfoPanel

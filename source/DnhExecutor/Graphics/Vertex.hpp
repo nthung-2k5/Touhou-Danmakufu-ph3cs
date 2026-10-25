@@ -1,21 +1,22 @@
 #pragma once
 #include "Core/Math.hpp"
 
-#include <glbinding/gl33/gl.h>
-#include <globjects/Buffer.h>
-#include <globjects/VertexArray.h>
-#include <globjects/VertexAttributeBinding.h>
-
-using namespace gl;
-
 namespace danmakufu {
+
+// The attribute encodings the engine's vertex types use (maps 1:1 onto glVertexArrayAttribFormat
+// size/type/normalized triples - see PipelineCache::vertexArray()).
+enum class VertexElementFormat : u8 {
+  Float2,
+  Float3,
+  Float4,
+  UByte4Norm, // 4 x uint8 -> normalized vec4 (colors)
+};
+
 struct VertexAttribute {
-  int location;
-  int components;
-  GLenum type; // e.g., GL_FLOAT
-  bool normalized;
-  uint32_t offset;
-  int stream = 0; // 0 for vertex data, 1 for instance data
+  u32 location;
+  VertexElementFormat format;
+  u32 offset;
+  u32 bufferSlot = 0; // 0 for primary vertex data, 1+ for instance streams
 };
 
 #pragma pack(push, 1)
@@ -26,27 +27,24 @@ struct Vertex2D {
   vec2 texCoord;
 
   static constexpr auto getLayout() {
-    return Array{
+    return std::array{
       VertexAttribute{
         .location = 0,
-        .components = 3,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float3,
         .offset = offsetof(Vertex2D, position),
+        .bufferSlot = 0,
       },
       VertexAttribute{
         .location = 1,
-        .components = 4,
-        .type = GL_UNSIGNED_BYTE,
-        .normalized = true,
+        .format = VertexElementFormat::UByte4Norm,
         .offset = offsetof(Vertex2D, color),
+        .bufferSlot = 0,
       },
       VertexAttribute{
         .location = 2,
-        .components = 2,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float2,
         .offset = offsetof(Vertex2D, texCoord),
+        .bufferSlot = 0,
       },
     };
   }
@@ -58,35 +56,33 @@ struct Vertex3D {
   vec2 texCoord;
   vec3 normal{0, 0, 1};
 
+  // Locations match Vertex2D's layout (0=position, 1=color, 2=texCoord) plus 3=normal,
+  // so the built-in shaders can share a single AppData struct across 2D/3D permutations.
   static constexpr auto getLayout() {
-    return Array{
+    return std::array{
       VertexAttribute{
         .location = 0,
-        .components = 3,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float3,
         .offset = offsetof(Vertex3D, position),
-      },
-      VertexAttribute{
-        .location = 2,
-        .components = 4,
-        .type = GL_UNSIGNED_BYTE,
-        .normalized = true,
-        .offset = offsetof(Vertex3D, color),
-      },
-      VertexAttribute{
-        .location = 3,
-        .components = 2,
-        .type = GL_FLOAT,
-        .normalized = false,
-        .offset = offsetof(Vertex3D, texCoord),
+        .bufferSlot = 0,
       },
       VertexAttribute{
         .location = 1,
-        .components = 3,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::UByte4Norm,
+        .offset = offsetof(Vertex3D, color),
+        .bufferSlot = 0,
+      },
+      VertexAttribute{
+        .location = 2,
+        .format = VertexElementFormat::Float2,
+        .offset = offsetof(Vertex3D, texCoord),
+        .bufferSlot = 0,
+      },
+      VertexAttribute{
+        .location = 3,
+        .format = VertexElementFormat::Float3,
         .offset = offsetof(Vertex3D, normal),
+        .bufferSlot = 0,
       },
     };
   }
@@ -99,68 +95,78 @@ struct InstanceData {
   vec4 angleEx; // angle, extraZ
 
   static constexpr auto getLayout() {
-    return Array{
-      // Note the stream = 1, and locations starting where Vertex ends
+    return std::array{
       VertexAttribute{
         .location = 4,
-        .components = 4,
-        .type = GL_UNSIGNED_BYTE,
-        .normalized = true,
+        .format = VertexElementFormat::UByte4Norm,
         .offset = offsetof(InstanceData, color),
-        .stream = 1,
+        .bufferSlot = 1,
       },
       VertexAttribute{
         .location = 5,
-        .components = 4,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float4,
         .offset = offsetof(InstanceData, posEx),
-        .stream = 1,
+        .bufferSlot = 1,
       },
       VertexAttribute{
         .location = 6,
-        .components = 4,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float4,
         .offset = offsetof(InstanceData, scaleEx),
-        .stream = 1,
+        .bufferSlot = 1,
       },
       VertexAttribute{
         .location = 7,
-        .components = 4,
-        .type = GL_FLOAT,
-        .normalized = false,
+        .format = VertexElementFormat::Float4,
         .offset = offsetof(InstanceData, angleEx),
-        .stream = 1,
+        .bufferSlot = 1,
       },
     };
   }
 };
 
 #pragma pack(pop)
-
 template <typename T>
 concept IsVertexType = std::is_standard_layout_v<T> && requires(T t) { t.position; };
 
-template<IsVertexType V>
-void setupVAO(globjects::VertexArray& vao, const globjects::Buffer& vbo) {
-  for (constexpr auto attributes = V::getLayout(); const VertexAttribute& attr : attributes) {
-    globjects::VertexAttributeBinding *binding = vao.binding(attr.location);
+struct VertexBufferLayout {
+  u32 slot;
+  u32 pitch;
+  bool perInstance; // advances once per instance instead of once per vertex
+};
 
-    binding->setBuffer(&vbo, 0, sizeof(V));
-    binding->setFormat(
-        attr.components,
-        attr.type,
-        attr.normalized,
-        attr.offset
-    );
+// Describes one vertex array's buffer slots + attributes (no GL objects owned).
+struct VertexInputLayout {
+  Vec<VertexBufferLayout> buffers;
+  Vec<VertexAttribute> attributes;
+};
 
-    if (attr.stream > 0) {
-      // This makes it "instanced" data
-      binding->setDivisor(attr.stream);
-    }
+// Generates pipeline vertex input descriptions for a single vertex type
+template <IsVertexType V> VertexInputLayout createVertexInputLayout() {
+  VertexInputLayout layout;
 
-    vao.enable(attr.location);
+  // Primary vertex buffer description (Slot 0)
+  layout.buffers.push_back({.slot = 0, .pitch = sizeof(V), .perInstance = false});
+
+  // Map vertex attributes
+  for (constexpr auto attribs = V::getLayout(); const auto &attr : attribs) {
+    layout.attributes.push_back(attr);
   }
+
+  return layout;
+}
+
+// Generates pipeline vertex input descriptions for instanced rendering (Vertex + Instance stream)
+template <IsVertexType V, typename I> VertexInputLayout createInstancedInputLayout() {
+  VertexInputLayout layout = createVertexInputLayout<V>();
+
+  // Instance data buffer description (Slot 1)
+  layout.buffers.push_back({.slot = 1, .pitch = sizeof(I), .perInstance = true});
+
+  // Map instance attributes
+  for (constexpr auto attribs = I::getLayout(); const auto &attr : attribs) {
+    layout.attributes.push_back(attr);
+  }
+
+  return layout;
 }
 } // namespace danmakufu

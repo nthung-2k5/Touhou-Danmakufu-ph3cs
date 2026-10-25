@@ -65,26 +65,26 @@ public:
 
   // A directory exists only if it has at least one child (file or subdirectory) inside it
   [[nodiscard]] bool isDirectory(const Str path) const noexcept {
-    const Node* node = findNode(path);
+    const Node *node = findNode(path);
     return node != nullptr && !node->children.empty();
   }
 
   // A file exists if the path is valid AND it was explicitly inserted as a terminal endpoint
   [[nodiscard]] bool isFile(const Str path) const noexcept {
-    const Node* node = findNode(path);
+    const Node *node = findNode(path);
     return node != nullptr && node->isTerminal;
   }
 
   [[nodiscard]] Vec<String> children(const Str path, const bool recursive = false) const {
-    const Node* node = findNode(path);
+    const Node *node = findNode(path);
     if (!node) return {};
 
     Vec<String> result;
 
     if (recursive) {
       // C++23 "Deducing This" (this auto&) allows a lambda to call itself cleanly
-      auto dfs = [&](this auto& self, const Node* curr, const String& currentPath) -> void {
-        for (const auto& [name, childNode] : curr->children) {
+      auto dfs = [&](this auto &self, const Node *curr, const String &currentPath) -> void {
+        for (const auto &[name, childNode] : curr->children) {
           String childPath = currentPath.empty() ? name : currentPath + "/" + name;
           result.push_back(childPath);
           self(childNode.get(), childPath); // Recursive call

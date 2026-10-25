@@ -1,26 +1,19 @@
-﻿#pragma once
+#pragma once
 
-#include "Configuration/DnhConfiguration.hpp"
-#include "Types.hpp"
+#include "RenderState.hpp"
 #include "UBO.hpp"
 #include "VertexBuffer.hpp"
 
 #include "Core/Math.hpp"
 #include "Core/Types.hpp"
-#include "Windowing/Window.hpp"
-
-using namespace gl;
 
 namespace danmakufu {
 class MainWindow;
 class WorldCamera;
 class ScreenCamera;
 class Texture;
-class Shader;
+class Program;
 
-//*******************************************************************
-// GraphicsConfig
-//*******************************************************************
 struct GraphicsConfig {
   bool showWindow{true};
   bool showCursor{true};
@@ -38,8 +31,8 @@ struct GraphicsConfig {
 };
 
 struct DisplaySettings {
-  mat4 mDisplayMatrix;
-  Rc<Shader> shader;
+  mat4 mDisplayMatrix{1.f};
+  Rc<Program> shader;
 };
 
 class SystemInfoPanel;
@@ -49,20 +42,23 @@ class Graphics final : public Singleton<Graphics> {
   friend class Singleton;
 
 public:
-  static float g_dxCoordsMul_;
+  static float gCoordinatesMultiplier;
 
 private:
-  MainWindow *mWindow;
+  const MainWindow *mWindow{nullptr};
   GraphicsConfig mConfig;
   Rc<SystemInfoPanel> mSystemPanel;
-  ScreenMode mScreenMode;
+  ScreenMode mScreenMode{ScreenMode::WINDOWED};
 
   bool mMainRenderLoop{true};
   bool mAllowFramebufferSwitch{true};
-  BlendMode mPreviousBlendMode;
+  BlendMode mPreviousBlendMode{BlendMode::RESET};
+  CullMode mPreviousCullMode{CullMode::NONE};
+  bool mPreviousDepthTest{false};
+  bool mPreviousDepthWrite{false};
 
-  Rc<WorldCamera> mCamera;
-  Rc<ScreenCamera> mCamera2D;
+  Box<WorldCamera> mCamera;
+  Box<ScreenCamera> mCamera2D;
 
   CameraData mCameraData{
     .viewProjectionMatrix = mat4{1.f},
@@ -71,14 +67,22 @@ private:
     .viewPosition = vec3{},
   };
 
-  mat4 mViewportMatrix;
+  mat4 mViewportMatrix{1.f};
+  irect mViewportRect;
+
+  // Where the World layer (the STG playfield) is drawn: the stage frame on screen. Objects in it use
+  // frame-local coordinates, so its matrix maps (0,0)-(width,height) onto that rectangle.
+  mat4 mWorldViewportMatrix{1.f};
+  irect mWorldViewportRect;
+  vec2 mWorldShake{0.f};
+
+  void updateWorldMatrix();
 
   //-----------------------------------------------------------
 
-  Rc<Texture> mDefaultFramebuffer;
+  Rc<Texture> mPrimaryRenderTarget;
+  Rc<Texture> mSecondaryRenderTarget;
   Rc<Texture> mCurrentFramebuffer;
-
-  uvec2 mDefaultFramebufferSize{1024, 512};
 
   DisplaySettings mWindowedDisplaySettings;
   DisplaySettings mFullscreenDisplaySettings;
@@ -92,15 +96,15 @@ private:
     .start = 0,
     .end = 1,
     .density = 0,
-    .mode = FogMode::Linear,
+    .mode = FogMode::None,
   };
 
   LightData mLightData{
     .direction = {-1, -1, -1},
     .enable = 0,
-    .ambient = {128, 128, 128, 255},
-    .diffuse = {128, 128, 128, 255},
-    .specular = {0, 0, 0, 255},
+    .ambient = {0.5f, 0.5f, 0.5f, 1.f},
+    .diffuse = {0.5f, 0.5f, 0.5f, 1.f},
+    .specular = {0, 0, 0, 1.f},
   };
 
 public:
@@ -116,26 +120,27 @@ public:
   void systemPanel(const Rc<SystemInfoPanel> &panel) { mSystemPanel = panel; }
 
   void resetCamera();
-  void ResetDeviceState();
-  void ResetDisplaySettings();
-
-  bool begin(bool bMainRender, bool clear);
-  bool begin(bool clear);
-  void end();
+  void resetDeviceState();
+  void resetDisplaySettings();
 
   //-----------------------------------------------------------
 
-  void clearFramebuffer();
-  void clearFramebuffer(irect rect);
+  PROPERTY(secondaryRenderTarget, mSecondaryRenderTarget)
 
-  PROPERTY(defaultBackBufferRenderTarget, mDefaultFramebuffer)
+  Texture &defaultBackBufferRenderTarget() { return *mPrimaryRenderTarget; }
+
+  // Shared-ownership accessor for call sites that need an Rc<Texture> alongside the other
+  // render targets (e.g. FrameRenderer::render()'s layer accumulator), rather than the
+  // shared_ptr aliasing-constructor workaround this needed back when mPrimaryRenderTarget
+  // was a Box<Texture>.
+  Rc<Texture> primaryRenderTarget() const { return mPrimaryRenderTarget; }
+
+  void defaultBackBufferRenderTarget(Rc<Texture> texture) { mPrimaryRenderTarget = MOVE(texture); }
 
   void framebuffer(const Rc<Texture> &texture);
   void defaultFramebuffer();
 
   Rc<Texture> framebuffer() { return mCurrentFramebuffer; }
-
-  ivec2 defaultRenderTargetSize() const { return mDefaultFramebufferSize; }
 
   DisplaySettings *windowedDisplaySettings() { return &mWindowedDisplaySettings; }
 
@@ -145,24 +150,16 @@ public:
     return screenMode() == ScreenMode::WINDOWED ? &mWindowedDisplaySettings : &mFullscreenDisplaySettings;
   }
 
-  void updateDefaultFramebufferSize();
-
   //-----------------------------------------------------------
 
   // Render states
-  void isLightingEnabled(bool enable);
   void cullingMode(CullMode mode);
   void depthTesting(bool enable);
   void depthWriting(bool enable);
 
   BlendMode blendMode() const { return mPreviousBlendMode; }
 
-  void blendMode(BlendMode mode, int stage = 0);
-
-  void fogMode(FogMode mode);
-  bool isFogEnabled() const;
-
-  void fog(FogMode mode, u8color4 color, float start, float end, float density);
+  void blendMode(BlendMode mode);
 
   bool isMainRenderLoop() const { return mMainRenderLoop; }
 
@@ -170,16 +167,21 @@ public:
 
   FogData &fogState() { return mFogData; }
 
-  void directionalLight(vec3 direction);
-
-  uint32_t multisamples() const;
-
-  void antiAliasing(bool enable);
+  LightData &lightState() { return mLightData; }
 
   void viewport(int x, int y, int width, int height);
   void resetViewport();
 
   const mat4 &viewportMatrix() const { return mViewportMatrix; }
+
+  GETTER(viewportRect, mViewportRect)
+
+  // The STG frame on screen (set by StgStageInformation::SetStgFrameRect); defaults to the whole render area.
+  void worldViewport(int x, int y, int width, int height);
+  const mat4 &worldViewportMatrix() const { return mWorldViewportMatrix; }
+  // Content inside the stage frame is drawn shifted by this many pixels (screen shake); the frame itself stays put.
+  void worldShake(vec2 offset);
+  GETTER(worldViewportRect, mWorldViewportRect)
 
   uvec2 renderSize() const { return mConfig.renderSize; }
 
@@ -193,33 +195,10 @@ public:
 
   vec2 mousePosition() const;
 
-  const Rc<WorldCamera> &camera() { return mCamera; }
+  const Box<WorldCamera> &camera() { return mCamera; }
 
-  const Rc<ScreenCamera> &camera2D() { return mCamera2D; }
+  const Box<ScreenCamera> &camera2D() { return mCamera2D; }
 
-  void saveFramebufferToFile(const String &path) const;
-};
-
-//*******************************************************************
-// MainWindow
-//*******************************************************************
-class MainWindow final : public BaseWindow {
-  friend class Graphics;
-
-  const DnhConfiguration &mConfig;
-  ScreenMode mScreenMode;
-
-public:
-  explicit MainWindow(const DnhConfiguration &config);
-  ~MainWindow() override = default;
-
-  void toggleScreenMode();
-  void screenMode(ScreenMode mode, bool allowRepeat = false);
-
-  using BaseWindow::loop;
-  using BaseWindow::onEvent;
-
-  bool loop() override;
-  bool onEvent(SDL_Event &event) override;
+  void saveFramebufferToFile(const String &path);
 };
 } // namespace danmakufu

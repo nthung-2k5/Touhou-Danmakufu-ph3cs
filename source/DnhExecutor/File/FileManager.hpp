@@ -10,10 +10,6 @@
 #include "Utility/DirectoryTree.hpp"
 
 namespace danmakufu {
-//*******************************************************************
-// FileManager
-//*******************************************************************
-
 // This file manager only handle assets in game, if you want to handle "external" ones, use the Stream API directly
 class FileManager final : public Singleton<FileManager> {
   friend class Singleton;
@@ -21,7 +17,8 @@ class FileManager final : public Singleton<FileManager> {
   FileManager();
   ~FileManager() override;
 
-  Mutex mMutex;
+  mutable Mutex mMutex; // guards mDirectoryTree/mLoadedArchives/mArchives/mArchiveEntries -
+                        // getFileStream() can be called off the main thread, not just from it
 
   struct ArchiveEntryStore {
     const ArchiveFile *archive;
@@ -31,24 +28,22 @@ class FileManager final : public Singleton<FileManager> {
 
   DirectoryTree mDirectoryTree;
   HashSet<String> mLoadedArchives;
+  Vec<Box<ArchiveFile>> mArchives; // owns every opened archive - ArchiveEntryStore::archive points into this
   BTreeMap<String, ArchiveEntryStore> mArchiveEntries;
 
 public:
   void reset(const path_t &path = Path::getExecutableDirectory(), bool updateDirectoryTree = false);
 
-  bool addArchiveFile(const String& archivePath);
+  bool addArchiveFile(Str archivePath);
 
-  bool fileExists(const String& path) const;
+  bool fileExists(Str path) const;
 
   // Directory exists only if it contains at least one file/directory
-  bool directoryExists(const String& path) const;
+  bool directoryExists(Str path) const;
 
-  Rc<Stream> getFileStream(const String &path) const;
+  Rc<Stream> getFileStream(Str path) const;
 };
 
-//*******************************************************************
-// SystemValueManager
-//*******************************************************************
 class SystemValueManager final : Singleton<SystemValueManager> {
   friend class Singleton;
 

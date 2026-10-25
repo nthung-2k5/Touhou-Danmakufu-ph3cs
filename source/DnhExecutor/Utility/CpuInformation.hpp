@@ -2,7 +2,7 @@
 #include <libcpuid.h>
 
 class CpuInformation final {
-  Box<cpu_id_t> data{};
+  Box<cpu_id_t> data = std::make_unique<cpu_id_t>();
 
 public:
   CpuInformation();
