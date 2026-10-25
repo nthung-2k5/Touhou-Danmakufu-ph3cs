@@ -1,7 +1,7 @@
 
 #include "Input/Input.hpp"
 #include "StgPlayer.hpp"
-#include "StgSystem.hpp"
+#include "StgStageController.hpp"
 
 #include "Core/Exception.hpp"
 
@@ -10,13 +10,6 @@
 //*******************************************************************
 StgPlayerObject::StgPlayerObject(StgStageController *stageController) : StgMoveObject(stageController) {
   typeObject_ = TypeObject::Player;
-
-  // Was left uninitialized (a genuine pre-existing bug, found while adding StgHarness/plan M4,
-  // which never calls SetScript()) - the old VM path always called SetScript() immediately after
-  // construction (StgStageController::Initialize()), so this garbage value was never read there,
-  // but CallSpell()/SendGrazeEvent() now guard against null too (see above) since a player can
-  // legitimately have no script at all.
-  script_ = nullptr;
 
   infoPlayer_.reset(new StgPlayerInformation());
 
@@ -55,7 +48,7 @@ StgPlayerObject::StgPlayerObject(StgStageController *stageController) : StgMoveO
   rebirthX_ = REBIRTH_DEFAULT;
   rebirthY_ = REBIRTH_DEFAULT;
 
-  hitObjectID_ = DxScript::ID_INVALID;
+  hitObjectID_ = ID_INVALID;
 
   _InitializeRebirth();
 }
@@ -81,8 +74,6 @@ void StgPlayerObject::_InitializeRebirth() {
 
 void StgPlayerObject::Work() {
   Input &input = Input::instance();
-  auto scriptManager = stageController_->GetScriptManager();
-  StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
 
   // Refresh player intersection
   ClearIntersected();
@@ -102,19 +93,11 @@ void StgPlayerObject::Work() {
     frameState_--;
     if (frameState_ < 0) {
       // Player is killed
-
-      bool bEnemyLastSpell = false;
-
-      Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
-      if (objBossScene) {
-        objBossScene->AddPlayerShootDownCount();
-        if (objBossScene->GetActiveData()->IsLastSpell()) bEnemyLastSpell = true;
-      }
-      if (!bEnemyLastSpell) infoPlayer_->life_--;
+      infoPlayer_->life_--;
 
       // Reset deathbomb frame
       infoPlayer_->frameRebirth_ = frameRebirthMax_;
-      if (enableShootdownEvent_) scriptManager->RequestEventAll(StgStagePlayerScript::EV_PLAYER_SHOOTDOWN);
+      if (enableShootdownEvent_) _PushEvent(StgEventType::PlayerShootdown);
 
       if (infoPlayer_->life_ >= 0 || !enableStateEnd_) {
         bVisible_ = false;
@@ -139,7 +122,7 @@ void StgPlayerObject::Work() {
       bVisible_ = true;
       _InitializeRebirth();
       state_ = STATE_NORMAL;
-      scriptManager->RequestEventAll(StgStageScript::EV_PLAYER_REBIRTH);
+      _PushEvent(StgEventType::PlayerRebirth);
     }
     break;
   case STATE_END:
@@ -149,7 +132,7 @@ void StgPlayerObject::Work() {
 
   --frameInvincibility_;
   frameInvincibility_ = std::max(frameInvincibility_, 0);
-  hitObjectID_ = DxScript::ID_INVALID;
+  hitObjectID_ = ID_INVALID;
 }
 
 void StgPlayerObject::Move() {
@@ -229,28 +212,14 @@ void StgPlayerObject::CallSpell() {
 
   auto objectManager = stageController_->GetMainObjectManager();
 
-  if (!script_) {
-    // No player script attached (StgHarness, plan M4): EV_REQUEST_SPELL has no one to ask, so decide here what the
-    // default player script did - a bomb in stock is used up - and let the C# default player perform it.
-    if (GetSpell() < 1) return;
-    SetSpell(GetSpell() - 1);
+  // Nobody on the native side answers whether a bomb may go off: a bomb in stock is used up, and the request is left
+  // for the managed player script, which performs it (see ConsumeSpellRequest).
+  if (GetSpell() < 1) return;
+  SetSpell(GetSpell() - 1);
 
-    objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
-    objectManager->AddObject(objSpell_);
-    bSpellRequested_ = true;
-  } else {
-    objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
-    objectManager->AddObject(objSpell_);
-
-    gstd::value vUse = script_->RequestEvent(StgStagePlayerScript::EV_REQUEST_SPELL);
-    if (!StgStagePlayerScript::IsBooleanValue(vUse))
-      throw Exception("@Event(EV_REQUEST_SPELL) must return a boolean value.");
-    else if (!vUse.as_boolean()) {
-      objectManager->DeleteObject(objSpell_);
-      objSpell_ = nullptr;
-      return;
-    }
-  }
+  objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
+  objectManager->AddObject(objSpell_);
+  bSpellRequested_ = true;
 
   // Restore state from deathbombing to normal
   if (state_ == STATE_HIT) {
@@ -258,12 +227,7 @@ void StgPlayerObject::CallSpell() {
     infoPlayer_->frameRebirth_ = std::max(infoPlayer_->frameRebirth_ - frameRebirthDiff_, 0);
   }
 
-  StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
-  Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
-  if (objBossScene) objBossScene->AddPlayerSpellCount();
-
-  auto scriptManager = stageController_->GetScriptManager();
-  scriptManager->RequestEventAll(StgStageScript::EV_PLAYER_SPELL);
+  _PushEvent(StgEventType::PlayerSpell);
 }
 
 void StgPlayerObject::EndSpell() {
@@ -277,12 +241,7 @@ void StgPlayerObject::KillSelf(int hitObj) {
     state_ = STATE_HIT;
     frameState_ = infoPlayer_->frameRebirth_;
 
-    // No player script attached (e.g. StgHarness, plan M4) - the state transition above still
-    // applies (real hit-reaction behavior), but there's no script to notify of EV_HIT.
-    if (script_) {
-      gstd::value valueHitObjectID = script_->CreateIntValue(hitObj);
-      script_->RequestEvent(StgStagePlayerScript::EV_HIT, &valueHitObjectID, 1);
-    }
+    _PushEvent(StgEventType::PlayerHit, ID_INVALID, 0, hitObj);
   }
 }
 
@@ -291,45 +250,31 @@ void StgPlayerObject::SendGrazeEvent() {
 
   stageController_->GetStageInformation()->AddGraze(listGrazedShot_.size());
 
-  if (!script_) {
-    // No player script attached (e.g. StgHarness, plan M4 - a script-free stage) - the graze
-    // count above still applies, but there's nothing to notify.
-    listGrazedShot_.clear();
-    return;
-  }
-
-  Vec<value> listValPos;
-  Vec<int> listShotID;
-
-  size_t iValidGraze = 0;
   for (auto &wObj : listGrazedShot_) {
-    if (wObj.expired()) continue;
+    // listGrazedShot_ only ever holds shots
+    auto shot = wObj.lock();
+    StgShotObject *objShot = dynamic_cast<StgShotObject *>(shot.get());
+    if (objShot == nullptr || objShot->IsDeleted()) continue;
 
-    // No need to check for a nullptr, listGrazedShot_ only contains StgShotObject* anyway
-    StgShotObject *objShot = dynamic_cast<StgShotObject *>(wObj.lock().get());
-    if (!objShot->IsDeleted()) {
-      auto listShotPos = objShot->position.data();
-
-      listValPos.push_back(script_->CreateFloatArrayValue(listShotPos, 2U));
-
-      listShotID.push_back(objShot->GetObjectID());
-
-      ++iValidGraze;
-    }
+    stageController_->GetEvents().push(StgEvent{
+      .type = StgEventType::Graze,
+      .objectId = objShot->GetObjectID(),
+      .x = static_cast<float>(objShot->position[0]),
+      .y = static_cast<float>(objShot->position[1]),
+    });
   }
   listGrazedShot_.clear();
+}
 
-  if (iValidGraze == 0) return;
-
-  value listScriptValue[3];
-  listScriptValue[0] = script_->CreateIntValue(iValidGraze);
-  listScriptValue[1] = script_->CreateIntArrayValue(listShotID);
-  listScriptValue[2] = script_->CreateValueArrayValue(listValPos);
-  script_->RequestEvent(StgStagePlayerScript::EV_GRAZE, listScriptValue, 3);
-
-  auto stageScriptManager = stageController_->GetScriptManager();
-  if (auto itemScript = (stageScriptManager->GetItemScript()).lock())
-  itemScript->RequestEvent(StgStagePlayerScript::EV_GRAZE, listScriptValue, 3);
+void StgPlayerObject::_PushEvent(const StgEventType type, const int objectId, const int a, const int b) {
+  stageController_->GetEvents().push(StgEvent{
+    .type = type,
+    .objectId = objectId,
+    .a = a,
+    .b = b,
+    .x = static_cast<float>(position[0]),
+    .y = static_cast<float>(position[1]),
+  });
 }
 
 void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
@@ -341,7 +286,7 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
   case StgIntersectionTarget::TYPE_ENEMY_SHOT: {
     auto objShot = dynamic_cast<StgShotObject *>(wObj.lock().get());
     if (!tPlayer->IsGraze()) {
-      int hitID = objShot ? objShot->GetObjectID() : DxScript::ID_INVALID;
+      int hitID = objShot ? objShot->GetObjectID() : ID_INVALID;
       KillSelf(hitID);
 
       if (objShot) {
@@ -371,15 +316,7 @@ Rc<StgPlayerObject> StgPlayerObject::GetOwnObject() {
 bool StgPlayerObject::IsPermitShot() { return !bForbidShot_; }
 
 bool StgPlayerObject::IsPermitSpell() {
-  StgEnemyManager *enemyManager = stageController_->GetEnemyManager();
-  bool bEnemyLastSpell = false;
-  Rc<StgEnemyBossSceneObject> objBossScene = enemyManager->GetBossSceneObject();
-  if (objBossScene) {
-    Rc<StgEnemyBossSceneData> data = objBossScene->GetActiveData();
-    if (data != nullptr && data->IsLastSpell()) bEnemyLastSpell = true;
-  }
-
-  return !bEnemyLastSpell && !bForbidSpell_;
+  return !bForbidSpell_;
 }
 
 bool StgPlayerObject::IsWaitLastSpell() {

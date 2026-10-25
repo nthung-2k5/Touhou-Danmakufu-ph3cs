@@ -1,6 +1,7 @@
 #pragma once
 
-#include "gstd/ScriptClient.hpp"
+#include "../Utility/RandProvider.hpp"
+#include "../Utility/Utility.hpp"
 
 #include "../Graphics/DxText.hpp"
 #include "../Graphics/Mesh.hpp"
@@ -11,7 +12,9 @@
 #include "Shapes.hpp"
 
 namespace danmakufu {
-class DxScript;
+// The id of an object that does not exist (a failed AddObject(), a deleted object, "no target").
+inline constexpr int ID_INVALID = -1;
+
 class DxScriptObjectManager;
 class DxScriptObjectBase;
 
@@ -19,7 +22,6 @@ class DxScriptObjectBase;
 // DxScriptObjectBase
 //****************************************************************************
 class DxScriptObjectBase {
-  friend DxScript;
   friend DxScriptObjectManager;
 
 protected:
@@ -27,7 +29,6 @@ protected:
 
   int idObject_;
   TypeObject typeObject_;
-  int64_t idScript_;
 
   bool bDelete_;
   bool bActive_;
@@ -36,9 +37,6 @@ protected:
   u16 subLayer_{0};
 
   uint32_t frameExist_;
-
-  HashMap<String, gstd::value> mapObjectValue_;
-  HashMap<int64_t, gstd::value> mapObjectValueI_;
 
 public:
   DxScriptObjectBase();
@@ -64,8 +62,6 @@ public:
 
   TypeObject GetObjectType() { return typeObject_; }
 
-  int64_t GetScriptID() { return idScript_; }
-
   bool IsDeleted() { return bDelete_; }
 
   bool IsActive() { return bActive_; }
@@ -87,10 +83,6 @@ public:
   void SetRenderSubLayer(u16 subLayer) { subLayer_ = subLayer; }
 
   uint32_t GetExistFrame() { return frameExist_; }
-
-  HashMap<String, gstd::value> &GetValueMap() { return mapObjectValue_; }
-
-  HashMap<int64_t, gstd::value> &GetValueMapI() { return mapObjectValueI_; }
 };
 
 // Per-object directional lighting predates the global-only LightData/Graphics::lightState()
@@ -105,7 +97,6 @@ class DirectionalLightingState;
 // DxScriptRenderObject
 //****************************************************************************
 class DxScriptRenderObject : public DxScriptObjectBase {
-  friend DxScript;
 
 protected:
   bool bZWrite_;
@@ -272,7 +263,6 @@ public:
 //	uniformly since every owned type shares that field via RenderObject.
 //****************************************************************************
 class DxScriptPrimitiveObject : public DxScriptRenderObject {
-  friend DxScript;
 
 protected:
   vec2 angX_{};
@@ -394,7 +384,6 @@ public:
 // DxScriptPrimitiveObject3D
 //****************************************************************************
 class DxScriptPrimitiveObject3D : public DxScriptPrimitiveObject {
-  friend DxScript;
 
 public:
   DxScriptPrimitiveObject3D();
@@ -550,7 +539,6 @@ public:
 //	DxScriptRenderObject - unlike the old D3D9 code, there's no cos/sin angle cache to maintain.
 //****************************************************************************
 class DxScriptMeshObject : public DxScriptRenderObject {
-  friend DxScript;
 
   struct MeshInstance {
     Box<MeshPrimitive3D> renderMesh;
@@ -609,7 +597,6 @@ public:
 // TextRenderObject holds one Sprite2D per glyph, so Render() enqueues those directly instead of
 // going through the base class's generic single-mRenderObject enqueue path.
 class DxScriptTextObject : public DxScriptRenderObject {
-  friend DxScript;
 
 private:
   enum : byte {
@@ -850,9 +837,6 @@ public:
   virtual void DeleteObject(DxScriptObjectBase *obj);
 
   void ClearObject();
-  void DeleteObjectByScriptID(int64_t idScript);
-  void OrphanObjectByScriptID(int64_t idScript);
-  Vec<int> GetObjectByScriptID(int64_t idScript);
 
   void AddRenderObject(Rc<DxScriptObjectBase> obj);
   void WorkObject();

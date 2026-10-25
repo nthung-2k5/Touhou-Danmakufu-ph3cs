@@ -1,7 +1,6 @@
 #include <algorithm>
 
-#include "DxScript.hpp"
-
+#include "DxObject.hpp"
 #include "../Graphics/FrameRenderer.hpp"
 #include "../Graphics/Graphics.hpp"
 #include "../Graphics/Mesh.hpp"
@@ -9,7 +8,6 @@
 #include "DxUtility.hpp"
 #include "../Utility/System.hpp"
 
-using namespace gstd;
 using namespace danmakufu;
 
 //****************************************************************************
@@ -18,8 +16,7 @@ using namespace danmakufu;
 DxScriptObjectBase::DxScriptObjectBase() {
   manager_ = nullptr;
 
-  idObject_ = DxScript::ID_INVALID;
-  idScript_ = ScriptClientBase::ID_SCRIPT_FREE;
+  idObject_ = ID_INVALID;
   typeObject_ = TypeObject::Base;
 
   bDelete_ = false;
@@ -32,21 +29,16 @@ DxScriptObjectBase::DxScriptObjectBase() {
 }
 
 DxScriptObjectBase::~DxScriptObjectBase() {
-  // if (manager_ != nullptr && idObject_ != DxScript::ID_INVALID)
+  // if (manager_ != nullptr && idObject_ != ID_INVALID)
   //	manager_->listUnusedIndex_.push_back(idObject_);
 }
 
 void DxScriptObjectBase::Clone(DxScriptObjectBase *src) {
-  idScript_ = src->idScript_;
-
   bActive_ = src->bActive_;
   bVisible_ = src->bVisible_;
   layer_ = src->layer_;
   subLayer_ = src->subLayer_;
   frameExist_ = src->frameExist_;
-
-  mapObjectValue_ = src->mapObjectValue_;
-  mapObjectValueI_ = src->mapObjectValueI_;
 }
 
 //****************************************************************************
@@ -1075,7 +1067,7 @@ bool DxScriptObjectManager::SetMaxObject(size_t size) {
 }
 
 int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate) {
-  int res = DxScript::ID_INVALID;
+  int res = ID_INVALID;
 
   auto ExpandContainerCapacity = [&]() -> bool {
     size_t oldSize = obj_.size();
@@ -1096,7 +1088,7 @@ int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate)
       listUnusedIndex_.pop_front();
     } while (obj_[res]);
 
-    if (res != DxScript::ID_INVALID) {
+    if (res != ID_INVALID) {
       obj_[res] = obj;
 
       if (bActivate) {
@@ -1154,7 +1146,7 @@ void DxScriptObjectManager::_DeleteObject(int id) {
   if (pObj->manager_) pObj->manager_->listUnusedIndex_.push_back(id);
 
   obj_[id] = nullptr;
-  pObj->idObject_ = DxScript::ID_INVALID;
+  pObj->idObject_ = ID_INVALID;
 }
 
 // DeleteObject marks object for actual deletion at the start of the next frame
@@ -1180,40 +1172,6 @@ void DxScriptObjectManager::ClearObject() {
   for (size_t iObj = 0; iObj < obj_.size(); ++iObj) {
     listUnusedIndex_.push_back(iObj);
   }
-}
-
-void DxScriptObjectManager::DeleteObjectByScriptID(int64_t idScript) {
-  if (idScript == ScriptClientBase::ID_SCRIPT_FREE) return;
-
-  for (auto &obj : obj_) {
-    if (obj == nullptr || obj->GetScriptID() != idScript) continue;
-
-    DeleteObject(obj);
-  }
-}
-
-void DxScriptObjectManager::OrphanObjectByScriptID(int64_t idScript) {
-  if (idScript == ScriptClientBase::ID_SCRIPT_FREE) return;
-
-  for (auto &obj : obj_) {
-    if (obj == nullptr || obj->GetScriptID() != idScript) continue;
-
-    obj->idScript_ = ScriptClientBase::ID_SCRIPT_FREE;
-  }
-}
-
-Vec<int> DxScriptObjectManager::GetObjectByScriptID(int64_t idScript) {
-  Vec<int> res;
-
-  if (idScript == ScriptClientBase::ID_SCRIPT_FREE) return res;
-
-  for (auto &obj : obj_) {
-    if (obj == nullptr || obj->GetScriptID() != idScript) continue;
-
-    res.push_back(obj->idObject_);
-  }
-
-  return res;
 }
 
 Rc<Program> DxScriptObjectManager::GetShader(const RenderLayer layer, const size_t subLayer) {

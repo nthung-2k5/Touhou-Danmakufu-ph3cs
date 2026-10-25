@@ -22,8 +22,6 @@ add_executable(DnhExecutor
     Application.cpp
     MainWindow.cpp
 
-    Common/DnhReplay.cpp
-
     File/FileManager.cpp
 
     ${DNH_BUILTIN_SHADER_HEADER}
@@ -55,51 +53,22 @@ add_executable(DnhExecutor
 
     GcLib/DxObject.cpp
     GcLib/DxObject.hpp
-    GcLib/DxScript.cpp
-    GcLib/DxScript.hpp
     GcLib/DxScriptInterop.cpp
     GcLib/DxScriptInterop.hpp
-    GcLib/DxScriptObjClone.cpp
     GcLib/DxUtility.cpp
     GcLib/DxUtility.hpp
     GcLib/DxUtilityIntersection.cpp
-    GcLib/ScriptManager.cpp
-    GcLib/ScriptManager.hpp
     GcLib/Shapes.hpp
 
-    GcLib/gstd/ScriptClient.cpp
-    GcLib/gstd/ScriptClient.hpp
     GcLib/gstd/Task.cpp
     GcLib/gstd/Task.hpp
 
-    GcLib/gstd/Script/Parser.cpp
-    GcLib/gstd/Script/Parser.hpp
-    GcLib/gstd/Script/Script.cpp
-    GcLib/gstd/Script/Script.hpp
-    GcLib/gstd/Script/ScriptFunction.cpp
-    GcLib/gstd/Script/ScriptFunction.hpp
-    GcLib/gstd/Script/ScriptLexer.cpp
-    GcLib/gstd/Script/ScriptLexer.hpp
-    GcLib/gstd/Script/Value.cpp
-    GcLib/gstd/Script/Value.hpp
-    GcLib/gstd/Script/ValueVector.cpp
-    GcLib/gstd/Script/ValueVector.hpp
 
-    Common/DnhCommon.cpp
-    Common/DnhCommon.hpp
-    Common/DnhGcLibImpl.cpp
-    Common/DnhGcLibImpl.hpp
-    Common/DnhReplay.hpp
-    Common/DnhScript.cpp
-    Common/DnhScript.hpp
     Common/StgCommon.cpp
     Common/StgCommon.hpp
-    Common/StgCommonData.cpp
-    Common/StgCommonData.hpp
-    Common/StgControlScript.cpp
-    Common/StgControlScript.hpp
     Common/StgEnemy.cpp
     Common/StgEnemy.hpp
+    Common/StgEvents.hpp
     Common/StgHarness.cpp
     Common/StgHarness.hpp
     Common/StgIntersection.cpp
@@ -109,25 +78,16 @@ add_executable(DnhExecutor
     Common/StgItem.cpp
     Common/StgItem.hpp
     Common/StgObjectBase.hpp
-    Common/StgPackageController.cpp
-    Common/StgPackageController.hpp
-    Common/StgPackageScript.cpp
-    Common/StgPackageScript.hpp
+    Common/StgObjectManager.cpp
+    Common/StgObjectManager.hpp
     Common/StgPlayer.cpp
     Common/StgPlayer.hpp
     Common/StgShot.cpp
     Common/StgShot.hpp
     Common/StgStageController.cpp
     Common/StgStageController.hpp
-    Common/StgStageScript.cpp
-    Common/StgStageScript.hpp
-    Common/StgSystem.cpp
-    Common/StgSystem.hpp
-    Common/StgUserExtendScene.cpp
-    Common/StgUserExtendScene.hpp
 
     resource.h
-    Constant.hpp
     MainWindow.hpp
 
     File/FileManager.hpp

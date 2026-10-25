@@ -1,11 +1,11 @@
 
 #include "../File/FileManager.hpp"
 #include "../GcLib/DxUtility.hpp"
+#include "../Graphics/FrameRenderer.hpp"
 #include "Core/Log.hpp"
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
-#include "StgStageScript.hpp"
-#include "StgSystem.hpp"
+#include "StgStageController.hpp"
 
 //*******************************************************************
 // StgItemManager
@@ -15,7 +15,7 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
 
   listItemData_ = std::make_unique<StgItemDataList>();
 
-  const String &dir = EPathProperty::GetSystemImageDirectory();
+  const String dir = PathProperty::GetModuleDirectory() + "resource/img/";
 
   {
     listSpriteItem_.reset(new SpriteList2D());
@@ -773,21 +773,14 @@ void StgItemObject::_CreateScoreItem() {
   }
 }
 
-void StgItemObject::_NotifyEventToPlayerScript(gstd::value *listValue, size_t count) {
-  auto player = stageController_->GetPlayerObject();
-  if (player == nullptr) return;
-
-  if (StgStagePlayerScript *scriptPlayer = player->GetPlayerScript()) {
-    scriptPlayer->RequestEvent(StgStageItemScript::EV_GET_ITEM, listValue, count);
-  }
-}
-
-void StgItemObject::_NotifyEventToItemScript(gstd::value *listValue, size_t count) {
-  auto stageScriptManager = stageController_->GetScriptManager();
-
-  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
-    itemScript->RequestEvent(StgStageItemScript::EV_GET_ITEM, listValue, count);
-  }
+void StgItemObject::_NotifyItemGet() {
+  stageController_->GetEvents().push(StgEvent{
+    .type = StgEventType::ItemGet,
+    .objectId = idObject_,
+    .a = static_cast<int>(itemType),
+    .x = static_cast<float>(position[0]),
+    .y = static_cast<float>(position[1]),
+  });
 }
 
 void StgItemObject::SetAlpha(int alpha) {
@@ -813,28 +806,26 @@ void StgItemObject::SetMoveType(StgMovePattern_Item::ItemMoveType type) {
 }
 
 void StgItemObject::NotifyItemCollectEvent(CollectType type, uint64_t eventParam) {
-  auto stageScriptManager = stageController_->GetScriptManager();
-  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
-    gstd::value eventArg[4];
-    eventArg[0] = DxScript::CreateIntValue(idObject_);
-    eventArg[1] = DxScript::CreateIntValue((int)itemType);
-    eventArg[2] = DxScript::CreateIntValue((int)type);
-    eventArg[3] = DxScript::CreateFloatValue(eventParam);
-
-    itemScript->RequestEvent(StgStageItemScript::EV_COLLECT_ITEM, eventArg, 4U);
-  }
+  stageController_->GetEvents().push(StgEvent{
+    .type = StgEventType::ItemCollect,
+    .objectId = idObject_,
+    .a = static_cast<int>(itemType),
+    .b = static_cast<int>(type),
+    .x = static_cast<float>(position[0]),
+    .y = static_cast<float>(position[1]),
+    .value = static_cast<float>(eventParam),
+  });
 }
 
 void StgItemObject::NotifyItemCancelEvent(CancelType type) {
-  auto stageScriptManager = stageController_->GetScriptManager();
-  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
-    gstd::value eventArg[4];
-    eventArg[0] = DxScript::CreateIntValue(idObject_);
-    eventArg[1] = DxScript::CreateIntValue((int)itemType);
-    eventArg[2] = DxScript::CreateIntValue((int)type);
-
-    itemScript->RequestEvent(StgStageItemScript::EV_CANCEL_ITEM, eventArg, 3U);
-  }
+  stageController_->GetEvents().push(StgEvent{
+    .type = StgEventType::ItemCancel,
+    .objectId = idObject_,
+    .a = static_cast<int>(itemType),
+    .b = static_cast<int>(type),
+    .x = static_cast<float>(position[0]),
+    .y = static_cast<float>(position[1]),
+  });
 }
 
 // StgItemObject_1UP
@@ -844,9 +835,7 @@ StgItemObject_1UP::StgItemObject_1UP(StgStageController *stageController) : StgI
 }
 
 void StgItemObject_1UP::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
-  _NotifyEventToPlayerScript(listValue, 2);
-  _NotifyEventToItemScript(listValue, 2);
+  _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
@@ -859,9 +848,7 @@ StgItemObject_Bomb::StgItemObject_Bomb(StgStageController *stageController) : St
 }
 
 void StgItemObject_Bomb::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
-  _NotifyEventToPlayerScript(listValue, 2);
-  _NotifyEventToItemScript(listValue, 2);
+  _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
@@ -879,9 +866,7 @@ void StgItemObject_Power::Intersect(StgIntersectionTarget *ownTarget, StgInterse
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
 
-  gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
-  _NotifyEventToPlayerScript(listValue, 2);
-  _NotifyEventToItemScript(listValue, 2);
+  _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
@@ -897,9 +882,7 @@ void StgItemObject_Point::Intersect(StgIntersectionTarget *ownTarget, StgInterse
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
 
-  gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
-  _NotifyEventToPlayerScript(listValue, 2);
-  _NotifyEventToItemScript(listValue, 2);
+  _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
@@ -1102,9 +1085,7 @@ void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersec
   if (useDefaultScoreText) _CreateScoreItem();
   stageController_->GetStageInformation()->AddScore(score);
 
-  gstd::value listValue[2] = {DxScript::CreateIntValue((int)itemType), DxScript::CreateIntValue(idObject_)};
-  _NotifyEventToPlayerScript(listValue, 2);
-  _NotifyEventToItemScript(listValue, 2);
+  _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);

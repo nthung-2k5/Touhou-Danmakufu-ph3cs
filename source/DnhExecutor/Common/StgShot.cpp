@@ -1,11 +1,12 @@
 
 #include "../File/FileManager.hpp"
 #include "../GcLib/DxUtility.hpp"
+#include "../Graphics/FrameRenderer.hpp"
 #include "Core/Log.hpp"
 #include "StgIntersection.hpp"
 #include "StgItem.hpp"
 #include "StgShot.hpp"
-#include "StgSystem.hpp"
+#include "StgStageController.hpp"
 
 using namespace danmakufu;
 
@@ -36,9 +37,9 @@ StgShotManager::StgShotManager(StgStageController *stageController) {
     }
   }
 
-  SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE, true);
-  SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_FADE, true);
-  SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_TO_ITEM, true);
+  SetDeleteEventEnable(TypeDelete::Immediate, true);
+  SetDeleteEventEnable(TypeDelete::Fade, true);
+  SetDeleteEventEnable(TypeDelete::Item, true);
 }
 
 StgShotManager::~StgShotManager() {
@@ -188,33 +189,20 @@ size_t StgShotManager::GetShotCount(int typeOwner) {
   return res;
 }
 
-int StgShotManager::_TypeDeleteToEventType(TypeDelete type) {
+StgEventType StgShotManager::_TypeDeleteToEventType(TypeDelete type) {
   switch (type) {
   case TypeDelete::Immediate:
-    return StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE;
+    return StgEventType::ShotDeleteImmediate;
   case TypeDelete::Fade:
-    return StgStageItemScript::EV_DELETE_SHOT_FADE;
+    return StgEventType::ShotDeleteFade;
   case TypeDelete::Item:
-    return StgStageItemScript::EV_DELETE_SHOT_TO_ITEM;
+    return StgEventType::ShotDeleteToItem;
   }
-  return StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE;
+  return StgEventType::ShotDeleteImmediate;
 }
 
-StgShotManager::TypeDelete StgShotManager::_EventTypeToTypeDelete(int type) {
-  switch (type) {
-  case StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE:
-    return TypeDelete::Immediate;
-  case StgStageItemScript::EV_DELETE_SHOT_FADE:
-    return TypeDelete::Fade;
-  case StgStageItemScript::EV_DELETE_SHOT_TO_ITEM:
-    return TypeDelete::Item;
-  }
-  return TypeDelete::Immediate;
-}
-
-void StgShotManager::SetDeleteEventEnableByType(int type, bool bEnable) {
-  int bit = (int)_EventTypeToTypeDelete(type);
-  listDeleteEventEnable_.set(bit, bEnable);
+void StgShotManager::SetDeleteEventEnable(TypeDelete type, bool bEnable) {
+  listDeleteEventEnable_.set((int)type, bEnable);
 }
 
 bool StgShotManager::LoadPlayerShotData(const String &path, bool bReload) {
@@ -700,32 +688,48 @@ void StgShotObject::_DeleteInLife() {
   if (IsDeleted() || life_ > 0) return;
 
   _SendDeleteEvent(TypeDelete::Immediate);
-  _RequestPlayerDeleteEvent(DxScript::ID_INVALID);
+  _RequestPlayerDeleteEvent(ID_INVALID);
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
 }
 
-void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) { // A super ugly hack, but it'll do for now
+// Tells the stage's scripts that a shot of the player ended (only once per shot).
+void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) {
   if (bRequestedPlayerDeleteEvent_) return;
   bRequestedPlayerDeleteEvent_ = true;
 
-  auto objectManager = stageController_->GetMainObjectManager();
-  auto scriptManager = stageController_->GetScriptManager();
+  if (typeOwner_ != StgShotObject::OWNER_PLAYER) return;
 
-  if (scriptManager != nullptr && typeOwner_ == StgShotObject::OWNER_PLAYER) {
-    float posX = position[0];
-    float posY = position[1];
-    if (auto scriptPlayer = (scriptManager->GetPlayerScript()).lock()) {
-      float listPos[2] = {posX, posY};
+  stageController_->GetEvents().push(StgEvent{
+    .type = StgEventType::PlayerShotDeleted,
+    .objectId = idObject_,
+    .a = GetShotDataID(),
+    .b = hitObjectID,
+    .x = static_cast<float>(position[0]),
+    .y = static_cast<float>(position[1]),
+  });
+}
 
-      value listScriptValue[4];
-      listScriptValue[0] = scriptPlayer->CreateIntValue(idObject_);
-      listScriptValue[1] = scriptPlayer->CreateFloatArrayValue(listPos, 2U);
-      listScriptValue[2] = scriptPlayer->CreateIntValue(GetShotDataID());
-      listScriptValue[3] = scriptPlayer->CreateIntValue(hitObjectID);
-      scriptPlayer->RequestEvent(StgStagePlayerScript::EV_DELETE_SHOT_PLAYER, listScriptValue, 4);
-    }
+// Queues the removal of an enemy shot at (x, y), and drops the default bonus item there when the shot turns into items
+// (laser shots call this once per item position along their length).
+void StgShotObject::_NotifyShotDeleted(TypeDelete type, double x, double y, bool bMakeItem) {
+  stageController_->GetEvents().push(StgEvent{
+    .type = StgShotManager::_TypeDeleteToEventType(type),
+    .objectId = idObject_,
+    .a = GetShotDataID(),
+    .x = static_cast<float>(x),
+    .y = static_cast<float>(y),
+  });
+
+  StgItemManager *itemManager = stageController_->GetItemManager();
+  if (!bMakeItem || type != TypeDelete::Item || !itemManager->useDefaultBonusItem) return;
+  if (itemManager->GetItemCount() >= StgItemManager::ITEM_MAX) return;
+
+  Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
+  if (stageController_->GetMainObjectManager()->AddObject(obj) != ID_INVALID) {
+    itemManager->AddItem(obj);
+    obj->position = {x, y};
   }
 }
 
@@ -848,7 +852,7 @@ void StgShotObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionT
 
   if (life_ == 0) {
     auto _obj = obj.lock();
-    _RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : DxScript::ID_INVALID);
+    _RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : ID_INVALID);
   }
 }
 
@@ -1460,43 +1464,9 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
 
 void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {
   if (typeOwner_ != OWNER_ENEMY) return;
+  if (!stageController_->GetShotManager()->IsDeleteEventEnable(type)) return;
 
-  auto stageScriptManager = stageController_->GetScriptManager();
-  auto objectManager = stageController_->GetMainObjectManager();
-
-  StgShotManager *shotManager = stageController_->GetShotManager();
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  if (!shotManager->IsDeleteEventEnable(type)) return;
-
-  {
-    int typeEvent = StgShotManager::_TypeDeleteToEventType(type);
-
-    {
-      Math::DVec2 pos{position[0], position[1]};
-
-      if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
-        gstd::value listScriptValue[3];
-        listScriptValue[0] = DxScript::CreateIntValue(idObject_);
-        listScriptValue[1] = DxScript::CreateFloatArrayValue(pos);
-        listScriptValue[2] = DxScript::CreateIntValue(GetShotDataID());
-        itemScript->RequestEvent(typeEvent, listScriptValue, 3);
-      }
-
-      // Create default delete item
-      if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
-        if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-          Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
-
-          int id = objectManager->AddObject(obj);
-          if (id != DxScript::ID_INVALID) {
-            itemManager->AddItem(obj);
-            obj->position = pos;
-          }
-        }
-      }
-    }
-  }
+  _NotifyShotDeleted(type, position[0], position[1]);
 }
 
 void StgNormalShotObject::SetShotDataID(int id) {
@@ -1793,52 +1763,14 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
 
 void StgLooseLaserObject::_SendDeleteEvent(TypeDelete type) {
   if (typeOwner_ != OWNER_ENEMY) return;
+  if (!stageController_->GetShotManager()->IsDeleteEventEnable(type)) return;
 
-  auto stageScriptManager = stageController_->GetScriptManager();
-  auto objectManager = stageController_->GetMainObjectManager();
+  const double ex = position[0];
+  const double ey = position[1];
+  const bool bMakeItem = delay_.time == 0 || bEnableMotionDelay_;
 
-  StgShotManager *shotManager = stageController_->GetShotManager();
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  if (!shotManager->IsDeleteEventEnable(type)) return;
-
-  auto itemScript = stageScriptManager->GetItemScript().lock();
-
-  {
-    int typeEvent = StgShotManager::_TypeDeleteToEventType(type);
-
-    double ex = position[0];
-    double ey = position[1];
-
-    Math::DVec2 pos;
-    gstd::value listScriptValue[3];
-
-    for (double itemPos = 0; itemPos < currentLength_; itemPos += itemDistance_) {
-      pos = {ex - itemPos * move_.x, ey - itemPos * move_.y};
-
-      if (itemScript) {
-        gstd::value listScriptValue[3];
-        listScriptValue[0] = DxScript::CreateIntValue(idObject_);
-        listScriptValue[1] = DxScript::CreateFloatArrayValue(pos);
-        listScriptValue[2] = DxScript::CreateIntValue(GetShotDataID());
-        itemScript->RequestEvent(typeEvent, listScriptValue, 3);
-      }
-
-      // Create default delete item
-      if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
-        if (delay_.time == 0 || bEnableMotionDelay_) {
-          if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
-
-            int id = objectManager->AddObject(obj);
-            if (id != DxScript::ID_INVALID) {
-              itemManager->AddItem(obj);
-              obj->position = pos;
-            }
-          }
-        }
-      }
-    }
+  for (double itemPos = 0; itemPos < currentLength_; itemPos += itemDistance_) {
+    _NotifyShotDeleted(type, ex - itemPos * move_.x, ey - itemPos * move_.y, bMakeItem);
   }
 }
 
@@ -2052,49 +1984,12 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
 
 void StgStraightLaserObject::_SendDeleteEvent(TypeDelete type) {
   if (typeOwner_ != OWNER_ENEMY) return;
+  if (!stageController_->GetShotManager()->IsDeleteEventEnable(type)) return;
 
-  auto stageScriptManager = stageController_->GetScriptManager();
-  auto objectManager = stageController_->GetMainObjectManager();
+  const bool bMakeItem = delay_.time == 0;
 
-  StgShotManager *shotManager = stageController_->GetShotManager();
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  if (!shotManager->IsDeleteEventEnable(type)) return;
-
-  auto itemScript = stageScriptManager->GetItemScript().lock();
-
-  {
-    int typeEvent = StgShotManager::_TypeDeleteToEventType(type);
-
-    Math::DVec2 pos;
-    gstd::value listScriptValue[3];
-
-    for (double itemPos = 0; itemPos < length_; itemPos += itemDistance_) {
-      pos = {position[0] + itemPos * move_.x, position[1] + itemPos * move_.y};
-
-      if (itemScript) {
-        gstd::value listScriptValue[3];
-        listScriptValue[0] = DxScript::CreateIntValue(idObject_);
-        listScriptValue[1] = DxScript::CreateFloatArrayValue(pos);
-        listScriptValue[2] = DxScript::CreateIntValue(GetShotDataID());
-        itemScript->RequestEvent(typeEvent, listScriptValue, 3);
-      }
-
-      // Create default delete item
-      if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
-        if (delay_.time == 0) {
-          if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
-
-            int id = objectManager->AddObject(obj);
-            if (id != DxScript::ID_INVALID) {
-              itemManager->AddItem(obj);
-              obj->position = pos;
-            }
-          }
-        }
-      }
-    }
+  for (double itemPos = 0; itemPos < length_; itemPos += itemDistance_) {
+    _NotifyShotDeleted(type, position[0] + itemPos * move_.x, position[1] + itemPos * move_.y, bMakeItem);
   }
 }
 
@@ -2489,44 +2384,14 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
 void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
   if (typeOwner_ != OWNER_ENEMY) return;
 
-  auto stageScriptManager = stageController_->GetScriptManager();
-  auto objectManager = stageController_->GetMainObjectManager();
-
-  StgShotManager *shotManager = stageController_->GetShotManager();
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  if (!shotManager->IsDeleteEventEnable(type)) return;
-
-  auto itemScript = stageScriptManager->GetItemScript().lock();
+  if (!stageController_->GetShotManager()->IsDeleteEventEnable(type)) return;
 
   {
-    int typeEvent = StgShotManager::_TypeDeleteToEventType(type);
-
-    gstd::value listScriptValue[3];
-    listScriptValue[0] = DxScript::CreateIntValue(idObject_);
-    listScriptValue[2] = DxScript::CreateIntValue(GetShotDataID());
+    const bool bMakeItem = delay_.time == 0 || bEnableMotionDelay_;
 
     size_t countToItem = 0U;
     auto _RequestItem = [&](double ix, double iy) {
-      if (itemScript) {
-        listScriptValue[1] = itemScript->CreateFloatArrayValue(Math::DVec2{ix, iy});
-        itemScript->RequestEvent(typeEvent, listScriptValue, 3);
-      }
-
-      // Create default delete item
-      if (type == TypeDelete::Item && itemManager->useDefaultBonusItem) {
-        if (delay_.time == 0 || bEnableMotionDelay_) {
-          if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
-            Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
-
-            int id = objectManager->AddObject(obj);
-            if (id != DxScript::ID_INVALID) {
-              itemManager->AddItem(obj);
-              obj->position = {ix, iy};
-            }
-          }
-        }
-      }
+      _NotifyShotDeleted(type, ix, iy, bMakeItem);
       ++countToItem;
     };
 

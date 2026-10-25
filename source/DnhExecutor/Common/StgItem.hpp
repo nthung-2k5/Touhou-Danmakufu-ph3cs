@@ -284,8 +284,7 @@ public:
 protected:
   void _DeleteInAutoClip();
   void _CreateScoreItem();
-  void _NotifyEventToPlayerScript(gstd::value *listValue, size_t count);
-  void _NotifyEventToItemScript(gstd::value *listValue, size_t count);
+  void _NotifyItemGet();
 
 public:
   StgItemObject(StgStageController *stageController);

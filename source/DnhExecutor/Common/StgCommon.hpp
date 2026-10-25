@@ -3,10 +3,8 @@
 #include "StgObjectBase.hpp"
 
 #include "../GcLib/DxObject.hpp"
-#include "DnhCommon.hpp"
-#include "DnhGcLibImpl.hpp"
-#include "DnhReplay.hpp"
-#include "DnhScript.hpp"
+#include "../Utility/Utility.hpp"
+#include "Configuration/DnhConfiguration.hpp"
 
 // DxScript*-family types (GcLib/DxObject.hpp) and the rest of the SDL-GPU renderer (RenderLayer,
 // Texture, Program, ...) live in namespace danmakufu - used unqualified throughout Common/Stg*
@@ -15,12 +13,8 @@
 // all of them, rather than repeating it in each derived header individually.
 using namespace danmakufu;
 
-class StgSystemController;
-class StgSystemInformation;
 class StgStageController;
-class StgPackageController;
 class StgStageInformation;
-class StgSystemInformation;
 class StgMovePattern;
 
 //*******************************************************************

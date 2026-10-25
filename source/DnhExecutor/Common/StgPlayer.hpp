@@ -2,8 +2,8 @@
 
 #include "../GcLib/DxObject.hpp"
 #include "StgCommon.hpp"
+#include "StgEvents.hpp"
 #include "StgIntersection.hpp"
-#include "StgStageScript.hpp"
 
 // DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgPlayerObject's base class list etc.), same fix as StgShot/StgItem/StgEnemy.hpp.
@@ -60,7 +60,6 @@ public:
   };
 
 protected:
-  StgStagePlayerScript *script_;
 
   Rc<StgPlayerInformation> infoPlayer_;
   Rc<StgPlayerSpellManageObject> objSpell_;
@@ -106,8 +105,6 @@ public:
 
   void Clear() { ClearIntersectionRelativeTarget(); }
 
-  void SetScript(StgStagePlayerScript *script) { script_ = script; }
-
   virtual void Work();
   void Move();
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
@@ -115,6 +112,12 @@ public:
   void KillSelf(int hitObj);
 
   void SendGrazeEvent();
+
+private:
+  // Queues an event at the player's position (see StgEvents.hpp).
+  void _PushEvent(StgEventType type, int objectId = ID_INVALID, int a = 0, int b = 0);
+
+public:
 
   // Was `SetX(double)`/`SetY(double)` with no `override` - a genuine pre-existing bug: since the
   // base DxScriptRenderObject::SetX/SetY take `float`, a `double` parameter doesn't actually
@@ -150,8 +153,6 @@ public:
 
   // The bomb is over: the manage object goes away, which lets the next one start.
   void EndSpell();
-
-  StgStagePlayerScript *GetPlayerScript() { return script_; }
 
   Rc<StgPlayerObject> GetOwnObject();
 

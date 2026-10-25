@@ -2,6 +2,7 @@
 
 #include "../GcLib/DxObject.hpp"
 #include "StgCommon.hpp"
+#include "StgEvents.hpp"
 #include "StgIntersection.hpp"
 
 // DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
@@ -37,8 +38,7 @@ public:
 
     _Max,
   };
-  static inline int _TypeDeleteToEventType(TypeDelete type);
-  static inline TypeDelete _EventTypeToTypeDelete(int type);
+  static StgEventType _TypeDeleteToEventType(TypeDelete type);
 
   enum {
     SHOT_MAX = 10000,
@@ -109,7 +109,7 @@ public:
 
   size_t GetShotCountAll() { return listObj_.size(); }
 
-  void SetDeleteEventEnableByType(int type, bool bEnable);
+  void SetDeleteEventEnable(TypeDelete type, bool bEnable);
 
   bool IsDeleteEventEnable(TypeDelete bit) { return listDeleteEventEnable_[(int)bit]; }
 };
@@ -394,6 +394,7 @@ protected:
   virtual void _SendDeleteEvent(TypeDelete type) {}
 
   void _RequestPlayerDeleteEvent(int hitObjectID);
+  void _NotifyShotDeleted(TypeDelete type, double x, double y, bool bMakeItem = true);
 
   // Configures renderSprite_ from shotFrame's sourceRect/destRect/texture and the given
   // world-space placement, then enqueues it into FrameRenderer's collect pass. Replaces the old

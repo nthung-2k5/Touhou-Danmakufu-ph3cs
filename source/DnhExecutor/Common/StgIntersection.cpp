@@ -3,7 +3,7 @@
 #include "StgIntersection.hpp"
 #include "StgPlayer.hpp"
 #include "StgShot.hpp"
-#include "StgSystem.hpp"
+#include "StgStageController.hpp"
 
 // The hitbox debug visualizer's setup/render code below is D3D9-only (VERTEX_TLX, RenderObjectTLX,
 // RenderShaderLibrary/D3DX-Effect-based shaders, ParticleRenderer2D) with no straightforward port
@@ -154,8 +154,6 @@ void StgIntersectionManager::Work() {
     space->ClearTarget();
   }
 
-  // ELogger's debug info panel (intersection count) is gone - see StgSystem.cpp's equivalent
-  // comment for why (ELogger's own base class, `Logger`, doesn't exist anywhere in the repo).
 }
 
 void StgIntersectionManager::RenderVisualizer() {
@@ -559,7 +557,7 @@ void StgIntersectionObject::RegistIntersectionRelativeTarget(StgIntersectionMana
 }
 
 int StgIntersectionObject::GetDxScriptObjectID() {
-  int res = DxScript::ID_INVALID;
+  int res = ID_INVALID;
   DxScriptObjectBase *objBase = dynamic_cast<DxScriptObjectBase *>(this);
   if (objBase) res = objBase->GetObjectID();
   return res;
