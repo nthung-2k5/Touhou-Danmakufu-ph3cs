@@ -1,6 +1,36 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <bitset>
+#include <chrono>
+#include <concepts>
+#include <condition_variable>
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <expected>
+#include <filesystem>
+#include <functional>
+#include <list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <numbers>
+#include <optional>
+#include <ranges>
+#include <regex>
+#include <set>
+#include <span>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 //==============================================================================
 // Rust-style type aliases
@@ -103,8 +133,11 @@ using AtomicF64 = std::atomic<double>;
 
 //--------------------------------------------------------------------------
 // Synchronisation primitives
-//   Mutex — recursive mutex (matches Rust Mutex<T> interior-mutability
-//           semantics; recursive variant preserves existing Enter/Leave usage)
+//   Mutex — NON-recursive (std::mutex). Matches Rust Mutex<T> interior-
+//           mutability semantics. Re-locking it on the same thread (e.g. a
+//           helper that re-enters a public method that also locks) is a
+//           self-deadlock, not a no-op - do not assume recursive acquire
+//           is safe anywhere in this codebase.
 //--------------------------------------------------------------------------
 using Mutex = std::mutex;
 using Lock = std::scoped_lock<Mutex>;
@@ -150,7 +183,9 @@ template <typename T> constexpr auto to_value(T val) {
 }
 } // namespace
 
-template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+template <class... Ts> struct overloaded : Ts... {
+  using Ts::operator()...;
+};
 
 namespace std {
 
@@ -218,6 +253,13 @@ using StringStream = std::stringstream;
 template <typename T>
 concept HasInitialize = requires { &T::initialize; } || requires(T t) { t.initialize; };
 
+// Monotonic high-resolution clock in nanoseconds.
+inline uint64_t monotonicNanoseconds() {
+  return static_cast<uint64_t>(
+    std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()
+  );
+}
+
 template <class T> class Singleton {
 protected:
   Singleton() = default;
@@ -227,18 +269,19 @@ public:
   static T &instance()
     requires std::is_final_v<T>
   {
-    static_assert(std::is_final_v<T>,
-                  "Singleton<T> can only be instantiated with final classes to preserve the singleton property.");
+    static_assert(
+      std::is_final_v<T>, "Singleton<T> can only be instantiated with final classes to preserve the singleton property."
+    );
     static T instance;
     return instance;
   }
 
   // Optional: Eager initialization method to ensure the singleton is created at a specific time.
-  static void initialize()
-    requires(!HasInitialize<T>)
-  {
-    instance();
-  }
+  // static void initialize()
+  //   requires(!HasInitialize<T>)
+  // {
+  //   instance();
+  // }
 
   Singleton(const Singleton &) = delete;
   Singleton &operator=(const Singleton &) = delete;

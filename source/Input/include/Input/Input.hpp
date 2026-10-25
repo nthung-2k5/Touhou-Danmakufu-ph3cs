@@ -6,6 +6,9 @@
 class Input final : public Singleton<Input> {
   friend class Singleton;
 
+  Input();
+  ~Input() override;
+
 public:
   struct KeyboardInputDevice {
     struct Metadata {
@@ -78,9 +81,35 @@ private:
   BTreeMap<VirtualKey, Rc<InputMapping>> mKeyMap;
 
 public:
-  Input();
-  ~Input() override;
+  // Replay support. The keys a stage reacts to (the arrows, shot, bomb, slow move, user 1/2) are recorded once per stage
+  // frame, or played back from such a recording instead of the real keyboard; everything else (OK/Cancel/Pause) always
+  // stays real. replayAdvance() is the per-frame step and must run before anything of the frame reads a key.
+  enum class ReplayMode : uint8_t { Off, Record, Play };
 
+  // Starts recording / playing. Until the first replayAdvance() every replay key reads as free, so the first frame is the
+  // same whatever the player happens to be holding. `frames` is the recording to play (ignored when recording).
+  void replayStart(ReplayMode mode, Vec<uint32_t> frames = {});
+  void replayStop();
+  void replayAdvance();
+
+  ReplayMode replayMode() const { return mReplayMode; }
+
+  // One packed word per frame (2 bits of KeyState per replay key).
+  const Vec<uint32_t> &replayFrames() const { return mReplayFrames; }
+
+  // True once a played recording has no frames left.
+  bool replayExhausted() const { return mReplayMode == ReplayMode::Play && mReplayPosition >= mReplayFrames.size(); }
+
+private:
+  ReplayMode mReplayMode{ReplayMode::Off};
+  Vec<uint32_t> mReplayFrames;
+  size_t mReplayPosition{0};
+  uint32_t mReplayCurrent{0};
+
+  static int replaySlot(VirtualKey id);
+  uint32_t packReplayKeys();
+
+public:
   void update();
   void onEvent(const SDL::Event &event);
 

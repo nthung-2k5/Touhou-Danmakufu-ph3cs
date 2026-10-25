@@ -1,15 +1,14 @@
 #include "Application.hpp"
 
+#include <iostream>
+
 #define SDL3PP_MAIN_USE_CLASS_CALLBACKS
 #include <SDL3pp/SDL3pp_main.h>
 
 using namespace danmakufu;
 
-//*******************************************************************
-// Application
-//*******************************************************************
 SDL::AppResult Application::Init() {
-  SDL::Init(SDL::INIT_VIDEO | SDL::INIT_EVENTS | SDL::INIT_GAMEPAD | SDL::INIT_JOYSTICK);
+  SDL::Init(SDL::INIT_VIDEO | SDL::INIT_AUDIO | SDL::INIT_EVENTS | SDL::INIT_GAMEPAD | SDL::INIT_JOYSTICK);
 
   return initialize() ? SDL::APP_CONTINUE : SDL::APP_FAILURE;
 }
@@ -49,6 +48,4 @@ void Application::quit(SDL::AppResult /*result*/) {
   SDL::Quit();
 }
 
-SDL::AppInterface *SDL_AppCreate(int argc, char *argv[]) {
-  return new Application();
-}
+SDL::AppInterface *SDL_AppCreate(int argc, char *argv[]) { return new Application(); }

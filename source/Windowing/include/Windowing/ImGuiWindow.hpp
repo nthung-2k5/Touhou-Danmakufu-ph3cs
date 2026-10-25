@@ -9,19 +9,19 @@
 namespace danmakufu {
 // ------------------------------------------------------------------------
 class BaseImGuiWindow {
+protected:
   ImGuiIO *mIo{nullptr};
 
   SDL::WindowRef mWindow;
-  SDL::GPUDeviceRef mGPUDevice;
+  SDL_GLContext mGLContext; // not owned - the BaseWindow (or whoever created it) owns the context
 
-protected:
   GETTER(window, mWindow);
-  GETTER(gpuDevice, mGPUDevice);
+  GETTER(glContext, mGLContext);
   GETTER(Io, mIo);
 
 public:
-  BaseImGuiWindow(const SDL::WindowRef window, const SDL::GPUDeviceRef gpuDevice)
-      : mWindow{window}, mGPUDevice{gpuDevice} {}
+  BaseImGuiWindow(const SDL::WindowRef window, const SDL_GLContext glContext)
+      : mWindow{window}, mGLContext{glContext} {}
 
   virtual ~BaseImGuiWindow() = default;
 
@@ -50,7 +50,7 @@ public:
 
 class DnhImGuiWindow : public BaseWindow, public BaseImGuiWindow {
 protected:
-  using BaseImGuiWindow::gpuDevice;
+  using BaseImGuiWindow::glContext;
   using BaseImGuiWindow::window;
 
 public:

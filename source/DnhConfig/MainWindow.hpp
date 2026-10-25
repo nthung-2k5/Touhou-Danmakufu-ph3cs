@@ -5,9 +5,6 @@
 #include "Configuration/DnhConfiguration.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
-//*******************************************************************
-// MainWindow
-//*******************************************************************
 class Panel;
 class OptionPanel;
 
@@ -37,9 +34,6 @@ public:
   void initializePanels();
 };
 
-//*******************************************************************
-// IPanel
-//*******************************************************************
 class Panel {
   String mTabName;
 
@@ -64,9 +58,6 @@ public:
   const String &getTabName() { return mTabName; }
 };
 
-//*******************************************************************
-// DevicePanel
-//*******************************************************************
 class DevicePanel final : public Panel {
   struct MultisampleInfo {
     int msaa;
@@ -77,10 +68,9 @@ class DevicePanel final : public Panel {
   int mSelectedMSAA{};
   String rendererName;
 
-  SDL::GPUDeviceRef mGPUDevice;
 
 public:
-  explicit DevicePanel(MainWindow &window, const SDL::GPUDevice &gpuDevice);
+  explicit DevicePanel(MainWindow &window);
 
   bool initialize() override;
   void defaultSettings() override;
@@ -91,9 +81,6 @@ public:
   void processGui() override;
 };
 
-//*******************************************************************
-// KeyPanel
-//*******************************************************************
 class KeyPanel final : public Panel {
   class KeyListView;
 
@@ -116,8 +103,9 @@ class KeyPanel final : public Panel {
     KeyBindData(const String &name, const SDL_Scancode keyboardButton, const SDL_GamepadButton padButton)
         : KeyBindData(name, keyboardButton, 0, padButton) {}
 
-    KeyBindData(String name, const SDL_Scancode keyboardButton, const int16_t padDevice,
-                const SDL_GamepadButton padButton)
+    KeyBindData(
+      String name, const SDL_Scancode keyboardButton, const int16_t padDevice, const SDL_GamepadButton padButton
+    )
         : name(MOVE(name)) {
       setKeys(keyboardButton, padDevice, padButton);
       fadeTimer[0] = fadeTimer[1] = stdch::milliseconds::zero();
@@ -150,9 +138,6 @@ public:
   void processGui() override;
 };
 
-//*******************************************************************
-// OptionPanel
-//*******************************************************************
 class OptionPanel final : public Panel {
   String mExecutablePath;
 

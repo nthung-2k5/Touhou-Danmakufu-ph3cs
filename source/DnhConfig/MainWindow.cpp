@@ -1,4 +1,6 @@
 #include "MainWindow.hpp"
+
+#include <glad/gl.h>
 #include "Constant.hpp"
 #include "Core/Math.hpp"
 #include "Core/Path.hpp"
@@ -13,24 +15,23 @@ using namespace danmakufu;
 
 static const String CONFIG_VERSION_STR = String(WINDOW_TITLE) + " " DNH_VERSION;
 
-//*******************************************************************
-// MainWindow
-//*******************************************************************
 MainWindow::MainWindow()
-    : DnhImGuiWindow{{.title = CONFIG_VERSION_STR,
-                      .width = 560,
-                      .height = 600,
-                      .minWidth = 16 * 2 + 136 * 3,
-                      .minHeight = 320,
-                      .maxWidth = None,
-                      .maxHeight = None,
-                      .resizable = true}} {
+    : DnhImGuiWindow{{
+        .title = CONFIG_VERSION_STR,
+        .width = 560,
+        .height = 600,
+        .minWidth = 16 * 2 + 136 * 3,
+        .minHeight = 320,
+        .maxWidth = None,
+        .maxHeight = None,
+        .resizable = true,
+      }} {
   MainWindow::setImGuiStyle(1);
   moveWindowCenter();
 
   int w{};
-  mWindow.GetMinimumSize(&w, nullptr);
-  mWindow.SetMinimumSize({.x = static_cast<int>(w + ImGui::GetStyle().ItemSpacing.x * 2 + 4), .y = 320});
+  window().GetMinimumSize(&w, nullptr);
+  window().SetMinimumSize({.x = static_cast<int>(w + ImGui::GetStyle().ItemSpacing.x * 2 + 4), .y = 320});
 
   initializePanels();
 
@@ -51,7 +52,7 @@ bool MainWindow::loop() {
 bool MainWindow::onEvent(const SDL::Event &event) { return DnhImGuiWindow::onEvent(event); }
 
 void MainWindow::initializePanels() {
-  mPanelList.push_back(std::make_unique<DevicePanel>(*this, mGPUDevice));
+  mPanelList.push_back(std::make_unique<DevicePanel>(*this));
   mPanelList.push_back(std::make_unique<KeyPanel>(*this));
 
   {
@@ -230,26 +231,19 @@ bool MainWindow::startGame() const {
   return false;
 }
 
-//*******************************************************************
-// DevicePanel
-//*******************************************************************
-DevicePanel::DevicePanel(MainWindow &window, const SDL::GPUDevice &gpuDevice)
-    : Panel{"Display", window}, mGPUDevice(gpuDevice) {}
+DevicePanel::DevicePanel(MainWindow &window) : Panel{"Display", window} {}
 
 bool DevicePanel::initialize() {
   mMSAAList.clear();
   mMSAAList.emplace_back(0, "None (Default)");
 
-  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_2)) {
-    mMSAAList.emplace_back(2, "MSAA 2x");
-  }
+  // The window's GL context is current on this (main) thread. GL_MAX_COLOR_TEXTURE_SAMPLES bounds
+  // MSAA for the engine's RGBA8 colour render targets.
+  GLint maxSamples = 0;
+  glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxSamples);
 
-  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_4)) {
-    mMSAAList.emplace_back(4, "MSAA 4x");
-  }
-
-  if (mGPUDevice.TextureSupportsSampleCount(SDL::GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL::GPU_SAMPLECOUNT_8)) {
-    mMSAAList.emplace_back(8, "MSAA 8x");
+  for (const int samples : {2, 4, 8}) {
+    if (samples <= maxSamples) mMSAAList.emplace_back(samples, std::format("MSAA {}x", samples));
   }
 
   defaultSettings();
@@ -403,9 +397,6 @@ void DevicePanel::processGui() {
   }
 }
 
-//*******************************************************************
-// KeyPanel
-//*******************************************************************
 KeyPanel::KeyPanel(MainWindow &window) : Panel{"Input", window} {}
 
 bool KeyPanel::initialize() {
@@ -558,10 +549,12 @@ void KeyPanel::processGui() {
 
           const char *name = selectedDevice ? SDL::GetGamepadName(selectedDevice->gamepad.get()) : nullptr;
           ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(16, 16, 192, 255));
-          ImGui::Text("Controller button layout: %s",
-                      !gamepadAvailable ? "(No gamepad detected)"
-                      : name            ? name
-                                        : "(Unknown controller model)");
+          ImGui::Text(
+            "Controller button layout: %s",
+            !gamepadAvailable ? "(No gamepad detected)"
+            : name            ? name
+                              : "(Unknown controller model)"
+          );
           ImGui::PopStyleColor();
 
           ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 2.0f);
@@ -576,10 +569,11 @@ void KeyPanel::processGui() {
           constexpr ImGuiTableFlags tableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersOuter |
                                                  ImGuiTableFlags_BordersV | ImGuiTableFlags_BordersInnerH;
           if (ImGui::BeginTable("Table_ActionKeys", 3, tableFlags)) {
-            ImGui::TableSetupColumn("Action",
-                                    ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_NoResize |
-                                      ImGuiTableColumnFlags_WidthFixed,
-                                    96);
+            ImGui::TableSetupColumn(
+              "Action",
+              ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_NoResize | ImGuiTableColumnFlags_WidthFixed,
+              96
+            );
             ImGui::TableSetupColumn("Keyboard", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("Gamepad", ImGuiTableColumnFlags_NoSort | ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableHeadersRow();
@@ -597,10 +591,12 @@ void KeyPanel::processGui() {
               auto calculateColor = [this](const int64_t timeDiff) {
                 const ImVec4 &orgColor = mMainWindow.defaultStyleColors.at(ImGuiCol_Button);
                 const float rate = std::clamp<float>(timeDiff / static_cast<float>(KeyBindData::FADE_DURATION), 0, 1);
-                return IM_COL32(Math::Lerp::Smooth<int>(64, orgColor.x * 255, rate),
-                                Math::Lerp::Smooth<int>(128, orgColor.y * 255, rate),
-                                Math::Lerp::Smooth<int>(255, orgColor.z * 255, rate),
-                                Math::Lerp::Smooth<int>(255, orgColor.w * 255, rate));
+                return IM_COL32(
+                  Math::Lerp::Smooth<int>(64, orgColor.x * 255, rate),
+                  Math::Lerp::Smooth<int>(128, orgColor.y * 255, rate),
+                  Math::Lerp::Smooth<int>(255, orgColor.z * 255, rate),
+                  Math::Lerp::Smooth<int>(255, orgColor.w * 255, rate)
+                );
               };
 
               ImGui::TableSetColumnIndex(1);
@@ -697,9 +693,9 @@ void KeyPanel::processGui() {
               ImGui::SetNextWindowSize(ImVec2(popupSizeX, popupSizeY), ImGuiCond_Appearing);
               ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
-              if (ImGui::BeginPopupModal(popupTitle.c_str(),
-                                         nullptr,
-                                         ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse)) {
+              if (ImGui::BeginPopupModal(
+                    popupTitle.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse
+                  )) {
                 auto closeButton = [&popupSizeY](const float buttonSize) {
                   const float wd = ImGui::GetContentRegionAvail().x;
                   const float size = buttonSize + ImGui::GetStyle().FramePadding.x * 2;
@@ -826,13 +822,15 @@ void KeyPanel::processGui() {
       if (ImGui::BeginTabItem("Input Devices")) {
         if (const ImVec2 rgn = ImGui::GetContentRegionAvail();
             ImGui::BeginChild("ChildW_Key_InputDevices", ImVec2(rgn.x, rgn.y), false, 0)) {
-          auto displayDevice = [&](const char *title,
-                                   const Option<const char *>
-                                     productString,
-                                   const Option<SDL::GUID> &productGuid,
-                                   const uint32_t instanceID,
-                                   const uint16_t vendorID,
-                                   const uint16_t productID) {
+          auto displayDevice = [&](
+                                 const char *title,
+                                 const Option<const char *>
+                                   productString,
+                                 const Option<SDL::GUID> &productGuid,
+                                 const uint32_t instanceID,
+                                 const uint16_t vendorID,
+                                 const uint16_t productID
+                               ) {
             ImGui::Text("%s", title);
             ImGui::Indent(32);
 
@@ -1123,9 +1121,6 @@ void KeyPanel::processGui() {
   }
 }
 
-//*******************************************************************
-// OptionPanel
-//*******************************************************************
 OptionPanel::OptionPanel(MainWindow &window) : Panel{"Option", window} {}
 
 bool OptionPanel::initialize() {
@@ -1162,7 +1157,7 @@ void OptionPanel::processGui() {
 
     const ImGuiStyle &style = ImGui::GetStyle();
 
-    const auto buttonLabel = "Browse";
+    constexpr auto buttonLabel = "Browse";
     const float buttonWidth = ImGui::CalcTextSize(buttonLabel).x + style.FramePadding.x * 2.0f;
 
     {
@@ -1217,6 +1212,6 @@ void OptionPanel::browseExecutablePath() {
         }
       }
     },
-    mMainWindow.mWindow
+    mMainWindow.window()
   );
 }

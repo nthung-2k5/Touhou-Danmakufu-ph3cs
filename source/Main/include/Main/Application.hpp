@@ -3,9 +3,6 @@
 #include <SDL3pp/SDL3pp_main_class.h>
 
 namespace danmakufu {
-//****************************************************************************
-// Application
-//****************************************************************************
 class Application final : public SDL::AppInterface {
   bool mRunning{true};
   bool mActive{true};

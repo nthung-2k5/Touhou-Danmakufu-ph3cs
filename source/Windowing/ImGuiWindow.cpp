@@ -2,7 +2,8 @@
 
 #include <imgui.h>
 #include <imgui_impl_sdl3.h>
-#include <imgui_impl_sdlgpu3.h>
+#include <glad/gl.h>
+#include <imgui_impl_opengl3.h>
 #include <imgui_internal.h>
 
 using namespace danmakufu;
@@ -53,7 +54,14 @@ void BaseImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {
 }
 
 bool BaseImGuiWindow::loop() {
-  ImGui_ImplSDLGPU3_NewFrame();
+  // With more than one GL window (e.g. the log window next to the game window) each has its own
+  // context: make this window's current for the duration of the frame, then put back whatever was
+  // current before so the caller's rendering carries on in the right context.
+  SDL_Window *previousWindow = SDL_GL_GetCurrentWindow();
+  SDL_GLContext previousContext = SDL_GL_GetCurrentContext();
+  SDL_GL_MakeCurrent(mWindow.get(), mGLContext);
+
+  ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
   ImGui::NewFrame();
 
@@ -63,31 +71,20 @@ bool BaseImGuiWindow::loop() {
   ImDrawData *drawData = ImGui::GetDrawData();
   const bool isMinimized = drawData->DisplaySize.x <= 0.0f || drawData->DisplaySize.y <= 0.0f;
 
-  SDL::GPUCommandBuffer commandBuffer = mGPUDevice.AcquireCommandBuffer(); // Acquire a GPU command buffer
+  if (!isMinimized) {
+    int width = 0, height = 0;
+    SDL_GetWindowSizeInPixels(mWindow.get(), &width, &height);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, width, height);
+    glClearColor(0.f, 0.f, 0.f, 1.f);
+    glClear(GL_COLOR_BUFFER_BIT);
 
-  const SDL::GPUTexture swapchainTexture = commandBuffer.WaitAndAcquireSwapchainTexture(mWindow, nullptr, nullptr);
-
-  if (swapchainTexture && !isMinimized) {
-    // This is mandatory: call ImGui_ImplSDLGPU3_PrepareDrawData() to upload the vertex/index buffer!
-    ImGui_ImplSDLGPU3_PrepareDrawData(drawData, commandBuffer);
-
-    const SDL::GPUColorTargetInfo targetInfo = {
-      .texture = swapchainTexture,
-      .mip_level = 0,
-      .layer_or_depth_plane = 0,
-      .clear_color = SDL::FColor{0, 0, 0, 1},
-      .load_op = SDL::GPU_LOADOP_CLEAR,
-      .store_op = SDL::GPU_STOREOP_STORE,
-      .cycle = false,
-    };
-    SDL::GPURenderPass renderPass = commandBuffer.BeginRenderPass({{targetInfo}}, None);
-
-    ImGui_ImplSDLGPU3_RenderDrawData(drawData, commandBuffer, renderPass);
-
-    renderPass.End();
+    ImGui_ImplOpenGL3_RenderDrawData(drawData);
   }
 
-  commandBuffer.Submit();
+  SDL_GL_SwapWindow(mWindow.get());
+
+  if (previousContext && previousContext != mGLContext) SDL_GL_MakeCurrent(previousWindow, previousContext);
 
   return true;
 }
@@ -104,22 +101,14 @@ bool BaseImGuiWindow::onEvent(const SDL::Event &event) {
 }
 
 DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config)
-    : BaseWindow{config}, BaseImGuiWindow{BaseWindow::window(), BaseWindow::gpuDevice()} {
+    : BaseWindow{config}, BaseImGuiWindow{BaseWindow::window(), BaseWindow::glContext()} {
   if (!isInitialized()) return;
 
   if (!initializeImGui()) NO_INIT;
 
-  if (!ImGui_ImplSDL3_InitForSDLGPU(window().get())) NO_INIT;
+  if (!ImGui_ImplSDL3_InitForOpenGL(window().get(), glContext())) NO_INIT;
 
-  ImGui_ImplSDLGPU3_InitInfo initInfo = {
-    .Device = gpuDevice().get(),
-    .ColorTargetFormat = gpuDevice().GetSwapchainTextureFormat(window()),
-    .MSAASamples = SDL::GPU_SAMPLECOUNT_1,
-    .SwapchainComposition = SDL::GPU_SWAPCHAINCOMPOSITION_SDR,
-    .PresentMode = SDL::GPU_PRESENTMODE_VSYNC,
-  };
-
-  if (!ImGui_ImplSDLGPU3_Init(&initInfo)) NO_INIT;
+  if (!ImGui_ImplOpenGL3_Init("#version 460")) NO_INIT;
 
   initializeSystemFonts();
   ImGui::PushFont(Io()->Fonts->Fonts.front(), 0);
@@ -127,8 +116,8 @@ DnhImGuiWindow::DnhImGuiWindow(const WindowConfiguration &config)
 
 DnhImGuiWindow::~DnhImGuiWindow() {
   if (isInitialized()) {
-    gpuDevice().WaitForIdle();
-    ImGui_ImplSDLGPU3_Shutdown();
+    // Context is still alive here: BaseWindow's destructor (which destroys it) runs after this one.
+    ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
     ImGui::DestroyContext();
   }

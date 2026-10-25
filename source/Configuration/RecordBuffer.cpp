@@ -2,9 +2,6 @@
 
 #include "Core/Memory.hpp"
 
-//*******************************************************************
-// RecordEntry
-//*******************************************************************
 void RecordEntry::writeEntryRecord(BinaryWriter &writer) const { writer << mKey << mStream.getBuffer(); }
 
 void RecordEntry::readEntryRecord(BinaryReader &reader) {
@@ -14,9 +11,6 @@ void RecordEntry::readEntryRecord(BinaryReader &reader) {
   mStream = MemoryStream(buffer);
 }
 
-//*******************************************************************
-// RecordBuffer
-//*******************************************************************
 RecordBuffer::RecordBuffer() = default;
 
 void RecordBuffer::clear() { mEntryMap.clear(); }
@@ -46,7 +40,8 @@ void RecordBuffer::write(BinaryWriter &writer) {
 void RecordBuffer::read(BinaryReader &reader) {
   this->clear();
 
-  for (auto countEntry = reader.readLEB128(); size_t i : views::iota(0ULL, countEntry)) {
+  uint64_t countEntry = reader.readLEB128();
+  while (countEntry--) {
     RecordEntry entry;
     entry.readEntryRecord(reader);
 

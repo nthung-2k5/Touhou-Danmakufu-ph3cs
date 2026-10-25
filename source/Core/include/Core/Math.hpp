@@ -1,29 +1,131 @@
 #pragma once
-#define CORRADE_STRUCTURED_BINDINGS
-#include <Magnum/MagnumMath.hpp>
+
+// Must be defined before the FIRST include of any glm header, anywhere in the translation
+// unit - glm's clip-space/handedness behavior is baked in at header-parse time via these
+// macros, not re-checked per-include. Keeping them here at the very top (rather than next to
+// glm/glm.hpp's own #include further down) is what guarantees that: any other header pulled
+// in above a bare "#include <glm/...>" would otherwise silently produce right-handed,
+// [-1,1]-depth math instead of the left-handed, [0,1]-depth math SDL GPU's clip space needs.
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#define GLM_FORCE_LEFT_HANDED
+
+#include <glm/glm.hpp>
 
 // NOLINTBEGIN(readability-identifier-naming)
 namespace Math {
-using namespace Magnum;
+//--------------------------------------------------------------------------
+// Angles
+//   Deg / Rad are strong float types: they only convert into each other, and to a plain
+//   float explicitly (static_cast<float>(a) or the unary `*a`).
+//--------------------------------------------------------------------------
+template <bool IsDegrees> class Angle {
+public:
+  constexpr Angle() noexcept = default;
 
-constexpr Magnum::Deg NormalizeAngle(const Magnum::Deg degrees) {
-  const float angle = std::fmod(static_cast<float>(degrees), 360.f);
+  constexpr explicit Angle(const float value) noexcept : mValue(value) {}
+
+  // Deg <-> Rad
+  template <bool OtherIsDegrees>
+    requires(OtherIsDegrees != IsDegrees)
+  constexpr Angle(const Angle<OtherIsDegrees> other) noexcept
+      : mValue(
+          IsDegrees ? *other * 180.f / std::numbers::pi_v<float> : *other * std::numbers::pi_v<float> / 180.f
+        ) {}
+
+  constexpr explicit operator float() const noexcept { return mValue; }
+
+  constexpr float operator*() const noexcept { return mValue; }
+
+  constexpr Angle operator-() const noexcept { return Angle(-mValue); }
+
+  constexpr Angle &operator+=(const Angle rhs) noexcept {
+    mValue += rhs.mValue;
+    return *this;
+  }
+
+  constexpr Angle &operator-=(const Angle rhs) noexcept {
+    mValue -= rhs.mValue;
+    return *this;
+  }
+
+  constexpr Angle &operator*=(const float rhs) noexcept {
+    mValue *= rhs;
+    return *this;
+  }
+
+  constexpr Angle &operator/=(const float rhs) noexcept {
+    mValue /= rhs;
+    return *this;
+  }
+
+  friend constexpr Angle operator+(Angle lhs, const Angle rhs) noexcept { return lhs += rhs; }
+
+  friend constexpr Angle operator-(Angle lhs, const Angle rhs) noexcept { return lhs -= rhs; }
+
+  friend constexpr Angle operator*(Angle lhs, const float rhs) noexcept { return lhs *= rhs; }
+
+  friend constexpr Angle operator*(const float lhs, Angle rhs) noexcept { return rhs *= lhs; }
+
+  friend constexpr Angle operator/(Angle lhs, const float rhs) noexcept { return lhs /= rhs; }
+
+  friend constexpr float operator/(const Angle lhs, const Angle rhs) noexcept { return lhs.mValue / rhs.mValue; }
+
+  friend constexpr auto operator<=>(const Angle &, const Angle &) noexcept = default;
+
+private:
+  float mValue{0.f};
+};
+
+using Deg = Angle<true>;
+using Rad = Angle<false>;
+
+namespace Literals {
+constexpr Deg operator""_degf(const long double value) noexcept { return Deg(static_cast<float>(value)); }
+
+constexpr Deg operator""_degf(const unsigned long long value) noexcept { return Deg(static_cast<float>(value)); }
+
+constexpr Rad operator""_radf(const long double value) noexcept { return Rad(static_cast<float>(value)); }
+
+constexpr Rad operator""_radf(const unsigned long long value) noexcept { return Rad(static_cast<float>(value)); }
+} // namespace Literals
+
+inline float sin(const Rad angle) noexcept { return std::sin(*angle); }
+
+inline float cos(const Rad angle) noexcept { return std::cos(*angle); }
+
+inline float tan(const Rad angle) noexcept { return std::tan(*angle); }
+
+inline float sin(const Deg angle) noexcept { return Math::sin(Rad(angle)); }
+
+inline float cos(const Deg angle) noexcept { return Math::cos(Rad(angle)); }
+
+inline float tan(const Deg angle) noexcept { return Math::tan(Rad(angle)); }
+
+// {sin, cos}
+inline std::pair<float, float> sincos(const Rad angle) noexcept { return {std::sin(*angle), std::cos(*angle)}; }
+
+inline std::pair<float, float> sincos(const Deg angle) noexcept { return Math::sincos(Rad(angle)); }
+
+constexpr Deg NormalizeAngle(const Deg degrees) {
+  const float angle = std::fmod(*degrees, 360.f);
   return Deg(angle < 0.f ? angle + 360.f : angle);
 }
 
-constexpr Magnum::Rad NormalizeAngle(const Magnum::Rad radians) {
-  const float angle = std::fmod(static_cast<float>(radians), Magnum::Constants::tau());
-  return Magnum::Rad(angle < 0.f ? angle + Magnum::Constants::tau() : angle);
+constexpr Rad NormalizeAngle(const Rad radians) {
+  constexpr float tau = std::numbers::tau_v<float>;
+  const float angle = std::fmod(*radians, tau);
+  return Rad(angle < 0.f ? angle + tau : angle);
 }
 
-constexpr Magnum::Deg AngleDifference(const Magnum::Deg a, const Magnum::Deg b) {
-  const float dist = static_cast<float>(NormalizeAngle(Deg(b - a)));
+constexpr Deg AngleDifference(const Deg a, const Deg b) {
+  const float dist = *NormalizeAngle(Deg(b - a));
   return Deg(dist > 180.f ? dist - 360.f : dist);
 }
 
-constexpr Magnum::Rad AngleDifference(const Magnum::Rad a, const Magnum::Rad b) {
-  const float dist = static_cast<float>(NormalizeAngle(Rad(b - a)));
-  return Rad(dist > Magnum::Constants::tau() ? dist - Magnum::Constants::tau() : dist);
+constexpr Rad AngleDifference(const Rad a, const Rad b) {
+  constexpr float tau = std::numbers::tau_v<float>;
+  const float dist = *NormalizeAngle(Rad(b - a));
+  return Rad(dist > tau ? dist - tau : dist);
 }
 
 template <typename T>
@@ -32,6 +134,63 @@ constexpr T HypotSq(T x, T y) noexcept {
   return x * x + y * y;
 }
 
+//--------------------------------------------------------------------------
+// Fixed-size vector
+//   Plain zero-initialised array with x()/y()/z() accessors; used for the double-precision
+//   gameplay vectors (DVec2/DVec3 below). Single precision math uses glm.
+//--------------------------------------------------------------------------
+template <size_t N, typename T = double> struct Vector {
+  T mData[N]{};
+
+  static constexpr size_t size() noexcept { return N; }
+
+  constexpr T *data() noexcept { return mData; }
+
+  constexpr const T *data() const noexcept { return mData; }
+
+  constexpr T &operator[](const size_t i) noexcept { return mData[i]; }
+
+  constexpr const T &operator[](const size_t i) const noexcept { return mData[i]; }
+
+  constexpr T &x() noexcept
+    requires(N >= 1)
+  {
+    return mData[0];
+  }
+
+  constexpr const T &x() const noexcept
+    requires(N >= 1)
+  {
+    return mData[0];
+  }
+
+  constexpr T &y() noexcept
+    requires(N >= 2)
+  {
+    return mData[1];
+  }
+
+  constexpr const T &y() const noexcept
+    requires(N >= 2)
+  {
+    return mData[1];
+  }
+
+  constexpr T &z() noexcept
+    requires(N >= 3)
+  {
+    return mData[2];
+  }
+
+  constexpr const T &z() const noexcept
+    requires(N >= 3)
+  {
+    return mData[2];
+  }
+
+  constexpr bool operator==(const Vector &) const noexcept = default;
+};
+
 constexpr void Rotate2D(Span<float, 2> pos, const float s, const float c) {
   const float x = pos[0] * c - pos[1] * s;
   const float y = pos[0] * s + pos[1] * c;
@@ -39,40 +198,103 @@ constexpr void Rotate2D(Span<float, 2> pos, const float s, const float c) {
   pos[1] = y;
 }
 
-constexpr void Rotate2D(Magnum::Vector2 &pos, const float s, const float c) {
-  const float x = pos.x() * c - pos.y() * s;
-  const float y = pos.x() * s + pos.y() * c;
-  pos.x() = x;
-  pos.y() = y;
+constexpr void Rotate2D(glm::vec2 &pos, const float s, const float c) {
+  const float x = pos.x * c - pos.y * s;
+  const float y = pos.x * s + pos.y * c;
+  pos.x = x;
+  pos.y = y;
 }
 
-constexpr void Rotate2D(Magnum::Vector2 &pos, const Magnum::Rad ang, const Magnum::Vector2 &origin) {
+constexpr void Rotate2D(glm::vec2 &pos, const Rad ang, const glm::vec2 &origin) {
   auto [sin, cos] = sincos(ang);
   pos -= origin;
   Rotate2D(pos, sin, cos);
   pos += origin;
 }
 
-constexpr void Rotate2D(Magnum::Vector2 &pos, const Magnum::Deg ang, const Magnum::Vector2 &origin) {
+constexpr void Rotate2D(glm::vec2 &pos, const Deg ang, const glm::vec2 &origin) {
   auto [sin, cos] = sincos(ang);
   pos -= origin;
   Rotate2D(pos, sin, cos);
   pos += origin;
 }
 
-constexpr void Rotate2D(const Span<float, 2> pos, const Magnum::Deg ang, const Magnum::Vector2 &origin) {
-  Vector2 posVec{pos[0], pos[1]};
+constexpr void Rotate2D(const Span<float, 2> pos, const Deg ang, const glm::vec2 &origin) {
+  glm::vec2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
 }
 
-constexpr void Rotate2D(const Span<float, 2> pos, const Magnum::Rad ang, const Magnum::Vector2 &origin) {
-  Vector2 posVec{pos[0], pos[1]};
+constexpr void Rotate2D(const Span<float, 2> pos, const Rad ang, const glm::vec2 &origin) {
+  glm::vec2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
 }
 
-constexpr void Rotate2D(Magnum::Vector2 &pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(glm::vec2 &pos, const glm::vec2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
 
-constexpr void Rotate2D(const Span<float, 2> pos, Magnum::Vector2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+constexpr void Rotate2D(const Span<float, 2> pos, const glm::vec2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
+
+// Double-precision gameplay vectors (the script engine works in doubles).
+template <size_t N> using DVec = Vector<N, double>;
+using DVec2 = DVec<2>;
+using DVec3 = DVec<3>;
+
+// Double-precision angle/rotation helpers (plain doubles, not Deg/Rad: script values are untyped).
+inline constexpr double DegreeToRadian(const double angle) { return angle * std::numbers::pi / 180.0; }
+
+inline constexpr double RadianToDegree(const double angle) { return angle * 180.0 / std::numbers::pi; }
+
+inline double NormalizeAngleDeg(double angle) {
+  angle = std::fmod(angle, 360.0);
+  return angle < 0.0 ? angle + 360.0 : angle;
+}
+
+inline double NormalizeAngleRad(double angle) {
+  angle = std::fmod(angle, std::numbers::tau);
+  return angle < 0.0 ? angle + std::numbers::tau : angle;
+}
+
+inline double AngleDifferenceDeg(const double a, const double b) {
+  const double dist = NormalizeAngleDeg(b - a);
+  return dist > 180.0 ? dist - 360.0 : dist;
+}
+
+inline double AngleDifferenceRad(const double a, const double b) {
+  const double dist = NormalizeAngleRad(b - a);
+  return dist > std::numbers::pi ? dist - std::numbers::tau : dist;
+}
+
+// res = {sin, cos}
+inline void DoSinCos(const double angle, double *pRes) {
+  pRes[0] = std::sin(angle);
+  pRes[1] = std::cos(angle);
+}
+
+inline void DoSinCos(const double angle, DVec2 &res) { DoSinCos(angle, res.data()); }
+
+inline void Rotate2D(double *pos, const double s, const double c) {
+  const double x = pos[0] * c - pos[1] * s;
+  const double y = pos[0] * s + pos[1] * c;
+  pos[0] = x;
+  pos[1] = y;
+}
+
+inline void Rotate2D(double *pos, const double ang, const double ox, const double oy) {
+  double sc[2];
+  DoSinCos(ang, sc);
+  pos[0] -= ox;
+  pos[1] -= oy;
+  Rotate2D(pos, sc[0], sc[1]);
+  pos[0] += ox;
+  pos[1] += oy;
+}
+
+inline void Rotate2D(DVec2 &pos, const double ang, const double ox, const double oy) {
+  Rotate2D(pos.data(), ang, ox, oy);
+}
+
+inline void Rotate2D(DVec2 &pos, const DVec2 &sc) { Rotate2D(pos.data(), sc[0], sc[1]); }
+
+inline void Rotate2D(double *pos, const DVec2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
 
 template <std::unsigned_integral T> constexpr T CeilBase(T val, T base) noexcept {
   if (val == 0 || base == 0) return 0;
@@ -255,16 +477,6 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
 }; // namespace Lerp
 } // namespace Math
 
-// using namespace Magnum;
-
-inline float operator*(const Magnum::Rad &rad) { return static_cast<float>(rad); }
-
-inline float operator*(const Magnum::Deg &rad) { return static_cast<float>(rad); }
-
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
-#define GLM_FORCE_LEFT_HANDED
-#include <glm/glm.hpp>
-
 namespace glm {
 
 // Constrain the template to valid numeric types using C++ concepts
@@ -304,13 +516,13 @@ struct trect {
 
   [[nodiscard]] constexpr vec_type center() const noexcept { return position + size / static_cast<T>(2); }
 
-  [[nodiscard]] constexpr vec_type bottom_left() const noexcept { return position; }
+  [[nodiscard]] constexpr vec_type top_left() const noexcept { return position; }
 
-  [[nodiscard]] constexpr vec_type bottom_right() const noexcept { return {position.x + size.x, position.y}; }
+  [[nodiscard]] constexpr vec_type top_right() const noexcept { return {position.x + size.x, position.y}; }
 
-  [[nodiscard]] constexpr vec_type top_left() const noexcept { return {position.x, position.y + size.y}; }
+  [[nodiscard]] constexpr vec_type bottom_left() const noexcept { return {position.x, position.y + size.y}; }
 
-  [[nodiscard]] constexpr vec_type top_right() const noexcept { return position + size; }
+  [[nodiscard]] constexpr vec_type bottom_right() const noexcept { return position + size; }
 
   // --- 3. Properties ---
   [[nodiscard]] constexpr T area() const noexcept { return size.x * size.y; }
@@ -329,8 +541,9 @@ struct trect {
   }
 
   [[nodiscard]] constexpr bool intersects(trect const &other) const noexcept {
-    return !(other.max().x <= min().x || other.min().x >= max().x || other.max().y <= min().y ||
-             other.min().y >= max().y);
+    return !(
+      other.max().x <= min().x || other.min().x >= max().x || other.max().y <= min().y || other.min().y >= max().y
+    );
   }
 
   // --- 5. Constructive Geometry ---
@@ -374,6 +587,22 @@ struct trect {
   }
 
   constexpr trect &expand(T padding) noexcept { return expand(vec_type{padding}); }
+
+  // --- 6b. Legacy DxRect (left/top/right/bottom) compatibility ---
+  // The old D3D9-era DxRect<T> stored its 4 corners directly and was constructed
+  // DxRect<T>(left, top, right, bottom). trect stores position+size instead; these are for
+  // porting DxRect callers without hand-recomputing width/height at every call site.
+  [[nodiscard]] static constexpr trect fromLTRB(T left, T top, T right, T bottom) noexcept {
+    return trect{left, top, right - left, bottom - top};
+  }
+
+  [[nodiscard]] constexpr T left() const noexcept { return position.x; }
+
+  [[nodiscard]] constexpr T top() const noexcept { return position.y; }
+
+  [[nodiscard]] constexpr T right() const noexcept { return position.x + size.x; }
+
+  [[nodiscard]] constexpr T bottom() const noexcept { return position.y + size.y; }
 
   // --- 7. Operators ---
   // C++20/23 defaulted equality operator automatically implements `==` and `!=`

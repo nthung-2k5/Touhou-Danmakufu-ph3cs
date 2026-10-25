@@ -2,9 +2,6 @@
 #include "ArchiveFileEntry.hpp"
 
 namespace danmakufu {
-//*******************************************************************
-// FileArchiver
-//*******************************************************************
 class FileArchiver {
 public:
   using CbSetStatus = Action<const String &>;
@@ -19,7 +16,8 @@ public:
 
   void addEntry(Box<ArchiveFileEntry> &&entry) { mEntryList.push_back(MOVE(entry)); }
 
-  bool createArchiveFile(const path_t &baseDir, const path_t &archivePath, const CbSetStatus &cbStatus,
-                         const CbSetProgress &cbProgress) const;
+  bool createArchiveFile(
+    const path_t &baseDir, const path_t &archivePath, const CbSetStatus &cbStatus, const CbSetProgress &cbProgress
+  ) const;
 };
 } // namespace danmakufu

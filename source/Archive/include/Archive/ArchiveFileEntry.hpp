@@ -5,9 +5,6 @@
 #include <utility>
 
 namespace danmakufu {
-//*******************************************************************
-// ArchiveFileEntry
-//*******************************************************************
 #pragma pack(push, 1)
 
 struct ArchiveFileHeader {

@@ -6,8 +6,9 @@ using namespace danmakufu;
 
 bool ArchiveEncryption::init() {
   static_assert(ARCHIVE_SALT_SIZE == crypto_pwhash_SALTBYTES, "ARCHIVE_SALT_SIZE must match crypto_pwhash salt size");
-  static_assert(ARCHIVE_NONCE_SIZE == crypto_secretbox_NONCEBYTES,
-                "ARCHIVE_NONCE_SIZE must match crypto_secretbox nonce size");
+  static_assert(
+    ARCHIVE_NONCE_SIZE == crypto_secretbox_NONCEBYTES, "ARCHIVE_NONCE_SIZE must match crypto_secretbox nonce size"
+  );
   static_assert(ARCHIVE_KEY_SIZE == crypto_secretbox_KEYBYTES, "ARCHIVE_KEY_SIZE must be crypto_secretbox key size");
   static_assert(ARCHIVE_KEY_SIZE == crypto_kdf_KEYBYTES, "ARCHIVE_KEY_SIZE must be crypto_kdf key size");
   static_assert(ARCHIVE_MAC_SIZE == crypto_secretbox_MACBYTES, "ARCHIVE_MAC_SIZE must match crypto_secretbox MAC size");
@@ -15,20 +16,24 @@ bool ArchiveEncryption::init() {
   return sodium_init() >= 0;
 }
 
-bool ArchiveEncryption::deriveKey(Span<byte, ARCHIVE_KEY_SIZE> key, const String &password,
-                                  const ReadOnlySpan<byte, ARCHIVE_SALT_SIZE> salt) {
-  return crypto_pwhash(key.data(),
-                       key.size(),
-                       password.c_str(),
-                       password.size(),
-                       salt.data(),
-                       crypto_pwhash_OPSLIMIT_MIN,
-                       crypto_pwhash_MEMLIMIT_MIN,
-                       crypto_pwhash_ALG_ARGON2ID13) == 0;
+bool ArchiveEncryption::deriveKey(
+  Span<byte, ARCHIVE_KEY_SIZE> key, const String &password, const ReadOnlySpan<byte, ARCHIVE_SALT_SIZE> salt
+) {
+  return crypto_pwhash(
+           key.data(),
+           key.size(),
+           password.c_str(),
+           password.size(),
+           salt.data(),
+           crypto_pwhash_OPSLIMIT_MIN,
+           crypto_pwhash_MEMLIMIT_MIN,
+           crypto_pwhash_ALG_ARGON2ID13
+         ) == 0;
 }
 
-void ArchiveEncryption::deriveEntryKey(Span<byte, ARCHIVE_KEY_SIZE> entryKey, const ReadOnlySpan<byte> masterKey,
-                                       const uint64_t entryIndex) {
+void ArchiveEncryption::deriveEntryKey(
+  Span<byte, ARCHIVE_KEY_SIZE> entryKey, const ReadOnlySpan<byte> masterKey, const uint64_t entryIndex
+) {
   // crypto_kdf context must be exactly 8 bytes
   crypto_kdf_derive_from_key(entryKey.data(), entryKey.size(), entryIndex, "DNHADATA", masterKey.data());
 }
@@ -39,12 +44,14 @@ void ArchiveEncryption::generateNonce(Span<byte, ARCHIVE_NONCE_SIZE> nonce) {
 
 void ArchiveEncryption::generateSalt(Span<byte, ARCHIVE_SALT_SIZE> salt) { randombytes_buf(salt.data(), salt.size()); }
 
-bool ArchiveEncryption::encrypt(Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce,
-                                const ReadOnlySpan<byte> key) {
+bool ArchiveEncryption::encrypt(
+  Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce, const ReadOnlySpan<byte> key
+) {
   return crypto_secretbox_easy(dst.data(), src.data(), src.size(), nonce.data(), key.data()) == 0;
 }
 
-bool ArchiveEncryption::decrypt(Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce,
-                                const ReadOnlySpan<byte> key) {
+bool ArchiveEncryption::decrypt(
+  Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce, const ReadOnlySpan<byte> key
+) {
   return crypto_secretbox_open_easy(dst.data(), src.data(), src.size(), nonce.data(), key.data()) == 0;
 }

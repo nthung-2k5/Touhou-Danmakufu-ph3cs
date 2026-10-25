@@ -12,9 +12,6 @@ using namespace danmakufu;
 
 static const String FILE_ARCHIVER_VERSION_STRING = String(WINDOW_TITLE) + " " + String(DNH_VERSION);
 
-//*******************************************************************
-// FileEntryInfo
-//*******************************************************************
 void FileEntryInfo::sort() {
   // < operator
   children.sort([](const Box<FileEntryInfo> &left, const Box<FileEntryInfo> &right) {
@@ -27,13 +24,12 @@ void FileEntryInfo::sort() {
     return left->displayName < right->displayName;
   });
 
-  ranges::for_each(children | views::filter([](const Box<FileEntryInfo> &child) { return child->isDirectory; }),
-                   [](const Box<FileEntryInfo> &child) { child->sort(); });
+  ranges::for_each(
+    children | views::filter([](const Box<FileEntryInfo> &child) { return child->isDirectory; }),
+    [](const Box<FileEntryInfo> &child) { child->sort(); }
+  );
 }
 
-//*******************************************************************
-// MainWindow
-//*******************************************************************
 MainWindow::~MainWindow() { saveEnvironment(); }
 
 MainWindow::MainWindow()
@@ -140,33 +136,33 @@ void MainWindow::processGui() {
       // WinAPI MessageBox would've been easier, but this looks way cooler
 
       // A workaround as BeginPopupModal doesn't work inside BeginMainMenuBar
-      auto createPopup = [&](bool *requestPopup,
-                             const char *title,
-                             const Action<> &cbDisplay,
-                             const Option<float> widthOverride = None) {
-        const float popupSize = viewport->WorkSize.x * 0.75f;
+      auto createPopup =
+        [&](
+          bool *requestPopup, const char *title, const Action<> &cbDisplay, const Option<float> widthOverride = None
+        ) {
+          const float popupSize = viewport->WorkSize.x * 0.75f;
 
-        if (*requestPopup) {
-          ImGui::OpenPopup(title);
-          *requestPopup = false;
-        }
+          if (*requestPopup) {
+            ImGui::OpenPopup(title);
+            *requestPopup = false;
+          }
 
-        const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-        ImGui::SetNextWindowSize(ImVec2(widthOverride.value_or(popupSize), 0), ImGuiCond_Appearing);
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-          cbDisplay();
+          const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+          ImGui::SetNextWindowSize(ImVec2(widthOverride.value_or(popupSize), 0), ImGuiCond_Appearing);
+          ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+          if (ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            cbDisplay();
 
-          const float available = ImGui::GetContentRegionAvail().x;
-          constexpr float buttonWidth = 120.0f;
-          ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available - buttonWidth) * 0.5f);
+            const float available = ImGui::GetContentRegionAvail().x;
+            constexpr float buttonWidth = 120.0f;
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available - buttonWidth) * 0.5f);
 
-          ImGui::SetItemDefaultFocus();
-          if (ImGui::Button("Close", ImVec2(buttonWidth, 0))) ImGui::CloseCurrentPopup();
+            ImGui::SetItemDefaultFocus();
+            if (ImGui::Button("Close", ImVec2(buttonWidth, 0))) ImGui::CloseCurrentPopup();
 
-          ImGui::EndPopup();
-        }
-      };
+            ImGui::EndPopup();
+          }
+        };
 
       createPopup(&helpPopup, "Help", [] {
         ImGui::TextWrapped(
@@ -321,9 +317,9 @@ void MainWindow::processFileTree() const {
                                       ImGuiTableFlags_BordersOuter;
 
   if (ImGui::BeginTable("FileTreeTable", 2, tableFlags)) {
-    ImGui::TableSetupColumn("",
-                            ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable,
-                            ImGui::GetFrameHeight());
+    ImGui::TableSetupColumn(
+      "", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_IndentDisable, ImGui::GetFrameHeight()
+    );
     ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch | ImGuiTableColumnFlags_IndentEnable);
 
     Action<FileEntryInfo *> renderRow = [&](FileEntryInfo *item) {
@@ -397,7 +393,7 @@ void MainWindow::addFileFromDialog() {
         addFilesInDirectory(dirBase);
       }
     },
-    mWindow.get(),
+    window().get(),
     defaultFolder.value_or(nullptr)
   );
 }
@@ -461,8 +457,10 @@ void MainWindow::removeAllFiles() {
 }
 
 void MainWindow::startArchive() {
-  static constexpr auto FILTERS = std::to_array<SDL::DialogFileFilter>({{.name = ".dat archive", .pattern = "dat"},
-                                                                        {.name = "All files", .pattern = "*"}});
+  static constexpr auto FILTERS = std::to_array<SDL::DialogFileFilter>({
+    {.name = ".dat archive", .pattern = "dat"},
+    {.name = "All files", .pattern = "*"},
+  });
 
   Option<SDL::StringParam> defaultFolder{None};
 
@@ -487,15 +485,12 @@ void MainWindow::startArchive() {
         mArchiverWorkThread->start();
       }
     },
-    mWindow,
+    window(),
     FILTERS,
     defaultFolder.value_or(nullptr)
   );
 }
 
-//*******************************************************************
-// ArchiverThread
-//*******************************************************************
 ArchiverThread::ArchiverThread(const Vec<FileEntryInfo *> &listFile, path_t pathBaseDir, path_t archivePath)
     : mListFile(listFile), mPathBaseDir(MOVE(pathBaseDir)), mArchivePath{std::move(archivePath)} {}
 
@@ -504,7 +499,7 @@ using namespace std::literals::chrono_literals;
 BTreeSet<String> ArchiverThread::CompressExcludeList = {
   ".png", ".jpg", ".jpeg", ".ogg", ".mp3", ".mp4", ".zip", ".rar"};
 
-void ArchiverThread::run(std::stop_token token) {
+void ArchiverThread::run(std::stop_token /*token*/) {
   FileArchiver archiver;
 
   for (FileEntryInfo *file : mListFile) {

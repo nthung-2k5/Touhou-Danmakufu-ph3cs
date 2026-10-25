@@ -1,5 +1,6 @@
 #pragma once
 #include "Std.hpp"
+#include <thread>
 
 namespace danmakufu {
 //****************************************************************************

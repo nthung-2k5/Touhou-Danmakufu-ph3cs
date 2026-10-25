@@ -6,9 +6,6 @@
 
 #include <glm/vec2.hpp>
 
-//*******************************************************************
-// DnhConfiguration
-//*******************************************************************
 struct DnhConfiguration final : Singleton<DnhConfiguration> {
 private:
   friend class Singleton;

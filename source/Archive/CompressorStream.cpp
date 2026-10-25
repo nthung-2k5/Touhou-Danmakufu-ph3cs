@@ -4,9 +4,6 @@
 
 using namespace danmakufu;
 
-//*******************************************************************
-// CompressorStream — zstd streaming implementation
-//*******************************************************************
 constexpr size_t CHUNK = 1U << 12;
 
 Option<size_t> CompressorStream::deflate(Stream &bufIn, Stream &bufOut, size_t count) {

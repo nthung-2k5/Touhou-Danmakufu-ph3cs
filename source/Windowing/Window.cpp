@@ -1,5 +1,7 @@
 #include "Window.hpp"
 
+#include <glad/gl.h>
+
 using namespace danmakufu;
 
 #define NO_INIT                                                                                                        \
@@ -13,46 +15,58 @@ void BaseWindow::quit() {
   SDL::PushEvent(&event);
 }
 
-//****************************************************************************
-// BaseWindow
-//****************************************************************************
-BaseWindow::BaseWindow(const WindowConfiguration &config)
-    : mWindow{config.title.c_str(), {.x = config.width, .y = config.height}, SDL::WINDOW_HIGH_PIXEL_DENSITY} {
-  // TODO: create a hidden window to cap the MSAA samples
-  // if (config.multiSamples) {
-  //   SDL::GL_SetAttribute(SDL::GL_MULTISAMPLEBUFFERS, 1);
-  //   SDL::GL_SetAttribute(SDL::GL_MULTISAMPLESAMPLES, *config.multiSamples);
-  // }
-  //
-  // SDL::GL_SetAttribute(SDL::GL_CONTEXT_MAJOR_VERSION, 3);
-  // SDL::GL_SetAttribute(SDL::GL_CONTEXT_MINOR_VERSION, 3);
-  // SDL::GL_SetAttribute(SDL::GL_CONTEXT_PROFILE_MASK, SDL::GL_CONTEXT_PROFILE_CORE);
+namespace {
+// Context attributes must be set before the window is created. The window itself renders
+// into offscreen FBOs (see Graphics/FrameRenderer.cpp) and only blits to the default
+// framebuffer, so it needs no depth/stencil bits of its own; MSAA lives on the FBOs.
+SDL::Window createGLWindow(const WindowConfiguration &config) {
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+  SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+  SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
+#ifndef NDEBUG
+  SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
+#endif
 
+  return SDL::Window{
+    config.title.c_str(), {.x = config.width, .y = config.height}, SDL::WINDOW_OPENGL | SDL::WINDOW_HIGH_PIXEL_DENSITY
+  };
+}
+} // namespace
+
+BaseWindow::BaseWindow(const WindowConfiguration &config) : mWindow{createGLWindow(config)} {
   if (!mWindow) NO_INIT
 
   mWindow.SetMinimumSize({.x = config.minWidth.value_or(0), .y = config.minHeight.value_or(0)});
   mWindow.SetMaximumSize({.x = config.maxWidth.value_or(0), .y = config.maxHeight.value_or(0)});
   mWindow.SetResizable(config.resizable);
 
-  mGPUDevice = {
-    SDL::GPU_SHADERFORMAT_SPIRV | SDL::GPU_SHADERFORMAT_DXIL | SDL::GPU_SHADERFORMAT_MSL |
-      SDL::GPU_SHADERFORMAT_METALLIB,
-    true,
-    nullptr,
-  };
+  mGLContext = SDL_GL_CreateContext(mWindow.get());
+  if (!mGLContext) NO_INIT
 
-  if (!mGPUDevice) NO_INIT
+  SDL_GL_MakeCurrent(mWindow.get(), mGLContext);
 
-  try {
-    mGPUDevice.ClaimWindow(mWindow);
-  } catch (...) NO_INIT
+  if (!gladLoadGL(reinterpret_cast<GLADloadfunc>(SDL_GL_GetProcAddress))) NO_INIT
 
-    mGPUDevice.SetSwapchainParameters(
-      mWindow,
-      SDL::GPU_SWAPCHAINCOMPOSITION_SDR,
-      config.vsync.value_or(true) ? SDL::GPU_PRESENTMODE_VSYNC : SDL::GPU_PRESENTMODE_IMMEDIATE
-    );
+  // vsync: 1 = on, 0 = off. Adaptive (-1) is not requested - falls back to 0/1 semantics.
+  SDL_GL_SetSwapInterval(config.vsync.value_or(true) ? 1 : 0);
 }
+
+BaseWindow::~BaseWindow() {
+  if (mGLContext) SDL_GL_DestroyContext(mGLContext);
+}
+
+void BaseWindow::makeCurrent() const { SDL_GL_MakeCurrent(mWindow.get(), mGLContext); }
+
+void BaseWindow::positionRightOf(const BaseWindow &other) {
+  int x = 0, y = 0, w = 0, h = 0;
+  SDL_GetWindowPosition(other.mWindow.get(), &x, &y);
+  SDL_GetWindowSize(other.mWindow.get(), &w, &h);
+  SDL_SetWindowPosition(mWindow.get(), x + w + 8, y);
+}
+
+void BaseWindow::swapBuffers() const { SDL_GL_SwapWindow(mWindow.get()); }
 
 bool BaseWindow::isWindowVisible() const { return (mWindow.GetFlags() & SDL::WINDOW_HIDDEN) == 0U; }
 

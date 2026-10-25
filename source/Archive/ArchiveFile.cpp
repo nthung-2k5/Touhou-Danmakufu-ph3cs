@@ -1,6 +1,5 @@
 ﻿#include "ArchiveFile.hpp"
 #include "CompressorStream.hpp"
-#include "Core/Path.hpp"
 
 #include <Version.hpp>
 
@@ -8,11 +7,10 @@
 #include "Core/Memory.hpp"
 #include "Core/VLArray.hpp"
 
+#include <cassert>
+
 using namespace danmakufu;
 
-//*******************************************************************
-// ArchiveFile
-//*******************************************************************
 Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   if (!fs::is_regular_file(archivePath)) return Err("File does not exist: " + archivePath.string());
 
@@ -25,7 +23,7 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   ArchiveFileHeader header{};
   file.read(memory::asWritableBytes(header));
 
-  if (ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
+  if (!ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
     return Err("File is not a ph3sx data archive");
   }
 
@@ -64,7 +62,9 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   // Deserialize entries
   BinaryReader reader{bufInfo};
   EntryMap entryMap;
-  String normalizedArchivePath = Path::normalize(archivePath.parent_path()) + '/';
+
+  String normalizedArchivePath = archivePath.parent_path().generic_string();
+  if (!normalizedArchivePath.empty()) normalizedArchivePath += '/';
   for (uint32_t index = 0; index < header.entryCount; ++index) {
     ArchiveFileEntry entry;
 
@@ -120,19 +120,21 @@ Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry &entry) {
   case ArchiveFileEntry::CompressionType::ZSTD: {
     res = std::make_unique<MemoryStream>(decBuf);
 
-    size_t sizeVerif = 0;
+    size_t sizeVerify = 0;
     if (const auto oSize = CompressorStream::inflate(*res, *res, decSize)) {
-      sizeVerif = *oSize;
+      sizeVerify = *oSize;
     } else {
       DNH_LOG_ERROR("CreateEntryBuffer: Decompression failed for [{}]", entry.path);
       return {};
     }
 
-    if (sizeVerif != entry.sizeFull) {
-      DNH_LOG_ERROR("CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
-                    entry.sizeFull,
-                    sizeVerif,
-                    entry.path);
+    if (sizeVerify != entry.sizeFull) {
+      DNH_LOG_ERROR(
+        "CreateEntryBuffer: Size mismatch; expected {} bytes, got {} bytes\r\n\t[{}]",
+        entry.sizeFull,
+        sizeVerify,
+        entry.path
+      );
     }
     break;
   }

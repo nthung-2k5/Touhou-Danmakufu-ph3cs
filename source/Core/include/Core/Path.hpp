@@ -50,17 +50,17 @@ public:
     return fs::relative(path, baseDir);
   }
 
-  static String absolute(const String &path, const bool mustExists = false) {
+  static String absolute(const Str path, const bool mustExists = false) {
     const path_t fsPath = mustExists ? fs::canonical(path) : fs::weakly_canonical(path);
     return fsPath.generic_string();
   }
 
-  static String relative(const String &path, const bool mustExists = false) {
+  static String relative(const Str path, const bool mustExists = false) {
     const path_t fsPath = mustExists ? fs::relative(path) : fs::proximate(path);
     return fsPath.generic_string();
   }
 
-  static String fileName(const String &path) {
+  static Str fileName(const Str path) {
     const size_t last_slash = path.find_last_of("/\\");
 
     if (last_slash == std::string_view::npos) {
@@ -74,7 +74,7 @@ public:
    * Sanitizes a path by ensuring it's relative, doesn't contain parent directory references, and is in a portable
    * (forward slashes separator) format. Returns None if the path is invalid or unsafe.
    */
-  static Option<String> sanitize(const String &path) {
+  static Option<String> sanitize(const Str path) {
     try {
       const path_t fsPath = fs::proximate(path);
       if (fsPath.is_absolute()) return None;

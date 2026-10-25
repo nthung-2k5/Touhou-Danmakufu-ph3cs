@@ -1,12 +1,11 @@
 ﻿#include "DnhConfiguration.hpp"
 
-#include "Core/Path.hpp"
-
 #include "RecordBuffer.hpp"
 
-#define TOML_EXCEPTIONS 0
 #include "Core/Log.hpp"
+#include "Core/Path.hpp"
 
+#define TOML_EXCEPTIONS 0
 #include <toml++/toml.h>
 
 #include <memory>
@@ -14,9 +13,6 @@
 using namespace std::string_view_literals;
 using namespace glm;
 
-//*******************************************************************
-// DnhConfiguration
-//*******************************************************************
 DnhConfiguration::DnhConfiguration() {
   auto addKey = [&](const VirtualKey key, InputMapping &&map) {
     keyMap[key] = std::make_shared<InputMapping>(MOVE(map));

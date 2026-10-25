@@ -2,9 +2,6 @@
 #include "Core/Thread.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
-//*******************************************************************
-// FileEntryInfo
-//*******************************************************************
 struct FileEntryInfo {
   String path;
   String displayName;
@@ -24,9 +21,6 @@ struct FileEntryInfo {
   void sort();
 };
 
-//*******************************************************************
-// MainWindow
-//*******************************************************************
 class ArchiverThread;
 
 class MainWindow final : public danmakufu::DnhImGuiWindow {
@@ -71,9 +65,6 @@ public:
   ~MainWindow() override;
 };
 
-//*******************************************************************
-// ArchiverThread
-//*******************************************************************
 class ArchiverThread final : public danmakufu::WorkerThread {
   // File formats excluded from compression
   static BTreeSet<String> CompressExcludeList;

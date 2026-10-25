@@ -1,13 +1,12 @@
 #include "Input.hpp"
 
+#include <cmath>
+
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
 
 using namespace glm;
 
-//*******************************************************************
-// Input
-//*******************************************************************
 Input::Input() {
   DNH_LOG_DEBUG("Input: Initializing");
 
@@ -53,8 +52,8 @@ KeyState Input::getGamepadAxisState(const GamepadInputDevice &device, const Dire
   std::unreachable();
 }
 
-KeyState Input::getGamepadDPadDirection(const GamepadInputDevice &device, const Direction direction,
-                                        const KeyState state) {
+KeyState
+Input::getGamepadDPadDirection(const GamepadInputDevice &device, const Direction direction, const KeyState state) {
   return getKeyState(device.buttons.test(SDL::GAMEPAD_BUTTON_DPAD_UP + +direction), state);
 }
 
@@ -135,9 +134,9 @@ void Input::update() {
     auto &[device, state] = gamepad;
 
 #define GET_AXIS_STATE(dir)                                                                                            \
-  state.axisState.at(+Direction::DIR_##dir) = getGamepadAxisState(device,                                              \
-                                                                  Direction::DIR_##dir,                                \
-                                                                  state.axisState.at(+Direction::DIR_##dir))
+  state.axisState.at(+Direction::DIR_##dir) = getGamepadAxisState(                                                     \
+    device, Direction::DIR_##dir, state.axisState.at(+Direction::DIR_##dir)                                            \
+  )
 
     GET_AXIS_STATE(UP);
     GET_AXIS_STATE(DOWN);
@@ -146,9 +145,9 @@ void Input::update() {
 #undef GET_AXIS_STATE
 
 #define GET_DPAD_STATE(dir)                                                                                            \
-  state.dPadState.at(+Direction::DIR_##dir) = getGamepadDPadDirection(device,                                          \
-                                                                      Direction::DIR_##dir,                            \
-                                                                      state.dPadState.at(+Direction::DIR_##dir))
+  state.dPadState.at(+Direction::DIR_##dir) = getGamepadDPadDirection(                                                 \
+    device, Direction::DIR_##dir, state.dPadState.at(+Direction::DIR_##dir)                                            \
+  )
 
     GET_DPAD_STATE(UP);
     GET_DPAD_STATE(DOWN);
@@ -179,8 +178,9 @@ void Input::onEvent(const SDL::Event &event) {
   switch (event.type) {
   case SDL::EVENT_KEYBOARD_ADDED: {
     const auto id = event.kdevice.which;
-    mKeyboardDevice.keyboardList.push_back(KeyboardInputDevice::Metadata{.id = id,
-                                                                         .name = SDL::GetKeyboardNameForID(id)});
+    mKeyboardDevice.keyboardList.push_back(
+      KeyboardInputDevice::Metadata{.id = id, .name = SDL::GetKeyboardNameForID(id)}
+    );
     break;
   }
   case SDL::EVENT_KEYBOARD_REMOVED: {
@@ -222,11 +222,16 @@ void Input::onEvent(const SDL::Event &event) {
     device.buttons.reset();
     device.responseThreshold = 0.5f;
     mGamepadDeviceList.push_back(MOVE(device));
+    mGamepadState.emplace_back(); // one state slot per device (indexed alongside mGamepadDeviceList)
     break;
   }
   case SDL::EVENT_GAMEPAD_REMOVED: {
     auto id = event.gdevice.which;
-    std::erase_if(mGamepadDeviceList, [id](const auto &device) { return device.id == id; });
+    if (const auto it = ranges::find_if(mGamepadDeviceList, [id](const GamepadInputDevice &device) { return device.id == id; }); it != mGamepadDeviceList.end()) {
+      const auto index = it - mGamepadDeviceList.begin();
+      mGamepadDeviceList.erase(it);
+      if (static_cast<size_t>(index) < mGamepadState.size()) mGamepadState.erase(mGamepadState.begin() + index);
+    }
     break;
   }
   default:
@@ -306,8 +311,72 @@ void Input::clearKeyState() {
 }
 
 KeyState Input::getVirtualKeyState(const VirtualKey id) {
+  if (mReplayMode != ReplayMode::Off) {
+    if (const int slot = replaySlot(id); slot >= 0) return static_cast<KeyState>((mReplayCurrent >> (slot * 2)) & 3u);
+  }
+
   const Rc<InputMapping> key = getVirtualKey(id);
   return key ? key->state : KeyState::KEY_FREE;
+}
+
+int Input::replaySlot(const VirtualKey id) {
+  switch (id) {
+  case VirtualKey::KEY_LEFT: return 0;
+  case VirtualKey::KEY_RIGHT: return 1;
+  case VirtualKey::KEY_UP: return 2;
+  case VirtualKey::KEY_DOWN: return 3;
+  case VirtualKey::KEY_SHOT: return 4;
+  case VirtualKey::KEY_BOMB: return 5;
+  case VirtualKey::KEY_SLOWMOVE: return 6;
+  case VirtualKey::KEY_USER1: return 7;
+  case VirtualKey::KEY_USER2: return 8;
+  default: return -1;
+  }
+}
+
+uint32_t Input::packReplayKeys() {
+  static constexpr VirtualKey KEYS[] = {
+    VirtualKey::KEY_LEFT,  VirtualKey::KEY_RIGHT,    VirtualKey::KEY_UP,    VirtualKey::KEY_DOWN, VirtualKey::KEY_SHOT,
+    VirtualKey::KEY_BOMB,  VirtualKey::KEY_SLOWMOVE, VirtualKey::KEY_USER1, VirtualKey::KEY_USER2,
+  };
+
+  uint32_t packed = 0;
+  for (const VirtualKey id : KEYS) {
+    const Rc<InputMapping> key = getVirtualKey(id);
+    const auto state = static_cast<uint32_t>(key ? key->state : KeyState::KEY_FREE);
+    packed |= state << (replaySlot(id) * 2);
+  }
+  return packed;
+}
+
+void Input::replayStart(const ReplayMode mode, Vec<uint32_t> frames) {
+  mReplayMode = mode;
+  mReplayFrames = mode == ReplayMode::Play ? MOVE(frames) : Vec<uint32_t>{};
+  mReplayPosition = 0;
+  mReplayCurrent = 0; // everything free until the first frame
+}
+
+void Input::replayStop() {
+  mReplayMode = ReplayMode::Off;
+  mReplayCurrent = 0;
+}
+
+void Input::replayAdvance() {
+  switch (mReplayMode) {
+  case ReplayMode::Off: return;
+  case ReplayMode::Record: {
+    // Record what the keyboard really says, then let the stage see exactly that
+    mReplayMode = ReplayMode::Off;
+    const uint32_t packed = packReplayKeys();
+    mReplayMode = ReplayMode::Record;
+    mReplayFrames.push_back(packed);
+    mReplayCurrent = packed;
+    return;
+  }
+  case ReplayMode::Play:
+    mReplayCurrent = mReplayPosition < mReplayFrames.size() ? mReplayFrames[mReplayPosition++] : 0;
+    return;
+  }
 }
 
 Rc<InputMapping> Input::getVirtualKey(const VirtualKey id) { return findOptional(mKeyMap, id); }

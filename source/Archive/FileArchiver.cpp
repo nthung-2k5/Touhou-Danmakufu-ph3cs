@@ -7,19 +7,19 @@
 #include "Core/Memory.hpp"
 
 #include <Version.hpp>
+
+#include <cassert>
 #include <memory>
 
 using namespace danmakufu;
 
-//*******************************************************************
-// FileArchiver
-//*******************************************************************
 FileArchiver::FileArchiver() = default;
 
 FileArchiver::~FileArchiver() = default;
 
-bool FileArchiver::createArchiveFile(const path_t &baseDir, const path_t &archivePath, const CbSetStatus &cbStatus,
-                                     const CbSetProgress &cbProgress) const {
+bool FileArchiver::createArchiveFile(
+  const path_t &baseDir, const path_t &archivePath, const CbSetStatus &cbStatus, const CbSetProgress &cbProgress
+) const {
   if (cbStatus) cbStatus("Generating master key");
   if (cbProgress) cbProgress(0.0f);
 

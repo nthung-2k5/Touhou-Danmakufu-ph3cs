@@ -4,9 +4,6 @@
 #include "Core/IO.hpp"
 #include "Core/Stream.hpp"
 
-//*******************************************************************
-// RecordEntry
-//*******************************************************************
 class RecordBuffer;
 
 class RecordEntry final {
@@ -48,9 +45,6 @@ public:
   const MemoryStream &getStreamRef() const { return mStream; }
 };
 
-//*******************************************************************
-// RecordBuffer
-//*******************************************************************
 class RecordBuffer {
 public:
   static constexpr ReadOnlySpan<char, 8> HEADER{"DNHCNFG\0", 8};

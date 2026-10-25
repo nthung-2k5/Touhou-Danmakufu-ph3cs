@@ -5,9 +5,6 @@
 #include "Core/Stream.hpp"
 
 namespace danmakufu {
-//*******************************************************************
-// ArchiveFile
-//*******************************************************************
 class ArchiveFile final {
   using MasterKey = Array<byte, ARCHIVE_KEY_SIZE>;
   using EntryMap = BTreeMap<String, ArchiveFileEntry>;

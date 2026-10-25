@@ -17,7 +17,7 @@ public:
   virtual isize seek(isize offset, SeekOrigin origin = SeekOrigin::Begin) = 0;
   virtual void flush() = 0;
 
-  virtual SDL_IOStream *baseStream() = 0;
+  virtual SDL::IOStreamRef baseStream() = 0;
 
   // Core read/write via span
   virtual usize read(Span<byte> buffer) = 0;
@@ -139,7 +139,7 @@ public:
     return static_cast<isize>(buffer.size());
   }
 
-  SDL_IOStream *baseStream() override { return SDL_IOFromMem(mBuffer.data(), mBuffer.size()); }
+  SDL::IOStreamRef baseStream() override { return SDL::IOStream::FromMem(mBuffer).release(); }
 };
 
 // --- Base File Stream ---
@@ -147,49 +147,49 @@ class BaseFileStream : public Stream {
   path_t mPath;
 
 protected:
-  Box<SDL_IOStream, decltype(&SDL_CloseIO)> mStream;
+  SDL::IOStream mStream;
 
   explicit BaseFileStream(const path_t &path, const char *mode)
-      : mPath(MOVE(path)), mStream{SDL_IOFromFile(mPath.string().c_str(), mode), SDL_CloseIO} {}
+      : mPath(MOVE(path)), mStream{SDL::IOStream::FromFile(mPath.string(), mode)} {}
 
-  explicit BaseFileStream(path_t path, SDL_IOStream *stream) : mPath(MOVE(path)), mStream{stream, SDL_CloseIO} {}
+  explicit BaseFileStream(path_t path, SDL::IOStream &&stream) : mPath(MOVE(path)), mStream{MOVE(stream)} {}
 
 public:
-  SDL_IOStream *baseStream() override { return mStream.get(); }
+  SDL::IOStreamRef baseStream() override { return mStream; }
 
   const path_t &path() const { return mPath; }
 
-  isize position() override { return SDL_TellIO(mStream.get()); }
+  isize position() override { return mStream.Tell(); }
 
-  bool isOpen() const { return mStream != nullptr; }
+  bool isOpen() const { return mStream.get() != nullptr; }
 
-  void close() { mStream.reset(); }
+  void close() { mStream.Close(); }
 
   void flush() override {
-    if (mStream) SDL_FlushIO(mStream.get());
+    if (mStream) mStream.Flush();
   }
 
-  void position(const isize position) override { SDL_SeekIO(mStream.get(), position, SDL_IO_SEEK_CUR); }
+  void position(const isize position) override { mStream.Seek(position, SDL::IO_SEEK_CUR); }
 
   usize length() const override { return fs::file_size(mPath); }
 
   isize seek(const isize offset, const SeekOrigin origin = SeekOrigin::Begin) override {
-    SDL_IOWhence whence{};
+    SDL::IOWhence whence{};
     switch (origin) {
     case SeekOrigin::Begin:
-      whence = SDL_IO_SEEK_SET;
+      whence = SDL::IO_SEEK_SET;
       break;
     case SeekOrigin::Current:
-      whence = SDL_IO_SEEK_CUR;
+      whence = SDL::IO_SEEK_CUR;
       break;
     case SeekOrigin::End:
-      whence = SDL_IO_SEEK_END;
+      whence = SDL::IO_SEEK_END;
       break;
     default:
       std::unreachable();
     }
 
-    return SDL_SeekIO(mStream.get(), offset, whence);
+    return mStream.Seek(offset, whence);
   }
 };
 
@@ -210,10 +210,10 @@ public:
 
   void length(usize /*length*/) override { throw std::logic_error("Cannot set length on a read-only stream"); }
 
-  usize read(Span<byte> buffer) override {
+  usize read(const Span<byte> buffer) override {
     if (!mStream) return 0;
 
-    return SDL_ReadIO(mStream.get(), buffer.data(), buffer.size());
+    return mStream.Read(buffer);
   }
 
   usize write(ReadOnlySpan<byte> /*buffer*/) override { throw std::logic_error("Cannot write to a read-only stream"); }
@@ -226,7 +226,7 @@ public:
       : BaseFileStream{path, truncate ? "wb" : "rb+"} {
     if (!isOpen()) {
       if (!truncate) {
-        mStream.reset(SDL_IOFromFile(path.string().c_str(), "wb"));
+        mStream = SDL::IOStream::FromFile(path.string(), "rb+");
       }
 
       if (!isOpen()) {
@@ -246,9 +246,9 @@ public:
   using BaseFileStream::length;
 
   void length(const usize length) override {
-    mStream.reset(); // Close current stream before resizing
+    mStream.Close(); // Close current stream before resizing
     fs::resize_file(path(), length);
-    mStream.reset(SDL_IOFromFile(path().string().c_str(), "rb+")); // Reopen safely
+    mStream = SDL::IOStream::FromFile(path().string(), "rb+"); // Reopen safely
   }
 
   usize read(Span<byte> /*buffer*/) override { throw std::logic_error("Cannot read from a write-only stream"); }
@@ -256,7 +256,7 @@ public:
   usize write(const ReadOnlySpan<byte> buffer) override {
     if (!mStream) return 0;
 
-    return SDL_WriteIO(mStream.get(), buffer.data(), buffer.size());
+    return mStream.Write(buffer);
   }
 };
 
@@ -284,5 +284,40 @@ inline Result<FileOutputStream, String> create(const path_t &path) {
     return std::unexpected("Failed to create file: " + path.string());
   }
   return stream;
+}
+
+// Regular files directly inside `dir` (non-recursive), as generic-format full paths.
+inline Vec<String> GetFilePathList(const String &dir) {
+  Vec<String> res;
+  std::error_code ec;
+  for (auto &entry : fs::directory_iterator(dir, ec)) {
+    if (entry.is_regular_file(ec)) res.push_back(entry.path().generic_string());
+  }
+  return res;
+}
+
+// Directories directly inside `dir` (non-recursive), as generic-format full paths.
+inline Vec<String> GetDirectoryPathList(const String &dir) {
+  Vec<String> res;
+  std::error_code ec;
+  for (auto &entry : fs::directory_iterator(dir, ec)) {
+    if (entry.is_directory(ec)) res.push_back(entry.path().generic_string());
+  }
+  return res;
+}
+
+inline void CreateFileDirectory(const String &dir) {
+  std::error_code ec;
+  fs::create_directories(dir, ec);
+}
+
+inline bool IsExists(const String &path) {
+  std::error_code ec;
+  return fs::is_regular_file(path, ec);
+}
+
+inline bool IsDirectory(const String &path) {
+  std::error_code ec;
+  return fs::is_directory(path, ec);
 }
 } // namespace File

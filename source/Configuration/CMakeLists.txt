@@ -3,8 +3,6 @@ add_library(DnhConfiguration OBJECT
     RecordBuffer.cpp
 )
 
-find_package(tomlplusplus CONFIG REQUIRED)
-
 target_include_directories(DnhConfiguration PUBLIC include PRIVATE include/Configuration)
 
 target_link_libraries(DnhConfiguration PUBLIC DnhCore PRIVATE tomlplusplus::tomlplusplus)
