@@ -36,7 +36,7 @@ public sealed class Scheduler
 
     private Scheduler() { }
 
-    public int LoadScript(string assemblyPath, string? typeName = null, PlayerChoice? player = null)
+    public int LoadScript(string assemblyPath, string? typeName = null, PlayerChoice? player = null, StageReplay? replay = null)
     {
         var context = new ScriptLoadContext(assemblyPath);
 
@@ -72,8 +72,8 @@ public sealed class Scheduler
             string directory = ScriptDirectoryOf(assemblyPath);
             if (info?.Stage ?? true)
             {
-                // Every stage script records its keys, so the end scene can offer to save a replay
-                var replay = new StageReplay();
+                // Every stage script records its keys, so the end scene can offer to save a replay (or plays back the one it was given)
+                replay ??= new StageReplay();
                 loaded.Stage = new StageRun(script, directory, info, replay, player);
                 LastRun = new LastRunInfo(script.GetType().FullName ?? script.GetType().Name, loaded.Stage, replay);
             }

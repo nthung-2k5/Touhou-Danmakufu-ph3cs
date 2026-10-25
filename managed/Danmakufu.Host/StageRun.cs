@@ -98,6 +98,16 @@ public sealed class StageRun
         _framework.Tick();
         _tasks.Tick();
 
+        if (StageTrace.Active is { } trace)
+        {
+            trace.Sample(_frames);
+            if (trace.FrameLimitReached)
+            {
+                Finish(StageResult.BrokenOff);
+                return;
+            }
+        }
+
         // A boss-scene script is over once the scene has played every step; otherwise when MainLoop and every task
         // it (transitively) spawned have all finished.
         bool scriptDone = _scene is not null ? _scene.IsDeleted : _tasks.Count == 0;
@@ -172,6 +182,7 @@ public sealed class StageRun
     private void Finish(StageResult result)
     {
         Result = result;
+        StageTrace.Active?.Complete(result); // before the stage state is torn down
         Console.Error.WriteLine($"[StageRun] finished: {result}, frame {_frames}, score {Stage.Score}, graze {Stage.Graze}{(IsReplay ? " (replay)" : "")}");
         if (_replay is not null)
         {
@@ -199,6 +210,7 @@ public sealed class StageRun
         if (Result == StageResult.Running)
         {
             Result = StageResult.BrokenOff;
+            StageTrace.Active?.Complete(Result);
             if (_replay is not null) ReplayInput.Stop();
         }
         if (resetStage) Stage.Reset();

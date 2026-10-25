@@ -43,6 +43,8 @@ add_executable(DnhExecutor
     Scene/ScriptCatalog.hpp
     Scene/PlayerSelectScene.cpp
     Scene/PlayerSelectScene.hpp
+    Scene/ReplayTestScene.cpp
+    Scene/ReplayTestScene.hpp
     Scene/ScriptSelectScene.cpp
     Scene/ScriptSelectScene.hpp
     Scene/StageScene.cpp

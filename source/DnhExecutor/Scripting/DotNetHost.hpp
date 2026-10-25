@@ -66,6 +66,14 @@ public:
     const String &playerType = ""
   );
 
+  // The replay regression test's entry: plays the first stage of the replay file `replayPath` back against the script
+  // and has the managed side write a trace report to `reportPath` when the stage ends (or after `maxFrames` frames, when
+  // above 0). Returns the script handle (> 0), or 0 on failure.
+  [[nodiscard]] int32_t loadReplayTest(
+    const String &assemblyPath, const String &typeName, const String &replayPath, const String &reportPath,
+    int32_t maxFrames
+  );
+
   // True while the script is loaded and still has running tasks (it unloads itself once they all end).
   [[nodiscard]] bool isScriptRunning(int32_t handle) const;
 
@@ -88,6 +96,10 @@ private:
   using HostLoadScriptFn = int32_t (*)(
     const char *assemblyPathUtf8, const char *typeNameUtf8, const char *playerAssemblyUtf8, const char *playerTypeUtf8
   );
+  using HostLoadReplayTestFn = int32_t (*)(
+    const char *assemblyPathUtf8, const char *typeNameUtf8, const char *replayPathUtf8, const char *reportPathUtf8,
+    int32_t maxFrames
+  );
   using HostIsScriptRunningFn = int32_t (*)(int32_t handle);
   using HostEnumerateScriptsFn = int32_t (*)(const char *directoryUtf8, int32_t recursive, char *buffer, int32_t capacity);
   using HostUnloadScriptFn = void (*)(int32_t handle);
@@ -99,6 +111,7 @@ private:
 
   HostInitializeFn mHostInitialize = nullptr;
   HostLoadScriptFn mHostLoadScript = nullptr;
+  HostLoadReplayTestFn mHostLoadReplayTest = nullptr;
   HostIsScriptRunningFn mHostIsScriptRunning = nullptr;
   HostEnumerateScriptsFn mHostEnumerateScripts = nullptr;
   HostUnloadScriptFn mHostUnloadScript = nullptr;

@@ -47,3 +47,27 @@ target_compile_features(DnhTests PRIVATE cxx_std_23)
 set_target_properties(DnhTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
 
 add_test(NAME DnhTests COMMAND DnhTests)
+
+# The regression test of the whole stack: plays a synthetic replay of the ExRumia stage headless through the real
+# executor (script host, STG harness, renderer) and compares a trace report with the committed one. It needs a GL
+# context, so it carries the "gpu" label (CI skips it), and it skips itself when the script DLLs are not in place.
+if(TARGET DnhExecutor)
+  add_test(
+    NAME replay_regression
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSCRIPT=script/ExRumia/ExRumia.dll"
+      "-DTYPE=ExRumia.ExRumiaStage"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.expected.json"
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.report.json"
+      -DMAX_FRAMES=1800
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+  )
+  set_tests_properties(replay_regression PROPERTIES
+    LABELS gpu
+    TIMEOUT 600
+    SKIP_REGULAR_EXPRESSION "SKIP:"
+  )
+endif()

@@ -15,6 +15,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Pipeline.hpp"
 #include "Graphics/RenderObject.hpp"
+#include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/TitleScene.hpp"
 #include "Scripting/DotNetHost.hpp"
@@ -71,11 +72,19 @@ static void createLogWindow() {
 bool Application::initialize() {
   System::testSIMDSupport();
 
+  // --replay-test: a headless regression run (no log window, no vsync wait, as fast as the machine allows)
+  const auto replayTest = parseReplayTestOptions(args());
+
   auto &config = DnhConfiguration::instance();
   // th_dnh.def (package/window overrides) and config.dat (saved by config.exe); both are optional and
   // fall back to the built-in defaults. Read before the log sinks are chosen below.
   config.loadDefinitionFile();
   config.loadConfigFile();
+  if (replayTest) {
+    config.showLogWindow = false;
+    config.writeLogToFile = false;
+    config.useVSync = false;
+  }
   Vec<Rc<quill::Sink>> sinks;
 
   if (config.writeLogToFile) {
@@ -103,6 +112,7 @@ bool Application::initialize() {
 
   FpsController::initialize(config);
   FpsController::instance().fastModeRate(static_cast<size_t>(config.fastModeSpeed) * 60U);
+  if (replayTest) FpsController::instance().isFastMode(true);
 
   if (config.windowTitle.empty()) {
     config.windowTitle = "東方弾幕風 ph3cs " DNH_VERSION;
@@ -151,7 +161,11 @@ bool Application::initialize() {
 
   if (eventLogSink) createLogWindow();
 
-  SceneManager::instance().change<TitleScene>();
+  if (replayTest) {
+    SceneManager::instance().change<ReplayTestScene>(*replayTest);
+  } else {
+    SceneManager::instance().change<TitleScene>();
+  }
 
   // TODO(scripting pass): AudioManager and the mesh manager still need wiring up. GcLib/*.cpp is
   // now in the CMake target (M2.3), so this is purely about construction order, not missing

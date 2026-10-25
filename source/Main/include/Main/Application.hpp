@@ -2,10 +2,14 @@
 
 #include <SDL3pp/SDL3pp_main_class.h>
 
+#include <string>
+#include <vector>
+
 namespace danmakufu {
 class Application final : public SDL::AppInterface {
   bool mRunning{true};
   bool mActive{true};
+  std::vector<std::string> mArgs; // argv[1..]
 
 protected:
   bool initialize();
@@ -15,6 +19,8 @@ protected:
 
 public:
   Application() = default;
+
+  Application(const int argc, char *argv[]) : mArgs(argv + (argc > 0 ? 1 : 0), argv + (argc > 0 ? argc : 0)) {}
   ~Application() override = default;
 
   Application(const Application &) = delete;
@@ -27,6 +33,8 @@ public:
   SDL::AppResult Iterate() override;
   SDL::AppResult Event(const SDL::Event &ev) override;
   void quit(SDL::AppResult result) override;
+
+  const std::vector<std::string> &args() const { return mArgs; }
 
   bool isActive() const { return this->mActive; }
 

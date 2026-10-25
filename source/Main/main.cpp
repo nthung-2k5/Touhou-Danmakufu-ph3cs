@@ -48,4 +48,4 @@ void Application::quit(SDL::AppResult /*result*/) {
   SDL::Quit();
 }
 
-SDL::AppInterface *SDL_AppCreate(int argc, char *argv[]) { return new Application(); }
+SDL::AppInterface *SDL_AppCreate(int argc, char *argv[]) { return new Application(argc, argv); }

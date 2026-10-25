@@ -68,6 +68,39 @@ public static class HostBridge
         }
     }
 
+    /// <summary>
+    /// The replay regression test's entry: plays the first stage of the replay file back against the script and writes a
+    /// <see cref="StageTrace"/> report when it ends (or after maxFrames, when above 0). Returns the script handle, 0 on failure.
+    /// </summary>
+    [UnmanagedCallersOnly]
+    public static unsafe int LoadReplayTest(byte* assemblyPathUtf8, byte* typeNameUtf8, byte* replayPathUtf8, byte* reportPathUtf8, int maxFrames)
+    {
+        try
+        {
+            string? path = Marshal.PtrToStringUTF8((IntPtr)assemblyPathUtf8);
+            string? replayPath = Marshal.PtrToStringUTF8((IntPtr)replayPathUtf8);
+            string? reportPath = Marshal.PtrToStringUTF8((IntPtr)reportPathUtf8);
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(replayPath) || string.IsNullOrEmpty(reportPath)) return 0;
+            string? typeName = typeNameUtf8 == null ? null : Marshal.PtrToStringUTF8((IntPtr)typeNameUtf8);
+
+            if (ReplayFile.Load(replayPath) is not { Stages.Count: > 0 } file)
+            {
+                Console.Error.WriteLine($"HostBridge.LoadReplayTest: '{replayPath}' is not a usable replay");
+                return 0;
+            }
+
+            StageTrace.Begin(reportPath, maxFrames);
+            int handle = Scheduler.Instance.LoadScript(path, string.IsNullOrEmpty(typeName) ? null : typeName, null, file.Stages[0]);
+            if (handle == 0) StageTrace.Active?.Complete(StageResult.BrokenOff);
+            return handle;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"HostBridge.LoadReplayTest failed: {ex}");
+            return 0;
+        }
+    }
+
     /// <summary>1 while the script is loaded and still has running tasks, 0 once it finished or was unloaded.</summary>
     [UnmanagedCallersOnly]
     public static int IsScriptRunning(int handle)

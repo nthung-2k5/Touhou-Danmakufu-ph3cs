@@ -1,0 +1,38 @@
+#pragma once
+
+#include "Scene.hpp"
+
+namespace danmakufu {
+// What the command line asks of a headless replay run (see ReplayTestScene).
+struct ReplayTestOptions {
+  String script;  // script DLL, relative to the executable's folder or absolute
+  String type;    // script class inside it (empty = the first one)
+  String replay;  // .rpy to play back
+  String report;  // where the trace report is written
+  int maxFrames{0}; // 0 = until the stage ends on its own
+};
+
+// Reads `--replay-test <rpy> --script <dll> [--type <class>] [--report <json>] [--max-frames <n>]`. Returns nothing when
+// --replay-test is absent, or when a required option is missing or malformed (reported on stderr).
+[[nodiscard]] Option<ReplayTestOptions> parseReplayTestOptions(const Vec<String> &args);
+
+//****************************************************************************
+// ReplayTestScene
+//	The engine's regression test: plays one stage back from a replay file with no menus in between, ticks the scripts
+//	and the STG harness exactly as StageScene does, then quits. The managed side (StageTrace) writes the report that
+//	tests/replays compares with a known-good one.
+//****************************************************************************
+class ReplayTestScene final : public Scene {
+  ReplayTestOptions mOptions;
+  int32_t mHandle{0};
+  bool mDone{false};
+
+  void finish();
+
+public:
+  explicit ReplayTestScene(ReplayTestOptions options);
+  ~ReplayTestScene() override;
+
+  void update() override;
+};
+} // namespace danmakufu

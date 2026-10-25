@@ -60,6 +60,16 @@ cmake --build build/mingw
 
 Executables land in `bin_th_dnh/`. The sample scripts expect their images, sounds and models under `bin_th_dnh/script/`. Those assets come from the ph3sx distribution and are not part of this repository.
 
+### Tests
+
+```
+ctest --test-dir build/mingw          # native unit tests, plus the replay regression test
+ctest --test-dir build/mingw -LE gpu   # without anything that needs a GL context (what CI runs)
+dotnet test managed/Danmakufu.Host.Tests
+```
+
+`replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <dll> --type <class>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the script DLLs and assets are not under `bin_th_dnh/script/`. Run it from a normal terminal, not a git-bash session, so the window can open.
+
 ## Original ph3sx README:
 
 A modified version of Touhou Danmakufu ph3 geared towards optimization and availability of more complex features.<br>

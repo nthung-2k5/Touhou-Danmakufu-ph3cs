@@ -110,6 +110,7 @@ bool DotNetHost::initialize() {
 
   if (!resolve("Initialize", reinterpret_cast<void **>(&mHostInitialize)) ||
       !resolve("LoadScript", reinterpret_cast<void **>(&mHostLoadScript)) ||
+      !resolve("LoadReplayTest", reinterpret_cast<void **>(&mHostLoadReplayTest)) ||
       !resolve("IsScriptRunning", reinterpret_cast<void **>(&mHostIsScriptRunning)) ||
       !resolve("EnumerateScripts", reinterpret_cast<void **>(&mHostEnumerateScripts)) ||
       !resolve("UnloadScript", reinterpret_cast<void **>(&mHostUnloadScript)) ||
@@ -139,6 +140,17 @@ int32_t DotNetHost::loadScript(
 
   const auto orNull = [](const String &s) { return s.empty() ? nullptr : s.c_str(); };
   return mHostLoadScript(assemblyPath.c_str(), orNull(typeName), orNull(playerAssembly), orNull(playerType));
+}
+
+int32_t DotNetHost::loadReplayTest(
+  const String &assemblyPath, const String &typeName, const String &replayPath, const String &reportPath,
+  const int32_t maxFrames
+) {
+  if (!mHostLoadReplayTest) return 0;
+
+  return mHostLoadReplayTest(
+    assemblyPath.c_str(), typeName.empty() ? nullptr : typeName.c_str(), replayPath.c_str(), reportPath.c_str(), maxFrames
+  );
 }
 
 bool DotNetHost::isScriptRunning(const int32_t handle) const {
