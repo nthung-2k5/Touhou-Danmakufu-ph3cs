@@ -60,6 +60,11 @@ cmake --build build/mingw
 
 Executables land in `bin_th_dnh/`. The sample scripts expect their images, sounds and models under `bin_th_dnh/script/`. Those assets come from the ph3sx distribution and are not part of this repository.
 
+### Running without a .NET install
+
+`cmake --build build/mingw --target bundle_dotnet_runtime` copies the .NET runtime into `bin_th_dnh/dotnet/`. When that folder
+exists the executor uses it instead of the system's runtime, so the game folder can be copied to a machine without .NET.
+
 ### Tests
 
 ```

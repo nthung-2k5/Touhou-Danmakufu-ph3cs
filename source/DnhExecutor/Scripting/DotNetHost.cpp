@@ -33,10 +33,32 @@ bool DotNetHost::initialize() {
   // path_t::value_type units (wchar_t on Windows, plain char on POSIX) - this matches hostfxr's
   // own char_t exactly, since char_t is defined to be whatever std::filesystem::path uses
   // natively on each platform.
+  //
+  // A runtime beside the executable (<exe>/dotnet, put there by the bundle_dotnet_runtime target) wins over the system's,
+  // so a copy of the game folder runs on a machine without .NET. Without one, nethost looks the system install up.
+  const path_t exeDir = Path::getExecutableDirectory();
+  const path_t localRuntimeRoot = exeDir / "dotnet";
+
   Array<path_t::value_type, 1024> hostfxrPathBuffer{};
   size_t hostfxrPathSize = hostfxrPathBuffer.size();
-  if (const int rc = get_hostfxr_path(hostfxrPathBuffer.data(), &hostfxrPathSize, nullptr); rc != 0) {
-    DNH_LOG_ERROR("DotNetHost: get_hostfxr_path failed (0x{:x}) - is a .NET runtime installed?", rc);
+  int hostfxrResult = -1;
+  if (std::error_code ec; fs::is_directory(localRuntimeRoot / "host" / "fxr", ec)) {
+    const get_hostfxr_parameters parameters{
+      .size = sizeof(get_hostfxr_parameters), .assembly_path = nullptr, .dotnet_root = localRuntimeRoot.c_str()
+    };
+    hostfxrResult = get_hostfxr_path(hostfxrPathBuffer.data(), &hostfxrPathSize, &parameters);
+    if (hostfxrResult == 0) {
+      DNH_LOG_INFO("DotNetHost: using the runtime bundled in {}", localRuntimeRoot.generic_string());
+    } else {
+      DNH_LOG_WARNING("DotNetHost: the bundled runtime in {} is unusable (0x{:x}), trying the system's", localRuntimeRoot.generic_string(), hostfxrResult);
+      hostfxrPathSize = hostfxrPathBuffer.size();
+    }
+  }
+  if (hostfxrResult != 0) {
+    hostfxrResult = get_hostfxr_path(hostfxrPathBuffer.data(), &hostfxrPathSize, nullptr);
+  }
+  if (hostfxrResult != 0) {
+    DNH_LOG_ERROR("DotNetHost: get_hostfxr_path failed (0x{:x}) - is a .NET runtime installed?", hostfxrResult);
     return false;
   }
   const path_t hostfxrPath{hostfxrPathBuffer.data()};
@@ -67,7 +89,6 @@ bool DotNetHost::initialize() {
 
   // 2. Initialize against Danmakufu.Host's own .runtimeconfig.json, built next to this
   // executable by cmake/DotNetHost.cmake's dnh_add_managed_project().
-  const path_t exeDir = Path::getExecutableDirectory();
   const path_t runtimeConfigPath = exeDir / "Danmakufu.Host.runtimeconfig.json";
   const path_t hostAssemblyPath = exeDir / "Danmakufu.Host.dll";
 

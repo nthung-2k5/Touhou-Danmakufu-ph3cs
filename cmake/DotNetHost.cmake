@@ -9,7 +9,8 @@
 # dotnet-apphost-pack package). This targets framework-dependent hosting: at run time, nethost's
 # get_hostfxr_path() resolves hostfxr from the system's installed .NET runtime, so the machine
 # running the game needs a system-wide .NET runtime install matching DOTNET_TARGET_TFM below -
-# self-contained/trimmed publishing is a separate, later concern.
+# unless a runtime was copied to <exe dir>/dotnet (the bundle_dotnet_runtime target, see
+# BundleDotNetRuntime.cmake), which DotNetHost::initialize then prefers.
 
 find_program(DOTNET_EXECUTABLE dotnet REQUIRED)
 

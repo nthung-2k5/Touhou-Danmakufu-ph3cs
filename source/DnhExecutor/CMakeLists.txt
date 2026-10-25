@@ -192,3 +192,12 @@ dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSp
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/Samples/Samples.csproj" "script/sample")
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/ExRumia/ExRumia.csproj" "script/ExRumia")
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/DefaultPlayer/DefaultPlayer.csproj" "script/player/default_player")
+
+# `cmake --build <dir> --target bundle_dotnet_runtime` copies the .NET runtime beside the executable (<exe dir>/dotnet), so
+# the game folder runs on a machine without .NET installed. Not part of the default build.
+add_custom_target(bundle_dotnet_runtime
+  COMMAND "${CMAKE_COMMAND}" "-DDOTNET_ROOT=${DOTNET_ROOT}" "-DDEST=$<TARGET_FILE_DIR:DnhExecutor>/dotnet"
+          -P "${CMAKE_SOURCE_DIR}/cmake/BundleDotNetRuntime.cmake"
+  COMMENT "Bundling the .NET runtime next to the executable"
+  VERBATIM
+)
