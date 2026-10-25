@@ -46,6 +46,18 @@ endif()
 set(DOTNET_TARGET_TFM "net10.0" CACHE STRING "Target Framework Moniker for the managed host and script projects")
 
 file(GLOB DOTNET_HOST_PACK_DIRS "${DOTNET_ROOT}/packs/Microsoft.NETCore.App.Host.${DOTNET_HOST_RID}/*")
+if(NOT DOTNET_HOST_PACK_DIRS AND NOT WIN32 AND NOT APPLE)
+    # Distribution-built SDKs (Fedora, RHEL, Ubuntu ...) name their packs after the distribution, e.g.
+    # Microsoft.NETCore.App.Host.fedora.43-x64, instead of linux-x64.
+    file(GLOB DNH_DISTRO_PACKS "${DOTNET_ROOT}/packs/Microsoft.NETCore.App.Host.*-${DNH_RID_ARCH}")
+    list(SORT DNH_DISTRO_PACKS COMPARE NATURAL)
+    if(DNH_DISTRO_PACKS)
+        list(GET DNH_DISTRO_PACKS -1 DNH_DISTRO_PACK)
+        get_filename_component(DNH_DISTRO_PACK_NAME "${DNH_DISTRO_PACK}" NAME)
+        string(REPLACE "Microsoft.NETCore.App.Host." "" DOTNET_HOST_RID "${DNH_DISTRO_PACK_NAME}")
+        file(GLOB DOTNET_HOST_PACK_DIRS "${DNH_DISTRO_PACK}/*")
+    endif()
+endif()
 if(NOT DOTNET_HOST_PACK_DIRS)
     message(FATAL_ERROR
         "DotNetHost: no Microsoft.NETCore.App.Host.${DOTNET_HOST_RID} pack found under "

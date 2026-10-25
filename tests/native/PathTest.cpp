@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include "Core/Path.hpp"
+#include "TestSupport.hpp"
 
 TEST_CASE("path: file name is the part after the last separator") {
   CHECK(Path::fileName("a/b/c.txt") == "c.txt");
@@ -51,4 +52,26 @@ TEST_CASE("path: isRelativeTo compares whole components") {
   CHECK_FALSE(Path::isRelativeTo(sibling, base));
 
   CHECK_THROWS_AS(Path::isRelativeTo("relative/path", base), std::invalid_argument);
+}
+
+TEST_CASE("path: findIgnoringCase resolves a path spelled with the wrong case") {
+  TempDir dir;
+  writeFile(dir / "img/Boss/Sprite.png", {});
+
+  const auto found = Path::findIgnoringCase(dir.path() / "IMG/boss/SPRITE.PNG");
+  REQUIRE(found.has_value());
+  CHECK(fs::equivalent(*found, dir.path() / "img/Boss/Sprite.png")); // on a case-insensitive file system any spelling already resolves
+
+  // a component that exists as written is kept as it is
+  CHECK(Path::findIgnoringCase(dir.path() / "img/Boss/Sprite.png") == dir.path() / "img/Boss/Sprite.png");
+  // .. and . pass through
+  CHECK(Path::findIgnoringCase(dir.path() / "img/./BOSS/../boss/sprite.png").has_value());
+}
+
+TEST_CASE("path: findIgnoringCase reports files that do not exist") {
+  TempDir dir;
+  writeFile(dir / "a/b.txt", {});
+
+  CHECK_FALSE(Path::findIgnoringCase(dir.path() / "a/c.txt").has_value());
+  CHECK_FALSE(Path::findIgnoringCase(dir.path() / "x/b.txt").has_value());
 }

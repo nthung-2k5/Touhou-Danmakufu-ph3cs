@@ -101,7 +101,11 @@ bool FileManager::directoryExists(const Str path) const {
   return mDirectoryTree.isDirectory(*simplePath);
 }
 
-Rc<Stream> FileManager::getFileStream(const Str path) const {
+Rc<Stream> FileManager::getFileStream(const Str requested) const {
+  // Scripts written on Windows spell their paths with backslashes
+  String path(requested);
+  ranges::replace(path, '\\', '/');
+
   // Find physical file first
   if (std::error_code ec; fs::is_regular_file(path, ec)) {
     return std::make_shared<FileInputStream>(path);
@@ -118,6 +122,15 @@ Rc<Stream> FileManager::getFileStream(const Str path) const {
     Lock lock(mMutex);
     if (const auto entry = findOptional(mArchiveEntries, *normalizedPath)) {
       return std::make_shared<MemoryStream>(*entry->get().dataStream);
+    }
+  }
+
+  // Last resort: the same file spelled with other case (those scripts also get the case wrong, which a
+  // case-insensitive file system forgives and others do not)
+  if (const Option<path_t> onDisk = Path::findIgnoringCase(*normalizedPath)) {
+    if (std::error_code ec; fs::is_regular_file(*onDisk, ec)) {
+      DNH_LOG_WARNING("File [{}] found as [{}]: the case of the path differs", *normalizedPath, onDisk->generic_string());
+      return std::make_shared<FileInputStream>(*onDisk);
     }
   }
 

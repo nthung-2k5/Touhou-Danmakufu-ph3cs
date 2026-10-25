@@ -151,4 +151,10 @@ public:
   // static String ExtendRelativeToFull(const String &dir, String path);
 
   static path_t getCanonical(const path_t &srcPath) { return fs::weakly_canonical(srcPath); }
+
+  // For file systems that tell "Img/Boss.PNG" from "img/boss.png" (scripts written on Windows often get the case of
+  // an asset path wrong): the path as it is actually spelled on disk, found by matching every component ignoring
+  // ASCII case. A component that exists as written is kept; of several that differ only in case, the smallest wins,
+  // so the answer does not depend on directory order. None when some component does not exist at all.
+  static Option<path_t> findIgnoringCase(const path_t &path);
 };
