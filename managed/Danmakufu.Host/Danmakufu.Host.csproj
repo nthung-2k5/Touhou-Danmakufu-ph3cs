@@ -22,6 +22,10 @@
     <!-- Framework-dependent: the machine running the game needs a matching system-wide .NET
          runtime install. Self-contained/trimmed publishing is explicitly deferred - see plan M3. -->
     <SelfContained>false</SelfContained>
+    <!-- Danmakufu.Host.xml lands beside the DLL: IDEs show its text as tooltips for script authors who reference
+         the DLL. Public members the engine does not document yet are not warned about. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

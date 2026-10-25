@@ -24,7 +24,7 @@ public enum LerpType
 /// </summary>
 public abstract partial class StgObject
 {
-    /// <summary>Value for "leave this parameter unchanged" in <see cref="AddPattern"/> (StgMovePattern::NO_CHANGE).</summary>
+    /// <summary>Value for "leave this parameter unchanged" in <see cref="AddPattern(int, double, double)"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;
 
     protected internal int Handle { get; }

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A script for the ph3cs engine. `dotnet build` writes MyScript.dll into <engine>/script/MyScript/, where the engine's
+    script-select screen lists it. While a stage of this script is running, building again reloads it by itself (or
+    press F5 in the stage).
+
+    Danmakufu.Host.dll is referenced, not copied: the engine already has it loaded and every script must share that copy.
+    Danmakufu.Host.xml beside it gives your editor the documentation of the API.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MyScript</RootNamespace>
+
+    <!-- Where the engine is installed (th_dnh_ph3sx.exe, Danmakufu.Host.dll); override with -p:EngineDir=... -->
+    <EngineDir Condition="'$(EngineDir)' == ''">../bin_th_dnh</EngineDir>
+
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>$(EngineDir)/script/MyScript/</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Danmakufu.Host">
+      <HintPath>$(EngineDir)/Danmakufu.Host.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

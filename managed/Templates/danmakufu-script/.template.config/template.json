@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "ph3cs",
+  "classifications": [ "Game", "Danmakufu" ],
+  "identity": "Danmakufu.Script.CSharp",
+  "name": "Danmakufu script",
+  "description": "A script DLL for the ph3cs engine: a single boss attack or a stage, built straight into the engine's script folder.",
+  "shortName": "danmakufu-script",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "MyScript",
+  "preferNameDirectory": true,
+  "symbols": {
+    "kind": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "single",
+      "description": "What the script is.",
+      "choices": [
+        { "choice": "single", "description": "A boss attack (a BossStep), listed as a Single script" },
+        { "choice": "stage", "description": "A stage script (a DanmakufuScript) that spawns enemies and ends itself" }
+      ]
+    },
+    "engine": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "../bin_th_dnh",
+      "replaces": "../bin_th_dnh",
+      "description": "The engine's folder: where th_dnh_ph3sx.exe and Danmakufu.Host.dll are. The project builds into its script/ folder."
+    },
+    "isSingle": { "type": "computed", "value": "(kind == \"single\")" },
+    "isStage": { "type": "computed", "value": "(kind == \"stage\")" }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "condition": "(!isSingle)", "exclude": [ "Single.cs" ] },
+        { "condition": "(!isStage)", "exclude": [ "Stage.cs" ] }
+      ]
+    }
+  ],
+  "postActions": []
+}

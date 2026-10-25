@@ -1,0 +1,28 @@
+using Danmakufu.Host;
+
+namespace MyScript;
+
+/// <summary>
+/// A stage: MainLoop is the stage's timeline. Wait with <c>yield return Frames(n)</c>, start boss fights with
+/// <see cref="DanmakufuScript.StartScript"/> and finish with <see cref="DanmakufuScript.CloseStage"/>.
+/// </summary>
+[Script(ScriptType.Stage, Title = "MyScript", Text = "A stage")]
+public sealed class MyStage : DanmakufuScript
+{
+    public override IEnumerable<object?> MainLoop()
+    {
+        yield return Frames(60);
+
+        // Shots can be fired from anywhere: here, a falling line every half second for ten seconds
+        for (int i = 0; i < 20; i++)
+        {
+            for (int x = 40; x < Stage.FrameWidth; x += 60)
+                Shot.CreateA1(x, 0, 2, 90, DS.RICE_S_BLUE, 10);
+
+            yield return Frames(30);
+        }
+
+        yield return Frames(120);
+        CloseStage();
+    }
+}
