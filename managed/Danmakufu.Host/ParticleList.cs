@@ -51,37 +51,16 @@ public abstract partial class ParticleListBase : DanmakufuObject
             scaleExtra.X, scaleExtra.Y, scaleExtra.Z, scaleExtra.W, angleExtra.X, angleExtra.Y, angleExtra.Z,
             angleExtra.W
         );
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_ParticleList_SetSourceRect(int handle, int is3D, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_ParticleList_SetDestRect(int handle, int is3D, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_ParticleList_ClearInstance(int handle, int is3D);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_ParticleList_AddInstance(
-        int handle, int is3D, int r, int g, int b, int a, float x, float y, float z, float extraX, float sx,
-        float sy, float sz, float extraY, float ax, float ay, float az, float extraZ
-    );
 }
 
 /// <summary>Managed wrapper over the 2D <c>ObjParticleList</c>.</summary>
 public sealed partial class ParticleList2D : ParticleListBase
 {
     public ParticleList2D() : base(Dnh_ParticleList2D_Create(), is3D: false) { }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_ParticleList2D_Create();
 }
 
 /// <summary>Managed wrapper over the 3D <c>ObjParticleList</c>.</summary>
 public sealed partial class ParticleList3D : ParticleListBase
 {
     public ParticleList3D() : base(Dnh_ParticleList3D_Create(), is3D: true) { }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_ParticleList3D_Create();
 }

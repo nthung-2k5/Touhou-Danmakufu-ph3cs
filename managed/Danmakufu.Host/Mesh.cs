@@ -14,10 +14,4 @@ public sealed partial class Mesh : DanmakufuObject
 
     /// <returns>true if the model loaded successfully.</returns>
     public bool Load(string path) => Dnh_Mesh_Load(Handle, path) != 0;
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_Mesh_Create();
-
-    [LibraryImport(HostBridge.NativeLibraryName, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int Dnh_Mesh_Load(int handle, string path);
 }

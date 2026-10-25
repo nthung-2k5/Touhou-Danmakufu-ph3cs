@@ -52,43 +52,16 @@ public abstract partial class PrimitiveBase : DanmakufuObject
     public void SetVertexColor(int index, int r, int g, int b) => Dnh_Primitive_SetVertexColor(Handle, index, r, g, b);
 
     public void SetVertexAlpha(int index, int alpha) => Dnh_Primitive_SetVertexAlpha(Handle, index, alpha);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetPrimitiveType(int handle, int primitiveType);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexCount(int handle, int count);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexPosition(int handle, int index, float x, float y, float z);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexUV(int handle, int index, float u, float v);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexUVT(int handle, int index, float u, float v);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexColor(int handle, int index, int r, int g, int b);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Primitive_SetVertexAlpha(int handle, int index, int alpha);
 }
 
 /// <summary>Managed wrapper over <c>ObjPrim2D</c> - a directly vertex-editable 2D mesh.</summary>
 public sealed partial class Primitive2D : PrimitiveBase
 {
     public Primitive2D() : base(Dnh_Primitive2D_Create()) { }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_Primitive2D_Create();
 }
 
 /// <summary>Managed wrapper over <c>ObjPrim3D</c> - a directly vertex-editable 3D mesh.</summary>
 public sealed partial class Primitive3D : PrimitiveBase
 {
     public Primitive3D() : base(Dnh_Primitive3D_Create()) { }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_Primitive3D_Create();
 }

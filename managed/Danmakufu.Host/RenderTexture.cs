@@ -31,16 +31,4 @@ public static partial class RenderTexture
 
     /// <summary>Everything visible again. (ClearInvalidRenderPriority)</summary>
     public static void ClearHiddenSubLayers() => Dnh_ClearSubLayerVisibility();
-
-    [LibraryImport(HostBridge.NativeLibraryName, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial void Dnh_RenderToTexture(string target, int layer, int subMin, int subMax, int clear);
-
-    [LibraryImport(HostBridge.NativeLibraryName, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial void Dnh_RenderObjectToTexture(string target, int objectHandle, int clear);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SetSubLayerVisible(int layer, int subMin, int subMax, int visible);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_ClearSubLayerVisibility();
 }

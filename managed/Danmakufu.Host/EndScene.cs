@@ -63,7 +63,4 @@ public sealed partial class EndScene : DanmakufuScript
         file.Stages.Add(run.Replay);
         return file;
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SetSceneResult(int result);
 }

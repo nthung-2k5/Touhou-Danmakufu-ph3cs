@@ -115,7 +115,4 @@ internal static partial class StageEvents
             fixed (StgEvent* p = buffer) return Stg_DrainEvents(p, buffer.Length);
         }
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static unsafe partial int Stg_DrainEvents(StgEvent* buffer, int capacity);
 }

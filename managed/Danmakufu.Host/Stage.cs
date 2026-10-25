@@ -54,9 +54,6 @@ public static partial class Stage
     /// <summary>An integer in [min, max] (inclusive) from the stage's random generator.</summary>
     public static int RandInt(int min, int max) => Stg_RandInt(min, max);
 
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static unsafe partial void Stg_GetStgFrame(int* out4);
-
     /// <summary>The position of the enemy hit area closest to (x, y) - GetEnemyIntersectionPosition(x, y, 1) - or null if there is none.</summary>
     public static (float X, float Y)? NearestEnemyPosition(float x, float y)
     {
@@ -74,12 +71,6 @@ public static partial class Stage
     /// <summary>Shifts everything inside the playfield by (x, y) pixels - the bomb's screen shake. (0, 0) puts it back.</summary>
     public static void Shake(float x, float y) => Stg_SetWorldShake(x, y);
 
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static unsafe partial int Stg_GetEnemyIntersectionPosition(float x, float y, float* out2);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_SetWorldShake(float x, float y);
-
     /// <summary>The seed of the stage's random generator; setting it restarts the sequence (what a replay restores).</summary>
     public static uint RandSeed
     {
@@ -87,53 +78,8 @@ public static partial class Stage
         set => Stg_Rand_SetSeed(value);
     }
 
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial uint Stg_Rand_GetSeed();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Rand_SetSeed(uint seed);
-
     /// <summary>Removes everything the stage created and restarts the stage machinery - between stages of a package script.</summary>
     internal static void Reset() => Stg_ResetStage();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_ResetStage();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_SetStgFrame(int left, int top, int right, int bottom);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Rand(double min, double max);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial long Stg_Info_GetScore();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_SetScore(long value);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_AddScore(long delta);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial long Stg_Info_GetGraze();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_SetGraze(long value);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_AddGraze(long delta);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial long Stg_Info_GetPoint();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_SetPoint(long value);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Info_AddPoint(long delta);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_RandInt(int min, int max);
 }
 
 /// <summary>The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their math.</summary>

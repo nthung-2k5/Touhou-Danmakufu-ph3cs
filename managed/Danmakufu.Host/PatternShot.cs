@@ -142,12 +142,16 @@ public sealed partial class PatternShot
     public void SetLaserParameter(int width, int length) => Stg_PatternShot_SetLaserParameter(_handle, width, length);
 
     /// <summary>Appends a transform; the parameters depend on <paramref name="type"/> (see <see cref="TransformType"/>).</summary>
-    public void AddTransform(TransformType type, params double[] parameters) =>
-        Stg_PatternShot_AddTransform(_handle, (int)type, parameters, parameters.Length);
+    public unsafe void AddTransform(TransformType type, params double[] parameters)
+    {
+        fixed (double* p = parameters) Stg_PatternShot_AddTransform(_handle, (int)type, p, parameters.Length);
+    }
 
     /// <summary>Replaces (or creates) the transform in slot <paramref name="slot"/>.</summary>
-    public void SetTransform(int slot, TransformType type, params double[] parameters) =>
-        Stg_PatternShot_SetTransform(_handle, slot, (int)type, parameters, parameters.Length);
+    public unsafe void SetTransform(int slot, TransformType type, params double[] parameters)
+    {
+        fixed (double* p = parameters) Stg_PatternShot_SetTransform(_handle, slot, (int)type, p, parameters.Length);
+    }
 
     /// <summary>Fires the pattern; returns the shots it created.</summary>
     public Shot[] Fire()
@@ -164,69 +168,4 @@ public sealed partial class PatternShot
         for (int i = 0; i < shots.Length; i++) shots[i] = Shot.FromHandle(ids[i]);
         return shots;
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Object_IsDeleted(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Object_Delete(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_PatternShot_Create(int ownerType);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_PatternShot_Clone(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetParent(int handle, int parentHandle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetPatternType(int handle, int patternType);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetShotType(int handle, int shotType);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetInitialBlend(int handle, int blendMode);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetShotCount(int handle, int way, int stack);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetSpeed(int handle, double baseSpeed, double argument);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetAngle(int handle, double baseAngle, double argument);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetBasePoint(int handle, float x, float y);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetBasePointOffset(int handle, float x, float y);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetBasePointOffsetCircle(int handle, float angle, float radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetShootRadius(int handle, float radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetDelay(int handle, int delay);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetGraphic(int handle, int shotDataId);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetLaserParameter(int handle, int width, int length);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_AddTransform(
-        int handle, int type, [In] double[] parameters, int count);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_PatternShot_SetTransform(
-        int handle, int slot, int type, [In] double[] parameters, int count);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static unsafe partial int Stg_PatternShot_Fire(int handle, int* idsOut, int capacity);
 }

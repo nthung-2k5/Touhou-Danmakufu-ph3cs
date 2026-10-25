@@ -67,10 +67,6 @@ public static partial class Camera
     }
 
     private static void Apply() => Dnh_Camera_Set(_focus.X, _focus.Y, _focus.Z, _radius, _elevation, _azimuth);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Camera_Set(
-        float focusX, float focusY, float focusZ, float radius, float elevationDegrees, float azimuthDegrees);
 }
 
 /// <summary>Linear fog for 3D objects: the colour fades in between <c>start</c> and <c>end</c> (the old <c>SetFogParam</c>).</summary>
@@ -80,7 +76,4 @@ public static partial class Fog
         Dnh_Fog_Set(1, start, end, red, green, blue);
 
     public static void Disable() => Dnh_Fog_Set(0, 0, 1, 0, 0, 0);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Fog_Set(int enable, float start, float end, int red, int green, int blue);
 }

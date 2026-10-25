@@ -40,16 +40,4 @@ public sealed partial class SpellArea : StgObject
 
     /// <summary>ObjSpell_SetIntersectionCircle, in playfield coordinates; valid for this frame only.</summary>
     public void SetCircle(float x, float y, float radius) => Stg_Spell_SetIntersectionCircle(Handle, x, y, radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Spell_Create();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Spell_SetDamage(int handle, double damage);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Spell_SetEraseShot(int handle, int erase);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Spell_SetIntersectionCircle(int handle, float x, float y, float radius);
 }

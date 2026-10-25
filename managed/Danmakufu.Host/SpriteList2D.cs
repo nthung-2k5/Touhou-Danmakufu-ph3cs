@@ -42,25 +42,4 @@ public sealed partial class SpriteList2D : DanmakufuObject
 
     /// <summary>Marks the batch closed and resets Position/Angle/Scale to identity, matching the native AddVertex/CloseVertex idiom.</summary>
     public void CloseVertex() => Dnh_SpriteList2D_CloseVertex(Handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_SpriteList2D_Create();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_SetSourceRect(int handle, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_SetDestRect(int handle, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_SetDestCenter(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_AddVertex(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_CloseVertex(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_SpriteList2D_ClearVertexCount(int handle);
 }

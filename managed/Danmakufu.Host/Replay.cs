@@ -190,13 +190,4 @@ internal static unsafe partial class ReplayInput
         fixed (uint* p = keys) Stg_Replay_CopyFrames(p, keys.Length);
         return keys;
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Replay_Start(int mode, uint* frames, int count);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Replay_GetFrameCount();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Replay_CopyFrames(uint* output, int capacity);
 }

@@ -24,7 +24,6 @@ public sealed partial class Enemy : StgObject
     public void AddIntersectionCircle(float offsetX, float offsetY, float radius) =>
         Stg_Enemy_AddIntersectionCircle(Handle, offsetX, offsetY, radius);
 
-
     public double Life
     {
         get => Stg_Enemy_GetLife(Handle);
@@ -51,35 +50,4 @@ public sealed partial class Enemy : StgObject
     public void SetDamageRate(double shot, double spell) => Stg_Enemy_SetDamageRate(Handle, shot, spell);
 
     public void SetAutoDelete(bool enable) => Stg_Enemy_SetAutoDelete(Handle, enable ? 1 : 0);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_CreateEnemy(int isBoss);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_SetIntersectionCircleToShot(int handle, float x, float y, float radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_SetIntersectionCircleToPlayer(int handle, float x, float y, float radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_SetDamageRate(int handle, double rateShot, double rateSpell);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_AddIntersectionCircle(int handle, float offsetX, float offsetY, float radius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Enemy_GetLife(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_SetLife(int handle, double life);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_AddLife(int handle, double delta);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Enemy_GetLifeDelta(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Enemy_SetAutoDelete(int handle, int enable);
-
 }

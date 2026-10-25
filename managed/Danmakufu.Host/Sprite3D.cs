@@ -50,16 +50,4 @@ public sealed partial class Sprite3D : DanmakufuObject
         SourceRect = rect;
         DestRect = rect;
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Dnh_Sprite3D_Create();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Sprite3D_SetSourceRect(int handle, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Sprite3D_SetDestRect(int handle, float x, float y, float w, float h);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Dnh_Sprite3D_SetBillboard(int handle, int enable);
 }

@@ -57,17 +57,4 @@ public sealed partial class Item : StgObject
         int handle = Stg_CreateItemScore(score, x, y);
         return handle < 0 ? null : new Item(handle);
     }
-
-    [LibraryImport(HostBridge.NativeLibraryName, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int Stg_LoadItemData(string path);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_CreateItemA1(int itemType, float x, float y, long score);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_CreateItemU1(int imageId, float x, float y, long score);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_CreateItemScore(long score, float x, float y);
-
 }

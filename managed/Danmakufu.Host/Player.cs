@@ -56,7 +56,6 @@ public sealed partial class Player : StgObject
     /// <summary>Raw virtual-key state - lets a script implement its own shot-firing/spell-timing logic instead of relying on built-in behavior.</summary>
     public static KeyState GetKeyState(VirtualKey key) => (KeyState)Stg_Input_GetVirtualKeyState((int)key);
 
-
     public double Life
     {
         get => Stg_Player_GetLife(Handle);
@@ -98,46 +97,4 @@ public sealed partial class Player : StgObject
 
     /// <summary>The bomb is over; the next one may start.</summary>
     public void EndSpell() => Stg_Player_EndSpell(Handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_CreatePlayer();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_GetPlayerObjectID();
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_AddIntersectionCircle(int handle, float offsetX, float offsetY, float hitRadius, float grazeRadius);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Player_GetLife(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_SetLife(int handle, double life);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Player_GetSpell(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_SetSpell(int handle, double spell);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial double Stg_Player_GetPower(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_SetPower(int handle, double power);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Player_GetState(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_SetInvincibilityFrame(int handle, int frame);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Player_GetInvincibilityFrame(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial void Stg_Player_EndSpell(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Input_GetVirtualKeyState(int key);
 }
