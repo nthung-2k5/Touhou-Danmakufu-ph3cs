@@ -39,8 +39,8 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] Frame-exact replays for package scripts.
 - [x] The ph3sx sample scripts, ExRumia and the default player, ported to C#.
 - [ ] Linux and macOS builds.
-- [ ] Automated tests and CI (only the asset manager has a test so far).
-- [ ] Removing the old Danmakufu script VM, which is still compiled in but never run.
+- [x] Automated tests: native (doctest), managed (xUnit) and a headless replay regression. CI is configured for Windows but has not run on a hosted runner yet.
+- [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to C# scripts through a typed event queue (`StageEventHandler`).
 - [ ] Script hot reload and a script project template.
 
 ## Building
