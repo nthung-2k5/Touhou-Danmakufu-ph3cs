@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Configuration/RecordBuffer.hpp"
 #include "DnhCommon.hpp"
@@ -30,7 +30,7 @@ private:
   String userName_;
   int64_t totalScore_;
   double fpsAverage_;
-  SYSTEMTIME date_;
+  LocalDateTime date_;
 
   Box<ScriptCommonDataArea> mUserData{new ScriptCommonDataArea};
   BTreeMap<int, Rc<StageData>> mStageData;
@@ -66,14 +66,14 @@ public:
 
   void SetAverageFps(double fps) { fpsAverage_ = fps; }
 
-  SYSTEMTIME &GetDate() { return date_; }
+  LocalDateTime &GetDate() { return date_; }
 
-  void SetDate(SYSTEMTIME &date) { date_ = date; }
+  void SetDate(LocalDateTime &date) { date_ = date; }
 
   String GetDateAsString();
 
-  void SetUserData(const String &key, value val);
-  value GetUserData(const String &key);
+  void SetUserData(const String &key, gstd::value val);
+  gstd::value GetUserData(const String &key);
   bool IsUserDataExists(const String &key);
 
   Rc<StageData> GetStageData(int stage) { return mStageData[stage]; }
@@ -145,9 +145,9 @@ public:
 
   void SetPoint(int64_t point) { point_ = point; }
 
-  DWORD GetEndFrame() { return frameEnd_; }
+  uint32_t GetEndFrame() { return frameEnd_; }
 
-  void SetEndFrame(DWORD frame) { frameEnd_ = frame; }
+  void SetEndFrame(uint32_t frame) { frameEnd_ = frame; }
 
   uint32_t GetRandSeed() { return randSeed_; }
 
@@ -171,9 +171,7 @@ public:
   Box<ScriptCommonDataArea> commonData(const String &area);
   void commonData(const String &area, ScriptCommonDataArea *commonData);
 
-  void commonData(const String &area, Box<ScriptCommonDataArea> &&commonData) {
-    commonData(area, commonData.get());
-  }
+  void commonData(const String &area, Box<ScriptCommonDataArea> &&data) { commonData(area, data.get()); }
 
   String &GetPlayerScriptID() { return playerScriptID_; }
 

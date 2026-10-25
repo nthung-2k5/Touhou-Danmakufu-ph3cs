@@ -1,9 +1,13 @@
-﻿
-#include "../HLSL.hpp"
+
+#include "../File/FileManager.hpp"
+#include "../GcLib/DxUtility.hpp"
+#include "Core/Log.hpp"
 #include "StgIntersection.hpp"
 #include "StgItem.hpp"
 #include "StgShot.hpp"
 #include "StgSystem.hpp"
+
+using namespace danmakufu;
 
 //****************************************************************************
 // StgShotManager
@@ -11,29 +15,26 @@
 StgShotManager::StgShotManager(StgStageController *stageController) {
   stageController_ = stageController;
 
-  listPlayerShotData_ = make_unique<StgShotDataList>();
-  listEnemyShotData_ = make_unique<StgShotDataList>();
+  listPlayerShotData_ = std::make_unique<StgShotDataList>();
+  listEnemyShotData_ = std::make_unique<StgShotDataList>();
 
-  rcDeleteClip_ = DxRect<LONG>(-64, -64, 64, 64);
+  rcDeleteClip_ = irect::fromLTRB(-64, -64, 64, 64);
 
   filterMin_ = D3DTEXF_LINEAR;
   filterMag_ = D3DTEXF_LINEAR;
 
   {
-    RenderShaderLibrary *shaderManager_ = ShaderManager::GetBase()->GetRenderLib();
-    effectShot_ = shaderManager_->GetRender2DShader();
-  }
-  {
-    size_t renderPriMax = stageController_->GetMainObjectManager()->GetRenderBucketCapacity();
+    // Fixed cap indexed by sub-layer (was GetRenderBucketCapacity(), a concept that no longer
+    // exists - shots/items are always RenderLayer::World, indexed by their own subLayer_).
+    constexpr size_t MAX_SUBLAYER = 128;
 
-    listRenderQueuePlayer_.resize(renderPriMax);
-    listRenderQueueEnemy_.resize(renderPriMax);
-    for (size_t i = 0; i < renderPriMax; ++i) {
+    listRenderQueuePlayer_.resize(MAX_SUBLAYER);
+    listRenderQueueEnemy_.resize(MAX_SUBLAYER);
+    for (size_t i = 0; i < MAX_SUBLAYER; ++i) {
       listRenderQueuePlayer_[i].listShot.resize(32);
       listRenderQueueEnemy_[i].listShot.resize(32);
     }
   }
-  pLastTexture_ = nullptr;
 
   SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_IMMEDIATE, true);
   SetDeleteEventEnableByType(StgStageItemScript::EV_DELETE_SHOT_FADE, true);
@@ -60,51 +61,27 @@ void StgShotManager::Work() {
 }
 
 Array<BlendMode, StgShotManager::BLEND_COUNT> StgShotManager::blendTypeRenderOrder = {
-    MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
-    MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
+    BlendMode::ADD_ARGB, BlendMode::ADD_RGB,     BlendMode::SHADOW, BlendMode::MULTIPLY,
+    BlendMode::SUBTRACT, BlendMode::INV_DESTRGB, BlendMode::ALPHA,  BlendMode::ALPHA_INV,
 };
 
-void StgShotManager::Render(int targetPriority) {
-  if (targetPriority < 0 || targetPriority >= listRenderQueueEnemy_.size()) return;
+// Was a D3D9 device-state-setup + 8-blend-bucket draw pass. FrameRenderer::render() is now the
+// only place a render pass may open (Graphics/FrameRenderer.cpp) and it already handles the
+// World layer's camera/viewport/depth setup, so this collect-pass rewrite drops all of that -
+// it just walks the blend order and lets each StgShotObject::Render(blend) enqueue itself, in
+// the same player-then-enemy, blend-bucket-then-blend-bucket order the old code drew in (so
+// translucent overlap composites the same way it used to).
+void StgShotManager::Render(const u16 subLayer) {
+  if (subLayer >= listRenderQueueEnemy_.size()) return;
 
-  const RenderQueue &renderQueuePlayer = listRenderQueuePlayer_[targetPriority];
-  const RenderQueue &renderQueueEnemy = listRenderQueueEnemy_[targetPriority];
+  const RenderQueue &renderQueuePlayer = listRenderQueuePlayer_[subLayer];
+  const RenderQueue &renderQueueEnemy = listRenderQueueEnemy_[subLayer];
   if (renderQueuePlayer.count == 0 && renderQueueEnemy.count == 0) return;
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-  RenderShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
-
-  graphics->SetZBufferEnable(false);
-  graphics->SetZWriteEnable(false);
-  graphics->SetCullingMode(D3DCULL_NONE);
-  graphics->SetLightingEnable(false);
-  graphics->SetTextureFilter(filterMin_, filterMag_, D3DTEXF_NONE);
-
-  DWORD bEnableFog = FALSE;
-  device->GetRenderState(D3DRS_FOGENABLE, &bEnableFog);
-  if (bEnableFog) graphics->SetFogEnable(false);
-
-  auto &camera3D = graphics->GetCamera();
-  auto &camera2D = graphics->GetCamera2D();
-
-  D3DXMatrixMultiply(&matProj_, &camera2D->GetMatrix(), &graphics->GetViewPortMatrix());
-
-  device->SetFVF(VERTEX_TLX::fvf);
-  device->SetVertexDeclaration(shaderManager->GetVertexDeclarationTLX());
-  pLastTexture_ = nullptr;
-
-  if (D3DXHANDLE handle = effectShot_->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-    effectShot_->SetMatrix(handle, &matProj_);
-  }
 
   auto _RenderQueue = [&](const RenderQueue &renderQueue) {
     if (renderQueue.count == 0) return;
 
     for (auto &blend : blendTypeRenderOrder) {
-      graphics->SetBlendMode(blend);
-      effectShot_->SetTechnique(blend == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render");
-
       for (size_t i = 0; i < renderQueue.count; ++i) {
         StgShotObject *pShot = renderQueue.listShot[i];
         pShot->Render(blend);
@@ -115,13 +92,6 @@ void StgShotManager::Render(int targetPriority) {
   // Always renders enemy shots above player shots, completely obliterates TAΣ's wet dream.
   _RenderQueue(renderQueuePlayer);
   _RenderQueue(renderQueueEnemy);
-
-  device->SetVertexShader(nullptr);
-  device->SetPixelShader(nullptr);
-  device->SetVertexDeclaration(nullptr);
-  device->SetIndices(nullptr);
-
-  if (bEnableFog) graphics->SetFogEnable(true);
 }
 
 void StgShotManager::LoadRenderQueue() {
@@ -135,7 +105,7 @@ void StgShotManager::LoadRenderQueue() {
 
     auto &[count, listShot] =
         (obj->GetOwnerType() == StgShotObject::OWNER_PLAYER ? listRenderQueuePlayer_
-                                                            : listRenderQueueEnemy_)[obj->GetRenderPriorityI()];
+                                                            : listRenderQueueEnemy_)[obj->GetRenderSubLayer()];
 
     while (count >= listShot.size())
       listShot.resize(listShot.size() * 2);
@@ -157,11 +127,11 @@ void StgShotManager::AddShot(Rc<StgShotObject> obj) {
   listObj_.push_back(obj);
 }
 
-void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, optional<int> radius) {
+void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, Option<int> radius) {
   int r = radius ? *radius : 0;
   int rr = r * r;
 
-  DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
+  irect rcBox = irect::fromLTRB(cx - r, cy - r, cx + r, cy + r);
 
   for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
@@ -171,7 +141,7 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
     int sx = obj->position[0];
     int sy = obj->position[1];
 
-    bool bInRadius = rcBox.IsPointIntersected(sx, sy) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
+    bool bInRadius = rcBox.contains(ivec2{sx, sy}) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
     if (!radius.has_value() || bInRadius) {
       if (typeTo == TO_TYPE_IMMEDIATE)
         obj->DeleteImmediate();
@@ -183,11 +153,11 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
   }
 }
 
-Vec<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius) {
+Vec<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, Option<int> radius) {
   int r = radius ? *radius : 0;
   int rr = r * r;
 
-  DxRect<int> rcBox(cx - r, cy - r, cx + r, cy + r);
+  irect rcBox = irect::fromLTRB(cx - r, cy - r, cx + r, cy + r);
 
   Vec<int> res;
   for (Rc<StgShotObject> &obj : listObj_) {
@@ -197,7 +167,7 @@ Vec<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, option
     int sx = obj->position[0];
     int sy = obj->position[1];
 
-    bool bInRadius = rcBox.IsPointIntersected(sx, sy) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
+    bool bInRadius = rcBox.contains(ivec2{sx, sy}) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
     if (!radius.has_value() || bInRadius) {
       res.push_back(obj->GetObjectID());
     }
@@ -265,83 +235,23 @@ StgShotDataList::StgShotDataList() {
 
 StgShotDataList::~StgShotDataList() {}
 
-void StgShotDataList::_LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+// Formerly baked per-frame VERTEX_TLX quads into a shared D3D9 vertex buffer, bucketed across
+// multiple StgShotVertexBufferContainers to stay under MAX_DATA=2048 quads each. Sprite2D now
+// builds its own vertices from rcSrc_/rcDst_ at record() time, so this just needs to give every
+// frame a shared reference to the one texture this whole file loaded.
+void StgShotDataList::_LoadVertexBuffers(const String &name, Rc<Texture> texture,
                                          const Vec<StgShotData *> &listAddData) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-
-  float texW = texture->GetWidth();
-  float texH = texture->GetHeight();
-
-  size_t countFrame = 0;
-  for (StgShotData *iData : listAddData)
-    countFrame += iData->GetFrameCount();
-
   auto &containerList = mapVertexBuffer_[name];
+  containerList.emplace_back(new StgShotVertexBufferContainer(name));
 
-  size_t iBuffer = 0;
-  while (countFrame > 0) {
-    {
-      size_t nameId = std::hash<String>{}(name);
-      String vbName = STR_FMT("shot_vb_%x_%d", nameId, iBuffer);
+  auto pVertexBufferContainer = containerList.back().get();
+  pVertexBufferContainer->SetTexture(texture);
 
-      containerList.emplace_back(new StgShotVertexBufferContainer(vbName));
+  for (auto &data : listAddData) {
+    for (auto &frame : data->listFrame_) {
+      frame.listShotData_ = this;
+      frame.pVertexBuffer_ = pVertexBufferContainer;
     }
-
-    auto pVertexBufferContainer = containerList.back().get();
-    pVertexBufferContainer->SetTexture(texture);
-
-    size_t thisCountFrame = std::min<size_t>(countFrame, StgShotVertexBufferContainer::MAX_DATA);
-
-    Vec<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
-    size_t iVertex = 0;
-
-    VERTEX_TLX verts[4];
-    for (auto &data : listAddData) {
-      for (auto &frame : data->listFrame_) {
-        frame.listShotData_ = this;
-
-        LONG *ptrSrc = reinterpret_cast<LONG *>(&frame.rcSrc_);
-        float *ptrDst = reinterpret_cast<float *>(&frame.rcDst_);
-
-        for (size_t iVert = 0; iVert < 4; ++iVert) {
-          VERTEX_TLX *pv = &verts[iVert];
-
-          //((iVert & 1) << 1)
-          //   0 -> 0
-          //   1 -> 2
-          //   2 -> 0
-          //   3 -> 2
-          //(iVert | 1)
-          //   0 -> 1
-          //   1 -> 1
-          //   2 -> 3
-          //   3 -> 3
-
-          StgShotObject::_SetVertexUV(pv, ptrSrc[(iVert & 1) << 1] / texW, ptrSrc[iVert | 1] / texH);
-          StgShotObject::_SetVertexPosition(pv, ptrDst[(iVert & 1) << 1], ptrDst[iVert | 1], 0);
-          StgShotObject::_SetVertexColorARGB(pv, 0xffffffff);
-        }
-
-        frame.pVertexBuffer_ = pVertexBufferContainer;
-        frame.vertexOffset_ = iVertex;
-
-        for (size_t j = 0; j < 4; ++j)
-          bufferVertex[iVertex + j] = verts[j];
-        iVertex += 4;
-      }
-    }
-
-    HRESULT hr = pVertexBufferContainer->LoadData(bufferVertex, thisCountFrame);
-    if (FAILED(hr)) {
-      String err = StringUtility::Format("AddShotDataList::Failed to load shot data buffer:\n\t%s: %s",
-                                               DXGetErrorString(hr), DXGetErrorDescription(hr));
-      Logger::WriteError(err);
-      throw gstd::wexception(err);
-    }
-
-    ++iBuffer;
-    countFrame -= thisCountFrame;
   }
 }
 
@@ -357,11 +267,12 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open())
-    throw gstd::wexception("AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
+  Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  if (!stream) throw Exception("AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
-  String source = reader->ReadToString();
+  Vec<byte> fileBuffer(stream->length());
+  stream->read(fileBuffer);
+  String source(reinterpret_cast<const char *>(fileBuffer.data()), fileBuffer.size());
 
   bool res = false;
   Scanner scanner(source);
@@ -371,47 +282,38 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
     while (scanner.HasNext()) {
       Token &tok = scanner.Next();
-      if (tok.GetType() == Token::Type::TK_EOF)
+      if (tok.type() == Token::Type::TK_EOF)
         break;
-      else if (tok.GetType() == Token::Type::TK_ID) {
-        String element = tok.GetElement();
+      else if (tok.type() == Token::Type::TK_ID) {
+        String element = tok.element();
         if (element == "ShotData") {
           _ScanShot(mapData, scanner);
         } else if (element == "shot_image") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          pathImage = scanner.Next().GetString();
+          pathImage = scanner.Next().asString();
         } else if (element == "delay_id") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          defaultDelayData_ = scanner.Next().GetInteger();
+          defaultDelayData_ = scanner.Next().asInteger();
         } else if (element == "delay_color") {
           Vec<String> list = scanner.GetArgumentList();
 
-          if (list.size() < 3) throw wexception("Invalid argument list size (expected 3)");
+          if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
 
-          defaultDelayColor_ = D3DCOLOR_ARGB(255, StringUtility::ToInteger(list[0]), StringUtility::ToInteger(list[1]),
-                                             StringUtility::ToInteger(list[2]));
+          defaultDelayColor_ = D3DCOLOR_ARGB(255, atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()));
         }
 
         if (scanner.HasNext()) tok = scanner.Next();
       }
     }
 
-    if (pathImage.size() == 0) throw gstd::wexception("Shot texture must be set.");
+    if (pathImage.size() == 0) throw Exception("Shot texture must be set.");
     String dir = PathProperty::GetFileDirectory(path);
-    pathImage = StringUtility::Replace(pathImage, "./", dir);
+    pathImage = StringUtils::replace(pathImage, "./", dir);
     pathImage = PathProperty::GetUnique(pathImage);
 
-    shared_ptr<Texture> texture;
-    {
-      TextureManager *textureManager = TextureManager::GetBase();
-
-      if ((texture = textureManager->GetTexture(pathImage)) == nullptr) {
-        texture = make_shared<Texture>();
-        if (!texture->CreateFromFile(pathImage, false, false)) texture = nullptr;
-      }
-    }
-    if (texture == nullptr) {
-      throw gstd::wexception("Failed to load the specified shot texture.");
+    Rc<Texture> texture = TextureManager::instance().createFromFile(pathImage, false);
+    if (texture == nullptr || texture->state() == AssetState::Error) {
+      throw Exception("Failed to load the specified shot texture.");
     }
 
     Vec<StgShotData *> listAddData;
@@ -436,17 +338,17 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
     _LoadVertexBuffers(path, texture, listAddData);
 
-    Logger::WriteTop(StringUtility::Format("Loaded shot data: %s", pathReduce.c_str()));
+    DNH_LOG_INFO("Loaded shot data: {}", pathReduce.c_str());
     res = true;
-  } catch (gstd::wexception &e) {
-    String log = StringUtility::Format("Failed to load shot data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
-                                             scanner.GetCurrentLine(), e.what());
-    Logger::WriteError(log);
+  } catch (Exception &e) {
+    String log = std::format("Failed to load shot data: {}\r\n\t[Line={}] ({})", pathReduce,
+                              scanner.GetCurrentLine(), e.what());
+    DNH_LOG_ERROR("{}", log);
     res = false;
   } catch (...) {
-    String log = StringUtility::Format("Failed to load shot data: %s\r\n\t[Line=%d] (Unknown error.)",
-                                            pathReduce.c_str(), scanner.GetCurrentLine());
-    Logger::WriteError(log);
+    String log = std::format("Failed to load shot data: {}\r\n\t[Line={}] (Unknown error.)",
+                              pathReduce, scanner.GetCurrentLine());
+    DNH_LOG_ERROR("{}", log);
     res = false;
   }
 
@@ -455,7 +357,7 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
 void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
-  if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
+  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
 
   struct Data {
@@ -477,10 +379,10 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
   auto funcSetRect = [](Data *i, Scanner &s) {
     Vec<String> list = s.GetArgumentList();
 
-    if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
+    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
 
-    DxRect<LONG> rect(StringUtility::ToInteger(list[0]), StringUtility::ToInteger(list[1]),
-                      StringUtility::ToInteger(list[2]), StringUtility::ToInteger(list[3]));
+    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
+                                 atoi(list[3].c_str()));
 
     StgShotDataFrame dFrame;
     dFrame.rcSrc_ = rect;
@@ -491,27 +393,26 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
   };
   auto funcSetDelayID = [](Data *i, Scanner &s) {
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    i->shotData->idDefaultDelay_ = s.Next().GetInteger();
+    i->shotData->idDefaultDelay_ = s.Next().asInteger();
   };
   auto funcSetDelayColor = [](Data *i, Scanner &s) {
     Vec<String> list = s.GetArgumentList();
 
-    if (list.size() < 3) throw wexception("Invalid argument list size (expected 3)");
+    if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
 
-    i->shotData->colorDelay_ = D3DCOLOR_ARGB(255, StringUtility::ToInteger(list[0]), StringUtility::ToInteger(list[1]),
-                                             StringUtility::ToInteger(list[2]));
+    i->shotData->colorDelay_ = D3DCOLOR_ARGB(255, atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()));
   };
 
   static const HashMap<String, BlendMode> mapBlendType = {
-      {"ADD", MODE_BLEND_ADD_RGB},         {"ADD_RGB", MODE_BLEND_ADD_RGB},   {"ADD_ARGB", MODE_BLEND_ADD_ARGB},
-      {"MULTIPLY", MODE_BLEND_MULTIPLY},   {"SUBTRACT", MODE_BLEND_SUBTRACT}, {"SHADOW", MODE_BLEND_SHADOW},
-      {"ALPHA_INV", MODE_BLEND_ALPHA_INV},
+      {"ADD", BlendMode::ADD_RGB},         {"ADD_RGB", BlendMode::ADD_RGB},   {"ADD_ARGB", BlendMode::ADD_ARGB},
+      {"MULTIPLY", BlendMode::MULTIPLY},   {"SUBTRACT", BlendMode::SUBTRACT}, {"SHADOW", BlendMode::SHADOW},
+      {"ALPHA_INV", BlendMode::ALPHA_INV},
   };
 #define LAMBDA_SETBLEND(m)                                                                                             \
   [](Data *i, Scanner &s) {                                                                                            \
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);                                                                      \
-    BlendMode typeRender = MODE_BLEND_ALPHA;                                                                           \
-    auto itr = mapBlendType.find(s.Next().GetElement());                                                               \
+    BlendMode typeRender = BlendMode::ALPHA;                                                                           \
+    auto itr = mapBlendType.find(s.Next().element());                                                               \
     if (itr != mapBlendType.end()) typeRender = itr->second;                                                           \
     i->shotData->m = typeRender;                                                                                       \
   }
@@ -519,25 +420,25 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
     DxCircle circle;
     Vec<String> list = s.GetArgumentList();
     if (list.size() == 1) {
-      circle.SetR(StringUtility::ToDouble(list[0]));
+      circle.SetR(atof(list[0].c_str()));
     } else if (list.size() == 3) {
-      circle.SetR(StringUtility::ToDouble(list[0]));
-      circle.SetX(StringUtility::ToDouble(list[1]));
-      circle.SetY(StringUtility::ToDouble(list[2]));
+      circle.SetR(atof(list[0].c_str()));
+      circle.SetX(atof(list[1].c_str()));
+      circle.SetY(atof(list[2].c_str()));
     }
     i->shotData->listCol_.push_back(circle);
   };
   auto funcSetAngularVel = [](Data *i, Scanner &s) {
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);
     Token &tok = s.Next();
-    if (tok.GetElement() == "rand") {
+    if (tok.element() == "rand") {
       Vec<String> list = s.GetArgumentList(false);
       if (list.size() == 2) {
-        i->shotData->angularVelocityMin_ = Math::DegreeToRadian(StringUtility::ToDouble(list[0]));
-        i->shotData->angularVelocityMax_ = Math::DegreeToRadian(StringUtility::ToDouble(list[1]));
+        i->shotData->angularVelocityMin_ = Math::DegreeToRadian(atof(list[0].c_str()));
+        i->shotData->angularVelocityMax_ = Math::DegreeToRadian(atof(list[1].c_str()));
       }
     } else {
-      i->shotData->angularVelocityMin_ = Math::DegreeToRadian(tok.GetReal());
+      i->shotData->angularVelocityMin_ = Math::DegreeToRadian(tok.asReal());
       i->shotData->angularVelocityMax_ = i->shotData->angularVelocityMin_;
     }
   };
@@ -549,16 +450,16 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
 
   // Do NOT use [&] lambdas
   static const HashMap<String, std::function<void(Data *, Scanner &)>> mapFunc = {
-      {"id", LAMBDA_SETV(id, GetInteger)},
+      {"id", LAMBDA_SETV(id, asInteger)},
       {"rect", funcSetRect},
       {"delay_id", funcSetDelayID},
       {"delay_color", funcSetDelayColor},
       {"collision", funcSetCollision},
       {"render", LAMBDA_SETBLEND(typeRender_)},
       {"delay_render", LAMBDA_SETBLEND(typeDelayRender_)},
-      {"alpha", LAMBDA_SETV(shotData->alpha_, GetInteger)},
+      {"alpha", LAMBDA_SETV(shotData->alpha_, asInteger)},
       {"angular_velocity", funcSetAngularVel},
-      {"fixed_angle", LAMBDA_SETV(shotData->bFixedAngle_, GetBoolean)},
+      {"fixed_angle", LAMBDA_SETV(shotData->bFixedAngle_, asBoolean)},
       {"AnimationData", funcLoadAnimation},
   };
 
@@ -570,10 +471,10 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
 
   while (true) {
     tok = scanner.Next();
-    if (tok.GetType() == Token::Type::TK_CLOSEC) {
+    if (tok.type() == Token::Type::TK_CLOSEC) {
       break;
-    } else if (tok.GetType() == Token::Type::TK_ID) {
-      String element = tok.GetElement();
+    } else if (tok.type() == Token::Type::TK_ID) {
+      String element = tok.element();
 
       auto itrFind = mapFunc.find(element);
       if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
@@ -584,8 +485,8 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
     if (data.shotData->listCol_.size() == 0) {
       float r = 0;
       if (data.shotData->listFrame_.size() > 0) {
-        DxRect<LONG> &rect = data.shotData->listFrame_[0].rcSrc_;
-        r = std::min(abs(rect.GetWidth()), abs(rect.GetHeight())) / 3.0f - 3.0f;
+        irect &rect = data.shotData->listFrame_[0].rcSrc_;
+        r = std::min(abs(rect.width()), abs(rect.height())) / 3.0f - 3.0f;
       }
       data.shotData->listCol_.push_back(DxCircle(0, 0, r));
     }
@@ -596,24 +497,24 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
 
 void StgShotDataList::_ScanAnimation(StgShotData *shotData, Scanner &scanner) {
   Token &tok = scanner.Next();
-  if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
+  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
 
   while (true) {
     tok = scanner.Next();
-    if (tok.GetType() == Token::Type::TK_CLOSEC) {
+    if (tok.type() == Token::Type::TK_CLOSEC) {
       break;
-    } else if (tok.GetType() == Token::Type::TK_ID) {
-      String element = tok.GetElement();
+    } else if (tok.type() == Token::Type::TK_ID) {
+      String element = tok.element();
 
       if (element == "animation_data") {
         Vec<String> list = scanner.GetArgumentList();
 
-        if (list.size() < 5) throw wexception("Invalid argument list size (expected 5)");
+        if (list.size() < 5) throw Exception("Invalid argument list size (expected 5)");
 
-        int frame = StringUtility::ToInteger(list[0]);
-        DxRect<LONG> rect(StringUtility::ToInteger(list[1]), StringUtility::ToInteger(list[2]),
-                          StringUtility::ToInteger(list[3]), StringUtility::ToInteger(list[4]));
+        int frame = atoi(list[0].c_str());
+        irect rect = irect::fromLTRB(atoi(list[1].c_str()), atoi(list[2].c_str()), atoi(list[3].c_str()),
+                                     atoi(list[4].c_str()));
 
         StgShotDataFrame dFrame;
         dFrame.frame_ = frame;
@@ -633,14 +534,13 @@ void StgShotDataList::_ScanAnimation(StgShotData *shotData, Scanner &scanner) {
 StgShotDataFrame::StgShotDataFrame() {
   listShotData_ = nullptr;
   pVertexBuffer_ = nullptr;
-  vertexOffset_ = 0;
   frame_ = 0;
 }
 
-DxRect<float> StgShotDataFrame::LoadDestRect(DxRect<LONG> *src) {
-  float width = src->GetWidth() / 2.0f;
-  float height = src->GetHeight() / 2.0f;
-  return DxRect<float>(-width, -height, width, height);
+rect StgShotDataFrame::LoadDestRect(irect *src) {
+  float width = src->width() / 2.0f;
+  float height = src->height() / 2.0f;
+  return rect::fromLTRB(-width, -height, width, height);
 }
 
 //*******************************************************************
@@ -649,8 +549,8 @@ DxRect<float> StgShotDataFrame::LoadDestRect(DxRect<LONG> *src) {
 StgShotData::StgShotData(StgShotDataList *listShotData) {
   listShotData_ = listShotData;
 
-  typeRender_ = MODE_BLEND_ALPHA;
-  typeDelayRender_ = MODE_BLEND_ADD_ARGB;
+  typeRender_ = BlendMode::ALPHA;
+  typeDelayRender_ = BlendMode::ADD_ARGB;
 
   alpha_ = 255;
 
@@ -680,47 +580,13 @@ StgShotDataFrame *StgShotData::GetFrame(size_t frame) {
 }
 
 //****************************************************************************
-// StgShotVertexBufferContainer
-//****************************************************************************
-
-StgShotVertexBufferContainer::StgShotVertexBufferContainer(const String &name)
-    : name_(name), pVertexBuffer_(nullptr), countData_(0) {}
-
-StgShotVertexBufferContainer::~StgShotVertexBufferContainer() {
-  VertexBufferManager *vbManager = VertexBufferManager::GetBase();
-  vbManager->RemoveBuffer(name_);
-}
-
-HRESULT StgShotVertexBufferContainer::LoadData(const Vec<VERTEX_TLX> &data, size_t countFrame) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  VertexBufferManager *vbManager = VertexBufferManager::GetBase();
-
-  countData_ = countFrame;
-
-  auto buffer = make_unique<VertexBuffer>(graphics->GetDevice(), name_, 0, D3DPOOL_MANAGED, data.size(),
-                                          StgShotVertexBufferContainer::STRIDE, VERTEX_TLX::fvf);
-
-  buffer->Create();
-
-  BufferLockParameter lockParam = BufferLockParameter(D3DLOCK_DISCARD);
-  lockParam.SetSource(data, buffer->GetSize(), sizeof(VERTEX_TLX));
-
-  HRESULT hr = buffer->UpdateBuffer(&lockParam);
-
-  vbManager->SetBuffer(MOVE(buffer));
-  pVertexBuffer_ = vbManager->GetBuffer<VertexBuffer>(name_);
-
-  return hr;
-}
-
-//****************************************************************************
 // StgShotObject
 //****************************************************************************
 StgShotObject::StgShotObject(StgStageController *stageController) : StgMoveObject(stageController) {
   frameWork_ = 0;
   position = {};
   idShotData_ = 0;
-  SetBlendType(MODE_BLEND_NONE);
+  SetBlendType(BlendMode::NONE);
 
   bRequestedPlayerDeleteEvent_ = false;
   damage_ = 1;
@@ -753,13 +619,13 @@ StgShotObject::StgShotObject(StgStageController *stageController) : StgMoveObjec
   bRoundingPosition_ = false;
   roundingAngle_ = 0;
 
-  hitboxScale_ = D3DXVECTOR2(1.0f, 1.0f);
+  hitboxScale_ = vec2(1.0f, 1.0f);
 
   timerTransform_ = 0;
   timerTransformNext_ = 0;
 
-  int priShotI = stageController_->GetStageInformation()->GetShotObjectPriority();
-  SetRenderPriorityI(priShotI);
+  SetRenderLayer(RenderLayer::World);
+  SetRenderSubLayer(stageController_->GetStageInformation()->GetShotObjectSubLayer());
 }
 
 StgShotObject::~StgShotObject() {}
@@ -850,7 +716,7 @@ void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) { // A super ugly
   if (scriptManager != nullptr && typeOwner_ == StgShotObject::OWNER_PLAYER) {
     float posX = position[0];
     float posY = position[1];
-    LOCK_WEAK(scriptPlayer, scriptManager->GetPlayerScript()) {
+    if (auto scriptPlayer = (scriptManager->GetPlayerScript()).lock()) {
       float listPos[2] = {posX, posY};
 
       value listScriptValue[4];
@@ -866,12 +732,11 @@ void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) { // A super ugly
 void StgShotObject::_DeleteInAutoClip() {
   if (IsDeleted() || !IsAutoDelete()) return;
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, rcClipBase->top, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
+  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
-  if (!rcDeleteClip.IsPointIntersected(position[0], position[1])) {
+  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])})) {
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
   }
@@ -920,7 +785,8 @@ void StgShotObject::_CommonWorkTask() {
   //----------------------------------------------------------
 
   for (auto itr = mapEnemyHitCooldown_.begin(); itr != mapEnemyHitCooldown_.end();) {
-    if (itr->first.expired() || itr->first->IsDeleted() || (--(itr->second) == 0))
+    auto enemy = itr->first.lock();
+    if (!enemy || enemy->IsDeleted() || (--(itr->second) == 0))
       itr = mapEnemyHitCooldown_.erase(itr);
     else
       ++itr;
@@ -993,33 +859,13 @@ StgShotData *StgShotObject::_GetShotData(int id) {
   return dataList ? dataList->GetData(id) : nullptr;
 }
 
-void StgShotObject::_SetVertexPosition(VERTEX_TLX *vertex, float x, float y, float z, float w) {
-  constexpr float bias = 0.0f;
-
-  x *= DirectGraphics::g_dxCoordsMul_;
-  y *= DirectGraphics::g_dxCoordsMul_;
-
-  vertex->position.x = x + bias;
-  vertex->position.y = y + bias;
-  vertex->position.z = z;
-  vertex->position.w = w;
-}
-
-void StgShotObject::_SetVertexUV(VERTEX_TLX *vertex, float u, float v) {
-  vertex->texcoord.x = u;
-  vertex->texcoord.y = v;
-}
-
-void StgShotObject::_SetVertexColorARGB(VERTEX_TLX *vertex, D3DCOLOR color) { vertex->diffuse_color = color; }
-
 void StgShotObject::SetAlpha(int alpha) {
-  ColorAccess::ClampColor(alpha);
-  color_ = (color_ & 0x00ffffff) | ((byte)alpha << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(alpha)) << 24);
 }
 
 void StgShotObject::SetColor(int r, int g, int b) {
-  __m128i c = Vectorize::Set(color_ >> 24, r, g, b);
-  color_ = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(r)) << 16) |
+           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(g)) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(b));
 }
 
 void StgShotObject::ConvertToItem() {
@@ -1061,7 +907,7 @@ void StgShotObject::_ProcessTransformAct() {
       double agvel = param[3];
 
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, accel);
         pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, Math::DegreeToRadian(agvel));
@@ -1070,7 +916,7 @@ void StgShotObject::_ProcessTransformAct() {
         AddPattern(delay, MOVE(pattern), true);
       }
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, 0);
         pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, 0);
@@ -1087,14 +933,14 @@ void StgShotObject::_ProcessTransformAct() {
       if (auto shot = dynamic_cast<StgNormalShotObject *>(this)) shot->angularVelocity_ = Math::DegreeToRadian(spin);
 
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, Math::DegreeToRadian(agvel));
 
         AddPattern(0, MOVE(pattern), true);
       }
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, 0);
 
@@ -1116,7 +962,7 @@ void StgShotObject::_ProcessTransformAct() {
         double nowSpeed = GetSpeed();
 
         {
-          auto pattern = make_unique<StgMovePattern_Angle>(this);
+          auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
           pattern->AddCommand(StgMovePattern_Angle::SET_SPEED, nowSpeed);
           pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, -nowSpeed / timer);
@@ -1145,7 +991,7 @@ void StgShotObject::_ProcessTransformAct() {
 
             auto rand = stageController_->GetStageInformation()->GetRandProvider();
 
-            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->GetReal(-angleArgument, angleArgument));
+            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->getReal(-angleArgument, angleArgument));
 
             break;
           }
@@ -1159,7 +1005,7 @@ void StgShotObject::_ProcessTransformAct() {
           case 4: {
             auto rand = stageController_->GetStageInformation()->GetRandProvider();
 
-            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->GetReal(0, GM_PI_X2));
+            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->getReal(0, GM_PI_X2));
 
             break;
           }
@@ -1201,7 +1047,7 @@ void StgShotObject::_ProcessTransformAct() {
       }
 
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         if (targetSpeed != StgMovePattern::NO_CHANGE) {
           pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, (targetSpeed - nowSpeed) / duration);
@@ -1213,7 +1059,7 @@ void StgShotObject::_ProcessTransformAct() {
         AddPattern(0, MOVE(pattern), true);
       }
       {
-        auto pattern = make_unique<StgMovePattern_Angle>(this);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
         pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, 0);
         pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, 0);
@@ -1229,7 +1075,7 @@ void StgShotObject::_ProcessTransformAct() {
       double speed = param[1];
       double angle = param[2];
 
-      auto pattern = make_unique<StgMovePattern_Angle>(this);
+      auto pattern = std::make_unique<StgMovePattern_Angle>(this);
       pattern->AddCommand(StgMovePattern_Angle::SET_ZERO, 0);
 
       pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
@@ -1251,7 +1097,7 @@ void StgShotObject::_ProcessTransformAct() {
       int shotID = param[6];
       int relativeObj = param[7];
 
-      auto pattern = make_unique<StgMovePattern_Angle>(this);
+      auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
       pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
       pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
@@ -1273,7 +1119,7 @@ void StgShotObject::_ProcessTransformAct() {
       double speedX = param[1];
       double speedY = param[2];
 
-      auto pattern = make_unique<StgMovePattern_XY>(this);
+      auto pattern = std::make_unique<StgMovePattern_XY>(this);
 
       pattern->AddCommand(StgMovePattern_XY::SET_ZERO, 0);
 
@@ -1295,7 +1141,7 @@ void StgShotObject::_ProcessTransformAct() {
 
       int shotID = param[7];
 
-      auto pattern = make_unique<StgMovePattern_XY>(this);
+      auto pattern = std::make_unique<StgMovePattern_XY>(this);
 
       pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
       pattern->AddCommandChecked(StgMovePattern_XY::SET_S_Y, speedY);
@@ -1316,7 +1162,7 @@ void StgShotObject::_ProcessTransformAct() {
       double speedY = param[2];
       double angOff = param[3];
 
-      auto pattern = make_unique<StgMovePattern_XY_Angle>(this);
+      auto pattern = std::make_unique<StgMovePattern_XY_Angle>(this);
 
       pattern->AddCommand(StgMovePattern_XY_Angle::SET_ZERO, 0);
 
@@ -1341,7 +1187,7 @@ void StgShotObject::_ProcessTransformAct() {
 
       int shotID = param[9];
 
-      auto pattern = make_unique<StgMovePattern_XY_Angle>(this);
+      auto pattern = std::make_unique<StgMovePattern_XY_Angle>(this);
 
       pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
       pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
@@ -1366,7 +1212,7 @@ void StgShotObject::_ProcessTransformAct() {
 }
 
 // StgShotObject::DelayParameter
-float StgShotObject::DelayParameter::_CalculateValue(D3DXVECTOR3 *param, lerp_func func) {
+float StgShotObject::DelayParameter::_CalculateValue(vec3 *param, DelayParameter::lerp_func func) {
   switch (type) {
   case DELAY_LERP:
     return func(param->x, param->y, time / param->z);
@@ -1384,7 +1230,7 @@ StgNormalShotObject::StgNormalShotObject(StgStageController *stageController) : 
   angularVelocity_ = 0;
   bFixedAngle_ = false;
 
-  move_ = D3DXVECTOR2(1, 0);
+  move_ = vec2(1, 0);
   lastAngle_ = 0;
 }
 
@@ -1421,7 +1267,7 @@ void StgNormalShotObject::Work() {
 
       if (angleZ != lastAngle_) {
         double ang = (roundingAngle_ > 0) ? round(angleZ / roundingAngle_) * roundingAngle_ : angleZ;
-        move_ = D3DXVECTOR2(cosf(ang), sinf(ang));
+        move_ = vec2(cosf(ang), sinf(ang));
         lastAngle_ = angleZ;
       }
     }
@@ -1507,79 +1353,51 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   return true;
 }
 
-void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, const D3DXMATRIX &matWorld,
-                                       D3DCOLOR color) {
+void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY,
+                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend) {
   if (shotFrame == nullptr) return;
   StgShotManager *shotManager = stageController_->GetShotManager();
 
-  StgShotVertexBufferContainer *pVB = shotFrame->GetVertexBufferContainer();
-  DWORD vertexOffset = shotFrame->vertexOffset_;
-
-  if (pVB) {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
-    IDirect3DDevice9 *device = graphics->GetDevice();
-
-    if (graphics->IsAllowRenderTargetChange()) {
-      if (auto pRT = renderTarget_.lock())
-        graphics->SetRenderTarget(pRT);
-      else
-        graphics->SetRenderTarget(nullptr);
-    }
-
-    IDirect3DTexture9 *pTexture = pVB->GetD3DTexture();
-    if (pTexture != shotManager->pLastTexture_) {
-      device->SetTexture(0, pTexture);
-      shotManager->pLastTexture_ = pTexture;
-    }
-    device->SetStreamSource(0, pVB->GetD3DBuffer(), vertexOffset * sizeof(VERTEX_TLX), sizeof(VERTEX_TLX));
-
-    {
-      ID3DXEffect *effect = shotManager->GetEffect();
-      if (shader_) {
-        effect = shader_->GetEffect();
-        if (shader_->LoadTechnique()) {
-          shader_->LoadParameter();
-        }
-      }
-
-      if (effect) {
-        D3DXHANDLE handle = nullptr;
-        if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) {
-          effect->SetMatrix(handle, &matWorld);
-        }
-        if (shader_) {
-          if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-            effect->SetMatrix(handle, shotManager->GetProjectionMatrix());
-          }
-        }
-        if (handle = effect->GetParameterBySemantic(nullptr, "ICOLOR")) {
-          // To normalized RGBA vector
-          D3DXVECTOR4 vColor = ColorAccess::ToVec4Normalized(color, ColorAccess::PERMUTE_RGBA);
-          effect->SetVector(handle, &vColor);
-        }
-
-        UINT countPass = 1;
-        effect->Begin(&countPass, D3DXFX_DONOTSAVESHADERSTATE);
-        for (UINT iPass = 0; iPass < countPass; ++iPass) {
-          effect->BeginPass(iPass);
-          device->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
-          effect->EndPass();
-        }
-        effect->End();
-      }
-    }
+  if (!renderSprite_) {
+    renderSprite_ = std::make_unique<danmakufu::Sprite2D>();
+    renderSprite_->setParentReference(this);
   }
+
+  StgShotVertexBufferContainer *pVB = shotFrame->GetVertexBufferContainer();
+
+  renderSprite_->sourceRect(shotFrame->rcSrc_);
+  renderSprite_->destinationRect(shotFrame->rcDst_);
+  renderSprite_->material.texture = pVB ? pVB->GetTexture() : nullptr;
+  renderSprite_->material.renderTarget = renderTarget_;
+  renderSprite_->material.shader = shader_;
+
+  renderSprite_->transform.position = vec3(posX, posY, position_.z);
+  renderSprite_->transform.angle = vec3(0.f, 0.f, angleZ);
+  renderSprite_->transform.scale = vec3(scaleX, scaleY, 1.f);
+  renderSprite_->transform.disableMatrixTransform = !bEnableMatrix_;
+
+  renderSprite_->color = DxMath::ARGBToColor(color);
+  renderSprite_->blendMode = blend;
+  renderSprite_->invertRGB = (blend == BlendMode::ALPHA_INV);
+  renderSprite_->cullMode = CullMode::NONE;
+  renderSprite_->depthTest = false;
+  renderSprite_->depthWrite = false;
+  renderSprite_->minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin());
+  renderSprite_->magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag());
+  renderSprite_->mipFilter = TextureFilter::None;
+
+  renderSprite_->layer = layer_;
+  renderSprite_->subLayer = subLayer_;
+
+  FrameRenderer::instance().layers().enqueue(*renderSprite_);
 }
 
 void StgNormalShotObject::Render(BlendMode targetBlend) {
-  // if (!IsVisible()) return;
-  StgShotManager *shotManager = stageController_->GetShotManager();
-
   StgShotData *shotData = _GetShotData();
   if (shotData == nullptr) return;
 
-  FLOAT sposx = position_.x;
-  FLOAT sposy = position_.y;
+  float sposx = position_.x;
+  float sposy = position_.y;
   if (bRoundingPosition_) {
     sposx = roundf(sposx);
     sposy = roundf(sposy);
@@ -1588,18 +1406,16 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
   float scaleX = 1.0f;
   float scaleY = 1.0f;
   D3DCOLOR color;
+  float angleZ = atan2f(move_.y, move_.x);
 
   auto _Render = [&](StgShotData *pData, StgShotDataFrame *pFrame) {
     if (pData == nullptr || pFrame == nullptr) return;
-
-    D3DXMATRIX matTransform(scaleX * move_.x, scaleX * move_.y, 0, 0, scaleY * -move_.y, scaleY * move_.x, 0, 0, 0, 0,
-                            1, 0, sposx, sposy, 0, 1);
-    _DefaultShotRender(pData, pFrame, matTransform, color);
+    _DefaultShotRender(pData, pFrame, sposx, sposy, angleZ, scaleX, scaleY, color, targetBlend);
   };
 
   if (delay_.time > 0) {
     BlendMode objBlendType = GetDelayBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? shotData->GetDelayRenderType() : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? shotData->GetDelayRenderType() : objBlendType;
     if (objBlendType != targetBlend) return;
 
     StgShotData *delayData = _GetShotData(delay_.id >= 0 ? delay_.id : shotData->GetDefaultDelayID());
@@ -1613,9 +1429,9 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
       }
 
       color = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-      if (delay_.colorMix) ColorAccess::MultiplyColor(color, color_);
+      if (delay_.colorMix) color = DxMath::MultiplyColor(color, color_);
       {
-        byte alpha = ColorAccess::ClampColorRet(((color >> 24) & 0xff) * delay_.GetAlpha());
+        byte alpha = DxMath::ClampColorByte(((color >> 24) & 0xff) * delay_.GetAlpha());
         color = (color & 0x00ffffff) | (alpha << 24);
       }
 
@@ -1623,7 +1439,7 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
     }
   } else {
     BlendMode objBlendType = GetBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? shotData->GetRenderType() : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? shotData->GetRenderType() : objBlendType;
     if (objBlendType != targetBlend) return;
 
     scaleX = scale_.x;
@@ -1633,15 +1449,13 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
     {
       float alphaRate = shotData->GetAlpha() / 255.0f;
       if (frameFadeDelete_ >= 0) alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
-      byte alpha = ColorAccess::ClampColorRet(((color >> 24) & 0xff) * alphaRate);
+      byte alpha = DxMath::ClampColorByte(((color >> 24) & 0xff) * alphaRate);
       color = (color & 0x00ffffff) | (alpha << 24);
     }
 
     StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
     _Render(shotData, shotFrame);
   }
-
-  // if (bIntersected_) color = D3DCOLOR_ARGB(255, 255, 0, 0);
 }
 
 void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {
@@ -1661,7 +1475,7 @@ void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {
     {
       Math::DVec2 pos{position[0], position[1]};
 
-      LOCK_WEAK(itemScript, stageScriptManager->GetItemScript()) {
+      if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
         gstd::value listScriptValue[3];
         listScriptValue[0] = DxScript::CreateIntValue(idObject_);
         listScriptValue[1] = DxScript::CreateFloatArrayValue(pos);
@@ -1699,8 +1513,8 @@ void StgNormalShotObject::SetShotDataID(int id) {
     double avMax = shotData->GetAngularVelocityMax();
     if (avMin != avMax) {
       Rc<StgStageInformation> stageInfo = stageController_->GetStageInformation();
-      shared_ptr<RandProvider> rand = stageInfo->GetRandProvider();
-      newSpin = rand->GetReal(avMin, avMax);
+      Rc<RandProvider> rand = stageInfo->GetRandProvider();
+      newSpin = rand->getReal(avMin, avMax);
     } else
       newSpin = avMin;
 
@@ -1729,7 +1543,7 @@ StgLaserObject::StgLaserObject(StgStageController *stageController) : StgShotObj
 
   delay_ = DelayParameter(0.5, 3.5, 15.0f);
 
-  move_ = D3DXVECTOR2(1, 0);
+  move_ = vec2(1, 0);
   lastAngle_ = 0;
 }
 
@@ -1788,7 +1602,7 @@ StgLooseLaserObject::StgLooseLaserObject(StgStageController *stageController) : 
   typeObject_ = TypeObject::LooseLaser;
 
   posTail_ = {0, 0};
-  posOrigin_ = D3DXVECTOR2(0, 0);
+  posOrigin_ = vec2(0, 0);
 
   currentLength_ = 0;
 
@@ -1846,19 +1660,19 @@ void StgLooseLaserObject::_Move() {
   }
   if (lastAngle_ != angleZ) {
     lastAngle_ = angleZ;
-    move_ = D3DXVECTOR2(cosf(lastAngle_), sinf(lastAngle_));
+    move_ = vec2(cosf(lastAngle_), sinf(lastAngle_));
   }
 }
 
 void StgLooseLaserObject::_DeleteInAutoClip() {
   if (IsDeleted() || !IsAutoDelete()) return;
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, rcClipBase->top, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
+  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
-  if (!rcDeleteClip.IsPointIntersected(position[0], position[1]) && !rcDeleteClip.IsPointIntersected(posTail_)) {
+  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
+      !rcDeleteClip.contains(ivec2{static_cast<int>(posTail_[0]), static_cast<int>(posTail_[1])})) {
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
   }
@@ -1898,45 +1712,41 @@ bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
 }
 
 void StgLooseLaserObject::Render(BlendMode targetBlend) {
-  // if (!IsVisible()) return;
-  StgShotManager *shotManager = stageController_->GetShotManager();
-
   StgShotData *shotData = _GetShotData();
   if (shotData == nullptr) return;
 
-  D3DXVECTOR2 rPos;
-  D3DXVECTOR2 rScale;
-  D3DXVECTOR2 rAngle; //[cos, sin]
+  vec2 rPos{};
+  vec2 rScale{};
+  vec2 rAngle{}; //[cos, sin]
   D3DCOLOR rColor;
 
   // Render delay
   if (delay_.time > 0) {
     BlendMode objBlendType = GetDelayBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       StgShotData *delayData = _GetShotData(delay_.id >= 0 ? delay_.id : shotData->GetDefaultDelayID());
       if (delayData) {
         StgShotDataFrame *delayFrame = delayData ? delayData->GetFrame(frameWork_) : nullptr;
 
-        rPos = bEnableMotionDelay_ ? posOrigin_ : D3DXVECTOR2(position_);
+        rPos = bEnableMotionDelay_ ? posOrigin_ : vec2(position_);
         if (bRoundingPosition_) {
           rPos.x = roundf(rPos.x);
           rPos.y = roundf(rPos.y);
         }
         rScale.x = rScale.y = delay_.GetScale();
-        rAngle = (delay_.angle.y != 0) ? D3DXVECTOR2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
+        rAngle = (delay_.angle.y != 0) ? vec2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
 
         rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-        if (delay_.colorMix) ColorAccess::MultiplyColor(rColor, color_);
+        if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
         {
-          byte alpha = ColorAccess::ClampColorRet(((rColor >> 24) & 0xff) * delay_.GetAlpha());
+          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
-        D3DXMATRIX matTransform(rScale.x * rAngle.x, rScale.x * rAngle.y, 0, 0, rScale.y * -rAngle.y,
-                                rScale.y * rAngle.x, 0, 0, 0, 0, 1, 0, rPos.x, rPos.y, 0, 1);
-        _DefaultShotRender(delayData, delayFrame, matTransform, rColor);
+        _DefaultShotRender(delayData, delayFrame, rPos.x, rPos.y, atan2f(rAngle.y, rAngle.x), rScale.x, rScale.y,
+                           rColor, targetBlend);
       }
     }
   }
@@ -1944,7 +1754,7 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
   // Render laser
   if (delay_.time == 0 || bEnableMotionDelay_) {
     BlendMode objBlendType = GetBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
@@ -1953,30 +1763,29 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
       float dy = posTail_[1] - position[1];
 
       if (currentLength_ > 0 && widthRender_ != 0) {
-        rPos = D3DXVECTOR2(position[0] + posTail_[0], position[1] + posTail_[1]);
+        rPos = vec2(position[0] + posTail_[0], position[1] + posTail_[1]);
         rPos /= 2; // Render from the laser center
         if (bRoundingPosition_) {
           rPos.x = roundf(rPos.x);
           rPos.y = roundf(rPos.y);
         }
 
-        DxRect<float> *rcDst = shotFrame->GetDestRect();
-        rScale.x = widthRender_ / rcDst->GetWidth() * scale_.x;
-        rScale.y = currentLength_ / rcDst->GetHeight() * scale_.y;
+        rect *rcDst = shotFrame->GetDestRect();
+        rScale.x = widthRender_ / rcDst->width() * scale_.x;
+        rScale.y = currentLength_ / rcDst->height() * scale_.y;
 
-        rAngle = D3DXVECTOR2(dy, -dx) / currentLength_;
+        rAngle = vec2(dy, -dx) / static_cast<float>(currentLength_);
 
         rColor = color_;
         {
           float alphaRate = shotData->GetAlpha() / 255.0f;
           if (frameFadeDelete_ >= 0) alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
-          byte alpha = ColorAccess::ClampColorRet(((rColor >> 24) & 0xff) * alphaRate);
+          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
-        D3DXMATRIX matTransform(rScale.x * rAngle.x, rScale.x * rAngle.y, 0, 0, rScale.y * -rAngle.y,
-                                rScale.y * rAngle.x, 0, 0, 0, 0, 1, 0, rPos.x, rPos.y, 0, 1);
-        _DefaultShotRender(shotData, shotFrame, matTransform, rColor);
+        _DefaultShotRender(shotData, shotFrame, rPos.x, rPos.y, atan2f(rAngle.y, rAngle.x), rScale.x, rScale.y,
+                           rColor, targetBlend);
       }
     }
   }
@@ -2046,13 +1855,13 @@ StgStraightLaserObject::StgStraightLaserObject(StgStageController *stageControll
   bUseEnd_ = false;
   idImageEnd_ = -1;
 
-  delaySize_ = D3DXVECTOR2(1, 1);
+  delaySize_ = vec2(1, 1);
 
   scaleX_ = 0.05f;
 
   bLaserExpand_ = true;
 
-  move_ = D3DXVECTOR2(1, 0);
+  move_ = vec2(1, 0);
 
   listIntersectionTarget_.push_back(CreateEmptyIntersection());
 }
@@ -2090,7 +1899,7 @@ void StgStraightLaserObject::Work() {
 
     if (lastAngle_ != angLaser_) {
       lastAngle_ = angLaser_;
-      move_ = D3DXVECTOR2(cosf(angLaser_), sinf(angLaser_));
+      move_ = vec2(cosf(angLaser_), sinf(angLaser_));
     }
   }
 
@@ -2100,15 +1909,15 @@ void StgStraightLaserObject::Work() {
 void StgStraightLaserObject::_DeleteInAutoClip() {
   if (IsDeleted() || !IsAutoDelete()) return;
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, rcClipBase->top, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
+  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   double posXE = position[0] + length_ * move_.x;
   double posYE = position[1] + length_ * move_.y;
 
-  if (!rcDeleteClip.IsPointIntersected(position[0], position[1]) && !rcDeleteClip.IsPointIntersected(posXE, posYE)) {
+  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
+      !rcDeleteClip.contains(ivec2{static_cast<int>(posXE), static_cast<int>(posYE)})) {
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
   }
@@ -2153,9 +1962,6 @@ bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *sho
 }
 
 void StgStraightLaserObject::Render(BlendMode targetBlend) {
-  // if (!IsVisible()) return;
-  StgShotManager *shotManager = stageController_->GetShotManager();
-
   StgShotData *shotData = _GetShotData();
   if (shotData == nullptr) return;
 
@@ -2164,53 +1970,55 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
   // Render laser
   {
     BlendMode objBlendType = GetBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
 
-      D3DXVECTOR2 rAngle(move_.y, -move_.x);
+      vec2 rAngle(move_.y, -move_.x);
 
       float _renderWd = std::max<float>(abs(widthRender_) * scaleX_, 2.0f) * scale_.x;
       float _renderLn = length_ * scale_.y;
 
       // Render from the laser center
-      D3DXVECTOR2 rPos = D3DXVECTOR2(position[0] * 2 + move_.x * _renderLn, position[1] * 2 + move_.y * _renderLn) / 2;
+      vec2 rPos = vec2(position[0] * 2 + move_.x * _renderLn, position[1] * 2 + move_.y * _renderLn) / 2.f;
       if (bRoundingPosition_) {
         rPos.x = roundf(rPos.x);
         rPos.y = roundf(rPos.y);
       }
 
-      DxRect<float> *rcDst = shotFrame->GetDestRect();
-      D3DXVECTOR2 rScale(_renderWd / rcDst->GetWidth(), _renderLn / rcDst->GetHeight());
+      rect *rcDst = shotFrame->GetDestRect();
+      vec2 rScale(_renderWd / rcDst->width(), _renderLn / rcDst->height());
 
       rColor = color_;
       {
         float alphaRate = shotData->GetAlpha() / 255.0f;
         if (frameFadeDelete_ >= 0)
           alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE_LASER, 0, 1);
-        byte alpha = ColorAccess::ClampColorRet(((rColor >> 24) & 0xff) * alphaRate);
+        byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
         rColor = (rColor & 0x00ffffff) | (alpha << 24);
       }
 
-      D3DXMATRIX matTransform(rScale.x * -rAngle.x, rScale.x * -rAngle.y, 0, 0, rScale.y * rAngle.y,
-                              rScale.y * -rAngle.x, 0, 0, 0, 0, 1, 0, rPos.x, rPos.y, 0, 1);
-      _DefaultShotRender(shotData, shotFrame, matTransform, rColor);
+      // Old matrix pattern negated rAngle relative to the usual rotate-scale shape (the laser
+      // texture is authored with a 90-degree offset from the travel direction) - equivalent to
+      // rotating by atan2f(-rAngle.y, -rAngle.x).
+      _DefaultShotRender(shotData, shotFrame, rPos.x, rPos.y, atan2f(-rAngle.y, -rAngle.x), rScale.x, rScale.y,
+                         rColor, targetBlend);
     }
   }
 
   // Render delay(s)
   if ((bUseSouce_ || bUseEnd_) && (frameFadeDelete_ < 0)) {
     BlendMode objBlendType = GetDelayBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-      if (delay_.colorMix) ColorAccess::MultiplyColor(rColor, color_);
+      if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
 
       const float delaySizeBase = widthRender_ * 4 / 3.0f;
 
-      auto _AddDelay = [&](D3DXVECTOR2 delayPos, int delayID, float delaySize) {
+      auto _AddDelay = [&](vec2 delayPos, int delayID, float delaySize) {
         if (bRoundingPosition_) {
           delayPos.x = roundf(delayPos.x);
           delayPos.y = roundf(delayPos.y);
@@ -2221,22 +2029,21 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
         if (delayData) {
           StgShotDataFrame *delayFrame = delayData->GetFrame(frameWork_);
 
-          D3DXVECTOR2 rAngle = (delay_.angle.y != 0) ? D3DXVECTOR2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
-          float rScaleX = delaySize / delayFrame->GetDestRect()->GetWidth();
-          float rScaleY = delaySize / delayFrame->GetDestRect()->GetHeight();
+          vec2 rAngle = (delay_.angle.y != 0) ? vec2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
+          float rScaleX = delaySize / delayFrame->GetDestRect()->width();
+          float rScaleY = delaySize / delayFrame->GetDestRect()->height();
 
-          D3DXMATRIX matTransform(rScaleX * rAngle.x, rScaleX * rAngle.y, 0, 0, rScaleY * -rAngle.y, rScaleY * rAngle.x,
-                                  0, 0, 0, 0, 1, 0, delayPos.x, delayPos.y, 0, 1);
-          _DefaultShotRender(delayData, delayFrame, matTransform, rColor);
+          _DefaultShotRender(delayData, delayFrame, delayPos.x, delayPos.y, atan2f(rAngle.y, rAngle.x), rScaleX,
+                             rScaleY, rColor, targetBlend);
         }
       };
 
       if (bUseSouce_) {
-        D3DXVECTOR2 delayPos(position_);
+        vec2 delayPos(position_);
         _AddDelay(delayPos, delay_.id, delaySize_.x);
       }
       if (bUseEnd_) {
-        D3DXVECTOR2 delayPos(position_.x + length_ * cosf(angLaser_), position_.y + length_ * sinf(angLaser_));
+        vec2 delayPos(position_.x + length_ * cosf(angLaser_), position_.y + length_ * sinf(angLaser_));
         _AddDelay(delayPos, idImageEnd_, delaySize_.y);
       }
     }
@@ -2304,7 +2111,11 @@ StgCurveLaserObject::StgCurveLaserObject(StgStageController *stageController) : 
   itemDistance_ = 6.0f;
 
   bCap_ = false;
-  posOrigin_ = D3DXVECTOR2(0, 0);
+  posOrigin_ = vec2(0, 0);
+
+  renderStrip_ = std::make_unique<danmakufu::MeshPrimitive2D>();
+  renderStrip_->setParentReference(this);
+  renderStrip_->primitiveType(PrimitiveType::TriangleStrip);
 }
 
 void StgCurveLaserObject::Clone(DxScriptObjectBase *_src) {
@@ -2313,7 +2124,6 @@ void StgCurveLaserObject::Clone(DxScriptObjectBase *_src) {
   auto src = (StgCurveLaserObject *)_src;
 
   listPosition_ = src->listPosition_;
-  vertexData_ = src->vertexData_;
   listRectIncrement_ = src->listRectIncrement_;
 
   posXO_ = src->posXO_;
@@ -2352,16 +2162,16 @@ void StgCurveLaserObject::_Move() {
     double angleZ = GetDirectionAngle();
     if (lastAngle_ != angleZ) {
       lastAngle_ = angleZ;
-      move_ = D3DXVECTOR2(cosf(lastAngle_), sinf(lastAngle_));
+      move_ = vec2(cosf(lastAngle_), sinf(lastAngle_));
     }
 
-    D3DXVECTOR2 newNodePos(position[0], position[1]);
-    D3DXVECTOR2 newNodeVertF(-move_.y, move_.x); // 90 degrees rotation
+    vec2 newNodePos(position[0], position[1]);
+    vec2 newNodeVertF(-move_.y, move_.x); // 90 degrees rotation
     PushNode(CreateNode(newNodePos, newNodeVertF, 1.0f));
   }
 }
 
-StgCurveLaserObject::LaserNode StgCurveLaserObject::CreateNode(const D3DXVECTOR2 &pos, const D3DXVECTOR2 &rFac,
+StgCurveLaserObject::LaserNode StgCurveLaserObject::CreateNode(const vec2 &pos, const vec2 &rFac,
                                                                float widthMul, D3DCOLOR col) {
   LaserNode node;
   node.parent = this;
@@ -2407,13 +2217,14 @@ void StgCurveLaserObject::_DeleteInAutoClip() {
   if (IsDeleted() || !IsAutoDelete()) return;
   StgShotManager *shotManager = stageController_->GetShotManager();
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, rcClipBase->top, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
+  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   // Checks if the node is within the bounding rect
-  auto PredicateNodeInRect = [&](LaserNode &node) { return rcDeleteClip.IsPointIntersected((float *)&node.pos); };
+  auto PredicateNodeInRect = [&](LaserNode &node) {
+    return rcDeleteClip.contains(ivec2{static_cast<int>(node.pos.x), static_cast<int>(node.pos.y)});
+  };
   auto itrFind = std::find_if(listPosition_.begin(), listPosition_.end(), PredicateNodeInRect);
 
   // Can't find any node within the bounding rect
@@ -2461,8 +2272,8 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     pPair->first = true;
 
     auto itrNext = std::next(itr);
-    D3DXVECTOR2 *nodeS = &itr->pos;
-    D3DXVECTOR2 *nodeE = &itrNext->pos;
+    vec2 *nodeS = &itr->pos;
+    vec2 *nodeE = &itrNext->pos;
 
     DxWidthLine *pDstLine = &pTarget->GetLine();
     *pDstLine = DxWidthLine(nodeS->x, nodeS->y, nodeE->x, nodeE->y, iWidth);
@@ -2477,44 +2288,40 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
 }
 
 void StgCurveLaserObject::Render(BlendMode targetBlend) {
-  // if (!IsVisible()) return;
-  StgShotManager *shotManager = stageController_->GetShotManager();
-
   StgShotData *shotData = _GetShotData();
   if (shotData == nullptr) return;
 
   // Render delay
   if (delay_.time > 0) {
     BlendMode objBlendType = GetDelayBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       StgShotData *delayData = _GetShotData(delay_.id >= 0 ? delay_.id : shotData->GetDefaultDelayID());
       if (delayData) {
         StgShotDataFrame *shotFrame = delayData->GetFrame(frameWork_);
 
-        D3DXVECTOR2 rScale;
-        D3DXVECTOR2 rAngle; //[cos, sin]
+        vec2 rScale{};
+        vec2 rAngle{}; //[cos, sin]
         D3DCOLOR rColor;
 
-        D3DXVECTOR2 rPos = bEnableMotionDelay_ ? posOrigin_ : D3DXVECTOR2(position_);
+        vec2 rPos = bEnableMotionDelay_ ? posOrigin_ : vec2(position_);
         if (bRoundingPosition_) {
           rPos.x = roundf(rPos.x);
           rPos.y = roundf(rPos.y);
         }
         rScale.x = rScale.y = delay_.GetScale();
-        rAngle = (delay_.angle.y != 0) ? D3DXVECTOR2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
+        rAngle = (delay_.angle.y != 0) ? vec2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
 
         rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-        if (delay_.colorMix) ColorAccess::MultiplyColor(rColor, color_);
+        if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
         {
-          byte alpha = ColorAccess::ClampColorRet(((rColor >> 24) & 0xff) * delay_.GetAlpha());
+          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
-        D3DXMATRIX matTransform(rScale.x * rAngle.x, rScale.x * rAngle.y, 0, 0, rScale.y * -rAngle.y,
-                                rScale.y * rAngle.x, 0, 0, 0, 0, 1, 0, rPos.x, rPos.y, 0, 1);
-        _DefaultShotRender(delayData, shotFrame, matTransform, rColor);
+        _DefaultShotRender(delayData, shotFrame, rPos.x, rPos.y, atan2f(rAngle.y, rAngle.x), rScale.x, rScale.y,
+                           rColor, targetBlend);
       }
     }
   }
@@ -2522,7 +2329,7 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
   // Render laser
   if (listPosition_.size() > 1U) {
     BlendMode objBlendType = GetBlendType();
-    objBlendType = objBlendType == MODE_BLEND_NONE ? MODE_BLEND_ADD_ARGB : objBlendType;
+    objBlendType = objBlendType == BlendMode::NONE ? BlendMode::ADD_ARGB : objBlendType;
 
     if (objBlendType == targetBlend) {
       StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
@@ -2531,11 +2338,10 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       size_t countRect = countPos - 1U;
       size_t halfPos = countRect / 2U;
 
-      shared_ptr<Texture> texture = shotFrame->GetVertexBufferContainer()->GetTexture();
-      D3DXVECTOR2 texSizeInv = D3DXVECTOR2(1.0f / texture->GetWidth(), 1.0f / texture->GetHeight());
+      Rc<Texture> texture = shotFrame->GetVertexBufferContainer()->GetTexture();
+      vec2 texSizeInv = vec2(1.0f / texture->width(), 1.0f / texture->height());
 
-      const DxRect<LONG> *rcSrcOrg = shotFrame->GetSourceRect();
-      const LONG *ptrSrc = reinterpret_cast<const LONG *>(rcSrcOrg);
+      const irect *rcSrcOrg = shotFrame->GetSourceRect();
 
       float alphaRateShot = shotData->GetAlpha() / 255.0f;
       if (frameFadeDelete_ >= 0) alphaRateShot *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
@@ -2543,11 +2349,11 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       float baseAlpha = (color_ >> 24) & 0xff;
       float tipAlpha = baseAlpha * (1.0f - tipDecrement_);
 
-      float rcLen = rcSrcOrg->bottom - rcSrcOrg->top;
+      float rcLen = rcSrcOrg->bottom() - rcSrcOrg->top();
       float rcLenH = rcLen * 0.5f;
 
       float rcInc = (rcLen / (float)countRect) * texSizeInv.y;
-      float rectV = rcSrcOrg->top * texSizeInv.y;
+      float rectV = rcSrcOrg->top() * texSizeInv.y;
 
       float incDistFactor = rcLen * texSizeInv.y / widthRender_;
       float rcMidPt = rcLenH * texSizeInv.y;
@@ -2568,9 +2374,9 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
               return false;
 
             auto itrNext = std::next(itr);
-            D3DXVECTOR2 *pos = &itr->pos;
-            D3DXVECTOR2 *posNext = &itrNext->pos;
-            // D3DXVECTOR2* off = &itr->vertOff[0];
+            vec2 *pos = &itr->pos;
+            vec2 *posNext = &itrNext->pos;
+            // vec2* off = &itr->vertOff[0];
             // float wid = std::max(hypotf(off->x, off->y) * 2, 1.0f);
             float incDist = hypotf(posNext->x - pos->x, posNext->y - pos->y) * incDistFactor;
 
@@ -2602,13 +2408,19 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
           std::fill(listRectIncrement_.begin(), listRectIncrement_.end(), rcInc);
       }
 
-      vertexData_.resize(countPos * 2U);
+      if (!renderStrip_) {
+        renderStrip_ = std::make_unique<danmakufu::MeshPrimitive2D>();
+        renderStrip_->setParentReference(this);
+        renderStrip_->primitiveType(PrimitiveType::TriangleStrip);
+      }
+
+      size_t countVert = countPos * 2U;
+      renderStrip_->vertexCount(countVert);
 
       float inv_halfPos = 1.0f / halfPos, inv_halfPosDec = 1.0f / (halfPos - 1);
       float halfWidthRender = widthRender_ / 2.0f;
 
       size_t iPos = 0U;
-      // for (auto itr = listPosition_.begin(); itr != listPosition_.end(); ++itr, ++iPos) {
       for (auto &node : listPosition_) {
         float nodeAlpha = baseAlpha;
         if (iPos > halfPos)
@@ -2621,92 +2433,55 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
 
         D3DCOLOR thisColor = 0xffffffff;
         {
-          byte alpha = ColorAccess::ClampColorRet(nodeAlpha * alphaRateShot);
+          byte alpha = DxMath::ClampColorByte(nodeAlpha * alphaRateShot);
           thisColor = (thisColor & 0x00ffffff) | (alpha << 24);
         }
-        if (node.color != 0xffffffff) ColorAccess::MultiplyColor(thisColor, node.color);
+        if (node.color != 0xffffffff) thisColor = DxMath::MultiplyColor(thisColor, node.color);
+
+        u8color4 vertColor = DxMath::ARGBToColor(thisColor);
 
         for (size_t iVert = 0U; iVert < 2U; ++iVert) {
-          VERTEX_TLX *pv = &vertexData_[iPos * 2 + iVert];
+          Vertex2D *pv = renderStrip_->vertex(iPos * 2 + iVert);
+          if (!pv) continue;
 
-          _SetVertexUV(pv, ptrSrc[(iVert & 1) << 1] * texSizeInv.x, rectV);
-          _SetVertexPosition(pv, node.pos.x + node.vertOff[iVert].x * renderWd,
-                             node.pos.y + node.vertOff[iVert].y * renderWd, position_.z);
-          _SetVertexColorARGB(pv, thisColor);
+          float u = (iVert == 0 ? rcSrcOrg->left() : rcSrcOrg->right()) * texSizeInv.x;
+
+          // World-space absolute positions, exactly like the old baked vertex buffer - the mesh's
+          // own transform is left at identity so Transform::toMatrix() doesn't disturb them.
+          pv->position = vec3(node.pos.x + node.vertOff[iVert].x * renderWd, node.pos.y + node.vertOff[iVert].y * renderWd,
+                              position_.z);
+          pv->texCoord = vec2(u, rectV);
+          pv->color = vertColor;
         }
 
         rectV += listRectIncrement_[iPos];
         ++iPos;
       }
+      renderStrip_->markDirty();
 
-      {
-        DirectGraphics *graphics = DirectGraphics::GetBase();
-        IDirect3DDevice9 *device = graphics->GetDevice();
+      Vec<u16> indices(countVert);
+      for (size_t i = 0; i < countVert; ++i) indices[i] = static_cast<u16>(i);
+      renderStrip_->indices(indices);
 
-        VertexBufferManager *vbManager = VertexBufferManager::GetBase();
-        auto vertexBuffer = vbManager->GetVertexBufferTLX();
+      renderStrip_->material.texture = texture;
+      renderStrip_->material.renderTarget = renderTarget_;
+      renderStrip_->material.shader = shader_;
 
-        if (graphics->IsAllowRenderTargetChange()) {
-          if (auto pRT = renderTarget_.lock())
-            graphics->SetRenderTarget(pRT);
-          else
-            graphics->SetRenderTarget(nullptr);
-        }
+      renderStrip_->color = DxMath::ARGBToColor(color_);
+      renderStrip_->blendMode = targetBlend;
+      renderStrip_->invertRGB = (targetBlend == BlendMode::ALPHA_INV);
+      renderStrip_->cullMode = CullMode::NONE;
+      renderStrip_->depthTest = false;
+      renderStrip_->depthWrite = false;
+      StgShotManager *shotManager = stageController_->GetShotManager();
+      renderStrip_->minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin());
+      renderStrip_->magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag());
+      renderStrip_->mipFilter = TextureFilter::None;
 
-        IDirect3DTexture9 *pTexture = texture->GetD3DTexture();
-        if (pTexture != shotManager->pLastTexture_) {
-          device->SetTexture(0, pTexture);
-          shotManager->pLastTexture_ = pTexture;
-        }
+      renderStrip_->layer = layer_;
+      renderStrip_->subLayer = subLayer_;
 
-        size_t countVert = vertexData_.size();
-        size_t countPrim = RenderObjectPrimitive::GetPrimitiveCount(D3DPT_TRIANGLESTRIP, countVert);
-
-        {
-          BufferLockParameter lockParam = BufferLockParameter(D3DLOCK_DISCARD);
-
-          lockParam.SetSource(vertexData_, countVert, sizeof(VERTEX_TLX));
-          vertexBuffer->UpdateBuffer(&lockParam);
-        }
-
-        device->SetStreamSource(0, vertexBuffer->GetBuffer(), 0, sizeof(VERTEX_TLX));
-
-        {
-          ID3DXEffect *effect = shotManager->GetEffect();
-          if (shader_) {
-            effect = shader_->GetEffect();
-            if (shader_->LoadTechnique()) {
-              shader_->LoadParameter();
-            }
-          }
-
-          if (effect) {
-            D3DXHANDLE handle = nullptr;
-            if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) {
-              effect->SetMatrix(handle, &graphics->GetCamera()->GetIdentity());
-            }
-            if (shader_) {
-              if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-                effect->SetMatrix(handle, shotManager->GetProjectionMatrix());
-              }
-            }
-            if (handle = effect->GetParameterBySemantic(nullptr, "ICOLOR")) {
-              // To normalized RGBA vector
-              D3DXVECTOR4 vColor = ColorAccess::ToVec4Normalized(color_, ColorAccess::PERMUTE_RGBA);
-              effect->SetVector(handle, &vColor);
-            }
-
-            UINT countPass = 1;
-            effect->Begin(&countPass, D3DXFX_DONOTSAVESHADERSTATE);
-            for (UINT iPass = 0; iPass < countPass; ++iPass) {
-              effect->BeginPass(iPass);
-              device->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, countPrim);
-              effect->EndPass();
-            }
-            effect->End();
-          }
-        }
-      }
+      FrameRenderer::instance().layers().enqueue(*renderStrip_);
     }
   }
 }
@@ -2760,8 +2535,8 @@ void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
       auto itrNext = std::next(itr);
       if (itrNext == listPosition_.end()) break;
 
-      D3DXVECTOR2 *pos = &itr->pos;
-      D3DXVECTOR2 *posNext = &itrNext->pos;
+      vec2 *pos = &itr->pos;
+      vec2 *posNext = &itrNext->pos;
       float nodeDist = hypotf(posNext->x - pos->x, posNext->y - pos->y);
       lengthAcc += nodeDist;
 
@@ -2787,7 +2562,7 @@ StgShotPatternGeneratorObject::StgShotPatternGeneratorObject(StgStageController 
   typeOwner_ = StgShotObject::OWNER_ENEMY;
   typePattern_ = PATTERN_TYPE_FAN;
   typeShot_ = TypeObject::Shot;
-  iniBlendType_ = MODE_BLEND_NONE;
+  iniBlendType_ = BlendMode::NONE;
 
   shotWay_ = 1U;
   shotStack_ = 1U;
@@ -2855,22 +2630,23 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
                                             Vec<int> *idVector) {
   if (idVector) idVector->clear();
 
-  StgStageScript *script = (StgStageScript *)scriptData;
+  // scriptData is only kept for the old VM's call sites - shots register straight into the stage's object manager.
+  (void)scriptData;
 
   Rc<StgPlayerObject> objPlayer = controller->GetPlayerObject();
   auto objManager = controller->GetMainObjectManager();
   StgShotManager *shotManager = controller->GetShotManager();
 
-  shared_ptr<RandProvider> randGenerator = controller->GetStageInformation()->GetRandProvider();
+  Rc<RandProvider> randGenerator = controller->GetStageInformation()->GetRandProvider();
 
   if (idShotData_ < 0) return;
   if (shotWay_ == 0U || shotStack_ == 0U) return;
 
   float basePosX = basePointX_;
   float basePosY = basePointY_;
-  if (!parent_.expired()) {
-    if (basePointX_ == BASEPOINT_RESET) basePosX = parent_->position[0];
-    if (basePointY_ == BASEPOINT_RESET) basePosY = parent_->position[1];
+  if (auto parent = parent_.lock()) {
+    if (basePointX_ == BASEPOINT_RESET) basePosX = parent->position[0];
+    if (basePointY_ == BASEPOINT_RESET) basePosY = parent->position[1];
   }
   basePosX += basePointOffsetX_;
   basePosY += basePointOffsetY_;
@@ -2929,8 +2705,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
     objShot->SetBlendType(iniBlendType_);
     // objShot->SetEnableDelayMotion(delayMove_);
 
-    int idRes = script->AddObject(objShot);
-    if (idRes == DxScript::ID_INVALID) return false;
+    const int idRes = objManager->AddObject(objShot);
+    if (idRes < 0) return false;
 
     shotManager->AddShot(objShot);
 
@@ -3002,7 +2778,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
             }
           } else {
             double tmp = abs((double)iStack - stk_cen);
-            ss = speedBase_ + (speedArgument_ - speedBase_) * (tmp / std::max(1U, stk_cen - 1));
+            ss = speedBase_ + (speedArgument_ - speedBase_) * (tmp / std::max<size_t>(1U, stk_cen - 1));
           }
         }
 
@@ -3091,11 +2867,11 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
           double ss = speedBase_ +
                       (speedArgument_ - speedBase_) * ((shotStack_ > 1 && typePattern_ == PATTERN_TYPE_SCATTER_ANGLE)
                                                            ? (iStack / ((double)shotStack_ - 1))
-                                                           : randGenerator->GetReal());
+                                                           : randGenerator->getReal());
 
           double sa = ini_angle + ((typePattern_ == PATTERN_TYPE_SCATTER_SPEED)
                                        ? (GM_PI_X2 / (double)shotWay_ * iWay) + angleArgument_ * iStack
-                                       : randGenerator->GetReal(-angleArgument_, angleArgument_));
+                                       : randGenerator->getReal(-angleArgument_, angleArgument_));
 
           float sx = basePosX + fireRadiusOffset_ * cos(sa);
           float sy = basePosY + fireRadiusOffset_ * sin(sa);

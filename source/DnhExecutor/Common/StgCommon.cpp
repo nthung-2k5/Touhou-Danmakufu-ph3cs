@@ -1,4 +1,4 @@
-﻿
+
 #include "StgCommon.hpp"
 #include "StgSystem.hpp"
 
@@ -179,8 +179,8 @@ void StgMovePattern_Angle::Move() {
   }
 
   target_->position = {
-      fma(speed, c_, target_->position[0]),
-      fma(speed, s_, target_->position[1]),
+    fma(speed, c_, target_->position[0]),
+    fma(speed, s_, target_->position[1]),
   };
 
   ++frameWork_;
@@ -193,7 +193,7 @@ void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
 
   if (_src) {
     if (_src->GetType() == MovePatternType::Angle) {
-      auto src = dcast(StgMovePattern_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_Angle *>(_src);
 
       direction_ = src->direction_;
 
@@ -204,7 +204,7 @@ void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
       angularAcceleration = src->angularAcceleration;
       angularMaxVelocity = src->angularMaxVelocity;
     } else if (_src->GetType() == MovePatternType::XY) {
-      auto src = dcast(StgMovePattern_XY *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY *>(_src);
 
       speed = _src->GetSpeed();
       direction_ = _src->GetDirectionAngle();
@@ -218,7 +218,7 @@ void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
       double mSign = StgMovePattern_XY::GetDirectionSignRelative(direction_, mx, my);
       maxSpeed = hypot(mx, my) * mSign;
     } else if (_src->GetType() == MovePatternType::XY_WithAngle) {
-      auto src = dcast(StgMovePattern_XY_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY_Angle *>(_src);
 
       speed = _src->GetSpeed();
       direction_ = _src->GetDirectionAngle();
@@ -296,9 +296,9 @@ void StgMovePattern_Angle::Activate(StgMovePattern *_src) {
     }
   }
 
-  if (objRelative_) {
-    double dx = objRelative_->position[0] - target_->position[0];
-    double dy = objRelative_->position[1] - target_->position[1];
+  if (auto objRelative = objRelative_.lock()) {
+    double dx = objRelative->position[0] - target_->position[0];
+    double dy = objRelative->position[1] - target_->position[1];
     direction_ += atan2(dy, dx);
   }
 
@@ -342,8 +342,8 @@ void StgMovePattern_XY::Move() {
   }
 
   target_->position = {
-      target_->position[0] + c_,
-      target_->position[1] + s_,
+    target_->position[0] + c_,
+    target_->position[1] + s_,
   };
 
   ++frameWork_;
@@ -352,7 +352,7 @@ void StgMovePattern_XY::Move() {
 void StgMovePattern_XY::Activate(StgMovePattern *_src) {
   if (_src) {
     if (_src->GetType() == MovePatternType::XY) {
-      auto src = dcast(StgMovePattern_XY *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY *>(_src);
 
       c_ = src->c_;
       s_ = src->s_;
@@ -362,7 +362,7 @@ void StgMovePattern_XY::Activate(StgMovePattern *_src) {
       maxSpeedX = src->maxSpeedX;
       maxSpeedY = src->maxSpeedY;
     } else if (_src->GetType() == MovePatternType::Angle) {
-      auto src = dcast(StgMovePattern_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_Angle *>(_src);
 
       c_ = src->c_;
       s_ = src->s_;
@@ -374,7 +374,7 @@ void StgMovePattern_XY::Activate(StgMovePattern *_src) {
       maxSpeedX = cNorm * src->maxSpeed;
       maxSpeedY = sNorm * src->maxSpeed;
     } else if (_src->GetType() == MovePatternType::XY_WithAngle) {
-      auto src = dcast(StgMovePattern_XY_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY_Angle *>(_src);
 
       Math::DVec2 sc;
       Math::DoSinCos(src->angOffset, sc);
@@ -392,7 +392,7 @@ void StgMovePattern_XY::Activate(StgMovePattern *_src) {
       maxSpeedX = tmpMs[0];
       maxSpeedY = tmpMs[1];
     } else if (_src->GetType() == MovePatternType::Line) {
-      auto src = dcast(StgMovePattern_Line *, _src);
+      auto src = dynamic_cast<StgMovePattern_Line *>(_src);
 
       c_ = src->GetSpeedX();
       s_ = src->GetSpeedY();
@@ -479,8 +479,8 @@ void StgMovePattern_XY_Angle::Move() {
   Math::Rotate2D(speed, angOffset, 0, 0);
 
   target_->position = {
-      target_->position[0] + speed[0],
-      target_->position[1] + speed[1],
+    target_->position[0] + speed[0],
+    target_->position[1] + speed[1],
   };
 
   ++frameWork_;
@@ -489,7 +489,7 @@ void StgMovePattern_XY_Angle::Move() {
 void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
   if (_src) {
     if (_src->GetType() == MovePatternType::XY_WithAngle) {
-      auto src = dcast(StgMovePattern_XY_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY_Angle *>(_src);
 
       c_ = src->c_;
       s_ = src->s_;
@@ -504,7 +504,7 @@ void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
       angOffsetAcceleration = src->angOffsetAcceleration;
       angOffsetMaxVelocity = src->angOffsetMaxVelocity;
     } else if (_src->GetType() == MovePatternType::Angle) {
-      auto src = dcast(StgMovePattern_Angle *, _src);
+      auto src = dynamic_cast<StgMovePattern_Angle *>(_src);
 
       c_ = src->c_;
       s_ = src->s_;
@@ -516,7 +516,7 @@ void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
       maxSpeedX = cNorm * src->maxSpeed;
       maxSpeedY = sNorm * src->maxSpeed;
     } else if (_src->GetType() == MovePatternType::XY) {
-      auto src = dcast(StgMovePattern_XY *, _src);
+      auto src = dynamic_cast<StgMovePattern_XY *>(_src);
 
       c_ = src->c_;
       s_ = src->s_;
@@ -525,7 +525,7 @@ void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
       maxSpeedX = src->maxSpeedX;
       maxSpeedY = src->maxSpeedY;
     } else if (_src->GetType() == MovePatternType::Line) {
-      auto src = dcast(StgMovePattern_Line *, _src);
+      auto src = dynamic_cast<StgMovePattern_Line *>(_src);
 
       c_ = src->GetSpeedX();
       s_ = src->GetSpeedY();
@@ -589,8 +589,8 @@ StgMovePattern_Line::StgMovePattern_Line(StgMoveObject *target)
 void StgMovePattern_Line::Move() {
   if (frameWork_ < maxFrame_) {
     target_->position = {
-        fma(speed_, c_, target_->position[0]),
-        fma(speed_, s_, target_->position[1]),
+      fma(speed_, c_, target_->position[0]),
+      fma(speed_, s_, target_->position[1]),
     };
   } else {
     speed_ = 0;
@@ -626,7 +626,7 @@ void StgMovePattern_Line::Activate(StgMovePattern *src) {
   case LineType::Frame:
     if (auto pattern = dynamic_cast<StgMovePattern_Line_Frame *>(this)) {
       uint32_t frame = 0;
-      Math::Lerp::Type lerpMode = Math::Lerp::LINEAR;
+      Math::Lerp::Type lerpMode = Math::Lerp::Type::Linear;
       for (auto &[cmd, arg] : listCommand_) {
         switch (cmd) {
         case SET_FR:
@@ -637,8 +637,9 @@ void StgMovePattern_Line::Activate(StgMovePattern *src) {
           break;
         }
       }
-      pattern->SetAtFrame(tx, ty, frame, Math::Lerp::GetFunc<double, double>(lerpMode),
-                          Math::Lerp::GetFuncDifferential<double>(lerpMode));
+      pattern->SetAtFrame(
+        tx, ty, frame, Math::Lerp::GetFunc<double, double>(lerpMode), Math::Lerp::GetFuncDifferential<double>(lerpMode)
+      );
     }
     break;
   case LineType::Weight:
@@ -686,8 +687,9 @@ StgMovePattern_Line_Frame::StgMovePattern_Line_Frame(StgMoveObject *target)
     : StgMovePattern_Line(target), speedRate_(0), moveLerpFunc(Math::Lerp::Linear<double, double>),
       diffLerpFunc(Math::Lerp::DifferentialLinear<double>) {}
 
-void StgMovePattern_Line_Frame::SetAtFrame(double tx, double ty, uint32_t frame, lerp_func lerpFunc,
-                                           lerp_diff_func diffFunc) {
+void StgMovePattern_Line_Frame::SetAtFrame(
+  double tx, double ty, uint32_t frame, lerp_func lerpFunc, lerp_diff_func diffFunc
+) {
   iniPos_ = target_->position;
   targetPos_ = {tx, ty};
 
@@ -716,8 +718,8 @@ void StgMovePattern_Line_Frame::Move() {
     speed_ = diffLerpFunc(rate) * speedRate_;
 
     target_->position = {
-        moveLerpFunc(iniPos_[0], targetPos_[0], rate),
-        moveLerpFunc(iniPos_[1], targetPos_[1], rate),
+      moveLerpFunc(iniPos_[0], targetPos_[0], rate),
+      moveLerpFunc(iniPos_[1], targetPos_[1], rate),
     };
   } else {
     speed_ = 0;
@@ -757,8 +759,8 @@ void StgMovePattern_Line_Weight::Move() {
     dist_ -= speed_;
 
     target_->position = {
-        fma(speed_, c_, target_->position[0]),
-        fma(speed_, s_, target_->position[1]),
+      fma(speed_, c_, target_->position[0]),
+      fma(speed_, s_, target_->position[1]),
     };
   }
 

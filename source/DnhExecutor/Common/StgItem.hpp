@@ -1,10 +1,13 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
+#include "../GcLib/DxObject.hpp"
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
 // #include "StgShot.hpp"
+
+// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// below (StgItemObject's base class list etc.), same fix as StgShot.hpp/StgPlayer.hpp/StgEnemy.hpp.
+using namespace danmakufu;
 
 class StgShotVertexBufferContainer;
 
@@ -61,7 +64,7 @@ protected:
 
   std::list<DxCircle> listCircleToPlayer_;
 
-  DxRect<LONG> rcDeleteClip_;
+  irect rcDeleteClip_;
 
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
@@ -69,54 +72,49 @@ protected:
   bool bAllItemToPlayer_;
   bool bCancelToPlayer_;
 
-  ID3DXEffect *effectItem_;
-  D3DXMATRIX matProj_;
-
 public:
   bool useDefaultBonusItem;
   double defaultItemSpeedMultiplier;
-
-  IDirect3DTexture9 *pLastTexture_;
 
 public:
   StgItemManager(StgStageController *stageController);
 
   void Work();
-  void Render(int targetPriority);
+  void Render(u16 subLayer);
   void LoadRenderQueue();
 
   void AddItem(const Rc<StgItemObject> &obj) { listObj_.push_back(obj); }
 
-  _NODISCARD size_t GetItemCount() const { return listObj_.size(); }
+  [[nodiscard]] size_t GetItemCount() const { return listObj_.size(); }
 
-  _NODISCARD ID3DXEffect *GetEffect() const { return effectItem_; }
+  [[nodiscard]] SpriteList2D *GetItemRenderer() const { return listSpriteItem_.get(); }
 
-  _NODISCARD D3DXMATRIX *GetProjectionMatrix() { return &matProj_; }
+  [[nodiscard]] SpriteList2D *GetDigitRenderer() const { return listSpriteDigit_.get(); }
 
-  _NODISCARD SpriteList2D *GetItemRenderer() const { return listSpriteItem_.get(); }
-
-  _NODISCARD SpriteList2D *GetDigitRenderer() const { return listSpriteDigit_.get(); }
-
-  _NODISCARD StgItemDataList *GetItemDataList() const { return listItemData_.get(); }
+  [[nodiscard]] StgItemDataList *GetItemDataList() const { return listItemData_.get(); }
 
   bool LoadItemData(const String &path, bool bReload = false);
 
   Rc<StgItemObject> CreateItem(ItemType type);
 
-  void SetItemDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+  void SetItemDeleteClip(const irect &clip) { rcDeleteClip_ = clip; }
 
-  DxRect<LONG> *GetItemDeleteClip() { return &rcDeleteClip_; }
+  irect *GetItemDeleteClip() { return &rcDeleteClip_; }
 
   void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
     filterMin_ = min;
     filterMag_ = mag;
   }
 
+  D3DTEXTUREFILTERTYPE GetTextureFilterMin() { return filterMin_; }
+
+  D3DTEXTUREFILTERTYPE GetTextureFilterMag() { return filterMag_; }
+
   void CollectItemsAll();
   void CollectItemsInCircle(const DxCircle &circle);
   void CancelCollectItems();
 
-  Vec<int> GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType);
+  Vec<int> GetItemIdInCircle(int cx, int cy, Option<int> radius, Option<ItemType> itemType);
 };
 
 //*******************************************************************
@@ -130,8 +128,7 @@ private:
   void _ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgItemData *itemData, Scanner &scanner);
 
-  void _LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
-                          const Vec<StgItemData *> &listAddData);
+  void _LoadVertexBuffers(const String &name, Rc<Texture> texture, const Vec<StgItemData *> &listAddData);
 
 public:
   StgItemData *GetData(int id) { return id >= 0 && id < listData_.size() ? listData_[id].get() : nullptr; }
@@ -176,24 +173,24 @@ public:
 struct StgItemDataFrame {
   StgItemDataList *listItemData_;
 
+  // See StgShotDataFrame's equivalent comment - only holds the frame's texture now.
   StgShotVertexBufferContainer *pVertexBuffer_;
-  DWORD vertexOffset_;
 
-  DxRect<LONG> rcSrc_;
-  DxRect<float> rcDst_;
+  irect rcSrc_;
+  rect rcDst_;
 
   size_t frame_;
 
 public:
   StgItemDataFrame();
 
-  DxRect<LONG> *GetSourceRect() { return &rcSrc_; }
+  irect *GetSourceRect() { return &rcSrc_; }
 
-  DxRect<float> *GetDestRect() { return &rcDst_; }
+  rect *GetDestRect() { return &rcDst_; }
 
   StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
 
-  static DxRect<float> LoadDestRect(DxRect<LONG> *src);
+  static rect LoadDestRect(irect *src);
 };
 
 //*******************************************************************
@@ -379,7 +376,16 @@ public:
 class StgItemObject_User : public StgItemObject {
   int idImage_;
 
-  weak_ptr<Texture> renderTarget_;
+  // Was a stray Weak<Texture> at file scope (outside any class) - SetRenderTarget below was
+  // silently writing through a single global instead of a per-object member. Fixed as a genuine
+  // pre-existing bug found while porting Render() onto the new renderer.
+  Weak<Texture> renderTarget_;
+
+  // The owned SDL-GPU sprite this object enqueues each Render(blend) call that matches its
+  // resolved blend type - see StgItemObject_User::Render. Built-in item types (1UP/Bomb/Power/
+  // Point/Bonus/ScoreText) don't need this; they already batch into StgItemManager's
+  // listSpriteItem_/listSpriteDigit_ via RenderOnItemManager().
+  Box<danmakufu::Sprite2D> renderSprite_;
 
 protected:
   inline StgItemData *_GetItemData();
@@ -392,9 +398,10 @@ public:
   void Work() override;
 
   void Render(BlendMode targetBlend) override;
+
   void RenderOnItemManager() override {};
 
-  void SetRenderTarget(shared_ptr<Texture> texture) override { renderTarget_ = texture; }
+  void SetRenderTarget(Rc<Texture> texture) override { renderTarget_ = texture; }
 
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
 

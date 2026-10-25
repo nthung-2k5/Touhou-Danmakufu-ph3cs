@@ -5,6 +5,9 @@
 #include "StgStageScript.hpp"
 #include "StgSystem.hpp"
 
+#include "Configuration/DnhConfiguration.hpp"
+#include "Core/Exception.hpp"
+
 //*******************************************************************
 // StgStageScriptManager
 //*******************************************************************
@@ -25,33 +28,33 @@ bool StgStageScriptManager::IsError() {
   return res;
 }
 
-shared_ptr<ManagedScript> StgStageScriptManager::Create(shared_ptr<ScriptManager> manager, int type) {
-  shared_ptr<ManagedScript> res = nullptr;
+Rc<ManagedScript> StgStageScriptManager::Create(Rc<ScriptManager> manager, int type) {
+  Rc<ManagedScript> res = nullptr;
   switch (type) {
   case StgStageScript::TYPE_STAGE:
-    res = make_shared<StgStageScript>(stageController_);
+    res = std::make_shared<StgStageScript>(stageController_);
     break;
   case StgStageScript::TYPE_SYSTEM:
-    res = make_shared<StgStageSystemScript>(stageController_);
+    res = std::make_shared<StgStageSystemScript>(stageController_);
     break;
   case StgStageScript::TYPE_ITEM:
-    res = make_shared<StgStageItemScript>(stageController_);
+    res = std::make_shared<StgStageItemScript>(stageController_);
     break;
   case StgStageScript::TYPE_PLAYER:
-    res = make_shared<StgStagePlayerScript>(stageController_);
+    res = std::make_shared<StgStagePlayerScript>(stageController_);
     break;
   }
   if (res) res->SetScriptManager(stageController_->GetScriptManager());
   return res;
 }
 
-void StgStageScriptManager::SetPlayerScript(weak_ptr<ManagedScript> id) {
+void StgStageScriptManager::SetPlayerScript(Weak<ManagedScript> id) {
   ptrPlayerScript_ = id;
-  LOCK_WEAK(pScript, id) idPlayerScript_ = pScript->GetScriptID();
+  if (auto pScript = (id).lock()) idPlayerScript_ = pScript->GetScriptID();
 }
-void StgStageScriptManager::SetItemScript(weak_ptr<ManagedScript> id) {
+void StgStageScriptManager::SetItemScript(Weak<ManagedScript> id) {
   ptrItemScript_ = id;
-  LOCK_WEAK(pScript, id) idItemScript_ = pScript->GetScriptID();
+  if (auto pScript = (id).lock()) idItemScript_ = pScript->GetScriptID();
 }
 
 //*******************************************************************
@@ -67,7 +70,7 @@ StgStageScriptObjectManager::StgStageScriptObjectManager(StgStageController *sta
 StgStageScriptObjectManager::~StgStageScriptObjectManager() {
   /*
   if (idObjPlayer_ != DxScript::ID_INVALID) {
-          shared_ptr<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(GetObject(idObjPlayer_));
+          Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(GetObject(idObjPlayer_));
           if (obj != nullptr)
                   obj->Clear();
   }
@@ -114,11 +117,11 @@ void StgStageScriptObjectManager::RenderObject(int priMin, int priMax) {
           Rc<DxCamera> camera3D = graphics->GetCamera();
           Rc<DxCamera2D> camera2D = graphics->GetCamera2D();
 
-          shared_ptr<StgStageInformation> stageInfo = stageController_->GetStageInformation();
+          Rc<StgStageInformation> stageInfo = stageController_->GetStageInformation();
           RECT rcStgFrame = stageInfo->GetStgFrameRect();
           int stgWidth = rcStgFrame.right - rcStgFrame.left;
           int stgHeight = rcStgFrame.bottom - rcStgFrame.top;
-          POINT stgCenter = {rcStgFrame.left + stgWidth / 2, rcStgFrame.top + stgHeight / 2};
+          ivec2 stgCenter = {rcStgFrame.left + stgWidth / 2, rcStgFrame.top + stgHeight / 2};
           int priMinStgFrame = stageInfo->GetStgFrameMinPriority();
           int priMaxStgFrame = stageInfo->GetStgFrameMaxPriority();
           int priShot = stageInfo->GetShotObjectPriority();
@@ -126,8 +129,8 @@ void StgStageScriptObjectManager::RenderObject(int priMin, int priMax) {
           int priCamera = stageInfo->GetCameraFocusPermitPriority();
 
           double focusRatio = camera2D->GetRatio();
-          D3DXVECTOR2 orgFocusPos = camera2D->GetFocusPosition();
-          D3DXVECTOR2 focusPos = orgFocusPos;
+          vec2 orgFocusPos = camera2D->GetFocusPosition();
+          vec2 focusPos = orgFocusPos;
           focusPos.x -= stgWidth / 2;
           focusPos.y -= stgHeight / 2;
 
@@ -181,7 +184,7 @@ void StgStageScriptObjectManager::RenderObject(int priMin, int priMax) {
                                   DxScriptMeshObject* objMesh = dynamic_cast<DxScriptMeshObject*>((*itr).GetPointer());
                                   if(objMesh != nullptr)
                                   {
-                                          shared_ptr<DxMesh>& mesh = objMesh->GetMesh();
+                                          Rc<DxMesh>& mesh = objMesh->GetMesh();
                                           if(mesh != nullptr && mesh->IsCoordinate2D())
                                           {
                                                   graphics->GetDevice()->Clear(0, nullptr, D3DCLEAR_ZBUFFER,
@@ -231,21 +234,19 @@ static const Vec<function> stgStageFunction = {
     // STG共通関数：システム関連
     {"GetMainStgScriptPath", StgStageScript::Func_GetMainStgScriptPath, 0},
     {"GetMainStgScriptDirectory", StgStageScript::Func_GetMainStgScriptDirectory, 0},
-    {"SetStgFrame", StgStageScript::Func_SetStgFrame, 6},
-    {"SetStgFrame", StgStageScript::Func_SetStgFrame, 7}, // Overloaded
-    {"SetItemRenderPriorityI", StgStageScript::Func_SetItemRenderPriorityI, 1},
-    {"SetShotRenderPriorityI", StgStageScript::Func_SetShotRenderPriorityI, 1},
-    {"GetStgFrameRenderPriorityMinI", StgStageScript::Func_GetStgFrameRenderPriorityMinI, 0},
-    {"GetStgFrameRenderPriorityMaxI", StgStageScript::Func_GetStgFrameRenderPriorityMaxI, 0},
-    {"GetItemRenderPriorityI", StgStageScript::Func_GetItemRenderPriorityI, 0},
-    {"GetShotRenderPriorityI", StgStageScript::Func_GetShotRenderPriorityI, 0},
-    {"GetPlayerRenderPriorityI", StgStageScript::Func_GetPlayerRenderPriorityI, 0},
-    {"GetCameraFocusPermitPriorityI", StgStageScript::Func_GetCameraFocusPermitPriorityI, 0},
+    // Priority args dropped (RenderLayer::World IS the StgFrame band now); the 7-arg camera-permit
+    // overload is gone too (RenderLayer::Stage already ignores the 2D camera).
+    {"SetStgFrame", StgStageScript::Func_SetStgFrame, 4},
+    {"SetItemRenderSubLayerI", StgStageScript::Func_SetItemRenderSubLayerI, 1},
+    {"SetShotRenderSubLayerI", StgStageScript::Func_SetShotRenderSubLayerI, 1},
+    {"GetItemRenderSubLayerI", StgStageScript::Func_GetItemRenderSubLayerI, 0},
+    {"GetShotRenderSubLayerI", StgStageScript::Func_GetShotRenderSubLayerI, 0},
+    {"GetPlayerRenderSubLayerI", StgStageScript::Func_GetPlayerRenderSubLayerI, 0},
 
     {"CloseStgScene", StgStageScript::Func_CloseStgScene, 0},
     {"GetReplayFps", StgStageScript::Func_GetReplayFps, 0},
     {"SetIntersectionVisualization", StgStageScript::Func_SetIntersectionVisualization, 1},
-    {"SetIntersectionVisualizationRenderPriority", StgStageScript::Func_SetIntersectionVisualizationRenderPriority, 1},
+    {"SetIntersectionVisualizationRenderSubLayer", StgStageScript::Func_SetIntersectionVisualizationRenderSubLayer, 1},
 
     // STG共通関数：自機
     {"GetPlayerObjectID", StgStageScript::Func_GetPlayerObjectID, 0},
@@ -774,7 +775,7 @@ StgStageScript::StgStageScript(StgStageController *stageController)
 }
 StgStageScript::~StgStageScript() {}
 
-shared_ptr<StgStageScriptObjectManager> StgStageScript::GetStgObjectManager() {
+Rc<StgStageScriptObjectManager> StgStageScript::GetStgObjectManager() {
   auto scriptManager = std::dynamic_pointer_cast<StgStageScriptManager>(scriptManager_);
   return scriptManager->GetObjectManager();
 }
@@ -793,12 +794,12 @@ gstd::value StgStageScript::Func_SaveCommonDataAreaToReplayFile(gstd::script_mac
 
   bool res = false;
 
-  String nameArea = STR_MULTI(argv[0].as_string());
+  String nameArea = argv[0].as_string();
   if (auto area = commonDataManager->GetArea(nameArea)) {
-    auto areaCopy = make_unique<ScriptCommonDataArea>();
+    auto areaCopy = std::make_unique<ScriptCommonDataArea>();
     areaCopy->Copy(area);
 
-    replayStageData->SetCommonData(nameArea, areaCopy.get());
+    replayStageData->commonData(nameArea, areaCopy.get());
 
     res = true;
   }
@@ -818,9 +819,9 @@ gstd::value StgStageScript::Func_LoadCommonDataAreaFromReplayFile(gstd::script_m
 
   bool res = false;
 
-  String nameArea = STR_MULTI(argv[0].as_string());
-  if (auto area = replayStageData->GetCommonData(nameArea)) {
-    auto areaCopy = make_unique<ScriptCommonDataArea>();
+  String nameArea = argv[0].as_string();
+  if (auto area = replayStageData->commonData(nameArea)) {
+    auto areaCopy = std::make_unique<ScriptCommonDataArea>();
     areaCopy->Copy(area.get());
 
     commonDataManager->SetArea(nameArea, MOVE(areaCopy));
@@ -860,75 +861,49 @@ gstd::value StgStageScript::Func_SetStgFrame(gstd::script_machine *machine, int 
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
-  DxRect<LONG> rect(argv[0].as_int(), argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
+  irect rect = irect::fromLTRB(argv[0].as_int(), argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
 
-  int min = argv[4].as_int();
-  int max = argv[5].as_int();
-
+  // Priority args dropped: RenderLayer::World IS the StgFrame band now, and RenderLayer::Stage
+  // already ignores the 2D camera - there's nothing left for the old 6th/7th args to configure.
   Rc<StgStageInformation> stageInfo = stageController->GetStageInformation();
   stageInfo->SetStgFrameRect(rect);
-  stageInfo->SetStgFrameMinPriority(min);
-  stageInfo->SetStgFrameMaxPriority(max);
-
-  if (argc == 7) {
-    int cam = argv[6].as_int() - 1;
-    stageInfo->SetCameraFocusPermitPriority(cam);
-  }
 
   return value();
 }
 
-gstd::value StgStageScript::Func_SetItemRenderPriorityI(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_SetItemRenderSubLayerI(gstd::script_machine *machine, int argc,
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
   Rc<StgStageInformation> info = stageController->GetStageInformation();
-  int pri = argv[0].as_int();
-  // pri = min(pri, info->GetStgFrameMaxPriority());
-  // pri = max(pri, info->GetStgFrameMinPriority());
-  info->SetItemObjectPriority(pri);
+  u16 subLayer = static_cast<u16>(argv[0].as_int());
+  info->SetItemObjectSubLayer(subLayer);
   return value();
 }
-gstd::value StgStageScript::Func_SetShotRenderPriorityI(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_SetShotRenderSubLayerI(gstd::script_machine *machine, int argc,
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
   Rc<StgStageInformation> info = stageController->GetStageInformation();
-  int pri = argv[0].as_int();
-  // pri = min(pri, info->GetStgFrameMaxPriority());
-  // pri = max(pri, info->GetStgFrameMinPriority());
-  info->SetShotObjectPriority(pri);
+  u16 subLayer = static_cast<u16>(argv[0].as_int());
+  info->SetShotObjectSubLayer(subLayer);
   return value();
 }
-gstd::value StgStageScript::Func_GetStgFrameRenderPriorityMinI(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv) {
-  StgStageScript *script = (StgStageScript *)machine->data;
-  StgStageController *stageController = script->stageController_;
-  int res = stageController->GetStageInformation()->GetStgFrameMinPriority();
-  return script->CreateIntValue(res);
-}
-gstd::value StgStageScript::Func_GetStgFrameRenderPriorityMaxI(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv) {
-  StgStageScript *script = (StgStageScript *)machine->data;
-  StgStageController *stageController = script->stageController_;
-  int res = stageController->GetStageInformation()->GetStgFrameMaxPriority();
-  return script->CreateIntValue(res);
-}
-gstd::value StgStageScript::Func_GetItemRenderPriorityI(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_GetItemRenderSubLayerI(gstd::script_machine *machine, int argc,
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  int res = stageController->GetStageInformation()->GetItemObjectPriority();
+  int res = stageController->GetStageInformation()->GetItemObjectSubLayer();
   return script->CreateIntValue(res);
 }
-gstd::value StgStageScript::Func_GetShotRenderPriorityI(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_GetShotRenderSubLayerI(gstd::script_machine *machine, int argc,
                                                         const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
-  int res = stageController->GetStageInformation()->GetShotObjectPriority();
+  int res = stageController->GetStageInformation()->GetShotObjectSubLayer();
   return script->CreateIntValue(res);
 }
-gstd::value StgStageScript::Func_GetPlayerRenderPriorityI(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_GetPlayerRenderSubLayerI(gstd::script_machine *machine, int argc,
                                                           const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   auto objectManager = script->GetStgObjectManager();
@@ -936,15 +911,8 @@ gstd::value StgStageScript::Func_GetPlayerRenderPriorityI(gstd::script_machine *
 
   int res = 30;
   StgPlayerObject *objPlayer = script->stageController_->GetPlayerObject().get();
-  if (objPlayer) res = objPlayer->GetRenderPriorityI();
+  if (objPlayer) res = objPlayer->GetRenderSubLayer();
 
-  return script->CreateIntValue(res);
-}
-gstd::value StgStageScript::Func_GetCameraFocusPermitPriorityI(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv) {
-  StgStageScript *script = (StgStageScript *)machine->data;
-  StgStageController *stageController = script->stageController_;
-  int res = stageController->GetStageInformation()->GetCameraFocusPermitPriority();
   return script->CreateIntValue(res);
 }
 
@@ -963,10 +931,10 @@ gstd::value StgStageScript::Func_GetReplayFps(gstd::script_machine *machine, int
   StgStageController *stageController = script->stageController_;
   Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
 
-  DWORD fps = 0;
+  uint32_t fps = 0;
   if (infoStage->IsReplay()) {
     Rc<ReplayInformation::StageData> replayStageData = infoStage->GetReplayData();
-    DWORD frame = infoStage->GetCurrentFrame();
+    uint32_t frame = infoStage->GetCurrentFrame();
     fps = replayStageData->GetFramePerSecond(frame);
   }
 
@@ -984,14 +952,14 @@ gstd::value StgStageScript::Func_SetIntersectionVisualization(gstd::script_machi
 
   return value();
 }
-gstd::value StgStageScript::Func_SetIntersectionVisualizationRenderPriority(gstd::script_machine *machine, int argc,
+gstd::value StgStageScript::Func_SetIntersectionVisualizationRenderSubLayer(gstd::script_machine *machine, int argc,
                                                                             const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
   StgIntersectionManager *intersectionManager = stageController->GetIntersectionManager();
   if (intersectionManager) {
-    intersectionManager->SetVisualizerRenderPriority(argv[0].as_int());
+    intersectionManager->SetVisualizerRenderSubLayer(static_cast<u16>(argv[0].as_int()));
   }
 
   return value();
@@ -1025,7 +993,7 @@ gstd::value StgStageScript::Func_SetPlayerClip(gstd::script_machine *machine, in
   StgStageScript *script = (StgStageScript *)machine->data;
   StgPlayerObject *objPlayer = script->stageController_->GetPlayerObject().get();
   if (objPlayer) {
-    DxRect<int> rect(argv[0].as_int(), argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
+    irect rect = irect::fromLTRB(argv[0].as_int(), argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
     objPlayer->SetClip(rect);
   }
   return value();
@@ -1194,11 +1162,14 @@ gstd::value StgStageScript::Func_GetPlayerSpeed(gstd::script_machine *machine, i
 gstd::value StgStageScript::Func_GetPlayerClip(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgStageScript *script = (StgStageScript *)machine->data;
 
-  LONG listValue[4] = {0, 0, 0, 0};
+  int32_t listValue[4] = {0, 0, 0, 0};
   StgPlayerObject *objPlayer = script->stageController_->GetPlayerObject().get();
   if (objPlayer) {
-    DxRect<LONG> *clip = objPlayer->GetClip();
-    memcpy(listValue, clip, sizeof(DxRect<LONG>));
+    irect *clip = objPlayer->GetClip();
+    listValue[0] = clip->left();
+    listValue[1] = clip->top();
+    listValue[2] = clip->right();
+    listValue[3] = clip->bottom();
   }
   return script->CreateFloatArrayValue(listValue, 4);
 }
@@ -1276,7 +1247,7 @@ gstd::value StgStageScript::Func_GetEnemyBossObjectID(gstd::script_machine *mach
 
   Vec<int> listID;
   if (scene) {
-    if (auto &data = scene->GetActiveData()) {
+    if (auto data = scene->GetActiveData()) {
       for (auto &iEnemy : data->GetEnemyObjectList()) {
         if (iEnemy->IsDeleted()) continue;
         listID.push_back(iEnemy->GetObjectID());
@@ -1308,7 +1279,7 @@ gstd::value StgStageScript::Func_GetIntersectionRegistedEnemyID(gstd::script_mac
   Vec<int> listID;
   Vec<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
-    if (auto ptrObj = itr->GetObjectRef()) listID.push_back(ptrObj->GetObjectID());
+    if (auto ptrObj = itr->GetObjectRef().lock()) listID.push_back(ptrObj->GetObjectID());
   }
 
   return script->CreateIntArrayValue(listID);
@@ -1322,11 +1293,11 @@ gstd::value StgStageScript::Func_GetAllEnemyIntersectionPosition(gstd::script_ma
   Vec<gstd::value> listV;
   Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
-    if (auto ptrObj = itr->GetObjectRef()) {
+    if (auto ptrObj = itr->GetObjectRef().lock()) {
       if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
 
-      POINT &pos = itr->GetPoint();
-      LONG listPos[2] = {pos.x, pos.y};
+      ivec2 &pos = itr->GetPoint();
+      int32_t listPos[2] = {pos.x, pos.y};
       gstd::value v = script->CreateFloatArrayValue(listPos, 2U);
       listV.push_back(v);
     }
@@ -1343,17 +1314,17 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPosition(gstd::script_machi
   int cenY = argv[1].as_int();
   int countRes = argv[2].as_int();
 
-  BTreeMap<int64_t, POINT> mapPos;
+  BTreeMap<int64_t, ivec2> mapPos;
   Vec<gstd::value> listV;
 
   Vec<StgIntersectionTargetPoint> *listPoint = intersectionManager->GetAllEnemyTargetPoint();
   for (auto itr = listPoint->begin(); itr != listPoint->end(); ++itr) {
-    if (auto ptrObj = itr->GetObjectRef()) {
+    if (auto ptrObj = itr->GetObjectRef().lock()) {
       if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
 
-      POINT &pos = itr->GetPoint();
-      LONG dx = pos.x - cenX;
-      LONG dy = pos.y - cenY;
+      ivec2 &pos = itr->GetPoint();
+      int32_t dx = pos.x - cenX;
+      int32_t dy = pos.y - cenY;
 
       int64_t dist = dx * dx + dy * dy;
       mapPos[dist] = pos;
@@ -1361,8 +1332,8 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPosition(gstd::script_machi
   }
 
   for (auto itr = mapPos.begin(); (itr != mapPos.end()) && (countRes > 0); ++itr) {
-    POINT &pos = itr->second;
-    LONG listPosRes[2] = {pos.x, pos.y};
+    ivec2 &pos = itr->second;
+    int32_t listPosRes[2] = {pos.x, pos.y};
     gstd::value v = script->CreateFloatArrayValue(listPosRes, 2U);
     listV.push_back(v);
     --countRes;
@@ -1382,7 +1353,7 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA1(gstd::script
 
   Vec<gstd::value> listV;
   if (obj) {
-    BTreeMap<int64_t, POINT> mapPos;
+    BTreeMap<int64_t, ivec2> mapPos;
     int enemyX = obj->position[0];
     int enemyY = obj->position[1];
 
@@ -1391,13 +1362,13 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA1(gstd::script
 
     Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
     for (auto &point : *listPoint) {
-      if (auto ptrObj = point.GetObjectRef()) {
+      if (auto ptrObj = point.GetObjectRef().lock()) {
         if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
         if (ptrObj->GetObjectID() != id) continue;
 
-        POINT &pos = point.GetPoint();
-        LONG dx = pos.x - enemyX;
-        LONG dy = pos.y - enemyY;
+        ivec2 &pos = point.GetPoint();
+        int32_t dx = pos.x - enemyX;
+        int32_t dy = pos.y - enemyY;
 
         int64_t dist = dx * dx + dy * dy;
         mapPos[dist] = pos;
@@ -1405,7 +1376,7 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA1(gstd::script
     }
 
     for (auto &[_, pos] : mapPos) {
-      LONG listPos[2] = {pos.x, pos.y};
+      int32_t listPos[2] = {pos.x, pos.y};
       gstd::value v = script->CreateFloatArrayValue(listPos, 2U);
       listV.push_back(v);
     }
@@ -1425,7 +1396,7 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA2(gstd::script
 
   Vec<gstd::value> listV;
   if (obj) {
-    BTreeMap<int64_t, POINT> mapPos;
+    BTreeMap<int64_t, ivec2> mapPos;
     int tX = argv[1].as_int();
     int tY = argv[2].as_int();
 
@@ -1434,13 +1405,13 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA2(gstd::script
 
     Vec<StgIntersectionTargetPoint> *listPoint = interSectionManager->GetAllEnemyTargetPoint();
     for (auto &point : *listPoint) {
-      if (auto ptrObj = point.GetObjectRef()) {
+      if (auto ptrObj = point.GetObjectRef().lock()) {
         if (!ptrObj->GetEnableGetIntersectionPosition()) continue;
         if (ptrObj->GetObjectID() != id) continue;
 
-        POINT &pos = point.GetPoint();
-        LONG dx = pos.x - tX;
-        LONG dy = pos.y - tY;
+        ivec2 &pos = point.GetPoint();
+        int32_t dx = pos.x - tX;
+        int32_t dy = pos.y - tY;
 
         int64_t dist = dx * dx + dy * dy;
         mapPos[dist] = pos;
@@ -1448,7 +1419,7 @@ gstd::value StgStageScript::Func_GetEnemyIntersectionPositionByIdA2(gstd::script
     }
 
     for (auto &[_, pos] : mapPos) {
-      LONG listPos[2] = {pos.x, pos.y};
+      int32_t listPos[2] = {pos.x, pos.y};
       gstd::value v = script->CreateFloatArrayValue(listPos, 2U);
       listV.push_back(v);
     }
@@ -1462,7 +1433,7 @@ gstd::value StgStageScript::Func_SetEnemyAutoDeleteClip(gstd::script_machine *ma
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
-  DxRect<LONG> rect(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
+  irect rect = irect::fromLTRB(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
   stageController->GetEnemyManager()->SetEnemyDeleteClip(rect);
 
   return value();
@@ -1707,7 +1678,7 @@ gstd::value StgStageScript::Func_CreateShotB1(gstd::script_machine *machine, int
       obj->SetDelay(delay);
       obj->SetOwnerType(typeOwner);
 
-      auto pattern = make_unique<StgMovePattern_XY>(obj.get());
+      auto pattern = std::make_unique<StgMovePattern_XY>(obj.get());
 
       pattern->SetSpeedX(speedX);
       pattern->SetSpeedY(speedY);
@@ -1746,7 +1717,7 @@ gstd::value StgStageScript::Func_CreateShotB2(gstd::script_machine *machine, int
       obj->SetDelay(delay);
       obj->SetOwnerType(typeOwner);
 
-      auto pattern = make_unique<StgMovePattern_XY>(obj.get());
+      auto pattern = std::make_unique<StgMovePattern_XY>(obj.get());
 
       pattern->SetSpeedX(speedX);
       pattern->SetSpeedY(speedY);
@@ -1789,7 +1760,7 @@ gstd::value StgStageScript::Func_CreateShotOB1(gstd::script_machine *machine, in
         obj->SetDelay(delay);
         obj->SetOwnerType(typeOwner);
 
-        auto pattern = make_unique<StgMovePattern_XY>(obj.get());
+        auto pattern = std::make_unique<StgMovePattern_XY>(obj.get());
 
         pattern->SetSpeedX(speedX);
         pattern->SetSpeedY(speedY);
@@ -1826,7 +1797,7 @@ gstd::value StgStageScript::Func_CreateShotC1(gstd::script_machine *machine, int
       obj->SetDelay(delay);
       obj->SetOwnerType(typeOwner);
 
-      auto pattern = make_unique<StgMovePattern_XY_Angle>(obj.get());
+      auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj.get());
 
       pattern->SetSpeedX(speedX);
       pattern->SetSpeedY(speedY);
@@ -1868,7 +1839,7 @@ gstd::value StgStageScript::Func_CreateShotC2(gstd::script_machine *machine, int
       obj->SetDelay(delay);
       obj->SetOwnerType(typeOwner);
 
-      auto pattern = make_unique<StgMovePattern_XY_Angle>(obj.get());
+      auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj.get());
 
       pattern->SetSpeedX(speedX);
       pattern->SetSpeedY(speedY);
@@ -1914,7 +1885,7 @@ gstd::value StgStageScript::Func_CreateShotOC1(gstd::script_machine *machine, in
         obj->SetDelay(delay);
         obj->SetOwnerType(typeOwner);
 
-        auto pattern = make_unique<StgMovePattern_XY_Angle>(obj.get());
+        auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj.get());
 
         pattern->SetSpeedX(speedX);
         pattern->SetSpeedY(speedY);
@@ -2173,7 +2144,7 @@ gstd::value StgStageScript::Func_SetShotAutoDeleteClip(gstd::script_machine *mac
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
-  DxRect<LONG> rect(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
+  irect rect = irect::fromLTRB(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
   stageController->GetShotManager()->SetShotDeleteClip(rect);
 
   return value();
@@ -2211,7 +2182,7 @@ gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine
       return script->CreateIntArrayValue(list, 3U);
     }
     case INFO_BLEND:
-      return script->CreateIntValue(MODE_BLEND_NONE);
+      return script->CreateIntValue(0);
     case INFO_COLLISION:
       return script->CreateFloatValue(0);
     case INFO_COLLISION_LIST: {
@@ -2228,19 +2199,20 @@ gstd::value StgStageScript::Func_GetShotDataInfoA1(gstd::script_machine *machine
     case INFO_EXISTS:
       return script->CreateBooleanValue(true);
     case INFO_PATH:
-      return script->CreateStringValue(shotData->GetFrame(0)->GetVertexBufferContainer()->GetTexture()->GetName());
+      return script->CreateStringValue(shotData->GetFrame(0)->GetVertexBufferContainer()->GetTexture()->name());
     case INFO_RECT: {
-      DxRect<LONG> *rect = shotData->GetFrame(0)->GetSourceRect();
-      return script->CreateIntArrayValue(reinterpret_cast<LONG *>(rect), 4U);
+      irect *rect = shotData->GetFrame(0)->GetSourceRect();
+      int32_t listValue[4] = {rect->left(), rect->top(), rect->right(), rect->bottom()};
+      return script->CreateIntArrayValue(listValue, 4U);
     }
     case INFO_DELAY_COLOR: {
       D3DCOLOR color = shotData->GetDelayColor();
       byte listColor[4];
-      ColorAccess::ToByteArray(color, listColor);
+      DxMath::ToByteArray(color, listColor);
       return script->CreateIntArrayValue(listColor + 1, 3U);
     }
     case INFO_BLEND:
-      return script->CreateIntValue(shotData->GetRenderType());
+      return script->CreateIntValue(static_cast<int64_t>(shotData->GetRenderType()));
     case INFO_COLLISION: {
       auto &listCircle = shotData->GetIntersectionCircleList();
       float radius = listCircle.size() > 0 ? listCircle[0].GetR() : 0;
@@ -2480,7 +2452,7 @@ gstd::value StgStageScript::Func_StartItemScript(gstd::script_machine *machine, 
   path = PathProperty::GetUnique(path);
 
   int type = script->GetScriptType();
-  shared_ptr<ManagedScript> idScript = scriptManager->LoadScript(scriptManager, path, StgStageScript::TYPE_ITEM);
+  Rc<ManagedScript> idScript = scriptManager->LoadScript(scriptManager, path, StgStageScript::TYPE_ITEM);
   scriptManager->StartScript(idScript);
   scriptManager->SetItemScript(idScript);
 
@@ -2551,7 +2523,7 @@ gstd::value StgStageScript::Func_SetItemAutoDeleteClip(gstd::script_machine *mac
   StgStageScript *script = (StgStageScript *)machine->data;
   StgStageController *stageController = script->stageController_;
 
-  DxRect<LONG> rect(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
+  irect rect = irect::fromLTRB(-argv[0].as_int(), -argv[1].as_int(), argv[2].as_int(), argv[3].as_int());
   stageController->GetItemManager()->SetItemDeleteClip(rect);
 
   return value();
@@ -2738,7 +2710,7 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeed(gstd::script_machine *machine,
       switch (_pattern->GetType()) {
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           pattern->SetSpeedX(pattern->GetSpeedX() * speedNorm);
           pattern->SetSpeedY(pattern->GetSpeedY() * speedNorm);
         }
@@ -2764,7 +2736,7 @@ gstd::value StgStageScript::Func_ObjMove_SetAngle(gstd::script_machine *machine,
       switch (_pattern->GetType()) {
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           pattern->SetSpeedXY(cos(angle) * speed, sin(angle) * speed);
         }
         break;
@@ -2786,13 +2758,13 @@ gstd::value StgStageScript::Func_ObjMove_SetAcceleration(gstd::script_machine *m
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->acceleration = accel;
         }
         break;
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           double accX = pattern->accelerationX;
           double accY = pattern->accelerationY;
           double accMul = accel / hypot(accX, accY);
@@ -2802,7 +2774,7 @@ gstd::value StgStageScript::Func_ObjMove_SetAcceleration(gstd::script_machine *m
         }
         break;
       default: {
-        auto pattern = make_unique<StgMovePattern_Angle>(obj);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
         pattern->acceleration = accel;
 
         obj->AddPattern(0, MOVE(pattern));
@@ -2823,17 +2795,17 @@ gstd::value StgStageScript::Func_ObjMove_SetAngularVelocity(gstd::script_machine
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->angularVelocity = ang;
         }
         break;
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY_Angle *>(_pattern)) {
           pattern->angOffsetVelocity = ang;
         }
         break;
       default: {
-        auto pattern = make_unique<StgMovePattern_Angle>(obj);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
         pattern->angularVelocity = ang;
 
         obj->AddPattern(0, MOVE(pattern));
@@ -2853,13 +2825,13 @@ gstd::value StgStageScript::Func_ObjMove_SetMaxSpeed(gstd::script_machine *machi
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->maxSpeed = speed;
         }
         break;
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           double mx = pattern->maxSpeedX;
           double my = pattern->maxSpeedY;
           double mNorm = speed / hypot(mx, my);
@@ -2868,7 +2840,7 @@ gstd::value StgStageScript::Func_ObjMove_SetMaxSpeed(gstd::script_machine *machi
         }
         break;
       default: {
-        auto pattern = make_unique<StgMovePattern_Angle>(obj);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
         pattern->maxSpeed = speed;
 
         obj->AddPattern(0, MOVE(pattern));
@@ -2889,17 +2861,17 @@ gstd::value StgStageScript::Func_ObjMove_SetAngularAcceleration(gstd::script_mac
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->angularAcceleration = ang;
         }
         break;
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY_Angle *>(_pattern)) {
           pattern->angOffsetAcceleration = ang;
         }
         break;
       default: {
-        auto pattern = make_unique<StgMovePattern_Angle>(obj);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
         pattern->angularAcceleration = ang;
 
         obj->AddPattern(0, MOVE(pattern));
@@ -2920,17 +2892,17 @@ gstd::value StgStageScript::Func_ObjMove_SetAngularMaxVelocity(gstd::script_mach
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->angularMaxVelocity = ang;
         }
         break;
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY_Angle *>(_pattern)) {
           pattern->angOffsetMaxVelocity = ang;
         }
         break;
       default: {
-        auto pattern = make_unique<StgMovePattern_Angle>(obj);
+        auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
         pattern->angularMaxVelocity = ang;
 
         obj->AddPattern(0, MOVE(pattern));
@@ -2967,7 +2939,7 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeedX(gstd::script_machine *machine
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           double sx = speed;
           double sy = pattern->GetSpeedY();
 
@@ -2977,7 +2949,7 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeedX(gstd::script_machine *machine
         break;
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           pattern->SetSpeedX(speed);
         }
         break;
@@ -3010,7 +2982,7 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeedY(gstd::script_machine *machine
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           double sx = pattern->GetSpeedX();
           double sy = speed;
 
@@ -3020,7 +2992,7 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeedY(gstd::script_machine *machine
         break;
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           pattern->SetSpeedY(speed);
         }
         break;
@@ -3054,14 +3026,14 @@ gstd::value StgStageScript::Func_ObjMove_SetSpeedXY(gstd::script_machine *machin
     if (auto _pattern = obj->GetPattern()) {
       switch (_pattern->GetType()) {
       case MovePatternType::Angle:
-        if (auto pattern = dcast(StgMovePattern_Angle *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_Angle *>(_pattern)) {
           pattern->SetDirectionAngle(atan2(speedY, speedX));
           pattern->speed = hypot(speedX, speedY);
         }
         break;
       case MovePatternType::XY:
       case MovePatternType::XY_WithAngle:
-        if (auto pattern = dcast(StgMovePattern_XY *, _pattern)) {
+        if (auto pattern = dynamic_cast<StgMovePattern_XY *>(_pattern)) {
           pattern->SetSpeedXY(speedX, speedY);
         }
         break;
@@ -3084,7 +3056,7 @@ gstd::value StgStageScript::Func_ObjMove_SetDestAtSpeed(gstd::script_machine *ma
     double ty = argv[2].as_float();
     double speed = argv[3].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Line_Speed>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Speed>(obj);
 
     pattern->SetAtSpeed(tx, ty, speed);
     obj->SetPattern(MOVE(pattern));
@@ -3109,7 +3081,7 @@ gstd::value StgStageScript::Func_ObjMove_SetDestAtFrame(gstd::script_machine *ma
       lerpModeDiff = Math::Lerp::GetFuncDifferential<double>(type);
     }
 
-    auto pattern = make_unique<StgMovePattern_Line_Frame>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Frame>(obj);
 
     pattern->SetAtFrame(tx, ty, frame, lerpMode, lerpModeDiff);
 
@@ -3128,7 +3100,7 @@ gstd::value StgStageScript::Func_ObjMove_SetDestAtWeight(gstd::script_machine *m
     double weight = argv[3].as_float();
     double maxSpeed = argv[4].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Line_Weight>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Weight>(obj);
 
     pattern->SetAtWeight(tx, ty, weight, maxSpeed);
 
@@ -3147,7 +3119,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternA1(gstd::script_machine *mach
     double speed = argv[2].as_float();
     double angle = argv[3].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
     pattern->AddCommand(StgMovePattern_Angle::SET_ZERO, 0);
 
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
@@ -3170,7 +3142,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternA2(gstd::script_machine *mach
     double maxsp = argv[5].as_float();
     double agvel = argv[6].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
@@ -3196,7 +3168,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternA3(gstd::script_machine *mach
     double agvel = argv[6].as_float();
     int idShot = argv[7].as_int();
 
-    auto pattern = make_unique<StgMovePattern_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
@@ -3225,7 +3197,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternA4(gstd::script_machine *mach
     int idGraphic = argv[7].as_int();
     int idRelative = argv[8].as_int();
 
-    auto pattern = make_unique<StgMovePattern_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
@@ -3257,7 +3229,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternA5(gstd::script_machine *mach
     int idGraphic = argv[9].as_int();
     int idRelative = argv[10].as_int();
 
-    auto pattern = make_unique<StgMovePattern_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
     pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
@@ -3284,7 +3256,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternB1(gstd::script_machine *mach
     double speedX = argv[2].as_float();
     double speedY = argv[3].as_float();
 
-    auto pattern = make_unique<StgMovePattern_XY>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY>(obj);
     pattern->AddCommand(StgMovePattern_XY::SET_ZERO, 0);
 
     pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
@@ -3308,7 +3280,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternB2(gstd::script_machine *mach
     double maxspX = argv[6].as_float();
     double maxspY = argv[7].as_float();
 
-    auto pattern = make_unique<StgMovePattern_XY>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
     pattern->AddCommandChecked(StgMovePattern_XY::SET_S_Y, speedY);
@@ -3336,7 +3308,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternB3(gstd::script_machine *mach
     double maxspY = argv[7].as_float();
     int idGraphic = argv[8].as_int();
 
-    auto pattern = make_unique<StgMovePattern_XY>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
     pattern->AddCommandChecked(StgMovePattern_XY::SET_S_Y, speedY);
@@ -3362,7 +3334,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternC1(gstd::script_machine *mach
     double speedY = argv[3].as_float();
     double angOff = argv[4].as_float();
 
-    auto pattern = make_unique<StgMovePattern_XY_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
     pattern->AddCommand(StgMovePattern_XY_Angle::SET_ZERO, 0);
 
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
@@ -3389,7 +3361,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternC2(gstd::script_machine *mach
     double angOff = argv[8].as_float();
     double angVel = argv[9].as_float();
 
-    auto pattern = make_unique<StgMovePattern_XY_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
@@ -3421,7 +3393,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternC3(gstd::script_machine *mach
     double angVel = argv[9].as_float();
     int idShot = argv[10].as_int();
 
-    auto pattern = make_unique<StgMovePattern_XY_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
@@ -3457,7 +3429,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternC4(gstd::script_machine *mach
     double angMax = argv[11].as_float();
     int idShot = argv[12].as_int();
 
-    auto pattern = make_unique<StgMovePattern_XY_Angle>(obj);
+    auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
     pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
@@ -3487,7 +3459,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternD1(gstd::script_machine *mach
     double ty = argv[3].as_float();
     double speed = argv[4].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Line_Speed>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Speed>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, tx);
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, ty);
@@ -3508,9 +3480,9 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternD2(gstd::script_machine *mach
     double ty = argv[3].as_float();
     // These are only doubles so they can fit in the command list
     double frameEnd = argv[4].as_float();
-    double lerpMode = (argc == 6) ? argv[5].as_float() : Math::Lerp::LINEAR;
+    double lerpMode = (argc == 6) ? argv[5].as_float() : (double)Math::Lerp::Type::Linear;
 
-    auto pattern = make_unique<StgMovePattern_Line_Frame>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Frame>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, tx);
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, ty);
@@ -3533,7 +3505,7 @@ gstd::value StgStageScript::Func_ObjMove_AddPatternD3(gstd::script_machine *mach
     double weight = argv[4].as_float();
     double maxSpeed = argv[5].as_float();
 
-    auto pattern = make_unique<StgMovePattern_Line_Weight>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Line_Weight>(obj);
 
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, tx);
     pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, ty);
@@ -3604,10 +3576,10 @@ gstd::value StgStageScript::Func_ObjEnemy_Create(gstd::script_machine *machine, 
   } else if (type == TypeObject::EnemyBoss) {
     Rc<StgEnemyBossSceneObject> objScene = enemyManager->GetBossSceneObject();
     if (objScene == nullptr) {
-      throw gstd::wexception("Cannot create a boss enemy as there is no active enemy boss scene object.");
+      throw Exception("Cannot create a boss enemy as there is no active enemy boss scene object.");
     }
 
-    shared_ptr<StgEnemyBossSceneData> data = objScene->GetActiveData();
+    Rc<StgEnemyBossSceneData> data = objScene->GetActiveData();
     int id = data->GetEnemyBossIdInCreate();
     return script->CreateIntValue(id);
   }
@@ -3839,7 +3811,7 @@ gstd::value StgStageScript::Func_ObjEnemy_GetIntersectionCircleListToShot(gstd::
 
     for (auto itr = listIntersection->cbegin(); itr != listIntersection->cend(); ++itr) {
       if (!itr->expired()) {
-        DxCircle &circle = dynamic_cast<StgIntersectionTarget_Circle *>(itr->get())->GetCircle();
+        DxCircle &circle = dynamic_cast<StgIntersectionTarget_Circle *>(itr->lock().get())->GetCircle();
         listValue[0] = circle.GetX();
         listValue[1] = circle.GetY();
         listValue[2] = circle.GetR();
@@ -3863,7 +3835,7 @@ gstd::value StgStageScript::Func_ObjEnemy_GetIntersectionCircleListToPlayer(gstd
 
     for (auto itr = listIntersection->cbegin(); itr != listIntersection->cend(); ++itr) {
       if (!itr->expired()) {
-        DxCircle &circle = dynamic_cast<StgIntersectionTarget_Circle *>(itr->get())->GetCircle();
+        DxCircle &circle = dynamic_cast<StgIntersectionTarget_Circle *>(itr->lock().get())->GetCircle();
         listValue[0] = circle.GetX();
         listValue[1] = circle.GetY();
         listValue[2] = circle.GetR();
@@ -3930,7 +3902,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_Add(gstd::script_machine *mac
     String path = argv[2].as_string();
     path = PathProperty::GetUnique(path);
 
-    shared_ptr<StgEnemyBossSceneData> data(new StgEnemyBossSceneData());
+    Rc<StgEnemyBossSceneData> data(new StgEnemyBossSceneData());
     data->SetParent(obj);
     data->SetPath(path);
     obj->AddData(step, data);
@@ -3979,7 +3951,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_GetInfo(gstd::script_machine 
     return value();
   }
 
-  shared_ptr<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
+  Rc<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
   switch (type) {
   case INFO_IS_SPELL: {
     bool res = false;
@@ -4004,7 +3976,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_GetInfo(gstd::script_machine 
   case INFO_TIMER: {
     double res = 0;
     if (sceneData) {
-      const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
+      const uint32_t STANDARD_FPS = DnhConfiguration::instance().standardFps;
 
       int timer = sceneData->GetSpellTimer();
       res = timer < 0 ? 99 : (timer / STANDARD_FPS);
@@ -4078,7 +4050,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_SetSpellTimer(gstd::script_ma
   int id = argv[0].as_int();
   StgEnemyBossSceneObject *obj = script->GetObjectPointerAs<StgEnemyBossSceneObject>(id);
   if (obj) {
-    shared_ptr<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
+    Rc<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
     if (sceneData) {
       int timer = argv[1].as_int();
       sceneData->SetSpellTimer(timer);
@@ -4092,7 +4064,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_StartSpell(gstd::script_machi
   int id = argv[0].as_int();
   StgEnemyBossSceneObject *obj = script->GetObjectPointerAs<StgEnemyBossSceneObject>(id);
   if (obj) {
-    shared_ptr<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
+    Rc<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
     if (sceneData) {
       sceneData->SetSpellCard(true);
       script->scriptManager_->RequestEventAll(EV_START_BOSS_SPELL);
@@ -4106,7 +4078,7 @@ gstd::value StgStageScript::Func_ObjEnemyBossScene_EndSpell(gstd::script_machine
   int id = argv[0].as_int();
   StgEnemyBossSceneObject *obj = script->GetObjectPointerAs<StgEnemyBossSceneObject>(id);
   if (obj) {
-    shared_ptr<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
+    Rc<StgEnemyBossSceneData> sceneData = obj->GetActiveData();
     if (sceneData) {
       sceneData->SetSpellCard(false);
       script->scriptManager_->RequestEventAll(EV_END_BOSS_SPELL);
@@ -4602,7 +4574,7 @@ gstd::value StgStageScript::Func_ObjShot_SetDelayScaleParameter(gstd::script_mac
   StgShotObject *obj = script->GetObjectPointerAs<StgShotObject>(id);
   if (obj) {
     StgShotObject::DelayParameter *delay = obj->GetDelayParameter();
-    delay->scale = D3DXVECTOR3(argv[1].as_float(), argv[2].as_float(), argv[3].as_float());
+    delay->scale = vec3(argv[1].as_float(), argv[2].as_float(), argv[3].as_float());
   }
   return value();
 }
@@ -4613,7 +4585,7 @@ gstd::value StgStageScript::Func_ObjShot_SetDelayAlphaParameter(gstd::script_mac
   StgShotObject *obj = script->GetObjectPointerAs<StgShotObject>(id);
   if (obj) {
     StgShotObject::DelayParameter *delay = obj->GetDelayParameter();
-    delay->alpha = D3DXVECTOR3(argv[1].as_float(), argv[2].as_float(), argv[3].as_float());
+    delay->alpha = vec3(argv[1].as_float(), argv[2].as_float(), argv[3].as_float());
   }
   return value();
 }
@@ -4627,9 +4599,9 @@ gstd::value StgStageScript::Func_ObjShot_SetDelayMode(gstd::script_machine *mach
     delay->type = argv[1].as_float();
 
     auto SetFunc = [](uint8_t typeLerp, StgShotObject::DelayParameter::lerp_func &target) {
-      if (typeLerp == Math::Lerp::ACCELERATE)
+      if (typeLerp == (uint8_t)Math::Lerp::Type::Accelerate)
         target = Math::Lerp::Decelerate<float, float>;
-      else if (typeLerp == Math::Lerp::DECELERATE)
+      else if (typeLerp == (uint8_t)Math::Lerp::Type::Decelerate)
         target = Math::Lerp::Accelerate<float, float>;
       else
         target = Math::Lerp::GetFunc<float, float>((Math::Lerp::Type)typeLerp);
@@ -4882,7 +4854,7 @@ gstd::value StgStageScript::Func_ObjStLaser_SetDelayScale(gstd::script_machine *
   int id = argv[0].as_int();
   StgStraightLaserObject *obj = script->GetObjectPointerAs<StgStraightLaserObject>(id);
   if (obj) {
-    D3DXVECTOR2 scale = D3DXVECTOR2(argv[1].as_float(), argv[2].as_float());
+    vec2 scale = vec2(argv[1].as_float(), argv[2].as_float());
     obj->SetSourceEndScale(scale);
   }
   return value();
@@ -4989,7 +4961,7 @@ gstd::value StgStageScript::Func_ObjCrLaser_GetNodeAngle(gstd::script_machine *m
   if (obj) {
     StgCurveLaserObject::LaserNode *ptr = (StgCurveLaserObject::LaserNode *)argv[1].as_int();
     if (ptr && ptr->parent == obj) {
-      D3DXVECTOR2 &vec = ptr->vertOff[0];
+      vec2 &vec = ptr->vertOff[0];
       angle = Math::RadianToDegree(atan2(vec.y, vec.x)) + 90.0;
     }
   }
@@ -5025,7 +4997,7 @@ gstd::value StgStageScript::Func_ObjCrLaser_GetNodeColor(gstd::script_machine *m
   }
 
   byte listColor[4];
-  ColorAccess::ToByteArray(color, listColor);
+  DxMath::ToByteArray(color, listColor);
   return script->CreateIntArrayValue(listColor, 3U);
 }
 gstd::value StgStageScript::Func_ObjCrLaser_GetNodeColorHex(gstd::script_machine *machine, int argc,
@@ -5058,9 +5030,9 @@ gstd::value StgStageScript::Func_ObjCrLaser_SetNode(gstd::script_machine *machin
 
       float width = (argc == 7) ? argv[6].as_float() : 1.0f;
 
-      D3DXVECTOR2 rMove = D3DXVECTOR2(-sinf(angle), cosf(angle));
+      vec2 rMove = vec2(-sinf(angle), cosf(angle));
 
-      StgCurveLaserObject::LaserNode node = obj->CreateNode(D3DXVECTOR2(x, y), rMove, width, color);
+      StgCurveLaserObject::LaserNode node = obj->CreateNode(vec2(x, y), rMove, width, color);
       *ptr = node;
     }
   }
@@ -5076,7 +5048,7 @@ gstd::value StgStageScript::Func_ObjCrLaser_SetNodePosition(gstd::script_machine
     if (ptr && ptr->parent == obj) {
       float x = argv[2].as_float();
       float y = argv[3].as_float();
-      ptr->pos = D3DXVECTOR2(x, y);
+      ptr->pos = vec2(x, y);
     }
   }
   return value();
@@ -5090,7 +5062,7 @@ gstd::value StgStageScript::Func_ObjCrLaser_SetNodeAngle(gstd::script_machine *m
     StgCurveLaserObject::LaserNode *ptr = (StgCurveLaserObject::LaserNode *)argv[1].as_int();
     if (ptr && ptr->parent == obj) {
       float angle = Math::DegreeToRadian(argv[2].as_float());
-      D3DXVECTOR2 rMove = D3DXVECTOR2(-sinf(angle), cosf(angle));
+      vec2 rMove = vec2(-sinf(angle), cosf(angle));
 
       ptr->vertOff[0] = {rMove.x, rMove.y};
       ptr->vertOff[1] = {-rMove.x, -rMove.y};
@@ -5138,9 +5110,9 @@ gstd::value StgStageScript::Func_ObjCrLaser_AddNode(gstd::script_machine *machin
 
     float width = argc == 6 ? argv[5].as_float() : 1.0f;
 
-    D3DXVECTOR2 rMove = D3DXVECTOR2(-sinf(angle), cosf(angle));
+    vec2 rMove = vec2(-sinf(angle), cosf(angle));
 
-    StgCurveLaserObject::LaserNode node = obj->CreateNode(D3DXVECTOR2(x, y), rMove, width, color);
+    StgCurveLaserObject::LaserNode node = obj->CreateNode(vec2(x, y), rMove, width, color);
     obj->PushNode(node);
   }
   return value();
@@ -5494,7 +5466,7 @@ gstd::value StgStageScript::Func_ObjItem_SetDefinedMovePatternA1(gstd::script_ma
   if (obj) {
     int type = argv[1].as_int();
 
-    auto pattern = make_unique<StgMovePattern_Item>(obj);
+    auto pattern = std::make_unique<StgMovePattern_Item>(obj);
     pattern->itemMoveType = (StgMovePattern_Item::ItemMoveType)type;
 
     obj->SetPattern(MOVE(pattern));
@@ -5702,7 +5674,7 @@ gstd::value StgStageScript::Func_ObjCol_GetListOfIntersectedEnemyID(gstd::script
     Vec<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
     for (auto &wPtr : listIntersection) {
       if (!wPtr.expired()) {
-        if (StgEnemyObject *objEnemy = dynamic_cast<StgEnemyObject *>(wPtr.get()))
+        if (StgEnemyObject *objEnemy = dynamic_cast<StgEnemyObject *>(wPtr.lock().get()))
           listObjectID.push_back(objEnemy->GetDxScriptObjectID());
       }
     }
@@ -5720,7 +5692,7 @@ gstd::value StgStageScript::Func_ObjCol_GetListOfIntersectedShotID(gstd::script_
     Vec<std::weak_ptr<StgIntersectionObject>> &listIntersection = obj->GetIntersectedIdList();
     for (auto &wPtr : listIntersection) {
       if (!wPtr.expired()) {
-        if (StgShotObject *objShot = dynamic_cast<StgShotObject *>(wPtr.get())) {
+        if (StgShotObject *objShot = dynamic_cast<StgShotObject *>(wPtr.lock().get())) {
           if (objShot->GetOwnerType() == type) listObjectID.push_back(objShot->GetDxScriptObjectID());
         }
       }

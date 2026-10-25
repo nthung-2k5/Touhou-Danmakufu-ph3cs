@@ -1,7 +1,6 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
+#include "../Graphics/FrameRenderer.hpp"
 #include "StgCommon.hpp"
 #include "StgCommonData.hpp"
 #include "StgEnemy.hpp"
@@ -15,6 +14,7 @@
 #include "StgUserExtendScene.hpp"
 
 class StgSystemInformation;
+
 //*******************************************************************
 // StgSystemController
 //*******************************************************************
@@ -60,7 +60,15 @@ public:
   void Render();
 
   void RenderScriptObject();
-  void RenderScriptObject(int priMin, int priMax);
+  void RenderScriptObject(RenderLayer layer);
+
+  // Replaces StgSystemInformation::SetInvalidRenderPriority/GetInvalidRenderPriorityMin/Max - the
+  // old scheme was a single global numeric window ("this priority band is invisible"); the layer
+  // scheme has no single global numeric space, so this targets a specific layer's sub-layer
+  // range directly. Judgment call: the script-facing SetInvalidRenderPriorityA1 (StgControlScript)
+  // targets RenderLayer::World, since that's where the old StgFrame priority band lived.
+  void SetSubLayerVisible(RenderLayer layer, u16 subLayerMin, u16 subLayerMax, bool visible);
+  void ClearSubLayerVisibility(RenderLayer layer);
 
   bool CheckMeshAndClearZBuffer(DxScriptRenderObject *obj);
 
@@ -69,15 +77,16 @@ public:
   Rc<StgSystemInformation> GetSystemInformation() { return infoSystem_; }
 
   StgStageController *GetStageController() { return stageController_.get(); }
+
   StgPackageController *GetPackageController() { return packageController_.get(); }
 
   StgControlScriptInformation *GetControlScriptInformation() { return infoControlScript_.get(); }
 
   ScriptEngineCache *GetScriptEngineCache() { return scriptEngineCache_.get(); }
+
   ScriptCommonDataManager *GetCommonDataManager() { return commonDataManager_.get(); }
 
-  void StartStgScene(Rc<StgStageInformation> infoStage,
-                     Rc<ReplayInformation::StageData> replayStageData);
+  void StartStgScene(Rc<StgStageInformation> infoStage, Rc<ReplayInformation::StageData> replayStageData);
   void StartStgScene(Rc<StgStageStartData> startData);
 
   void TransStgEndScene();
@@ -85,7 +94,7 @@ public:
 
   Rc<ReplayInformation> CreateReplayInformation();
   void TerminateScriptAll();
-  Vec<weak_ptr<ScriptManager>> GetScriptManagers();
+  Vec<Weak<ScriptManager>> GetScriptManagers();
 };
 
 //*******************************************************************
@@ -114,8 +123,6 @@ private:
   Rc<ScriptInformation> infoMain_;
   Rc<ReplayInformation> infoReplayActive_;
 
-  int invalidPriMin_;
-  int invalidPriMax_;
   BTreeSet<int16_t> listReplayTargetKey_;
 
 public:
@@ -124,33 +131,46 @@ public:
 
   bool IsPackageMode();
   void ResetRetry();
+
   int GetScene() { return scene_; }
+
   void SetScene(int scene) { scene_ = scene; }
+
   bool IsStgEnd() { return bEndStg_; }
+
   void SetStgEnd() { bEndStg_ = true; }
+
   bool IsRetry() { return bRetry_; }
+
   void SetRetry() { bRetry_ = true; }
+
   bool IsError() { return listError_.size() > 0; }
+
   void SetError(const String &error) { listError_.push_back(error); }
+
   String GetErrorMessage();
 
   String &GetPauseScriptPath() { return pathPauseScript_; }
+
   void SetPauseScriptPath(const String &path) { pathPauseScript_ = path; }
+
   String &GetEndSceneScriptPath() { return pathEndSceneScript_; }
+
   void SetEndSceneScriptPath(const String &path) { pathEndSceneScript_ = path; }
+
   String &GetReplaySaveSceneScriptPath() { return pathReplaySaveSceneScript_; }
+
   void SetReplaySaveSceneScriptPath(const String &path) { pathReplaySaveSceneScript_ = path; }
 
   Rc<ScriptInformation> GetMainScriptInformation() { return infoMain_; }
+
   void SetMainScriptInformation(Rc<ScriptInformation> info) { infoMain_ = info; }
 
   Rc<ReplayInformation> GetActiveReplayInformation() { return infoReplayActive_; }
+
   void SetActiveReplayInformation(Rc<ReplayInformation> info) { infoReplayActive_ = info; }
 
-  void SetInvalidRenderPriority(int priMin, int priMax);
-  int GetInvalidRenderPriorityMin() { return invalidPriMin_; }
-  int GetInvalidRenderPriorityMax() { return invalidPriMax_; }
-
   void AddReplayTargetKey(int16_t id) { listReplayTargetKey_.insert(id); }
+
   BTreeSet<int16_t> &GetReplayTargetKeyList() { return listReplayTargetKey_; }
 };

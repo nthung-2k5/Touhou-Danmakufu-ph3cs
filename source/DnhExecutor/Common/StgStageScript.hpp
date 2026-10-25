@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 #include "StgControlScript.hpp"
 
@@ -14,13 +12,13 @@ class StgStageScript;
 class StgStageScriptManager : public StgControlScriptManager {
 protected:
   StgStageController *stageController_;
-  shared_ptr<StgStageScriptObjectManager> objManager_;
+  Rc<StgStageScriptObjectManager> objManager_;
 
   int64_t idPlayerScript_;
   int64_t idItemScript_;
 
-  weak_ptr<ManagedScript> ptrPlayerScript_;
-  weak_ptr<ManagedScript> ptrItemScript_;
+  Weak<ManagedScript> ptrPlayerScript_;
+  Weak<ManagedScript> ptrItemScript_;
 
 public:
   StgStageScriptManager(StgStageController *stageController);
@@ -29,21 +27,27 @@ public:
   virtual void SetError(String error);
   virtual bool IsError();
 
-  shared_ptr<StgStageScriptObjectManager> GetObjectManager() { return objManager_; }
-  virtual shared_ptr<ManagedScript> Create(shared_ptr<ScriptManager> manager, int type) override;
+  Rc<StgStageScriptObjectManager> GetObjectManager() { return objManager_; }
+
+  virtual Rc<ManagedScript> Create(Rc<ScriptManager> manager, int type) override;
 
   int64_t GetPlayerScriptID() { return idPlayerScript_; }
+
   int64_t GetItemScriptID() { return idItemScript_; }
-  void SetPlayerScript(weak_ptr<ManagedScript> id);
-  void SetItemScript(weak_ptr<ManagedScript> id);
-  weak_ptr<ManagedScript> GetPlayerScript() { return ptrPlayerScript_; }
-  weak_ptr<ManagedScript> GetItemScript() { return ptrItemScript_; }
+
+  void SetPlayerScript(Weak<ManagedScript> id);
+  void SetItemScript(Weak<ManagedScript> id);
+
+  Weak<ManagedScript> GetPlayerScript() { return ptrPlayerScript_; }
+
+  Weak<ManagedScript> GetItemScript() { return ptrItemScript_; }
 };
 
 //*******************************************************************
 // StgStageScriptObjectManager
 //*******************************************************************
 class StgPlayerObject;
+
 class StgStageScriptObjectManager : public DxScriptObjectManager {
   StgStageController *stageController_;
 
@@ -60,7 +64,9 @@ public:
   virtual void RenderObject(int priMin, int priMax);
 
   int GetPlayerObjectID() { return idObjPlayer_; }
+
   Rc<StgPlayerObject> GetPlayerObject() { return ptrObjPlayer_; }
+
   int CreatePlayerObject();
 };
 
@@ -172,33 +178,28 @@ public:
   virtual ~StgStageScript();
 
   StgStageController *GetStageController() { return stageController_; }
+
   Rc<StgStageScriptObjectManager> GetStgObjectManager();
 
   // STG共通関数：共通データ
-  static gstd::value Func_SaveCommonDataAreaToReplayFile(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv);
-  static gstd::value Func_LoadCommonDataAreaFromReplayFile(gstd::script_machine *machine, int argc,
-                                                           const gstd::value *argv);
+  static gstd::value
+  Func_SaveCommonDataAreaToReplayFile(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_LoadCommonDataAreaFromReplayFile(gstd::script_machine *machine, int argc, const gstd::value *argv);
 
   // STG共通関数：システム関連
   static gstd::value Func_GetMainStgScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_GetMainStgScriptDirectory(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_SetStgFrame(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_SetItemRenderPriorityI(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_SetShotRenderPriorityI(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_GetStgFrameRenderPriorityMinI(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
-  static gstd::value Func_GetStgFrameRenderPriorityMaxI(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
-  static gstd::value Func_GetItemRenderPriorityI(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_GetShotRenderPriorityI(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_GetPlayerRenderPriorityI(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_GetCameraFocusPermitPriorityI(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
+  static gstd::value Func_SetItemRenderSubLayerI(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value Func_SetShotRenderSubLayerI(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value Func_GetItemRenderSubLayerI(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value Func_GetShotRenderSubLayerI(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value Func_GetPlayerRenderSubLayerI(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_CloseStgScene(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_GetReplayFps(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_SetIntersectionVisualization);
-  DNH_FUNCAPI_DECL_(Func_SetIntersectionVisualizationRenderPriority);
+  DNH_FUNCAPI_DECL_(Func_SetIntersectionVisualizationRenderSubLayer);
 
   // STG共通関数：自機
   static gstd::value Func_GetPlayerObjectID(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -212,8 +213,8 @@ public:
   static gstd::value Func_SetPlayerDownStateFrame(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_SetPlayerRebirthFrame(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_SetPlayerRebirthLossFrame(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_SetPlayerAutoItemCollectLine(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
+  static gstd::value
+  Func_SetPlayerAutoItemCollectLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_GetPlayerAutoItemCollectLine);
   template <void (StgPlayerObject::*Func)(bool)> DNH_FUNCAPI_DECL_(Func_SetPlayerInfoAsBool);
   template <double (StgPlayerObject::*Func)(void), int DEF> DNH_FUNCAPI_DECL_(Func_GetPlayerInfoAsDbl);
@@ -255,16 +256,16 @@ public:
   static gstd::value Func_GetEnemyBossSceneObjectID(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_GetEnemyBossObjectID(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_GetAllEnemyID(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_GetIntersectionRegistedEnemyID(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv);
-  static gstd::value Func_GetAllEnemyIntersectionPosition(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
-  static gstd::value Func_GetEnemyIntersectionPosition(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
-  static gstd::value Func_GetEnemyIntersectionPositionByIdA1(gstd::script_machine *machine, int argc,
-                                                             const gstd::value *argv);
-  static gstd::value Func_GetEnemyIntersectionPositionByIdA2(gstd::script_machine *machine, int argc,
-                                                             const gstd::value *argv);
+  static gstd::value
+  Func_GetIntersectionRegistedEnemyID(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_GetAllEnemyIntersectionPosition(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_GetEnemyIntersectionPosition(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_GetEnemyIntersectionPositionByIdA1(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_GetEnemyIntersectionPositionByIdA2(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_SetEnemyAutoDeleteClip(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_LoadEnemyShotData(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ReloadEnemyShotData(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -377,12 +378,12 @@ public:
   static gstd::value Func_ObjEnemy_SetDamageRate(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_ObjEnemy_SetDamageRateByShotDataID);
   DNH_FUNCAPI_DECL_(Func_ObjEnemy_SetMaximumDamage);
-  static gstd::value Func_ObjEnemy_AddIntersectionCircleA(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
-  static gstd::value Func_ObjEnemy_SetIntersectionCircleToShot(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv);
-  static gstd::value Func_ObjEnemy_SetIntersectionCircleToPlayer(gstd::script_machine *machine, int argc,
-                                                                 const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemy_AddIntersectionCircleA(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemy_SetIntersectionCircleToShot(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemy_SetIntersectionCircleToPlayer(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_ObjEnemy_GetIntersectionCircleListToShot);
   DNH_FUNCAPI_DECL_(Func_ObjEnemy_GetIntersectionCircleListToPlayer);
   DNH_FUNCAPI_DECL_(Func_ObjEnemy_SetEnableIntersectionPositionFetching);
@@ -391,13 +392,13 @@ public:
   static gstd::value Func_ObjEnemyBossScene_Create(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjEnemyBossScene_Regist(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjEnemyBossScene_Add(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjEnemyBossScene_LoadInThread(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemyBossScene_LoadInThread(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjEnemyBossScene_GetInfo(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjEnemyBossScene_SetSpellTimer(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
-  static gstd::value Func_ObjEnemyBossScene_StartSpell(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemyBossScene_SetSpellTimer(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjEnemyBossScene_StartSpell(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_ObjEnemyBossScene_EndSpell);
   DNH_FUNCAPI_DECL_(Func_ObjEnemyBossScene_SetUnloadCache);
 
@@ -418,15 +419,15 @@ public:
   static gstd::value Func_ObjShot_SetEraseShot(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_SetSpellFactor(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_ToItem(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjShot_SetIntersectionCircleA1(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
-  static gstd::value Func_ObjShot_SetIntersectionCircleA2(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
+  static gstd::value
+  Func_ObjShot_SetIntersectionCircleA1(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjShot_SetIntersectionCircleA2(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_SetIntersectionLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjShot_SetIntersectionEnable(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
-  static gstd::value Func_ObjShot_GetIntersectionEnable(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
+  static gstd::value
+  Func_ObjShot_SetIntersectionEnable(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjShot_GetIntersectionEnable(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_SetItemChange(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_GetDelay(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjShot_GetDamage(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -457,14 +458,14 @@ public:
 
   static gstd::value Func_ObjLaser_SetLength(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjLaser_SetRenderWidth(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjLaser_SetIntersectionWidth(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
+  static gstd::value
+  Func_ObjLaser_SetIntersectionWidth(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjLaser_SetInvalidLength(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjLaser_SetItemDistance(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjLaser_GetLength(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjLaser_GetRenderWidth(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjLaser_GetIntersectionWidth(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv);
+  static gstd::value
+  Func_ObjLaser_GetIntersectionWidth(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjStLaser_SetAngle(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjStLaser_GetAngle(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjStLaser_SetSource(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -514,12 +515,12 @@ public:
   static gstd::value Func_ObjItem_Create(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjItem_Regist(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjItem_SetItemID(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjItem_SetRenderScoreEnable(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
-  static gstd::value Func_ObjItem_SetAutoCollectEnableFlags(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv);
-  static gstd::value Func_ObjItem_SetDefinedMovePatternA1(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv);
+  static gstd::value
+  Func_ObjItem_SetRenderScoreEnable(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjItem_SetAutoCollectEnableFlags(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjItem_SetDefinedMovePatternA1(gstd::script_machine *machine, int argc, const gstd::value *argv);
   DNH_FUNCAPI_DECL_(Func_ObjItem_GetInfo);
   DNH_FUNCAPI_DECL_(Func_ObjItem_SetMoveToPlayer);
   DNH_FUNCAPI_DECL_(Func_ObjItem_IsMoveToPlayer);
@@ -532,18 +533,18 @@ public:
   DNH_FUNCAPI_DECL_(Func_ObjItem_SetPositionRounding);
 
   // STG共通関数：自機オブジェクト操作
-  static gstd::value Func_ObjPlayer_AddIntersectionCircleA1(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv);
-  static gstd::value Func_ObjPlayer_AddIntersectionCircleA2(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv);
+  static gstd::value
+  Func_ObjPlayer_AddIntersectionCircleA1(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjPlayer_AddIntersectionCircleA2(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjPlayer_ClearIntersection(gstd::script_machine *machine, int argc, const gstd::value *argv);
 
   // STG共通関数：当たり判定オブジェクト操作
   static gstd::value Func_ObjCol_IsIntersected(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjCol_GetListOfIntersectedEnemyID(gstd::script_machine *machine, int argc,
-                                                             const gstd::value *argv);
-  static gstd::value Func_ObjCol_GetListOfIntersectedShotID(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv);
+  static gstd::value
+  Func_ObjCol_GetListOfIntersectedEnemyID(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjCol_GetListOfIntersectedShotID(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjCol_GetIntersectedCount(gstd::script_machine *machine, int argc, const gstd::value *argv);
 };
 
@@ -605,8 +606,8 @@ public:
   static gstd::value Func_ObjSpell_SetDamage(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjSpell_SetPenetration(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_ObjSpell_SetEraseShot(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_ObjSpell_SetIntersectionCircle(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv);
-  static gstd::value Func_ObjSpell_SetIntersectionLine(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
+  static gstd::value
+  Func_ObjSpell_SetIntersectionCircle(gstd::script_machine *machine, int argc, const gstd::value *argv);
+  static gstd::value
+  Func_ObjSpell_SetIntersectionLine(gstd::script_machine *machine, int argc, const gstd::value *argv);
 };

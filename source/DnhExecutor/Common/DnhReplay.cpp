@@ -1,8 +1,10 @@
-﻿#include "DnhReplay.hpp"
-#include "../../Archive/CompressorStream.hpp"
+#include "DnhReplay.hpp"
+#include <Archive/CompressorStream.hpp>
 #include "DnhGcLibImpl.hpp"
 #include "StgCommonData.hpp"
 
+#include "../File/FileManager.hpp"
+#include "Core/Log.hpp"
 #include "Core/Path.hpp"
 
 //*******************************************************************
@@ -15,13 +17,14 @@ Vec<int> ReplayInformation::GetStageIndexList() {
 }
 
 String ReplayInformation::GetDateAsString() {
-  return std::format("{:04}/{:02}/{:02} {:02}:{:02}", date_.wYear, date_.wMonth, date_.wDay,
-                                           date_.wHour, date_.wMinute);
+  return std::format(
+    "{:04}/{:02}/{:02} {:02}:{:02}", date_.wYear, date_.wMonth, date_.wDay, date_.wHour, date_.wMinute
+  );
 }
 
-void ReplayInformation::SetUserData(const String &key, value val) { mUserData->SetValue(key, val); }
+void ReplayInformation::SetUserData(const String &key, gstd::value val) { mUserData->SetValue(key, val); }
 
-value ReplayInformation::GetUserData(const String &key) {
+gstd::value ReplayInformation::GetUserData(const String &key) {
   if (auto v = mUserData->GetValueRef(key)) return *v;
   return {};
 }
@@ -36,9 +39,10 @@ struct HeaderReplay {
 bool ReplayInformation::SaveToFile(const String &scriptPath, int index) {
   String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
   String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
-  String path = dir + scriptName + StringUtility::Format("_replay%02d.dat", index);
+  String path = dir + scriptName + std::format("_replay{:02}.dat", index);
 
-  File::CreateFileDirectory(dir);
+  std::error_code ec;
+  fs::create_directories(dir, ec);
 
   RecordBuffer rec;
 
@@ -58,7 +62,7 @@ bool ReplayInformation::SaveToFile(const String &scriptPath, int index) {
 
   Vec<int> listStage = GetStageIndexList();
   rec.setRecord<uint32_t>("stageCount", listStage.size());
-  rec.setRecord("stageIndexList", &listStage[0], sizeof(int) * listStage.size());
+  rec.setRecord("stageIndexList", memory::asBytes(listStage));
   for (int stage : listStage) {
     String key = std::format("stage{}", stage);
 
@@ -71,32 +75,33 @@ bool ReplayInformation::SaveToFile(const String &scriptPath, int index) {
   }
 
   {
-    ByteBuffer replayBase;
-    rec.Write(replayBase);
-    replayBase.Seek(0);
+    MemoryStream replayBase;
+    {
+      BinaryWriter writer(replayBase);
+      rec.write(writer);
+    }
+    replayBase.seek(0);
 
-    std::ofstream replayFile;
-    replayFile.open(path, std::ios::binary | std::ios::trunc);
-    if (replayFile.is_open()) {
+    auto replayFile = File::create(path);
+    if (replayFile) {
       HeaderReplay header = {
-          "DNHRPY\0",
-          DATA_VERSION_REPLAY,
+        "DNHRPY\0",
+        DATA_VERSION_REPLAY,
       };
-      replayFile.write((char *)&header, sizeof(HeaderReplay));
+      replayFile->write(memory::asBytes(header));
 
-      if (!CompressorStream::Deflate(replayBase, replayFile, replayBase.GetSize())) {
-        Logger::WriteError("ReplayInformation::SaveToFile: Failed to compress replay file");
+      if (!danmakufu::CompressorStream::deflate(replayBase, *replayFile, replayBase.length())) {
+        DNH_LOG_ERROR("ReplayInformation::SaveToFile: Failed to compress replay file");
       }
     } else {
-      Logger::WriteError("ReplayInformation::SaveToFile: Failed to create replay file.");
+      DNH_LOG_ERROR("ReplayInformation::SaveToFile: Failed to create replay file.");
     }
   }
 
   return true;
 }
 
-Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &scriptPath,
-                                                                     const String &fileName) {
+Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &scriptPath, const String &fileName) {
   String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
   //	String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
   //	String path = dir + scriptName + StringUtility::Format("_replay%02d.dat", index);
@@ -108,36 +113,38 @@ Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &scriptPath
 Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &path) {
   RecordBuffer rec;
   try {
-    shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-    if (reader == nullptr || !reader->Open())
-      throw wexception(ErrorUtility::GetFileNotFoundErrorMessage(path, false));
+    // FileManager::GetBase()->GetFileReader(path)->ReadToString() was the old blocking file-read
+    // API - the new danmakufu::FileManager returns a Stream instead (same fix already applied to
+    // DnhCommon.cpp/StgShot.cpp/StgItem.cpp this session).
+    Rc<Stream> stream = danmakufu::FileManager::instance().getFileStream(path);
+    if (!stream) throw Exception(ErrorUtility::GetFileNotFoundErrorMessage(path, false));
 
-    String source = reader->ReadToString();
-    Stringstream data(source);
+    const size_t totalSize = stream->length();
 
     // Let's be honest, there's no bloody way a replay can be that small.
-    if (source.size() < sizeof(HeaderReplay) + 0x40) return nullptr;
+    if (totalSize < sizeof(HeaderReplay) + 0x40) return nullptr;
 
-    data.seekg(0);
+    stream->seek(0);
 
     {
       HeaderReplay header{};
-      data.read((char *)&header, sizeof(HeaderReplay));
+      stream->read(memory::asWritableBytes(header));
 
       if (memcmp(header.magic, "DNHRPY\0\0", sizeof(header.magic)) != 0) {
-        throw wexception("File is not a ph3sx replay file");
+        throw Exception("File is not a ph3sx replay file");
       }
       if (header.version != DATA_VERSION_REPLAY) {
-        throw wexception("Replay version not compatible with engine version");
+        throw Exception("Replay version not compatible with engine version");
       }
     }
 
-    ByteBuffer bufDest;
-    size_t dataCount = source.size() - sizeof(HeaderReplay);
+    MemoryStream bufDest;
+    const size_t dataCount = totalSize - sizeof(HeaderReplay);
 
-    if (auto oSize = danmakufu::CompressorStream::inflate(data, bufDest, dataCount)) {
-      bufDest.Seek(0);
-      rec.Read(bufDest);
+    if (auto oSize = danmakufu::CompressorStream::inflate(*stream, bufDest, dataCount)) {
+      bufDest.seek(0);
+      BinaryReader reader(bufDest);
+      rec.read(reader);
     } else {
       return nullptr;
     }
@@ -169,7 +176,7 @@ Rc<ReplayInformation> ReplayInformation::CreateFromFile(const String &path) {
 
   Vec<int> listStage;
   listStage.resize(stageCount);
-  rec.getRecord("stageIndexList", &listStage[0], sizeof(int) * stageCount);
+  rec.getRecord("stageIndexList", memory::asWritableBytes(listStage));
   for (const int stage : listStage) {
     String key = std::format("stage{}", stage);
 
@@ -238,7 +245,7 @@ void ReplayInformation::StageData::ReadRecord(RecordBuffer &record) {
   {
     RecordBuffer recComMap = *record.getRecordAsRecordBuffer("mapCommonData");
     for (auto &iCommonData : recComMap.getKeyList()) {
-      auto &record = *recComMap.getRecordAsRecordBuffer(iCommonData);
+      auto record = *recComMap.getRecordAsRecordBuffer(iCommonData);
       mCommonData[iCommonData] = MOVE(record);
     }
   }
@@ -269,7 +276,7 @@ void ReplayInformation::StageData::WriteRecord(RecordBuffer &record) {
   // FPS list
   size_t countFramePerSecond = listFramePerSecond_.size();
   record.setRecord<uint32_t>("countFramePerSecond", countFramePerSecond);
-  record.setRecord("listFramePerSecond", &listFramePerSecond_[0], sizeof(FLOAT) * listFramePerSecond_.size());
+  record.setRecord("listFramePerSecond", memory::asBytes(listFramePerSecond_));
 
   // Common data
   {
@@ -298,7 +305,7 @@ void ReplayInformation::StageData::WriteRecord(RecordBuffer &record) {
 void ReplayInformationManager::updateInfoList(const String &scriptPath) {
   mInfoMap.clear();
 
-  String scriptName = Path(scriptPath);
+  String scriptName = PathProperty::GetFileNameWithoutExtension(scriptPath);
   String fileNameHead = scriptName + "_replay";
   String dir = EPathProperty::GetReplaySaveDirectory(scriptPath);
 
@@ -316,24 +323,20 @@ void ReplayInformationManager::updateInfoList(const String &scriptPath) {
     String strKey = fileName.substr(fileNameHead.size());
     strKey = PathProperty::GetFileNameWithoutExtension(strKey);
 
-    int index = StringUtility::ToInteger(strKey);
+    int index = atoi(strKey.c_str());
     if (index > 0) {
-      strKey = StringUtility::Format("%d", index);
+      strKey = std::to_string(index);
     } else {
       index = indexFree;
       indexFree++;
-      strKey = StringUtility::Format("%d", index);
+      strKey = std::to_string(index);
     }
 
-    int key = StringUtility::ToInteger(strKey);
+    int key = atoi(strKey.c_str());
     mInfoMap[key] = MOVE(info);
   }
 }
 
-Vec<int> ReplayInformationManager::indexList() const {
-  return mInfoMap | views::keys | ranges::to<Vec<int>>();
-}
+Vec<int> ReplayInformationManager::indexList() const { return mInfoMap | views::keys | ranges::to<Vec<int>>(); }
 
-Rc<ReplayInformation> ReplayInformationManager::info(const int index) const {
-  return findOptional(mInfoMap, index);
-}
+Rc<ReplayInformation> ReplayInformationManager::info(const int index) const { return findOptional(mInfoMap, index); }

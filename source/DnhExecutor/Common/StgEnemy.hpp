@@ -1,9 +1,11 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
+
+// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// below (StgEnemyObject's base class list etc.), same fix as StgShot/StgItem/StgPlayer.hpp.
+using namespace danmakufu;
 
 class StgEnemyObject;
 class StgEnemyBossSceneObject;
@@ -12,9 +14,15 @@ class StgEnemyBossSceneData;
 //*******************************************************************
 // StgEnemyManager
 //*******************************************************************
-class StgEnemyManager : public FileManager::LoadThreadListener {
+// FileManager::LoadThreadListener (the old FileManager's generic background-load-completion
+// callback interface - AddLoadThreadListener/LoadObject/LoadThreadEvent) doesn't exist on the
+// new danmakufu::FileManager (File/FileManager.hpp, a plain synchronous getFileStream() API) -
+// StgEnemyManager no longer inherits it. Only used by LoadBossSceneScriptsInThread/
+// CallFromLoadThread below (boss-scene sub-script background preloading, itself old-VM-script-
+// loading-dependent regardless of the threading mechanism) - stubbed together, not ported.
+class StgEnemyManager {
 private:
-  CriticalSection lock_;
+  Mutex lock_;
   std::atomic<bool> bLoadThreadCancel_;
   std::atomic<int> countLoad_;
 
@@ -25,7 +33,7 @@ private:
   Rc<StgEnemyBossSceneObject> objBossScene_;
 
 protected:
-  DxRect<LONG> rcDeleteClip_;
+  irect rcDeleteClip_;
 
 public:
   StgEnemyManager(StgStageController *stageController);
@@ -35,7 +43,7 @@ public:
 
   virtual bool CancelLoadComplete() { return countLoad_ <= 0; }
 
-  CriticalSection &GetLock() { return lock_; }
+  Mutex &GetLock() { return lock_; }
 
   void Work();
   void RegistIntersectionTarget();
@@ -44,17 +52,18 @@ public:
 
   size_t GetEnemyCount() { return listEnemy_.size(); }
 
-  void SetEnemyDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+  void SetEnemyDeleteClip(const irect &clip) { rcDeleteClip_ = clip; }
 
-  DxRect<LONG> *GetEnemyDeleteClip() { return &rcDeleteClip_; }
+  irect *GetEnemyDeleteClip() { return &rcDeleteClip_; }
 
   void SetBossSceneObject(Rc<StgEnemyBossSceneObject> obj);
   Rc<StgEnemyBossSceneObject> GetBossSceneObject();
 
   std::list<Rc<StgEnemyObject>> &GetEnemyList() { return listEnemy_; }
 
-  void LoadBossSceneScriptsInThread(Vec<shared_ptr<StgEnemyBossSceneData>> *listStepData);
-  virtual void CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event);
+  // Stubbed - see the class comment above. Was: queue listStepData for background loading via
+  // FileManager::LoadThreadListener, resumed in the now-deleted CallFromLoadThread() override.
+  void LoadBossSceneScriptsInThread(Vec<Rc<StgEnemyBossSceneData>> *listStepData) {}
 };
 
 //*******************************************************************
@@ -102,12 +111,18 @@ public:
 
   virtual void RegistIntersectionTarget();
 
-  virtual void SetX(double x) {
+  // Was `SetX(double)`/`SetY(double)` with no `override` - same genuine pre-existing bug as
+  // StgPlayerObject's equivalent (see its class comment, Common/StgPlayer.hpp): a `double`
+  // parameter doesn't actually override the base DxScriptRenderObject::SetX/SetY (which take
+  // `float`), so calling through a base pointer - as Common/StgInterop.cpp's generic
+  // Stg_Object_SetX/SetY does - would silently desync position (movement) from position_
+  // (render). Retyped to `float` + `override`.
+  void SetX(float x) override {
     position[0] = x;
     DxScriptRenderObject::SetX(x);
   }
 
-  virtual void SetY(double y) {
+  void SetY(float y) override {
     position[1] = y;
     DxScriptRenderObject::SetY(y);
   }
@@ -183,8 +198,8 @@ private:
 
   int dataStep_;
   int dataIndex_;
-  shared_ptr<StgEnemyBossSceneData> activeData_;
-  Vec<Vec<shared_ptr<StgEnemyBossSceneData>>> listData_;
+  Rc<StgEnemyBossSceneData> activeData_;
+  Vec<Vec<Rc<StgEnemyBossSceneData>>> listData_;
 
   void _WaitForStepLoad(int iStep);
   bool _NextScript();
@@ -202,9 +217,9 @@ public:
 
   virtual void SetRenderState() {}
 
-  void AddData(int step, shared_ptr<StgEnemyBossSceneData> data);
+  void AddData(int step, Rc<StgEnemyBossSceneData> data);
 
-  shared_ptr<StgEnemyBossSceneData> GetActiveData() { return activeData_; }
+  Rc<StgEnemyBossSceneData> GetActiveData() { return activeData_; }
 
   void LoadAllScriptInThread();
 
@@ -232,7 +247,7 @@ private:
   std::atomic<bool> bLoad_;
 
   String path_;
-  weak_ptr<ManagedScript> ptrScript_;
+  Weak<ManagedScript> ptrScript_;
 
   std::weak_ptr<StgEnemyBossSceneObject> objBossSceneParent_;
 
@@ -268,9 +283,9 @@ public:
 
   void SetParent(Rc<StgEnemyBossSceneObject> parent) { objBossSceneParent_ = parent; }
 
-  weak_ptr<ManagedScript> GetScriptPointer() { return ptrScript_; }
+  Weak<ManagedScript> GetScriptPointer() { return ptrScript_; }
 
-  void SetScriptPointer(weak_ptr<ManagedScript> id) { ptrScript_ = id; }
+  void SetScriptPointer(Weak<ManagedScript> id) { ptrScript_ = id; }
 
   Vec<double> &GetLifeList() { return listLife_; }
 

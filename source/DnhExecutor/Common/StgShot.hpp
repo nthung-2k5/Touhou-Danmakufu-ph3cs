@@ -1,9 +1,12 @@
-﻿#pragma once
+#pragma once
 
-#include "../../GcLib/pch.h"
-
+#include "../GcLib/DxObject.hpp"
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
+
+// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// below (StgShotObject's base class list etc.), same fix as StgItem.hpp/StgPlayer.hpp/StgEnemy.hpp.
+using namespace danmakufu;
 
 class StgShotDataList;
 class StgShotData;
@@ -63,32 +66,22 @@ protected:
 
   std::bitset<(int)TypeDelete::_Max> listDeleteEventEnable_;
 
-  DxRect<LONG> rcDeleteClip_;
+  irect rcDeleteClip_;
 
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
-
-  ID3DXEffect *effectShot_;
-  D3DXMATRIX matProj_;
-
-public:
-  IDirect3DTexture9 *pLastTexture_;
 
 public:
   StgShotManager(StgStageController *stageController);
   virtual ~StgShotManager();
 
   void Work();
-  void Render(int targetPriority);
+  void Render(u16 subLayer);
   void LoadRenderQueue();
 
   void RegistIntersectionTarget();
 
   void AddShot(Rc<StgShotObject> obj);
-
-  ID3DXEffect *GetEffect() { return effectShot_; }
-
-  D3DXMATRIX *GetProjectionMatrix() { return &matProj_; }
 
   StgShotDataList *GetPlayerShotDataList() { return listPlayerShotData_.get(); }
 
@@ -97,17 +90,21 @@ public:
   bool LoadPlayerShotData(const String &path, bool bReload = false);
   bool LoadEnemyShotData(const String &path, bool bReload = false);
 
-  void SetShotDeleteClip(const DxRect<LONG> &clip) { rcDeleteClip_ = clip; }
+  void SetShotDeleteClip(const irect &clip) { rcDeleteClip_ = clip; }
 
-  DxRect<LONG> *GetShotDeleteClip() { return &rcDeleteClip_; }
+  irect *GetShotDeleteClip() { return &rcDeleteClip_; }
 
   void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
     filterMin_ = min;
     filterMag_ = mag;
   }
 
-  void DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, optional<int> radius);
-  Vec<int> GetShotIdInCircle(int typeOwner, int cx, int cy, optional<int> radius);
+  D3DTEXTUREFILTERTYPE GetTextureFilterMin() { return filterMin_; }
+
+  D3DTEXTUREFILTERTYPE GetTextureFilterMag() { return filterMag_; }
+
+  void DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, Option<int> radius);
+  Vec<int> GetShotIdInCircle(int typeOwner, int cx, int cy, Option<int> radius);
   size_t GetShotCount(int typeOwner);
 
   size_t GetShotCountAll() { return listObj_.size(); }
@@ -131,8 +128,7 @@ protected:
   void _ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgShotData *shotData, Scanner &scanner);
 
-  void _LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
-                          const Vec<StgShotData *> &listAddData);
+  void _LoadVertexBuffers(const String &name, Rc<Texture> texture, const Vec<StgShotData *> &listAddData);
 
 public:
   StgShotDataList();
@@ -201,62 +197,47 @@ public:
 struct StgShotDataFrame {
   StgShotDataList *listShotData_;
 
+  // Only holds the frame's texture now - the old baked-per-frame D3D9 vertex buffer
+  // (VERTEX_TLX quads in a shared VertexBuffer, indexed by vertexOffset_) is gone; Sprite2D/
+  // MeshPrimitive2D build their own vertices from rcSrc_/rcDst_ at record() time instead.
   StgShotVertexBufferContainer *pVertexBuffer_;
-  DWORD vertexOffset_;
 
-  DxRect<LONG> rcSrc_;
-  DxRect<float> rcDst_;
+  irect rcSrc_;
+  rect rcDst_;
 
   size_t frame_;
 
 public:
   StgShotDataFrame();
 
-  DxRect<LONG> *GetSourceRect() { return &rcSrc_; }
+  irect *GetSourceRect() { return &rcSrc_; }
 
-  DxRect<float> *GetDestRect() { return &rcDst_; }
+  rect *GetDestRect() { return &rcDst_; }
 
   StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
 
-  static DxRect<float> LoadDestRect(DxRect<LONG> *src);
+  static rect LoadDestRect(irect *src);
 };
 
 //*******************************************************************
 // StgShotVertexBufferContainer
+//	Formerly a baked D3D9 vertex-buffer pool (up to MAX_DATA=2048 quads per buffer); now just
+//	a named texture holder shared by every StgShotData/StgItemData frame loaded from the same
+//	image file (see StgShotDataList::_LoadVertexBuffers / StgItemDataList's equivalent).
 //*******************************************************************
 class StgShotVertexBufferContainer {
   friend StgShotDataList;
 
-public:
-  enum {
-    MAX_DATA = 2048,
-    STRIDE = 4 * sizeof(VERTEX_TLX), // Approx 230kB per buffer object max
-  };
-
 private:
   String name_;
-  VertexBuffer *pVertexBuffer_;
-  size_t countData_;
-
-  shared_ptr<Texture> texture_;
+  Rc<Texture> texture_;
 
 public:
-  StgShotVertexBufferContainer(const String &name);
-  ~StgShotVertexBufferContainer();
+  StgShotVertexBufferContainer(const String &name) : name_(name) {}
 
-  HRESULT LoadData(const Vec<VERTEX_TLX> &data, size_t countFrame);
+  void SetTexture(Rc<Texture> texture) { texture_ = texture; }
 
-  VertexBuffer *GetBufferObject() { return pVertexBuffer_; }
-
-  IDirect3DVertexBuffer9 *GetD3DBuffer() { return pVertexBuffer_ ? pVertexBuffer_->GetBuffer() : nullptr; }
-
-  size_t GetDataCount() const { return countData_; }
-
-  void SetTexture(shared_ptr<Texture> texture) { texture_ = texture; }
-
-  shared_ptr<Texture> GetTexture() { return texture_; }
-
-  IDirect3DTexture9 *GetD3DTexture() { return texture_ ? texture_->GetD3DTexture() : nullptr; }
+  Rc<Texture> GetTexture() { return texture_; }
 };
 
 //*******************************************************************
@@ -280,7 +261,7 @@ public:
 
 public:
   struct DelayParameter {
-    using lerp_func = Math::Lerp::funcLerp<float, float>;
+    using lerp_func = Math::Lerp::FuncLerp<float, float>;
 
     enum {
       DELAY_DEFAULT,
@@ -290,34 +271,34 @@ public:
     int time;
     int id;
     BlendMode blend;
-    D3DXVECTOR3 scale; //[end, start, factor]
-    D3DXVECTOR3 alpha; //[end, start, factor]
+    vec3 scale{}; //[end, start, factor]
+    vec3 alpha{}; //[end, start, factor]
     D3DCOLOR colorRep;
     bool colorMix;
     bool scaleMix;
-    D3DXVECTOR2 angle; //[angle, spin]
+    vec2 angle{}; //[angle, spin]
 
     uint8_t type;            // 0 = default danmakufu, 1 = ZUN-like
     lerp_func scaleLerpFunc; // Scale interpolation
     lerp_func alphaLerpFunc; // Alpha interpolation
 
-    DelayParameter() : time(0), id(-1), blend(MODE_BLEND_NONE), type(0), colorMix(false), scaleMix(false) {
-      scale = D3DXVECTOR3(0.5f, 2.0f, 15.0f);
-      alpha = D3DXVECTOR3(1.0f, 1.0f, 15.0f);
+    DelayParameter() : time(0), id(-1), blend(BlendMode::NONE), type(0), colorMix(false), scaleMix(false) {
+      scale = vec3(0.5f, 2.0f, 15.0f);
+      alpha = vec3(1.0f, 1.0f, 15.0f);
       scaleLerpFunc = Math::Lerp::Linear<float, float>;
       alphaLerpFunc = Math::Lerp::Linear<float, float>;
       colorRep = 0x00000000;
-      angle = D3DXVECTOR2(0, 0);
+      angle = vec2(0, 0);
     }
 
     DelayParameter(float sMin, float sMax, float rate)
-        : time(0), id(-1), blend(MODE_BLEND_NONE), type(0), colorMix(false), scaleMix(false) {
-      scale = D3DXVECTOR3(sMin, sMax, rate);
-      alpha = D3DXVECTOR3(1.0f, 1.0f, 15.0f);
+        : time(0), id(-1), blend(BlendMode::NONE), type(0), colorMix(false), scaleMix(false) {
+      scale = vec3(sMin, sMax, rate);
+      alpha = vec3(1.0f, 1.0f, 15.0f);
       scaleLerpFunc = Math::Lerp::Linear<float, float>;
       alphaLerpFunc = Math::Lerp::Linear<float, float>;
       colorRep = 0x00000000;
-      angle = D3DXVECTOR2(0, 0);
+      angle = vec2(0, 0);
     }
 
     DelayParameter &operator=(const DelayParameter &source) = default;
@@ -326,7 +307,7 @@ public:
 
     inline float GetAlpha() { return _CalculateValue(&alpha, alphaLerpFunc); }
 
-    float _CalculateValue(D3DXVECTOR3 *param, lerp_func func);
+    float _CalculateValue(vec3 *param, lerp_func func);
   };
 
 protected:
@@ -336,10 +317,10 @@ protected:
   int idShotData_;
   int typeOwner_;
 
-  D3DXVECTOR2 move_; //[cos, sin]
+  vec2 move_{}; //[cos, sin]
   double lastAngle_;
 
-  D3DXVECTOR2 hitboxScale_;
+  vec2 hitboxScale_{};
 
   DelayParameter delay_;
 
@@ -350,7 +331,14 @@ protected:
   bool bPenetrateShot_; // Translation: Does The Shot Lose Penetration Points Upon Colliding With Another Shot And Not
                         // An Enemy
 
-  weak_ptr<Texture> renderTarget_;
+  Weak<Texture> renderTarget_;
+
+  // The owned SDL-GPU sprite this object enqueues each Render(blend) call that matches its
+  // resolved blend type - see _DefaultShotRender. Every StgShotObject concrete subclass draws
+  // at most one quad per frame through this (the delay/normal branches are mutually exclusive),
+  // except StgCurveLaserObject, which also owns a separate strip mesh (renderStrip_ on that
+  // subclass) for its accumulated-node body.
+  Box<danmakufu::Sprite2D> renderSprite_;
 
 private:
   struct _WeakPtrHasher {
@@ -359,9 +347,15 @@ private:
     }
   };
 
+  struct _WeakPtrEqual {
+    bool operator()(const std::weak_ptr<StgEnemyObject> &a, const std::weak_ptr<StgEnemyObject> &b) const {
+      return a.lock().get() == b.lock().get();
+    }
+  };
+
 public:
   uint32_t frameEnemyHitInvalid_;
-  HashMap<std::weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher> mapEnemyHitCooldown_;
+  std::unordered_map<std::weak_ptr<StgEnemyObject>, uint32_t, _WeakPtrHasher, _WeakPtrEqual> mapEnemyHitCooldown_;
 
   bool bRequestedPlayerDeleteEvent_;
   double damage_;
@@ -388,10 +382,6 @@ public:
 
   inline StgShotData *_GetShotData(int id);
 
-  static void _SetVertexPosition(VERTEX_TLX *vertex, float x, float y, float z = 1.0f, float w = 1.0f);
-  static void _SetVertexUV(VERTEX_TLX *vertex, float u, float v);
-  static void _SetVertexColorARGB(VERTEX_TLX *vertex, D3DCOLOR color);
-
 protected:
   virtual void _DeleteInLife();
   virtual void _DeleteInAutoClip();
@@ -405,8 +395,14 @@ protected:
 
   void _RequestPlayerDeleteEvent(int hitObjectID);
 
-  inline void _DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, const D3DXMATRIX &matWorld,
-                                 D3DCOLOR color);
+  // Configures renderSprite_ from shotFrame's sourceRect/destRect/texture and the given
+  // world-space placement, then enqueues it into FrameRenderer's collect pass. Replaces the old
+  // D3D9 immediate-draw version, which took a pre-built D3DXMATRIX; the new renderer wants
+  // position/angle/scale directly (Transform::toMatrix() builds the equivalent matrix itself).
+  inline void _DefaultShotRender(
+    StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
+    float scaleY, D3DCOLOR color, BlendMode blend
+  );
 
 protected:
   std::list<StgShotPatternTransform> listTransformationShotAct_;
@@ -430,7 +426,7 @@ public:
   virtual void Render() {};
   virtual void Render(BlendMode targetBlend) = 0;
 
-  virtual void SetRenderTarget(shared_ptr<Texture> texture) { renderTarget_ = texture; }
+  virtual void SetRenderTarget(Rc<Texture> texture) { renderTarget_ = texture; }
 
   virtual void DeleteImmediate();
   virtual void ConvertToItem();
@@ -554,7 +550,7 @@ public:
 
   void SetAngleRounding(double a) { roundingAngle_ = a; }
 
-  void SetHitboxScale(D3DXVECTOR2 &sc) { hitboxScale_ = sc; }
+  void SetHitboxScale(vec2 &sc) { hitboxScale_ = sc; }
 
   void SetHitboxScaleX(float x) { hitboxScale_.x = x; }
 
@@ -667,7 +663,7 @@ public:
 class StgLooseLaserObject : public StgLaserObject {
 protected:
   Math::DVec2 posTail_;
-  D3DXVECTOR2 posOrigin_;
+  vec2 posOrigin_{};
 
   double currentLength_;
 
@@ -707,7 +703,7 @@ protected:
   bool bUseEnd_;
   int idImageEnd_;
 
-  D3DXVECTOR2 delaySize_;
+  vec2 delaySize_{};
 
   float scaleX_;
 
@@ -740,7 +736,7 @@ public:
 
   void SetEndGraphic(int gr) { idImageEnd_ = gr; }
 
-  void SetSourceEndScale(const D3DXVECTOR2 &s) { delaySize_ = s; }
+  void SetSourceEndScale(const vec2 &s) { delaySize_ = s; }
 
   void SetLaserExpand(bool b) { bLaserExpand_ = b; }
 
@@ -754,8 +750,8 @@ class StgCurveLaserObject : public StgLaserObject {
 public:
   struct LaserNode {
     StgCurveLaserObject *parent;
-    D3DXVECTOR2 pos;
-    D3DXVECTOR2 vertOff[2];
+    vec2 pos{};
+    vec2 vertOff[2];
     D3DCOLOR color;
     float widthMul = 1.0f;
   };
@@ -764,7 +760,11 @@ public:
 
 protected:
   std::list<LaserNode> listPosition_;
-  Vec<VERTEX_TLX> vertexData_;
+  // The strip body (2 verts/node, TriangleStrip) - see StgCurveLaserObject::Render. Built
+  // directly in world space each frame (no per-object transform is applied to it, matching the
+  // old code's baked-absolute vertex positions), separate from the inherited renderSprite_
+  // (StgShotObject), which still handles this laser's single-quad delay/spawn-flash effect.
+  Box<danmakufu::MeshPrimitive2D> renderStrip_;
   Vec<float> listRectIncrement_;
 
   float posXO_;
@@ -773,7 +773,7 @@ protected:
   float tipDecrement_;
   bool bCap_;
 
-  D3DXVECTOR2 posOrigin_;
+  vec2 posOrigin_{};
 
   virtual void _DeleteInAutoClip();
   virtual void _Move();
@@ -793,7 +793,7 @@ public:
 
   void SetTipCapping(bool enable) { bCap_ = enable; }
 
-  LaserNode CreateNode(const D3DXVECTOR2 &pos, const D3DXVECTOR2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
+  LaserNode CreateNode(const vec2 &pos, const vec2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
   bool GetNode(size_t indexNode, std::list<LaserNode>::iterator &res);
   void GetNodePointerList(Vec<LaserNode *> *listRes);
   std::list<LaserNode>::iterator PushNode(const LaserNode &node);

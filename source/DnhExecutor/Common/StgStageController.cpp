@@ -1,6 +1,16 @@
-﻿
+
+#include "../Graphics/Camera.hpp"
+#include "../Utility/FpsController.hpp"
+#include "Configuration/DnhConfiguration.hpp"
+#include "Core/Log.hpp"
+#include "Input/Input.hpp"
 #include "StgStageController.hpp"
 #include "StgSystem.hpp"
+
+// StgStageController.hpp/StgSystem.hpp declare classes deriving from DxScript*-family types
+// (GcLib/DxObject.hpp), which live in namespace danmakufu, unqualified - this needs to be in
+// scope for those headers' own class declarations to resolve, not just this file's own body.
+using namespace danmakufu;
 
 //*******************************************************************
 // StgStageController
@@ -16,16 +26,16 @@ StgStageController::~StgStageController() {
   }
 }
 
-void StgStageController::Initialize(Rc<StgStageStartData> startData) {
-  ELogger *logger = ELogger::GetInstance();
-  auto infoLog = logger->GetInfoPanel();
+void StgStageController::Initialize(Rc<StgStageStartData> startData, bool bLoadScripts) {
+  // ELogger::GetInstance()/GetInfoPanel() are gone - ELogger : public Singleton<ELogger>, public
+  // Logger (Common/DnhGcLibImpl.hpp) has a base class, `Logger`, that's declared nowhere in the
+  // repo at all (a genuinely missing type, not just a dead call site - grepped, zero hits). The
+  // real, confirmed-working logging replacement is the quill-based DNH_LOG_* macros (Core/Log.hpp,
+  // already used elsewhere this session) - used below in place of ELogger::WriteTop(). The
+  // ImGui-based debug info panel (infoLog->SetInfo() below) has no confirmed replacement wired up
+  // yet - those calls are dropped (documented no-op), not the logging itself.
 
-  Math::InitializeFPU();
-
-  EDirectInput *input = EDirectInput::GetInstance();
-  input->ClearKeyState();
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
+  Input::instance().clearKeyState();
 
   auto infoStage = startData->infoStage_;
   auto replayStageData = startData->replayStageData_;
@@ -35,37 +45,22 @@ void StgStageController::Initialize(Rc<StgStageStartData> startData) {
   infoStage_ = infoStage;
   infoStage_->SetReplay(replayStageData != nullptr);
 
+  // KeyReplayManager setup (input recording for stage replays) is gone - see the class comment
+  // in StgStageController.hpp. replayStageData is still stored on infoStage_ below since
+  // GetReplayData()/AddFramePerSecond() etc. (score/graze/FPS-log bookkeeping, not key recording)
+  // are read elsewhere unconditionally.
   {
-    int replayState = infoStage_->IsReplay() ? KeyReplayManager::STATE_REPLAY : KeyReplayManager::STATE_RECORD;
-
-    keyReplayManager_.reset(new KeyReplayManager(EDirectInput::GetInstance()));
-    keyReplayManager_->SetManageState(replayState);
-
-    keyReplayManager_->AddTarget(EDirectInput::KEY_LEFT);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_RIGHT);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_UP);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_DOWN);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_SHOT);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_BOMB);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_SLOWMOVE);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_USER1);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_USER2);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_OK);
-    keyReplayManager_->AddTarget(EDirectInput::KEY_CANCEL);
-
-    auto &listReplayTargetKey = infoSystem_->GetReplayTargetKeyList();
-    for (auto &key : listReplayTargetKey) {
-      keyReplayManager_->AddTarget(key);
-    }
-
     if (replayStageData == nullptr) replayStageData.reset(new ReplayInformation::StageData());
     infoStage_->SetReplayData(replayStageData);
   }
 
   {
-    auto slow = make_unique<PseudoSlowInformation>();
-    infoSlow_ = slow.get();
-    EFpsController::GetInstance()->AddFpsControlObject(MOVE(slow));
+    // EFpsController doesn't exist post-migration - infoSlow_ used to be centrally ticked by it
+    // (a per-frame FPS-throttle registry), but the only reader of GetSlowInformation() is
+    // StgStageScript.cpp's pseudo-slow-motion script bindings, which don't need that central
+    // ticking - owning it directly is enough.
+    slowStorage_ = std::make_unique<PseudoSlowInformation>();
+    infoSlow_ = slowStorage_.get();
   }
 
   if (prevStageData) {
@@ -75,10 +70,8 @@ void StgStageController::Initialize(Rc<StgStageStartData> startData) {
   }
 
   if (!infoStage_->IsReplay()) {
-    uint32_t randSeed = infoStage_->GetRandProvider()->GetSeed();
+    uint32_t randSeed = infoStage_->GetRandProvider()->getSeed();
     replayStageData->SetRandSeed(randSeed);
-
-    if (infoLog) infoLog->SetInfo(11, "Rand seed", StringUtility::Format("%08x", randSeed));
 
     Rc<ScriptInformation> infoParent =
         systemController_->GetSystemInformation()->GetMainScriptInformation();
@@ -96,11 +89,12 @@ void StgStageController::Initialize(Rc<StgStageStartData> startData) {
     replayStageData->SetPoint(infoStage_->GetPoint());
   } else { // Replay
     uint32_t randSeed = replayStageData->GetRandSeed();
-    infoStage_->GetRandProvider()->Initialize(randSeed);
+    infoStage_->GetRandProvider()->initialize(randSeed);
 
-    if (infoLog) infoLog->SetInfo(11, "Rand seed", StringUtility::Format("%08x", randSeed));
-
-    keyReplayManager_->ReadRecord(replayStageData->GetReplayKeyRecord());
+    // keyReplayManager_->ReadRecord(...) is gone along with KeyReplayManager (see the class
+    // comment in StgStageController.hpp) - replaying a recorded key sequence isn't possible
+    // without it; this branch is unreachable in the VM-free harness anyway (StgHarness never
+    // supplies replay data, so infoStage_->IsReplay() is always false there).
 
     infoStage_->SetScore(replayStageData->GetStartScore());
     infoStage_->SetGraze(replayStageData->GetGraze());
@@ -122,128 +116,140 @@ void StgStageController::Initialize(Rc<StgStageStartData> startData) {
   intersectionManager_.reset(new StgIntersectionManager());
   pauseManager_.reset(new StgPauseScene(systemController_));
 
-  intersectionManager_->SetVisualizerRenderPriority(infoStage->GetCameraFocusPermitPriority() - 1);
+  // No more priCameraFocusPermit_ to derive from - "just above shots" is a reasonable default
+  // ordering for the hitbox debug overlay within RenderLayer::World.
+  intersectionManager_->SetVisualizerRenderSubLayer(infoStage->GetShotObjectSubLayer() + 5);
 
   // It's a package script, link its manager with the stage's
   if (auto packageController = systemController_->GetPackageController()) {
-    shared_ptr<ScriptManager> packageScriptManager =
+    Rc<ScriptManager> packageScriptManager =
         std::dynamic_pointer_cast<ScriptManager>(packageController->GetScriptManager());
-    shared_ptr<ScriptManager> stageScriptManager = std::dynamic_pointer_cast<ScriptManager>(scriptManager_);
+    Rc<ScriptManager> stageScriptManager = std::dynamic_pointer_cast<ScriptManager>(scriptManager_);
     ScriptManager::AddRelativeScriptManagerMutual(packageScriptManager, stageScriptManager);
   }
 
-  Rc<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
-  String dirInfo = PathProperty::GetFileDirectory(infoMain->pathScript_);
+  // Everything below this point exists purely to load and run old-VM Danmakufu scripts (system/
+  // player/main/background). A VM-free harness (Common/StgHarness.hpp) skips all of it - shots/
+  // enemies/items/player are driven directly via the new .NET interop instead of a script calling
+  // into StgStageScript's Func_* bindings - but still needs every manager constructed above.
+  if (bLoadScripts) {
+    Rc<ScriptInformation> infoMain = infoStage_->GetMainScriptInformation();
+    String dirInfo = PathProperty::GetFileDirectory(infoMain->pathScript_);
 
-  ELogger::WriteTop(
-      StringUtility::Format("Main script: [%s]", PathProperty::ReduceModuleDirectory(infoMain->pathScript_).c_str()));
+    DNH_LOG_INFO(
+      "Main script: [{}]", PathProperty::ReduceModuleDirectory(infoMain->pathScript_).c_str()
+    );
 
-  {
-    String pathSystemScript = infoMain->pathSystem_;
-    if (pathSystemScript == ScriptInformation::DEFAULT)
-      pathSystemScript = EPathProperty::GetStgDefaultScriptDirectory() + "Default_System.txt";
-    if (pathSystemScript.size() > 0) {
-      pathSystemScript = EPathProperty::ExtendRelativeToFull(dirInfo, pathSystemScript);
-      ELogger::WriteTop(
-          StringUtility::Format("System script: [%s]", PathProperty::ReduceModuleDirectory(pathSystemScript).c_str()));
+    {
+      String pathSystemScript = infoMain->pathSystem_;
+      if (pathSystemScript == ScriptInformation::DEFAULT)
+        pathSystemScript = EPathProperty::GetStgDefaultScriptDirectory() + "Default_System.txt";
+      if (pathSystemScript.size() > 0) {
+        pathSystemScript = EPathProperty::ExtendRelativeToFull(dirInfo, pathSystemScript);
+        DNH_LOG_INFO(
+          "System script: [{}]", PathProperty::ReduceModuleDirectory(pathSystemScript).c_str()
+        );
 
-      auto script = scriptManager_->LoadScript(scriptManager_, pathSystemScript, StgStageScript::TYPE_SYSTEM);
-      scriptManager_->StartScript(script);
+        auto script = scriptManager_->LoadScript(scriptManager_, pathSystemScript, StgStageScript::TYPE_SYSTEM);
+        scriptManager_->StartScript(script);
+      }
     }
-  }
 
-  Rc<StgPlayerObject> objPlayer = nullptr;
-  Rc<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
-  const String &pathPlayerScript = infoPlayer->pathScript_;
-
-  if (pathPlayerScript.size() > 0) {
-    ELogger::WriteTop(
-        StringUtility::Format("Player script: [%s]", PathProperty::ReduceModuleDirectory(pathPlayerScript).c_str()));
-    int idPlayer = scriptManager_->GetObjectManager()->CreatePlayerObject();
-    objPlayer = std::dynamic_pointer_cast<StgPlayerObject>(GetMainRenderObject(idPlayer));
-
-    if (systemController_->GetSystemInformation()->IsPackageMode()) objPlayer->SetEnableStateEnd(false);
-
-    auto script = scriptManager_->LoadScript(scriptManager_, pathPlayerScript, StgStageScript::TYPE_PLAYER);
-    _SetupReplayTargetCommonDataArea(script);
-
-    shared_ptr<StgStagePlayerScript> scriptPlayer = std::dynamic_pointer_cast<StgStagePlayerScript>(script);
-    objPlayer->SetScript(scriptPlayer.get());
-
-    scriptManager_->SetPlayerScript(script);
-    scriptManager_->StartScript(script);
-
-    if (prevPlayerInfo) objPlayer->SetPlayerInformation(prevPlayerInfo);
-  }
-  if (objPlayer) infoStage_->SetPlayerObjectInformation(objPlayer->GetPlayerInformation());
-
-  if (infoMain->type_ == ScriptInformation::TYPE_SINGLE) {
-    String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_SingleStage.txt";
-    auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
-    scriptManager_->StartScript(script);
-  } else if (infoMain->type_ == ScriptInformation::TYPE_PLURAL) {
-    String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_PluralStage.txt";
-    auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
-    scriptManager_->StartScript(script);
-  } else {
-    const String &pathMainScript = infoMain->pathScript_;
-    if (pathMainScript.size() > 0) {
-      auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
-      _SetupReplayTargetCommonDataArea(script);
-      scriptManager_->StartScript(script);
-    }
-  }
-
-  {
-    String pathBack = infoMain->pathBackground_;
-    if (pathBack == ScriptInformation::DEFAULT) pathBack = "";
-    if (pathBack.size() > 0) {
-      pathBack = EPathProperty::ExtendRelativeToFull(dirInfo, pathBack);
-      ELogger::WriteTop(
-          StringUtility::Format("Background script: [%s]", PathProperty::ReduceModuleDirectory(pathBack).c_str()));
-      auto script = scriptManager_->LoadScript(scriptManager_, pathBack, StgStageScript::TYPE_STAGE);
-      scriptManager_->StartScript(script);
-    }
-  }
-
-  if (!infoStage_->IsReplay()) {
-    Rc<StgPlayerObject> objPlayer = GetPlayerObject();
-    if (objPlayer) {
-      replayStageData->SetPlayerLife(objPlayer->GetLife());
-      replayStageData->SetPlayerBombCount(objPlayer->GetSpell());
-      replayStageData->SetPlayerPower(objPlayer->GetPower());
-      replayStageData->SetPlayerRebirthFrame(objPlayer->GetRebirthFrame());
-    }
+    Rc<StgPlayerObject> objPlayer = nullptr;
+    Rc<ScriptInformation> infoPlayer = infoStage_->GetPlayerScriptInformation();
     const String &pathPlayerScript = infoPlayer->pathScript_;
-    String filenamePlayerScript = PathProperty::GetFileName(pathPlayerScript);
-    replayStageData->SetPlayerScriptFileName(filenamePlayerScript);
-    replayStageData->SetPlayerScriptID(infoPlayer->id_);
-    replayStageData->SetPlayerScriptReplayName(infoPlayer->replayName_);
+
+    if (pathPlayerScript.size() > 0) {
+      DNH_LOG_INFO(
+        "Player script: [{}]", PathProperty::ReduceModuleDirectory(pathPlayerScript).c_str()
+      );
+      int idPlayer = scriptManager_->GetObjectManager()->CreatePlayerObject();
+      objPlayer = std::dynamic_pointer_cast<StgPlayerObject>(GetMainRenderObject(idPlayer));
+
+      if (systemController_->GetSystemInformation()->IsPackageMode()) objPlayer->SetEnableStateEnd(false);
+
+      auto script = scriptManager_->LoadScript(scriptManager_, pathPlayerScript, StgStageScript::TYPE_PLAYER);
+      _SetupReplayTargetCommonDataArea(script);
+
+      Rc<StgStagePlayerScript> scriptPlayer = std::dynamic_pointer_cast<StgStagePlayerScript>(script);
+      objPlayer->SetScript(scriptPlayer.get());
+
+      scriptManager_->SetPlayerScript(script);
+      scriptManager_->StartScript(script);
+
+      if (prevPlayerInfo) objPlayer->SetPlayerInformation(prevPlayerInfo);
+    }
+    if (objPlayer) infoStage_->SetPlayerObjectInformation(objPlayer->GetPlayerInformation());
+
+    if (infoMain->type_ == ScriptInformation::TYPE_SINGLE) {
+      String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_SingleStage.txt";
+      auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
+      scriptManager_->StartScript(script);
+    } else if (infoMain->type_ == ScriptInformation::TYPE_PLURAL) {
+      String pathMainScript = EPathProperty::GetSystemResourceDirectory() + "script/System_PluralStage.txt";
+      auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
+      scriptManager_->StartScript(script);
+    } else {
+      const String &pathMainScript = infoMain->pathScript_;
+      if (pathMainScript.size() > 0) {
+        auto script = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgStageScript::TYPE_STAGE);
+        _SetupReplayTargetCommonDataArea(script);
+        scriptManager_->StartScript(script);
+      }
+    }
+
+    {
+      String pathBack = infoMain->pathBackground_;
+      if (pathBack == ScriptInformation::DEFAULT) pathBack = "";
+      if (pathBack.size() > 0) {
+        pathBack = EPathProperty::ExtendRelativeToFull(dirInfo, pathBack);
+        DNH_LOG_INFO(
+          "Background script: [{}]", PathProperty::ReduceModuleDirectory(pathBack).c_str()
+        );
+        auto script = scriptManager_->LoadScript(scriptManager_, pathBack, StgStageScript::TYPE_STAGE);
+        scriptManager_->StartScript(script);
+      }
+    }
+
+    if (!infoStage_->IsReplay()) {
+      Rc<StgPlayerObject> objPlayer = GetPlayerObject();
+      if (objPlayer) {
+        replayStageData->SetPlayerLife(objPlayer->GetLife());
+        replayStageData->SetPlayerBombCount(objPlayer->GetSpell());
+        replayStageData->SetPlayerPower(objPlayer->GetPower());
+        replayStageData->SetPlayerRebirthFrame(objPlayer->GetRebirthFrame());
+      }
+      const String &pathPlayerScript = infoPlayer->pathScript_;
+      String filenamePlayerScript = PathProperty::GetFileName(pathPlayerScript);
+      replayStageData->SetPlayerScriptFileName(filenamePlayerScript);
+      replayStageData->SetPlayerScriptID(infoPlayer->id_);
+      replayStageData->SetPlayerScriptReplayName(infoPlayer->replayName_);
+    }
   }
 
-  infoStage_->SetStageStartTime(SystemUtility::GetCpuTime2());
+  infoStage_->SetStageStartTime(monotonicNanoseconds());
 }
 
 void StgStageController::CloseScene() {
-  EFpsController::GetInstance()->RemoveFpsControlObject(infoSlow_);
+  // No EFpsController deregistration needed anymore - infoSlow_/slowStorage_ is owned directly
+  // (see Initialize()), never registered with any central ticker.
 
   // リプレイ
   if (!infoStage_->IsReplay()) {
-    RecordBuffer recKey;
-    keyReplayManager_->WriteRecord(recKey);
-
+    // keyReplayManager_->WriteRecord(...) is gone along with KeyReplayManager (see the class
+    // comment in StgStageController.hpp) - nothing to serialize the recorded key sequence from,
+    // so replayStageData is left without one; score/end-frame bookkeeping below is unaffected.
     Rc<ReplayInformation::StageData> replayStageData = infoStage_->GetReplayData();
-    replayStageData->SetReplayKeyRecord(MOVE(recKey));
 
     // 最終フレーム
-    DWORD stageFrame = infoStage_->GetCurrentFrame();
+    uint32_t stageFrame = infoStage_->GetCurrentFrame();
     replayStageData->SetEndFrame(stageFrame);
 
     replayStageData->SetLastScore(infoStage_->GetScore());
   }
 }
 
-void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScript> pScript) {
+void StgStageController::_SetupReplayTargetCommonDataArea(Rc<ManagedScript> pScript) {
   auto script = std::dynamic_pointer_cast<StgStageScript>(pScript);
   if (script == nullptr) return;
 
@@ -257,7 +263,7 @@ void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScri
 
   for (size_t iArray = 0; iArray < res.length_as_array(); ++iArray) {
     const value &arrayValue = res[iArray];
-    String area = StringUtility::ConvertWideToMulti(arrayValue.as_string());
+    String area = arrayValue.as_string();
     listArea.insert(area);
   }
 
@@ -265,24 +271,24 @@ void StgStageController::_SetupReplayTargetCommonDataArea(shared_ptr<ManagedScri
   if (!infoStage_->IsReplay()) {
     for (auto &area : listArea) {
       auto areaInManager = scriptCommonDataManager->GetArea(area);
-      replayStageData->SetCommonData(area, areaInManager);
+      replayStageData->commonData(area, areaInManager);
     }
   } else {
     for (auto &area : listArea) {
-      auto areaInReplay = replayStageData->GetCommonData(area);
+      auto areaInReplay = replayStageData->commonData(area);
       scriptCommonDataManager->SetArea(area, MOVE(areaInReplay));
     }
   }
 }
 
 void StgStageController::Work() {
-  EDirectInput *input = EDirectInput::GetInstance();
+  Input &input = Input::instance();
   auto infoSystem = systemController_->GetSystemInformation();
 
   bool bPackageMode = infoSystem->IsPackageMode();
 
-  bool bPermitRetryKey = !input->IsTargetKeyCode(DIK_BACK);
-  if (!bPackageMode && bPermitRetryKey && input->GetKeyState(DIK_BACK) == KEY_PUSH) {
+  bool bPermitRetryKey = !input.isTargetKeyCode(SDL::SCANCODE_BACKSPACE);
+  if (!bPackageMode && bPermitRetryKey && input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH) {
     // リトライ
     if (!infoStage_->IsReplay()) {
       infoSystem->SetRetry();
@@ -296,7 +302,7 @@ void StgStageController::Work() {
     return;
   }
 
-  bool bPauseKey = (input->GetVirtualKeyState(EDirectInput::KEY_PAUSE) == KEY_PUSH);
+  bool bPauseKey = (input.getVirtualKeyState(VirtualKey::KEY_PAUSE) == KeyState::KEY_PUSH);
   if (bPauseKey && !bPackageMode) {
     // 停止キー押下
     if (!bCurrentPause)
@@ -305,8 +311,8 @@ void StgStageController::Work() {
       pauseManager_->Finish();
   } else {
     if (!bCurrentPause) {
-      // Update replay keys
-      keyReplayManager_->Update();
+      // keyReplayManager_->Update() is gone along with KeyReplayManager (see the class comment
+      // in StgStageController.hpp) - nothing to record key state into.
 
       // Clean up objects
       objectManagerMain_->CleanupObject();
@@ -342,10 +348,10 @@ void StgStageController::Work() {
 
       if (!infoStage_->IsReplay()) {
         // Add FPS entry to the replay data
-        DWORD stageFrame = infoStage_->GetCurrentFrame();
+        uint32_t stageFrame = infoStage_->GetCurrentFrame();
         if (stageFrame % 60 == 0) {
           auto replayStageData = infoStage_->GetReplayData();
-          float framePerSecond = EFpsController::GetInstance()->GetCurrentUpdateFps();
+          float framePerSecond = danmakufu::FpsController::instance().currentWorkFps();
           replayStageData->AddFramePerSecond(framePerSecond);
         }
       }
@@ -356,12 +362,38 @@ void StgStageController::Work() {
     }
   }
 
-  ELogger *logger = ELogger::GetInstance();
-  auto infoLog = logger->GetInfoPanel();
+  // ELogger's debug info panel (shot/enemy/item counts) is gone along with ELogger itself (see
+  // Initialize()'s comment) - no confirmed replacement wired up yet, dropped rather than guessed at.
+}
 
-  infoLog->SetInfo(6, "Shot count", std::to_string(shotManager_->GetShotCountAll()));
-  infoLog->SetInfo(7, "Enemy count", std::to_string(enemyManager_->GetEnemyCount()));
-  infoLog->SetInfo(8, "Item count", std::to_string(itemManager_->GetItemCount()));
+void StgStageController::WorkMinimal() {
+  // Cleanup + object work (drives DxScriptRenderObject-family Work()/state), same as Work()'s
+  // corresponding lines - just without the script-manager/input/pause/retry/replay wrapping
+  // around it, since none of that exists in the VM-free harness.
+  objectManagerMain_->CleanupObject();
+
+  // Keyboard-driven movement (StgPlayerObject::Move() reads Input::instance() directly, no
+  // script needed) - same ordering as the real Work(): before WorkObject()'s state-machine/
+  // intersection dispatch, so a fresh position is what gets registered as an intersection target
+  // this frame.
+  Rc<StgPlayerObject> objPlayer = GetPlayerObject();
+  if (objPlayer) objPlayer->Move();
+
+  objectManagerMain_->WorkObject();
+
+  enemyManager_->Work();
+  shotManager_->Work();
+  itemManager_->Work();
+
+  enemyManager_->RegistIntersectionTarget();
+  shotManager_->RegistIntersectionTarget();
+  intersectionManager_->Work();
+
+  // Safe with no player script attached - StgPlayerObject::SendGrazeEvent() null-checks its own
+  // script_ pointer (see StgPlayer.cpp) and still updates the real graze count either way.
+  if (objPlayer) objPlayer->SendGrazeEvent();
+
+  infoStage_->AdvanceFrame();
 }
 
 void StgStageController::Render() {
@@ -378,40 +410,20 @@ void StgStageController::Render() {
   }
 }
 
+// D3D9-only (DirectGraphics/ETextureManager::GetTexture(TARGET_TRANSITION)/BeginScene-EndScene
+// render-to-texture) - no equivalent capability exists in the new OpenGL FrameRenderer yet
+// (rendering a subset of layers into an offscreen texture instead of the swapchain), matching
+// the Func_RenderToTextureA/B stub precedent (StgControlScript.cpp, M1.4). Stubbed rather than
+// guessed at; scene-transition effects that relied on this snapshot won't render one for now.
 void StgStageController::RenderToTransitionTexture() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  TextureManager *textureManager = ETextureManager::GetInstance();
-  shared_ptr<Texture> texture = textureManager->GetTexture(TextureManager::TARGET_TRANSITION);
-
-  graphics->SetAllowRenderTargetChange(false);
-  graphics->SetRenderTarget(texture);
-  graphics->ResetDeviceState();
-
-  graphics->BeginScene(false, true);
-  // objectManager->RenderObject();
-  systemController_->RenderScriptObject();
-  graphics->EndScene(false);
-
-  graphics->SetRenderTarget(nullptr);
-  graphics->SetAllowRenderTargetChange(true);
-
-  /*
-  if (false) {
-          static int count = 0;
-          String path = PathProperty::GetModuleDirectory() +
-  StringUtility::FormatToWide("tempRT_transition\\temp_%04d.png", count); RECT rect = { 0, 0, 640, 480 };
-          IDirect3DSurface9* pBackSurface = texture->GetD3DSurface();
-          D3DXSaveSurfaceToFile(path.c_str(), D3DXIFF_PNG, pBackSurface, nullptr, &rect);
-          count++;
-  }
-  */
+  DNH_LOG_WARNING("RenderToTransitionTexture: not yet implemented for the layer-based renderer");
 }
 
 /*
-shared_ptr<DxScriptObjectBase> StgStageController::GetMainRenderObject(int idObject) {
+Rc<DxScriptObjectBase> StgStageController::GetMainRenderObject(int idObject) {
         return objectManagerMain_->GetObject(idObject);
 }
-shared_ptr<StgPlayerObject> StgStageController::GetPlayerObject() {
+Rc<StgPlayerObject> StgStageController::GetPlayerObject() {
         int idPlayer = objectManagerMain_->GetPlayerObjectID();
         if (idPlayer == DxScript::ID_INVALID) return nullptr;
         return std::dynamic_pointer_cast<StgPlayerObject>(GetMainRenderObject(idPlayer));
@@ -428,17 +440,15 @@ StgStageInformation::StgStageInformation() {
   frame_ = 0;
   stageIndex_ = 0;
 
-  rcStgFrame_.Set(32, 16, 32 + 384, 16 + 448);
+  rcStgFrame_ = irect::fromLTRB(32, 16, 32 + 384, 16 + 448);
   SetStgFrameRect(rcStgFrame_);
 
-  priMinStgFrame_ = 20;
-  priMaxStgFrame_ = 80;
-  priShotObject_ = 50;
-  priItemObject_ = 40;
-  priCameraFocusPermit_ = 69;
+  // Items stay below shots, preserving the old scheme's relative order (40 < 50).
+  subLayerItemObject_ = 10;
+  subLayerShotObject_ = 20;
 
-  rand_ = make_shared<RandProvider>();
-  rand_->Initialize((uint32_t)SystemUtility::GetCpuTime2() ^ 0xf5682aebui32);
+  rand_ = std::make_shared<RandProvider>();
+  rand_->initialize((uint32_t)monotonicNanoseconds() ^ 0xf5682aebu);
   score_ = 0;
   graze_ = 0;
   point_ = 0;
@@ -449,20 +459,23 @@ StgStageInformation::StgStageInformation() {
 
 StgStageInformation::~StgStageInformation() {}
 
-void StgStageInformation::SetStgFrameRect(const DxRect<LONG> &rect, bool bUpdateFocusResetValue) {
-  rcStgFrame_ = rect;
-  rcStgFrame_.left *= DirectGraphics::g_dxCoordsMul_;
-  rcStgFrame_.right *= DirectGraphics::g_dxCoordsMul_;
-  rcStgFrame_.top *= DirectGraphics::g_dxCoordsMul_;
-  rcStgFrame_.bottom *= DirectGraphics::g_dxCoordsMul_;
+void StgStageInformation::SetStgFrameRect(const irect &rect, bool bUpdateFocusResetValue) {
+  float mul = 1.0f; // no more global coordinate multiplier (was Graphics::g_dxCoordsMul_)
+  rcStgFrame_ = irect::fromLTRB(static_cast<int>(rect.left() * mul), static_cast<int>(rect.top() * mul),
+                                static_cast<int>(rect.right() * mul), static_cast<int>(rect.bottom() * mul));
+
+  // The World layer is drawn into (and clipped to) the stage frame.
+  Graphics::instance().worldViewport(
+    rcStgFrame_.left(), rcStgFrame_.top(), rcStgFrame_.right() - rcStgFrame_.left(),
+    rcStgFrame_.bottom() - rcStgFrame_.top()
+  );
 
   if (bUpdateFocusResetValue) {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
-    auto &camera2D = graphics->GetCamera2D();
+    auto &camera2D = Graphics::instance().camera2D();
 
-    D3DXVECTOR2 pos = {(rcStgFrame_.right - rcStgFrame_.left) / 2.0f, (rcStgFrame_.bottom - rcStgFrame_.top) / 2.0f};
-    camera2D->SetResetFocus(pos);
-    camera2D->Reset();
+    vec2 pos = {(rcStgFrame_.right() - rcStgFrame_.left()) / 2.0f, (rcStgFrame_.bottom() - rcStgFrame_.top()) / 2.0f};
+    camera2D->resetFocus(pos);
+    camera2D->reset();
   }
 }
 
@@ -470,7 +483,7 @@ void StgStageInformation::SetStgFrameRect(const DxRect<LONG> &rect, bool bUpdate
 // PseudoSlowInformation
 //*******************************************************************
 uint32_t PseudoSlowInformation::GetFps() {
-  const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
+  const uint32_t STANDARD_FPS = DnhConfiguration::instance().standardFps;
 
   uint32_t fps = STANDARD_FPS;
   int target = TARGET_ALL;
@@ -491,7 +504,7 @@ bool PseudoSlowInformation::IsValidFrame(int target) {
 }
 
 void PseudoSlowInformation::Next() {
-  const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
+  const uint32_t STANDARD_FPS = DnhConfiguration::instance().standardFps;
 
   uint32_t fps = STANDARD_FPS;
   int target = TARGET_ALL;
@@ -517,9 +530,9 @@ void PseudoSlowInformation::Next() {
 }
 
 void PseudoSlowInformation::AddSlow(uint32_t fps, int owner, int target) {
-  const uint32_t STANDARD_FPS = DnhConfiguration::GetInstance()->fpsStandard_;
+  const uint32_t STANDARD_FPS = DnhConfiguration::instance().standardFps;
 
-  fps = std::clamp<DWORD>(fps, 1, STANDARD_FPS);
+  fps = std::clamp<uint32_t>(fps, 1, STANDARD_FPS);
   SlowData data = {fps};
 
   switch (owner) {

@@ -1,24 +1,41 @@
-﻿
+
 #include "StgEnemy.hpp"
 #include "StgIntersection.hpp"
 #include "StgPlayer.hpp"
 #include "StgShot.hpp"
 #include "StgSystem.hpp"
 
-#define ENABLE_VISUALIZER
+// The hitbox debug visualizer's setup/render code below is D3D9-only (VERTEX_TLX, RenderObjectTLX,
+// RenderShaderLibrary/D3DX-Effect-based shaders, ParticleRenderer2D) with no straightforward port
+// to the new DxScriptParticleListObject2D/DxScriptPrimitiveObject2D + Rc<Program> API - it would
+// need its geometry/shader setup rewritten from scratch, not just retyped. Left disabled
+// (documented no-op breaking change, matching this session's established precedent for D3DX-
+// Effect-era features with no fixed-uniform-Program equivalent) rather than guessed at; the
+// intersection math itself (Work()'s space/target bookkeeping, IsIntersected, AddTarget/
+// AddEnemyTarget*) is untouched and fully functional regardless.
+// #define ENABLE_VISUALIZER
 
 //*******************************************************************
 // StgIntersectionManager
 //*******************************************************************
 StgIntersectionManager::StgIntersectionManager() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  LONG screenWidth = graphics->GetScreenWidth();
-  LONG screenHeight = graphics->GetScreenHeight();
+  int screenWidth = static_cast<int>(danmakufu::Graphics::instance().renderWidth());
+  int screenHeight = static_cast<int>(danmakufu::Graphics::instance().renderHeight());
 
   for (size_t iSpace = 0; iSpace < 3; iSpace++) {
-    auto rect = DxRect<double>(-100, -100, screenWidth + 100, screenHeight + 100);
-    listSpace_.push_back(make_unique<StgIntersectionSpace>(this, rect));
+    auto spaceRect = rect::fromLTRB(-100.f, -100.f, screenWidth + 100.f, screenHeight + 100.f);
+    listSpace_.push_back(std::make_unique<StgIntersectionSpace>(this, spaceRect));
   }
+
+  // Always initialized regardless of ENABLE_VISUALIZER - SetEnableVisualizer/GetVisualizerRenderSubLayer
+  // are real, script-facing entry points read/written independent of whether the debug geometry itself builds.
+  countCircleInstance_ = 0U;
+  countLineVertex_ = 0U;
+  bRenderIntersection_ = false;
+
+  // Overridden by StgStageController::Initialize once StgStageInformation exists (relative
+  // to GetShotObjectSubLayer()); this is only the pre-stage-start fallback.
+  visualizerRenderSubLayer_ = 25;
 
 #ifdef ENABLE_VISUALIZER
   {
@@ -41,19 +58,13 @@ StgIntersectionManager::StgIntersectionManager() {
       objIntersectionVisualizerCircle_.reset(new DxScriptParticleListObject2D());
       objIntersectionVisualizerLine_.reset(new DxScriptPrimitiveObject2D());
 
-      countCircleInstance_ = 0U;
-      countLineVertex_ = 0U;
-      bRenderIntersection_ = false;
-
-      visualizerRenderPri_ = 79;
-
       {
         ParticleRenderer2D *objParticleCircle = objIntersectionVisualizerCircle_->GetParticlePointer();
 
         objIntersectionVisualizerCircle_->SetPrimitiveType(D3DPT_TRIANGLESTRIP);
         objIntersectionVisualizerCircle_->SetShader(shaderVisualizerCircle_);
 
-        uint16_t numEdge = 48ui16;
+        uint16_t numEdge = 48u;
         objIntersectionVisualizerCircle_->SetVertexCount(numEdge + 1U);
         {
           Vec<uint16_t> index;
@@ -68,14 +79,14 @@ StgIntersectionManager::StgIntersectionManager() {
         }
 
         VERTEX_TLX vert;
-        vert.position = D3DXVECTOR4(0, 0, 1, 1);
-        vert.texcoord = D3DXVECTOR2(0, 0);
+        vert.position = vec4(0, 0, 1, 1);
+        vert.texcoord = vec2(0, 0);
         vert.diffuse_color = 0x80ffffff;
 
         objParticleCircle->RenderObjectTLX::SetVertex(0, vert);
         for (size_t i = 0; i < numEdge; ++i) {
           float angle = i / (float)numEdge * (float)GM_PI_X2;
-          vert.position = D3DXVECTOR4(cosf(angle), sinf(angle), 1, 1);
+          vert.position = vec4(cosf(angle), sinf(angle), 1, 1);
           objParticleCircle->RenderObjectTLX::SetVertex(i + 1, vert);
         }
       }
@@ -114,7 +125,7 @@ void StgIntersectionManager::Work() {
   size_t totalTarget = 0;
 
   for (auto &space : listSpace_) {
-    auto &listCheck = space->CreateIntersectionCheckList();
+    auto listCheck = space->CreateIntersectionCheckList();
 
     for (auto &targetPair : listCheck) {
       auto &[targetA, targetB] = targetPair;
@@ -122,8 +133,8 @@ void StgIntersectionManager::Work() {
       if (targetA == nullptr || targetB == nullptr) continue;
 
       if (IsIntersected(targetA, targetB)) {
-        auto &ptrA = targetA->GetObject();
-        auto &ptrB = targetB->GetObject();
+        auto ptrA = targetA->GetObject().lock();
+        auto ptrB = targetB->GetObject().lock();
 
         if (ptrA) {
           ptrA->Intersect(targetA, targetB);
@@ -143,10 +154,8 @@ void StgIntersectionManager::Work() {
     space->ClearTarget();
   }
 
-  ELogger *logger = ELogger::GetInstance();
-  if (auto infoLog = logger->GetInfoPanel()) {
-    infoLog->SetInfo(9, "Intersection count", StringUtility::Format("Total=%4d, Check=%4d", totalTarget, totalCheck));
-  }
+  // ELogger's debug info panel (intersection count) is gone - see StgSystem.cpp's equivalent
+  // comment for why (ELogger's own base class, `Logger`, doesn't exist anywhere in the repo).
 }
 
 void StgIntersectionManager::RenderVisualizer() {
@@ -198,7 +207,7 @@ void StgIntersectionManager::AddTarget(Rc<StgIntersectionTarget> target) {
         if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
           auto objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj);
           if (objEnemy) {
-            POINT pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
+            ivec2 pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
             StgIntersectionTargetPoint tp;
             tp.SetObjectRef(objEnemy);
             tp.SetPoint(pos);
@@ -230,7 +239,7 @@ void StgIntersectionManager::AddEnemyTargetToShot(Rc<StgIntersectionTarget> targ
     if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
       if (Rc<StgIntersectionObject> obj = target->GetObject().lock()) {
         if (Rc<StgEnemyObject> objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj)) {
-          POINT pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
+          ivec2 pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
           StgIntersectionTargetPoint tp;
           tp.SetObjectRef(objEnemy);
           tp.SetPoint(pos);
@@ -346,15 +355,15 @@ void StgIntersectionManager::AddVisualization(Rc<StgIntersectionTarget> &target)
     size_t countSplit = DxIntersect::SplitWidthLine(splitLines, &line, 1.0f, true);
 
     if (countSplit > 0U) {
-      D3DXVECTOR2 posList[4] = {D3DXVECTOR2(splitLines[0].GetX1(), splitLines[0].GetY1()),
-                                D3DXVECTOR2(splitLines[0].GetX2(), splitLines[0].GetY2()),
-                                D3DXVECTOR2(splitLines[1].GetX1(), splitLines[1].GetY1()),
-                                D3DXVECTOR2(splitLines[1].GetX2(), splitLines[1].GetY2())};
+      vec2 posList[4] = {vec2(splitLines[0].GetX1(), splitLines[0].GetY1()),
+                                vec2(splitLines[0].GetX2(), splitLines[0].GetY2()),
+                                vec2(splitLines[1].GetX1(), splitLines[1].GetY1()),
+                                vec2(splitLines[1].GetX2(), splitLines[1].GetY2())};
 
       VERTEX_TLX verts[4];
       for (size_t i = 0; i < 4; ++i) {
-        verts[i].position = D3DXVECTOR4(posList[i].x, posList[i].y, 1, 1);
-        verts[i].texcoord = D3DXVECTOR2(0, 0);
+        verts[i].position = vec4(posList[i].x, posList[i].y, 1, 1);
+        verts[i].texcoord = vec2(0, 0);
         verts[i].diffuse_color = 0x80000000 | (color & 0x00ffffff);
       }
       objParticleLine->SetVertex(countLineVertex_ + 0, verts[0]);
@@ -391,11 +400,11 @@ void StgIntersectionCheckList::AddTargetPair(Rc<StgIntersectionTarget> &targetA,
 //*******************************************************************
 // StgIntersectionSpace
 //*******************************************************************
-StgIntersectionSpace::StgIntersectionSpace(StgIntersectionManager *manager, DxRect<double> rect)
-    : manager(manager), spaceRect_(rect) {}
+StgIntersectionSpace::StgIntersectionSpace(StgIntersectionManager *manager, rect spaceRect)
+    : manager(manager), spaceRect_(spaceRect) {}
 
 bool StgIntersectionSpace::RegistTarget(ListTarget *pVec, Rc<StgIntersectionTarget> &target) {
-  if (!spaceRect_.IsIntersected(target->GetIntersectionSpaceRect())) return false;
+  if (!spaceRect_.intersects(target->GetIntersectionSpaceRect())) return false;
   pVec->push_back(target);
   return true;
 }
@@ -409,7 +418,7 @@ Vec<StgIntersectionSpace::TargetCheckListPair> StgIntersectionSpace::CreateInter
   ListTarget &listTargetA = pairTargetList_.first;
   ListTarget &listTargetB = pairTargetList_.second;
 
-  CriticalSection &criticalSection = manager->GetLock();
+  Mutex &criticalSection = manager->GetLock();
 
   Vec<StgIntersectionSpace::TargetCheckListPair> res;
 
@@ -429,28 +438,31 @@ Vec<StgIntersectionSpace::TargetCheckListPair> StgIntersectionSpace::CreateInter
       auto &boundA = targetA->GetIntersectionSpaceRect();
       auto &boundB = targetB->GetIntersectionSpaceRect();
 
-      if (boundA.IsIntersected(boundB)) {
+      if (boundA.intersects(boundB)) {
         Lock lock(criticalSection);
 
         res.push_back({targetA, targetB});
       }
     };
 
-    // Attempt to most efficiently utilize multithreading
+    // ParallelFor doesn't exist anywhere in the repo anymore (removed, not just moved, during the
+    // Utility.hpp reorganization) - this is a performance optimization, not a correctness
+    // requirement, so fall back to a plain sequential loop rather than reintroducing a parallel
+    // utility of our own.
     if (listTargetA.size() >= listTargetB.size()) {
-      ParallelFor(listTargetA.size(), [&](size_t i) {
+      for (size_t i = 0; i < listTargetA.size(); ++i) {
         auto &targetA = listTargetA[i];
         for (auto &targetB : listTargetB) {
           CheckSpaceRect(targetA.get(), targetB.get());
         }
-      });
+      }
     } else {
-      ParallelFor(listTargetB.size(), [&](size_t i) {
+      for (size_t i = 0; i < listTargetB.size(); ++i) {
         auto &targetB = listTargetB[i];
         for (auto &targetA : listTargetA) {
           CheckSpaceRect(targetA.get(), targetB.get());
         }
-      });
+      }
     }
 
     /*
@@ -514,7 +526,7 @@ void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float p
   // TODO: Make angle do something
   for (auto &iTargetList : listRelativeTarget_) {
     const DxShapeBase *pShapeOrg = iTargetList.orgShape;
-    const DxRect<LONG> &pRectOrg = iTargetList.orgIntersectionRect;
+    const rect &pRectOrg = iTargetList.orgIntersectionRect;
     StgIntersectionTarget *targetRel = iTargetList.relTarget.get();
 
     StgIntersectionTarget::Shape shape = targetRel->GetShape();
@@ -536,7 +548,7 @@ void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float p
       continue;
 
     targetRel->SetIntersectionSpace(
-        DxRect<LONG>(pRectOrg.left + posX, pRectOrg.top + posY, pRectOrg.right + posX, pRectOrg.bottom + posY));
+        rect::fromLTRB(pRectOrg.left() + posX, pRectOrg.top() + posY, pRectOrg.right() + posX, pRectOrg.bottom() + posY));
   }
 }
 
@@ -558,7 +570,7 @@ int StgIntersectionObject::GetDxScriptObjectID() {
 //*******************************************************************
 StgIntersectionTarget::StgIntersectionTarget() {}
 
-String StgIntersectionTarget::GetInfoAsString() {
+String StgIntersectionTarget::infoAsString() {
   String res;
   res += "type[";
   switch (typeTarget_) {
@@ -591,7 +603,7 @@ String StgIntersectionTarget::GetInfoAsString() {
   }
   res += "] ";
 
-  res += StringUtility::Format("address[%08x] ", (int)this);
+  res += std::format("address[{:08x}] ", (uintptr_t)this);
 
   res += "obj[";
   if (obj_.expired()) {
@@ -602,12 +614,12 @@ String StgIntersectionTarget::GetInfoAsString() {
     if (dxObj == nullptr)
       res += "UNKNOWN";
     else {
-      int address = (int)dxObj.get();
+      uintptr_t address = (uintptr_t)dxObj.get();
       char *className = (char *)typeid(*this).name();
-      res += StringUtility::Format("ref=%d, "
-                                   "delete=%s, active=%s, class=%s[%08x]",
-                                   dxObj.use_count(), dxObj->IsDeleted() ? "true" : "false",
-                                   dxObj->IsActive() ? "true" : "false", className, address);
+      res += std::format("ref={}, "
+                          "delete={}, active={}, class={}[{:08x}]",
+                          dxObj.use_count(), dxObj->IsDeleted() ? "true" : "false",
+                          dxObj->IsActive() ? "true" : "false", className, address);
     }
   }
   res += "] ";

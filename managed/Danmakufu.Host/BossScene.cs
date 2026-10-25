@@ -1,0 +1,318 @@
+namespace Danmakufu.Host;
+
+/// <summary>
+/// One step of a boss fight - what the old language called a Single script run inside an <c>ObjEnemyBossScene</c>
+/// (a non-spell attack, a spell card ...). The scene asks it for its life, timer and spell data (the old
+/// <c>@Event EV_REQUEST_*</c> answers, here plain virtual properties), creates the boss <see cref="Enemy"/> objects
+/// for it, then runs its <see cref="DanmakufuScript.Initialize"/>/<see cref="DanmakufuScript.MainLoop"/> like any
+/// script. The step ends when its boss(es) are down and the script has deleted them; the scene then moves on.
+/// </summary>
+public abstract class BossStep : DanmakufuScript
+{
+    /// <summary>EV_REQUEST_LIFE for a single boss.</summary>
+    public virtual double Life => 100;
+
+    /// <summary>EV_REQUEST_LIFE when the step has several bosses (one entry each).</summary>
+    public virtual IReadOnlyList<double> Lives => [Life];
+
+    /// <summary>EV_REQUEST_TIMER: time limit in seconds (0 = none). When it runs out the boss life is set to 0.</summary>
+    public virtual double TimerSeconds => 0;
+
+    /// <summary>EV_REQUEST_IS_SPELL. A step may also become a spell card later by calling <see cref="StartSpell"/>.</summary>
+    public virtual bool IsSpell => false;
+
+    /// <summary>EV_REQUEST_SPELL_SCORE: the bonus for capturing the spell card.</summary>
+    public virtual long SpellScore => 0;
+
+    public virtual bool IsLastSpell => false;
+
+    /// <summary>A durable spell keeps its full bonus no matter how long it took.</summary>
+    public virtual bool IsDurable => false;
+
+    /// <summary>True: every boss must be down to end the step; false: one is enough.</summary>
+    public virtual bool RequireAllDown => true;
+
+    /// <summary>The scene running this step.</summary>
+    public BossScene Scene { get; internal set; } = null!;
+
+    /// <summary>The boss objects the scene created for this step (<see cref="Lives"/> entries), already in the stage.</summary>
+    public IReadOnlyList<Enemy> Bosses { get; internal set; } = [];
+
+    /// <summary>The first (usually only) boss - the old <c>ObjEnemy_Create(OBJ_ENEMY_BOSS)</c> object.</summary>
+    protected Enemy Boss => Bosses[0];
+
+    /// <summary>ObjEnemyBossScene_StartSpell: this step is now a spell card (the HUD announces it, the bonus rules apply).</summary>
+    protected void StartSpell() => Scene.StartSpell();
+}
+
+/// <summary>
+/// ObjEnemyBossScene: runs boss steps one after another (several steps with the same group number are fought together
+/// in order, then the next group), keeps the spell-card timer, applies the capture-bonus rules and feeds the HUD
+/// (boss life bar, timer, spell announcements). Add it to a script with <c>AddTask(scene.Run())</c>.
+/// </summary>
+public sealed class BossScene
+{
+    private const int StandardFps = 60;
+
+    // Debug aid for trying fights hands-off: DNH_BOSS_LIFE=0.02 scales every boss's life.
+    private static readonly double DebugLifeScale =
+        double.TryParse(Environment.GetEnvironmentVariable("DNH_BOSS_LIFE"), System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 1;
+
+    /// <summary>The scene currently running (what the HUD shows); null outside boss fights.</summary>
+    public static BossScene? Current { get; private set; }
+
+    private sealed class Running
+    {
+        public required BossStep Step;
+        public required TaskManager Tasks;
+        public required List<Enemy> Bosses;
+        public int Timer;
+        public required List<(float X, float Y)> LastPositions; // where each boss was last seen (a deleted boss can't be asked)
+        public int OriginalTimer;
+        public bool Spell;
+        public bool ReadyNext;
+        public int ShootdownsAtStart;
+        public int BombsAtStart;
+    }
+
+    private readonly List<List<BossStep>> _groups = [];
+    private readonly List<Running> _running = [];
+    private Running? _active;
+    private int _group;
+    private int _index = -1;
+
+    /// <summary>True once every step has been played (the old <c>Obj_IsDeleted(scene)</c>); steps may still be finishing.</summary>
+    public bool IsDeleted { get; private set; }
+
+    /// <summary>A spell card begins (<see cref="BossStep.IsSpell"/> or <c>StartSpell()</c>).</summary>
+    public event Action? SpellStarted;
+
+    /// <summary>A spell card was captured; the argument is the bonus (already added to the score).</summary>
+    public event Action<long>? SpellGained;
+
+    /// <summary>The active step ended and the next one is about to start.</summary>
+    public event Action? StepEnded;
+
+    public void Add(int group, BossStep step)
+    {
+        while (_groups.Count <= group) _groups.Add([]);
+        _groups[group].Add(step);
+    }
+
+    // --- Information for the HUD (the old INFO_* values) ---
+    public bool IsActive => _active is not null;
+    public bool IsSpell => _active?.Spell ?? false;
+    public bool IsLastSpell => _active?.Step.IsLastSpell ?? false;
+    public bool IsDurable => _active?.Step.IsDurable ?? false;
+    /// <summary>The first boss of the active step (what the magic circle follows), if it still exists.</summary>
+    public Enemy? PrimaryBoss => _active is { Bosses: [var boss, ..] } && !boss.IsDeleted ? boss : null;
+
+    /// <summary>How often the player was hit / used a bomb during the active step (INFO_PLAYER_SHOOTDOWN_COUNT / SPELL_COUNT).</summary>
+    public int ShootdownCount => _active is null ? 0 : StageFramework.PlayerShootdowns - _active.ShootdownsAtStart;
+
+    public int BombCount => _active is null ? 0 : StageFramework.PlayerBombs - _active.BombsAtStart;
+
+    public int TimerFrames => _active?.Timer ?? 0;
+    public int OriginalTimerFrames => _active?.OriginalTimer ?? 0;
+
+    /// <summary>Whole seconds left (INFO_TIMER).</summary>
+    public int TimerSeconds => TimerFrames / StandardFps;
+
+    /// <summary>The bonus the spell is worth right now (it shrinks with the clock unless durable).</summary>
+    public long SpellScore
+    {
+        get
+        {
+            if (_active is null) return 0;
+            long score = _active.Step.SpellScore;
+            if (!_active.Step.IsDurable && _active.OriginalTimer > 0) score = (long)(score * ((double)_active.Timer / _active.OriginalTimer));
+            return score;
+        }
+    }
+
+    /// <summary>How many step groups are still to come after the current one.</summary>
+    public int RemainingSteps => Math.Max(_groups.Count - _group - 1, 0);
+
+    public double ActiveStepTotalMaxLife => _group < _groups.Count ? _groups[_group].Sum(s => s.Lives.Sum()) : 0;
+
+    public double ActiveStepTotalLife
+    {
+        get
+        {
+            if (_group >= _groups.Count) return 0;
+            double total = 0;
+            for (int i = Math.Max(_index, 0); i < _groups[_group].Count; i++)
+            {
+                if (i == _index && _active is not null) total += _active.Bosses.Sum(b => b.Life);
+                else total += _groups[_group][i].Lives.Sum();
+            }
+            return total;
+        }
+    }
+
+    /// <summary>Cumulative life share at the end of each step of the group (for the bar's dividers).</summary>
+    public IReadOnlyList<double> ActiveStepLifeRates
+    {
+        get
+        {
+            if (_group >= _groups.Count) return [];
+            double max = ActiveStepTotalMaxLife;
+            double rate = 0;
+            var result = new List<double>();
+            foreach (BossStep step in _groups[_group])
+            {
+                rate += max > 0 ? step.Lives.Sum() / max : 0;
+                result.Add(rate);
+            }
+            return result;
+        }
+    }
+
+    internal void StartSpell()
+    {
+        if (_active is null || _active.Spell) return;
+        _active.Spell = true;
+        SpellStarted?.Invoke();
+    }
+
+    /// <summary>Runs the whole fight; ends once every step has been played and all their tasks have finished.</summary>
+    public IEnumerable<object?> Run()
+    {
+        Current = this;
+        if (!NextStep()) IsDeleted = true;
+
+        while (true)
+        {
+            foreach (Running r in _running.ToArray())
+            {
+                r.Tasks.Tick();
+                if (r.Tasks.Count == 0) _running.Remove(r);
+            }
+
+            if (!IsDeleted) Work();
+            if (IsDeleted && _running.Count == 0) break;
+
+            yield return null;
+        }
+
+        if (Current == this) Current = null;
+    }
+
+    private void Work()
+    {
+        Running cur = _active!;
+        for (int i = 0; i < cur.Bosses.Count; i++)
+        {
+            if (!cur.Bosses[i].IsDeleted) cur.LastPositions[i] = (cur.Bosses[i].X, cur.Bosses[i].Y);
+        }
+
+        if (cur.ReadyNext)
+        {
+            // Wait until the step's script has removed its bosses, then start the next one.
+            if (cur.Bosses.All(b => b.IsDeleted) && !NextStep()) IsDeleted = true;
+            return;
+        }
+
+        bool zeroTimer = false;
+        if (cur.Timer > 0 && --cur.Timer == 0) zeroTimer = true;
+
+        bool endLastSpell = cur.Step.IsLastSpell && StageFramework.PlayerShootdowns > cur.ShootdownsAtStart;
+
+        if (zeroTimer || endLastSpell)
+        {
+            foreach (Enemy boss in cur.Bosses) boss.Life = 0;
+        }
+
+        bool ready = cur.Step.RequireAllDown
+            ? cur.Bosses.All(b => b.IsDeleted || b.Life <= 0)
+            : cur.Bosses.Any(b => b.IsDeleted || b.Life <= 0);
+
+        if (!ready) return;
+
+        if (cur.Spell)
+        {
+            bool captured = (cur.Step.IsDurable || cur.Timer > 0)
+                && StageFramework.PlayerShootdowns == cur.ShootdownsAtStart
+                && StageFramework.PlayerBombs == cur.BombsAtStart;
+            if (captured)
+            {
+                long score = SpellScore;
+                Stage.AddScore(score);
+                SpellGained?.Invoke(score);
+            }
+        }
+        cur.ReadyNext = true;
+    }
+
+    private bool NextStep()
+    {
+        Running? old = _active;
+        if (old is not null) StepEnded?.Invoke();
+
+        _index++;
+        if (_group >= _groups.Count)
+        {
+            _active = null;
+            return false;
+        }
+        if (_index >= _groups[_group].Count)
+        {
+            _index = 0;
+            do
+            {
+                _group++;
+                if (_group >= _groups.Count)
+                {
+                    _active = null;
+                    return false;
+                }
+            }
+            while (_groups[_group].Count == 0);
+        }
+
+        BossStep step = _groups[_group][_index];
+
+        // The step's bosses: one per entry of Lives, continuing from where the previous step's bosses were.
+        var bosses = new List<Enemy>();
+        IReadOnlyList<double> lives = step.Lives;
+        for (int i = 0; i < lives.Count; i++)
+        {
+            Enemy boss = Enemy.Create(isBoss: true);
+            boss.Life = lives[i] * DebugLifeScale;
+            // The next boss appears where the previous one was (even though that one is gone by now)
+            (float X, float Y) at = old is not null && i < old.LastPositions.Count ? old.LastPositions[i] : (0, 0);
+            if (old is not null && i < old.LastPositions.Count)
+            {
+                boss.X = at.X;
+                boss.Y = at.Y;
+            }
+            bosses.Add(boss);
+        }
+
+        var tasks = new TaskManager();
+        step.Attach(tasks, Scheduler.ScriptDirectoryOf(step.GetType().Assembly.Location));
+        step.Scene = this;
+        step.Bosses = bosses;
+
+        int timer = (int)Math.Round(step.TimerSeconds * StandardFps);
+        _active = new Running
+        {
+            Step = step,
+            Tasks = tasks,
+            Bosses = bosses,
+            LastPositions = bosses.Select(b => (b.X, b.Y)).ToList(),
+            Timer = timer,
+            OriginalTimer = timer,
+            Spell = false,
+            ShootdownsAtStart = StageFramework.PlayerShootdowns,
+            BombsAtStart = StageFramework.PlayerBombs,
+        };
+        _running.Add(_active);
+
+        step.Initialize();
+        tasks.Add(step.MainLoop());
+
+        if (step.IsSpell) StartSpell();
+        return true;
+    }
+}

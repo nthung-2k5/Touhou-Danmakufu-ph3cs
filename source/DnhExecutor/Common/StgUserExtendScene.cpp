@@ -4,6 +4,8 @@
 #include "StgStageScript.hpp"
 #include "StgSystem.hpp"
 
+#include "Input/Input.hpp"
+
 //*******************************************************************
 // StgUserExtendScene
 //*******************************************************************
@@ -11,45 +13,52 @@ StgUserExtendScene::StgUserExtendScene(StgSystemController *controller) {
   systemController_ = controller;
   scriptManager_ = nullptr;
 }
+
 StgUserExtendScene::~StgUserExtendScene() {}
+
 void StgUserExtendScene::_InitializeScript(const String &path, int type) {
   if (scriptManager_ == nullptr) return;
   auto idScript = scriptManager_->LoadScript(scriptManager_, path, type);
   scriptManager_->StartScript(idScript);
 }
+
 void StgUserExtendScene::_CallScriptMainLoop() {
   if (scriptManager_ == nullptr) return;
   scriptManager_->Work();
 }
+
 void StgUserExtendScene::_CallScriptFinalize() {
   if (scriptManager_ == nullptr) return;
   scriptManager_->CallScriptFinalizeAll();
 }
+
 void StgUserExtendScene::_AddRelativeManager() {
   if (scriptManager_ == nullptr) return;
 
-  shared_ptr<ScriptManager> scriptManager = std::dynamic_pointer_cast<ScriptManager>(scriptManager_);
+  Rc<ScriptManager> scriptManager = std::dynamic_pointer_cast<ScriptManager>(scriptManager_);
 
   StgStageController *stageController = systemController_->GetStageController();
   if (stageController) {
-    shared_ptr<ScriptManager> stageScriptManager = stageController->GetScriptManager();
+    Rc<ScriptManager> stageScriptManager = stageController->GetScriptManager();
     if (stageScriptManager) ScriptManager::AddRelativeScriptManagerMutual(scriptManager, stageScriptManager);
   }
 
   StgPackageController *packageController = systemController_->GetPackageController();
   if (packageController) {
-    shared_ptr<ScriptManager> packageScriptManager = packageController->GetScriptManager();
+    Rc<ScriptManager> packageScriptManager = packageController->GetScriptManager();
     if (packageScriptManager) ScriptManager::AddRelativeScriptManagerMutual(scriptManager, packageScriptManager);
   }
 }
 
 void StgUserExtendScene::Work() {}
+
 void StgUserExtendScene::Render() {
   if (scriptManager_ == nullptr) return;
   scriptManager_->Render();
 }
 
 void StgUserExtendScene::Start() {}
+
 void StgUserExtendScene::Finish() {}
 
 //*******************************************************************
@@ -59,7 +68,9 @@ StgUserExtendSceneScriptManager::StgUserExtendSceneScriptManager(StgSystemContro
   systemController_ = controller;
   objectManager_ = Rc<DxScriptObjectManager>(new DxScriptObjectManager);
 }
+
 StgUserExtendSceneScriptManager::~StgUserExtendSceneScriptManager() {}
+
 void StgUserExtendSceneScriptManager::Work() {
   if (!IsError()) {
     objectManager_->CleanupObject();
@@ -69,18 +80,20 @@ void StgUserExtendSceneScriptManager::Work() {
     systemController_->GetSystemInformation()->SetError(error_);
   }
 }
+
 void StgUserExtendSceneScriptManager::Render() { objectManager_->RenderObject(); }
-shared_ptr<ManagedScript> StgUserExtendSceneScriptManager::Create(shared_ptr<ScriptManager> manager, int type) {
-  shared_ptr<ManagedScript> res;
+
+Rc<ManagedScript> StgUserExtendSceneScriptManager::Create(Rc<ScriptManager> manager, int type) {
+  Rc<ManagedScript> res;
   switch (type) {
   case StgUserExtendSceneScript::TYPE_PAUSE_SCENE:
-    res = make_shared<StgPauseSceneScript>(systemController_);
+    res = std::make_shared<StgPauseSceneScript>(systemController_);
     break;
   case StgUserExtendSceneScript::TYPE_END_SCENE:
-    res = make_shared<StgEndSceneScript>(systemController_);
+    res = std::make_shared<StgEndSceneScript>(systemController_);
     break;
   case StgUserExtendSceneScript::TYPE_REPLAY_SCENE:
-    res = make_shared<StgReplaySaveScript>(systemController_);
+    res = std::make_shared<StgReplaySaveScript>(systemController_);
     break;
   }
 
@@ -91,12 +104,14 @@ shared_ptr<ManagedScript> StgUserExtendSceneScriptManager::Create(shared_ptr<Scr
 
   return res;
 }
+
 void StgUserExtendSceneScriptManager::CallScriptFinalizeAll() {
   BTreeMap<String, script_block *>::iterator itrEvent;
   for (auto &script : listScriptRun_) {
     if (script->IsEventExists("Finalize", itrEvent)) script->Run(itrEvent);
   }
 }
+
 gstd::value StgUserExtendSceneScriptManager::GetResultValue() {
   gstd::value res;
   for (auto &script : listScriptRun_) {
@@ -119,13 +134,16 @@ StgUserExtendSceneScript::StgUserExtendSceneScript(StgSystemController *systemCo
 
   mainThreadID_ = scriptManager->GetMainThreadID();
 }
+
 StgUserExtendSceneScript::~StgUserExtendSceneScript() {}
 
 //*******************************************************************
 // StgPauseScene
 //*******************************************************************
 StgPauseScene::StgPauseScene(StgSystemController *controller) : StgUserExtendScene(controller) {}
+
 StgPauseScene::~StgPauseScene() {}
+
 void StgPauseScene::Work() {
   if (scriptManager_ == nullptr) return;
   _CallScriptMainLoop();
@@ -147,7 +165,7 @@ void StgPauseScene::Work() {
     } else if (result == StgControlScript::RESULT_RETRY) {
       if (!infoStage->IsReplay()) infoSystem->SetRetry();
     }
-    EDirectInput::GetInstance()->ResetInputState();
+    Input::instance().resetInputState();
     Finish();
   }
 }
@@ -158,8 +176,7 @@ void StgPauseScene::Start() {
 
   // 停止処理初期化
   scriptManager_ = nullptr;
-  scriptManager_ =
-      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+  scriptManager_ = Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto sysInfo = systemController_->GetSystemInformation();
@@ -175,6 +192,7 @@ void StgPauseScene::Start() {
 
   if (stageController) stageController->GetStageInformation()->SetPause(true);
 }
+
 void StgPauseScene::Finish() {
   auto stageController = systemController_->GetStageController();
   if (stageController) stageController->GetStageInformation()->SetPause(false);
@@ -192,13 +210,14 @@ void StgPauseScene::Finish() {
 // StgPauseSceneScript
 //*******************************************************************
 static const Vec<constant> stgPauseConstant = {
-    constant("__stgPauseFunction__", 0),
+  constant("__stgPauseFunction__", 0),
 };
 
 StgPauseSceneScript::StgPauseSceneScript(StgSystemController *controller) : StgUserExtendSceneScript(controller) {
   typeScript_ = TYPE_PAUSE_SCENE;
   _AddConstant(&stgPauseConstant);
 }
+
 StgPauseSceneScript::~StgPauseSceneScript() {}
 
 // 一時停止専用関数：一時停止操作
@@ -207,7 +226,9 @@ StgPauseSceneScript::~StgPauseSceneScript() {}
 // StgEndScene
 //*******************************************************************
 StgEndScene::StgEndScene(StgSystemController *controller) : StgUserExtendScene(controller) {}
+
 StgEndScene::~StgEndScene() {}
+
 void StgEndScene::Work() {
   if (scriptManager_ == nullptr) return;
   _CallScriptMainLoop();
@@ -224,15 +245,14 @@ void StgEndScene::Work() {
     } else if (result == StgControlScript::RESULT_RETRY) {
       infoSystem->SetRetry();
     }
-    EDirectInput::GetInstance()->ResetInputState();
+    Input::instance().resetInputState();
     Finish();
   }
 }
 
 void StgEndScene::Start() {
   scriptManager_ = nullptr;
-  scriptManager_ =
-      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+  scriptManager_ = Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto info = systemController_->GetSystemInformation();
@@ -243,6 +263,7 @@ void StgEndScene::Start() {
   const String &path = info->GetEndSceneScriptPath();
   _InitializeScript(path, StgUserExtendSceneScript::TYPE_END_SCENE);
 }
+
 void StgEndScene::Finish() {
   auto info = systemController_->GetSystemInformation();
 
@@ -255,19 +276,23 @@ void StgEndScene::Finish() {
 // StgEndSceneScript
 //*******************************************************************
 static const Vec<constant> stgEndFunction = {
-    constant("__stgEndFunction__", 0),
+  constant("__stgEndFunction__", 0),
 };
+
 StgEndSceneScript::StgEndSceneScript(StgSystemController *controller) : StgUserExtendSceneScript(controller) {
   typeScript_ = TYPE_END_SCENE;
   _AddConstant(&stgEndFunction);
 }
+
 StgEndSceneScript::~StgEndSceneScript() {}
 
 //*******************************************************************
 // StgReplaySaveScene
 //*******************************************************************
 StgReplaySaveScene::StgReplaySaveScene(StgSystemController *controller) : StgUserExtendScene(controller) {}
+
 StgReplaySaveScene::~StgReplaySaveScene() {}
+
 void StgReplaySaveScene::Work() {
   if (scriptManager_ == nullptr) return;
   _CallScriptMainLoop();
@@ -282,15 +307,14 @@ void StgReplaySaveScene::Work() {
       systemController_->TransStgEndScene();
     }
 
-    EDirectInput::GetInstance()->ResetInputState();
+    Input::instance().resetInputState();
     Finish();
   }
 }
 
 void StgReplaySaveScene::Start() {
   scriptManager_ = nullptr;
-  scriptManager_ =
-      Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
+  scriptManager_ = Rc<StgUserExtendSceneScriptManager>(new StgUserExtendSceneScriptManager(systemController_));
   _AddRelativeManager();
 
   auto info = systemController_->GetSystemInformation();
@@ -301,6 +325,7 @@ void StgReplaySaveScene::Start() {
   const String &path = info->GetReplaySaveSceneScriptPath();
   _InitializeScript(path, StgUserExtendSceneScript::TYPE_REPLAY_SCENE);
 }
+
 void StgReplaySaveScene::Finish() {
   auto info = systemController_->GetSystemInformation();
 
@@ -313,10 +338,12 @@ void StgReplaySaveScene::Finish() {
 // StgReplaySaveScript
 //*******************************************************************
 static const Vec<constant> stgReplaySaveFunction = {
-    constant("__stgReplaySaveFunction__", 0),
+  constant("__stgReplaySaveFunction__", 0),
 };
+
 StgReplaySaveScript::StgReplaySaveScript(StgSystemController *controller) : StgUserExtendSceneScript(controller) {
   typeScript_ = TYPE_REPLAY_SCENE;
   _AddConstant(&stgReplaySaveFunction);
 }
+
 StgReplaySaveScript::~StgReplaySaveScript() {}

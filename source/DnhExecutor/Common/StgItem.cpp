@@ -1,4 +1,7 @@
-﻿
+
+#include "../File/FileManager.hpp"
+#include "../GcLib/DxUtility.hpp"
+#include "Core/Log.hpp"
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
 #include "StgStageScript.hpp"
@@ -10,7 +13,7 @@
 StgItemManager::StgItemManager(StgStageController *stageController) {
   stageController_ = stageController;
 
-  listItemData_ = make_unique<StgItemDataList>();
+  listItemData_ = std::make_unique<StgItemDataList>();
 
   const String &dir = EPathProperty::GetSystemImageDirectory();
 
@@ -18,20 +21,16 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
     listSpriteItem_.reset(new SpriteList2D());
 
     String pathItem = PathProperty::GetUnique(dir + "System_Stg_Item.png");
-    shared_ptr<Texture> textureItem(new Texture());
-    textureItem->CreateFromFile(pathItem, false, false);
-    listSpriteItem_->SetTexture(textureItem);
+    listSpriteItem_->material.texture = TextureManager::instance().createFromFile(pathItem, false);
   }
   {
     listSpriteDigit_.reset(new SpriteList2D());
 
     String pathDigit = PathProperty::GetUnique(dir + "System_Stg_Digit.png");
-    shared_ptr<Texture> textureDigit(new Texture());
-    textureDigit->CreateFromFile(pathDigit, false, false);
-    listSpriteDigit_->SetTexture(textureDigit);
+    listSpriteDigit_->material.texture = TextureManager::instance().createFromFile(pathDigit, false);
   }
 
-  rcDeleteClip_ = DxRect<LONG>(-64, 0, 64, 64);
+  rcDeleteClip_ = irect::fromLTRB(-64, 0, 64, 64);
 
   filterMin_ = D3DTEXF_LINEAR;
   filterMag_ = D3DTEXF_LINEAR;
@@ -43,18 +42,15 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
   defaultItemSpeedMultiplier = 1;
 
   {
-    RenderShaderLibrary *shaderManager_ = ShaderManager::GetBase()->GetRenderLib();
-    effectItem_ = shaderManager_->GetRender2DShader();
-  }
-  {
-    size_t renderPriMax = stageController_->GetMainObjectManager()->GetRenderBucketCapacity();
+    // Fixed cap indexed by sub-layer (was GetRenderBucketCapacity(), a concept that no longer
+    // exists - items are always RenderLayer::World, indexed by their own subLayer_).
+    constexpr size_t MAX_SUBLAYER = 128;
 
-    listRenderQueue_.resize(renderPriMax);
-    for (size_t i = 0; i < renderPriMax; ++i) {
+    listRenderQueue_.resize(MAX_SUBLAYER);
+    for (size_t i = 0; i < MAX_SUBLAYER; ++i) {
       listRenderQueue_[i].listItem.resize(32);
     }
   }
-  pLastTexture_ = nullptr;
 }
 
 void StgItemManager::Work() {
@@ -100,7 +96,7 @@ void StgItemManager::Work() {
               uint64_t eventParam;
             };
 
-            optional<Param> moveToPlayer;
+            Option<Param> moveToPlayer;
 
             if ((flags & StgItemObject::MoveToPlayerFlag_PlayerScope) && radius <= playerRadiusSq) {
               // Player item scope collection
@@ -159,90 +155,66 @@ void StgItemManager::Work() {
 }
 
 Array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRenderOrder = {
-    MODE_BLEND_ADD_ARGB, MODE_BLEND_ADD_RGB,     MODE_BLEND_SHADOW, MODE_BLEND_MULTIPLY,
-    MODE_BLEND_SUBTRACT, MODE_BLEND_INV_DESTRGB, MODE_BLEND_ALPHA,  MODE_BLEND_ALPHA_INV,
+    BlendMode::ADD_ARGB, BlendMode::ADD_RGB,     BlendMode::SHADOW, BlendMode::MULTIPLY,
+    BlendMode::SUBTRACT, BlendMode::INV_DESTRGB, BlendMode::ALPHA,  BlendMode::ALPHA_INV,
 };
 
-void StgItemManager::Render(int targetPriority) {
-  if (targetPriority < 0 || targetPriority >= listRenderQueue_.size()) return;
-
-  const auto &[count, renderItems] = listRenderQueue_[targetPriority];
-  if (count == 0) return;
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-  RenderShaderLibrary *shaderManager = ShaderManager::GetBase()->GetRenderLib();
-
-  graphics->SetZBufferEnable(false);
-  graphics->SetZWriteEnable(false);
-  graphics->SetCullingMode(D3DCULL_NONE);
-  graphics->SetLightingEnable(false);
-  graphics->SetTextureFilter(filterMin_, filterMag_, D3DTEXF_NONE);
-
-  DWORD bEnableFog = FALSE;
-  device->GetRenderState(D3DRS_FOGENABLE, &bEnableFog);
-  if (bEnableFog) graphics->SetFogEnable(false);
-
-  auto &camera3D = graphics->GetCamera();
-  auto &camera2D = graphics->GetCamera2D();
-
-  D3DXMatrixMultiply(&matProj_, &camera2D->GetMatrix(), &graphics->GetViewPortMatrix());
-
-  // Render default items and score texts
-  {
-    for (size_t i = 0; i < count; ++i) {
-      auto pItem = renderItems[i];
-      pItem->RenderOnItemManager();
-    }
-
-    graphics->SetBlendMode(MODE_BLEND_ADD_ARGB);
-    listSpriteDigit_->Render();
-    listSpriteDigit_->ClearVertexCount();
-
-    graphics->SetBlendMode(MODE_BLEND_ALPHA);
-    listSpriteItem_->Render();
-    listSpriteItem_->ClearVertexCount();
-  }
-
-  device->SetFVF(VERTEX_TLX::fvf);
-  device->SetVertexDeclaration(shaderManager->GetVertexDeclarationTLX());
-  pLastTexture_ = nullptr;
-
-  if (D3DXHANDLE handle = effectItem_->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-    effectItem_->SetMatrix(handle, &matProj_);
-  }
-
-  for (auto blend : blendTypeRenderOrder) {
-    graphics->SetBlendMode(blend);
-    effectItem_->SetTechnique(blend == MODE_BLEND_ALPHA_INV ? "RenderInv" : "Render");
-
-    for (size_t i = 0; i < count; ++i) {
-      StgItemObject *pItem = renderItems[i];
-      pItem->Render(blend); // Render custom items
-    }
-  }
-
-  device->SetVertexShader(nullptr);
-  device->SetPixelShader(nullptr);
-  device->SetVertexDeclaration(nullptr);
-  device->SetIndices(nullptr);
-
-  if (bEnableFog) graphics->SetFogEnable(true);
-}
-
+// Built-in items (1UP/Bomb/Power/Point/Bonus/ScoreText) all batch into the two shared
+// listSpriteItem_/listSpriteDigit_ SpriteList2Ds, drawn as exactly 2 enqueues regardless of how
+// many sub-layers items are actually spread across - unlike StgShotObject/StgItemObject_User's
+// per-object owned Sprite2D, a single shared SpriteList2D can't be safely rebuilt-then-enqueued
+// once per sub-layer within one frame (the collect pass enqueues a pointer, not a snapshot, so a
+// later sub-layer's rebuild would corrupt an earlier sub-layer's already-queued draw). So this
+// batch is built and enqueued exactly once per frame, here in LoadRenderQueue() (called once
+// before the per-sub-layer Render() walk begins), at the stage's configured item sub-layer -
+// matching the old code's behavior of these being drawn via 2 fixed, priority-independent calls.
 void StgItemManager::LoadRenderQueue() {
   for (size_t i = 0; i < listRenderQueue_.size(); ++i) {
     listRenderQueue_[i].count = 0;
   }
 
+  listSpriteDigit_->clear();
+  listSpriteItem_->clear();
+
   for (auto &obj : listObj_) {
     if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
 
-    auto &[count, listItem] = listRenderQueue_[obj->GetRenderPriorityI()];
+    obj->RenderOnItemManager();
+
+    auto &[count, listItem] = listRenderQueue_[obj->GetRenderSubLayer()];
 
     while (count >= listItem.size())
       listItem.resize(listItem.size() * 2);
     listItem[count++] = obj.get();
+  }
+
+  u16 itemSubLayer = stageController_->GetStageInformation()->GetItemObjectSubLayer();
+
+  listSpriteDigit_->blendMode = BlendMode::ADD_ARGB;
+  listSpriteDigit_->layer = RenderLayer::World;
+  listSpriteDigit_->subLayer = itemSubLayer;
+  FrameRenderer::instance().layers().enqueue(*listSpriteDigit_);
+
+  listSpriteItem_->blendMode = BlendMode::ALPHA;
+  listSpriteItem_->layer = RenderLayer::World;
+  listSpriteItem_->subLayer = itemSubLayer;
+  FrameRenderer::instance().layers().enqueue(*listSpriteItem_);
+}
+
+// Only StgItemObject_User (custom-graphic items) actually draws anything here - the base
+// StgItemObject::Render(BlendMode) is a no-op and the 5 built-in subclasses never override it
+// (they already enqueued via RenderOnItemManager()/LoadRenderQueue() above).
+void StgItemManager::Render(const u16 subLayer) {
+  if (subLayer >= listRenderQueue_.size()) return;
+
+  const auto &[count, renderItems] = listRenderQueue_[subLayer];
+  if (count == 0) return;
+
+  for (auto blend : blendTypeRenderOrder) {
+    for (size_t i = 0; i < count; ++i) {
+      StgItemObject *pItem = renderItems[i];
+      pItem->Render(blend);
+    }
   }
 }
 
@@ -284,7 +256,7 @@ void StgItemManager::CollectItemsInCircle(const DxCircle &circle) { listCircleTo
 
 void StgItemManager::CancelCollectItems() { bCancelToPlayer_ = true; }
 
-Vec<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int> radius, optional<ItemType> itemType) {
+Vec<int> StgItemManager::GetItemIdInCircle(int cx, int cy, Option<int> radius, Option<ItemType> itemType) {
   int r = radius.has_value() ? *radius : 0;
   int rr = r * r;
 
@@ -303,83 +275,21 @@ Vec<int> StgItemManager::GetItemIdInCircle(int cx, int cy, optional<int> radius,
 //*******************************************************************
 // StgItemDataList
 //*******************************************************************
-void StgItemDataList::_LoadVertexBuffers(const String &name, shared_ptr<Texture> texture,
+// See StgShotDataList::_LoadVertexBuffers - the baked-vertex-buffer machinery is gone, this now
+// just gives every frame a shared reference to the one texture this whole file loaded.
+void StgItemDataList::_LoadVertexBuffers(const String &name, Rc<Texture> texture,
                                          const Vec<StgItemData *> &listAddData) {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  IDirect3DDevice9 *device = graphics->GetDevice();
-
-  float texW = texture->GetWidth();
-  float texH = texture->GetHeight();
-
-  size_t countFrame = 0;
-  for (StgItemData *iData : listAddData)
-    countFrame += iData->GetFrameCount();
-
   auto &containerList = mapVertexBuffer_[name];
+  containerList.emplace_back(new StgShotVertexBufferContainer(name));
 
-  size_t iBuffer = 0;
-  while (countFrame > 0) {
-    {
-      size_t nameId = std::hash<String>{}(name);
-      String vbName = STR_FMT("item_vb_%x_%d", nameId, iBuffer);
+  auto pVertexBufferContainer = containerList.back().get();
+  pVertexBufferContainer->SetTexture(texture);
 
-      containerList.emplace_back(new StgShotVertexBufferContainer(vbName));
+  for (auto &data : listAddData) {
+    for (auto &frame : data->listFrame_) {
+      frame.listItemData_ = this;
+      frame.pVertexBuffer_ = pVertexBufferContainer;
     }
-
-    auto pVertexBufferContainer = containerList.back().get();
-    pVertexBufferContainer->SetTexture(texture);
-
-    size_t thisCountFrame = std::min<size_t>(countFrame, StgShotVertexBufferContainer::MAX_DATA);
-
-    Vec<VERTEX_TLX> bufferVertex(4 * thisCountFrame);
-    size_t iVertex = 0;
-
-    VERTEX_TLX verts[4];
-    for (auto &data : listAddData) {
-      for (auto &frame : data->listFrame_) {
-        frame.listItemData_ = this;
-
-        LONG *ptrSrc = reinterpret_cast<LONG *>(&frame.rcSrc_);
-        float *ptrDst = reinterpret_cast<float *>(&frame.rcDst_);
-
-        for (size_t iVert = 0; iVert < 4; ++iVert) {
-          VERTEX_TLX *pv = &verts[iVert];
-
-          //((iVert & 1) << 1)
-          //   0 -> 0
-          //   1 -> 2
-          //   2 -> 0
-          //   3 -> 2
-          //(iVert | 1)
-          //   0 -> 1
-          //   1 -> 1
-          //   2 -> 3
-          //   3 -> 3
-
-          StgShotObject::_SetVertexUV(pv, ptrSrc[(iVert & 1) << 1] / texW, ptrSrc[iVert | 1] / texH);
-          StgShotObject::_SetVertexPosition(pv, ptrDst[(iVert & 1) << 1], ptrDst[iVert | 1], 0);
-          StgShotObject::_SetVertexColorARGB(pv, 0xffffffff);
-        }
-
-        frame.pVertexBuffer_ = pVertexBufferContainer;
-        frame.vertexOffset_ = iVertex;
-
-        for (size_t j = 0; j < 4; ++j)
-          bufferVertex[iVertex + j] = verts[j];
-        iVertex += 4;
-      }
-    }
-
-    HRESULT hr = pVertexBufferContainer->LoadData(bufferVertex, thisCountFrame);
-    if (FAILED(hr)) {
-      String err = StringUtility::Format("AddItemDataList::Failed to load item data buffer:\n\t%s: %s",
-                                               DXGetErrorString(hr), DXGetErrorDescription(hr));
-      Logger::WriteError(err);
-      throw gstd::wexception(err);
-    }
-
-    ++iBuffer;
-    countFrame -= thisCountFrame;
   }
 }
 
@@ -395,11 +305,12 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open())
-    throw gstd::wexception("AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
+  Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  if (!stream) throw Exception("AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
-  String source = reader->ReadToString();
+  Vec<byte> fileBuffer(stream->length());
+  stream->read(fileBuffer);
+  String source(reinterpret_cast<const char *>(fileBuffer.data()), fileBuffer.size());
 
   bool res = false;
   Scanner scanner(source);
@@ -409,37 +320,29 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
     while (scanner.HasNext()) {
       Token &tok = scanner.Next();
-      if (tok.GetType() == Token::Type::TK_EOF)
+      if (tok.type() == Token::Type::TK_EOF)
         break;
-      else if (tok.GetType() == Token::Type::TK_ID) {
-        String element = tok.GetElement();
+      else if (tok.type() == Token::Type::TK_ID) {
+        String element = tok.element();
         if (element == "ItemData") {
           _ScanItem(mapData, scanner);
         } else if (element == "item_image") {
           scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          pathImage = scanner.Next().GetString();
+          pathImage = scanner.Next().asString();
         }
 
         if (scanner.HasNext()) tok = scanner.Next();
       }
     }
 
-    if (pathImage.size() == 0) throw gstd::wexception("Item texture must be set.");
+    if (pathImage.size() == 0) throw Exception("Item texture must be set.");
     String dir = PathProperty::GetFileDirectory(path);
-    pathImage = StringUtility::Replace(pathImage, "./", dir);
+    pathImage = StringUtils::replace(pathImage, "./", dir);
     pathImage = PathProperty::GetUnique(pathImage);
 
-    shared_ptr<Texture> texture;
-    {
-      TextureManager *textureManager = TextureManager::GetBase();
-
-      if ((texture = textureManager->GetTexture(pathImage)) == nullptr) {
-        texture = make_shared<Texture>();
-        if (!texture->CreateFromFile(pathImage, false, false)) texture = nullptr;
-      }
-    }
-    if (texture == nullptr) {
-      throw gstd::wexception("Failed to load the specified shot texture.");
+    Rc<Texture> texture = TextureManager::instance().createFromFile(pathImage, false);
+    if (texture == nullptr || texture->state() == AssetState::Error) {
+      throw Exception("Failed to load the specified item texture.");
     }
 
     Vec<StgItemData *> listAddData;
@@ -473,17 +376,17 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
     _LoadVertexBuffers(path, texture, listAddData);
 
-    Logger::WriteTop(StringUtility::Format("Loaded item data: %s", pathReduce.c_str()));
+    DNH_LOG_INFO("Loaded item data: {}", pathReduce.c_str());
     res = true;
-  } catch (gstd::wexception &e) {
-    String log = StringUtility::Format("Failed to load item data: %s\r\n\t[Line=%d] (%s)", pathReduce.c_str(),
-                                             scanner.GetCurrentLine(), e.what());
-    Logger::WriteError(log);
+  } catch (Exception &e) {
+    String log = std::format("Failed to load item data: {}\r\n\t[Line={}] ({})", pathReduce,
+                              scanner.GetCurrentLine(), e.what());
+    DNH_LOG_ERROR("{}", log);
     res = false;
   } catch (...) {
-    String log = StringUtility::Format("Failed to load item data: %s\r\n\t[Line=%d] (Unknown error.)",
-                                             pathReduce.c_str(), scanner.GetCurrentLine());
-    Logger::WriteError(log);
+    String log = std::format("Failed to load item data: {}\r\n\t[Line={}] (Unknown error.)",
+                              pathReduce, scanner.GetCurrentLine());
+    DNH_LOG_ERROR("{}", log);
     res = false;
   }
 
@@ -492,7 +395,7 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
 void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner) {
   Token &tok = scanner.Next();
-  if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
+  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
 
   StgItemDataList *ptrThis = this;
@@ -510,15 +413,15 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
 #define LAMBDA_SETI(m)                                                                                                 \
   [](Data *i, Scanner &s) {                                                                                            \
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);                                                                      \
-    i->m = s.Next().GetInteger();                                                                                      \
+    i->m = s.Next().asInteger();                                                                                      \
   }
   auto funcSetRect = [](Data *i, Scanner &s) {
     Vec<String> list = s.GetArgumentList();
 
-    if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
+    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
 
-    DxRect<LONG> rect(StringUtility::ToInteger(list[0]), StringUtility::ToInteger(list[1]),
-                      StringUtility::ToInteger(list[2]), StringUtility::ToInteger(list[3]));
+    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
+                                 atoi(list[3].c_str()));
 
     StgItemDataFrame dFrame;
     dFrame.rcSrc_ = rect;
@@ -530,10 +433,10 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
   auto funcSetOut = [&ptrThis](Data *i, Scanner &s) {
     Vec<String> list = s.GetArgumentList();
 
-    if (list.size() < 4) throw wexception("Invalid argument list size (expected 4)");
+    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
 
-    DxRect<LONG> rect(StringUtility::ToInteger(list[0]), StringUtility::ToInteger(list[1]),
-                      StringUtility::ToInteger(list[2]), StringUtility::ToInteger(list[3]));
+    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
+                                 atoi(list[3].c_str()));
 
     StgItemDataFrame dFrame;
     dFrame.rcSrc_ = rect;
@@ -548,13 +451,13 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
     s.CheckType(s.Next(), Token::Type::TK_EQUAL);
 
     static const HashMap<String, BlendMode> mapBlendType = {
-        {"ADD", MODE_BLEND_ADD_RGB},         {"ADD_RGB", MODE_BLEND_ADD_RGB},   {"ADD_ARGB", MODE_BLEND_ADD_ARGB},
-        {"MULTIPLY", MODE_BLEND_MULTIPLY},   {"SUBTRACT", MODE_BLEND_SUBTRACT}, {"SHADOW", MODE_BLEND_SHADOW},
-        {"ALPHA_INV", MODE_BLEND_ALPHA_INV},
+        {"ADD", BlendMode::ADD_RGB},         {"ADD_RGB", BlendMode::ADD_RGB},   {"ADD_ARGB", BlendMode::ADD_ARGB},
+        {"MULTIPLY", BlendMode::MULTIPLY},   {"SUBTRACT", BlendMode::SUBTRACT}, {"SHADOW", BlendMode::SHADOW},
+        {"ALPHA_INV", BlendMode::ALPHA_INV},
     };
 
-    BlendMode typeRender = MODE_BLEND_ALPHA;
-    auto itr = mapBlendType.find(s.Next().GetElement());
+    BlendMode typeRender = BlendMode::ALPHA;
+    auto itr = mapBlendType.find(s.Next().element());
     if (itr != mapBlendType.end()) typeRender = itr->second;
 
     i->itemData->typeRender_ = typeRender;
@@ -583,10 +486,10 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
 
   while (true) {
     tok = scanner.Next();
-    if (tok.GetType() == Token::Type::TK_CLOSEC) {
+    if (tok.type() == Token::Type::TK_CLOSEC) {
       break;
-    } else if (tok.GetType() == Token::Type::TK_ID) {
-      String element = tok.GetElement();
+    } else if (tok.type() == Token::Type::TK_ID) {
+      String element = tok.element();
 
       auto itrFind = mapFunc.find(element);
       if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
@@ -605,24 +508,24 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
 
 void StgItemDataList::_ScanAnimation(StgItemData *itemData, Scanner &scanner) {
   Token &tok = scanner.Next();
-  if (tok.GetType() == Token::Type::TK_NEWLINE) tok = scanner.Next();
+  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
   scanner.CheckType(tok, Token::Type::TK_OPENC);
 
   while (true) {
     tok = scanner.Next();
-    if (tok.GetType() == Token::Type::TK_CLOSEC) {
+    if (tok.type() == Token::Type::TK_CLOSEC) {
       break;
-    } else if (tok.GetType() == Token::Type::TK_ID) {
-      String element = tok.GetElement();
+    } else if (tok.type() == Token::Type::TK_ID) {
+      String element = tok.element();
 
       if (element == "animation_data") {
         Vec<String> list = scanner.GetArgumentList();
 
-        if (list.size() < 5) throw wexception("Invalid argument list size (expected 5)");
+        if (list.size() < 5) throw Exception("Invalid argument list size (expected 5)");
 
-        int frame = StringUtility::ToInteger(list[0]);
-        DxRect<LONG> rect(StringUtility::ToInteger(list[1]), StringUtility::ToInteger(list[2]),
-                          StringUtility::ToInteger(list[3]), StringUtility::ToInteger(list[4]));
+        int frame = atoi(list[0].c_str());
+        irect rect = irect::fromLTRB(atoi(list[1].c_str()), atoi(list[2].c_str()), atoi(list[3].c_str()),
+                                     atoi(list[4].c_str()));
 
         StgItemDataFrame dFrame;
         dFrame.frame_ = frame;
@@ -639,12 +542,12 @@ void StgItemDataList::_ScanAnimation(StgItemData *itemData, Scanner &scanner) {
 //*******************************************************************
 // StgItemDataFrame
 //*******************************************************************
-StgItemDataFrame::StgItemDataFrame() : listItemData_(nullptr), pVertexBuffer_(nullptr), vertexOffset_(0), frame_(0) {}
+StgItemDataFrame::StgItemDataFrame() : listItemData_(nullptr), pVertexBuffer_(nullptr), frame_(0) {}
 
-DxRect<float> StgItemDataFrame::LoadDestRect(DxRect<LONG> *src) {
-  float width = src->GetWidth() / 2.0f;
-  float height = src->GetHeight() / 2.0f;
-  return DxRect<float>(-width, -height, width, height);
+rect StgItemDataFrame::LoadDestRect(irect *src) {
+  float width = src->width() / 2.0f;
+  float height = src->height() / 2.0f;
+  return rect::fromLTRB(-width, -height, width, height);
 }
 
 //*******************************************************************
@@ -653,7 +556,7 @@ DxRect<float> StgItemDataFrame::LoadDestRect(DxRect<LONG> *src) {
 StgItemData::StgItemData(StgItemDataList *listItemData)
     : listItemData_(listItemData),
       // typeItem_(-1),
-      typeRender_(MODE_BLEND_ALPHA), alpha_(255), totalFrame_(0) {}
+      typeRender_(BlendMode::ALPHA), alpha_(255), totalFrame_(0) {}
 
 StgItemDataFrame *StgItemData::GetFrame(size_t frame) {
   if (totalFrame_ <= 1U) return &listFrame_[0];
@@ -680,8 +583,8 @@ StgItemObject::StgItemObject(StgStageController *stageController)
   pattern_.reset(new StgMovePattern_Item(this));
   color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
 
-  int priItemI = stageController_->GetStageInformation()->GetItemObjectPriority();
-  SetRenderPriorityI(priItemI);
+  SetRenderLayer(RenderLayer::World);
+  SetRenderSubLayer(stageController_->GetStageInformation()->GetItemObjectSubLayer());
 }
 
 void StgItemObject::Clone(DxScriptObjectBase *_src) {
@@ -689,7 +592,7 @@ void StgItemObject::Clone(DxScriptObjectBase *_src) {
 
   // auto src = (StgItemObject*)_src;
 
-  throw new wexception("Object cannot be cloned: ObjItem (non-user-defined)");
+  throw Exception("Object cannot be cloned: ObjItem (non-user-defined)");
 }
 
 void StgItemObject::Work() {
@@ -749,26 +652,26 @@ void StgItemObject::RenderOnItemManager() {
       scale = 0.75f;
     }
 
-    DxRect<int> rcSrc;
+    irect rcSrc;
     switch (itemType) {
     case ItemType::OneUp:
     case ItemType::OneUpSmall:
-      rcSrc.Set(1, 1, 16, 16);
+      rcSrc = irect::fromLTRB(1, 1, 16, 16);
       break;
     case ItemType::Spell:
     case ItemType::SpellSmall:
-      rcSrc.Set(20, 1, 35, 16);
+      rcSrc = irect::fromLTRB(20, 1, 35, 16);
       break;
     case ItemType::Power:
     case ItemType::PowerSmall:
-      rcSrc.Set(40, 1, 55, 16);
+      rcSrc = irect::fromLTRB(40, 1, 55, 16);
       break;
     case ItemType::Point:
     case ItemType::PointSmall:
-      rcSrc.Set(1, 20, 16, 35);
+      rcSrc = irect::fromLTRB(1, 20, 16, 35);
       break;
     default:
-      rcSrc.Set(20, 20, 35, 35);
+      rcSrc = irect::fromLTRB(20, 20, 35, 35);
     }
 
     D3DCOLOR color = D3DCOLOR_ARGB(255, 255, 255, 255);
@@ -796,22 +699,18 @@ void StgItemObject::RenderOnItemManager() {
       }
 
       if (color != colorOver) {
-        rcSrc.Set(113, 1, 126, 10);
+        rcSrc = irect::fromLTRB(113, 1, 126, 10);
         spos[1] = 6;
       }
       color = colorOver;
     }
 
-    renderer->SetColor(color);
-    renderer->SetPosition(spos[0], spos[1], 0);
-    renderer->SetScaleXYZ(scale, scale, scale);
-    renderer->SetSourceRect(rcSrc);
-    renderer->SetDestinationCenter();
-    renderer->AddVertex();
+    renderer->spriteColor(DxMath::ARGBToColor(color));
+    renderer->sourceRect(rcSrc);
+    renderer->destinationCenter();
+    renderer->addSprite(vec3(static_cast<float>(spos[0]), static_cast<float>(spos[1]), 0.f), 0.f, vec3(scale));
   } else {
-    renderer->SetScaleXYZ(1.0, 1.0, 1.0);
-    renderer->SetColor(color_);
-    renderer->SetPosition(0, 0, 0);
+    renderer->spriteColor(DxMath::ARGBToColor(color_));
 
     auto score2 = score;
 
@@ -826,13 +725,15 @@ void StgItemObject::RenderOnItemManager() {
     for (int iNum = listNum.size() - 1; iNum >= 0; iNum--) {
       constexpr int fontSize = 14;
 
-      DxRect<double> rcSrc(listNum[iNum] * 36, 0, (listNum[iNum] + 1) * 36 - 1, 31);
-      DxRect<double> rcDest(spos[0] + (listNum.size() - 1 - iNum) * fontSize / 2, spos[1],
-                            spos[0] + (listNum.size() - iNum) * fontSize / 2, spos[1] + fontSize);
+      irect rcSrc = irect::fromLTRB(listNum[iNum] * 36, 0, (listNum[iNum] + 1) * 36 - 1, 31);
+      rect rcDest = rect::fromLTRB(static_cast<float>(spos[0] + (listNum.size() - 1 - iNum) * fontSize / 2),
+                                   static_cast<float>(spos[1]),
+                                   static_cast<float>(spos[0] + (listNum.size() - iNum) * fontSize / 2),
+                                   static_cast<float>(spos[1] + fontSize));
 
-      renderer->SetSourceRect(rcSrc);
-      renderer->SetDestinationRect(rcDest);
-      renderer->AddVertex();
+      renderer->sourceRect(rcSrc);
+      renderer->destinationRect(rcDest);
+      renderer->addSprite(vec3(0.f), 0.f, vec3(1.f));
     }
   }
 }
@@ -840,12 +741,18 @@ void StgItemObject::RenderOnItemManager() {
 void StgItemObject::_DeleteInAutoClip() {
   if (!canAutoDelete) return;
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, LONG_MIN, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
 
-  if (!rcDeleteClip.IsPointIntersected(position[0], position[1])) {
+  // No lower bound (items are allowed to travel above the top of the screen and come back) -
+  // built directly rather than via irect::fromLTRB, since a LONG_MIN top would overflow when
+  // fromLTRB computes size = bottom - top.
+  int left = rcClipBase->left();
+  int right = rcStgFrame->width() + rcClipBase->right();
+  int bottom = rcStgFrame->height() + rcClipBase->bottom();
+
+  bool bInside = position[0] >= left && position[0] <= right && position[1] <= bottom;
+  if (!bInside) {
     stageController_->GetMainObjectManager()->DeleteObject(this);
   }
 }
@@ -878,37 +785,36 @@ void StgItemObject::_NotifyEventToPlayerScript(gstd::value *listValue, size_t co
 void StgItemObject::_NotifyEventToItemScript(gstd::value *listValue, size_t count) {
   auto stageScriptManager = stageController_->GetScriptManager();
 
-  LOCK_WEAK(itemScript, stageScriptManager->GetItemScript()) {
+  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
     itemScript->RequestEvent(StgStageItemScript::EV_GET_ITEM, listValue, count);
   }
 }
 
 void StgItemObject::SetAlpha(int alpha) {
-  ColorAccess::ClampColor(alpha);
-  color_ = (color_ & 0x00ffffff) | ((byte)alpha << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(alpha)) << 24);
 }
 
 void StgItemObject::SetColor(int r, int g, int b) {
-  __m128i c = Vectorize::Set(color_ >> 24, r, g, b);
-  color_ = ColorAccess::ToD3DCOLOR(ColorAccess::ClampColorPacked(c));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(r)) << 16) |
+           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(g)) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(b));
 }
 
 void StgItemObject::SetToPosition(const Math::DVec2 &pos) {
-  if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) pattern->SetToPosition(pos);
+  if (auto pattern = dynamic_cast<StgMovePattern_Item *>(pattern_.get())) pattern->SetToPosition(pos);
 }
 
 StgMovePattern_Item::ItemMoveType StgItemObject::GetMoveType() {
-  if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) return pattern->itemMoveType;
+  if (auto pattern = dynamic_cast<StgMovePattern_Item *>(pattern_.get())) return pattern->itemMoveType;
   return StgMovePattern_Item::ItemMoveType::None;
 }
 
 void StgItemObject::SetMoveType(StgMovePattern_Item::ItemMoveType type) {
-  if (auto pattern = dcast(StgMovePattern_Item *, pattern_.get())) pattern->itemMoveType = type;
+  if (auto pattern = dynamic_cast<StgMovePattern_Item *>(pattern_.get())) pattern->itemMoveType = type;
 }
 
 void StgItemObject::NotifyItemCollectEvent(CollectType type, uint64_t eventParam) {
   auto stageScriptManager = stageController_->GetScriptManager();
-  LOCK_WEAK(itemScript, stageScriptManager->GetItemScript()) {
+  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
     gstd::value eventArg[4];
     eventArg[0] = DxScript::CreateIntValue(idObject_);
     eventArg[1] = DxScript::CreateIntValue((int)itemType);
@@ -921,7 +827,7 @@ void StgItemObject::NotifyItemCollectEvent(CollectType type, uint64_t eventParam
 
 void StgItemObject::NotifyItemCancelEvent(CancelType type) {
   auto stageScriptManager = stageController_->GetScriptManager();
-  LOCK_WEAK(itemScript, stageScriptManager->GetItemScript()) {
+  if (auto itemScript = (stageScriptManager->GetItemScript()).lock()) {
     gstd::value eventArg[4];
     eventArg[0] = DxScript::CreateIntValue(idObject_);
     eventArg[1] = DxScript::CreateIntValue((int)itemType);
@@ -1113,112 +1019,83 @@ void StgItemObject_User::Work() {
 }
 
 void StgItemObject_User::Render(BlendMode targetBlend) {
-  // if (!IsVisible()) return;
   StgItemManager *itemManager = stageController_->GetItemManager();
 
   StgItemData *itemData = _GetItemData();
   if (itemData == nullptr) return;
 
   BlendMode objBlendType = GetBlendType();
-  objBlendType = objBlendType == MODE_BLEND_NONE ? itemData->GetRenderType() : objBlendType;
+  objBlendType = objBlendType == BlendMode::NONE ? itemData->GetRenderType() : objBlendType;
   if (objBlendType != targetBlend) return;
 
-  D3DXVECTOR2 rPos(position_), rScale, rAngle;
+  vec2 rPos(position_), rScale, rAngle;
   D3DCOLOR rColor;
 
-  {
-    StgItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
-    StgItemData *outData = itemData->GetOutData();
+  StgItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
+  StgItemData *outData = itemData->GetOutData();
 
-    DxRect<LONG> *rcSrc = itemFrame->GetSourceRect();
+  irect *rcSrc = itemFrame->GetSourceRect();
 
-    bool bOutY = false;
-    if (position_.y + rcSrc->GetHeight() / 2 <= 0) bOutY = true;
+  bool bOutY = false;
+  if (position_.y + rcSrc->height() / 2 <= 0) bOutY = true;
 
-    if (!bOutY) {
-      rScale = D3DXVECTOR2(scale_);
-      rAngle = D3DXVECTOR2(cosf(angle_.z), sinf(angle_.z));
-    } else {
-      rPos.y = (rcSrc->bottom - rcSrc->top) / 2;
-      rScale = D3DXVECTOR2(1, 1);
-      rAngle = D3DXVECTOR2(1, 0);
-    }
-
-    if (isRoundingPosition) {
-      rPos.x = roundf(rPos.x);
-      rPos.y = roundf(rPos.y);
-    }
-
-    rColor = color_;
-    {
-      float alphaRate = itemData->GetAlpha() / 255.0f;
-      byte alpha = ColorAccess::ClampColorRet(((rColor >> 24) & 0xff) * alphaRate);
-      rColor = (rColor & 0x00ffffff) | (alpha << 24);
-    }
-
-    StgItemDataFrame *targetFrame = bOutY ? (outData ? outData->GetFrame(0) : nullptr) : itemFrame;
-    if (targetFrame) {
-      StgShotVertexBufferContainer *pVB = targetFrame->GetVertexBufferContainer();
-      DWORD vertexOffset = targetFrame->vertexOffset_;
-
-      if (pVB) {
-        DirectGraphics *graphics = DirectGraphics::GetBase();
-        IDirect3DDevice9 *device = graphics->GetDevice();
-
-        if (graphics->IsAllowRenderTargetChange()) {
-          if (auto pRT = renderTarget_.lock())
-            graphics->SetRenderTarget(pRT);
-          else
-            graphics->SetRenderTarget(nullptr);
-        }
-
-        IDirect3DTexture9 *pTexture = pVB->GetD3DTexture();
-        if (pTexture != itemManager->pLastTexture_) {
-          device->SetTexture(0, pTexture);
-          itemManager->pLastTexture_ = pTexture;
-        }
-        device->SetStreamSource(0, pVB->GetD3DBuffer(), vertexOffset * sizeof(VERTEX_TLX), sizeof(VERTEX_TLX));
-
-        {
-          ID3DXEffect *effect = itemManager->GetEffect();
-          if (shader_) {
-            effect = shader_->GetEffect();
-            if (shader_->LoadTechnique()) {
-              shader_->LoadParameter();
-            }
-          }
-
-          if (effect) {
-            D3DXHANDLE handle = nullptr;
-            if (handle = effect->GetParameterBySemantic(nullptr, "WORLD")) {
-              D3DXMATRIX matTransform(rScale.x * rAngle.x, rScale.x * rAngle.y, 0, 0, rScale.y * -rAngle.y,
-                                      rScale.y * rAngle.x, 0, 0, 0, 0, 1, 0, rPos.x, rPos.y, 0, 1);
-              effect->SetMatrix(handle, &matTransform);
-            }
-            if (shader_) {
-              if (handle = effect->GetParameterBySemantic(nullptr, "VIEWPROJECTION")) {
-                effect->SetMatrix(handle, itemManager->GetProjectionMatrix());
-              }
-            }
-            if (handle = effect->GetParameterBySemantic(nullptr, "ICOLOR")) {
-              // To normalized RGBA vector
-              D3DXVECTOR4 vColor = ColorAccess::ToVec4Normalized(rColor, ColorAccess::PERMUTE_RGBA);
-              effect->SetVector(handle, &vColor);
-            }
-
-            UINT countPass = 1;
-            effect->Begin(&countPass, D3DXFX_DONOTSAVESHADERSTATE);
-            for (UINT iPass = 0; iPass < countPass; ++iPass) {
-              effect->BeginPass(iPass);
-              device->DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
-              effect->EndPass();
-            }
-            effect->End();
-          }
-        }
-      }
-    }
+  if (!bOutY) {
+    rScale = vec2(scale_);
+    rAngle = vec2(cosf(angle_.z), sinf(angle_.z));
+  } else {
+    rPos.y = (rcSrc->bottom() - rcSrc->top()) / 2;
+    rScale = vec2(1, 1);
+    rAngle = vec2(1, 0);
   }
+
+  if (isRoundingPosition) {
+    rPos.x = roundf(rPos.x);
+    rPos.y = roundf(rPos.y);
+  }
+
+  rColor = color_;
+  {
+    float alphaRate = itemData->GetAlpha() / 255.0f;
+    byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
+    rColor = (rColor & 0x00ffffff) | (alpha << 24);
+  }
+
+  StgItemDataFrame *targetFrame = bOutY ? (outData ? outData->GetFrame(0) : nullptr) : itemFrame;
+  if (targetFrame == nullptr) return;
+
+  StgShotVertexBufferContainer *pVB = targetFrame->GetVertexBufferContainer();
+  if (pVB == nullptr) return;
+
+  if (!renderSprite_) {
+    renderSprite_ = std::make_unique<danmakufu::Sprite2D>();
+    renderSprite_->setParentReference(this);
+  }
+
+  renderSprite_->sourceRect(targetFrame->rcSrc_);
+  renderSprite_->destinationRect(targetFrame->rcDst_);
+  renderSprite_->material.texture = pVB->GetTexture();
+  renderSprite_->material.renderTarget = renderTarget_;
+  renderSprite_->material.shader = shader_;
+
+  renderSprite_->transform.position = vec3(rPos.x, rPos.y, position_.z);
+  renderSprite_->transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
+  renderSprite_->transform.scale = vec3(rScale.x, rScale.y, 1.f);
+  renderSprite_->transform.disableMatrixTransform = !bEnableMatrix_;
+
+  renderSprite_->color = DxMath::ARGBToColor(rColor);
+  renderSprite_->blendMode = targetBlend;
+  renderSprite_->invertRGB = (targetBlend == BlendMode::ALPHA_INV);
+  renderSprite_->cullMode = CullMode::NONE;
+  renderSprite_->depthTest = false;
+  renderSprite_->depthWrite = false;
+  renderSprite_->minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin());
+  renderSprite_->magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag());
+  renderSprite_->mipFilter = TextureFilter::None;
+
+  renderSprite_->layer = layer_;
+  renderSprite_->subLayer = subLayer_;
+
+  FrameRenderer::instance().layers().enqueue(*renderSprite_);
 }
 
 void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {

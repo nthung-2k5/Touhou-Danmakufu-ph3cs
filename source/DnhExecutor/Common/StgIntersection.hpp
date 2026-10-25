@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 
 class StgIntersectionManager;
@@ -36,16 +34,16 @@ protected:
   Shape shape_;
   std::weak_ptr<StgIntersectionObject> obj_;
 
-  DxRect<LONG> intersectionSpace_;
+  rect intersectionSpace_;
 
 public:
   StgIntersectionTarget();
 
   virtual ~StgIntersectionTarget() {}
 
-  const DxRect<LONG> &GetIntersectionSpaceRect() const { return intersectionSpace_; }
+  const rect &GetIntersectionSpaceRect() const { return intersectionSpace_; }
 
-  void SetIntersectionSpace(const DxRect<LONG> &rect) { intersectionSpace_ = rect; }
+  void SetIntersectionSpace(const rect &r) { intersectionSpace_ = r; }
 
   virtual void SetIntersectionSpace() = 0;
 
@@ -65,7 +63,7 @@ public:
   // void SetMortonNumber(int no) { mortonNo_ = no; }
   void ClearObjectIntersectedIdList();
 
-  virtual String GetInfoAsString();
+  virtual String infoAsString();
 };
 
 class StgIntersectionTarget_Circle : public StgIntersectionTarget {
@@ -129,11 +127,11 @@ private:
   size_t countLineVertex_;
 
   bool bRenderIntersection_;
-  int visualizerRenderPri_;
-  shared_ptr<Shader> shaderVisualizerCircle_;
-  shared_ptr<Shader> shaderVisualizerLine_;
+  u16 visualizerRenderSubLayer_;
+  Rc<Program> shaderVisualizerCircle_;
+  Rc<Program> shaderVisualizerLine_;
 
-  CriticalSection lock_;
+  Mutex lock_;
 
 public:
   StgIntersectionManager();
@@ -146,9 +144,12 @@ public:
 
   bool IsEnableVisualizer() const { return bRenderIntersection_; }
 
-  void SetVisualizerRenderPriority(int pri) { visualizerRenderPri_ = pri; }
+  // Renders on RenderLayer::World at this sub-layer. No more numeric priority space to derive a
+  // default from (see StgStageController::Initialize) - callers should pick a value relative to
+  // StgStageInformation::GetShotObjectSubLayer()/GetItemObjectSubLayer().
+  void SetVisualizerRenderSubLayer(u16 subLayer) { visualizerRenderSubLayer_ = subLayer; }
 
-  int GetVisualizerRenderPriority() const { return visualizerRenderPri_; }
+  u16 GetVisualizerRenderSubLayer() const { return visualizerRenderSubLayer_; }
 
   void AddTarget(Rc<StgIntersectionTarget> target);
   void AddEnemyTargetToShot(Rc<StgIntersectionTarget> target);
@@ -158,7 +159,7 @@ public:
 
   static bool IsIntersected(StgIntersectionTarget *target1, StgIntersectionTarget *target2);
 
-  CriticalSection &GetLock() { return lock_; }
+  Mutex &GetLock() { return lock_; }
 
   void AddVisualization(Rc<StgIntersectionTarget> &target);
 };
@@ -167,8 +168,7 @@ class StgIntersectionCheckList {
   size_t count_;
   // Vec<StgIntersectionTarget*> listTargetA_;
   // Vec<StgIntersectionTarget*> listTargetB_;
-  Vec<std::pair<Rc<StgIntersectionTarget>, Rc<StgIntersectionTarget>>>
-      listTargetPair_;
+  Vec<std::pair<Rc<StgIntersectionTarget>, Rc<StgIntersectionTarget>>> listTargetPair_;
 
 public:
   StgIntersectionCheckList();
@@ -197,24 +197,20 @@ public:
 protected:
   StgIntersectionManager *manager;
 
-  DxRect<double> spaceRect_;
+  rect spaceRect_;
 
   std::pair<ListTarget, ListTarget> pairTargetList_;
 
 public:
-  StgIntersectionSpace(StgIntersectionManager *manager, DxRect<double> rect);
+  StgIntersectionSpace(StgIntersectionManager *manager, rect spaceRect);
 
   size_t CountTarget() const { return pairTargetList_.first.size() + pairTargetList_.second.size(); }
 
   bool RegistTarget(ListTarget *pVec, Rc<StgIntersectionTarget> &target);
 
-  bool RegistTargetA(Rc<StgIntersectionTarget> &target) {
-    return RegistTarget(&pairTargetList_.first, target);
-  }
+  bool RegistTargetA(Rc<StgIntersectionTarget> &target) { return RegistTarget(&pairTargetList_.first, target); }
 
-  bool RegistTargetB(Rc<StgIntersectionTarget> &target) {
-    return RegistTarget(&pairTargetList_.second, target);
-  }
+  bool RegistTargetB(Rc<StgIntersectionTarget> &target) { return RegistTarget(&pairTargetList_.second, target); }
 
   void ClearTarget();
 
@@ -233,7 +229,7 @@ public:
 private:
   struct IntersectionRelativeTarget {
     DxShapeBase *orgShape;
-    DxRect<LONG> orgIntersectionRect;
+    rect orgIntersectionRect;
     Rc<StgIntersectionTarget> relTarget;
   };
 
@@ -276,9 +272,7 @@ public:
   void AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target);
   void ClearIntersectionRelativeTarget();
 
-  Rc<StgIntersectionTarget> GetIntersectionRelativeTarget(size_t index) {
-    return listRelativeTarget_[index].relTarget;
-  }
+  Rc<StgIntersectionTarget> GetIntersectionRelativeTarget(size_t index) { return listRelativeTarget_[index].relTarget; }
 
   void UpdateIntersectionRelativeTarget(float posX, float posY, double angle);
   void RegistIntersectionRelativeTarget(StgIntersectionManager *manager);
@@ -291,7 +285,7 @@ public:
 };
 
 inline void StgIntersectionTarget::ClearObjectIntersectedIdList() {
-  if (!obj_.expired()) obj_->ClearIntersectedIdList();
+  if (auto obj = obj_.lock()) obj->ClearIntersectedIdList();
 }
 
 //*******************************************************************
@@ -301,13 +295,13 @@ class StgEnemyObject;
 
 class StgIntersectionTargetPoint {
 private:
-  POINT pos_;
+  ivec2 pos_;
   std::weak_ptr<StgEnemyObject> ptrObject_;
 
 public:
-  POINT &GetPoint() { return pos_; }
+  ivec2 &GetPoint() { return pos_; }
 
-  void SetPoint(POINT &pos) { pos_ = pos; }
+  void SetPoint(ivec2 &pos) { pos_ = pos; }
 
   std::weak_ptr<StgEnemyObject> GetObjectRef() { return ptrObject_; }
 

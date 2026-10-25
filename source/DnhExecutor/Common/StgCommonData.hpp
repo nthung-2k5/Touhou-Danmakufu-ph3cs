@@ -1,6 +1,8 @@
 #pragma once
 
-#include "StgCommon.hpp"
+#include "Configuration/RecordBuffer.hpp"
+#include "../GcLib/gstd/ScriptClient.hpp"
+#include "DnhCommon.hpp"
 
 //*******************************************************************
 // ScriptCommonDataArea
@@ -21,8 +23,8 @@ public:
   using MapIter = decltype(mapValue_)::iterator;
 
 protected:
-  gstd::value _ReadRecord(gstd::ByteBuffer &buffer);
-  void _WriteRecord(gstd::ByteBuffer &buffer, const gstd::value &comValue);
+  gstd::value _ReadRecord(BinaryReader &reader);
+  void _WriteRecord(BinaryWriter &writer, const gstd::value &comValue);
 
 public:
   ScriptCommonDataArea();
@@ -30,7 +32,7 @@ public:
 
   void Clear();
 
-  optional<MapIter> GetValue(const String &name);
+  Option<MapIter> GetValue(const String &name);
 
   gstd::value *GetValueRef(const String &name);
   gstd::value *GetValueRef(MapIter where);
@@ -45,8 +47,8 @@ public:
 
   auto end() const { return mapValue_.cend(); }
 
-  void ReadRecord(gstd::RecordBuffer &record);
-  void WriteRecord(gstd::RecordBuffer &record);
+  void ReadRecord(RecordBuffer &record);
+  void WriteRecord(RecordBuffer &record);
 
   bool HashValid() const { return verifHash_ == DATA_HASH; }
 };
@@ -59,7 +61,7 @@ struct ScriptCommonData_Pointer {
 
   ScriptCommonData_Pointer(ScriptCommonDataArea *area, gstd::value *data) : area(area), data(data) {}
 
-  static optional<ScriptCommonData_Pointer> From(uint64_t ptr);
+  static Option<ScriptCommonData_Pointer> From(uint64_t ptr);
   explicit operator uint64_t() const;
 
   bool IsValid() const;
@@ -78,7 +80,7 @@ public:
   static inline const String DEFAULT_AREA_NAME = "";
 
 protected:
-  gstd::CriticalSection lock_;
+  Mutex lock_;
 
   DataArea_Map mapData_;
   DataArea *defaultArea_;
@@ -87,7 +89,7 @@ public:
   ScriptCommonDataManager();
   virtual ~ScriptCommonDataManager();
 
-  gstd::CriticalSection &GetLock() { return lock_; }
+  Mutex &GetLock() { return lock_; }
 
   void Clear();
   void Erase(const String &name);
@@ -108,44 +110,8 @@ public:
   auto end() const { return mapData_.cend(); }
 };
 
-//*******************************************************************
-// ScriptCommonDataInfoPanel
-//*******************************************************************
-class ScriptCommonDataInfoPanel : public ILoggerPanel {
-  class CommonDataDisplay {
-  public:
-    struct DataPair {
-      String key;
-      String value;
-    };
-
-  public:
-    ScriptCommonDataArea *data;
-    String name;
-
-    CommonDataDisplay(ScriptCommonDataArea *data, const String &name);
-
-  public:
-    // Lazy-loaded as they're only visible upon selecting an area
-    optional<Vec<DataPair>> dataValues;
-    void LoadValues();
-
-  public:
-    /*
-    static const ImGuiTableSortSpecs* imguiSortSpecs;
-    static bool IMGUI_CDECL Compare(const CommonDataDisplay& a, const CommonDataDisplay& b);
-    */
-  };
-
-protected:
-  Vec<CommonDataDisplay> listDisplay_;
-  size_t selectedData_;
-
-public:
-  ScriptCommonDataInfoPanel();
-
-  virtual void Initialize(const String &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
-};
+// ScriptCommonDataInfoPanel (a debug ImGui panel listing common-data areas/values) is gone - its
+// base class gstd::ILoggerPanel is declared nowhere in the repo (same failure shape as
+// StgControlScript.hpp's ScriptInfoPanel). It had zero external references anywhere in the repo,
+// so it was deleted outright - see StgCommonData.cpp's matching comment where its implementation
+// used to be.

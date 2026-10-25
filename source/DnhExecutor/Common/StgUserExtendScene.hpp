@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../../GcLib/pch.h"
 #include "StgCommon.hpp"
 #include "StgControlScript.hpp"
 
@@ -8,11 +7,12 @@
 // StgUserExtendScene
 //*******************************************************************
 class StgUserExtendSceneScriptManager;
+
 class StgUserExtendScene {
 protected:
   StgSystemController *systemController_;
 
-  shared_ptr<StgUserExtendSceneScriptManager> scriptManager_;
+  Rc<StgUserExtendSceneScriptManager> scriptManager_;
 
   void _InitializeScript(const String &path, int type);
   void _CallScriptMainLoop();
@@ -24,7 +24,8 @@ public:
   virtual ~StgUserExtendScene();
 
   StgUserExtendSceneScriptManager *GetScriptManager() { return scriptManager_.get(); }
-  shared_ptr<StgUserExtendSceneScriptManager> GetScriptManagerRef() { return scriptManager_; }
+
+  Rc<StgUserExtendSceneScriptManager> GetScriptManagerRef() { return scriptManager_; }
 
   virtual void Work();
   virtual void Render();
@@ -37,11 +38,12 @@ public:
 // StgUserExtendSceneScriptManager
 //*******************************************************************
 class StgUserExtendSceneScript;
+
 class StgUserExtendSceneScriptManager : public StgControlScriptManager {
 protected:
   StgSystemController *systemController_;
 
-  shared_ptr<DxScriptObjectManager> objectManager_;
+  Rc<DxScriptObjectManager> objectManager_;
 
 public:
   StgUserExtendSceneScriptManager(StgSystemController *controller);
@@ -49,7 +51,7 @@ public:
 
   virtual void Work() override;
   virtual void Render() override;
-  virtual shared_ptr<ManagedScript> Create(shared_ptr<ScriptManager> manager, int type) override;
+  virtual Rc<ManagedScript> Create(Rc<ScriptManager> manager, int type) override;
 
   void CallScriptFinalizeAll();
   gstd::value GetResultValue();
@@ -75,6 +77,7 @@ public:
 // StgPauseScene
 //*******************************************************************
 class StgPauseSceneScript;
+
 class StgPauseScene : public StgUserExtendScene {
 public:
   StgPauseScene(StgSystemController *controller);
@@ -96,6 +99,7 @@ public:
 // StgEndScene
 //*******************************************************************
 class StgEndScript;
+
 class StgEndScene : public StgUserExtendScene {
 public:
   StgEndScene(StgSystemController *controller);
@@ -120,6 +124,7 @@ public:
 // StgReplaySaveScene
 //*******************************************************************
 class StgReplaySaveScript;
+
 class StgReplaySaveScene : public StgUserExtendScene {
 public:
   StgReplaySaveScene(StgSystemController *controller);

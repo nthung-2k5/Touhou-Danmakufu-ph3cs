@@ -1,8 +1,22 @@
-﻿
+
 #include "StgControlScript.hpp"
 #include "StgSystem.hpp"
 
-#include "../DnhExecutor/GcLibImpl.hpp"
+#include "Core/Log.hpp"
+
+#include "../File/FileManager.hpp"
+#include "Configuration/DnhConfiguration.hpp"
+#include "Input/Input.hpp"
+#include "Utility/FpsController.hpp"
+
+// The top-level GcLibImpl.hpp (EDirectGraphics/EApplication) used to be included here for
+// EDirectGraphics::GetInstance()/EApplication::GetInstance() (window title/focus queries) - both
+// deleted below, ported to DnhConfiguration/stubbed respectively. That header's EDirectGraphics
+// inherits DirectGraphicsPrimaryWindow/system::SDLWindow, neither of which exist post-SDL3-
+// migration (same M2.3 finding that's kept it out of every other file this session), and
+// EApplication is declared nowhere in the repo at all - so dropping this include also keeps this
+// file out of that unrelated, still-broken chain entirely, matching Common/DnhGcLibImpl.cpp's
+// precedent.
 
 //*******************************************************************
 // StgControlScriptManager
@@ -22,194 +36,195 @@ void StgControlScriptInformation::LoadFreePlayerList() {
   const String &dir = EPathProperty::GetPlayerScriptRootDirectory();
   listFreePlayer_ = ScriptInformation::FindPlayerScriptInformationList(dir);
 
-  std::sort(listFreePlayer_.begin(), listFreePlayer_.end(),
-            [](const Rc<ScriptInformation> &r, const Rc<ScriptInformation> &l) {
-              return ScriptInformation::Sort::Compare(r, l);
-            });
+  std::sort(
+    listFreePlayer_.begin(), listFreePlayer_.end(), [](const Rc<ScriptInformation> &r, const Rc<ScriptInformation> &l) {
+      return ScriptInformation::Sort::Compare(r, l);
+    }
+  );
 }
 
 void StgControlScriptInformation::LoadReplayInformation(String pathMainScript) {
-  replayManager_->UpdateInformationList(pathMainScript);
+  replayManager_->updateInfoList(pathMainScript);
 }
 
 //*******************************************************************
 // StgControlScript
 //*******************************************************************
 static const Vec<function> stgControlFunction = {
-    // Common data
-    {"SetCommonData", StgControlScript::Func_SetCommonData, 2},
-    {"GetCommonData", StgControlScript::Func_GetCommonData, 2},
-    {"GetCommonData", StgControlScript::Func_GetCommonData, 1}, // Overloaded
-    {"ClearCommonData", StgControlScript::Func_ClearCommonData, 0},
-    {"DeleteCommonData", StgControlScript::Func_DeleteCommonData, 1},
+  // Common data
+  {"SetCommonData", StgControlScript::Func_SetCommonData, 2},
+  {"GetCommonData", StgControlScript::Func_GetCommonData, 2},
+  {"GetCommonData", StgControlScript::Func_GetCommonData, 1}, // Overloaded
+  {"ClearCommonData", StgControlScript::Func_ClearCommonData, 0},
+  {"DeleteCommonData", StgControlScript::Func_DeleteCommonData, 1},
 
-    {"SetAreaCommonData", StgControlScript::Func_SetAreaCommonData, 3},
-    {"GetAreaCommonData", StgControlScript::Func_GetAreaCommonData, 3},
-    {"GetAreaCommonData", StgControlScript::Func_GetAreaCommonData, 2}, // Overloaded
-    {"ClearAreaCommonData", StgControlScript::Func_ClearAreaCommonData, 1},
-    {"DeleteAreaCommonData", StgControlScript::Func_DeleteAreaCommonData, 2},
+  {"SetAreaCommonData", StgControlScript::Func_SetAreaCommonData, 3},
+  {"GetAreaCommonData", StgControlScript::Func_GetAreaCommonData, 3},
+  {"GetAreaCommonData", StgControlScript::Func_GetAreaCommonData, 2}, // Overloaded
+  {"ClearAreaCommonData", StgControlScript::Func_ClearAreaCommonData, 1},
+  {"DeleteAreaCommonData", StgControlScript::Func_DeleteAreaCommonData, 2},
 
-    {"DeleteWholeAreaCommonData", StgControlScript::Func_DeleteWholeAreaCommonData, 1},
-    {"CreateCommonDataArea", StgControlScript::Func_CreateCommonDataArea, 1},
-    {"CopyCommonDataArea", StgControlScript::Func_CopyCommonDataArea, 2},
-    {"IsCommonDataAreaExists", StgControlScript::Func_IsCommonDataAreaExists, 1},
-    {"GetCommonDataAreaKeyList", StgControlScript::Func_GetCommonDataAreaKeyList, 0},
-    {"GetCommonDataValueKeyList", StgControlScript::Func_GetCommonDataValueKeyList, 1},
+  {"DeleteWholeAreaCommonData", StgControlScript::Func_DeleteWholeAreaCommonData, 1},
+  {"CreateCommonDataArea", StgControlScript::Func_CreateCommonDataArea, 1},
+  {"CopyCommonDataArea", StgControlScript::Func_CopyCommonDataArea, 2},
+  {"IsCommonDataAreaExists", StgControlScript::Func_IsCommonDataAreaExists, 1},
+  {"GetCommonDataAreaKeyList", StgControlScript::Func_GetCommonDataAreaKeyList, 0},
+  {"GetCommonDataValueKeyList", StgControlScript::Func_GetCommonDataValueKeyList, 1},
 
-    {"LoadCommonDataValuePointer", StgControlScript::Func_LoadCommonDataValuePointer, 1},
-    {"LoadCommonDataValuePointer", StgControlScript::Func_LoadCommonDataValuePointer, 2}, // Overloaded
-    {"LoadAreaCommonDataValuePointer", StgControlScript::Func_LoadAreaCommonDataValuePointer, 2},
-    {"LoadAreaCommonDataValuePointer", StgControlScript::Func_LoadAreaCommonDataValuePointer, 3}, // Overloaded
-    {"IsValidCommonDataValuePointer", StgControlScript::Func_IsValidCommonDataValuePointer, 1},
-    {"SetCommonDataPtr", StgControlScript::Func_SetCommonDataPtr, 2},
-    {"GetCommonDataPtr", StgControlScript::Func_GetCommonDataPtr, 1},
-    {"GetCommonDataPtr", StgControlScript::Func_GetCommonDataPtr, 2}, // Overloaded
+  {"LoadCommonDataValuePointer", StgControlScript::Func_LoadCommonDataValuePointer, 1},
+  {"LoadCommonDataValuePointer", StgControlScript::Func_LoadCommonDataValuePointer, 2}, // Overloaded
+  {"LoadAreaCommonDataValuePointer", StgControlScript::Func_LoadAreaCommonDataValuePointer, 2},
+  {"LoadAreaCommonDataValuePointer", StgControlScript::Func_LoadAreaCommonDataValuePointer, 3}, // Overloaded
+  {"IsValidCommonDataValuePointer", StgControlScript::Func_IsValidCommonDataValuePointer, 1},
+  {"SetCommonDataPtr", StgControlScript::Func_SetCommonDataPtr, 2},
+  {"GetCommonDataPtr", StgControlScript::Func_GetCommonDataPtr, 1},
+  {"GetCommonDataPtr", StgControlScript::Func_GetCommonDataPtr, 2}, // Overloaded
 
-    // Common data save/load
-    {"SaveCommonDataAreaA1", StgControlScript::Func_SaveCommonDataAreaA1, 1},
-    {"LoadCommonDataAreaA1", StgControlScript::Func_LoadCommonDataAreaA1, 1},
-    {"SaveCommonDataAreaA2", StgControlScript::Func_SaveCommonDataAreaA2, 2},
-    {"LoadCommonDataAreaA2", StgControlScript::Func_LoadCommonDataAreaA2, 2},
+  // Common data save/load
+  {"SaveCommonDataAreaA1", StgControlScript::Func_SaveCommonDataAreaA1, 1},
+  {"LoadCommonDataAreaA1", StgControlScript::Func_LoadCommonDataAreaA1, 1},
+  {"SaveCommonDataAreaA2", StgControlScript::Func_SaveCommonDataAreaA2, 2},
+  {"LoadCommonDataAreaA2", StgControlScript::Func_LoadCommonDataAreaA2, 2},
 
-    // STG制御共通関数：キー系
-    {"AddVirtualKey", StgControlScript::Func_AddVirtualKey, 3},
-    {"AddReplayTargetVirtualKey", StgControlScript::Func_AddReplayTargetVirtualKey, 1},
-    {"SetSkipModeKey", StgControlScript::Func_SetSkipModeKey, 1},
+  // STG制御共通関数：キー系
+  {"AddVirtualKey", StgControlScript::Func_AddVirtualKey, 3},
+  {"AddReplayTargetVirtualKey", StgControlScript::Func_AddReplayTargetVirtualKey, 1},
+  {"SetSkipModeKey", StgControlScript::Func_SetSkipModeKey, 1},
 
-    // STG制御共通関数：システム関連
-    {"GetScore", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetScore>, 0},
-    {"SetScore", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetScore>, 1},
-    {"AddScore", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddScore>, 1},
-    {"GetGraze", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetGraze>, 0},
-    {"SetGraze", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetGraze>, 1},
-    {"AddGraze", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddGraze>, 1},
-    {"GetPoint", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetPoint>, 0},
-    {"SetPoint", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetPoint>, 1},
-    {"AddPoint", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddPoint>, 1},
+  // STG制御共通関数：システム関連
+  {"GetScore", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetScore>, 0},
+  {"SetScore", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetScore>, 1},
+  {"AddScore", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddScore>, 1},
+  {"GetGraze", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetGraze>, 0},
+  {"SetGraze", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetGraze>, 1},
+  {"AddGraze", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddGraze>, 1},
+  {"GetPoint", StgControlScript::Func_StgStageInformation_int64_void<&StgStageInformation::GetPoint>, 0},
+  {"SetPoint", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::SetPoint>, 1},
+  {"AddPoint", StgControlScript::Func_StgStageInformation_void_int64<&StgStageInformation::AddPoint>, 1},
 
-    {"IsReplay", StgControlScript::Func_IsReplay, 0},
+  {"IsReplay", StgControlScript::Func_IsReplay, 0},
 
-    {"AddArchiveFile", StgControlScript::Func_AddArchiveFile, 1},
-    {"AddArchiveFile", StgControlScript::Func_AddArchiveFile, 2}, // Overloaded
-    {"GetArchiveFilePathList", StgControlScript::Func_GetArchiveFilePathList, 2},
+  {"AddArchiveFile", StgControlScript::Func_AddArchiveFile, 1},
+  {"AddArchiveFile", StgControlScript::Func_AddArchiveFile, 2}, // Overloaded
+  {"GetArchiveFilePathList", StgControlScript::Func_GetArchiveFilePathList, 2},
 
-    {"GetCurrentFps", StgControlScript::Func_GetCurrentRenderFps, 0},
-    {"GetCurrentUpdateFps", StgControlScript::Func_GetCurrentUpdateFps, 0},
-    {"GetCurrentRenderFps", StgControlScript::Func_GetCurrentRenderFps, 0},
-    {"GetLastFrameUpdateSpeed", StgControlScript::Func_GetLastFrameUpdateSpeed, 0},
-    {"GetLastFrameRenderSpeed", StgControlScript::Func_GetLastFrameRenderSpeed, 0},
-    {"GetStageTime", StgControlScript::Func_GetStageTime, 0},
-    {"GetStageTimeF", StgControlScript::Func_GetStageTimeF, 0},
-    {"GetPackageTime", StgControlScript::Func_GetPackageTime, 0},
+  {"GetCurrentFps", StgControlScript::Func_GetCurrentRenderFps, 0},
+  {"GetCurrentUpdateFps", StgControlScript::Func_GetCurrentUpdateFps, 0},
+  {"GetCurrentRenderFps", StgControlScript::Func_GetCurrentRenderFps, 0},
+  {"GetLastFrameUpdateSpeed", StgControlScript::Func_GetLastFrameUpdateSpeed, 0},
+  {"GetLastFrameRenderSpeed", StgControlScript::Func_GetLastFrameRenderSpeed, 0},
+  {"GetStageTime", StgControlScript::Func_GetStageTime, 0},
+  {"GetStageTimeF", StgControlScript::Func_GetStageTimeF, 0},
+  {"GetPackageTime", StgControlScript::Func_GetPackageTime, 0},
 
-    {"GetStgFrameLeft", StgControlScript::Func_GetStgFrameLeft, 0},
-    {"GetStgFrameTop", StgControlScript::Func_GetStgFrameTop, 0},
-    {"GetStgFrameWidth", StgControlScript::Func_GetStgFrameWidth, 0},
-    {"GetStgFrameHeight", StgControlScript::Func_GetStgFrameHeight, 0},
+  {"GetStgFrameLeft", StgControlScript::Func_GetStgFrameLeft, 0},
+  {"GetStgFrameTop", StgControlScript::Func_GetStgFrameTop, 0},
+  {"GetStgFrameWidth", StgControlScript::Func_GetStgFrameWidth, 0},
+  {"GetStgFrameHeight", StgControlScript::Func_GetStgFrameHeight, 0},
 
-    {"GetMainPackageScriptPath", StgControlScript::Func_GetMainPackageScriptPath, 0},
-    {"GetScriptPathList", StgControlScript::Func_GetScriptPathList, 2},
-    {"GetScriptInfoA1", StgControlScript::Func_GetScriptInfoA1, 2},
+  {"GetMainPackageScriptPath", StgControlScript::Func_GetMainPackageScriptPath, 0},
+  {"GetScriptPathList", StgControlScript::Func_GetScriptPathList, 2},
+  {"GetScriptInfoA1", StgControlScript::Func_GetScriptInfoA1, 2},
 
-    // Engine utility
-    {"IsEngineFastMode", StgControlScript::Func_IsEngineFastMode, 0},
-    {"GetConfigWindowSizeIndex", StgControlScript::Func_GetConfigWindowSizeIndex, 0},
-    {"GetConfigWindowSizeList", StgControlScript::Func_GetConfigWindowSizeList, 0},
-    {"GetConfigVirtualKeyMapping", StgControlScript::Func_GetConfigVirtualKeyMapping, 1},
-    {"GetConfigWindowTitle", StgControlScript::Func_GetConfigWindowTitle, 0},
-    {"SetWindowTitle", StgControlScript::Func_SetWindowTitle, 1},
-    {"SetEnableUnfocusedProcessing", StgControlScript::Func_SetEnableUnfocusedProcessing, 1},
-    {"IsWindowFocused", StgControlScript::Func_IsWindowFocused, 0},
+  // Engine utility
+  {"IsEngineFastMode", StgControlScript::Func_IsEngineFastMode, 0},
+  {"GetConfigWindowSizeIndex", StgControlScript::Func_GetConfigWindowSizeIndex, 0},
+  {"GetConfigWindowSizeList", StgControlScript::Func_GetConfigWindowSizeList, 0},
+  {"GetConfigVirtualKeyMapping", StgControlScript::Func_GetConfigVirtualKeyMapping, 1},
+  {"GetConfigWindowTitle", StgControlScript::Func_GetConfigWindowTitle, 0},
+  {"SetWindowTitle", StgControlScript::Func_SetWindowTitle, 1},
+  {"SetEnableUnfocusedProcessing", StgControlScript::Func_SetEnableUnfocusedProcessing, 1},
+  {"IsWindowFocused", StgControlScript::Func_IsWindowFocused, 0},
 
-    // STG共通関数：描画関連
-    {"ClearInvalidRenderPriority", StgControlScript::Func_ClearInvalidRenderPriority, 0},
-    {"SetInvalidRenderPriorityA1", StgControlScript::Func_SetInvalidRenderPriorityA1, 2},
-    {"GetReservedRenderTargetName", StgControlScript::Func_GetReservedRenderTargetName, 1},
-    {"RenderToTextureA1", StgControlScript::Func_RenderToTextureA<false>, 4},
-    {"RenderToTextureA2", StgControlScript::Func_RenderToTextureA<true>, 4},
-    {"RenderToTextureB1", StgControlScript::Func_RenderToTextureB<false>, 3},
-    {"RenderToTextureB2", StgControlScript::Func_RenderToTextureB<true>, 3},
-    {"SaveSnapShotA1", StgControlScript::Func_SaveSnapShotA1, 1},
-    {"SaveSnapShotA2", StgControlScript::Func_SaveSnapShotA2, 5},
-    {"SaveSnapShotA3", StgControlScript::Func_SaveSnapShotA3, 6},
+  // STG共通関数：描画関連
+  {"ClearInvalidRenderPriority", StgControlScript::Func_ClearInvalidRenderPriority, 0},
+  {"SetInvalidRenderPriorityA1", StgControlScript::Func_SetInvalidRenderPriorityA1, 2},
+  {"GetReservedRenderTargetName", StgControlScript::Func_GetReservedRenderTargetName, 1},
+  {"RenderToTextureA1", StgControlScript::Func_RenderToTextureA<false>, 4},
+  {"RenderToTextureA2", StgControlScript::Func_RenderToTextureA<true>, 4},
+  {"RenderToTextureB1", StgControlScript::Func_RenderToTextureB<false>, 3},
+  {"RenderToTextureB2", StgControlScript::Func_RenderToTextureB<true>, 3},
+  {"SaveSnapShotA1", StgControlScript::Func_SaveSnapShotA1, 1},
+  {"SaveSnapShotA2", StgControlScript::Func_SaveSnapShotA2, 5},
+  {"SaveSnapShotA3", StgControlScript::Func_SaveSnapShotA3, 6},
 
-    // STG制御共通関数：自機関連
-    {"GetPlayerID", StgControlScript::Func_GetPlayerID, 0},
-    {"GetPlayerReplayName", StgControlScript::Func_GetPlayerReplayName, 0},
+  // STG制御共通関数：自機関連
+  {"GetPlayerID", StgControlScript::Func_GetPlayerID, 0},
+  {"GetPlayerReplayName", StgControlScript::Func_GetPlayerReplayName, 0},
 
-    // STG制御共通関数：ユーザスクリプト
-    {"SetPauseScriptPath", StgControlScript::Func_SetPauseScriptPath, 1},
-    {"SetEndSceneScriptPath", StgControlScript::Func_SetEndSceneScriptPath, 1},
-    {"SetReplaySaveSceneScriptPath", StgControlScript::Func_SetReplaySaveSceneScriptPath, 1},
+  // STG制御共通関数：ユーザスクリプト
+  {"SetPauseScriptPath", StgControlScript::Func_SetPauseScriptPath, 1},
+  {"SetEndSceneScriptPath", StgControlScript::Func_SetEndSceneScriptPath, 1},
+  {"SetReplaySaveSceneScriptPath", StgControlScript::Func_SetReplaySaveSceneScriptPath, 1},
 
-    // STG制御共通関数：自機スクリプト
-    {"GetLoadFreePlayerScriptList", StgControlScript::Func_GetLoadFreePlayerScriptList, 0},
-    {"GetFreePlayerScriptCount", StgControlScript::Func_GetFreePlayerScriptCount, 0},
-    {"GetFreePlayerScriptInfo", StgControlScript::Func_GetFreePlayerScriptInfo, 2},
+  // STG制御共通関数：自機スクリプト
+  {"GetLoadFreePlayerScriptList", StgControlScript::Func_GetLoadFreePlayerScriptList, 0},
+  {"GetFreePlayerScriptCount", StgControlScript::Func_GetFreePlayerScriptCount, 0},
+  {"GetFreePlayerScriptInfo", StgControlScript::Func_GetFreePlayerScriptInfo, 2},
 
-    // STG制御共通関数：リプレイ関連
-    {"LoadReplayList", StgControlScript::Func_LoadReplayList, 0},
-    {"GetValidReplayIndices", StgControlScript::Func_GetValidReplayIndices, 0},
-    {"IsValidReplayIndex", StgControlScript::Func_IsValidReplayIndex, 1},
-    {"GetReplayInfo", StgControlScript::Func_GetReplayInfo, 2},
-    {"SetReplayInfo", StgControlScript::Func_SetReplayInfo, 2},
-    {"GetReplayUserData", StgControlScript::Func_GetReplayUserData, 2},
-    {"SetReplayUserData", StgControlScript::Func_SetReplayUserData, 2},
-    {"IsReplayUserDataExists", StgControlScript::Func_IsReplayUserDataExists, 2},
-    {"SaveReplay", StgControlScript::Func_SaveReplay, 2},
+  // STG制御共通関数：リプレイ関連
+  {"LoadReplayList", StgControlScript::Func_LoadReplayList, 0},
+  {"GetValidReplayIndices", StgControlScript::Func_GetValidReplayIndices, 0},
+  {"IsValidReplayIndex", StgControlScript::Func_IsValidReplayIndex, 1},
+  {"GetReplayInfo", StgControlScript::Func_GetReplayInfo, 2},
+  {"SetReplayInfo", StgControlScript::Func_SetReplayInfo, 2},
+  {"GetReplayUserData", StgControlScript::Func_GetReplayUserData, 2},
+  {"SetReplayUserData", StgControlScript::Func_SetReplayUserData, 2},
+  {"IsReplayUserDataExists", StgControlScript::Func_IsReplayUserDataExists, 2},
+  {"SaveReplay", StgControlScript::Func_SaveReplay, 2},
 };
 static const Vec<constant> stgControlConstant = {
-    // Events
-    constant("EV_USER_COUNT", StgControlScript::EV_USER_COUNT),
-    constant("EV_USER", StgControlScript::EV_USER),
-    constant("EV_USER_SYSTEM", StgControlScript::EV_USER_SYSTEM),
-    constant("EV_USER_STAGE", StgControlScript::EV_USER_STAGE),
-    constant("EV_USER_PLAYER", StgControlScript::EV_USER_PLAYER),
-    constant("EV_USER_PACKAGE", StgControlScript::EV_USER_PACKAGE),
+  // Events
+  constant("EV_USER_COUNT", StgControlScript::EV_USER_COUNT),
+  constant("EV_USER", StgControlScript::EV_USER),
+  constant("EV_USER_SYSTEM", StgControlScript::EV_USER_SYSTEM),
+  constant("EV_USER_STAGE", StgControlScript::EV_USER_STAGE),
+  constant("EV_USER_PLAYER", StgControlScript::EV_USER_PLAYER),
+  constant("EV_USER_PACKAGE", StgControlScript::EV_USER_PACKAGE),
 
-    constant("EV_APP_LOSE_FOCUS", StgControlScript::EV_APP_LOSE_FOCUS),
-    constant("EV_APP_RESTORE_FOCUS", StgControlScript::EV_APP_RESTORE_FOCUS),
+  constant("EV_APP_LOSE_FOCUS", StgControlScript::EV_APP_LOSE_FOCUS),
+  constant("EV_APP_RESTORE_FOCUS", StgControlScript::EV_APP_RESTORE_FOCUS),
 
-    // GetScriptInfoA1 script types
-    constant("TYPE_SCRIPT_AL", StgControlScript::TYPE_SCRIPT_ALL),
-    constant("TYPE_SCRIPT_PLAYER", StgControlScript::TYPE_SCRIPT_PLAYER),
-    constant("TYPE_SCRIPT_SINGLE", StgControlScript::TYPE_SCRIPT_SINGLE),
-    constant("TYPE_SCRIPT_PLURA", StgControlScript::TYPE_SCRIPT_PLURAL),
-    constant("TYPE_SCRIPT_STAGE", StgControlScript::TYPE_SCRIPT_STAGE),
-    constant("TYPE_SCRIPT_PACKAGE", StgControlScript::TYPE_SCRIPT_PACKAGE),
+  // GetScriptInfoA1 script types
+  constant("TYPE_SCRIPT_AL", StgControlScript::TYPE_SCRIPT_ALL),
+  constant("TYPE_SCRIPT_PLAYER", StgControlScript::TYPE_SCRIPT_PLAYER),
+  constant("TYPE_SCRIPT_SINGLE", StgControlScript::TYPE_SCRIPT_SINGLE),
+  constant("TYPE_SCRIPT_PLURA", StgControlScript::TYPE_SCRIPT_PLURAL),
+  constant("TYPE_SCRIPT_STAGE", StgControlScript::TYPE_SCRIPT_STAGE),
+  constant("TYPE_SCRIPT_PACKAGE", StgControlScript::TYPE_SCRIPT_PACKAGE),
 
-    // Script infos
-    constant("INFO_SCRIPT_TYPE", StgControlScript::INFO_SCRIPT_TYPE),
-    constant("INFO_SCRIPT_PATH", StgControlScript::INFO_SCRIPT_PATH),
-    constant("INFO_SCRIPT_ID", StgControlScript::INFO_SCRIPT_ID),
-    constant("INFO_SCRIPT_TITLE", StgControlScript::INFO_SCRIPT_TITLE),
-    constant("INFO_SCRIPT_TEXT", StgControlScript::INFO_SCRIPT_TEXT),
-    constant("INFO_SCRIPT_IMAGE", StgControlScript::INFO_SCRIPT_IMAGE),
-    constant("INFO_SCRIPT_REPLAY_NAME", StgControlScript::INFO_SCRIPT_REPLAY_NAME),
+  // Script infos
+  constant("INFO_SCRIPT_TYPE", StgControlScript::INFO_SCRIPT_TYPE),
+  constant("INFO_SCRIPT_PATH", StgControlScript::INFO_SCRIPT_PATH),
+  constant("INFO_SCRIPT_ID", StgControlScript::INFO_SCRIPT_ID),
+  constant("INFO_SCRIPT_TITLE", StgControlScript::INFO_SCRIPT_TITLE),
+  constant("INFO_SCRIPT_TEXT", StgControlScript::INFO_SCRIPT_TEXT),
+  constant("INFO_SCRIPT_IMAGE", StgControlScript::INFO_SCRIPT_IMAGE),
+  constant("INFO_SCRIPT_REPLAY_NAME", StgControlScript::INFO_SCRIPT_REPLAY_NAME),
 
-    // Replay data infos
-    constant("REPLAY_FILE_PATH", StgControlScript::REPLAY_FILE_PATH),
-    constant("REPLAY_DATE_TIME", StgControlScript::REPLAY_DATE_TIME),
-    constant("REPLAY_USER_NAME", StgControlScript::REPLAY_USER_NAME),
-    constant("REPLAY_TOTAL_SCORE", StgControlScript::REPLAY_TOTAL_SCORE),
-    constant("REPLAY_FPS_AVERAGE", StgControlScript::REPLAY_FPS_AVERAGE),
-    constant("REPLAY_PLAYER_NAME", StgControlScript::REPLAY_PLAYER_NAME),
-    constant("REPLAY_STAGE_INDEX_LIST", StgControlScript::REPLAY_STAGE_INDEX_LIST),
-    constant("REPLAY_STAGE_START_SCORE_LIST", StgControlScript::REPLAY_STAGE_START_SCORE_LIST),
-    constant("REPLAY_STAGE_LAST_SCORE_LIST", StgControlScript::REPLAY_STAGE_LAST_SCORE_LIST),
-    constant("REPLAY_COMMENT", StgControlScript::REPLAY_COMMENT),
+  // Replay data infos
+  constant("REPLAY_FILE_PATH", StgControlScript::REPLAY_FILE_PATH),
+  constant("REPLAY_DATE_TIME", StgControlScript::REPLAY_DATE_TIME),
+  constant("REPLAY_USER_NAME", StgControlScript::REPLAY_USER_NAME),
+  constant("REPLAY_TOTAL_SCORE", StgControlScript::REPLAY_TOTAL_SCORE),
+  constant("REPLAY_FPS_AVERAGE", StgControlScript::REPLAY_FPS_AVERAGE),
+  constant("REPLAY_PLAYER_NAME", StgControlScript::REPLAY_PLAYER_NAME),
+  constant("REPLAY_STAGE_INDEX_LIST", StgControlScript::REPLAY_STAGE_INDEX_LIST),
+  constant("REPLAY_STAGE_START_SCORE_LIST", StgControlScript::REPLAY_STAGE_START_SCORE_LIST),
+  constant("REPLAY_STAGE_LAST_SCORE_LIST", StgControlScript::REPLAY_STAGE_LAST_SCORE_LIST),
+  constant("REPLAY_COMMENT", StgControlScript::REPLAY_COMMENT),
 
-    // Replay index
-    constant("REPLAY_INDEX_ACTIVE", ReplayInformation::INDEX_ACTIVE),
-    constant("REPLAY_INDEX_DIGIT_MIN", ReplayInformation::INDEX_DIGIT_MIN),
-    constant("REPLAY_INDEX_DIGIT_MAX", ReplayInformation::INDEX_DIGIT_MAX),
-    constant("REPLAY_INDEX_USER", ReplayInformation::INDEX_USER),
+  // Replay index
+  constant("REPLAY_INDEX_ACTIVE", ReplayInformation::INDEX_ACTIVE),
+  constant("REPLAY_INDEX_DIGIT_MIN", ReplayInformation::INDEX_DIGIT_MIN),
+  constant("REPLAY_INDEX_DIGIT_MAX", ReplayInformation::INDEX_DIGIT_MAX),
+  constant("REPLAY_INDEX_USER", ReplayInformation::INDEX_USER),
 
-    // Common script results
-    constant("RESULT_CANCE", StgControlScript::RESULT_CANCEL),
-    constant("RESULT_END", StgControlScript::RESULT_END),
-    constant("RESULT_RETRY", StgControlScript::RESULT_RETRY),
-    constant("RESULT_SAVE_REPLAY", StgControlScript::RESULT_SAVE_REPLAY),
+  // Common script results
+  constant("RESULT_CANCE", StgControlScript::RESULT_CANCEL),
+  constant("RESULT_END", StgControlScript::RESULT_END),
+  constant("RESULT_RETRY", StgControlScript::RESULT_RETRY),
+  constant("RESULT_SAVE_REPLAY", StgControlScript::RESULT_SAVE_REPLAY),
 };
 
 StgControlScript::StgControlScript(StgSystemController *systemController) {
@@ -224,11 +239,11 @@ StgControlScript::StgControlScript(StgSystemController *systemController) {
 // Common data
 
 value StgControlScript::Func_SetCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  String key = STR_MULTI(argv[0].as_string());
+  String key = argv[0].as_string();
 
   area->SetValue(key, argv[1]);
 
@@ -236,11 +251,11 @@ value StgControlScript::Func_SetCommonData(script_machine *machine, int argc, co
 }
 
 value StgControlScript::Func_GetCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  String key = STR_MULTI(argv[0].as_string());
+  String key = argv[0].as_string();
 
   value res;
 
@@ -252,7 +267,7 @@ value StgControlScript::Func_GetCommonData(script_machine *machine, int argc, co
 }
 
 value StgControlScript::Func_ClearCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
@@ -262,11 +277,11 @@ value StgControlScript::Func_ClearCommonData(script_machine *machine, int argc, 
 }
 
 value StgControlScript::Func_DeleteCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  String key = STR_MULTI(argv[0].as_string());
+  String key = argv[0].as_string();
 
   area->DeleteValue(key);
 
@@ -274,11 +289,11 @@ value StgControlScript::Func_DeleteCommonData(script_machine *machine, int argc,
 }
 
 value StgControlScript::Func_SetAreaCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv[0].as_string());
-  String key = STR_MULTI(argv[1].as_string());
+  String area = argv[0].as_string();
+  String key = argv[1].as_string();
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->SetValue(key, argv[2]);
@@ -288,11 +303,11 @@ value StgControlScript::Func_SetAreaCommonData(script_machine *machine, int argc
 }
 
 value StgControlScript::Func_GetAreaCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv[0].as_string());
-  String key = STR_MULTI(argv[1].as_string());
+  String area = argv[0].as_string();
+  String key = argv[1].as_string();
 
   value res;
 
@@ -306,10 +321,10 @@ value StgControlScript::Func_GetAreaCommonData(script_machine *machine, int argc
 }
 
 value StgControlScript::Func_ClearAreaCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv[0].as_string());
+  String area = argv[0].as_string();
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->Clear();
@@ -319,11 +334,11 @@ value StgControlScript::Func_ClearAreaCommonData(script_machine *machine, int ar
 }
 
 value StgControlScript::Func_DeleteAreaCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv[0].as_string());
-  String key = STR_MULTI(argv[1].as_string());
+  String area = argv[0].as_string();
+  String key = argv[1].as_string();
 
   if (auto pArea = commonDataManager->GetArea(area)) {
     pArea->DeleteValue(key);
@@ -333,31 +348,31 @@ value StgControlScript::Func_DeleteAreaCommonData(script_machine *machine, int a
 }
 
 value StgControlScript::Func_CreateCommonDataArea(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv->as_string());
+  String area = argv->as_string();
   commonDataManager->CreateArea(area);
 
   return value();
 }
 
 value StgControlScript::Func_DeleteWholeAreaCommonData(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv->as_string());
+  String area = argv->as_string();
   commonDataManager->Erase(area);
 
   return value();
 }
 
 value StgControlScript::Func_CopyCommonDataArea(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String areaDest = STR_MULTI(argv[0].as_string());
-  String areaSrc = STR_MULTI(argv[1].as_string());
+  String areaDest = argv[0].as_string();
+  String areaSrc = argv[1].as_string();
 
   if (auto pSrc = commonDataManager->GetArea(areaSrc)) {
     if (auto pDst = commonDataManager->GetArea(areaDest)) {
@@ -369,17 +384,17 @@ value StgControlScript::Func_CopyCommonDataArea(script_machine *machine, int arg
 }
 
 value StgControlScript::Func_IsCommonDataAreaExists(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv->as_string());
+  String area = argv->as_string();
   bool res = commonDataManager->GetArea(area) != nullptr;
 
   return script->CreateBooleanValue(res);
 }
 
 value StgControlScript::Func_GetCommonDataAreaKeyList(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   Vec<String> listKey;
@@ -391,10 +406,10 @@ value StgControlScript::Func_GetCommonDataAreaKeyList(script_machine *machine, i
 }
 
 value StgControlScript::Func_GetCommonDataValueKeyList(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String area = STR_MULTI(argv->as_string());
+  String area = argv->as_string();
 
   Vec<String> listKey;
 
@@ -408,11 +423,11 @@ value StgControlScript::Func_GetCommonDataValueKeyList(script_machine *machine, 
 }
 
 value StgControlScript::Func_LoadCommonDataValuePointer(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   auto area = commonDataManager->GetDefaultArea();
-  String key = STR_MULTI(argv[0].as_string());
+  String key = argv[0].as_string();
 
   uint64_t res = 0;
   {
@@ -432,11 +447,11 @@ value StgControlScript::Func_LoadCommonDataValuePointer(script_machine *machine,
 }
 
 value StgControlScript::Func_LoadAreaCommonDataValuePointer(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String nameArea = STR_MULTI(argv[0].as_string());
-  String key = STR_MULTI(argv[1].as_string());
+  String nameArea = argv[0].as_string();
+  String key = argv[1].as_string();
 
   uint64_t res = 0;
   if (auto area = commonDataManager->GetArea(nameArea)) {
@@ -456,7 +471,7 @@ value StgControlScript::Func_LoadAreaCommonDataValuePointer(script_machine *mach
 }
 
 value StgControlScript::Func_SetCommonDataPtr(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   int64_t val = argv[0].as_int();
@@ -469,7 +484,7 @@ value StgControlScript::Func_SetCommonDataPtr(script_machine *machine, int argc,
 }
 
 value StgControlScript::Func_GetCommonDataPtr(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   int64_t val = argv[0].as_int();
@@ -486,7 +501,7 @@ value StgControlScript::Func_GetCommonDataPtr(script_machine *machine, int argc,
 }
 
 value StgControlScript::Func_IsValidCommonDataValuePointer(script_machine *machine, int argc, const value *argv) {
-  StgControlScript *script = rcast(StgControlScript *, machine->data);
+  StgControlScript *script = reinterpret_cast<StgControlScript *>(machine->data);
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   int64_t val = argv[0].as_int();
@@ -496,15 +511,15 @@ value StgControlScript::Func_IsValidCommonDataValuePointer(script_machine *machi
 }
 
 // Common data save/load
-gstd::value StgControlScript::Func_SaveCommonDataAreaA1(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_SaveCommonDataAreaA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto infoSystem = script->systemController_->GetSystemInformation();
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   String nameAreaW = argv[0].as_string();
-  String nameArea = STR_MULTI(nameAreaW);
+  String nameArea = nameAreaW;
 
   bool res = false;
 
@@ -518,22 +533,21 @@ gstd::value StgControlScript::Func_SaveCommonDataAreaA1(gstd::script_machine *ma
 
     RecordBuffer record;
     area->WriteRecord(record);
-    res = record.WriteToFile(pathSave, DATA_VERSION_CAREA, ScriptCommonDataArea::HEADER_SAVED_DATA,
-                             ScriptCommonDataArea::HEADER_SAVED_DATA_SIZE);
+    res = record.writeToFile(pathSave, DATA_VERSION_CAREA);
   }
 
   return script->CreateBooleanValue(res);
 }
 
-gstd::value StgControlScript::Func_LoadCommonDataAreaA1(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_LoadCommonDataAreaA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto infoSystem = script->systemController_->GetSystemInformation();
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
   String nameAreaW = argv[0].as_string();
-  String nameArea = STR_MULTI(nameAreaW);
+  String nameArea = nameAreaW;
 
   bool res = false;
 
@@ -541,10 +555,9 @@ gstd::value StgControlScript::Func_LoadCommonDataAreaA1(gstd::script_machine *ma
   String pathSave = EPathProperty::GetCommonDataPath(pathMain, nameAreaW);
 
   RecordBuffer record;
-  res = record.ReadFromFile(pathSave, DATA_VERSION_CAREA, ScriptCommonDataArea::HEADER_SAVED_DATA,
-                            ScriptCommonDataArea::HEADER_SAVED_DATA_SIZE);
+  res = record.readFromFile(pathSave, DATA_VERSION_CAREA);
   if (res) {
-    auto commonData = make_unique<ScriptCommonDataArea>();
+    auto commonData = std::make_unique<ScriptCommonDataArea>();
     commonData->ReadRecord(record);
 
     commonDataManager->SetArea(nameArea, MOVE(commonData));
@@ -553,14 +566,14 @@ gstd::value StgControlScript::Func_LoadCommonDataAreaA1(gstd::script_machine *ma
   return script->CreateBooleanValue(res);
 }
 
-gstd::value StgControlScript::Func_SaveCommonDataAreaA2(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_SaveCommonDataAreaA2(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto infoSystem = script->systemController_->GetSystemInformation();
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String nameArea = STR_MULTI(argv[0].as_string());
+  String nameArea = argv[0].as_string();
   String pathSave = argv[1].as_string();
 
   bool res = false;
@@ -571,30 +584,28 @@ gstd::value StgControlScript::Func_SaveCommonDataAreaA2(gstd::script_machine *ma
 
     RecordBuffer record;
     area->WriteRecord(record);
-    res = record.WriteToFile(pathSave, DATA_VERSION_CAREA, ScriptCommonDataArea::HEADER_SAVED_DATA,
-                             ScriptCommonDataArea::HEADER_SAVED_DATA_SIZE);
+    res = record.writeToFile(pathSave, DATA_VERSION_CAREA);
   }
 
   return script->CreateBooleanValue(res);
 }
 
-gstd::value StgControlScript::Func_LoadCommonDataAreaA2(gstd::script_machine *machine, int argc,
-                                                        const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_LoadCommonDataAreaA2(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto infoSystem = script->systemController_->GetSystemInformation();
 
   auto commonDataManager = script->systemController_->GetCommonDataManager();
 
-  String nameArea = STR_MULTI(argv[0].as_string());
+  String nameArea = argv[0].as_string();
   String pathSave = argv[1].as_string();
 
   bool res = false;
 
   RecordBuffer record;
-  res = record.ReadFromFile(pathSave, DATA_VERSION_CAREA, ScriptCommonDataArea::HEADER_SAVED_DATA,
-                            ScriptCommonDataArea::HEADER_SAVED_DATA_SIZE);
+  res = record.readFromFile(pathSave, DATA_VERSION_CAREA);
   if (res) {
-    auto commonData = make_unique<ScriptCommonDataArea>();
+    auto commonData = std::make_unique<ScriptCommonDataArea>();
     commonData->ReadRecord(record);
 
     commonDataManager->SetArea(nameArea, MOVE(commonData));
@@ -605,45 +616,48 @@ gstd::value StgControlScript::Func_LoadCommonDataAreaA2(gstd::script_machine *ma
 
 // STG制御共通関数：キー系
 gstd::value StgControlScript::Func_AddVirtualKey(gstd::script_machine *machine, int argc, const gstd::value *argv) {
-  EDirectInput *input = EDirectInput::GetInstance();
-  int padIndex = input->GetPadIndex();
-
   int16_t id = argv[0].as_int();
   int16_t key = argv[1].as_int();
   int16_t padButton = argv[2].as_int();
 
-  Rc<VirtualKey> vkey(new VirtualKey(key, padIndex, padButton));
-  input->AddKeyMap(id, vkey);
+  // EDirectInput (base system::VirtualKeyManager, declared by the nonexistent
+  // system/SDLInput.hpp) is gone - the real, live replacement is the global Input singleton
+  // (already driven every frame, see Common/StgSystem.cpp's _ResetSystem). Its old
+  // GetPadIndex()/AddKeyMap(id, VirtualKey*) shape is now addKeyMap(VirtualKey,
+  // Rc<InputMapping>) - InputMapping bundles the scancode/gamepad-index/gamepad-button triple
+  // the old VirtualKey object used to. The old API had a single global "the" pad index rather
+  // than a per-call one, so default to gamepad 0 here, matching that assumption.
+  auto mapping =
+    std::make_shared<InputMapping>(static_cast<SDL_Scancode>(key), (int16_t)0, static_cast<SDL_GamepadButton>(padButton));
+  Input::instance().addKeyMap(static_cast<VirtualKey>(id), mapping);
 
   return value();
 }
 
-gstd::value StgControlScript::Func_AddReplayTargetVirtualKey(gstd::script_machine *machine, int argc,
-                                                             const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_AddReplayTargetVirtualKey(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto infoSystem = script->systemController_->GetSystemInformation();
-  StgStageController *stageController = script->systemController_->GetStageController();
 
   int16_t id = argv[0].as_int();
   infoSystem->AddReplayTargetKey(id);
-  if (stageController) {
-    Rc<KeyReplayManager> keyReplayManager = stageController->GetKeyReplayManager();
-    keyReplayManager->AddTarget(id);
-  }
+  // KeyReplayManager doesn't exist anywhere in the repo (replay recording/playback is an entire
+  // missing subsystem, not just a dead API - see StgStageController.hpp's removal of it) -
+  // the target-key bookkeeping above still happens, only the recording integration is gone.
 
   return value();
 }
 
 gstd::value StgControlScript::Func_SetSkipModeKey(gstd::script_machine *machine, int argc, const gstd::value *argv) {
-  EFpsController *fpsController = EFpsController::GetInstance();
-  fpsController->SetFastModeKey((int16_t)argv[0].as_float());
+  danmakufu::FpsController::instance().fastModeKey(static_cast<SDL_Scancode>((int16_t)argv[0].as_float()));
   return value();
 }
 
 // STG制御共通関数：システム関連
 template <int64_t (StgStageInformation::*Func)()>
-gstd::value StgControlScript::Func_StgStageInformation_int64_void(gstd::script_machine *machine, int argc,
-                                                                  const gstd::value *argv) {
+gstd::value StgControlScript::Func_StgStageInformation_int64_void(
+  gstd::script_machine *machine, int argc, const gstd::value *argv
+) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   int64_t res = 0;
@@ -658,8 +672,9 @@ gstd::value StgControlScript::Func_StgStageInformation_int64_void(gstd::script_m
 }
 
 template <void (StgStageInformation::*Func)(int64_t)>
-gstd::value StgControlScript::Func_StgStageInformation_void_int64(gstd::script_machine *machine, int argc,
-                                                                  const gstd::value *argv) {
+gstd::value StgControlScript::Func_StgStageInformation_void_int64(
+  gstd::script_machine *machine, int argc, const gstd::value *argv
+) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgStageController *stageController = script->systemController_->GetStageController();
@@ -684,58 +699,45 @@ gstd::value StgControlScript::Func_IsReplay(gstd::script_machine *machine, int a
 }
 
 gstd::value StgControlScript::Func_AddArchiveFile(gstd::script_machine *machine, int argc, const gstd::value *argv) {
-  FileManager *fileManager = FileManager::GetBase();
   String path = argv[0].as_string();
-  size_t readOff = argc > 1 ? argv[1].as_int() : 0;
-  bool res = fileManager->AddArchiveFile(path, readOff);
+  // danmakufu::FileManager::addArchiveFile takes no read-offset argument (the old self-extracting-
+  // archive-with-header-offset feature has no equivalent on the new archive loader) - the 2-arg
+  // overload's offset is silently ignored, matching the documented-no-op precedent used elsewhere
+  // this session for a dropped argument rather than a dropped whole function.
+  bool res = danmakufu::FileManager::instance().addArchiveFile(path);
   return StgControlScript::CreateBooleanValue(res);
 }
 
-gstd::value StgControlScript::Func_GetArchiveFilePathList(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv) {
-  FileManager *fileManager = FileManager::GetBase();
-
-  Vec<String> pathList;
-  String name = argv[0].as_string();
-  bool bExtendPath = argv[1].as_boolean();
-
-  auto archive = fileManager->GetArchiveFile(name);
-  if (archive) {
-    String archiveBaseDir = PathProperty::GetFileDirectory(archive->GetPath());
-
-    auto &mapFileArchive = archive->GetEntryMap();
-    for (auto itr = mapFileArchive.cbegin(); itr != mapFileArchive.cend(); ++itr) {
-      const ArchiveFileEntry *entry = &itr->second;
-      String path = bExtendPath ? entry->fullPath : entry->path;
-      pathList.push_back(PathProperty::ReplaceYenToSlash(path));
-    }
-  }
-
-  return StgControlScript::CreateStringArrayValue(pathList);
+gstd::value
+StgControlScript::Func_GetArchiveFilePathList(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  // danmakufu::FileManager has no public way to enumerate a loaded archive's entries by name
+  // (mArchives/mArchiveEntries are private, no GetArchiveFile()-equivalent accessor) - a real
+  // fix needs a new FileManager entry point, not just a rename. Documented no-op until then.
+  DNH_LOG_WARNING("GetArchiveFilePathList: not yet implemented - FileManager has no public "
+                   "per-archive entry enumeration API");
+  return StgControlScript::CreateStringArrayValue(Vec<String>());
 }
 
-gstd::value StgControlScript::Func_GetCurrentUpdateFps(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv) {
-  EFpsController *fpsController = EFpsController::GetInstance();
-  return StgControlScript::CreateFloatValue(fpsController->GetCurrentWorkFps());
+gstd::value
+StgControlScript::Func_GetCurrentUpdateFps(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  return StgControlScript::CreateFloatValue(danmakufu::FpsController::instance().currentWorkFps());
 }
 
-gstd::value StgControlScript::Func_GetCurrentRenderFps(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv) {
-  EFpsController *fpsController = EFpsController::GetInstance();
-  return StgControlScript::CreateFloatValue(fpsController->GetCurrentRenderFps());
+gstd::value
+StgControlScript::Func_GetCurrentRenderFps(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  return StgControlScript::CreateFloatValue(danmakufu::FpsController::instance().currentRenderFps());
 }
 
-gstd::value StgControlScript::Func_GetLastFrameUpdateSpeed(gstd::script_machine *machine, int argc,
-                                                           const gstd::value *argv) {
-  ETaskManager *taskManager = ETaskManager::GetInstance();
-  return StgControlScript::CreateIntValue(taskManager->SetWorkTime());
+gstd::value
+StgControlScript::Func_GetLastFrameUpdateSpeed(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  ETaskManager &taskManager = ETaskManager::instance();
+  return StgControlScript::CreateIntValue(taskManager.SetWorkTime());
 }
 
-gstd::value StgControlScript::Func_GetLastFrameRenderSpeed(gstd::script_machine *machine, int argc,
-                                                           const gstd::value *argv) {
-  ETaskManager *taskManager = ETaskManager::GetInstance();
-  return StgControlScript::CreateIntValue(taskManager->GetRenderTime());
+gstd::value
+StgControlScript::Func_GetLastFrameRenderSpeed(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  ETaskManager &taskManager = ETaskManager::instance();
+  return StgControlScript::CreateIntValue(taskManager.GetRenderTime());
 }
 
 gstd::value StgControlScript::Func_GetStageTime(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -747,7 +749,7 @@ gstd::value StgControlScript::Func_GetStageTime(gstd::script_machine *machine, i
   if (stageController) {
     Rc<StgStageInformation> infoStage = stageController->GetStageInformation();
 
-    uint64_t time = SystemUtility::GetCpuTime2();
+    uint64_t time = monotonicNanoseconds();
     uint64_t timeStart = infoStage->GetStageStartTime();
     res = (timeStart > 0) ? time - timeStart : 0;
   }
@@ -758,7 +760,7 @@ gstd::value StgControlScript::Func_GetStageTime(gstd::script_machine *machine, i
 gstd::value StgControlScript::Func_GetStageTimeF(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  DWORD res = 0;
+  uint32_t res = 0;
 
   StgStageController *stageController = script->systemController_->GetStageController();
   if (stageController) {
@@ -772,13 +774,13 @@ gstd::value StgControlScript::Func_GetStageTimeF(gstd::script_machine *machine, 
 gstd::value StgControlScript::Func_GetPackageTime(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
-  DWORD res = 0;
+  uint32_t res = 0;
 
   StgPackageController *packageController = script->systemController_->GetPackageController();
   if (packageController) {
     Rc<StgPackageInformation> infoPackage = packageController->GetPackageInformation();
 
-    uint64_t time = SystemUtility::GetCpuTime2();
+    uint64_t time = monotonicNanoseconds();
     uint64_t timeStart = infoPackage->GetPackageStartTime();
     res = (timeStart > 0) ? time - timeStart : 0;
   }
@@ -790,8 +792,8 @@ gstd::value StgControlScript::Func_GetStgFrameLeft(gstd::script_machine *machine
   StgControlScript *script = (StgControlScript *)machine->data;
   StgStageController *stageController = script->systemController_->GetStageController();
 
-  LONG res = 0;
-  if (stageController) res = stageController->GetStageInformation()->GetStgFrameRect()->left;
+  int32_t res = 0;
+  if (stageController) res = stageController->GetStageInformation()->GetStgFrameRect()->left();
 
   return script->CreateFloatValue(res);
 }
@@ -800,8 +802,8 @@ gstd::value StgControlScript::Func_GetStgFrameTop(gstd::script_machine *machine,
   StgControlScript *script = (StgControlScript *)machine->data;
   StgStageController *stageController = script->systemController_->GetStageController();
 
-  LONG res = 0;
-  if (stageController) res = stageController->GetStageInformation()->GetStgFrameRect()->top;
+  int32_t res = 0;
+  if (stageController) res = stageController->GetStageInformation()->GetStgFrameRect()->top();
 
   return script->CreateFloatValue(res);
 }
@@ -810,10 +812,10 @@ gstd::value StgControlScript::Func_GetStgFrameWidth(gstd::script_machine *machin
   StgControlScript *script = (StgControlScript *)machine->data;
   StgStageController *stageController = script->systemController_->GetStageController();
 
-  LONG res = 0;
+  int32_t res = 0;
   if (stageController) {
-    DxRect<LONG> *rect = stageController->GetStageInformation()->GetStgFrameRect();
-    res = rect->right - rect->left;
+    irect *rect = stageController->GetStageInformation()->GetStgFrameRect();
+    res = rect->right() - rect->left();
   }
 
   return script->CreateFloatValue(res);
@@ -823,24 +825,23 @@ gstd::value StgControlScript::Func_GetStgFrameHeight(gstd::script_machine *machi
   StgControlScript *script = (StgControlScript *)machine->data;
   StgStageController *stageController = script->systemController_->GetStageController();
 
-  LONG res = 0;
+  int32_t res = 0;
   if (stageController) {
-    DxRect<LONG> *rect = stageController->GetStageInformation()->GetStgFrameRect();
-    res = rect->bottom - rect->top;
+    irect *rect = stageController->GetStageInformation()->GetStgFrameRect();
+    res = rect->bottom() - rect->top();
   }
 
   return script->CreateFloatValue(res);
 }
 
-gstd::value StgControlScript::Func_GetMainPackageScriptPath(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetMainPackageScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   StgPackageController *packageController = script->systemController_->GetPackageController();
 
   String path = "";
   if (packageController) {
-    Rc<ScriptInformation> infoScript =
-        packageController->GetPackageInformation()->GetMainScriptInformation();
+    Rc<ScriptInformation> infoScript = packageController->GetPackageInformation()->GetMainScriptInformation();
     path = infoScript->pathScript_;
   }
 
@@ -889,7 +890,7 @@ gstd::value StgControlScript::Func_GetScriptInfoA1(gstd::script_machine *machine
     script->mapScriptInfo_[path] = infoScript;
   }
   if (infoScript == nullptr)
-    throw gstd::wexception("GetScriptInfoA1: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
+    throw Exception("GetScriptInfoA1: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
 
   value res;
   switch (type) {
@@ -920,242 +921,148 @@ gstd::value StgControlScript::Func_GetScriptInfoA1(gstd::script_machine *machine
 }
 
 gstd::value StgControlScript::Func_IsEngineFastMode(script_machine *machine, int argc, const value *argv) {
-  EFpsController *controller = EFpsController::GetInstance();
-  return StgControlScript::CreateBooleanValue(controller->IsFastMode());
+  return StgControlScript::CreateBooleanValue(danmakufu::FpsController::instance().isFastMode());
 }
 
 gstd::value StgControlScript::Func_GetConfigWindowSizeIndex(script_machine *machine, int argc, const value *argv) {
-  DnhConfiguration *config = DnhConfiguration::GetInstance();
-  size_t index = config->windowSizeIndex;
+  size_t index = DnhConfiguration::instance().windowSizeIndex;
   return StgControlScript::CreateIntValue(index);
 }
 
 gstd::value StgControlScript::Func_GetConfigWindowSizeList(script_machine *machine, int argc, const value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
-  DnhConfiguration *config = DnhConfiguration::GetInstance();
-  const auto &sizeList = config->windowSizeList_;
+  const auto &sizeList = DnhConfiguration::instance().windowSizeList;
   Vec<gstd::value> resListSizes;
-  if (!sizeList.empty()) {
-    for (const POINT &iPoint : sizeList)
-      resListSizes.push_back(StgControlScript::CreateIntArrayValue((const LONG *)&iPoint, 2U));
+  for (const glm::ivec2 &size : sizeList) {
+    const int32_t pair[2] = {size.x, size.y};
+    resListSizes.push_back(StgControlScript::CreateIntArrayValue(pair, 2U));
   }
   return script->CreateValueArrayValue(resListSizes);
 }
 
 gstd::value StgControlScript::Func_GetConfigVirtualKeyMapping(script_machine *machine, int argc, const value *argv) {
-  DnhConfiguration *config = DnhConfiguration::GetInstance();
-  int16_t vk = (int16_t)argv->as_int();
+  VirtualKey vk = static_cast<VirtualKey>((int16_t)argv->as_int());
 
-  int16_t key_pad[2] = {EDirectInput::KEY_INVALID, EDirectInput::KEY_INVALID};
+  int16_t key_pad[2] = {
+    static_cast<int16_t>(VirtualKey::KEY_INVALID),
+    static_cast<int16_t>(VirtualKey::KEY_INVALID),
+  };
 
-  auto itr = config->keyMap.find(vk);
-  if (itr != config->keyMap.end()) {
-    key_pad[0] = itr->second->GetKeyCode();
-    key_pad[1] = itr->second->GetPadButton();
+  auto &keyMap = DnhConfiguration::instance().keyMap;
+  auto itr = keyMap.find(vk);
+  if (itr != keyMap.end()) {
+    key_pad[0] = static_cast<int16_t>(itr->second->scancode);
+    key_pad[1] = static_cast<int16_t>(itr->second->gamepadButton);
   }
 
   return StgControlScript::CreateIntArrayValue(key_pad, 2U);
 }
 
 gstd::value StgControlScript::Func_GetConfigWindowTitle(script_machine *machine, int argc, const value *argv) {
-  EDirectGraphics *graphics = EDirectGraphics::GetInstance();
-  return StgControlScript::CreateStringValue(graphics->GetDefaultWindowTitle());
+  // EDirectGraphics (base DirectGraphicsPrimaryWindow/system::SDLWindow) is gone - the "config"
+  // window title (as opposed to the live window's current title, see Func_SetWindowTitle below)
+  // is just the configured value, still real and unrelated to any dead API.
+  return StgControlScript::CreateStringValue(DnhConfiguration::instance().windowTitle);
 }
 
 gstd::value StgControlScript::Func_SetWindowTitle(script_machine *machine, int argc, const value *argv) {
-  EDirectGraphics *graphics = EDirectGraphics::GetInstance();
-
-  String title = argv[0].as_string();
-  graphics->SetWindowTitle(title);
-
+  // Unlike GetConfigWindowTitle above, this retitles the *live* window - danmakufu::Graphics only
+  // holds a `const MainWindow*` with no public accessor, and MainWindow itself exposes no title
+  // setter (only BaseWindow::window() -> SDL::WindowRef, which isn't reachable from here). No
+  // live window handle is wired through to the scripting layer yet - documented no-op.
+  DNH_LOG_WARNING("SetWindowTitle: not yet implemented - no live window handle reachable here");
   return value();
 }
 
 gstd::value StgControlScript::Func_SetEnableUnfocusedProcessing(script_machine *machine, int argc, const value *argv) {
-  DnhConfiguration *config = DnhConfiguration::GetInstance();
-
   bool enable = argv[0].as_boolean();
-  config->enableUnfocusedProcessing = enable;
+  DnhConfiguration::instance().enableUnfocusedProcessing = enable;
 
   return value();
 }
 
 value StgControlScript::Func_IsWindowFocused(gstd::script_machine *machine, int argc, const value *argv) {
-  return StgControlScript::CreateBooleanValue(EApplication::GetInstance()->IsWindowFocused());
+  // EApplication is declared nowhere in the repo at all (not even a broken declaration, like
+  // ELogger's/KeyReplayManager's - a genuinely missing type). No focus-query API has been wired
+  // up to replace it (see StgSystemController::_ControlScene's matching stub) - assume focused
+  // rather than assume unfocused, so scripts gating behavior on focus don't spuriously skip work.
+  return StgControlScript::CreateBooleanValue(true);
 }
 
 // STG共通関数：描画関連
-gstd::value StgControlScript::Func_ClearInvalidRenderPriority(gstd::script_machine *machine, int argc,
-                                                              const gstd::value *argv) {
+// The old "invalid render priority window" mapped a numeric range to "don't draw this"; that's
+// SubLayer::visible now (see StgSystemController::SetSubLayerVisible/ClearSubLayerVisibility).
+// Targets RenderLayer::World, matching where the StgFrame priority band used to live.
+gstd::value
+StgControlScript::Func_ClearInvalidRenderPriority(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
-  StgSystemController *systemController = script->systemController_;
-  auto infoSystem = systemController->GetSystemInformation();
+  script->systemController_->ClearSubLayerVisibility(RenderLayer::World);
+  return value();
+}
 
-  infoSystem->SetInvalidRenderPriority(-1, -1);
+gstd::value
+StgControlScript::Func_SetInvalidRenderPriorityA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  StgControlScript *script = (StgControlScript *)machine->data;
+
+  u16 subLayerMin = static_cast<u16>(argv[0].as_int());
+  u16 subLayerMax = static_cast<u16>(argv[1].as_int());
+  script->systemController_->ClearSubLayerVisibility(RenderLayer::World);
+  script->systemController_->SetSubLayerVisible(RenderLayer::World, subLayerMin, subLayerMax, false);
 
   return value();
 }
 
-gstd::value StgControlScript::Func_SetInvalidRenderPriorityA1(gstd::script_machine *machine, int argc,
-                                                              const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetReservedRenderTargetName(gstd::script_machine *machine, int argc, const gstd::value *argv) {
+  // ETextureManager (Singleton<ETextureManager>, TextureManager) is gone - the new TextureManager
+  // has no reserved-render-target-name concept at all (a D3D9-era named-target scheme). Its only
+  // caller, RenderToTextureA/B below, is itself stubbed - documented no-op alongside it.
   StgControlScript *script = (StgControlScript *)machine->data;
-  StgSystemController *systemController = script->systemController_;
-  auto infoSystem = systemController->GetSystemInformation();
-
-  int priMin = argv[0].as_int();
-  int priMax = argv[1].as_int();
-  infoSystem->SetInvalidRenderPriority(priMin, priMax);
-
-  return value();
-}
-
-gstd::value StgControlScript::Func_GetReservedRenderTargetName(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv) {
-  StgControlScript *script = (StgControlScript *)machine->data;
-  ETextureManager *textureManager = ETextureManager::GetInstance();
-
-  int index = argv[0].as_int();
-  String name = textureManager->GetReservedRenderTargetName(index);
-
-  return script->CreateStringValue(name);
-}
-
-shared_ptr<Texture> _RenderToTexture_LoadTexture(DxScriptResourceCache *rsrcCache, const String &name) {
-  ETextureManager *textureManager = ETextureManager::GetInstance();
-
-  shared_ptr<Texture> texture = rsrcCache->GetTexture(name);
-  if (texture == nullptr) {
-    texture = textureManager->GetTexture(name);
-    if (texture == nullptr) {
-      auto data = textureManager->GetData(name);
-      if (data) { // Texture data exists, create a new texture object
-        texture = make_shared<Texture>();
-        texture->CreateFromData(data);
-        textureManager->Add(name, texture);
-      }
-    }
-  }
-
-  return texture;
+  DNH_LOG_WARNING("GetReservedRenderTargetName: not yet implemented for the layer-based renderer");
+  return script->CreateStringValue(String());
 }
 
 template <bool OVERRIDE_RT>
 gstd::value StgControlScript::Func_RenderToTextureA(gstd::script_machine *machine, int argc, const gstd::value *argv) {
-  StgControlScript *script = (StgControlScript *)machine->data;
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  String name = argv[0].as_string();
-  int priMin = argv[1].as_int();
-  int priMax = argv[2].as_int();
-  bool bClear = argv[3].as_boolean();
-
-  shared_ptr<Texture> texture = _RenderToTexture_LoadTexture(script->pResouceCache_, name);
-
-  if (texture && texture->GetType() == TextureData::Type::TYPE_RENDER_TARGET) {
-    graphics->SetAllowRenderTargetChange(OVERRIDE_RT);
-    graphics->SetRenderTarget(texture);
-    graphics->ResetDeviceState();
-
-    graphics->BeginScene(false, bClear);
-    script->systemController_->RenderScriptObject(priMin, priMax);
-    graphics->EndScene(false);
-
-    graphics->SetRenderTarget(nullptr);
-    graphics->SetAllowRenderTargetChange(true);
-  }
-
+  // FrameRenderer has no "render a subset of the scene to an offscreen texture" capability yet -
+  // it always composites all three layers into the accumulator (see Graphics/FrameRenderer.hpp).
+  // The old priMin/priMax range this took no longer means anything (StgSystemController::
+  // RenderScriptObject(int,int) is gone, replaced by RenderScriptObject(RenderLayer)). Real
+  // support needs a FrameRenderer::renderLayerToTexture(RenderLayer, Texture&)-shaped method;
+  // until then this is a documented no-op rather than a force-fit onto the old semantics.
+  DNH_LOG_WARNING("RenderToTexture: not yet implemented for the layer-based renderer");
   return value();
 }
 
 template <bool OVERRIDE_RT>
 gstd::value StgControlScript::Func_RenderToTextureB(gstd::script_machine *machine, int argc, const gstd::value *argv) {
-  StgControlScript *script = (StgControlScript *)machine->data;
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  String name = argv[0].as_string();
-  int id = argv[1].as_int();
-  bool bClear = argv[2].as_boolean();
-
-  DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(script->GetObjectPointer(id));
-  if (obj) {
-    shared_ptr<Texture> texture = _RenderToTexture_LoadTexture(script->pResouceCache_, name);
-
-    if (texture && texture->GetType() == TextureData::Type::TYPE_RENDER_TARGET) {
-      graphics->SetAllowRenderTargetChange(OVERRIDE_RT);
-      graphics->SetRenderTarget(texture);
-      graphics->ResetDeviceState();
-
-      graphics->BeginScene(false, bClear);
-      obj->Render();
-      graphics->EndScene(false);
-
-      graphics->SetRenderTarget(nullptr);
-      graphics->SetAllowRenderTargetChange(true);
-    }
-  }
-
+  // Same gap as Func_RenderToTextureA above, plus this variant's own render-target-swap path
+  // (DirectGraphics::GetBase()/SetRenderTarget/BeginScene-EndScene) is entirely D3D9 - the SDL
+  // GPU FrameRenderer has no offscreen-texture render target concept yet. Documented no-op.
+  DNH_LOG_WARNING("RenderToTexture: not yet implemented for the layer-based renderer");
   return value();
 }
 
+// The 3 SaveSnapShot* functions below captured the D3D9 backbuffer surface directly
+// (IDirect3DSurface9/D3DXSaveSurfaceToFile) - that whole capture path is gone with D3D9. Real
+// support needs a texture-readback pipeline against the default framebuffer, which doesn't exist
+// yet; stubbed to compile, matching the Func_RenderToTextureA precedent (M1.4).
 gstd::value StgControlScript::Func_SaveSnapShotA1(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
-  ETextureManager *textureManager = ETextureManager::GetInstance();
-  StgSystemController *systemController = script->systemController_;
-
-  String path = argv[0].as_string();
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  // Create the directory (if it doesn't exist)
-  String dir = PathProperty::GetFileDirectory(path);
-  File::CreateFileDirectory(dir);
-
-  IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
-  DxRect<LONG> rect(0, 0, graphics->GetScreenWidth(), graphics->GetScreenHeight());
-  HRESULT hr = D3DXSaveSurfaceToFile(path.c_str(), D3DXIFF_BMP, pSurface, nullptr, (RECT *)&rect);
-  return script->CreateBooleanValue(SUCCEEDED(hr));
+  DNH_LOG_WARNING("SaveSnapShot: not yet implemented for the OpenGL renderer");
+  return script->CreateBooleanValue(false);
 }
 
 gstd::value StgControlScript::Func_SaveSnapShotA2(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
-  ETextureManager *textureManager = ETextureManager::GetInstance();
-  StgSystemController *systemController = script->systemController_;
-
-  String path = argv[0].as_string();
-  DxRect<LONG> rect(argv[1].as_int(), argv[2].as_int(), argv[3].as_int(), argv[4].as_int());
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  // Create the directory (if it doesn't exist)
-  String dir = PathProperty::GetFileDirectory(path);
-  File::CreateFileDirectory(dir);
-
-  IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
-  HRESULT hr = D3DXSaveSurfaceToFile(path.c_str(), D3DXIFF_BMP, pSurface, nullptr, (RECT *)&rect);
-  return script->CreateBooleanValue(SUCCEEDED(hr));
+  DNH_LOG_WARNING("SaveSnapShot: not yet implemented for the OpenGL renderer");
+  return script->CreateBooleanValue(false);
 }
 
 gstd::value StgControlScript::Func_SaveSnapShotA3(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
-  ETextureManager *textureManager = ETextureManager::GetInstance();
-  StgSystemController *systemController = script->systemController_;
-
-  String path = argv[0].as_string();
-  DxRect<LONG> rect(argv[1].as_int(), argv[2].as_int(), argv[3].as_int(), argv[4].as_int());
-  BYTE imgFormat = argv[5].as_int();
-
-  if (imgFormat < 0) imgFormat = 0;
-  if (imgFormat > D3DXIFF_PPM) imgFormat = D3DXIFF_PPM;
-
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-
-  // Create the directory (if it doesn't exist)
-  String dir = PathProperty::GetFileDirectory(path);
-  File::CreateFileDirectory(dir);
-
-  IDirect3DSurface9 *pSurface = graphics->GetBaseSurface();
-  HRESULT hr = D3DXSaveSurfaceToFile(path.c_str(), (D3DXIMAGE_FILEFORMAT)imgFormat, pSurface, nullptr, (RECT *)&rect);
-  return script->CreateBooleanValue(SUCCEEDED(hr));
+  DNH_LOG_WARNING("SaveSnapShot: not yet implemented for the OpenGL renderer");
+  return script->CreateBooleanValue(false);
 }
 
 // STG制御共通関数：自機関連
@@ -1170,8 +1077,8 @@ gstd::value StgControlScript::Func_GetPlayerID(gstd::script_machine *machine, in
   return script->CreateStringValue(id);
 }
 
-gstd::value StgControlScript::Func_GetPlayerReplayName(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetPlayerReplayName(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   String replayName = "";
@@ -1183,8 +1090,8 @@ gstd::value StgControlScript::Func_GetPlayerReplayName(gstd::script_machine *mac
 }
 
 // STG制御共通関数：ユーザスクリプト
-gstd::value StgControlScript::Func_SetPauseScriptPath(gstd::script_machine *machine, int argc,
-                                                      const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_SetPauseScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
@@ -1194,8 +1101,8 @@ gstd::value StgControlScript::Func_SetPauseScriptPath(gstd::script_machine *mach
   return value();
 }
 
-gstd::value StgControlScript::Func_SetEndSceneScriptPath(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_SetEndSceneScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
@@ -1205,8 +1112,8 @@ gstd::value StgControlScript::Func_SetEndSceneScriptPath(gstd::script_machine *m
   return value();
 }
 
-gstd::value StgControlScript::Func_SetReplaySaveSceneScriptPath(gstd::script_machine *machine, int argc,
-                                                                const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_SetReplaySaveSceneScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   auto info = script->systemController_->GetSystemInformation();
 
@@ -1217,8 +1124,8 @@ gstd::value StgControlScript::Func_SetReplaySaveSceneScriptPath(gstd::script_mac
 }
 
 // STG制御共通関数：自機スクリプト
-gstd::value StgControlScript::Func_GetLoadFreePlayerScriptList(gstd::script_machine *machine, int argc,
-                                                               const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetLoadFreePlayerScriptList(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
@@ -1228,8 +1135,8 @@ gstd::value StgControlScript::Func_GetLoadFreePlayerScriptList(gstd::script_mach
   return script->CreateFloatValue(listFreePlayer.size());
 }
 
-gstd::value StgControlScript::Func_GetFreePlayerScriptCount(gstd::script_machine *machine, int argc,
-                                                            const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetFreePlayerScriptCount(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
@@ -1238,8 +1145,8 @@ gstd::value StgControlScript::Func_GetFreePlayerScriptCount(gstd::script_machine
   return script->CreateFloatValue(listFreePlayer.size());
 }
 
-gstd::value StgControlScript::Func_GetFreePlayerScriptInfo(gstd::script_machine *machine, int argc,
-                                                           const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetFreePlayerScriptInfo(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
 
@@ -1289,26 +1196,26 @@ gstd::value StgControlScript::Func_LoadReplayList(gstd::script_machine *machine,
   return value();
 }
 
-gstd::value StgControlScript::Func_GetValidReplayIndices(gstd::script_machine *machine, int argc,
-                                                         const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_GetValidReplayIndices(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
-  Vec<int> listValidIndices = replayInfoManager->GetIndexList();
+  Vec<int> listValidIndices = replayInfoManager->indexList();
   return script->CreateIntArrayValue(listValidIndices);
 }
 
-gstd::value StgControlScript::Func_IsValidReplayIndex(gstd::script_machine *machine, int argc,
-                                                      const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_IsValidReplayIndex(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
   Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
-  return script->CreateBooleanValue(replayInfoManager->GetInformation(index) != nullptr);
+  return script->CreateBooleanValue(replayInfoManager->info(index) != nullptr);
 }
 
 gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine *machine, int argc, const gstd::value *argv) {
@@ -1326,7 +1233,7 @@ gstd::value StgControlScript::Func_GetReplayInfo(gstd::script_machine *machine, 
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
-    replayInfo = replayInfoManager->GetInformation(index);
+    replayInfo = replayInfoManager->info(index);
 
   if (replayInfo == nullptr) script->RaiseError(ErrorUtility::GetErrorMessage(ErrorUtility::ERROR_OUTOFRANGE_INDEX));
 
@@ -1412,13 +1319,13 @@ gstd::value StgControlScript::Func_GetReplayUserData(gstd::script_machine *machi
   Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
-  String key = StringUtility::ConvertWideToMulti(argv[1].as_string());
+  String key = argv[1].as_string();
 
   Rc<ReplayInformation> replayInfo;
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
-    replayInfo = replayInfoManager->GetInformation(index);
+    replayInfo = replayInfoManager->info(index);
 
   if (replayInfo == nullptr) script->RaiseError(ErrorUtility::GetErrorMessage(ErrorUtility::ERROR_OUTOFRANGE_INDEX));
 
@@ -1436,15 +1343,15 @@ gstd::value StgControlScript::Func_SetReplayUserData(gstd::script_machine *machi
   Rc<ReplayInformation> replayInfo = infoSystem->GetActiveReplayInformation();
   if (replayInfo == nullptr) script->RaiseError("The replay data is not found.");
 
-  String key = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String key = argv[0].as_string();
   gstd::value val = argv[1];
   replayInfo->SetUserData(key, val);
 
   return value();
 }
 
-gstd::value StgControlScript::Func_IsReplayUserDataExists(gstd::script_machine *machine, int argc,
-                                                          const gstd::value *argv) {
+gstd::value
+StgControlScript::Func_IsReplayUserDataExists(gstd::script_machine *machine, int argc, const gstd::value *argv) {
   StgControlScript *script = (StgControlScript *)machine->data;
 
   StgControlScriptInformation *infoControlScript = script->systemController_->GetControlScriptInformation();
@@ -1453,13 +1360,13 @@ gstd::value StgControlScript::Func_IsReplayUserDataExists(gstd::script_machine *
   Rc<ReplayInformationManager> replayInfoManager = infoControlScript->GetReplayInformationManager();
 
   int index = argv[0].as_int();
-  String key = StringUtility::ConvertWideToMulti(argv[1].as_string());
+  String key = argv[1].as_string();
 
   Rc<ReplayInformation> replayInfo;
   if (index == ReplayInformation::INDEX_ACTIVE)
     replayInfo = infoSystem->GetActiveReplayInformation();
   else
-    replayInfo = replayInfoManager->GetInformation(index);
+    replayInfo = replayInfoManager->info(index);
 
   if (replayInfo == nullptr) script->RaiseError(ErrorUtility::GetErrorMessage(ErrorUtility::ERROR_OUTOFRANGE_INDEX));
 
@@ -1485,473 +1392,11 @@ gstd::value StgControlScript::Func_SaveReplay(gstd::script_machine *machine, int
   return script->CreateBooleanValue(res);
 }
 
-//*******************************************************************
-// ScriptInfoPanel
-//*******************************************************************
-ScriptInfoPanel::ScriptInfoPanel() {
-  selectedManagerAddr_ = 0;
-  selectedScriptAddr_ = 0;
-}
-
-void ScriptInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
-
-void ScriptInfoPanel::Update() {
-  listCachedScript_.clear();
-  listManager_.clear();
-
-  ETaskManager *taskManager = ETaskManager::GetInstance();
-  if (taskManager == nullptr) {
-    return;
-  }
-
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    std::list<shared_ptr<TaskBase>> &listTask = taskManager->GetTaskList();
-
-    for (auto &task : listTask) {
-      if (auto &systemController = dptr_cast(StgSystemController, task)) {
-        {
-          auto &pCacheMap = systemController->GetScriptEngineCache()->GetMap();
-
-          for (auto &[path, pCacheData] : pCacheMap) {
-            String pathShort = PathProperty::ReduceModuleDirectory(pCacheData->GetPath());
-
-            auto displayData = CacheDisplay{
-                pCacheData.get(),
-                STR_MULTI(PathProperty::GetFileName(pathShort)),
-                STR_MULTI(pathShort),
-            };
-            listCachedScript_.push_back(MOVE(displayData));
-          }
-        }
-
-        {
-          BTreeSet<shared_ptr<ScriptManager>> scriptManagersAll;
-
-          auto scriptManagers = systemController->GetScriptManagers();
-          for (auto &wManager : scriptManagers) {
-            if (auto manager = wManager.lock()) {
-              scriptManagersAll.insert(manager);
-
-              for (auto &wManagerRelative : manager->GetRelativeManagerList()) {
-                if (!wManagerRelative.expired()) scriptManagersAll.insert(wManagerRelative.lock());
-              }
-            }
-          }
-
-          for (auto &manager : scriptManagersAll) {
-            auto managerData = ManagerDisplay(manager);
-            listManager_.push_back(MOVE(managerData));
-          }
-        }
-
-        break;
-      }
-    }
-  }
-}
-
-void ScriptInfoPanel::ProcessGui() {
-  Logger *parent = Logger::GetTop();
-
-  auto font15 = parent->GetFont("Arial15");
-
-  float ht = ImGui::GetContentRegionAvail().y - 32;
-
-  if (ImGui::BeginChild("pscript_child_table", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-
-#define _SETCOL(_i, _s)                                                                                                \
-  ImGui::TableSetColumnIndex(_i);                                                                                      \
-  ImGui::TextUnformatted((_s).c_str());
-
-    ImGuiTabBarFlags tab_bar_flags = ImGuiTabBarFlags_NoCloseWithMiddleMouseButton;
-    if (ImGui::BeginTabBar("pscript_tabs", tab_bar_flags)) {
-      if (ImGui::BeginTabItem("Scripts")) {
-        ImGui::Dummy(ImVec2(0, 2));
-
-        if (ImGui::Button("Terminate All Scripts", ImVec2(160, 28))) {
-          _TerminateScriptAll();
-        }
-        ImGui::SameLine();
-
-        ManagerDisplay *selectedManager = nullptr;
-
-        {
-          {
-            auto itrFind = std::find_if(listManager_.begin(), listManager_.end(),
-                                        [&](const ManagerDisplay &x) { return x.address == selectedManagerAddr_; });
-            if (itrFind != listManager_.end()) {
-              selectedManager = &*itrFind;
-
-              if (selectedScriptAddr_ != 0) {
-                auto &scripts = selectedManager->listScripts;
-
-                auto itrFindScr = std::find_if(scripts.cbegin(), scripts.cend(), [&](const ScriptDisplay &x) {
-                  return x.address == selectedScriptAddr_;
-                });
-                if (itrFindScr != scripts.cend()) {
-                  selectedScript_ = itrFindScr->script;
-                }
-              }
-            }
-          }
-
-          directx::imgui::ImGuiExt::Disabled(selectedScript_.expired(), [&]() {
-            if (ImGui::Button("Terminate Selected Script", ImVec2(200, 28))) {
-              selectedScriptAddr_ = 0;
-              _TerminateScript(selectedScript_);
-            }
-          });
-        }
-
-        ImGui::Dummy(ImVec2(0, 2));
-
-        {
-          ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                                  ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg;
-
-          float ht2 = ImGui::GetContentRegionAvail().y * 0.3;
-
-          if (ImGui::BeginTable("pscript_table_manager", 4, flags, ImVec2(0, ht2))) {
-            ImGui::TableSetupScrollFreeze(0, 1);
-
-            constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-
-            ImGui::TableSetupColumn("Address", colFlags);
-            ImGui::TableSetupColumn("Thread ID", colFlags);
-            ImGui::TableSetupColumn("Scripts Running", colFlags);
-            ImGui::TableSetupColumn("Scripts Loaded", colFlags);
-
-            ImGui::TableHeadersRow();
-
-            {
-              ImGui::PushFont(font15);
-
-              ImGuiListClipper clipper;
-              clipper.Begin(listManager_.size());
-              while (clipper.Step()) {
-                for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-                  const auto &item = listManager_[i];
-                  bool selected = (selectedManagerAddr_ == item.address);
-
-                  ImGui::PushID(item.address);
-                  ImGui::TableNextRow();
-
-                  {
-                    auto strAddress = StringUtility::FromAddress(item.address);
-
-                    ImGui::TableSetColumnIndex(0);
-                    if (ImGui::Selectable(strAddress.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns)) {
-                      selectedManagerAddr_ = item.address;
-                    }
-                  }
-
-                  _SETCOL(1, std::to_string(item.idThread));
-                  _SETCOL(2, std::to_string(item.nScriptRun));
-                  _SETCOL(3, std::to_string(item.nScriptLoad));
-
-                  ImGui::PopID();
-                }
-              }
-
-              ImGui::PopFont();
-            }
-
-            ImGui::EndTable();
-          }
-        }
-
-        ImGui::Separator();
-
-        {
-          ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                                  ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg |
-                                  ImGuiTableFlags_Sortable;
-
-          float ht2 = ImGui::GetContentRegionAvail().y;
-
-          if (ImGui::BeginTable("pscript_table_scripts", 7, flags, ImVec2(0, ht2))) {
-            ImGui::TableSetupScrollFreeze(0, 1);
-
-            constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort, sortNone = ImGuiTableColumnFlags_NoSort;
-            constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-
-            ImGui::TableSetupColumn("Address", sortDef, 0, ScriptDisplay::Column::Address);
-            ImGui::TableSetupColumn("ID", sortDef, 0, ScriptDisplay::Column::Id);
-            ImGui::TableSetupColumn("Type", sortDef, 0, ScriptDisplay::Column::Type);
-            ImGui::TableSetupColumn("Name", colFlags | sortDef, 100, ScriptDisplay::Column::Path);
-            ImGui::TableSetupColumn("Status", sortDef, 0, ScriptDisplay::Column::Status);
-            ImGui::TableSetupColumn("Task Count", sortDef, 0, ScriptDisplay::Column::Task);
-            ImGui::TableSetupColumn("Time Spent (μs)", colFlags | sortDef, 60, ScriptDisplay::Column::Time);
-
-            ImGui::TableHeadersRow();
-
-            if (selectedManager != nullptr) {
-              selectedManager->LoadScripts();
-              auto &scripts = selectedManager->listScripts;
-
-              if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
-                if (specs->SpecsDirty) {
-                  ScriptDisplay::imguiSortSpecs = specs;
-
-                  if (scripts.size() > 1) {
-                    std::sort(scripts.begin(), scripts.end(), ScriptDisplay::Compare);
-                  }
-
-                  specs->SpecsDirty = false;
-                }
-              }
-
-              ImGui::PushFont(font15);
-
-              ImGuiListClipper clipper;
-              clipper.Begin(scripts.size());
-              while (clipper.Step()) {
-                for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-                  auto &item = scripts[i];
-                  bool selected = (selectedScriptAddr_ == item.address);
-
-                  ImGui::PushID(item.address);
-                  ImGui::TableNextRow();
-
-                  {
-                    auto strAddress = StringUtility::FromAddress(item.address);
-
-                    ImGui::TableSetColumnIndex(0);
-                    if (ImGui::Selectable(strAddress.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns)) {
-                      selectedScriptAddr_ = item.address;
-                    }
-                  }
-
-                  _SETCOL(1, std::to_string(item.id));
-                  _SETCOL(2, item.type);
-
-                  _SETCOL(3, item.name);
-                  if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.name.c_str());
-
-                  ImGui::TableSetColumnIndex(4);
-                  ImGui::Text(GetScriptStatusStr(item.status));
-
-                  _SETCOL(5, std::to_string(item.tasks));
-                  _SETCOL(6, std::to_string(item.time));
-
-                  ImGui::PopID();
-                }
-              }
-
-              ImGui::PopFont();
-            }
-
-            ImGui::EndTable();
-          }
-        }
-
-        ImGui::EndTabItem();
-      }
-
-      if (ImGui::BeginTabItem("Cached")) {
-        ImGui::Dummy(ImVec2(0, 2));
-
-        {
-          ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                                  ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg;
-
-          if (ImGui::BeginTable("pscript_table_cached", 3, flags)) {
-            ImGui::TableSetupScrollFreeze(0, 1);
-
-            constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-
-            ImGui::TableSetupColumn("Address", colFlags);
-            ImGui::TableSetupColumn("Name", colFlags);
-            ImGui::TableSetupColumn("Full Path", colFlags);
-
-            ImGui::TableHeadersRow();
-
-            {
-              ImGui::PushFont(font15);
-
-              ImGuiListClipper clipper;
-              clipper.Begin(listCachedScript_.size());
-              while (clipper.Step()) {
-                for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-                  const auto &item = listCachedScript_[i];
-
-                  ImGui::TableNextRow();
-
-                  _SETCOL(0, StringUtility::FromAddress((uintptr_t)item.script));
-                  _SETCOL(1, item.name);
-
-                  _SETCOL(2, item.path);
-                  if (ImGui::IsItemHovered()) ImGui::SetTooltip(item.path.c_str());
-                }
-              }
-
-              ImGui::PopFont();
-            }
-
-            ImGui::EndTable();
-          }
-        }
-
-        ImGui::EndTabItem();
-      }
-
-      ImGui::EndTabBar();
-    }
-
-#undef _SETCOL
-  }
-  ImGui::EndChild();
-
-  ImGui::Dummy(ImVec2(0, 4));
-  ImGui::Indent(6);
-}
-
-const char *ScriptInfoPanel::GetScriptTypeName(ManagedScript *script) {
-  if (script == nullptr) return "Nul";
-
-  if (dynamic_cast<StgStageScript *>(script)) {
-    switch (script->GetScriptType()) {
-    case StgStageScript::TYPE_SYSTEM:
-      return "System";
-    case StgStageScript::TYPE_STAGE:
-      return "Stage";
-    case StgStageScript::TYPE_PLAYER:
-      return "Player";
-    case StgStageScript::TYPE_ITEM:
-      return "Item";
-    case StgStageScript::TYPE_SHOT:
-      return "Shot";
-    }
-  } else if (dynamic_cast<StgPackageScript *>(script)) {
-    switch (script->GetScriptType()) {
-    case StgPackageScript::TYPE_PACKAGE_MAIN:
-      return "Package";
-    }
-  } else if (dynamic_cast<StgUserExtendSceneScript *>(script)) {
-    switch (script->GetScriptType()) {
-    case StgUserExtendSceneScript::TYPE_PAUSE_SCENE:
-      return "PauseScene";
-    case StgUserExtendSceneScript::TYPE_END_SCENE:
-      return "EndScene";
-    case StgUserExtendSceneScript::TYPE_REPLAY_SCENE:
-      return "ReplaySaveScene";
-    }
-  }
-  return "Unknown";
-}
-
-const char *ScriptInfoPanel::GetScriptStatusStr(ScriptDisplay::ScriptStatus status) {
-  switch (status) {
-  case ScriptDisplay::ScriptStatus::Running:
-    return "Running";
-  case ScriptDisplay::ScriptStatus::Loaded:
-    return "Loaded";
-  case ScriptDisplay::ScriptStatus::Paused:
-    return "Paused";
-  case ScriptDisplay::ScriptStatus::Closing:
-    return "Closing";
-  }
-  return "";
-}
-
-ScriptInfoPanel::ManagerDisplay::ManagerDisplay(shared_ptr<ScriptManager> manager)
-    : manager(manager), address((uintptr_t)manager.get()) {
-  idThread = manager->GetMainThreadID();
-  nScriptRun = manager->GetRunningScriptList().size();
-  nScriptLoad = manager->GetMapScriptLoad().size();
-}
-
-void ScriptInfoPanel::ManagerDisplay::LoadScripts() {
-  if (listScripts.size() > 0) return;
-
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    LOCK_WEAK(pManager, manager) {
-      for (auto &[sId, pScript] : pManager->GetMapScriptLoad()) {
-        listScripts.push_back(ScriptDisplay(pScript, ScriptDisplay::ScriptStatus::Loaded));
-      }
-
-      for (auto &pScript : pManager->GetRunningScriptList()) {
-        listScripts.push_back(ScriptDisplay(pScript, pScript->IsPaused() ? ScriptDisplay::ScriptStatus::Paused
-                                                                         : ScriptDisplay::ScriptStatus::Running));
-      }
-    }
-
-    // Sort new data as well
-    if (ScriptDisplay::imguiSortSpecs) {
-      if (listScripts.size() > 1) {
-        std::sort(listScripts.begin(), listScripts.end(), ScriptDisplay::Compare);
-      }
-    }
-  }
-}
-
-ScriptInfoPanel::ScriptDisplay::ScriptDisplay(shared_ptr<ManagedScript> script, ScriptStatus status)
-    : script(script), address((uintptr_t)script.get()), status(status) {
-  id = script->GetScriptID();
-  name = STR_MULTI(PathProperty::GetFileName(script->GetPath()));
-  tasks = script->GetThreadCount();
-  time = script->GetScriptRunTime();
-
-  type = GetScriptTypeName(script.get());
-}
-
-const ImGuiTableSortSpecs *ScriptInfoPanel::ScriptDisplay::imguiSortSpecs = nullptr;
-
-bool ScriptInfoPanel::ScriptDisplay::Compare(const ScriptDisplay &a, const ScriptDisplay &b) {
-  for (int i = 0; i < imguiSortSpecs->SpecsCount; ++i) {
-    const ImGuiTableColumnSortSpecs *spec = &imguiSortSpecs->Specs[i];
-
-    int rcmp = 0;
-
-#define CASE_SORT(_id, _l, _r)                                                                                         \
-  case _id: {                                                                                                          \
-    if (_l != _r) rcmp = (_l < _r) ? 1 : -1;                                                                           \
-    break;                                                                                                             \
-  }
-
-    switch ((Column)spec->ColumnUserID) {
-      CASE_SORT(Column::Address, a.address, b.address);
-      CASE_SORT(Column::Id, a.id, b.id);
-    case Column::Type:
-      rcmp = a.type.compare(b.type);
-      break;
-    case Column::Path:
-      rcmp = a.name.compare(b.name);
-      break;
-      CASE_SORT(Column::Status, (int)a.status, (int)b.status);
-      CASE_SORT(Column::Task, a.tasks, b.tasks);
-      CASE_SORT(Column::Time, a.time, b.time);
-    }
-
-#undef CASE_SORT
-
-    if (rcmp != 0) {
-      return spec->SortDirection == ImGuiSortDirection_Ascending ? rcmp < 0 : rcmp > 0;
-    }
-  }
-
-  return a.address < b.address;
-}
-
-void ScriptInfoPanel::_TerminateScriptAll() {
-  ETaskManager *taskManager = ETaskManager::GetInstance();
-
-  std::list<shared_ptr<TaskBase>> &listTask = taskManager->GetTaskList();
-
-  for (auto &task : listTask) {
-    if (auto &systemController = dptr_cast(StgSystemController, task)) {
-      systemController->TerminateScriptAll();
-      break;
-    }
-  }
-}
-
-void ScriptInfoPanel::_TerminateScript(weak_ptr<ManagedScript> wScript) {
-  if (auto script = wScript.lock()) {
-    if (auto manager = script->GetScriptManager()) manager->CloseScript(script);
-  }
-}
+// ScriptInfoPanel (a debug ImGui panel listing running/loaded scripts) is gone - its base class
+// gstd::ILoggerPanel is declared nowhere in the repo (a genuinely missing type, same failure
+// shape as ELogger's Logger base - see Common/DnhGcLibImpl.hpp's comment), so this whole class
+// was a hard compile error at the declaration itself, not just a dead call site. It had zero
+// external references anywhere in the repo (nothing constructed or registered it as a panel -
+// the panel-hosting infrastructure it would have plugged into was ELogger's own EAddPanel,
+// also gone), so it was deleted outright rather than stubbed - the declaration in
+// StgControlScript.hpp was removed alongside this implementation.

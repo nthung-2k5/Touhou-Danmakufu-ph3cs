@@ -2,6 +2,8 @@
 #include "StgPackageController.hpp"
 #include "StgSystem.hpp"
 
+#include "Core/Log.hpp"
+
 //*******************************************************************
 // StgPackageController
 //*******************************************************************
@@ -22,12 +24,12 @@ void StgPackageController::Initialize() {
 
   // メインスクリプト
   String &pathMainScript = infoScript->pathScript_;
-  ELogger::WriteTop(StringUtility::Format("Package script: [%s]", pathMainScript.c_str()));
+  DNH_LOG_INFO("Package script: [{}]", pathMainScript.c_str());
 
   auto idScript = scriptManager_->LoadScript(scriptManager_, pathMainScript, StgPackageScript::TYPE_PACKAGE_MAIN);
   scriptManager_->StartScript(idScript);
 
-  infoPackage_->SetPackageStartTime(SystemUtility::GetCpuTime2());
+  infoPackage_->SetPackageStartTime(monotonicNanoseconds());
 }
 
 void StgPackageController::Work() {
@@ -42,20 +44,11 @@ void StgPackageController::Render() {
 }
 
 void StgPackageController::RenderToTransitionTexture() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  TextureManager *textureManager = ETextureManager::GetInstance();
-  shared_ptr<Texture> texture = textureManager->GetTexture(TextureManager::TARGET_TRANSITION);
-
-  graphics->SetAllowRenderTargetChange(false);
-  graphics->SetRenderTarget(texture);
-  graphics->ResetDeviceState();
-
-  graphics->BeginScene(false, true);
-  scriptManager_->Render();
-  graphics->EndScene(false);
-
-  graphics->SetRenderTarget(nullptr);
-  graphics->SetAllowRenderTargetChange(true);
+  // Same gap as StgStageController::RenderToTransitionTexture (Common/StgStageController.cpp) -
+  // fully D3D9 (DirectGraphics/ETextureManager, both gone) with no FrameRenderer equivalent yet.
+  // This method has no callers anywhere in the repo currently (unlike its StgStageController
+  // sibling, which StgUserExtendScene.cpp/StgSystem.cpp do call) - stubbed for consistency anyway.
+  DNH_LOG_WARNING("RenderToTransitionTexture: not yet implemented for the layer-based renderer");
 }
 
 //*******************************************************************

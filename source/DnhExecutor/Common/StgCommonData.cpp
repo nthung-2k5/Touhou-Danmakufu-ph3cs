@@ -2,6 +2,8 @@
 #include "StgCommonData.hpp"
 #include "StgSystem.hpp"
 
+#include "Core/Log.hpp"
+
 //****************************************************************************
 // ScriptCommonDataManager
 //****************************************************************************
@@ -20,19 +22,17 @@ void ScriptCommonDataManager::Erase(const String &name) {
 }
 
 ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name) {
-  return CreateArea(name, make_unique<ScriptCommonDataArea>());
+  return CreateArea(name, std::make_unique<ScriptCommonDataArea>());
 }
 
-ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name,
-                                                                       const DataArea &source) {
-  return CreateArea(name, make_unique<ScriptCommonDataArea>(source));
+ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name, const DataArea &source) {
+  return CreateArea(name, std::make_unique<ScriptCommonDataArea>(source));
 }
 
 ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const String &name, DataArea_UPtr &&area) {
   auto itr = mapData_.find(name);
   if (itr != mapData_.end()) {
-    auto warn = STR_FMT("ScriptCommonDataManager: Area \"%s\" already exists.", name.c_str());
-    Logger::WriteWarn(warn);
+    DNH_LOG_WARNING("ScriptCommonDataManager: Area \"{}\" already exists.", name);
     return itr->second.get();
   }
 
@@ -42,7 +42,7 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::CreateArea(const Str
 
 void ScriptCommonDataManager::CopyArea(const String &nameDest, const String &nameSrc) {
   auto &dataSrc = mapData_[nameSrc];
-  auto dataDest = make_unique<ScriptCommonDataArea>();
+  auto dataDest = std::make_unique<ScriptCommonDataArea>();
 
   dataDest->Copy(dataSrc.get());
 
@@ -57,9 +57,7 @@ ScriptCommonDataManager::DataArea *ScriptCommonDataManager::GetArea(const String
   return nullptr;
 }
 
-void ScriptCommonDataManager::SetArea(const String &name, DataArea_UPtr &&source) {
-  mapData_[name] = MOVE(source);
-}
+void ScriptCommonDataManager::SetArea(const String &name, DataArea_UPtr &&source) { mapData_[name] = MOVE(source); }
 
 void ScriptCommonDataManager::SetArea(const String &name, const DataArea &source) {
   if (auto area = GetArea(name)) {
@@ -78,7 +76,7 @@ ScriptCommonDataArea::~ScriptCommonDataArea() {}
 
 void ScriptCommonDataArea::Clear() { mapValue_.clear(); }
 
-optional<ScriptCommonDataArea::MapIter> ScriptCommonDataArea::GetValue(const String &name) {
+Option<ScriptCommonDataArea::MapIter> ScriptCommonDataArea::GetValue(const String &name) {
   auto itr = mapValue_.find(name);
   if (itr != mapValue_.end()) return itr;
   return {};
@@ -111,51 +109,47 @@ void ScriptCommonDataArea::Copy(ScriptCommonDataArea *source) {
 void ScriptCommonDataArea::ReadRecord(RecordBuffer &record) {
   mapValue_.clear();
 
-  for (const String &key : record.GetKeyList()) {
-    RecordEntry *entry = record.GetEntry(key);
-    auto &buffer = entry->GetBufferRef();
-
+  for (const String &key : record.getKeyList()) {
     value stored;
 
-    if (buffer.GetSize() > 0) {
-      buffer.Seek(0);
-      stored = _ReadRecord(buffer);
+    if (auto entry = record.getEntry(key)) {
+      MemoryStream &stream = entry->get().getStreamRef();
+      if (stream.length() > 0) {
+        stream.position(0);
+        BinaryReader reader(stream);
+        stored = _ReadRecord(reader);
+      }
     }
 
     mapValue_[key] = stored;
   }
 }
 
-value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
+value ScriptCommonDataArea::_ReadRecord(BinaryReader &reader) {
   script_type_manager *scriptTypeManager = script_type_manager::get_instance();
 
-  uint8_t kind{};
-  buffer.Read(&kind, sizeof(uint8_t));
+  const auto kind = reader.read<uint8_t>();
 
   switch ((type_data::type_kind)kind) {
   case type_data::type_kind::tk_int: {
-    int64_t data = buffer.ReadInteger64();
-    return value(scriptTypeManager->get_int_type(), data);
+    return value(scriptTypeManager->get_int_type(), reader.read<int64_t>());
   }
   case type_data::type_kind::tk_float: {
-    double data = buffer.ReadDouble();
-    return value(scriptTypeManager->get_float_type(), data);
+    return value(scriptTypeManager->get_float_type(), reader.read<double>());
   }
   case type_data::type_kind::tk_char: {
-    wchar_t data = buffer.ReadValue<wchar_t>();
-    return value(scriptTypeManager->get_char_type(), data);
+    return value(scriptTypeManager->get_char_type(), static_cast<wchar_t>(reader.read<char>()));
   }
   case type_data::type_kind::tk_boolean: {
-    bool data = buffer.ReadBoolean();
-    return value(scriptTypeManager->get_boolean_type(), data);
+    return value(scriptTypeManager->get_boolean_type(), reader.read<bool>());
   }
   case type_data::type_kind::tk_array: {
-    uint32_t arrayLength = buffer.ReadValue<uint32_t>();
+    const auto arrayLength = reader.read<uint32_t>();
     if (arrayLength > 0U) {
       Vec<value> v;
       v.resize(arrayLength);
       for (uint32_t iArray = 0; iArray < arrayLength; iArray++) {
-        v[iArray] = _ReadRecord(buffer);
+        v[iArray] = _ReadRecord(reader);
       }
       value res;
       res.reset(scriptTypeManager->get_array_type(v[0].get_type()), v);
@@ -163,55 +157,60 @@ value ScriptCommonDataArea::_ReadRecord(ByteBuffer &buffer) {
     }
     return value(scriptTypeManager->get_null_array_type(), String());
   }
+  default:
+    break;
   }
 
   return value();
 }
 
-void ScriptCommonDataArea::WriteRecord(gstd::RecordBuffer &record) {
+void ScriptCommonDataArea::WriteRecord(RecordBuffer &record) {
   for (auto &[key, value] : mapValue_) {
-    gstd::ByteBuffer buffer;
+    MemoryStream buffer;
     if (value.has_data()) {
-      _WriteRecord(buffer, value);
+      BinaryWriter writer(buffer);
+      _WriteRecord(writer, value);
     }
 
-    record.SetRecordAsByteBuffer(key, MOVE(buffer));
+    record.setRecordAsByteBuffer(key, MOVE(buffer));
   }
 }
 
-void ScriptCommonDataArea::_WriteRecord(gstd::ByteBuffer &buffer, const gstd::value &comValue) {
+void ScriptCommonDataArea::_WriteRecord(BinaryWriter &writer, const gstd::value &comValue) {
   type_data::type_kind kind = comValue.get_type()->get_kind();
 
-  buffer.WriteValue<uint8_t>((uint8_t)kind);
+  writer << static_cast<uint8_t>(kind);
   switch (kind) {
   case type_data::type_kind::tk_int:
-    buffer.WriteInteger64(comValue.as_int());
+    writer << static_cast<int64_t>(comValue.as_int());
     break;
   case type_data::type_kind::tk_float:
-    buffer.WriteDouble(comValue.as_float());
+    writer << static_cast<double>(comValue.as_float());
     break;
   case type_data::type_kind::tk_char:
-    buffer.WriteValue(comValue.as_char());
+    writer << static_cast<char>(comValue.as_char());
     break;
   case type_data::type_kind::tk_boolean:
-    buffer.WriteBoolean(comValue.as_boolean());
+    writer << comValue.as_boolean();
     break;
   case type_data::type_kind::tk_array: {
-    uint32_t arrayLength = comValue.length_as_array();
-    buffer.WriteValue(arrayLength);
+    const uint32_t arrayLength = comValue.length_as_array();
+    writer << arrayLength;
     for (size_t iArray = 0; iArray < arrayLength; iArray++) {
       const value &arrayValue = comValue[iArray];
-      _WriteRecord(buffer, arrayValue);
+      _WriteRecord(writer, arrayValue);
     }
     break;
   }
+  default:
+    break;
   }
 }
 
 //****************************************************************************
 // ScriptCommonData_Pointer
 //****************************************************************************
-optional<ScriptCommonData_Pointer> ScriptCommonData_Pointer::From(uint64_t ptr) {
+Option<ScriptCommonData_Pointer> ScriptCommonData_Pointer::From(uint64_t ptr) {
   // TODO: Make this bitness-invariant
 
   // Pointer format:
@@ -237,133 +236,9 @@ ScriptCommonData_Pointer::operator uint64_t() const {
 
 bool ScriptCommonData_Pointer::IsValid() const { return area != nullptr && data != nullptr && area->HashValid(); }
 
-//****************************************************************************
-// ScriptCommonDataPanel
-//****************************************************************************
-ScriptCommonDataInfoPanel::ScriptCommonDataInfoPanel() : selectedData_(UINT_MAX) {}
-
-void ScriptCommonDataInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
-
-void ScriptCommonDataInfoPanel::Update() {
-  listDisplay_.clear();
-
-  ETaskManager *taskManager = ETaskManager::GetInstance();
-  if (taskManager == nullptr) {
-    return;
-  }
-
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    for (auto &task : taskManager->GetTaskList()) {
-      if (auto &systemController = dptr_cast(StgSystemController, task)) {
-        auto cdataManager = systemController->GetCommonDataManager();
-
-        for (auto &[name, area] : *cdataManager) {
-          listDisplay_.push_back(CommonDataDisplay(area.get(), name));
-        }
-      }
-    }
-  }
-}
-
-void ScriptCommonDataInfoPanel::ProcessGui() {
-  Logger *parent = Logger::GetTop();
-
-  const ImGuiStyle &style = ImGui::GetStyle();
-
-  float wd = ImGui::GetContentRegionAvail().x;
-  float ht = ImGui::GetContentRegionAvail().y;
-  float iniDivider = std::max(200.0f, ht * 0.3f);
-
-  if (ImGui::BeginChild("pcdata_child_disp", ImVec2(0, ht), false, ImGuiWindowFlags_HorizontalScrollbar)) {
-    {
-      if (ImGui::BeginListBox("##pcdata_list", ImVec2(wd, iniDivider))) {
-        ImDrawList *drawList = ImGui::GetWindowDrawList();
-
-        float itemHeight = ImGui::GetCurrentContext()->FontSize + style.ItemSpacing.y;
-
-        for (size_t i = 0; i < listDisplay_.size(); ++i) {
-          bool selected = (selectedData_ == i);
-
-          {
-            const ImVec2 p = ImGui::GetCursorScreenPos();
-            float py = p.y + itemHeight / 2;
-            const float size = 5;
-            drawList->AddTriangleFilled(ImVec2(p.x + size, py), ImVec2(p.x, py - size), ImVec2(p.x, py + size),
-                                        ImColor(16, 16, 128));
-          }
-
-          const float GAP = 24;
-
-          ImGui::Indent(GAP);
-          if (ImGui::Selectable(STR_FMT("%s##item%u", listDisplay_[i].name.c_str(), i).c_str(), selected))
-            selectedData_ = i;
-          ImGui::Unindent(GAP);
-
-          if (selected) ImGui::SetItemDefaultFocus();
-        }
-        ImGui::EndListBox();
-      }
-    }
-
-    {
-      ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX |
-                              ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg;
-
-      if (ImGui::BeginTable("pcdata_table", 2, flags)) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-
-        ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 100);
-        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 300);
-
-        ImGui::TableHeadersRow();
-
-        if (selectedData_ < listDisplay_.size()) {
-          CommonDataDisplay *dataDisplay = &listDisplay_[selectedData_];
-          if (!dataDisplay->dataValues.has_value()) dataDisplay->LoadValues();
-
-          ImGuiListClipper clipper;
-          clipper.Begin(dataDisplay->dataValues->size());
-          while (clipper.Step()) {
-            for (size_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-              auto &item = dataDisplay->dataValues->at(i);
-
-              ImGui::TableNextRow();
-
-              ImGui::TableSetColumnIndex(0);
-              ImGui::Text(item.key.c_str());
-
-              ImGui::TableSetColumnIndex(1);
-              ImGui::Text(item.value.c_str());
-            }
-          }
-        }
-
-        ImGui::EndTable();
-      }
-    }
-  }
-  ImGui::EndChild();
-}
-
-ScriptCommonDataInfoPanel::CommonDataDisplay::CommonDataDisplay(ScriptCommonDataArea *data, const String &name)
-    : data(data), name(name) {}
-
-void ScriptCommonDataInfoPanel::CommonDataDisplay::LoadValues() {
-  if (dataValues.has_value()) return;
-  {
-    Lock lock(Logger::GetTop()->GetLock());
-
-    {
-      Vec<DataPair> res;
-
-      // Sorted alphabetically by key
-      for (auto &[key, value] : *data) {
-        res.push_back({key, STR_MULTI(value.as_string())});
-      }
-
-      dataValues = res;
-    }
-  }
-}
+// ScriptCommonDataInfoPanel (a debug ImGui panel listing common-data areas/values) is gone - same
+// failure shape as StgControlScript.cpp's ScriptInfoPanel: its base class gstd::ILoggerPanel is
+// declared nowhere in the repo, and it also called the missing Logger::GetTop()->GetLock() (see
+// Common/DnhGcLibImpl.hpp's ELogger-deletion comment for why). Zero external references anywhere
+// in the repo (nothing constructed or registered it as a panel), so it was deleted outright - the
+// class declaration in StgCommonData.hpp was removed alongside this implementation.

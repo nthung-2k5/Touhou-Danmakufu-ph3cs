@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 #include "StgPackageScript.hpp"
 
@@ -15,7 +13,7 @@ private:
   StgSystemController *systemController_;
 
   Rc<StgPackageInformation> infoPackage_;
-  shared_ptr<StgPackageScriptManager> scriptManager_;
+  Rc<StgPackageScriptManager> scriptManager_;
 
 public:
   StgPackageController(StgSystemController *systemController);
@@ -31,7 +29,7 @@ public:
 
   Rc<StgPackageInformation> GetPackageInformation() { return infoPackage_; }
 
-  shared_ptr<StgPackageScriptManager> GetScriptManager() { return scriptManager_; }
+  Rc<StgPackageScriptManager> GetScriptManager() { return scriptManager_; }
 
   DxScriptObjectManager *GetMainObjectManager() { return scriptManager_->GetObjectManager(); }
 };

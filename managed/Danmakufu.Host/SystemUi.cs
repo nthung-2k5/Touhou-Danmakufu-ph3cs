@@ -1,0 +1,108 @@
+using System.Numerics;
+
+namespace Danmakufu.Host;
+
+/// <summary>The package's vertical text menu: up/down (with hold-repeat) moves, OK picks; the selected entry glows.</summary>
+public sealed class TextMenu
+{
+    private readonly Text[] _items;
+    private readonly Text[] _glows;
+    private int _selected;
+    private int _hold;
+    private bool _armed;
+
+    public TextMenu(string[] labels, float x, float y, float pitch = 32)
+    {
+        _items = new Text[labels.Length];
+        _glows = new Text[labels.Length];
+
+        for (int i = 0; i < labels.Length; i++)
+        {
+            _items[i] = MakeText(labels[i], x, y + i * pitch, 20);
+            _glows[i] = MakeText(labels[i], x, y + i * pitch, 20);
+            _glows[i].BlendMode = BlendMode.AddRgb;
+            _glows[i].SubLayer = 11; // above its label, which it is added onto
+            _glows[i].Visible = false;
+        }
+    }
+
+    public static Text MakeText(string content, float x, float y, int size, int borderWidth = 2) => new()
+    {
+        Content = content,
+        FontSize = size,
+        FontBold = true,
+        FontColorTop = new Rgb(128, 128, 255),
+        FontColorBottom = new Rgb(64, 64, 255),
+        FontBorderType = TextBorderType.Full,
+        FontBorderColor = new Rgb(255, 255, 255),
+        FontBorderWidth = borderWidth,
+        Layer = RenderLayer.Stage,
+        SubLayer = 10,
+        Position = new Vector3(x, y, 0),
+    };
+
+    /// <summary>One frame of input: the chosen index, or -1 while still choosing.</summary>
+    public int Update()
+    {
+        // The key that opened the menu has to be let go of first
+        KeyState ok = Player.GetKeyState(VirtualKey.Ok);
+        if (!_armed)
+        {
+            _armed = ok == KeyState.Free;
+            return -1;
+        }
+
+        if (ok == KeyState.Push) return _selected;
+
+        KeyState up = Player.GetKeyState(VirtualKey.Up);
+        KeyState down = Player.GetKeyState(VirtualKey.Down);
+        if (up == KeyState.Push) _selected--;
+        else if (down == KeyState.Push) _selected++;
+        else if (up == KeyState.Hold || down == KeyState.Hold)
+        {
+            _hold++;
+            if (_hold == 30 || (_hold > 30 && _hold % 10 == 0)) _selected += up == KeyState.Hold ? -1 : 1;
+        }
+        else _hold = 0;
+
+        _selected = (_selected % _items.Length + _items.Length) % _items.Length;
+
+        for (int i = 0; i < _glows.Length; i++) _glows[i].Visible = i == _selected;
+        return -1;
+    }
+
+    public void Delete()
+    {
+        foreach (Text t in _items) t.Delete();
+        foreach (Text t in _glows) t.Delete();
+    }
+}
+
+/// <summary>
+/// The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held. A single
+/// counter serves all four directions, as in the original menus.
+/// </summary>
+public sealed class DirectionPad(int delay = 20, int interval = 10)
+{
+    private static readonly (VirtualKey Key, int X, int Y)[] Directions =
+        [(VirtualKey.Up, 0, -1), (VirtualKey.Down, 0, 1), (VirtualKey.Left, -1, 0), (VirtualKey.Right, 1, 0)];
+
+    private int _hold;
+
+    /// <summary>The step to take this frame, (0, 0) for none.</summary>
+    public (int X, int Y) Update()
+    {
+        foreach ((VirtualKey key, int x, int y) in Directions)
+        {
+            KeyState state = Player.GetKeyState(key);
+            if (state is not (KeyState.Push or KeyState.Hold)) continue;
+
+            _hold++;
+            bool fire = state == KeyState.Push || _hold == delay || (_hold > delay && _hold % interval == 0);
+            return fire ? (x, y) : (0, 0);
+        }
+
+        _hold = 0;
+        return (0, 0);
+    }
+}

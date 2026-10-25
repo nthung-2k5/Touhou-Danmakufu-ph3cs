@@ -1,7 +1,5 @@
 #pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 #include "StgControlScript.hpp"
 #include "StgStageController.hpp"
@@ -23,7 +21,7 @@ public:
 
   virtual void Work() override;
   virtual void Render() override;
-  virtual shared_ptr<ManagedScript> Create(shared_ptr<ScriptManager> manager, int type) override;
+  virtual Rc<ManagedScript> Create(Rc<ScriptManager> manager, int type) override;
 
   DxScriptObjectManager *GetObjectManager() { return objectManager_.get(); }
 

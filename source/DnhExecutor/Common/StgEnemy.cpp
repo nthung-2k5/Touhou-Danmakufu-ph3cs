@@ -1,4 +1,8 @@
-﻿
+
+#include "../GcLib/DxUtility.hpp"
+#include "Configuration/DnhConfiguration.hpp"
+#include "Core/Exception.hpp"
+#include "Core/Log.hpp"
 #include "StgEnemy.hpp"
 #include "StgSystem.hpp"
 
@@ -11,18 +15,13 @@ StgEnemyManager::StgEnemyManager(StgStageController *stageController) {
 
   stageController_ = stageController;
 
-  rcDeleteClip_ = DxRect<LONG>(-64, -64, 64, 64);
-
-  FileManager::GetBase()->AddLoadThreadListener(this);
+  rcDeleteClip_ = irect::fromLTRB(-64, -64, 64, 64);
 }
 
 StgEnemyManager::~StgEnemyManager() {
   for (Rc<StgEnemyObject> &obj : listEnemy_) {
     if (obj) obj->ClearEnemyObject();
   }
-
-  this->WaitForCancel();
-  FileManager::GetBase()->RemoveLoadThreadListener(this);
 }
 
 void StgEnemyManager::Work() {
@@ -47,7 +46,7 @@ void StgEnemyManager::RegistIntersectionTarget() {
 
 void StgEnemyManager::SetBossSceneObject(Rc<StgEnemyBossSceneObject> obj) {
   if (objBossScene_ != nullptr && !objBossScene_->IsDeleted())
-    throw gstd::wexception("ObjEnemyBossScene already exists.");
+    throw Exception("ObjEnemyBossScene already exists.");
   objBossScene_ = obj;
 }
 
@@ -57,81 +56,12 @@ Rc<StgEnemyBossSceneObject> StgEnemyManager::GetBossSceneObject() {
   return res;
 }
 
-class _ListBossSceneData : public FileManager::LoadObject {
-public:
-  Vec<weak_ptr<StgEnemyBossSceneData>> listData;
-  size_t cData;
-
-public:
-  _ListBossSceneData(Vec<shared_ptr<StgEnemyBossSceneData>> *listStepData) {
-    cData = listStepData->size();
-    listData.resize(cData);
-    for (size_t i = 0; i < cData; ++i)
-      listData[i] = listStepData->at(i);
-  }
-};
-
-void StgEnemyManager::LoadBossSceneScriptsInThread(Vec<shared_ptr<StgEnemyBossSceneData>> *listStepData) {
-  Lock lock(lock_);
-  {
-    shared_ptr<FileManager::LoadObject> pListData;
-    pListData.reset(new _ListBossSceneData(listStepData));
-
-    shared_ptr<FileManager::LoadThreadEvent> event(new FileManager::LoadThreadEvent(this, "", pListData));
-    FileManager::GetBase()->AddLoadThreadEvent(event);
-  }
-}
-
-void StgEnemyManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent> event) {
-  shared_ptr<_ListBossSceneData> pListData = std::dynamic_pointer_cast<_ListBossSceneData>(event->GetSource());
-  if (pListData == nullptr) return;
-
-  ++countLoad_;
-
-  {
-    weak_ptr<StgStageScriptManager> scriptManagerWeak = stageController_->GetScriptManager();
-    auto objectManager = stageController_->GetMainObjectManager();
-
-    for (size_t i = 0; i < pListData->cData; ++i) {
-      shared_ptr<StgEnemyBossSceneData> pData = pListData->listData[i].lock();
-      if (pData == nullptr || pData->bLoad_) continue;
-
-      if (!bLoadThreadCancel_) {
-        auto pManager = scriptManagerWeak.lock();
-        if (pManager && !pData->objBossSceneParent_.expired()) {
-          try {
-            auto script = pManager->LoadScript(pManager, pData->GetPath(), StgStageScript::TYPE_STAGE);
-            if (script == nullptr)
-              throw gstd::wexception(StringUtility::Format("Cannot load script: %s", pData->GetPath().c_str()));
-
-            pData->SetScriptPointer(script);
-            pData->bLoad_ = true;
-          } catch (gstd::wexception &e) {
-            Logger::WriteError(e.what());
-            pManager->SetError(e.what());
-
-            pData->SetScriptPointer(weak_ptr<ManagedScript>());
-            pData->bLoad_ = true;
-
-            goto lab_cancel_all;
-          }
-          continue;
-        }
-      }
-
-    lab_cancel_all:
-      // Cancels loading of all remaining scripts
-      for (size_t j = 0; j < pListData->cData; ++j) {
-        if (auto pData_ = pListData->listData[i].lock()) {
-          pData_->bLoad_ = true;
-        }
-      }
-      break;
-    }
-  }
-
-  --countLoad_;
-}
+// _ListBossSceneData/LoadBossSceneScriptsInThread/CallFromLoadThread (boss-scene sub-script
+// background preloading via the old FileManager::LoadThreadListener/LoadObject/LoadThreadEvent
+// API) are gone - that API doesn't exist on the new danmakufu::FileManager, and the feature is
+// old-VM-script-loading-dependent regardless (pManager->LoadScript(...) above called into
+// StgStageScriptManager), so there's nothing to port independently of retiring the old VM. See
+// StgEnemyManager's class comment (StgEnemy.hpp).
 
 //*******************************************************************
 // StgEnemyObject
@@ -139,7 +69,8 @@ void StgEnemyManager::CallFromLoadThread(shared_ptr<FileManager::LoadThreadEvent
 StgEnemyObject::StgEnemyObject(StgStageController *stageController) : StgMoveObject(stageController) {
   typeObject_ = TypeObject::Enemy;
 
-  SetRenderPriorityI(40);
+  SetRenderLayer(RenderLayer::World);
+  SetRenderSubLayer(40);
 
   life_ = 0;
   lifePrev_ = 0;
@@ -205,12 +136,11 @@ void StgEnemyObject::Work() {
 void StgEnemyObject::_DeleteInAutoClip() {
   if (!bAutoDelete_ || IsDeleted()) return;
 
-  DxRect<LONG> *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  DxRect<LONG> *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
-  DxRect<LONG> rcDeleteClip(rcClipBase->left, rcClipBase->top, rcStgFrame->GetWidth() + rcClipBase->right,
-                            rcStgFrame->GetHeight() + rcClipBase->bottom);
+  irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
+  irect *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
+  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
-  if (!rcDeleteClip.IsPointIntersected(position[0], position[1])) {
+  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])})) {
     stageController_->GetMainObjectManager()->DeleteObject(this);
   }
 }
@@ -241,10 +171,10 @@ void StgEnemyObject::Activate() {}
 
 void StgEnemyObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
   double damage = 0;
-  if (auto ptrObj = otherTarget->GetObject()) {
+  if (auto ptrObj = otherTarget->GetObject().lock()) {
     if (otherTarget->GetTargetType() == StgIntersectionTarget::TYPE_PLAYER_SHOT) {
       if (StgShotObject *shot = dynamic_cast<StgShotObject *>(ptrObj.get())) {
-        if (std::weak_ptr<StgEnemyObject> self = ownTarget->GetObject()) {
+        if (auto self = std::dynamic_pointer_cast<StgEnemyObject>(ownTarget->GetObject().lock())) {
           // Register intersection only if the enemy is off hit cooldown
           if (!shot->CheckEnemyHitCooldownExists(self)) {
             damage = shot->GetDamage() * (shot->IsSpellFactor() ? rateDamageSpell_ : rateDamageShot_) *
@@ -298,7 +228,7 @@ void StgEnemyBossObject::Clone(DxScriptObjectBase *_src) {
 
   auto src = (StgEnemyBossObject *)_src;
 
-  throw new wexception("Object cannot be cloned: ObjEnemyBoss");
+  throw Exception("Object cannot be cloned: ObjEnemyBoss");
 }
 
 //*******************************************************************
@@ -317,8 +247,8 @@ StgEnemyBossSceneObject::StgEnemyBossSceneObject(StgStageController *stageContro
 StgEnemyBossSceneObject::~StgEnemyBossSceneObject() {
   if (bEnableUnloadCache_) {
     auto pCache = stageController_->GetSystemController()->GetScriptEngineCache();
-    for (Vec<shared_ptr<StgEnemyBossSceneData>> &iStep : listData_) {
-      for (shared_ptr<StgEnemyBossSceneData> &pData : iStep) {
+    for (Vec<Rc<StgEnemyBossSceneData>> &iStep : listData_) {
+      for (Rc<StgEnemyBossSceneData> &pData : iStep) {
         pCache->RemoveCache(pData->GetPath());
       }
     }
@@ -330,21 +260,22 @@ void StgEnemyBossSceneObject::Clone(DxScriptObjectBase *_src) {
 
   auto src = (StgEnemyBossObject *)_src;
 
-  throw new wexception("Object cannot be cloned: ObjEnemyBossScene");
+  throw Exception("Object cannot be cloned: ObjEnemyBossScene");
 }
 
 void StgEnemyBossSceneObject::_WaitForStepLoad(int iStep) {
   auto scriptManager = stageController_->GetScriptManager();
 
-  for (shared_ptr<StgEnemyBossSceneData> pData : listData_[iStep]) {
+  for (Rc<StgEnemyBossSceneData> pData : listData_[iStep]) {
     if (!pData->IsLoad()) {
-      DWORD count = 0;
+      uint32_t count = 0;
       while (!pData->IsLoad()) {
         if (count % 100 == 0) {
-          Logger::WriteWarn(StringUtility::Format("_NextScript: Script is still loading... [%s]",
-                                                  PathProperty::GetFileName(pData->GetPath()).c_str()));
+          DNH_LOG_WARNING(
+            "_NextScript: Script is still loading... [{}]", PathProperty::GetFileName(pData->GetPath()).c_str()
+          );
         }
-        ::Sleep(10);
+        std::this_thread::sleep_for(10ms);
         ++count;
       }
     }
@@ -360,7 +291,7 @@ bool StgEnemyBossSceneObject::_NextScript() {
   auto scriptManager = stageController_->GetScriptManager();
   auto objectManager = stageController_->GetMainObjectManager();
 
-  shared_ptr<StgEnemyBossSceneData> oldActiveData = activeData_;
+  Rc<StgEnemyBossSceneData> oldActiveData = activeData_;
 
   if (oldActiveData)
     scriptManager->RequestEventAll(StgStageScript::EV_END_BOSS_STEP);
@@ -383,7 +314,7 @@ bool StgEnemyBossSceneObject::_NextScript() {
 
   activeData_ = listData_[dataStep_][dataIndex_];
 
-  LOCK_WEAK(pScript, activeData_->GetScriptPointer()) {
+  if (auto pScript = (activeData_->GetScriptPointer()).lock()) {
     auto &listEnemy = activeData_->GetEnemyObjectList();
     auto &listLife = activeData_->GetLifeList();
 
@@ -407,8 +338,7 @@ bool StgEnemyBossSceneObject::_NextScript() {
     scriptManager->RequestEventAll(StgStageScript::EV_START_BOSS_STEP);
   }
   else {
-    throw gstd::wexception(
-        StringUtility::Format("_NextScript: Invalid script at step %d, index %d", dataStep_, dataIndex_));
+    throw Exception(std::format("_NextScript: Invalid script at step {}, index {}", dataStep_, dataIndex_));
   }
 
   return true;
@@ -495,13 +425,13 @@ void StgEnemyBossSceneObject::Activate() {
   _NextScript();
 }
 
-void StgEnemyBossSceneObject::AddData(int step, shared_ptr<StgEnemyBossSceneData> data) {
+void StgEnemyBossSceneObject::AddData(int step, Rc<StgEnemyBossSceneData> data) {
   if (listData_.size() <= step) listData_.resize(step + 1);
   listData_[step].push_back(data);
 }
 
 void StgEnemyBossSceneObject::LoadAllScriptInThread() {
-  for (Vec<shared_ptr<StgEnemyBossSceneData>> &iStep : listData_) {
+  for (Vec<Rc<StgEnemyBossSceneData>> &iStep : listData_) {
     stageController_->GetEnemyManager()->LoadBossSceneScriptsInThread(&iStep);
   }
 
@@ -522,7 +452,7 @@ size_t StgEnemyBossSceneObject::GetActiveStepLifeCount() {
 double StgEnemyBossSceneObject::GetActiveStepTotalMaxLife() {
   if (dataStep_ >= listData_.size()) return 0;
   double res = 0;
-  for (shared_ptr<StgEnemyBossSceneData> pData : listData_[dataStep_]) {
+  for (Rc<StgEnemyBossSceneData> pData : listData_[dataStep_]) {
     for (double iLife : pData->GetLifeList())
       res = res + iLife;
   }
@@ -542,7 +472,7 @@ double StgEnemyBossSceneObject::GetActiveStepLife(size_t index) {
   if (dataStep_ >= listData_.size()) return 0;
   if (index < dataIndex_) return 0;
 
-  shared_ptr<StgEnemyBossSceneData> data = listData_[dataStep_][index];
+  Rc<StgEnemyBossSceneData> data = listData_[dataStep_][index];
 
   double res = 0;
 
@@ -565,7 +495,7 @@ Vec<double> StgEnemyBossSceneObject::GetActiveStepLifeRateList() {
   double rate = 0;
 
   size_t iData = 0;
-  for (shared_ptr<StgEnemyBossSceneData> pSceneData : listData_[dataStep_]) {
+  for (Rc<StgEnemyBossSceneData> pSceneData : listData_[dataStep_]) {
     double life = 0;
 
     for (double iLife : pSceneData->GetLifeList())
@@ -608,10 +538,10 @@ StgEnemyBossSceneData::StgEnemyBossSceneData() {
 
 int StgEnemyBossSceneData::GetEnemyBossIdInCreate() {
   if (countCreate_ >= listEnemyObject_.size()) {
-    String log = StringUtility::Format("Cannot create any more boss objects [Max=%d]\r\n"
-                                            "**Use an array in EV_REQUEST_LIFE to create multiple bosses.",
-                                            countCreate_);
-    throw gstd::wexception(log);
+    String log = std::format("Cannot create any more boss objects [Max={}]\r\n"
+                                  "**Use an array in EV_REQUEST_LIFE to create multiple bosses.",
+                                  countCreate_);
+    throw Exception(log);
   }
 
   Rc<StgEnemyBossObject> obj = listEnemyObject_[countCreate_];
@@ -633,7 +563,7 @@ void StgEnemyBossSceneData::LoadSceneEvents(StgStageController *stageController)
   auto scriptManager = stageController->GetScriptManager();
   auto objectManager = stageController->GetMainObjectManager();
 
-  LOCK_WEAK(script, ptrScript_) {
+  if (auto script = (ptrScript_).lock()) {
     Vec<double> listLife;
     gstd::value vLife = script->RequestEvent(StgStageScript::EV_REQUEST_LIFE);
     if (vLife.has_data()) {
@@ -649,11 +579,11 @@ void StgEnemyBossSceneData::LoadSceneEvents(StgStageController *stageController)
     }
 
     if (listLife.size() == 0)
-      throw gstd::wexception(StringUtility::Format("EV_REQUEST_LIFE must return a value. (%s)", GetPath().c_str()));
+      throw Exception(std::format("EV_REQUEST_LIFE must return a value. ({})", GetPath()));
     SetLifeList(listLife);
 
     gstd::value vTimer = script->RequestEvent(StgStageScript::EV_REQUEST_TIMER);
-    if (vTimer.has_data()) SetOriginalSpellTimer(vTimer.as_float() * DnhConfiguration::GetInstance()->fpsStandard_);
+    if (vTimer.has_data()) SetOriginalSpellTimer(vTimer.as_float() * DnhConfiguration::instance().standardFps);
 
     gstd::value vSpell = script->RequestEvent(StgStageScript::EV_REQUEST_IS_SPELL);
     if (vSpell.has_data()) SetSpellCard(vSpell.as_boolean());

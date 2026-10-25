@@ -1,13 +1,19 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgObjectBase.hpp"
 
+#include "../GcLib/DxObject.hpp"
 #include "DnhCommon.hpp"
 #include "DnhGcLibImpl.hpp"
 #include "DnhReplay.hpp"
 #include "DnhScript.hpp"
+
+// DxScript*-family types (GcLib/DxObject.hpp) and the rest of the SDL-GPU renderer (RenderLayer,
+// Texture, Program, ...) live in namespace danmakufu - used unqualified throughout Common/Stg*
+// (e.g. "class StgShotObject : public DxScriptShaderObject" in StgShot.hpp). StgCommon.hpp is
+// the common ancestor include of every Common/Stg*.hpp file, so putting the fix here once covers
+// all of them, rather than repeating it in each derived header individually.
+using namespace danmakufu;
 
 class StgSystemController;
 class StgSystemInformation;
@@ -362,8 +368,8 @@ class StgMovePattern_Line_Frame : public StgMovePattern_Line {
   friend StgMoveObject;
 
 public:
-  using lerp_func = Math::Lerp::funcLerp<double, double>;
-  using lerp_diff_func = Math::Lerp::funcLerpDiff<double>;
+  using lerp_func = Math::Lerp::FuncLerp<double, double>;
+  using lerp_diff_func = Math::Lerp::FuncLerpDiff<double>;
 
 protected:
   double speedRate_;

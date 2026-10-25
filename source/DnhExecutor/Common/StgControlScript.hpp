@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "../../GcLib/pch.h"
-
 #include "StgCommon.hpp"
 
 class StgControlScript;
@@ -181,8 +179,8 @@ public:
   // STG制御共通関数：ユーザスクリプト
   static gstd::value Func_SetPauseScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv);
   static gstd::value Func_SetEndSceneScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv);
-  static gstd::value Func_SetReplaySaveSceneScriptPath(gstd::script_machine *machine, int argc,
-                                                       const gstd::value *argv);
+  static gstd::value
+  Func_SetReplaySaveSceneScriptPath(gstd::script_machine *machine, int argc, const gstd::value *argv);
 
   // STG制御共通関数：自機スクリプト
   static gstd::value Func_GetLoadFreePlayerScriptList(gstd::script_machine *machine, int argc, const gstd::value *argv);
@@ -201,97 +199,9 @@ public:
   static gstd::value Func_SaveReplay(gstd::script_machine *machine, int argc, const gstd::value *argv);
 };
 
-//*******************************************************************
-// ScriptInfoPanel
-//*******************************************************************
-class ScriptInfoPanel : public gstd::ILoggerPanel {
-  struct CacheDisplay {
-    ScriptEngineData *script;
-    String name;
-    String path;
-  };
-
-  struct ScriptDisplay {
-    enum Column : ImGuiID {
-      Address,
-      Id,
-      Type,
-      Path,
-      Status,
-      Task,
-      Time,
-      _NoSort,
-    };
-    enum class ScriptStatus {
-      Running,
-      Loaded,
-      Paused,
-      Closing,
-    };
-
-    weak_ptr<ManagedScript> script;
-    uintptr_t address;
-
-    size_t id;
-    String type;
-    String name;
-    ScriptStatus status;
-    size_t tasks;
-    uint64_t time;
-
-  public:
-    ScriptDisplay(shared_ptr<ManagedScript> script, ScriptStatus status);
-
-  public:
-    static const ImGuiTableSortSpecs *imguiSortSpecs;
-    static bool IMGUI_CDECL Compare(const ScriptDisplay &a, const ScriptDisplay &b);
-  };
-
-  class ManagerDisplay {
-  public:
-    struct DataPair {
-      String key;
-      String value;
-    };
-
-  public:
-    weak_ptr<ScriptManager> manager;
-    uintptr_t address;
-
-    size_t idThread;
-    size_t nScriptRun;
-    size_t nScriptLoad;
-
-    Vec<ScriptDisplay> listScripts;
-
-    ManagerDisplay(shared_ptr<ScriptManager> manager);
-
-  public:
-    // Lazy-loaded
-    void LoadScripts();
-  };
-
-protected:
-  Vec<CacheDisplay> listCachedScript_;
-
-  Vec<ManagerDisplay> listManager_;
-
-  uintptr_t selectedManagerAddr_;
-  uintptr_t selectedScriptAddr_;
-  weak_ptr<ManagedScript> selectedScript_;
-
-private:
-  static const char *GetScriptTypeName(ManagedScript *script);
-  static const char *GetScriptStatusStr(ScriptDisplay::ScriptStatus status);
-
-  void _TerminateScriptAll();
-  void _TerminateScript(weak_ptr<ManagedScript> script);
-
-public:
-  ScriptInfoPanel();
-
-  virtual void Initialize(const String &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
-};
+// ScriptInfoPanel (a debug ImGui panel listing running/loaded scripts) is gone - its base class
+// gstd::ILoggerPanel is declared nowhere in the repo (a genuinely missing type, same failure
+// shape as ELogger's Logger base - see Common/DnhGcLibImpl.hpp's comment), so this whole class
+// was a hard compile error at the declaration itself. It had zero external references anywhere
+// in the repo, so it was deleted outright rather than stubbed - see StgControlScript.cpp's
+// matching comment where its implementation used to be.

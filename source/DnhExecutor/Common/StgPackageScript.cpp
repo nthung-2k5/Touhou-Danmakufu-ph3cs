@@ -3,6 +3,19 @@
 #include "StgPackageScript.hpp"
 #include "StgSystem.hpp"
 
+#include "../File/FileManager.hpp"
+
+namespace {
+// FileManager::GetBase()->GetFileReader(path)->ReadToString() was the old blocking file-read API -
+// the new danmakufu::FileManager::getFileStream() returns a Stream instead (same fix already
+// applied to DnhCommon.cpp/StgShot.cpp/StgItem.cpp/DnhReplay.cpp this session).
+String ReadWholeStreamAsString(Stream &stream) {
+  Vec<byte> buffer(stream.length());
+  stream.read(buffer);
+  return String(reinterpret_cast<const char *>(buffer.data()), buffer.size());
+}
+} // namespace
+
 //*******************************************************************
 // StgPackageScriptManager
 //*******************************************************************
@@ -25,11 +38,11 @@ void StgPackageScriptManager::Work() {
 
 void StgPackageScriptManager::Render() { objectManager_->RenderObject(); }
 
-shared_ptr<ManagedScript> StgPackageScriptManager::Create(shared_ptr<ScriptManager> manager, int type) {
-  shared_ptr<ManagedScript> res;
+Rc<ManagedScript> StgPackageScriptManager::Create(Rc<ScriptManager> manager, int type) {
+  Rc<ManagedScript> res;
   switch (type) {
   case StgPackageScript::TYPE_PACKAGE_MAIN:
-    res = make_shared<StgPackageScript>(systemController_->GetPackageController());
+    res = std::make_shared<StgPackageScript>(systemController_->GetPackageController());
     break;
   }
 
@@ -237,13 +250,13 @@ gstd::value StgPackageScript::Func_SetStageMainScript(gstd::script_machine *mach
   Rc<StgStageInformation> infoStage = nextStageData->infoStage_;
 
   String path = argv[0].as_string();
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open()) {
+  Rc<Stream> stream = danmakufu::FileManager::instance().getFileStream(path);
+  if (!stream) {
     String error = ErrorUtility::GetFileNotFoundErrorMessage(path, true);
     script->RaiseError("SetStageMainScript: " + error);
   }
 
-  String source = reader->ReadToString();
+  String source = ReadWholeStreamAsString(*stream);
 
   Rc<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, "", source, false);
   if (infoScript == nullptr)
@@ -265,13 +278,13 @@ gstd::value StgPackageScript::Func_SetStagePlayerScript(gstd::script_machine *ma
   Rc<StgStageInformation> infoStage = nextStageData->infoStage_;
 
   String path = argv[0].as_string();
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open()) {
+  Rc<Stream> stream = danmakufu::FileManager::instance().getFileStream(path);
+  if (!stream) {
     String error = ErrorUtility::GetFileNotFoundErrorMessage(path, true);
     script->RaiseError("SetStagePlayerScript: " + error);
   }
 
-  String source = reader->ReadToString();
+  String source = ReadWholeStreamAsString(*stream);
 
   Rc<ScriptInformation> infoScript = ScriptInformation::CreateScriptInformation(path, "", source);
   infoStage->SetPlayerScriptInformation(infoScript);

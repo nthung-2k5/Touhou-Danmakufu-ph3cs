@@ -1,9 +1,13 @@
-﻿#pragma once
-#include "../../GcLib/pch.h"
+#pragma once
 
+#include "../GcLib/DxObject.hpp"
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
 #include "StgStageScript.hpp"
+
+// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// below (StgPlayerObject's base class list etc.), same fix as StgShot/StgItem/StgEnemy.hpp.
+using namespace danmakufu;
 
 class StgPlayerObject;
 class StgPlayerInformation;
@@ -24,16 +28,23 @@ private:
 
 public:
   StgPlayerInformation() {}
+
   virtual ~StgPlayerInformation() {}
 
   double GetLife() { return life_; }
+
   void SetLife(double life) { life_ = life; }
+
   double GetSpell() { return countBomb_; }
+
   void SetSpell(double spell) { countBomb_ = spell; }
+
   double GetPower() { return power_; }
+
   void SetPower(double power) { power_ = power; }
 
   int GetRebirthFrame() { return frameRebirth_; }
+
   void SetRebirthFrame(int frame) { frameRebirth_ = frame; }
 };
 
@@ -56,7 +67,7 @@ protected:
 
   double speedFast_;
   double speedSlow_;
-  DxRect<LONG> rcClip_;
+  irect rcClip_;
 
   int state_;
   int frameState_;
@@ -69,6 +80,7 @@ protected:
 
   double itemCircle_;
   int frameInvincibility_;
+  bool bSpellRequested_ = false;
   bool bForbidShot_;
   bool bForbidSpell_;
   int yAutoItemCollect_;
@@ -104,49 +116,97 @@ public:
 
   void SendGrazeEvent();
 
-  virtual void SetX(double x) {
+  // Was `SetX(double)`/`SetY(double)` with no `override` - a genuine pre-existing bug: since the
+  // base DxScriptRenderObject::SetX/SetY take `float`, a `double` parameter doesn't actually
+  // override them (no `override` keyword means this silently compiled anyway, as an unrelated
+  // hiding declaration). Calling SetX/SetY through a DxScriptRenderObject* (as the interop layer
+  // does, Common/StgInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
+  // position_ (render position) and never update position (movement position), desyncing the two
+  // the moment _Move() next ran. Retyped to `float` + `override` so both stay in sync regardless
+  // of which pointer type the call comes through.
+  void SetX(float x) override {
     position[0] = x;
     DxScriptRenderObject::SetX(x);
   }
-  virtual void SetY(double y) {
+
+  void SetY(float y) override {
     position[1] = y;
     DxScriptRenderObject::SetY(y);
   }
 
   Rc<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
+
   void SetPlayerInformation(Rc<StgPlayerInformation> info) { infoPlayer_ = info; }
+
   Rc<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
 
+  // Without a player script nobody answers EV_REQUEST_SPELL, so CallSpell() decides itself (a bomb in stock) and leaves a
+  // request behind for the C# default player, which then performs the bomb (see Stg_Player_ConsumeSpellRequest).
+  bool ConsumeSpellRequest() {
+    const bool requested = bSpellRequested_;
+    bSpellRequested_ = false;
+    return requested;
+  }
+
+  // The bomb is over: the manage object goes away, which lets the next one start.
+  void EndSpell();
+
   StgStagePlayerScript *GetPlayerScript() { return script_; }
+
   Rc<StgPlayerObject> GetOwnObject();
+
   double GetX() { return position[0]; }
+
   double GetY() { return position[1]; }
+
   double GetFastSpeed() { return speedFast_; }
+
   void SetFastSpeed(double speed) { speedFast_ = speed; }
+
   double GetSlowSpeed() { return speedSlow_; }
+
   void SetSlowSpeed(double speed) { speedSlow_ = speed; }
 
-  DxRect<LONG> *GetClip() { return &rcClip_; }
-  void SetClip(const DxRect<LONG> &rect) { rcClip_ = rect; }
+  irect *GetClip() { return &rcClip_; }
+
+  void SetClip(const irect &rect) { rcClip_ = rect; }
 
   int GetState() { return state_; }
+
   int GetDownStateFrame() { return frameStateDown_; }
+
   void SetDownStateFrame(int frame) { frameStateDown_ = frame; }
+
   int GetRebirthFrame() { return infoPlayer_->GetRebirthFrame(); }
+
   void SetRebirthFrameMax(int frame) { frameRebirthMax_ = frame; }
+
   void SetRebirthFrame(int frame) { infoPlayer_->SetRebirthFrame(frame); }
+
   void SetRebirthLossFrame(int frame) { frameRebirthDiff_ = frame; }
+
   double GetItemIntersectionRadius() { return itemCircle_; }
+
   void SetItemIntersectionRadius(double r) { itemCircle_ = r; }
+
   double GetLife() { return infoPlayer_->GetLife(); }
+
   void SetLife(double life) { infoPlayer_->SetLife(life); }
+
   double GetSpell() { return infoPlayer_->GetSpell(); }
+
   void SetSpell(double spell) { infoPlayer_->SetSpell(spell); }
+
   double GetPower() { return infoPlayer_->GetPower(); }
+
   void SetPower(double power) { infoPlayer_->SetPower(power); }
+
   int GetInvincibilityFrame() { return frameInvincibility_; }
+
   void SetInvincibilityFrame(int frame) { frameInvincibility_ = frame; }
+
   int GetAutoItemCollectY() { return yAutoItemCollect_; }
+
   void SetAutoItemCollectY(int y) { yAutoItemCollect_ = y; }
 
   void SetRebirthPosition(double x, double y) {
@@ -155,14 +215,21 @@ public:
   }
 
   bool IsPermitShot();
+
   void SetForbidShot(bool bForbid) { bForbidShot_ = bForbid; }
+
   bool IsPermitSpell();
+
   void SetForbidSpell(bool bForbid) { bForbidSpell_ = bForbid; }
+
   bool IsWaitLastSpell();
 
   void SetEnableInvincibleGraze(bool bEnable) { enableGrazeInvincible_ = bEnable; }
+
   void SetDeleteShotOnHit(bool bEnable) { enableDeleteShotOnHit_ = bEnable; }
+
   void SetEnableStateEnd(bool bEnable) { enableStateEnd_ = bEnable; }
+
   void SetEnableShootdownEvent(bool bEnable) { enableShootdownEvent_ = bEnable; }
 };
 
@@ -188,6 +255,7 @@ public:
   }
 
   virtual void Render() {}
+
   virtual void SetRenderState() {}
 };
 
@@ -209,9 +277,14 @@ public:
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
 
   double GetDamage() { return damage_; }
+
   void SetDamage(double damage) { damage_ = damage; }
+
   bool IsEraseShot() { return bEraseShot_; }
+
   void SetEraseShot(bool b) { bEraseShot_ = b; }
+
   double GetLife() { return life_; }
+
   void SetLife(double life) { life_ = life; }
 };

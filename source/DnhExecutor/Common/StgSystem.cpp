@@ -1,46 +1,49 @@
-﻿
 #include "StgSystem.hpp"
+#include "../Graphics/Camera.hpp"
 
+#include "../File/FileManager.hpp"
+#include "Audio/Audio.hpp"
+#include "Configuration/DnhConfiguration.hpp"
+#include "Input/Input.hpp"
+#include "Utility/InputBindings.hpp"
 #include "StgPackageController.hpp"
 #include "StgPlayer.hpp"
 #include "StgStageScript.hpp"
-
-#include "../DnhExecutor/GcLibImpl.hpp"
 
 //****************************************************************************
 // StgSystemController
 //****************************************************************************
 StgSystemController *StgSystemController::base_ = nullptr;
+
 StgSystemController::StgSystemController() {
   stageController_ = nullptr;
   packageController_ = nullptr;
   bPrevWindowFocused_ = true;
 }
-StgSystemController::~StgSystemController() { _ResetSystem(); }
-void StgSystemController::_ResetSystem() {
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  graphics->ResetCamera();
-  graphics->ResetDeviceState();
-  graphics->ResetDisplaySettings();
 
+StgSystemController::~StgSystemController() { _ResetSystem(); }
+
+// DirectGraphics/DirectSoundManager/EFpsController/EFileManager::ClearArchiveFileCache don't
+// exist post-migration and have no drop-in replacement identified yet (unlike EFileManager::
+// AddArchiveFile in Start(), below, which does). This only ever ran before starting a new game/
+// retrying (~StgSystemController, Start()) - both bypassed entirely by the VM-free harness
+// (Common/StgHarness.hpp) - so it's stubbed to just the parts that still have a real target
+// (script-engine/resource-cache clearing, input remapping) rather than guessed at for the rest.
+void StgSystemController::_ResetSystem() {
   ScriptClientBase::randCalls_ = 0;
   ScriptClientBase::prandCalls_ = 0;
   if (scriptEngineCache_) scriptEngineCache_->Clear();
 
   if (DxScriptResourceCache *dxRsrcCache = DxScriptResourceCache::GetBase()) dxRsrcCache->ClearResource();
 
-  DirectSoundManager *soundManager = DirectSoundManager::GetBase();
-  soundManager->Clear();
-
-  EFpsController *fpsController = EFpsController::GetInstance();
-  fpsController->SetFastModeKey(DIK_LCONTROL);
-
-  EDirectInput *input = EDirectInput::GetInstance();
-  input->ResetVirtualKeyMap();
-
-  EFileManager *fileManager = EFileManager::GetInstance();
-  fileManager->ClearArchiveFileCache();
+  // Ported from the old EDirectInput::ResetVirtualKeyMap() (Common/DnhGcLibImpl.hpp/.cpp, now
+  // deleted) - bridges DnhConfiguration's user-configured key bindings into the live Input
+  // singleton (source/Input/include/Input/Input.hpp). Nothing else in the codebase currently
+  // populates Input's key map at all (grepped - zero other addKeyMap() call sites), so this is
+  // the one real place virtual keys become usable.
+  applyInputBindings();
 }
+
 void StgSystemController::Initialize(Rc<StgSystemInformation> infoSystem) {
   base_ = this;
 
@@ -50,28 +53,28 @@ void StgSystemController::Initialize(Rc<StgSystemInformation> infoSystem) {
   commonDataManager_.reset(new ScriptCommonDataManager());
   infoControlScript_.reset(new StgControlScriptInformation());
 }
-void StgSystemController::Start(Rc<ScriptInformation> infoPlayer,
-                                Rc<ReplayInformation> infoReplay) {
+
+void StgSystemController::Start(Rc<ScriptInformation> infoPlayer, Rc<ReplayInformation> infoReplay) {
   _ResetSystem();
 
   auto infoMain = infoSystem_->GetMainScriptInformation();
 
-  EFileManager *fileManager = EFileManager::GetInstance();
+  danmakufu::FileManager &fileManager = danmakufu::FileManager::instance();
   const String &archiveMain = infoMain->pathArchive_;
   if (archiveMain.size() > 0) {
-    fileManager->AddArchiveFile(archiveMain, 0);
+    fileManager.addArchiveFile(archiveMain);
   }
 
   if (infoPlayer) {
     const String &archivePlayer = infoPlayer->pathArchive_;
     if (archivePlayer.size() > 0) {
-      fileManager->AddArchiveFile(archivePlayer, 0);
+      fileManager.addArchiveFile(archivePlayer);
     }
   }
 
   if (infoSystem_->IsPackageMode()) {
     infoSystem_->SetScene(StgSystemInformation::SCENE_PACKAGE_CONTROL);
-    packageController_ = make_unique<StgPackageController>(this);
+    packageController_ = std::make_unique<StgPackageController>(this);
     packageController_->Initialize();
   } else {
     Rc<ReplayInformation::StageData> replayStageData = nullptr;
@@ -84,20 +87,19 @@ void StgSystemController::Start(Rc<ScriptInformation> infoPlayer,
     StartStgScene(infoStage, replayStageData);
   }
 }
+
 void StgSystemController::Work() {
   try {
     _ControlScene();
-  } catch (gstd::wexception &e) {
-    Logger::WriteError(e.what());
+  } catch (Exception &e) {
+    DNH_LOG_ERROR("{}", e.what());
     infoSystem_->SetError(e.what());
   }
 
-  EDirectInput *input = EDirectInput::GetInstance();
   if (infoSystem_->IsRetry()) {
     infoSystem_->SetError("Retry");
 
-    DirectSoundManager *soundManager = DirectSoundManager::GetBase();
-    soundManager->Clear();
+    AudioManager::instance().stopAll(); // stop-all-sounds-on-retry
 
     if (infoSystem_->IsPackageMode()) {
       Rc<StgStageStartData> oldStageStartData;
@@ -141,15 +143,13 @@ void StgSystemController::Work() {
       }
     }
 
-    if (!bRetry) {
-      DirectSoundManager *soundManager = DirectSoundManager::GetBase();
-      soundManager->Clear();
-    }
+    AudioManager::instance().stopAll(); // stop-all-sounds-on-end
 
     DoEnd();
     return;
   }
 }
+
 void StgSystemController::Render() {
   if (infoSystem_->IsError()) return;
 
@@ -170,17 +170,17 @@ void StgSystemController::Render() {
       break;
     }
     }
-  } catch (gstd::wexception &e) {
-    DirectGraphics *graphics = DirectGraphics::GetBase();
-    auto &camera2D = graphics->GetCamera2D();
+  } catch (Exception &e) {
+    auto &camera2D = danmakufu::Graphics::instance().camera2D();
 
-    camera2D->SetEnable(false);
-    camera2D->Reset();
+    camera2D->isEnabled(false);
+    camera2D->reset();
 
-    Logger::WriteError(e.what());
+    DNH_LOG_ERROR("{}", e.what());
     infoSystem_->SetError(e.what());
   }
 }
+
 void StgSystemController::RenderScriptObject() {
   int scene = infoSystem_->GetScene();
   bool bPackageMode = infoSystem_->IsPackageMode();
@@ -193,61 +193,33 @@ void StgSystemController::RenderScriptObject() {
   if (bPause && !bPackageMode) {
     stageController_->GetPauseManager()->Render();
   } else {
-    bool bReplay = false;
-    size_t countRender = 0;
-    if (scene == StgSystemInformation::SCENE_STG && stageController_ != nullptr) {
-      auto objectManagerStage = stageController_->GetMainObjectManager();
-      countRender = std::max(objectManagerStage->GetRenderBucketCapacity() - 1, countRender);
+    // The old countRender/invalidPriMin/invalidPriMax numeric-range split is gone: there's no
+    // single global priority space to split anymore, and the "invalid window" it implemented is
+    // now SubLayer::visible (see SetSubLayerVisible/ClearSubLayerVisibility) instead of a call-
+    // range split here.
+    RenderScriptObject(RenderLayer::Background);
+    RenderScriptObject(RenderLayer::World);
+    RenderScriptObject(RenderLayer::Stage);
 
-      Rc<StgStageInformation> infoStage = stageController_->GetStageInformation();
-      bReplay = infoStage->IsReplay();
-    }
-
-    if (infoSystem_->IsPackageMode()) {
-      DxScriptObjectManager *objectManagerPackage = packageController_->GetMainObjectManager();
-      countRender = std::max(objectManagerPackage->GetRenderBucketCapacity() - 1, countRender);
-    }
-
-    int invalidPriMin = infoSystem_->GetInvalidRenderPriorityMin();
-    int invalidPriMax = infoSystem_->GetInvalidRenderPriorityMax();
-    if (invalidPriMin < 0 && invalidPriMax < 0) {
-      RenderScriptObject(0, countRender);
-    } else {
-      RenderScriptObject(0, invalidPriMin - 1);
-      RenderScriptObject(invalidPriMax + 1, countRender);
-    }
-
-    if (bReplay) {
-      /*
-                              Rc<StgStageInformation> infoStage = stageController_->GetStageInformation();
-                              Rc<ReplayInformation::StageData> replayStageData =
-         infoStage->GetReplayData(); DirectGraphics* graphics = DirectGraphics::GetBase();
-                              graphics->SetBlendMode(DirectGraphics::MODE_BLEND_ALPHA);
-                              graphics->SetZBufferEnable(false);
-                              graphics->SetZWriteEnable(false);
-                              graphics->SetFogEnable(false);
-
-                              RECT rest = infoStage->GetStgFrameRect();
-                              int frame = infoStage->GetCurrentFrame();
-                              int fps = replayStageData->GetFramePerSecond(frame);
-                              String strFps = StringUtility::Format("%02d", fps);
-                              DxText dxText;
-                              dxText.SetFontColorTop(D3DCOLOR_ARGB(255,128,128,255));
-                              dxText.SetFontColorBottom(D3DCOLOR_ARGB(255,64,64,255));
-                              dxText.SetFontBorderType(directx::DxFont::BORDER_FULL);
-                              dxText.SetFontBorderColor(D3DCOLOR_ARGB(255,255,255,255));
-                              dxText.SetFontBorderWidth(1);
-                              dxText.SetFontSize(12);
-                              dxText.SetFontBold(true);
-                              dxText.SetText(strFps);
-                              dxText.SetPosition(rest.right - 18, rest.bottom - 14);
-                              dxText.Render();
-      */
-    }
+    // (the old replay-FPS-overlay block here was already dead/commented-out code - dropped)
   }
 }
-void StgSystemController::RenderScriptObject(int priMin, int priMax) {
-  shared_ptr<StgStageScriptObjectManager> objManagerStage;
+
+// Rewritten from ~250 lines of D3D9-shaped code (manual per-layer camera/viewport push-pop,
+// D3DX-Effect per-shader-pass Begin/BeginPass/EndPass/End loops, DirectGraphics fog/render-
+// target-clear calls) down to a plain collect pass: FrameRenderer::drawLayer() (Graphics/
+// FrameRenderer.cpp) already owns per-layer camera/viewport/depth setup and per-sub-layer shader
+// override (SubLayer::shaderOverride, written by DxScriptObjectManager::SetShader - see M2.1),
+// so none of that needs doing here anymore. This just walks each (layer, subLayer)'s render list
+// and calls obj->Render(), which enqueues into FrameRenderer via DxScriptRenderObject::Render()
+// (SetRenderState() then FrameRenderer::instance().layers().enqueue()) - same as every other
+// collect-pass call site this session (EnqueueSmokeTestSprite, ScriptObjectRegistry::renderAll()).
+// CheckMeshAndClearZBuffer's mid-sequence Z-buffer clear is also gone - it's an unconditional
+// `return false` no-op since M2.6 (per-layer depth targets make it moot), so calling it added
+// nothing. The STG-frame camera focus/clip itself is pushed into Graphics::instance().camera2D()
+// separately, by StgStageInformation::SetStgFrameRect() - not this loop's job.
+void StgSystemController::RenderScriptObject(const RenderLayer layer) {
+  Rc<StgStageScriptObjectManager> objManagerStage;
   DxScriptObjectManager *objManagerPackage = nullptr;
 
   Vec<DxScriptObjectManager::RenderList> *pRenderListStage = nullptr;
@@ -265,260 +237,92 @@ void StgSystemController::RenderScriptObject(int priMin, int priMax) {
   if (bValidStage) {
     objManagerStage = stageController_->GetMainObjectManager();
     objManagerStage->PrepareRenderObject();
-    pRenderListStage = objManagerStage->GetRenderObjectListPointer();
+    pRenderListStage = objManagerStage->GetRenderObjectListPointer(layer);
   }
   if (infoSystem_->IsPackageMode()) {
     objManagerPackage = packageController_->GetMainObjectManager();
     objManagerPackage->PrepareRenderObject();
-    pRenderListPackage = objManagerPackage->GetRenderObjectListPointer();
+    pRenderListPackage = objManagerPackage->GetRenderObjectListPointer(layer);
   }
 
-  DirectGraphics *graphics = DirectGraphics::GetBase();
-  auto &camera3D = graphics->GetCamera();
-  auto &camera2D = graphics->GetCamera2D();
-  double focusRatioX = camera2D->GetRatioX();
-  double focusRatioY = camera2D->GetRatioY();
-  double focusAngleZ = camera2D->GetAngleZ();
-  D3DXVECTOR2 orgFocusPos = camera2D->GetFocusPosition();
-  D3DXVECTOR2 focusPos = orgFocusPos;
+  const bool isWorldLayer = layer == RenderLayer::World;
 
-  Rc<StgStageInformation> stageInfo;
-  if (bValidStage) {
-    stageInfo = stageController_->GetStageInformation();
-    DxRect<LONG> *rcStgFrame = stageInfo->GetStgFrameRect();
-
-    D3DXVECTOR2 pos = {(rcStgFrame->right - rcStgFrame->left) / 2.0f, (rcStgFrame->bottom - rcStgFrame->top) / 2.0f};
-    camera2D->SetResetFocus(pos);
-
-    orgFocusPos = camera2D->GetFocusPosition();
-    focusPos = orgFocusPos;
-  } else {
-    stageInfo.reset(new StgStageInformation());
-
-    DxRect<LONG> rect;
-    rect.right = graphics->GetScreenWidth();
-    rect.bottom = graphics->GetScreenHeight();
-
-    stageInfo->SetStgFrameRect(rect);
-    if (scene != StgSystemInformation::SCENE_STG) {
-      orgFocusPos = camera2D->GetFocusPosition();
-      focusPos = orgFocusPos;
-    }
-  }
-
-  DxRect<LONG> *rcStgFrame = stageInfo->GetStgFrameRect();
-
-  LONG stgWidth = rcStgFrame->right - rcStgFrame->left;
-  LONG stgHeight = rcStgFrame->bottom - rcStgFrame->top;
-  POINT stgCenter = {rcStgFrame->left + stgWidth / 2, rcStgFrame->top + stgHeight / 2};
-
-  int priMinStgFrame = stageInfo->GetStgFrameMinPriority();
-  int priMaxStgFrame = stageInfo->GetStgFrameMaxPriority();
-  int priShot = stageInfo->GetShotObjectPriority();
-  int priItem = stageInfo->GetItemObjectPriority();
-  int priCamera = stageInfo->GetCameraFocusPermitPriority();
-  int invalidPriMin = infoSystem_->GetInvalidRenderPriorityMin();
-  int invalidPriMax = infoSystem_->GetInvalidRenderPriorityMax();
-
-  focusPos.x -= stgWidth / 2;
-  focusPos.y -= stgHeight / 2;
-
-  {
-    DxScriptObjectManager::FogData *pFog = DxScriptObjectManager::GetFogData();
-    graphics->SetVertexFog(pFog->enable, pFog->color, pFog->start, pFog->end);
-  }
-
-  {
-    camera2D->SetEnable(false);
-    camera2D->Reset();
-
-    camera2D->SetRatioX(focusRatioX);
-    camera2D->SetRatioY(focusRatioY);
-    camera2D->SetAngleZ(focusAngleZ);
-    camera2D->SetClip(*rcStgFrame);
-    camera2D->SetFocus(stgCenter.x + focusPos.x, stgCenter.y + focusPos.y);
-    camera2D->UpdateMatrix();
-
-    camera3D->SetPerspectiveWidth(graphics->GetScreenWidth());
-    camera3D->SetPerspectiveHeight(graphics->GetScreenHeight());
-    camera3D->SetProjectionMatrix();
-    camera3D->UpdateDeviceViewProjectionMatrix();
-
-    graphics->ResetViewPort();
-
-    camera3D->PushMatrixState();
-  }
-
-  bool bClearZBufferFor2DCoordinate = false;
-  bool bRunMinStgFrame = false;
-  bool bRunMaxStgFrame = false;
-
-  if (bValidStage) {
+  if (bValidStage && isWorldLayer) {
     stageController_->GetItemManager()->LoadRenderQueue();
     stageController_->GetShotManager()->LoadRenderQueue();
   }
 
-  for (int iPri = priMin; iPri <= priMax; iPri++) {
-    if (!bRunMinStgFrame && iPri >= priMinStgFrame) {
-      if (bValidStage && iPri < invalidPriMin) graphics->ClearRenderTarget(rcStgFrame);
+  const size_t subLayerCount = std::max(
+    pRenderListStage ? pRenderListStage->size() : size_t(0), pRenderListPackage ? pRenderListPackage->size() : size_t(0)
+  );
 
-      double clipNear = camera3D->GetNearClip();
-      double clipFar = camera3D->GetFarClip();
-
-      camera2D->SetEnable(true);
-
-      camera3D->SetPerspectiveWidth(stgWidth);
-      camera3D->SetPerspectiveHeight(stgHeight);
-      camera3D->SetProjectionMatrix();
-      camera3D->UpdateDeviceViewProjectionMatrix();
-      graphics->SetViewPort(rcStgFrame->left, rcStgFrame->top, stgWidth, stgHeight);
-      // graphics->SetViewPortMatrix(rcStgFrame->left, rcStgFrame->top, stgWidth, stgHeight);
-
-      bRunMinStgFrame = true;
-      bClearZBufferFor2DCoordinate = false;
-    }
-
+  for (size_t iSub = 0; iSub < subLayerCount; ++iSub) {
     if (objManagerStage != nullptr && !bPause) {
-      ID3DXEffect *effect = nullptr;
-      UINT cPass = 1;
-      if (shared_ptr<Shader> shader = objManagerStage->GetShader(iPri)) {
-        effect = shader->GetEffect();
-
-        if (shader->LoadTechnique()) shader->LoadParameter();
-        effect->Begin(&cPass, 0);
+      if (bValidStage && isWorldLayer) {
+        stageController_->GetItemManager()->Render(static_cast<u16>(iSub));
+        stageController_->GetShotManager()->Render(static_cast<u16>(iSub));
       }
 
-      DxScriptObjectManager::RenderList &renderList = pRenderListStage->at(iPri);
-
-      for (UINT iPass = 0; iPass < cPass; ++iPass) {
-        if (effect) effect->BeginPass(iPass);
-
-        if (bValidStage) {
-          stageController_->GetItemManager()->Render(iPri);
-          stageController_->GetShotManager()->Render(iPri);
-        }
-        if (pRenderListStage != nullptr && iPri < pRenderListStage->size()) {
-          for (auto &objBase : renderList) {
-            if (DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(objBase.get())) {
-              if (!bClearZBufferFor2DCoordinate) bClearZBufferFor2DCoordinate = CheckMeshAndClearZBuffer(obj);
-              obj->Render();
-            }
-          }
-          // renderList.clear();
-        }
-
-        if (effect) effect->EndPass();
+      DxScriptObjectManager::RenderList &renderList = (*pRenderListStage)[iSub];
+      for (auto &objBase : renderList) {
+        if (DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(objBase.get())) obj->Render();
       }
       renderList.Clear();
 
-      if (effect) effect->End();
-
       // Intersection visualizer
-      {
+      if (isWorldLayer) {
         StgIntersectionManager *itscMgr = stageController_->GetIntersectionManager();
-        if (iPri == itscMgr->GetVisualizerRenderPriority() && graphics->IsMainRenderLoop()) {
-          itscMgr->RenderVisualizer();
-        }
+        if (iSub == itscMgr->GetVisualizerRenderSubLayer()) itscMgr->RenderVisualizer();
       }
     }
 
     if (objManagerPackage) {
-      ID3DXEffect *effect = nullptr;
-      UINT cPass = 1;
-      if (shared_ptr<Shader> shader = objManagerPackage->GetShader(iPri)) {
-        effect = shader->GetEffect();
-
-        if (shader->LoadTechnique()) shader->LoadParameter();
-        effect->Begin(&cPass, 0);
-      }
-
-      DxScriptObjectManager::RenderList &renderList = pRenderListPackage->at(iPri);
-
-      for (UINT iPass = 0; iPass < cPass; ++iPass) {
-        if (effect) effect->BeginPass(iPass);
-
-        if (pRenderListPackage != nullptr && iPri < pRenderListPackage->size()) {
-          for (auto &objBase : renderList) {
-            if (DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(objBase.get())) {
-              if (!bClearZBufferFor2DCoordinate) bClearZBufferFor2DCoordinate = CheckMeshAndClearZBuffer(obj);
-              obj->Render();
-            }
-          }
-          // renderList.clear();
-        }
-
-        if (effect) effect->EndPass();
+      DxScriptObjectManager::RenderList &renderList = (*pRenderListPackage)[iSub];
+      for (auto &objBase : renderList) {
+        if (DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(objBase.get())) obj->Render();
       }
       renderList.Clear();
-
-      if (effect) effect->End();
-    }
-
-    if (iPri == priCamera) {
-      camera2D->SetFocus(stgCenter.x, stgCenter.y);
-      camera2D->SetRatio(1);
-      camera2D->SetAngleZ(0);
-      // camera2D->SetEnable(false);
-      camera2D->UpdateMatrix();
-    }
-    if (!bRunMaxStgFrame && iPri >= priMaxStgFrame) {
-      camera2D->SetEnable(false);
-      camera2D->Reset();
-
-      camera3D->PopMatrixState();
-      graphics->ResetViewPort();
-
-      bRunMaxStgFrame = true;
-      bClearZBufferFor2DCoordinate = false;
     }
   }
-  camera2D->SetFocus(orgFocusPos);
-  camera2D->SetRatioX(focusRatioX);
-  camera2D->SetRatioY(focusRatioY);
-  camera2D->SetAngleZ(focusAngleZ);
-
-  camera3D->PopMatrixState(); // Just in case
-
-  //--------------------------------
 
   if (objManagerStage) objManagerStage->ClearRenderObject();
   if (objManagerPackage) objManagerPackage->ClearRenderObject();
 }
-bool StgSystemController::CheckMeshAndClearZBuffer(DxScriptRenderObject *obj) {
-  if (obj == nullptr) return false;
-  if (DxScriptMeshObject *objMesh = dynamic_cast<DxScriptMeshObject *>(obj)) {
-    if (auto mesh = objMesh->GetMesh()) {
-      if (mesh->IsCoordinate2D()) {
-        DirectGraphics::GetBase()->GetDevice()->Clear(0, nullptr, D3DCLEAR_ZBUFFER, D3DCOLOR_XRGB(0, 0, 0), 1.0, 0);
-        return true;
-      }
-    }
+
+void StgSystemController::SetSubLayerVisible(
+  const RenderLayer layer, const u16 subLayerMin, const u16 subLayerMax, const bool visible
+) {
+  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  for (u16 i = subLayerMin; i <= subLayerMax; ++i) {
+    layers.subLayer(layer, i).visible = visible;
   }
-  return false;
 }
 
+void StgSystemController::ClearSubLayerVisibility(const RenderLayer layer) {
+  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  for (SubLayer &sub : layers.sublayers(layer))
+    sub.visible = true;
+}
+
+// The old D3D9 immediate-mode renderer mixed 2D and 3D draws within a single scene and needed
+// to manually clear the Z-buffer when a "2D coordinate mode" mesh appeared mid-sequence, so
+// later 2D draws wouldn't be occluded by 3D depth left behind by the mesh. Mesh (Graphics/
+// Mesh.hpp, M2.6) no longer has a coordinate-mode concept - DxScriptMeshObject's
+// SetCoordinate2D is now a documented inert no-op - and the OpenGL FrameRenderer's per-layer
+// depth targets make this manual mid-sequence clear unnecessary regardless. Always false;
+// kept only so the two RenderScriptObject call sites below (still D3D9-shaped, unrewired -
+// see M1.7/M2.3) keep compiling.
+bool StgSystemController::CheckMeshAndClearZBuffer(DxScriptRenderObject * /*obj*/) { return false; }
+
 void StgSystemController::_ControlScene() {
-  DnhConfiguration *config = DnhConfiguration::GetInstance();
-  if (config->enableUnfocusedProcessing) {
-    bool bNowWindowFocused = EApplication::GetInstance()->IsWindowFocused();
-
-    if (bPrevWindowFocused_ != bNowWindowFocused) {
-      shared_ptr<ScriptManager> scriptManager;
-      if (packageController_)
-        scriptManager = packageController_->GetScriptManager();
-      else
-        scriptManager = stageController_->GetScriptManager();
-
-      if (!bNowWindowFocused) {
-        // Focus lost
-        scriptManager->RequestEventAll(StgStageScript::EV_APP_LOSE_FOCUS);
-      } else {
-        // Focus restored
-        scriptManager->RequestEventAll(StgStageScript::EV_APP_RESTORE_FOCUS);
-      }
-    }
-
-    bPrevWindowFocused_ = bNowWindowFocused;
+  // EApplication::IsWindowFocused() (top-level GcLibImpl.hpp) doesn't exist - EApplication is
+  // itself unreachable (depends on the same EDirectGraphics/DirectGraphicsPrimaryWindow gap as
+  // the real SystemController chain, see plan M2.3) and no other window-focus query has been
+  // wired up yet. Window-focus-change notification (EV_APP_LOSE_FOCUS/EV_APP_RESTORE_FOCUS) is
+  // stubbed out - documented no-op - rather than guessed at; enableUnfocusedProcessing's other
+  // effect (unrelated to this notification) is unaffected.
+  if (DnhConfiguration::instance().enableUnfocusedProcessing) {
+    // (stubbed - see above)
   }
 
   if (infoSystem_->IsPackageMode()) {
@@ -583,48 +387,30 @@ void StgSystemController::_ControlScene() {
     }
   }
 
-  ELogger *logger = ELogger::GetInstance();
-  if (auto infoLog = logger->GetInfoPanel()) {
-    size_t taskCount = 0;
-    size_t objectCount = 0;
-    if (packageController_) {
-      auto scriptManager = packageController_->GetScriptManager();
-      if (scriptManager) taskCount = scriptManager->GetAllScriptThreadCount();
-
-      DxScriptObjectManager *objectManager = packageController_->GetMainObjectManager();
-      if (objectManager) objectCount += objectManager->GetAliveObjectCount();
-    }
-    if (stageController_) {
-      Rc<StgStageInformation> infoStage = stageController_->GetStageInformation();
-      if (!infoStage->IsEnd()) {
-        auto scriptManager = stageController_->GetScriptManager();
-        if (scriptManager) taskCount = scriptManager->GetAllScriptThreadCount();
-
-        auto objectManager = stageController_->GetMainObjectManager();
-        if (objectManager) objectCount += objectManager->GetAliveObjectCount();
-      }
-    }
-    infoLog->SetInfo(4, "Task count", std::to_string(taskCount));
-    infoLog->SetInfo(5, "Object count", std::to_string(objectCount));
-  }
+  // ELogger's debug info panel (task/object counts) is gone - ELogger : public Singleton<ELogger>,
+  // public Logger (Common/DnhGcLibImpl.hpp) has a base class, `Logger`, that's declared nowhere
+  // in the repo at all (a genuinely missing type). No confirmed replacement wired up yet, dropped
+  // rather than guessed at - unrelated to and doesn't affect the actual scene/script work above.
 }
 
-void StgSystemController::StartStgScene(Rc<StgStageInformation> infoStage,
-                                        Rc<ReplayInformation::StageData> replayStageData) {
+void StgSystemController::StartStgScene(
+  Rc<StgStageInformation> infoStage, Rc<ReplayInformation::StageData> replayStageData
+) {
   Rc<StgStageStartData> startData(new StgStageStartData());
   startData->infoStage_ = infoStage;
   startData->replayStageData_ = replayStageData;
   StartStgScene(startData);
 }
+
 void StgSystemController::StartStgScene(Rc<StgStageStartData> startData) {
-  EDirectInput *input = EDirectInput::GetInstance();
-  input->ClearKeyState();
+  Input::instance().clearKeyState();
 
   infoSystem_->SetScene(StgSystemInformation::SCENE_STG);
 
-  stageController_ = make_unique<StgStageController>(this);
+  stageController_ = std::make_unique<StgStageController>(this);
   stageController_->Initialize(startData);
 }
+
 void StgSystemController::TransStgEndScene() {
   bool bReplay = false;
   if (stageController_) {
@@ -635,7 +421,7 @@ void StgSystemController::TransStgEndScene() {
   if (!bReplay) {
     Rc<ReplayInformation> infoReplay = CreateReplayInformation();
     infoSystem_->SetActiveReplayInformation(infoReplay);
-    endScene_ = make_unique<StgEndScene>(this);
+    endScene_ = std::make_unique<StgEndScene>(this);
     endScene_->Start();
     infoSystem_->SetScene(StgSystemInformation::SCENE_END);
   } else {
@@ -644,7 +430,7 @@ void StgSystemController::TransStgEndScene() {
 }
 
 void StgSystemController::TransReplaySaveScene() {
-  replaySaveScene_ = make_unique<StgReplaySaveScene>(this);
+  replaySaveScene_ = std::make_unique<StgReplaySaveScene>(this);
   replaySaveScene_->Start();
   infoSystem_->SetScene(StgSystemInformation::SCENE_REPLAY_SAVE);
 }
@@ -690,8 +476,7 @@ Rc<ReplayInformation> StgSystemController::CreateReplayInformation() {
     fpsAverage = replayStageData->GetFramePerSecondAverage();
   }
 
-  SYSTEMTIME sysTime;
-  GetLocalTime(&sysTime);
+  auto sysTime = LocalDateTime::now();
   res->SetDate(sysTime);
   res->SetTotalScore(totalScore);
   res->SetAverageFps(fpsAverage);
@@ -727,8 +512,9 @@ void StgSystemController::TerminateScriptAll() {
     if (scriptManager) scriptManager->TerminateScriptAll(error);
   }
 }
-Vec<weak_ptr<ScriptManager>> StgSystemController::GetScriptManagers() {
-  Vec<weak_ptr<ScriptManager>> res;
+
+Vec<Weak<ScriptManager>> StgSystemController::GetScriptManagers() {
+  Vec<Weak<ScriptManager>> res;
 
   if (packageController_) res.push_back(packageController_->GetScriptManager());
   if (stageController_) {
@@ -752,14 +538,13 @@ StgSystemInformation::StgSystemInformation() {
   bEndStg_ = false;
   bRetry_ = false;
 
-  invalidPriMin_ = -1;
-  invalidPriMax_ = -1;
-
   pathPauseScript_ = EPathProperty::GetStgDefaultScriptDirectory() + "Default_Pause.txt";
   pathEndSceneScript_ = EPathProperty::GetStgDefaultScriptDirectory() + "Default_EndScene.txt";
   pathReplaySaveSceneScript_ = EPathProperty::GetStgDefaultScriptDirectory() + "Default_ReplaySaveScene.txt";
 }
+
 StgSystemInformation::~StgSystemInformation() {}
+
 String StgSystemInformation::GetErrorMessage() {
   String res = "";
   for (auto &str : listError_) {
@@ -768,13 +553,11 @@ String StgSystemInformation::GetErrorMessage() {
   }
   return res;
 }
+
 bool StgSystemInformation::IsPackageMode() { return infoMain_->type_ == ScriptInformation::TYPE_PACKAGE; }
+
 void StgSystemInformation::ResetRetry() {
   bEndStg_ = false;
   bRetry_ = false;
   listError_.clear();
-}
-void StgSystemInformation::SetInvalidRenderPriority(int priMin, int priMax) {
-  invalidPriMin_ = priMin;
-  invalidPriMax_ = priMax;
 }
