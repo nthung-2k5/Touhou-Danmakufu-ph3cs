@@ -22,7 +22,8 @@ public:
 };
 
 class DxPoint : public DxShapeBase {
-  vec2 pos_;
+  // glm's vec2 is uninitialised by default: a circle built without coordinates (a shot data "collision = (r)") must sit at the origin
+  vec2 pos_{0.f, 0.f};
 
 public:
   DxPoint() = default;
