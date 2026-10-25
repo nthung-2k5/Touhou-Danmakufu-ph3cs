@@ -4,7 +4,7 @@
 // StgEvent / StgEventQueue
 //	What the stage tells the scripts about: a shot of the player hit something, the player grazed, an item was picked
 //	up ... The gameplay code pushes plain records here while it runs; the managed host drains the queue once per frame
-//	(Stg_DrainEvents, Common/StgInterop.hpp) and turns them into calls on the running script and player.
+//	(Stg_DrainEvents, Scripting/Interop/StgInterop.hpp) and turns them into calls on the running script and player.
 //
 //	The layout is part of the interop contract: managed/Danmakufu.Host/StgEvent.cs mirrors it field for field.
 //****************************************************************************

@@ -1,6 +1,6 @@
 
 #include "../File/FileManager.hpp"
-#include "../GcLib/DxUtility.hpp"
+#include "../Objects/DxUtility.hpp"
 #include "../Graphics/FrameRenderer.hpp"
 #include "Core/Log.hpp"
 #include "StgItem.hpp"

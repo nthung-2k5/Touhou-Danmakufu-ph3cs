@@ -1,30 +1,19 @@
 #pragma once
 
-#include "DxObject.hpp"
-
-// Exports a plain C ABI from this executable, resolved from managed script code via P/Invoke -
-// see managed/Danmakufu.Host/*.cs. On Windows this is an ordinary __declspec(dllexport)
-// (EXEs can export symbols the same way DLLs do; the .NET side resolves them via
-// NativeLibrary.GetMainProgramHandle(), not by linking an import lib). On other platforms the
-// symbol needs to be in the dynamic symbol table, which needs the executable itself linked with
-// -rdynamic (see source/DnhExecutor/CMakeLists.txt) in addition to the visibility attribute here.
-#if defined(_WIN32)
-#define DNH_INTEROP_API extern "C" __declspec(dllexport)
-#else
-#define DNH_INTEROP_API extern "C" __attribute__((visibility("default")))
-#endif
+#include "../../Objects/DxObject.hpp"
+#include "Interop.hpp"
 
 namespace danmakufu {
 //****************************************************************************
 // ScriptObjectRegistry
 //	Handle table for DxScriptRenderObject instances driven directly by the .NET scripting host
 //	(plan M3) - deliberately independent of the old DxScriptObjectManager/DxScript::
-//	GetObjectPointerAs<T>, which stay coupled to the old script VM (GcLib/gstd/Script/*,
-//	GcLib/gstd/ScriptClient.hpp/.cpp - NOT removed; still present, still relied on elsewhere for
+//	GetObjectPointerAs<T>, which stay coupled to the old script VM (Objects/gstd/Script/*,
+//	Objects/gstd/ScriptClient.hpp/.cpp - NOT removed; still present, still relied on elsewhere for
 //	gstd::value/type_data, which turn out to be load-bearing for the STG gameplay layer's
 //	event-notification plumbing, not just the parser/interpreter proper - see plan M3's
 //	corrected scope note) and go unused by this path entirely. DxScriptRenderObject::Render()/
-//	SetRenderState() don't touch manager_/idObject_ internally (confirmed by reading GcLib/
+//	SetRenderState() don't touch manager_/idObject_ internally (confirmed by reading Objects/
 //	DxObject.cpp), so objects can be driven directly without resurrecting any manager-
 //	registration machinery.
 //
@@ -42,7 +31,7 @@ class ScriptObjectRegistry final : public Singleton<ScriptObjectRegistry> {
   // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<DxScriptRenderObject>
   // to another object, which requires shared ownership here. DxScriptRenderObject::Render()/
   // SetRenderState() don't depend on any particular ownership model (confirmed by reading
-  // GcLib/DxObject.cpp), so this switch from the PoC's original Box<T> is purely additive.
+  // Objects/DxObject.cpp), so this switch from the PoC's original Box<T> is purely additive.
   HashMap<int32_t, Rc<DxScriptRenderObject>> mObjects;
   int32_t mNextHandle = 1;
 
@@ -53,7 +42,7 @@ public:
   // For SetRelativeObject - a weak reference another object's objRelative_ can safely outlive
   // this one being deleted (Weak<T>::lock() then just fails, matching the old VM's own
   // GetObject()-may-return-null-then-dynamic_pointer_cast-fails behavior at Func_ObjRender_
-  // SetRelativeObject, GcLib/DxScript.cpp).
+  // SetRelativeObject, Objects/DxScript.cpp).
   Weak<DxScriptRenderObject> getWeak(int32_t handle);
   void renderAll();
 
@@ -69,10 +58,10 @@ public:
 
 //****************************************************************************
 // C-ABI shim
-//	Deliberately does NOT reuse GcLib/DxScript.cpp's Func_ObjXXX_* bodies - those are irreducibly
+//	Deliberately does NOT reuse Objects/DxScript.cpp's Func_ObjXXX_* bodies - those are irreducibly
 //	tied to the old VM's `value`/`script_machine*` calling convention (see plan M3's "key
 //	finding"). Calls straight into the M2.1-ported DxScriptRenderObject-family methods instead -
-//	nothing in this file includes or depends on GcLib/gstd/Script/* or ScriptClient.hpp.
+//	nothing in this file includes or depends on Objects/gstd/Script/* or ScriptClient.hpp.
 //
 //	Organized in three tiers, matching the DxObject.hpp class hierarchy:
 //	  1. Generic (Dnh_Object_*) - declared on DxScriptRenderObject/DxScriptObjectBase itself, so
@@ -106,7 +95,7 @@ DNH_INTEROP_API void Dnh_Object_SetCullingMode(int32_t handle, int32_t cullMode)
 DNH_INTEROP_API void Dnh_Object_SetRenderLayer(int32_t handle, int32_t layer, int32_t subLayer);
 DNH_INTEROP_API void Dnh_Object_SetVisible(int32_t handle, int32_t visible);
 // ObjRender_SetRelativeObject equivalent - relativeHandle's current world transform is composed
-// under handle's own each frame (see DxScriptRenderObject::SetRenderState(), GcLib/DxObject.cpp).
+// under handle's own each frame (see DxScriptRenderObject::SetRenderState(), Objects/DxObject.cpp).
 // Previously blocked on a pre-existing bug (DxScriptRenderObject::objRelative_ was declared
 // std::weak_ptr<DxScriptRenderObject, false> - no such 2-template-parameter std::weak_ptr exists)
 // and ScriptObjectRegistry owning objects via Box<T> (unique_ptr), which can't produce a

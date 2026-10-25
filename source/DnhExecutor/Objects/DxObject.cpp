@@ -1197,7 +1197,7 @@ void DxScriptObjectManager::RenderObject() {
   // obj->Render() is DxScriptObjectBase::Render() (no-arg) - for every concrete DxScriptRenderObject
   // subclass this virtual-dispatches to DxScriptRenderObject::Render(), which is already the
   // collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().enqueue()),
-  // not an immediate draw - see GcLib/DxObject.cpp's base-class implementation (M2.1/M2.2). Multi-
+  // not an immediate draw - see Objects/DxObject.cpp's base-class implementation (M2.1/M2.2). Multi-
   // pass D3DX Effect techniques (effect->Begin/BeginPass/EndPass/End) have no OpenGL-renderer equivalent
   // and were dropped: one Program = one pass now, and a per-sub-layer shader override is applied
   // directly by FrameRenderer from SubLayer::shaderOverride (Graphics/FrameRenderer.cpp) rather

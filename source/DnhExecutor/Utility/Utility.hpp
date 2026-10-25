@@ -112,7 +112,7 @@ public:
   [[nodiscard]] static Vec<byte>
   convert(const Encoding &srcEncoding, const Encoding &dstEncoding, ReadOnlySpan<byte> bytes);
 
-  // BOM-sniffing detection, restored for Scanner/ScriptEngineData (GcLib/gstd) - this doesn't
+  // BOM-sniffing detection, restored for Scanner/ScriptEngineData (Objects/gstd) - this doesn't
   // exist on the C#-style Encoding/Encodings abstraction above (which assumes the encoding is
   // already known), but Scanner needs to guess a raw script file's encoding from its leading
   // bytes before it can read it at all. Built directly on Encodings::*()'s own getPreamble() data
@@ -684,5 +684,5 @@ static constexpr auto MINCHO = "/usr/share/fonts/truetype/noto/NotoSerifCJK-Regu
 } // namespace SystemFont
 } // namespace danmakufu
 
-// The legacy gameplay/script code (GcLib/, Common/) reaches everything in danmakufu:: unqualified.
+// The legacy gameplay/script code (Objects/, Common/) reaches everything in danmakufu:: unqualified.
 using namespace danmakufu;

@@ -1,11 +1,11 @@
 #include "StageScene.hpp"
 
 #include "Audio/Audio.hpp"
-#include "Audio/AudioInterop.hpp"
+#include "Scripting/Interop/AudioInterop.hpp"
 #include "Common/StgHarness.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
-#include "GcLib/DxScriptInterop.hpp"
+#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Scripting/DotNetHost.hpp"
 #include "Graphics/FrameRenderer.hpp"

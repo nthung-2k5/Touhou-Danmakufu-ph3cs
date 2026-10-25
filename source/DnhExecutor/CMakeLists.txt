@@ -30,6 +30,13 @@ add_executable(DnhExecutor
 
     Scripting/DotNetHost.cpp
     Scripting/DotNetHost.hpp
+    Scripting/Interop/AudioInterop.cpp
+    Scripting/Interop/AudioInterop.hpp
+    Scripting/Interop/DxScriptInterop.cpp
+    Scripting/Interop/DxScriptInterop.hpp
+    Scripting/Interop/Interop.hpp
+    Scripting/Interop/StgInterop.cpp
+    Scripting/Interop/StgInterop.hpp
 
     Scene/Label.cpp
     Scene/Label.hpp
@@ -51,17 +58,15 @@ add_executable(DnhExecutor
     Scene/TitleScene.hpp
     Utility/InputBindings.hpp
 
-    GcLib/DxObject.cpp
-    GcLib/DxObject.hpp
-    GcLib/DxScriptInterop.cpp
-    GcLib/DxScriptInterop.hpp
-    GcLib/DxUtility.cpp
-    GcLib/DxUtility.hpp
-    GcLib/DxUtilityIntersection.cpp
-    GcLib/Shapes.hpp
+    Objects/DxObject.cpp
+    Objects/DxObject.hpp
+    Objects/DxUtility.cpp
+    Objects/DxUtility.hpp
+    Objects/DxUtilityIntersection.cpp
+    Objects/Shapes.hpp
 
-    GcLib/gstd/Task.cpp
-    GcLib/gstd/Task.hpp
+    Objects/gstd/Task.cpp
+    Objects/gstd/Task.hpp
 
 
     Common/StgCommon.cpp
@@ -73,8 +78,6 @@ add_executable(DnhExecutor
     Common/StgHarness.hpp
     Common/StgIntersection.cpp
     Common/StgIntersection.hpp
-    Common/StgInterop.cpp
-    Common/StgInterop.hpp
     Common/StgItem.cpp
     Common/StgItem.hpp
     Common/StgObjectBase.hpp
@@ -170,7 +173,7 @@ if (WIN32)
         VERBATIM)
 endif ()
 
-# GcLib/DxScriptInterop.hpp's exports need to land in the dynamic symbol table for managed
+# Scripting/Interop/DxScriptInterop.hpp's exports need to land in the dynamic symbol table for managed
 # script code to resolve via NativeLibrary.GetMainProgramHandle() (see Sprite2D.cs) - on Windows
 # __declspec(dllexport) alone is enough, but ELF executables need to be told to keep their
 # exported symbols dynamic at link time.
@@ -178,7 +181,7 @@ if (NOT WIN32)
     target_link_options(DnhExecutor PRIVATE -rdynamic)
 endif ()
 
-# M3: the managed script-hosting runtime (see Scripting/DotNetHost.hpp, GcLib/DxScriptInterop.hpp).
+# M3: the managed script-hosting runtime (see Scripting/DotNetHost.hpp, Scripting/Interop/DxScriptInterop.hpp).
 # Danmakufu.Host.dll + its .runtimeconfig.json/.deps.json land next to DnhExecutor.exe, where
 # DotNetHost::initialize() expects to find them at run time. HelloSprite is the M3 proof-of-concept
 # script, loaded manually for now (see Application.cpp) - a real script-discovery/load-by-path API

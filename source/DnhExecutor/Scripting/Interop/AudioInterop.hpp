@@ -1,16 +1,9 @@
 #pragma once
 
-#include "Audio.hpp"
+#include "../../Audio/Audio.hpp"
+#include "Interop.hpp"
 
-// Same export convention as GcLib/DxScriptInterop.hpp: a plain C ABI exported from this executable and
-// resolved from managed code via P/Invoke (managed/Danmakufu.Host/Sound.cs).
-#ifndef DNH_INTEROP_API
-#if defined(_WIN32)
-#define DNH_INTEROP_API extern "C" __declspec(dllexport)
-#else
-#define DNH_INTEROP_API extern "C" __attribute__((visibility("default")))
-#endif
-#endif
+// Sound for the managed scripts (managed/Danmakufu.Host/Sound.cs).
 
 namespace danmakufu {
 //****************************************************************************

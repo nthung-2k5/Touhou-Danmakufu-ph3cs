@@ -1,15 +1,15 @@
 #include "StgInterop.hpp"
-#include "../Audio/Audio.hpp"
-#include "../Audio/AudioInterop.hpp"
-#include "../GcLib/DxScriptInterop.hpp"
-#include "StgHarness.hpp"
+#include "../../Audio/Audio.hpp"
+#include "../../Common/StgHarness.hpp"
+#include "AudioInterop.hpp"
+#include "DxScriptInterop.hpp"
 
-#include "../Graphics/Texture.hpp"
+#include "../../Graphics/Texture.hpp"
 #include "Input/Input.hpp"
-#include "StgEnemy.hpp"
-#include "StgItem.hpp"
-#include "StgPlayer.hpp"
-#include "StgShot.hpp"
+#include "../../Common/StgEnemy.hpp"
+#include "../../Common/StgItem.hpp"
+#include "../../Common/StgPlayer.hpp"
+#include "../../Common/StgShot.hpp"
 
 namespace {
 DxScriptRenderObject *getStgObject(const int32_t handle) {

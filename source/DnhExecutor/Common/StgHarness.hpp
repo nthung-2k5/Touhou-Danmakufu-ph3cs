@@ -5,7 +5,7 @@
 //****************************************************************************
 // StgHarness
 //	Owns the one running stage and ticks it once per frame. Shots, enemies, items and the player are created and
-//	controlled by the managed scripts through the C-ABI stage interop (Common/StgInterop.hpp), which calls straight into
+//	controlled by the managed scripts through the C-ABI stage interop (Scripting/Interop/StgInterop.hpp), which calls straight into
 //	the stage's managers; there is no script engine on the native side.
 //****************************************************************************
 class StgHarness final : public Singleton<StgHarness> {

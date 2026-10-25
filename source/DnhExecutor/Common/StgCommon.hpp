@@ -2,11 +2,11 @@
 
 #include "StgObjectBase.hpp"
 
-#include "../GcLib/DxObject.hpp"
+#include "../Objects/DxObject.hpp"
 #include "../Utility/Utility.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 
-// DxScript*-family types (GcLib/DxObject.hpp) and the rest of the SDL-GPU renderer (RenderLayer,
+// DxScript*-family types (Objects/DxObject.hpp) and the rest of the SDL-GPU renderer (RenderLayer,
 // Texture, Program, ...) live in namespace danmakufu - used unqualified throughout Common/Stg*
 // (e.g. "class StgShotObject : public DxScriptShaderObject" in StgShot.hpp). StgCommon.hpp is
 // the common ancestor include of every Common/Stg*.hpp file, so putting the fix here once covers

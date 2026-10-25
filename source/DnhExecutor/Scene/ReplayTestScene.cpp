@@ -3,7 +3,7 @@
 #include "Common/StgHarness.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
-#include "GcLib/DxScriptInterop.hpp"
+#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Scripting/DotNetHost.hpp"
 

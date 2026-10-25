@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../GcLib/gstd/Task.hpp"
+#include "../Objects/gstd/Task.hpp"
 #include "RenderObject.hpp"
 
 namespace danmakufu {
@@ -8,13 +8,13 @@ namespace danmakufu {
 // TransitionEffect
 //	Base for full-screen scene-transition effects (fade in/out between stages, title<->game,
 //	etc.), driven by the old task-based scene layer (System.cpp's TransitionManager/
-//	SystemTransitionEffectTask + gstd::TaskBase, GcLib/gstd/Task.hpp) - that integration point
+//	SystemTransitionEffectTask + gstd::TaskBase, Objects/gstd/Task.hpp) - that integration point
 //	is a separate, already-deferred gap (SceneManager/SystemController, see plan M2.3; Task.hpp
 //	itself also transitively includes the still-missing Utility/GstdUtility.hpp), not touched
 //	here. This class's own logic is self-contained and ported to the SDL3 GPU collect/enqueue
 //	architecture: Render() no longer draws immediately, it enqueues into FrameRenderer's collect
 //	pass for the frame - see DxScriptRenderObject::Render()'s identical precedent
-//	(GcLib/DxObject.cpp).
+//	(Objects/DxObject.cpp).
 //****************************************************************************
 class TransitionEffect {
 public:
@@ -48,7 +48,7 @@ public:
 
 //****************************************************************************
 // TransitionEffectTask
-//	gstd::TaskBase-driven wrapper (see GcLib/gstd/Task.hpp) - unchanged in shape from the old
+//	gstd::TaskBase-driven wrapper (see Objects/gstd/Task.hpp) - unchanged in shape from the old
 //	D3D9 code; System.cpp's SystemTransitionEffectTask still calls Work()/Render() through
 //	TaskManager's function-dispatch exactly as before.
 //****************************************************************************

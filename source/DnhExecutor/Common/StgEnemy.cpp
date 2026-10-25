@@ -1,5 +1,5 @@
 
-#include "../GcLib/DxUtility.hpp"
+#include "../Objects/DxUtility.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"

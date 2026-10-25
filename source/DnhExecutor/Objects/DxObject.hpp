@@ -88,7 +88,7 @@ public:
 // Per-object directional lighting predates the global-only LightData/Graphics::lightState()
 // model this session's renderer uses (see Graphics/UBO.hpp) - there is no per-object light
 // state to point to anymore. Kept as an incomplete forward declaration purely so
-// GcLib/DxScript.cpp's ObjRender_SetLighting* functions (unported D3D9 code, out of this pass's
+// Objects/DxScript.cpp's ObjRender_SetLighting* functions (unported D3D9 code, out of this pass's
 // scope) still have a type to name; GetLightPointer() always returns nullptr now, so those
 // functions' null-checked "if (auto objLight = ...)" bodies are unreachable dead code.
 class DirectionalLightingState;
@@ -189,7 +189,7 @@ public:
   BlendMode GetBlendType() { return typeBlend_; }
 
   // Already synced into mRenderObject->depthWrite/depthTest/cullMode every frame
-  // (SetRenderState(), GcLib/DxObject.cpp) - only public setters were missing (DxScript.cpp's
+  // (SetRenderState(), Objects/DxObject.cpp) - only public setters were missing (DxScript.cpp's
   // Func_ObjRender_SetZWrite/SetZTest/SetCullingMode write these fields directly as `friend
   // DxScript`, which the new .NET interop shim isn't).
   void SetZWrite(bool enable) { bZWrite_ = enable; }
@@ -463,7 +463,7 @@ public:
   virtual void SetColor(int r, int g, int b);
   virtual void SetAlpha(int alpha);
 
-  // Script-facing API (GcLib/DxScript.cpp's Func_ObjTrajectory3D_*) - seeds/reconfigures the
+  // Script-facing API (Objects/DxScript.cpp's Func_ObjTrajectory3D_*) - seeds/reconfigures the
   // point history directly on this wrapper, not on the owned MeshPrimitive3D (which has no
   // concept of a trajectory, just raw vertex/index buffers).
   void SetInitialLine(const vec3 &pos1, const vec3 &pos2);
@@ -695,7 +695,7 @@ public:
   }
 
   // No GDI charset selector in the new UTF-8/SDL_ttf pipeline. Documented no-op, kept so the
-  // Obj_SetFontCharset script binding (GcLib/DxScript.cpp) still has something to call.
+  // Obj_SetFontCharset script binding (Objects/DxScript.cpp) still has something to call.
   void SetCharset(u8 set) {}
 
   void SetMaxWidth(int32_t width) {
@@ -759,7 +759,7 @@ public:
   // Note: DxScriptObjectBase::Render() (no-arg, obj->Render()) virtual-dispatches to
   // DxScriptRenderObject::Render() for every concrete render-object subclass, which is already
   // the collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().
-  // enqueue()) - see GcLib/DxObject.cpp's base-class implementation (M2.1/M2.2). What changed
+  // enqueue()) - see Objects/DxObject.cpp's base-class implementation (M2.1/M2.2). What changed
   // here is only *how objects are bucketed for draw order*: by (RenderLayer, subLayer) instead
   // of a single flat 0..100 priority index - see RenderLayer/subLayer on DxScriptObjectBase.
   struct RenderList {

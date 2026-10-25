@@ -4,13 +4,13 @@ namespace danmakufu {
 //****************************************************************************
 // DotNetHost
 //	Native bootstrap for the .NET-hosted scripting runtime (plan M3), intended to eventually
-//	replace the old custom Danmakufu script language/VM (GcLib/gstd/Script/* +
-//	GcLib/gstd/ScriptClient.hpp/.cpp). Those files are NOT deleted by this pass - gstd::value/
+//	replace the old custom Danmakufu script language/VM (Objects/gstd/Script/* +
+//	Objects/gstd/ScriptClient.hpp/.cpp). Those files are NOT deleted by this pass - gstd::value/
 //	type_data turned out to be load-bearing for the STG gameplay layer's script event-
 //	notification plumbing (Common/Stg*.cpp calling DxScript::CreateIntValue etc.), not just the
 //	parser/interpreter proper, so retiring them is now correctly scoped as later, separate work
 //	rather than folded into this proof-of-concept slice - see plan M3's corrected scope note.
-//	This class and GcLib/DxScriptInterop.hpp are purely additive: new infrastructure that
+//	This class and Scripting/Interop/DxScriptInterop.hpp are purely additive: new infrastructure that
 //	coexists with the old VM without touching it. Hosts CoreCLR in-process via hostfxr,
 //	cross-platform throughout:
 //	  1. nethost's get_hostfxr_path() locates the system's installed hostfxr shared library.
@@ -31,7 +31,7 @@ namespace danmakufu {
 //	to the four resolved entry points.
 //
 //	Calls FROM managed script code back into the engine go the other direction entirely: plain
-//	P/Invoke against this executable's own exported C-ABI functions (GcLib/DxScriptInterop.hpp) -
+//	P/Invoke against this executable's own exported C-ABI functions (Scripting/Interop/DxScriptInterop.hpp) -
 //	P/Invoke resolves against the process's own main module by file name on every platform
 //	hostfxr supports, so the executable can export symbols the same way a shared library would,
 //	without a native->managed function-pointer table for that direction.

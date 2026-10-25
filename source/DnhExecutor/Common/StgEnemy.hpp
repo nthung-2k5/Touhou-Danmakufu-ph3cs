@@ -3,7 +3,7 @@
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
 
-// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgEnemyObject's base class list etc.), same fix as StgShot/StgItem/StgPlayer.hpp.
 using namespace danmakufu;
 
@@ -100,7 +100,7 @@ public:
   // Was `SetX(double)`/`SetY(double)` with no `override` - same genuine pre-existing bug as
   // StgPlayerObject's equivalent (see its class comment, Common/StgPlayer.hpp): a `double`
   // parameter doesn't actually override the base DxScriptRenderObject::SetX/SetY (which take
-  // `float`), so calling through a base pointer - as Common/StgInterop.cpp's generic
+  // `float`), so calling through a base pointer - as Scripting/Interop/StgInterop.cpp's generic
   // Stg_Object_SetX/SetY does - would silently desync position (movement) from position_
   // (render). Retyped to `float` + `override`.
   void SetX(float x) override {

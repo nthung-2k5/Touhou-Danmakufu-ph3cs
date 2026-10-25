@@ -27,7 +27,7 @@ class AssetRegistry;
 //	cached asset (like Texture), but a danmakufu::RenderObject carries per-instance
 //	transform/material state that must not be shared across instances of the same file (same
 //	class of bug fixed for StgItemManager's SpriteList2D in M2.4). DxScriptMeshObject::SetMesh()
-//	copies each bucket into its own private MeshPrimitive3D - see GcLib/DxObject.cpp.
+//	copies each bucket into its own private MeshPrimitive3D - see Objects/DxObject.cpp.
 //****************************************************************************
 struct MeshBucket {
   Vec<Vertex3D> vertices;

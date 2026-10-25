@@ -1,11 +1,10 @@
 #include "DxScriptInterop.hpp"
 
-#include "../Graphics/Camera.hpp"
-#include "../Graphics/FrameRenderer.hpp"
-
-#include "../Graphics/Mesh.hpp"
-#include "../Graphics/Shader.hpp"
-#include "../Graphics/Texture.hpp"
+#include "../../Graphics/Camera.hpp"
+#include "../../Graphics/FrameRenderer.hpp"
+#include "../../Graphics/Mesh.hpp"
+#include "../../Graphics/Shader.hpp"
+#include "../../Graphics/Texture.hpp"
 
 using namespace danmakufu;
 

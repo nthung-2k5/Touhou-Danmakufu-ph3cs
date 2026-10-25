@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../GcLib/DxObject.hpp"
+#include "../Objects/DxObject.hpp"
 #include "StgCommon.hpp"
 #include "StgEvents.hpp"
 #include "StgIntersection.hpp"
 
-// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgShotObject's base class list etc.), same fix as StgItem.hpp/StgPlayer.hpp/StgEnemy.hpp.
 using namespace danmakufu;
 

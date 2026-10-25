@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../GcLib/DxObject.hpp"
+#include "../Objects/DxObject.hpp"
 #include "StgCommon.hpp"
 #include "StgEvents.hpp"
 #include "StgIntersection.hpp"
 
-// DxScript*-family types (GcLib/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgPlayerObject's base class list etc.), same fix as StgShot/StgItem/StgEnemy.hpp.
 using namespace danmakufu;
 
@@ -122,7 +122,7 @@ public:
   // base DxScriptRenderObject::SetX/SetY take `float`, a `double` parameter doesn't actually
   // override them (no `override` keyword means this silently compiled anyway, as an unrelated
   // hiding declaration). Calling SetX/SetY through a DxScriptRenderObject* (as the interop layer
-  // does, Common/StgInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
+  // does, Scripting/Interop/StgInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
   // position_ (render position) and never update position (movement position), desyncing the two
   // the moment _Move() next ran. Retyped to `float` + `override` so both stay in sync regardless
   // of which pointer type the call comes through.

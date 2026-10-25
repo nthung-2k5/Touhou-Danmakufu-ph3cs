@@ -1,14 +1,14 @@
 #pragma once
 
-#include "../GcLib/DxScriptInterop.hpp"
-#include "StgHarness.hpp"
+#include "../../Common/StgHarness.hpp"
+#include "DxScriptInterop.hpp"
 
 //****************************************************************************
 // C-ABI shim for STG gameplay objects (plan M4) - the shot/enemy/item/player family driven by
-// StgHarness (Common/StgHarness.hpp), NOT ScriptObjectRegistry (GcLib/DxScriptInterop.hpp) - a
+// StgHarness (Common/StgHarness.hpp), NOT ScriptObjectRegistry (Scripting/Interop/DxScriptInterop.hpp) - a
 // completely separate handle space, since these objects live in StgHarness's own
 // StgStageScriptObjectManager/StgShotManager, not the generic render-object registry. Mirrors
-// the same three-tier shape and DNH_INTEROP_API export convention as GcLib/DxScriptInterop.hpp.
+// the same three-tier shape and DNH_INTEROP_API export convention as Scripting/Interop/DxScriptInterop.hpp.
 //
 // Covers the full shot/player/item/enemy family (plan M4/M4.1/M4.2/M4.3) - normal shots
 // (StgNormalShotObject), the one player object, built-in and custom-graphic items, and enemies
@@ -93,7 +93,7 @@ DNH_INTEROP_API void Stg_DeleteShotInCircle(
   int32_t typeDelete, int32_t typeTo, int32_t ownerType, float cx, float cy, float radius, int32_t hasRadius
 );
 
-// Generic (any StgHarness object handle) - mirrors GcLib/DxScriptInterop.hpp's Dnh_Object_SetTexture
+// Generic (any StgHarness object handle) - mirrors Scripting/Interop/DxScriptInterop.hpp's Dnh_Object_SetTexture
 // Tier 2 shape exactly (dynamic_cast to DxScriptPrimitiveObject), just resolved through
 // StgStageScriptObjectManager instead of ScriptObjectRegistry.
 DNH_INTEROP_API void Stg_Object_SetTexture(int32_t handle, const char *pathUtf8);

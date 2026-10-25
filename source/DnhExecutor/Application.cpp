@@ -10,7 +10,7 @@
 #include "Assets/AssetRegistry.hpp"
 #include "Common/StgHarness.hpp"
 #include "Core/Log.hpp"
-#include "GcLib/DxScriptInterop.hpp"
+#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Graphics/DxText.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Pipeline.hpp"
@@ -21,7 +21,7 @@
 #include "Scripting/DotNetHost.hpp"
 #include "Utility/InputBindings.hpp"
 #include "Audio/Audio.hpp"
-#include "Audio/AudioInterop.hpp"
+#include "Scripting/Interop/AudioInterop.hpp"
 #include "Graphics/Shader.hpp"
 #include "Graphics/SystemPanel.hpp"
 #include "Graphics/Texture.hpp"
@@ -156,7 +156,7 @@ bool Application::initialize() {
   // than through the still-unreachable real SystemController/SceneManager chain (EDirectGraphics/
   // EFileManager gap - ErrorDialog's own ModalDialog gap is fixed now, but those two aren't).
   // Constructs enemy/shot/item/intersection managers with no old-VM script ever loaded - gameplay
-  // objects are created/controlled directly via new interop (Common/StgInterop.hpp) instead.
+  // objects are created/controlled directly via new interop (Scripting/Interop/StgInterop.hpp) instead.
   StgHarness::instance().initialize();
 
   if (eventLogSink) createLogWindow();
@@ -167,7 +167,7 @@ bool Application::initialize() {
     SceneManager::instance().change<TitleScene>();
   }
 
-  // TODO(scripting pass): AudioManager and the mesh manager still need wiring up. GcLib/*.cpp is
+  // TODO(scripting pass): AudioManager and the mesh manager still need wiring up. Objects/*.cpp is
   // now in the CMake target (M2.3), so this is purely about construction order, not missing
   // compilation units anymore.
 
