@@ -14,7 +14,6 @@ CPMAddPackage(
     OPTIONS "GLM_BUILD_TESTS OFF" "GLM_BUILD_INSTALL OFF" "GLM_BUILD_LIBRARY OFF"
     EXCLUDE_FROM_ALL YES
 )
-
 CPMAddPackage(
     NAME ctre
     GITHUB_REPOSITORY hanickadot/compile-time-regular-expressions
@@ -64,3 +63,8 @@ CPMAddPackage(
             "HWINFO_STATIC ON" "HWINFO_SHARED OFF"
     EXCLUDE_FROM_ALL YES
 )
+if (WIN32 AND TARGET hwinfo)
+    # The static WMI wrapper inside hwinfo_cpu & co. needs these. GNU ld resolves archives left to right, so they must
+    # come after those archives: as INTERFACE links of hwinfo itself they are placed right behind them on any link line.
+    target_link_libraries(hwinfo INTERFACE wbemuuid oleaut32 ole32)
+endif ()

@@ -163,14 +163,15 @@ target_link_libraries(DnhExecutor PRIVATE
 )
 
 if (WIN32)
-    # hwinfo's static WMI wrapper needs these, and GNU ld resolves archives left-to-right, so they
-    # must come after every hwinfo_*.a - CMAKE_CXX_STANDARD_LIBRARIES is appended last on the link line.
-    set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -lwbemuuid -loleaut32 -lole32")
-
     # nethost.lib is an import library - the executable needs nethost.dll beside it at run time.
     add_custom_command(TARGET DnhExecutor POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DOTNET_HOST_NATIVE_DIR}/nethost.dll" "$<TARGET_FILE_DIR:DnhExecutor>"
         VERBATIM)
+endif ()
+
+# libnethost.a (the POSIX counterpart of nethost.lib) loads hostfxr with dlopen
+if (NOT WIN32)
+    target_link_libraries(DnhExecutor PRIVATE ${CMAKE_DL_LIBS})
 endif ()
 
 # Scripting/Interop/DxScriptInterop.hpp's exports need to land in the dynamic symbol table for managed

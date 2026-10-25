@@ -15,9 +15,9 @@ const CpuInformation System::cpuInfo;
 //*******************************************************************
 // Vector compile checks
 #if !defined(_XM_X64_) && !defined(_XM_X86_)
-#if defined(_M_AMD64) || defined(_AMD64_)
+#if defined(_M_AMD64) || defined(_AMD64_) || defined(__x86_64__)
 #define _XM_X64_
-#elif defined(_M_IX86) || defined(_X86_)
+#elif defined(_M_IX86) || defined(_X86_) || defined(__i386__)
 #define _XM_X86_
 #endif
 #endif

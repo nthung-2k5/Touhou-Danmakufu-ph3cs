@@ -5,50 +5,94 @@
     {
       "name": "base",
       "hidden": true,
-      "generator": "Visual Studio 18 2026",
-      "architecture": { "value": "Win32", "strategy": "set" },
       "cacheVariables": {
         "CMAKE_CXX_STANDARD": "23",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON",
-        "CMAKE_CXX_EXTENSIONS": "OFF"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
       }
     },
     {
-      "name": "debug",
-      "displayName": "Debug (Win32, VS 2026)",
+      "name": "ninja",
+      "hidden": true,
       "inherits": "base",
-      "binaryDir": "${sourceDir}/build/debug",
+      "generator": "Ninja"
+    },
+    {
+      "name": "mingw",
+      "hidden": true,
+      "inherits": "ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg-triplets"
       }
     },
     {
-      "name": "release",
-      "displayName": "Release (Win32, VS 2026)",
-      "inherits": "base",
-      "binaryDir": "${sourceDir}/build/release",
+      "name": "mingw-debug",
+      "displayName": "Debug (MinGW-w64, Ninja)",
+      "inherits": "mingw",
+      "binaryDir": "${sourceDir}/build/mingw-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "mingw-release",
+      "displayName": "Release (MinGW-w64, Ninja)",
+      "inherits": "mingw",
+      "binaryDir": "${sourceDir}/build/mingw-release",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-static-release"
       }
+    },
+    {
+      "name": "msvc-x64",
+      "displayName": "Visual Studio 2026 (x64)",
+      "inherits": "base",
+      "generator": "Visual Studio 18 2026",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "binaryDir": "${sourceDir}/build/msvc-x64",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows" }
+    },
+    {
+      "name": "linux",
+      "hidden": true,
+      "inherits": "ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-linux" }
+    },
+    {
+      "name": "linux-debug",
+      "displayName": "Debug (Linux, Ninja)",
+      "inherits": "linux",
+      "binaryDir": "${sourceDir}/build/linux-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Release (Linux, Ninja)",
+      "inherits": "linux",
+      "binaryDir": "${sourceDir}/build/linux-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
   "buildPresets": [
+    { "name": "mingw-debug", "configurePreset": "mingw-debug" },
+    { "name": "mingw-release", "configurePreset": "mingw-release" },
+    { "name": "msvc-x64-debug", "configurePreset": "msvc-x64", "configuration": "Debug" },
+    { "name": "msvc-x64-release", "configurePreset": "msvc-x64", "configuration": "Release" },
+    { "name": "linux-debug", "configurePreset": "linux-debug" },
+    { "name": "linux-release", "configurePreset": "linux-release" }
+  ],
+  "testPresets": [
     {
-      "name": "debug-build",
-      "displayName": "Build Debug",
-      "configurePreset": "debug",
-      "configuration": "Debug"
+      "name": "base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "filter": { "exclude": { "label": "gpu" } }
     },
-    {
-      "name": "release-build",
-      "displayName": "Build Release",
-      "configurePreset": "release",
-      "configuration": "Release"
-    }
+    { "name": "mingw-debug", "inherits": "base", "configurePreset": "mingw-debug" },
+    { "name": "linux-debug", "inherits": "base", "configurePreset": "linux-debug" }
   ]
 }

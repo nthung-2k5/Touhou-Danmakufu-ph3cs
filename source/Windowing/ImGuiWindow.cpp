@@ -30,18 +30,27 @@ bool BaseImGuiWindow::initializeImGui() {
 void BaseImGuiWindow::initializeSystemFonts() {
   if (!mIo || !ImGui::GetCurrentContext()) return;
 
-  for (const auto &i : {"Arial"}) {
-    StringStream ss;
-    ss <<
+  // The first of these that exists is the UI font; with none, ImGui keeps its built-in one.
+  static constexpr const char *candidates[] = {
 #ifdef _WIN32
-      R"(C:\Windows\Fonts\)"
-#elifdef __linux__
-      "/usr/share/fonts/truetype/"
+    "C:/Windows/Fonts/arial.ttf",
+    "C:/Windows/Fonts/segoeui.ttf",
 #elifdef __APPLE__
-      "/System/Library/Fonts/"
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+#else
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",           // Debian, Ubuntu
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",         // Fedora
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",                       // Arch
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
 #endif
-       << i << ".ttf";
-    mIo->Fonts->AddFontFromFileTTF(ss.str().c_str());
+  };
+
+  for (const char *candidate : candidates) {
+    std::error_code ec;
+    if (!fs::exists(candidate, ec)) continue;
+    if (mIo->Fonts->AddFontFromFileTTF(candidate) != nullptr) return;
   }
 }
 

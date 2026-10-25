@@ -712,13 +712,15 @@ Text::Text() {
   mFont.borderWidth = 0;
   mFont.borderColor = {255, 255, 255, 255};
 
-  // The engine's default gothic font isn't installed everywhere (e.g. Meiryo is missing on some
-  // Windows installs): fall back through a few common system faces rather than failing to build text.
+  // The engine's default gothic font isn't installed everywhere (Meiryo is missing on some Windows installs, and
+  // the Linux path below names one distribution's layout): fall back through common faces of every platform,
+  // Japanese ones first, rather than failing to build text.
   Rc<SDL::Font> font;
   try {
     font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20);
   } catch (...) {
-    for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Arial"}) {
+    for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP",
+                             "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic", "DejaVu Sans", "Liberation Sans", "Arial"}) {
       const auto path = System::getSystemFontFilePath(face);
       if (!path) continue;
       try {
