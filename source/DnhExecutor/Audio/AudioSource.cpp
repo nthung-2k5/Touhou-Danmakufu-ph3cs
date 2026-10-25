@@ -1,59 +1,60 @@
 #include "AudioSource.hpp"
 
-#include "AudioPlayer.hpp"
+#include "AudioIOStream.hpp"
+#include "Core/Log.hpp"
 
 using namespace danmakufu;
 
+static AudioFileFormat formatFromExtension(const String &path) {
+  const auto endsWith = [&](const Str ext) {
+    return path.size() >= ext.size() &&
+           ranges::equal(path | views::drop(path.size() - ext.size()), ext, [](const char a, const char b) {
+             return std::tolower(static_cast<unsigned char>(a)) == b;
+           });
+  };
+
+  if (endsWith(".wav")) return AudioFileFormat::Wave;
+  if (endsWith(".ogg")) return AudioFileFormat::Ogg;
+  if (endsWith(".flac")) return AudioFileFormat::Flac;
+  if (endsWith(".mp3")) return AudioFileFormat::MP3;
+  if (endsWith(".opus")) return AudioFileFormat::Opus;
+  return AudioFileFormat::Unknown;
+}
+
+AudioSource::~AudioSource() {
+  // MIX_Quit() already freed every MIX_Audio if the mixer is gone.
+  if (mAudio && audioMixerAlive()) MIX_DestroyAudio(mAudio);
+}
+
 bool AudioSource::Loader::loadInBackground() {
   const String &path = asset().name();
+  asset().mFormat = formatFromExtension(path);
 
-  // TODO: heuristic, wait until miniaudio 0.12
-  if (path.ends_with(".wav")) {
-    asset().mFormat = AudioFileFormat::Wave;
-  } else if (path.ends_with(".ogg")) {
-    asset().mFormat = AudioFileFormat::Ogg;
-  } else if (path.ends_with(".flac")) {
-    asset().mFormat = AudioFileFormat::Flac;
-  } else if (path.ends_with(".mp3")) {
-    asset().mFormat = AudioFileFormat::MP3;
-  } else {
-    DNH_LOG_ERROR("AudioManager: Unsupported audio format [{}]", path);
+  // Same policy as before: WAV is decoded up front, everything compressed stays compressed in RAM
+  // and is decoded on the fly while playing.
+  const bool predecode = asset().mFormat == AudioFileFormat::Wave;
+
+  SDL_IOStream *io = openAudioIOStream(MOVE(mStream));
+  if (!io) {
+    DNH_LOG_ERROR("AudioManager: Failed to open stream for [{}]. [{}]", path, SDL_GetError());
     return false;
   }
 
-  const Box<ma_fence, decltype(&ma_fence_uninit)> fence{new ma_fence, ma_fence_uninit};
-  if (mAsyncLoading && ma_fence_init(fence.get()) != MA_SUCCESS) {
-    DNH_LOG_ERROR("AudioManager: Failed to initialize synchronization primitive for async loading.");
+  asset().mAudio = MIX_LoadAudio_IO(mMixer, io, predecode, true);
+  if (!asset().mAudio) {
+    DNH_LOG_ERROR("AudioManager: Failed to load [{}]. [{}]", path, SDL_GetError());
     return false;
   }
 
-  // Use streaming for Ogg/FLAC/MP3 or large files; decode into memory for WAV
-  ma_uint32 flags = MA_SOUND_FLAG_NO_SPATIALIZATION;
-  flags |= asset().mFormat != AudioFileFormat::Wave ? MA_SOUND_FLAG_STREAM : MA_SOUND_FLAG_DECODE;
-
-  if (mAsyncLoading) {
-    flags |= MA_SOUND_FLAG_ASYNC;
+  SDL_AudioSpec spec{};
+  if (MIX_GetAudioFormat(asset().mAudio, &spec)) {
+    asset().mChannels = static_cast<uint32_t>(spec.channels);
+    asset().mSampleRate = static_cast<uint32_t>(spec.freq);
+    asset().mBytesPerSample = SDL_AUDIO_BITSIZE(spec.format) / 8U;
   }
 
-  if (const auto result = ma_sound_init_from_file(
-        mEngine, path.c_str(), flags, nullptr, fence.get(), asset().mSound.get()
-      );
-      result != MA_SUCCESS) {
-    DNH_LOG_ERROR("AudioManager: Failed to create player for [{}]. [{}]", path, ma_result_description(result));
-    return false;
-  }
-
-  if (mAsyncLoading) {
-    ma_fence_wait(fence.get());
-  }
-
-  ma_format pcmFormat;
-
-  ma_sound_get_data_format(
-    asset().mSound.get(), &pcmFormat, &asset().mChannels, &asset().mSampleRate, nullptr, MA_MAX_CHANNELS
-  );
-  ma_sound_get_length_in_pcm_frames(asset().mSound.get(), &asset().mLengthSamples);
-  asset().mBytesPerSample = ma_get_bytes_per_sample(pcmFormat);
+  const Sint64 duration = MIX_GetAudioDuration(asset().mAudio);
+  asset().mLengthSamples = duration > 0 ? static_cast<uint64_t>(duration) : 0;
 
   return true;
 }

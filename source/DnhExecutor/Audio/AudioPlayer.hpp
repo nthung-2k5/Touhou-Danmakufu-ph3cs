@@ -1,48 +1,85 @@
 #pragma once
 
-#include "Assets/AssetManager.hpp"
-#include "AudioGroup.hpp"
 #include "AudioSource.hpp"
 
-#include <miniaudio.h>
-
 namespace danmakufu {
-//*******************************************************************
+class AudioManager;
+
+// The mixing "divisions" scripts group sounds into; each has its own master volume
+// (AudioManager::divisionVolume) applied through a MIX_Mixer tag.
+enum class AudioDivision : int { BGM = 0, SE = 1, VOICE = 2 };
+
+constexpr int AUDIO_DIVISION_COUNT = 3;
+
+//****************************************************************************
 // AudioPlayer
-//*******************************************************************
+//	One playing instance of an AudioSource, backed by its own MIX_Track - several players may share
+//	one AudioSource. Create through AudioManager::createPlayer() (the manager steps fades and
+//	reaps finished auto-delete players in update()).
+//
+//	Loop end: SDL_mixer only has loop *start* + loop count. A loop that ends at the end of the file
+//	uses the native (gapless) loop; a loop ending earlier plays up to that frame and restarts from
+//	loop start inside the track-stopped callback (documented to be gapless).
+//****************************************************************************
 class AudioPlayer final {
-  struct LoopStyle {
-    bool enable{};                                                                // Enable loop
-    std::variant<Pair<float>, Pair<u64>> range{Pair{0ULL, static_cast<u64>(-1)}}; // Loop range (in seconds or samples)
+  friend class AudioManager;
+
+  // Touched by the mixing thread (track-stopped callback) as well as the game thread.
+  struct LoopState {
+    std::atomic<bool> restartOnStop{false}; // loop-end emulation armed
+    std::atomic<Sint64> loopStart{0};
+    std::atomic<Sint64> loopEnd{0};
   };
 
-  Box<AudioSource> mSource{nullptr};
+  AudioManager &mManager;
+  Rc<AudioSource> mSource;
+  MIX_Track *mTrack{nullptr};
+  Box<LoopState> mLoopState;
 
-  LoopStyle mLoopStyle{};
+  struct Loop {
+    bool enable{};
+    u64 startFrame{};
+    u64 endFrame{}; // 0 = end of the file
+  } mLoop;
 
   float mVolume{1.f}; // 0~1
-  float mPan{0.f};
+  float mPan{0.f};    // -1 (left) ~ 1 (right)
   float mPitch{1.f};
+  AudioDivision mDivision{AudioDivision::SE};
 
-  AudioGroup *mGroup{nullptr};
+  Sint64 mStartFrame{0}; // where the next play() begins (set by seek() while not playing)
+  float mFadeRate{0.f};  // volume change per second (0 = none)
+  bool mAutoDelete{false};
+  bool mWasPlaying{false};
 
-  ma_sound* sound() const { return mSource ? mSource->mSound.get() : nullptr; }
-
-  bool isInitialized() const { return mSource != nullptr; }
+  void applyGain() const;
+  void applyPan() const;
+  void armLoop(SDL_PropertiesID props) const;
+  void stepFade(float dt);
 
 public:
-  explicit AudioPlayer();
+  AudioPlayer(AudioManager &manager, Rc<AudioSource> source);
   ~AudioPlayer();
 
-  void load(Box<AudioSource> source);
+  AudioPlayer(const AudioPlayer &) = delete;
+  AudioPlayer &operator=(const AudioPlayer &) = delete;
 
-  void audioGroup(AudioGroup *group);
+  [[nodiscard]] const Rc<AudioSource> &source() const { return mSource; }
 
+  [[nodiscard]] bool isValid() const { return mTrack != nullptr; }
+
+  void division(AudioDivision division);
+
+  GETTER(division, mDivision)
+
+  // Plays from the current position (resumes when paused, otherwise from the last seek / the start).
   void play();
   void pause();
-  void stop();
+  // Stops (optionally fading out over `fadeMs`) and rewinds.
+  void stop(int fadeMs = 0);
 
-  bool isPlaying() const;
+  [[nodiscard]] bool isPlaying() const;
+  [[nodiscard]] bool isPaused() const;
 
   void seek(float seconds);
   void seek(usize samples);
@@ -56,13 +93,18 @@ public:
   GETTER(pitch, mPitch)
   void pitch(float scale);
 
-  PROPERTY(loop, mLoopStyle.enable)
+  GETTER(loop, mLoop.enable)
+  void loop(bool enable);
   void loopTime(u64 startSample, u64 endSample);
   void loopTime(float startSeconds, float endSeconds);
 
+  // Ramps the volume towards 1 (rate > 0) or 0 (rate < 0) by |rate| per second; 0 cancels.
   void fade(float rate);
 
-  usize playbackPosition() const;
-  float playbackPositionSeconds() const;
+  // Destroy automatically once playback has finished (fire-and-forget SE/BGM).
+  PROPERTY(autoDelete, mAutoDelete)
+
+  [[nodiscard]] usize playbackPosition() const;
+  [[nodiscard]] float playbackPositionSeconds() const;
 };
 } // namespace danmakufu

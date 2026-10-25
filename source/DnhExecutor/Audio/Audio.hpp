@@ -1,87 +1,72 @@
 #pragma once
 
+#include "Assets/AssetInfoPanel.hpp"
 #include "Assets/AssetManager.hpp"
-#include "Utility/ImGuiLogWindow.hpp"
 
-#include "Core/Thread.hpp"
-
-#include "AudioGroup.hpp"
+#include "AudioPlayer.hpp"
 #include "AudioSource.hpp"
 
-#include <miniaudio.h>
-
 namespace danmakufu {
-//*******************************************************************
-// AudioManager (does not have AssetManager because it has miniaudio as its asset manager)
-//*******************************************************************
-class AudioManager final : public AssetManager<AudioSource>, public Singleton<AudioManager> {
-  friend class Singleton;
+//****************************************************************************
+// AudioManager
+//	Owns the SDL_mixer mixer (one playback device), the cache of AudioSources and the per-division
+//	master volumes. Mixing runs on SDL's audio thread; the game thread only creates/controls
+//	players (all MIX_* calls are thread-safe) and calls update() once a frame.
+//****************************************************************************
+class AudioManager final : public AssetManager<AudioSource> {
+  friend class AssetRegistry;
 
-public:
-  class InfoPanel;
+  MIX_Mixer *mMixer{nullptr};
 
-private:
-  Box<ma_resource_manager, decltype(&ma_resource_manager_uninit)> mResManager{new ma_resource_manager,
-                                                                              ma_resource_manager_uninit};
-  Box<ma_engine, decltype(&ma_engine_uninit)> mEngine{new ma_engine, ma_engine_uninit};
+  Array<float, AUDIO_DIVISION_COUNT> mDivisionVolume{1.f, 1.f, 1.f};
 
   Mutex mMutex;
+  Vec<Weak<AudioPlayer>> mPlayers; // every live player, for fades
+  Vec<Rc<AudioPlayer>> mOwned;     // fire-and-forget players, dropped once they finish
 
-  HashMap<int, Box<AudioGroup>> mAudioGroups;
+  stdch::steady_clock::time_point mLastUpdate{stdch::steady_clock::now()};
 
-  Rc<InfoPanel> mInfoPanel;
+  Rc<AssetInfoPanel<AudioSource>> mInfoPanel;
 
-  AudioManager();
+  explicit AudioManager(tf::Executor &executor);
+
+  static Vec<AssetColumn<AudioSource>> infoColumns();
+
+public:
   ~AudioManager() override;
 
-  void createAudioGroup(int index);
+  static AudioManager &instance();
 
-public:
-  Rc<AudioSource> source(const String &path);
+  [[nodiscard]] MIX_Mixer *mixer() const { return mMixer; }
 
+  Rc<AudioSource> source(const String &path) const { return find(path); }
+
+  // Loads (or returns the cached) source. Null for an invalid path / missing file, an Error-state
+  // asset when decoding failed.
   Rc<AudioSource> create(const String &path);
-  Rc<AudioSource> createAsync(const String &path);
 
-  AudioGroup *audioGroup(int index);
-};
+  // A new player on `source` (not started). Null if the source is not ready.
+  Rc<AudioPlayer> createPlayer(const Rc<AudioSource> &source, AudioDivision division = AudioDivision::SE);
 
-//*******************************************************************
-// AudioManager::InfoPanel
-//*******************************************************************
-class AudioManager::InfoPanel final : public LogPanel {
-  struct SourceDisplay {
-    enum class Column : uint8_t {
-      Address,
-      Name,
-      FullPath,
-      Uses,
-      Format,
-      Size,
-    };
+  // Creates and immediately starts a player that the manager owns until it finishes.
+  Rc<AudioPlayer> playOneShot(
+    const Rc<AudioSource> &source, AudioDivision division, bool loop = false, float loopStart = 0.f, float loopEnd = 0.f
+  );
 
-    void *address;
-    String fileName;
-    String fullPath;
-    long usageCount;
-    AudioFileFormat format;
-    uint64_t audioSize;
-    uint32_t channels;
-    uint32_t sampleRate;
+  // Master volume of a division (0~1), applied to every player in it.
+  [[nodiscard]] float divisionVolume(AudioDivision division) const;
+  void divisionVolume(AudioDivision division, float volume);
 
-    explicit SourceDisplay(const Rc<AudioSource> &data);
+  static const char *divisionTag(AudioDivision division);
 
-    static const ImGuiTableSortSpecs *imguiSortSpecs;
-    static bool compare(const SourceDisplay &a, const SourceDisplay &b);
-  };
+  void stopAll(int fadeMs = 0);
 
-  Vec<SourceDisplay> mDisplayList;
+  // Stops every player (script-owned or one-shot) currently using the source loaded from `path`.
+  void stopPath(const String &path, int fadeMs = 0);
 
-  AudioManager &mManager{instance()};
-
-public:
-  InfoPanel();
-
+  // Steps volume fades and reaps finished one-shots; also pumps the asset cache.
   void update() override;
-  void processGui() override;
+
+  Rc<AssetInfoPanel<AudioSource>> infoPanel() const { return mInfoPanel; }
 };
 } // namespace danmakufu

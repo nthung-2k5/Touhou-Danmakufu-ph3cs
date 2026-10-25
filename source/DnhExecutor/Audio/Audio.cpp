@@ -1,175 +1,172 @@
 #include "Audio.hpp"
 
+#include "Assets/AssetRegistry.hpp"
 #include "Core/Path.hpp"
 
 #include "Core/Exception.hpp"
-#include "File/FileManager.hpp"
+#include "Core/Log.hpp"
 
 using namespace danmakufu;
 
-//*******************************************************************
-// Custom VFS callbacks for miniaudio
-//*******************************************************************
-ma_result (*onInfo)(ma_vfs *pVFS, ma_vfs_file file, ma_file_info *pInfo);
-static ma_vfs_callbacks vfsCallbacks = {
-  .onOpen =
-    [](ma_vfs *, const char *pFilePath, const ma_uint32 openMode, ma_vfs_file *pFile) {
-      if (openMode != MA_OPEN_MODE_READ) {
-        return MA_NOT_IMPLEMENTED;
-      }
+static std::atomic<bool> gMixerAlive{false};
 
-      const FileManager &fileManager = FileManager::instance();
-      Rc<Stream> *wrapper = new Rc(fileManager.getFileStream(pFilePath));
-
-      *pFile = wrapper;
-      return MA_SUCCESS;
-    },
-  .onOpenW =
-    [](ma_vfs *pVFS, const wchar_t *pFilePath, const ma_uint32 openMode, ma_vfs_file *pFile) {
-      // Death to Windows
-      Array<char, 4096> utf8Path;
-      std::wcstombs(utf8Path.data(), pFilePath, utf8Path.size());
-
-      return vfsCallbacks.onOpen(pVFS, utf8Path.data(), openMode, pFile);
-    },
-  .onClose =
-    [](ma_vfs *, const ma_vfs_file file) {
-      const auto wrapper = static_cast<Rc<Stream> *>(file);
-      delete wrapper;
-
-      return MA_SUCCESS;
-    },
-  .onRead =
-    [](ma_vfs *, const ma_vfs_file file, void *pDst, const size_t sizeInBytes, size_t *pBytesRead) {
-      const auto stream = *static_cast<Rc<Stream> *>(file);
-      *pBytesRead = stream->read(Span<byte>{static_cast<byte *>(pDst), sizeInBytes});
-
-      return MA_SUCCESS;
-    },
-  .onWrite = nullptr,
-  .onSeek =
-    [](ma_vfs *, const ma_vfs_file file, const ma_int64 offset, const ma_seek_origin origin) {
-      const auto stream = *static_cast<Rc<Stream> *>(file);
-
-      SeekOrigin streamOrigin{};
-      switch (origin) {
-      case ma_seek_origin_start:
-        streamOrigin = SeekOrigin::Begin;
-        break;
-      case ma_seek_origin_current:
-        streamOrigin = SeekOrigin::Current;
-        break;
-      case ma_seek_origin_end:
-        streamOrigin = SeekOrigin::End;
-        break;
-      default:
-        std::unreachable();
-      }
-
-      stream->seek(offset, streamOrigin);
-      return MA_SUCCESS;
-    },
-  .onTell =
-    [](ma_vfs *, const ma_vfs_file file, ma_int64 *pCursor) {
-      const auto stream = *static_cast<Rc<Stream> *>(file);
-      *pCursor = stream->position();
-
-      return MA_SUCCESS;
-    },
-  .onInfo =
-    [](ma_vfs *, const ma_vfs_file file, ma_file_info *pInfo) {
-      const auto stream = *static_cast<Rc<Stream> *>(file);
-      pInfo->sizeInBytes = stream->length();
-
-      return MA_SUCCESS;
-    },
-};
+bool danmakufu::audioMixerAlive() { return gMixerAlive.load(std::memory_order::acquire); }
 
 //*******************************************************************
 // AudioManager
 //*******************************************************************
-AudioManager::AudioManager() {
-  createAudioGroup(AudioGroup::BGM);
-  createAudioGroup(AudioGroup::SE);
+static constexpr Array<const char *, AUDIO_DIVISION_COUNT> DIVISION_TAGS{"dnh.bgm", "dnh.se", "dnh.voice"};
 
+AudioManager::AudioManager(tf::Executor &executor) : AssetManager{"Audio", executor} {
   DNH_LOG_DEBUG("AudioManager: Initializing");
 
-  ma_resource_manager_config rmConfig = ma_resource_manager_config_init();
-  rmConfig.pVFS = &vfsCallbacks;
-
-  if (const ma_result result = ma_resource_manager_init(&rmConfig, mResManager.get()); result != MA_SUCCESS) {
-    throw Exception(std::format("AudioManager: ma_resource_manager_init failure. [{}]", ma_result_description(result)));
+  if (!MIX_Init()) {
+    throw Exception(std::format("AudioManager: MIX_Init failure. [{}]", SDL_GetError()));
   }
 
-  ma_engine_config engineConfig = ma_engine_config_init();
-  engineConfig.pResourceManager = mResManager.get();
-
-  if (const ma_result result = ma_engine_init(&engineConfig, mEngine.get()); result != MA_SUCCESS) {
-    throw Exception(std::format("AudioManager: ma_engine_init failure. [{}]", ma_result_description(result)));
+  // The default playback device with SDL_mixer's preferred format. Without a device the game keeps
+  // running silently (players can't be created) instead of refusing to start.
+  mMixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+  if (mMixer) {
+    gMixerAlive.store(true, std::memory_order::release);
+  } else {
+    DNH_LOG_ERROR("AudioManager: Failed to open the playback device, audio is disabled. [{}]", SDL_GetError());
   }
-
-  // Initialize sound groups for each division
-  createAudioGroup(AudioGroup::BGM);
-  createAudioGroup(AudioGroup::SE);
 
   DNH_LOG_DEBUG("AudioManager: Initialized");
+  for (int i = 0, n = MIX_GetNumAudioDecoders(); i < n; ++i) {
+    DNH_LOG_DEBUG("AudioManager: decoder [{}]", MIX_GetAudioDecoder(i));
+  }
+
+  mInfoPanel = std::make_shared<AssetInfoPanel<AudioSource>>("Sound", *this, infoColumns());
 }
 
 AudioManager::~AudioManager() {
   DNH_LOG_DEBUG("AudioManager: Finalizing");
+
+  {
+    Lock lock(mMutex);
+    mOwned.clear();
+    mPlayers.clear();
+  }
+
+  // Destroys every remaining track, then (MIX_Quit) every MIX_Audio: flip the flag first so the
+  // AudioPlayer / AudioSource destructors that run later don't free them a second time.
+  gMixerAlive.store(false, std::memory_order::release);
+  if (mMixer) MIX_DestroyMixer(mMixer);
+  MIX_Quit();
+
   DNH_LOG_DEBUG("AudioManager: Finalized");
 }
 
-void AudioManager::createAudioGroup(const int index) {
-  if (mAudioGroups.contains(index)) return;
-
-  mAudioGroups.insert_or_assign(index, std::make_unique<AudioGroup>(mEngine.get()));
-}
-
-Rc<AudioSource> AudioManager::source(const String &path) { return fetchCache(path); }
+AudioManager &AudioManager::instance() { return AssetRegistry::instance().audio(); }
 
 Rc<AudioSource> AudioManager::create(const String &path) {
-  Lock lock(this->lock());
+  return getOrCreateFromFile<AudioSource::Loader>(path, mMixer);
+}
 
-  if (const auto src = source(path)) {
-    return src;
+const char *AudioManager::divisionTag(const AudioDivision division) {
+  return DIVISION_TAGS[std::clamp(static_cast<int>(division), 0, AUDIO_DIVISION_COUNT - 1)];
+}
+
+float AudioManager::divisionVolume(const AudioDivision division) const {
+  return mDivisionVolume[std::clamp(static_cast<int>(division), 0, AUDIO_DIVISION_COUNT - 1)];
+}
+
+void AudioManager::divisionVolume(const AudioDivision division, const float volume) {
+  const int index = std::clamp(static_cast<int>(division), 0, AUDIO_DIVISION_COUNT - 1);
+  mDivisionVolume[index] = std::clamp(volume, 0.f, 1.f);
+
+  if (mMixer) MIX_SetTagGain(mMixer, DIVISION_TAGS[index], mDivisionVolume[index]);
+}
+
+Rc<AudioPlayer> AudioManager::createPlayer(const Rc<AudioSource> &source, const AudioDivision division) {
+  if (!mMixer || !source) return nullptr;
+
+  auto player = std::make_shared<AudioPlayer>(*this, source);
+  if (!player->isValid()) return nullptr;
+
+  player->division(division);
+
+  Lock lock(mMutex);
+  mPlayers.emplace_back(player);
+  return player;
+}
+
+Rc<AudioPlayer> AudioManager::playOneShot(
+  const Rc<AudioSource> &source, const AudioDivision division, const bool loop, const float loopStart,
+  const float loopEnd
+) {
+  Rc<AudioPlayer> player = createPlayer(source, division);
+  if (!player) return nullptr;
+
+  player->autoDelete(true);
+  if (loop) {
+    player->loop(true);
+    player->loopTime(loopStart, loopEnd);
   }
+  player->play();
 
-  return load<AudioSource::Loader>(path, mEngine.get(), false);
+  Lock lock(mMutex);
+  mOwned.push_back(player);
+  return player;
 }
 
-Rc<AudioSource> AudioManager::createAsync(const String &path) {
-  Lock lock(this->lock());
-
-  if (const auto src = source(path)) {
-    return src;
-  }
-
-  return loadAsync<AudioSource::Loader>(path, mEngine.get(), true);
-}
-
-AudioGroup *AudioManager::audioGroup(const int index) {
-  return findOptional(mAudioGroups, index)
-    .transform([](const Box<AudioGroup> &group) { return group.get(); })
-    .value_or(nullptr);
-}
-
-//*******************************************************************
-// AudioManager::InfoPanel
-//*******************************************************************
-AudioManager::InfoPanel::InfoPanel() : LogPanel{"Sound"} {}
-
-void AudioManager::InfoPanel::update() {
-  auto assets = mManager.validAssets();
-  mDisplayList.assign_range(assets | views::transform([](const Rc<AudioSource> &data) { return SourceDisplay(data); }));
-
-  if (SourceDisplay::imguiSortSpecs) {
-    if (mDisplayList.size() > 1) {
-      ranges::sort(mDisplayList, SourceDisplay::compare);
+void AudioManager::stopAll(const int fadeMs) {
+  Vec<Rc<AudioPlayer>> players;
+  {
+    Lock lock(mMutex);
+    for (const auto &weak : mPlayers) {
+      if (Rc<AudioPlayer> player = weak.lock()) players.push_back(MOVE(player));
     }
   }
+
+  for (const auto &player : players) player->stop(fadeMs);
 }
 
+void AudioManager::stopPath(const String &path, const int fadeMs) {
+  const Option<String> key = Path::sanitize(path);
+  if (!key) return;
+
+  Vec<Rc<AudioPlayer>> players;
+  {
+    Lock lock(mMutex);
+    for (const auto &weak : mPlayers) {
+      if (Rc<AudioPlayer> player = weak.lock(); player && player->source()->name() == *key) {
+        players.push_back(MOVE(player));
+      }
+    }
+  }
+
+  for (const auto &player : players) player->stop(fadeMs);
+}
+
+void AudioManager::update() {
+  AssetManager::update();
+
+  const auto now = stdch::steady_clock::now();
+  const float dt = std::chrono::duration<float>(now - mLastUpdate).count();
+  mLastUpdate = now;
+
+  Lock lock(mMutex);
+
+  std::erase_if(mPlayers, [dt](const Weak<AudioPlayer> &weak) {
+    const Rc<AudioPlayer> player = weak.lock();
+    if (!player) return true;
+
+    player->stepFade(dt);
+    return false;
+  });
+
+  // Fire-and-forget players go away once they have been started and have run dry.
+  std::erase_if(mOwned, [](const Rc<AudioPlayer> &player) {
+    return player->mAutoDelete && player->mWasPlaying && !player->isPlaying() && !player->isPaused();
+  });
+}
+
+//*******************************************************************
+// AudioManager info panel columns
+//*******************************************************************
 static constexpr const char *audioFormatToString(const AudioFileFormat format) {
   switch (format) {
   case AudioFileFormat::Wave:
@@ -180,139 +177,90 @@ static constexpr const char *audioFormatToString(const AudioFileFormat format) {
     return "mp3";
   case AudioFileFormat::Flac:
     return "flac";
+  case AudioFileFormat::Opus:
+    return "opus";
   default:
     return "unknown";
   }
 }
 
-void AudioManager::InfoPanel::processGui() {
-  if (const float height = ImGui::GetContentRegionAvail().y - 16;
-      ImGui::BeginChild("psound_child_table", ImVec2(0, height), 0, ImGuiWindowFlags_HorizontalScrollbar)) {
-    constexpr ImGuiTableFlags flags = ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable |
-                                      ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY |
-                                      ImGuiTableFlags_NoHostExtendX | ImGuiTableFlags_RowBg | ImGuiTableFlags_Sortable;
+static u64 audioSizeBytes(const Rc<AudioSource> &a) { return a->lengthSamples() * a->channels() * a->bytesPerSample(); }
 
-    if (ImGui::BeginTable("psound_table", 6, flags)) {
-      ImGui::TableSetupScrollFreeze(0, 1);
+Vec<AssetColumn<AudioSource>> AudioManager::infoColumns() {
+  Vec<AssetColumn<AudioSource>> columns;
+  columns.reserve(6);
 
-      constexpr auto sortDef = ImGuiTableColumnFlags_DefaultSort;
-      constexpr auto colFlags = ImGuiTableColumnFlags_WidthStretch;
-      ImGui::TableSetupColumn("Address", sortDef, 0, +SourceDisplay::Column::Address);
-      ImGui::TableSetupColumn("Name", colFlags | sortDef, 120, +SourceDisplay::Column::Name);
-      ImGui::TableSetupColumn("Path", colFlags | sortDef, 200, +SourceDisplay::Column::FullPath);
-      ImGui::TableSetupColumn("Uses", sortDef, 0, +SourceDisplay::Column::Uses);
-      ImGui::TableSetupColumn("Size", colFlags | sortDef, 80, +SourceDisplay::Column::Size);
-      ImGui::TableSetupColumn("Format", sortDef, 0, +SourceDisplay::Column::Format);
-
-      ImGui::TableHeadersRow();
-
-      if (ImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs()) {
-        if (specs->SpecsDirty) {
-          SourceDisplay::imguiSortSpecs = specs;
-          if (mDisplayList.size() > 1) {
-            ranges::sort(mDisplayList, SourceDisplay::compare);
-          }
-          specs->SpecsDirty = false;
-        }
-      }
-
-      {
-        ImGui::PushFont(nullptr, 15);
-#define SETCOL_FORMAT(f, s)                                                                                            \
-  ImGui::TableNextColumn();                                                                                            \
-  ImGui::Text(f, s);
-
-#define SETCOL(s)                                                                                                      \
-  ImGui::TableNextColumn();                                                                                            \
-  ImGui::TextUnformatted((s).c_str());
-
-        ImGuiListClipper clipper;
-        clipper.Begin(static_cast<int>(mDisplayList.size()));
-        while (clipper.Step()) {
-          for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
-            const SourceDisplay &item = mDisplayList.at(i);
-
-            ImGui::TableNextRow();
-
-            SETCOL_FORMAT("%p", item.address);
-
-            SETCOL(item.fileName);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fileName.c_str());
-
-            SETCOL(item.fullPath);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.fullPath.c_str());
-
-            SETCOL_FORMAT("%ld", item.usageCount);
-
-            SETCOL_FORMAT("%llu KB", item.audioSize / 1024U);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%llu", item.audioSize);
-
-            ImGui::TableSetColumnIndex(5);
-            ImGui::TextUnformatted(audioFormatToString(item.format));
-            if (ImGui::IsItemHovered()) {
-              ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None);
-              if (item.channels > 0 && item.sampleRate > 0)
-                ImGui::Text("%u Hz, %u ch", item.sampleRate, item.channels);
-              else
-                ImGui::Text("(metadata pending)");
-              ImGui::EndTooltip();
-            }
-          }
-        }
-
-        ImGui::PopFont();
-      }
-
-      ImGui::EndTable();
+  // NOTE: every field is spelled out explicitly below, even defaults - see the identical
+  // comment in Graphics/Texture.cpp::infoColumns() for why.
+  columns.push_back(
+    {
+      .header = "Address",
+      .width = 0.f,
+      .stretch = true,
+      .defaultSort = true,
+      .tooltip = false,
+      .text = [](const Rc<AudioSource> &a) { return std::format("{}", static_cast<void *>(a.get())); },
+      .order = [](const Rc<AudioSource> &a, const Rc<AudioSource> &b) { return a.get() <=> b.get(); },
     }
-  }
-  ImGui::EndChild();
-}
-
-AudioManager::InfoPanel::SourceDisplay::SourceDisplay(const Rc<AudioSource> &data)
-    : address{data.get()}, fileName{Path::fileName(data->name())}, fullPath{data->name()},
-      usageCount{data.use_count() - 1}, format{data->format()},
-      audioSize{data->lengthSamples() * data->channels() * data->bytesPerSample()}, channels{data->channels()},
-      sampleRate{data->sampleRate()} {}
-
-const ImGuiTableSortSpecs *AudioManager::InfoPanel::SourceDisplay::imguiSortSpecs = nullptr;
-
-bool AudioManager::InfoPanel::SourceDisplay::compare(const SourceDisplay &a, const SourceDisplay &b) {
-  for (int i = 0; i < imguiSortSpecs->SpecsCount; ++i) {
-    const ImGuiTableColumnSortSpecs &spec = imguiSortSpecs->Specs[i];
-    std::strong_ordering rcmp = std::strong_ordering::equal;
-
-    switch (static_cast<Column>(spec.ColumnUserID)) {
-    case Column::Address:
-      rcmp = a.address <=> b.address;
-      break;
-    case Column::Name:
-      rcmp = a.fileName <=> b.fileName;
-      break;
-    case Column::FullPath:
-      rcmp = a.fullPath <=> b.fullPath;
-      break;
-    case Column::Uses:
-      rcmp = a.usageCount <=> b.usageCount;
-      break;
-    case Column::Format:
-      rcmp = +a.format <=> +b.format;
-      break;
-    case Column::Size:
-      rcmp = a.audioSize <=> b.audioSize;
-      break;
-    default:
-      break;
+  );
+  columns.push_back(
+    {
+      .header = "Name",
+      .width = 120.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = true,
+      .text = [](const Rc<AudioSource> &a) { return String{Path::fileName(a->name())}; },
+      .order = [](
+                 const Rc<AudioSource> &a, const Rc<AudioSource> &b
+               ) { return Path::fileName(a->name()) <=> Path::fileName(b->name()); },
     }
-
-    if (rcmp != 0) {
-      if (spec.SortDirection == ImGuiSortDirection_Ascending) {
-        return rcmp < 0;
-      }
-      return rcmp > 0;
+  );
+  columns.push_back(
+    {
+      .header = "Path",
+      .width = 200.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = true,
+      .text = [](const Rc<AudioSource> &a) { return a->name(); },
+      .order = [](const Rc<AudioSource> &a, const Rc<AudioSource> &b) { return a->name() <=> b->name(); },
     }
-  }
+  );
+  columns.push_back(
+    {
+      .header = "Uses",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<AudioSource> &a) { return std::to_string(a.use_count() - 1); },
+      .order = [](const Rc<AudioSource> &a, const Rc<AudioSource> &b) { return a.use_count() <=> b.use_count(); },
+    }
+  );
+  columns.push_back(
+    {
+      .header = "Size",
+      .width = 80.f,
+      .stretch = true,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<AudioSource> &a) { return std::format("{} KB", audioSizeBytes(a) / 1024U); },
+      .order =
+        [](const Rc<AudioSource> &a, const Rc<AudioSource> &b) { return audioSizeBytes(a) <=> audioSizeBytes(b); },
+    }
+  );
+  columns.push_back(
+    {
+      .header = "Format",
+      .width = 0.f,
+      .stretch = false,
+      .defaultSort = false,
+      .tooltip = false,
+      .text = [](const Rc<AudioSource> &a) { return String{audioFormatToString(a->format())}; },
+      .order = [](const Rc<AudioSource> &a, const Rc<AudioSource> &b) { return +a->format() <=> +b->format(); },
+    }
+  );
 
-  // Final fallback
-  return a.address < b.address;
+  return columns;
 }
