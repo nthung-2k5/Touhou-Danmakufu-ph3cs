@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-mingw:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The same MinGW-w64 family the project is developed with (GCC with C++23 library support).
+      - uses: egor-tensin/setup-mingw@v2
+        with:
+          platform: x64
+
+      - name: Restore dependency caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}
+          restore-keys: deps-windows-mingw-
+
+      # vcpkg.json pins a builtin-baseline, which needs a full clone for version resolution.
+      - name: Install vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP/vcpkg"
+          & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build/ci -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-mingw-static
+
+      - name: Build
+        run: cmake --build build/ci --parallel
+
+      # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
+      - name: Native tests
+        run: ctest --test-dir build/ci -LE gpu --output-on-failure
+
+      # After the CMake build, not alongside it: both write managed/Danmakufu.Host/obj.
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests

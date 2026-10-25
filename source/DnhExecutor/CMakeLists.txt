@@ -227,14 +227,3 @@ dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSp
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/Samples/Samples.csproj" "script/sample")
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/ExRumia/ExRumia.csproj" "script/ExRumia")
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/DefaultPlayer/DefaultPlayer.csproj" "script/player/default_player")
-
-# Standalone correctness test for Assets/AssetManager.hpp - deliberately independent of the
-# main DnhExecutor target (no SDL/GPU/GcLib), so it builds and runs even while DnhExecutor
-# itself does not (see Assets/test/AssetManagerTest.cpp's header comment). Links DnhCore for
-# Log::instance()/Path's out-of-line pieces and Taskflow for tf::Executor; DnhArchive::Reader
-# and DnhConfiguration are pulled in only so File/FileManager.hpp's #includes resolve (the
-# test never calls FileManager, so their .cpp files are never actually linked in/needed).
-add_executable(AssetManagerTest Assets/test/AssetManagerTest.cpp)
-target_include_directories(AssetManagerTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(AssetManagerTest PRIVATE DnhCore DnhArchive::Reader DnhConfiguration Taskflow::Taskflow)
-target_compile_features(AssetManagerTest PRIVATE cxx_std_23)

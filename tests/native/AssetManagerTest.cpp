@@ -1,10 +1,7 @@
-// Standalone correctness test for AssetManager<T> - deliberately independent of SDL/GPU/GcLib
-// (Assets/*.hpp pulls in only Core/, Archive/ and Configuration/ headers, and this file avoids
-// ever calling FileManager::getFileStream(), so nothing from File/FileManager.cpp needs to be
-// linked either) so it builds and runs even while the rest of the DnhExecutor target does not.
-// See CMakeLists.txt (add_executable(AssetManagerTest ...)) for how this is wired up.
+// Correctness tests for AssetManager<T>, independent of SDL/GPU: Assets/*.hpp pulls in only Core/,
+// Archive/ and Configuration/ headers, and nothing here calls FileManager::getFileStream().
 //
-// Covers, by defect number from the asset-system refactor plan:
+// Covers, by defect number from the asset-system refactor:
 //   #1  re-entrant/concurrent getOrCreate() on the same key must not deadlock or duplicate-load
 //   #7  a failed load is never cached
 //   #8  async argument capture must not use-after-move (double std::forward)
@@ -13,25 +10,14 @@
 //   #16 prune() reclaims cache slots whose asset has been destroyed
 // Run under a thread sanitizer build for the concurrency-sensitive cases.
 
+#include <doctest/doctest.h>
+
 #include "Assets/AssetManager.hpp"
 
 #include <chrono>
-#include <iostream>
 #include <thread>
 
 using namespace danmakufu;
-
-namespace {
-int gFailures = 0;
-} // namespace
-
-#define CHECK(cond)                                                                                                    \
-  do {                                                                                                                 \
-    if (!(cond)) {                                                                                                     \
-      std::cerr << "FAILED: " #cond " (" << __FILE__ << ":" << __LINE__ << ")\n";                                      \
-      ++gFailures;                                                                                                     \
-    }                                                                                                                  \
-  } while (0)
 
 namespace {
 class TestAsset final : public Asset {
@@ -63,43 +49,51 @@ public:
   Rc<TestAsset> createAsync(const String &key) { return getOrCreateAsync<TestLoader>(key); }
 };
 
-void testBasicCaching() {
+void drainUntilFinished(TestManager &mgr, const Rc<TestAsset> &asset) {
+  for (int i = 0; i < 200 && !asset->isFinished(); ++i) {
+    mgr.update();
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+}
+} // namespace
+
+TEST_CASE("asset manager: a second request hits the cache") {
   tf::Executor exec(1);
   TestManager mgr{exec};
 
   const Rc<TestAsset> a = mgr.create("foo");
-  CHECK(a != nullptr);
+  REQUIRE(a != nullptr);
   CHECK(a->state() == AssetState::Ready);
 
   const Rc<TestAsset> b = mgr.create("foo");
-  CHECK(a.get() == b.get()); // cache hit: same object, not a second load
+  CHECK(a.get() == b.get()); // same object, not a second load
   CHECK(mgr.cachedCount() == 1);
 }
 
-void testFailureNotCached() {
+TEST_CASE("asset manager: a failed load is returned but never cached (#7)") {
   tf::Executor exec(1);
   TestManager mgr{exec};
 
   const Rc<TestAsset> a = mgr.create("fail1");
-  CHECK(a != nullptr); // caller still gets the Error-state asset back...
+  REQUIRE(a != nullptr); // the caller still gets the Error-state asset back...
   CHECK(a->state() == AssetState::Error);
-  CHECK(mgr.cachedCount() == 0); // ...but it must NOT be cached (#7)
+  CHECK(mgr.cachedCount() == 0); // ...but it must not be cached
   CHECK(mgr.find("fail1") == nullptr);
 }
 
-void testUnload() {
+TEST_CASE("asset manager: unload drops the lookup only (#12)") {
   tf::Executor exec(1);
   TestManager mgr{exec};
 
   const Rc<TestAsset> a = mgr.create("bar");
   CHECK(mgr.find("bar") != nullptr);
 
-  mgr.unload("bar"); // #12: must find the entry even without going through sanitize() first
+  mgr.unload("bar"); // must find the entry even without going through sanitize() first
   CHECK(mgr.find("bar") == nullptr);
-  CHECK(a != nullptr); // the caller's own Rc is unaffected - unload() only drops the lookup
+  CHECK(a != nullptr); // the caller's own Rc is unaffected
 }
 
-void testUnloadByRcDoesNotEvictNewerEntry() {
+TEST_CASE("asset manager: unloading a stale Rc does not evict a newer entry") {
   tf::Executor exec(1);
   TestManager mgr{exec};
 
@@ -113,7 +107,7 @@ void testUnloadByRcDoesNotEvictNewerEntry() {
   CHECK(mgr.find("baz").get() == fresh.get());
 }
 
-void testPrune() {
+TEST_CASE("asset manager: prune reclaims slots of destroyed assets (#16)") {
   tf::Executor exec(1);
   TestManager mgr{exec};
 
@@ -122,11 +116,11 @@ void testPrune() {
     CHECK(mgr.cachedCount() == 1);
   } // `a` destroyed here - the cache's weak_ptr is now expired
 
-  mgr.prune(); // #16
+  mgr.prune();
   CHECK(mgr.cachedCount() == 0);
 }
 
-void testConcurrentGetOrCreateSameKey() {
+TEST_CASE("asset manager: concurrent requests for one key never load it twice (#1)") {
   tf::Executor exec(4);
   TestManager mgr{exec};
 
@@ -137,63 +131,55 @@ void testConcurrentGetOrCreateSameKey() {
   for (int i = 0; i < kThreads; ++i) {
     threads.emplace_back([&, i] { results[i] = mgr.create("shared"); });
   }
-  for (std::thread &t : threads)
-    t.join();
+  for (std::thread &t : threads) t.join();
 
-  // #1: no two threads may ever end up with two DIFFERENT TestAsset objects for the same
-  // key - every non-null result must point at the same object. A thread that loses the
-  // race to start the load gets nullptr (logged as a concurrent/recursive load), never an
-  // independent second load of "shared". (Which threads "win" depends on scheduling - a
-  // thread arriving after the winner already cached the result also legitimately gets a
-  // non-null hit, so this only asserts consistency, not a specific winner count.)
+  // No two threads may end up with two different assets for the same key. A thread that loses
+  // the race to start the load gets nullptr (logged as a concurrent/recursive load), never an
+  // independent second load; one arriving after the winner cached the result gets a normal hit.
+  // So this asserts consistency, not a specific winner count.
   TestAsset *winner = nullptr;
   int successes = 0;
   for (const Rc<TestAsset> &r : results) {
     if (!r) continue;
     ++successes;
-    if (!winner)
+    if (!winner) {
       winner = r.get();
-    else
+    } else {
       CHECK(r.get() == winner);
+    }
   }
   CHECK(successes >= 1);
   CHECK(mgr.cachedCount() == 1);
 }
 
-void drainUntilFinished(TestManager &mgr, const Rc<TestAsset> &asset) {
-  for (int i = 0; i < 200 && !asset->isFinished(); ++i) {
-    mgr.update();
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  }
-}
-
-void testAsyncRoundTrip() {
+TEST_CASE("asset manager: an async load finishes through update() (#3, #6)") {
   tf::Executor exec(2);
   TestManager mgr{exec};
 
   const Rc<TestAsset> a = mgr.createAsync("async1");
-  CHECK(a != nullptr);
+  REQUIRE(a != nullptr);
 
-  drainUntilFinished(mgr, a); // #3/#6: nothing finalizes an async load except update()
+  drainUntilFinished(mgr, a); // nothing finalizes an async load except update()
   CHECK(a->state() == AssetState::Ready);
   CHECK(mgr.find("async1").get() == a.get());
 }
 
-void testAsyncFailureNotCached() {
+TEST_CASE("asset manager: a failed async load is not cached either (#7)") {
   tf::Executor exec(2);
   TestManager mgr{exec};
 
   const Rc<TestAsset> a = mgr.createAsync("fail_async");
+  REQUIRE(a != nullptr);
   drainUntilFinished(mgr, a);
 
   CHECK(a->state() == AssetState::Error);
-  CHECK(mgr.find("fail_async") == nullptr); // #7 for the async path too
+  CHECK(mgr.find("fail_async") == nullptr);
 }
 
-void testAsyncManyDoNotUseAfterMove() {
-  // #8: the old double-std::forward capture was a use-after-move risk for by-value loader
-  // arguments. TestLoader takes none, so this instead stresses the capture/dispatch path
-  // itself under TSan by firing many concurrent async loads with distinct keys.
+TEST_CASE("asset manager: many concurrent async loads (#8)") {
+  // The old double-std::forward capture was a use-after-move risk for by-value loader arguments.
+  // TestLoader takes none, so this stresses the capture/dispatch path itself (most useful under
+  // TSan) by firing many concurrent async loads with distinct keys.
   tf::Executor exec(4);
   TestManager mgr{exec};
 
@@ -210,28 +196,6 @@ void testAsyncManyDoNotUseAfterMove() {
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
   }
 
-  for (const Rc<TestAsset> &a : assets)
-    CHECK(a->state() == AssetState::Ready);
+  for (const Rc<TestAsset> &a : assets) CHECK(a->state() == AssetState::Ready);
   CHECK(mgr.cachedCount() == static_cast<usize>(kCount));
-}
-} // namespace
-
-int main() {
-  testBasicCaching();
-  testFailureNotCached();
-  testUnload();
-  testUnloadByRcDoesNotEvictNewerEntry();
-  testPrune();
-  testConcurrentGetOrCreateSameKey();
-  testAsyncRoundTrip();
-  testAsyncFailureNotCached();
-  testAsyncManyDoNotUseAfterMove();
-
-  if (gFailures == 0) {
-    std::cout << "All AssetManager tests passed.\n";
-    return 0;
-  }
-
-  std::cerr << gFailures << " AssetManager test(s) failed.\n";
-  return 1;
 }

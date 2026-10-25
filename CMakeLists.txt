@@ -59,3 +59,9 @@ list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
 
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/external")
 add_subdirectory(source)
+
+option(DNH_BUILD_TESTS "Build the native unit tests (DnhTests)" ON)
+if(DNH_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

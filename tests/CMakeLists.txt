@@ -1,0 +1,49 @@
+# Native unit tests. One executable (DnhTests, doctest) covering the libraries and header-only
+# pieces that don't need a window or a GPU: Core, Archive, Configuration and the asset manager.
+# Tests that need a GL context carry the "gpu" CTest label and are skipped in hosted CI
+# (ctest -LE gpu).
+
+# Header-only, so only the source is fetched: doctest 2.4.11's own CMakeLists.txt declares a minimum
+# CMake version that CMake 4 no longer accepts.
+CPMAddPackage(
+    NAME doctest
+    GITHUB_REPOSITORY doctest/doctest
+    GIT_TAG v2.4.11
+    DOWNLOAD_ONLY YES
+)
+add_library(doctest INTERFACE)
+target_include_directories(doctest SYSTEM INTERFACE "${doctest_SOURCE_DIR}")
+add_library(doctest::doctest ALIAS doctest)
+
+add_executable(DnhTests
+    native/main.cpp
+    native/ArchiveTest.cpp
+    native/AssetManagerTest.cpp
+    native/ConfigurationTest.cpp
+    native/MathTest.cpp
+    native/PathTest.cpp
+    native/RecordBufferTest.cpp
+)
+
+target_include_directories(DnhTests PRIVATE
+    native
+    # Assets/AssetManager.hpp includes "File/FileManager.hpp" relative to DnhExecutor's root; the
+    # test never calls FileManager, so none of DnhExecutor's .cpp files are linked in.
+    "${CMAKE_SOURCE_DIR}/source/DnhExecutor"
+)
+
+target_link_libraries(DnhTests PRIVATE
+    doctest::doctest
+    DnhCore
+    DnhArchive::Reader
+    DnhArchive::Writer
+    DnhConfiguration
+    Taskflow::Taskflow
+)
+target_compile_features(DnhTests PRIVATE cxx_std_23)
+
+# Built into the build tree rather than bin_th_dnh/ so test runs never touch the game's working
+# directory (config.dat, replays, ...).
+set_target_properties(DnhTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
+
+add_test(NAME DnhTests COMMAND DnhTests)

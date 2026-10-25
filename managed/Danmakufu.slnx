@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Host/">
+    <Project Path="Danmakufu.Host/Danmakufu.Host.csproj" />
+    <Project Path="Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Scripts/">
+    <Project Path="Samples/HelloSprite/HelloSprite.csproj" />
+    <Project Path="Scripts/DefaultPlayer/DefaultPlayer.csproj" />
+    <Project Path="Scripts/ExRumia/ExRumia.csproj" />
+    <Project Path="Scripts/Samples/Samples.csproj" />
+  </Folder>
+</Solution>

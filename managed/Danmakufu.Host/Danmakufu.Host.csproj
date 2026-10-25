@@ -27,6 +27,7 @@
   <ItemGroup>
     <!-- the default player is a separate script assembly that works on the stage's bookkeeping -->
     <InternalsVisibleTo Include="DefaultPlayer" />
+    <InternalsVisibleTo Include="Danmakufu.Host.Tests" />
   </ItemGroup>
 
 </Project>
