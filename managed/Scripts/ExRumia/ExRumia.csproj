@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The ported ExRumia sample (script/ExRumia/*.txt of the original distribution): a boss fight with a normal
+    attack and a spell card, the Plural script playing both, and a Stage script wrapping that. Built into
+    <exe dir>/script/ExRumia/ next to its pictures.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ExRumia</RootNamespace>
+    <AssemblyName>ExRumia</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj" />
+  </ItemGroup>
+
+</Project>

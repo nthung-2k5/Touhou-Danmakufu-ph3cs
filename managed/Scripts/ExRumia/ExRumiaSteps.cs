@@ -1,0 +1,207 @@
+using Danmakufu.Host;
+
+namespace ExRumia;
+
+/// <summary>What both steps share: Rumia's sprite follows her movement, and both end the same way.</summary>
+public abstract class ExRumiaStep : BossStep
+{
+    private bool _concentrating;
+
+    /// <summary>The spell card poses "concentrating" while this is set.</summary>
+    protected bool ConcentrationMotion
+    {
+        get => _concentrating;
+        set => _concentrating = value;
+    }
+
+    public override void Initialize()
+    {
+        AddTask(Work());
+        AddTask(Render());
+        AddTask(End());
+
+        Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.ConvertToItem, ShotOwner.Enemy, 0, 0); // clear every shot on arrival
+    }
+
+    // @MainLoop { yield; } - everything happens in the tasks
+    public override IEnumerable<object?> MainLoop()
+    {
+        while (true) yield return null;
+    }
+
+    /// <summary>The boss's behaviour.</summary>
+    protected abstract IEnumerable<object?> Work();
+
+    /// <summary>The pose to show while standing still.</summary>
+    protected virtual RectF StandingPose() => RectF.FromLTRB(64, 1, 127, 64);
+
+    // TRender: pose from the movement direction
+    private IEnumerable<object?> Render()
+    {
+        Boss.SetTexture(ScriptDirectory + "ExRumia.png");
+
+        while (!Boss.IsDeleted)
+        {
+            double angle = Boss.DirectionAngle;
+            double speed = Boss.Speed;
+            if (speed == 0) Boss.SetSourceRect(StandingPose());
+            else if (Deg.Cos(angle) > 0) Boss.SetSourceRect(RectF.FromLTRB(192, 1, 255, 64));
+            else if (Deg.Cos(angle) < 0) Boss.SetSourceRect(RectF.FromLTRB(128, 1, 191, 64));
+            Boss.SetDestCenter();
+
+            yield return null;
+        }
+    }
+
+    // TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
+    private IEnumerable<object?> End()
+    {
+        while (Boss.Life > 0) yield return null;
+
+        float ex = Boss.X;
+        float ey = Boss.Y;
+        AddTask(DefaultEffects.ExplosionA(ex, ey, 10, 0.6f));
+        Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.ConvertToItem, ShotOwner.Enemy, 0, 0);
+        Boss.Delete();
+
+        yield return Frames(30);
+
+        CloseScript();
+    }
+}
+
+/// <summary>ExRumia01: Rumia's first, non-spell attack - two spinning rings every 8 frames.</summary>
+public sealed class ExRumia01 : ExRumiaStep
+{
+    public override double Life => 1500;
+
+    public override double TimerSeconds => 60;
+
+    protected override IEnumerable<object?> Work()
+    {
+        // Fly to (cx, 60) over 60 frames
+        float cx = Stage.FrameWidth / 2;
+        Boss.MoveTo(cx, 60, 60);
+        yield return Frames(60);
+
+        int frame = 0;
+        while (!Boss.IsDeleted)
+        {
+            float ex = Boss.X;
+            float ey = Boss.Y;
+
+            if (frame % 8 == 0)
+            {
+                for (int i = 0; i < 360; i += 30)
+                {
+                    Shot.CreateA2(ex, ey, 7, i + frame, -0.4f, 4, DS.RICE_S_BLUE, 0);
+                    Shot.CreateA2(ex, ey, 5, i - frame, -0.4f, 3, DS.RICE_S_RED, 0);
+                }
+            }
+
+            if (frame == 90)
+            {
+                float px = Player.Current!.X;
+                Boss.MoveTo(px + Stage.Rand(-50, 50), Stage.Rand(20, 50), 60);
+            }
+
+            if (frame == 150) frame = 29;
+
+            Boss.SetIntersectionCircleToShot(ex, ey, 32);
+            Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
+
+            frame++;
+            yield return null;
+        }
+    }
+}
+
+/// <summary>ExRumiaSpell01: "Star Sign - Midnight Reverie", Rumia's first spell card.</summary>
+[Script(
+    ScriptType.Single,
+    Title = "星符「ミッドナイトレヴァリエ」",
+    Text = "Exルーミア最初のスペルカード：[r]星符「ミッドナイトレヴァリエ」",
+    Image = "./ExRumia(星符「ミッドナイトレヴァリエ」).jpg",
+    Background = "script/default_system/Default_Background_IceMountain.txt")]
+public sealed class ExRumiaSpell01 : ExRumiaStep
+{
+    public override double Life => 300;
+
+    public override double TimerSeconds => 60;
+
+    public override long SpellScore => 30000;
+
+    public override void Initialize()
+    {
+        Boss.SetDamageRate(0.1, 0.1); // takes only 10% damage
+        base.Initialize();
+        AddTask(HitCircles());
+    }
+
+    protected override RectF StandingPose() =>
+        ConcentrationMotion ? RectF.FromLTRB(64, 1, 127, 64) : RectF.FromLTRB(1, 1, 64, 64);
+
+    // The original registered the hit circles in @MainLoop
+    private IEnumerable<object?> HitCircles()
+    {
+        while (true)
+        {
+            float ex = Boss.X;
+            float ey = Boss.Y;
+            Boss.SetIntersectionCircleToShot(ex, ey, 32);
+            Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
+            yield return null;
+        }
+    }
+
+    protected override IEnumerable<object?> Work()
+    {
+        float cx = Stage.FrameWidth / 2;
+        Boss.MoveTo(cx, 60, 60);
+        yield return Frames(60);
+
+        StartSpell();
+
+        while (!Boss.IsDeleted)
+        {
+            yield return Frames(90);
+            AddTask(ShotBlue(0, 135));
+            AddTask(ShotBlue(180, 45));
+
+            yield return Frames(160);
+            AddTask(ShotRed(0, 90));
+            AddTask(ShotRed(180, 90));
+
+            yield return Frames(50);
+            ConcentrationMotion = true;
+
+            yield return Frames(100);
+            ConcentrationMotion = false;
+        }
+    }
+
+    private IEnumerable<object?> ShotBlue(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_BLUE, DS.BALL_S_BLUE);
+
+    private IEnumerable<object?> ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
+
+    // A big ball that slows, turns after 60 frames, and keeps throwing small shots in random directions
+    private IEnumerable<object?> BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
+    {
+        float ex = Boss.X;
+        float ey = Boss.Y;
+        Shot? ball = Shot.CreateA2(ex, ey, 5, angle1, -0.08f, 0, bigGraphic, 0);
+        ball?.AddPattern(60, 5, angle2);
+
+        yield return Frames(60);
+
+        for (int i = 0; i < 300; i++)
+        {
+            if (ball is null || ball.IsDeleted) break;
+
+            float sx = ball.X;
+            float sy = ball.Y;
+            Shot.CreateA1(sx, sy, (float)Stage.Rand(0.5, 1.5), (float)Stage.Rand(0, 360), smallGraphic, 60);
+            yield return null;
+        }
+    }
+}
