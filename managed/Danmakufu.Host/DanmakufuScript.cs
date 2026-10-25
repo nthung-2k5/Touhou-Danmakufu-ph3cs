@@ -62,7 +62,7 @@ public abstract class DanmakufuScript : StageEventHandler
     protected ChildScript StartScript(DanmakufuScript child)
     {
         var tasks = new TaskManager();
-        child.Attach(tasks, Scheduler.ScriptDirectoryOf(child.GetType().Assembly.Location));
+        child.Attach(tasks, Scheduler.ScriptDirectoryOf(child.GetType().Assembly));
         child.Initialize();
         tasks.Add(child.MainLoop());
 
@@ -80,7 +80,7 @@ public abstract class DanmakufuScript : StageEventHandler
     protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null)
     {
         var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
-        var run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly.Location), info, replay, player)
+        var run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
         {
             ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
         };

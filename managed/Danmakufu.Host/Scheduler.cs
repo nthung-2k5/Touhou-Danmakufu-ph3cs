@@ -33,6 +33,7 @@ public sealed class Scheduler
 
     private readonly Dictionary<int, LoadedScript> _scripts = new();
     private int _nextHandle = 1;
+    private int _ticks;
 
     private Scheduler() { }
 
@@ -47,20 +48,20 @@ public sealed class Scheduler
             // The engine's own scripts (the end scene) live in the host assembly, which must not be loaded twice
             assembly = string.Equals(Path.GetFileName(assemblyPath), "Danmakufu.Host.dll", StringComparison.OrdinalIgnoreCase)
                 ? typeof(DanmakufuScript).Assembly
-                : context.LoadFromAssemblyPath(assemblyPath);
+                : context.LoadScriptAssembly(assemblyPath);
             script = CreateScriptInstance(assembly, typeName);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Failed to load script assembly '{assemblyPath}': {ex}");
-            context.Unload();
+            context.Retire();
             return 0;
         }
 
         if (script is null)
         {
             Console.Error.WriteLine($"'{assemblyPath}' has no public DanmakufuScript subclass{(typeName is null ? "" : $" named '{typeName}'")}.");
-            context.Unload();
+            context.Retire();
             return 0;
         }
 
@@ -89,7 +90,7 @@ public sealed class Scheduler
         {
             Console.Error.WriteLine($"Script '{assemblyPath}' threw during Initialize/MainLoop setup: {ex}");
             loaded.Tasks?.Clear();
-            context.Unload();
+            context.Retire();
             return 0;
         }
 
@@ -106,11 +107,13 @@ public sealed class Scheduler
         if (!_scripts.Remove(handle, out LoadedScript? loaded)) return;
         loaded.Tasks?.Clear();
         loaded.Stage?.Release(resetStage: false);
-        loaded.Context.Unload();
+        loaded.Context.Retire();
     }
 
     public void Tick()
     {
+        if (++_ticks % 60 == 0) ScriptLoadContext.CheckRetired();
+
         // Snapshot handles first - a task can load/unload another script mid-tick.
         foreach (int handle in _scripts.Keys.ToArray())
         {
@@ -130,8 +133,11 @@ public sealed class Scheduler
         }
     }
 
+    internal static string ScriptDirectoryOf(Assembly assembly) => ScriptDirectoryOf(ScriptLoadContext.PathOf(assembly) ?? "");
+
     internal static string ScriptDirectoryOf(string assemblyPath)
     {
+        if (assemblyPath.Length == 0) return "";
         string dir = Path.GetDirectoryName(Path.GetFullPath(assemblyPath)) ?? "";
         string rel = Path.GetRelativePath(Directory.GetCurrentDirectory(), dir).Replace('\\', '/');
         return rel is "." or "" ? "" : rel.TrimEnd('/') + "/";

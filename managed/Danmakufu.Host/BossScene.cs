@@ -292,7 +292,7 @@ public sealed class BossScene
         }
 
         var tasks = new TaskManager();
-        step.Attach(tasks, Scheduler.ScriptDirectoryOf(step.GetType().Assembly.Location));
+        step.Attach(tasks, Scheduler.ScriptDirectoryOf(step.GetType().Assembly));
         step.Scene = this;
         step.Bosses = bosses;
 

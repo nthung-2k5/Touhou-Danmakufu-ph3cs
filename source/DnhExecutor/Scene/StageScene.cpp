@@ -21,6 +21,38 @@ StageScene::StageScene(ScriptEntry entry, ScriptEntry player) : mEntry{MOVE(entr
     mPlayer.typeName
   );
   if (mHandle == 0) DNH_LOG_ERROR("StageScene: failed to load [{}]", mEntry.displayPath());
+
+  watchScriptFiles();
+}
+
+void StageScene::watchScriptFiles() {
+  for (const String &assembly : {mEntry.assemblyPath, mPlayer.assemblyPath}) {
+    if (assembly.empty()) continue;
+    Watched watched{.path = Path::getExecutableDirectory() / assembly};
+    std::error_code ec;
+    watched.loaded = fs::last_write_time(watched.path, ec);
+    if (!ec) mWatched.push_back(MOVE(watched));
+  }
+}
+
+// A build writes the DLL over a moment: a change is only acted on once the timestamp has stopped moving, so the stage
+// never reloads half a file.
+bool StageScene::scriptFilesChanged() {
+  bool changed = false;
+  for (Watched &watched : mWatched) {
+    std::error_code ec;
+    const auto now = fs::last_write_time(watched.path, ec);
+    if (ec) continue; // gone for the moment (a build deleting it first)
+    if (now == watched.loaded) {
+      watched.pending.reset();
+    } else if (watched.pending && *watched.pending == now) {
+      DNH_LOG_INFO("StageScene: [{}] changed on disk, reloading", watched.path.generic_string());
+      changed = true;
+    } else {
+      watched.pending = now;
+    }
+  }
+  return changed;
 }
 
 StageScene::~StageScene() {
@@ -69,12 +101,12 @@ void StageScene::startEndScene() {
 void StageScene::update() {
   const Input &input = Input::instance();
 
-  // R: back to the select screen, Backspace: restart (the original's debug keys).
+  // R: back to the select screen, Backspace (or F5): restart (the original's debug keys).
   if (input.getKeyState(SDL::SCANCODE_R) == KeyState::KEY_PUSH) {
     SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
     return;
   }
-  if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH) {
+  if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH || input.getKeyState(SDL::SCANCODE_F5) == KeyState::KEY_PUSH) {
     SceneManager::instance().change<StageScene>(mEntry, mPlayer);
     return;
   }
@@ -97,6 +129,11 @@ void StageScene::update() {
         SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
       }
     }
+    return;
+  }
+
+  if (mFrame % 60 == 59 && scriptFilesChanged()) {
+    SceneManager::instance().change<StageScene>(mEntry, mPlayer);
     return;
   }
 

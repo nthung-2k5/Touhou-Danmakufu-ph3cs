@@ -182,7 +182,7 @@ public sealed class StageRun
         string path = Path.GetFullPath(choice.AssemblyPath);
         _playerContext = new ScriptLoadContext(path);
 
-        Type? type = _playerContext.LoadFromAssemblyPath(path).GetType(choice.TypeName);
+        Type? type = _playerContext.LoadScriptAssembly(path).GetType(choice.TypeName);
         if (type is null || !typeof(PlayerScript).IsAssignableFrom(type))
             throw new InvalidOperationException($"'{choice.TypeName}' in '{choice.AssemblyPath}' is not a player script.");
 
@@ -194,7 +194,7 @@ public sealed class StageRun
 
     private void UnloadPlayer()
     {
-        _playerContext?.Unload();
+        _playerContext?.Retire();
         _playerContext = null;
     }
 
