@@ -1,18 +1,44 @@
 #pragma once
 
+#include "../Graphics/RenderState.hpp"
+#include "LegacyD3D.hpp"
+#include "Shapes.hpp"
+
 namespace danmakufu {
 //*******************************************************************
 // DxMath
 //*******************************************************************
+// Small shared helpers for the D3D9-shaped script-facing types (D3DCOLOR, the old LTRB DxRect
+// callers now ported to irect/rect) that don't have a natural home elsewhere. The old
+// ConstructRotationMatrix/MatrixApplyScaling/RotatePosFromXYZFactor/TransformVertex2D methods
+// here were dead code (zero callers) built on the deleted Vectorize:: SIMD helpers and the old
+// baked-VERTEX_TLX rendering path - removed rather than ported.
 class DxMath {
 public:
+  static u8color4 ARGBToColor(D3DCOLOR c);
+  static D3DCOLOR ColorToARGB(u8color4 c);
 
-  static void ConstructRotationMatrix(D3DXMATRIX *mat, const D3DXVECTOR2 &angleX, const D3DXVECTOR2 &angleY,
-                                      const D3DXVECTOR2 &angleZ);
-  static void MatrixApplyScaling(D3DXMATRIX *mat, const D3DXVECTOR3 &scale);
-  static D3DXVECTOR4 RotatePosFromXYZFactor(D3DXVECTOR4 &vec, D3DXVECTOR2 *angX, D3DXVECTOR2 *angY, D3DXVECTOR2 *angZ);
-  static void TransformVertex2D(VERTEX_TLX (&vert)[4], D3DXVECTOR2 *scale, D3DXVECTOR2 *angle, D3DXVECTOR2 *position,
-                                D3DXVECTOR2 *textureSize);
+  // D3DCOLOR (0xAARRGGBB) -> out[] = {A, R, G, B}
+  static void ToByteArray(D3DCOLOR color, byte *out) {
+    out[0] = static_cast<byte>(color >> 24);
+    out[1] = static_cast<byte>(color >> 16);
+    out[2] = static_cast<byte>(color >> 8);
+    out[3] = static_cast<byte>(color);
+  }
+
+  // Clamps to [0, 255] and truncates - mirrors the old ColorAccess::ClampColorRet(float) -> byte.
+  static byte ClampColorByte(float v);
+
+  // Per-channel modulation of two ARGB colors (mirrors the old ColorAccess::MultiplyColor).
+  static D3DCOLOR MultiplyColor(D3DCOLOR a, D3DCOLOR b);
+
+  // The stg-frame + shot/item/enemy "auto-delete when this far outside the frame" clip rect,
+  // rebuilt identically at every StgShotObject/StgItemObject/StgEnemyObject::_DeleteInAutoClip
+  // call site in the old code: irect::fromLTRB(clipBase.left(), clipBase.top(),
+  // stgFrame.width()+clipBase.right(), stgFrame.height()+clipBase.bottom()).
+  static irect ComputeAutoDeleteClip(const irect &stgFrame, const irect &clipBase);
+
+  static TextureFilter ToTextureFilter(D3DTEXTUREFILTERTYPE f);
 };
 
 class DxIntersect {

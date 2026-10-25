@@ -9,7 +9,12 @@ class ManagedScript;
 //*******************************************************************
 // ScriptManager
 //*******************************************************************
-class ScriptManager : public gstd::FileManager::LoadThreadListener {
+// gstd::FileManager (with its LoadThreadListener/LoadObject/LoadThreadEvent async-load-callback
+// interfaces) doesn't exist anywhere in the repo - the new danmakufu::FileManager is a plain
+// synchronous getFileStream() API with no listener/callback mechanism. Same discovery already
+// made for StgEnemyManager (Common/StgEnemy.hpp) - the background-loading feature this backed
+// (LoadScriptInThread) is stubbed to load synchronously instead, see the .cpp.
+class ScriptManager {
 public:
   enum {
     MAX_CLOSED_SCRIPT_RESULT = 100,
@@ -19,7 +24,7 @@ public:
 protected:
   static std::atomic<int64_t> idScript_;
 
-  gstd::CriticalSection lock_;
+  Mutex lock_;
 
   std::atomic<bool> bCancelLoad_;
   std::atomic<int> nActiveScriptLoad_;
@@ -27,14 +32,14 @@ protected:
   bool bHasCloseScriptWork_;
 
   String error_;
-  BTreeMap<int64_t, shared_ptr<ManagedScript>> mapScriptLoad_;
-  std::list<shared_ptr<ManagedScript>> listScriptRun_;
+  BTreeMap<int64_t, Rc<ManagedScript>> mapScriptLoad_;
+  std::list<Rc<ManagedScript>> listScriptRun_;
   BTreeMap<int64_t, gstd::value> mapClosedScriptResult_;
-  std::list<weak_ptr<ScriptManager>> listRelativeManager_;
+  std::list<Weak<ScriptManager>> listRelativeManager_;
 
   int mainThreadID_;
 
-  int64_t _LoadScript(const String &path, shared_ptr<ManagedScript> script);
+  int64_t _LoadScript(const String &path, Rc<ManagedScript> script);
 
 public:
   ScriptManager();
@@ -53,24 +58,24 @@ public:
   virtual bool IsError() { return error_.size() > 0; }
 
   void TryThrowError() {
-    if (IsError()) throw gstd::wexception(error_);
+    if (IsError()) throw Exception(error_);
   }
 
   int GetMainThreadID() { return mainThreadID_; }
 
   int64_t IssueScriptID() { return ++idScript_; }
 
-  BTreeMap<int64_t, shared_ptr<ManagedScript>> &GetMapScriptLoad() { return mapScriptLoad_; }
+  BTreeMap<int64_t, Rc<ManagedScript>> &GetMapScriptLoad() { return mapScriptLoad_; }
 
-  std::list<shared_ptr<ManagedScript>> &GetRunningScriptList() { return listScriptRun_; }
+  std::list<Rc<ManagedScript>> &GetRunningScriptList() { return listScriptRun_; }
 
-  std::list<weak_ptr<ScriptManager>> &GetRelativeManagerList() { return listRelativeManager_; }
+  std::list<Weak<ScriptManager>> &GetRelativeManagerList() { return listRelativeManager_; }
 
-  shared_ptr<ManagedScript> GetScript(int64_t id, bool bSearchInLoad, bool bSearchRelative);
+  Rc<ManagedScript> GetScript(int64_t id, bool bSearchInLoad, bool bSearchRelative);
   void StartScript(int64_t id, bool bUnload = true);
-  void StartScript(shared_ptr<ManagedScript> id, bool bUnload = true);
+  void StartScript(Rc<ManagedScript> id, bool bUnload = true);
   void CloseScript(int64_t id);
-  void CloseScript(shared_ptr<ManagedScript> id);
+  void CloseScript(Rc<ManagedScript> id);
   void CloseScriptOnType(int type);
   bool IsCloseScript(int64_t id);
 
@@ -81,25 +86,24 @@ public:
 
   void OrphanAllScripts();
 
-  int64_t LoadScript(const String &path, shared_ptr<ManagedScript> script);
-  shared_ptr<ManagedScript> LoadScript(shared_ptr<ScriptManager> manager, const String &path, int type);
+  int64_t LoadScript(const String &path, Rc<ManagedScript> script);
+  Rc<ManagedScript> LoadScript(Rc<ScriptManager> manager, const String &path, int type);
 
-  int64_t LoadScriptInThread(const String &path, shared_ptr<ManagedScript> script);
-  shared_ptr<ManagedScript> LoadScriptInThread(shared_ptr<ScriptManager> manager, const String &path, int type);
-  virtual void CallFromLoadThread(shared_ptr<gstd::FileManager::LoadThreadEvent> event);
+  int64_t LoadScriptInThread(const String &path, Rc<ManagedScript> script);
+  Rc<ManagedScript> LoadScriptInThread(Rc<ScriptManager> manager, const String &path, int type);
 
   void UnloadScript(int64_t id);
-  void UnloadScript(shared_ptr<ManagedScript> script);
+  void UnloadScript(Rc<ManagedScript> script);
 
-  virtual shared_ptr<ManagedScript> Create(shared_ptr<ScriptManager> manager, int type) = 0;
+  virtual Rc<ManagedScript> Create(Rc<ScriptManager> manager, int type) = 0;
 
   virtual void RequestEventAll(int type, const gstd::value *listValue = nullptr, size_t countArgument = 0);
 
   gstd::value GetScriptResult(int64_t idScript);
 
-  void AddRelativeScriptManager(weak_ptr<ScriptManager> manager) { listRelativeManager_.push_back(manager); }
+  void AddRelativeScriptManager(Weak<ScriptManager> manager) { listRelativeManager_.push_back(manager); }
 
-  static void AddRelativeScriptManagerMutual(weak_ptr<ScriptManager> manager1, weak_ptr<ScriptManager> manager2);
+  static void AddRelativeScriptManagerMutual(Weak<ScriptManager> manager1, Weak<ScriptManager> manager2);
 };
 
 //*******************************************************************
@@ -112,7 +116,7 @@ public:
   virtual ~ManagedScriptParameter() {}
 };
 
-class ManagedScript : public DxScript, public gstd::FileManager::LoadObject {
+class ManagedScript : public DxScript {
   friend ScriptManager;
 
 public:
@@ -128,13 +132,13 @@ public:
   };
 
 protected:
-  shared_ptr<ScriptManager> scriptManager_;
+  Rc<ScriptManager> scriptManager_;
 
   std::atomic<bool> bBeginLoad_;
   std::atomic<bool> bLoad_;
 
   int typeScript_;
-  shared_ptr<ManagedScriptParameter> scriptParam_;
+  Rc<ManagedScriptParameter> scriptParam_;
 
   bool bEndScript_;
   bool bAutoDeleteObject_;
@@ -153,13 +157,13 @@ public:
 
   virtual void Reset();
 
-  virtual void SetScriptManager(shared_ptr<ScriptManager> manager);
+  virtual void SetScriptManager(Rc<ScriptManager> manager);
 
-  virtual void SetScriptParameter(shared_ptr<ManagedScriptParameter> param) { scriptParam_ = param; }
+  virtual void SetScriptParameter(Rc<ManagedScriptParameter> param) { scriptParam_ = param; }
 
-  shared_ptr<ManagedScriptParameter> GetScriptParameter() { return scriptParam_; }
+  Rc<ManagedScriptParameter> GetScriptParameter() { return scriptParam_; }
 
-  shared_ptr<ScriptManager> GetScriptManager() { return scriptManager_; }
+  Rc<ScriptManager> GetScriptManager() { return scriptManager_; }
 
   bool IsBeginLoad() { return bBeginLoad_; }
 

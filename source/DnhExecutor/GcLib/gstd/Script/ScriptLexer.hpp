@@ -1,19 +1,19 @@
 #pragma once
 
-#include "../../../Utility/GstdUtility.hpp"
-#include "../../pch.h"
+#include "../../../Utility/Utility.hpp"
+
+#include "Core/Exception.hpp"
 
 namespace gstd {
 /* parser_error */
-class parser_error : public gstd::wexception {
+class parser_error : public Exception {
 public:
-  parser_error(const String &msg) : wexception(msg) {};
-  parser_error(const String &msg) : wexception(msg) {};
+  parser_error(const String &msg) : Exception(msg) {};
 };
-class parser_error_mapped : public gstd::wexception {
+
+class parser_error_mapped : public Exception {
 public:
-  parser_error_mapped(int line, const String &msg) : wexception(msg), line_(line) {};
-  parser_error_mapped(int line, const String &msg) : wexception(msg), line_(line) {};
+  parser_error_mapped(int line, const String &msg) : Exception(msg), line_(line) {};
 
   int GetLine() { return line_; }
 
@@ -169,6 +169,7 @@ public:
   void copy_state(const script_scanner *src);
 
   const wchar_t *get() { return current; }
+
   inline String ToStr(const wchar_t *b, const wchar_t *e) { return String(b, e); }
 
   void skip();

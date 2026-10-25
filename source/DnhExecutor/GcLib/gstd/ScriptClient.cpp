@@ -1,18 +1,21 @@
 
-#include "File.hpp"
-#include "ImGuiSink.hpp"
 #include "ScriptClient.hpp"
+
+#include "../../File/FileManager.hpp"
+#include "Core/Exception.hpp"
+#include "Core/Log.hpp"
+#include "Core/Unicode.hpp"
 
 using namespace gstd;
 
 //****************************************************************************
 // ScriptEngineData
 //****************************************************************************
-ScriptEngineData::ScriptEngineData() { encoding_ = Encoding::UNKNOWN; }
+ScriptEngineData::ScriptEngineData() { encoding_ = Encoding::Type::UNKNOWN; }
 ScriptEngineData::~ScriptEngineData() {}
 void ScriptEngineData::SetSource(Vec<char> &source) {
   encoding_ = Encoding::Detect(source.data(), source.size());
-  // if (encoding_ == Encoding::UTF8BOM) encoding_ = Encoding::UTF8;
+  // if (encoding_ == Encoding::Type::UTF8BOM) encoding_ = Encoding::Type::UTF8;
   source_ = source;
 }
 
@@ -21,7 +24,7 @@ void ScriptEngineData::SetSource(Vec<char> &source) {
 //****************************************************************************
 ScriptEngineCache::ScriptEngineCache() {}
 void ScriptEngineCache::Clear() { cache_.clear(); }
-ScriptEngineData *ScriptEngineCache::AddCache(const String &name, uptr<ScriptEngineData> &&data) {
+ScriptEngineData *ScriptEngineCache::AddCache(const String &name, Box<ScriptEngineData> &&data) {
   auto &res = (cache_[name] = MOVE(data));
   return res.get();
 }
@@ -116,11 +119,11 @@ static const Vec<function> commonFunction = {
     {"reset_count_prand", ScriptClientBase::Func_ResetRandEffCount, 0},
 
     // Interpolation
-    {"Interpolate_Linear", ScriptClientBase::Func_Interpolate<Math::Lerp::Linear>, 3},
-    {"Interpolate_Smooth", ScriptClientBase::Func_Interpolate<Math::Lerp::Smooth>, 3},
-    {"Interpolate_Smoother", ScriptClientBase::Func_Interpolate<Math::Lerp::Smoother>, 3},
-    {"Interpolate_Accelerate", ScriptClientBase::Func_Interpolate<Math::Lerp::Accelerate>, 3},
-    {"Interpolate_Decelerate", ScriptClientBase::Func_Interpolate<Math::Lerp::Decelerate>, 3},
+    {"Interpolate_Linear", ScriptClientBase::Func_Interpolate<Math::Lerp::Linear<double, double>>, 3},
+    {"Interpolate_Smooth", ScriptClientBase::Func_Interpolate<Math::Lerp::Smooth<double, double>>, 3},
+    {"Interpolate_Smoother", ScriptClientBase::Func_Interpolate<Math::Lerp::Smoother<double, double>>, 3},
+    {"Interpolate_Accelerate", ScriptClientBase::Func_Interpolate<Math::Lerp::Accelerate<double, double>>, 3},
+    {"Interpolate_Decelerate", ScriptClientBase::Func_Interpolate<Math::Lerp::Decelerate<double, double>>, 3},
     {"Interpolate_Modulate", ScriptClientBase::Func_Interpolate_Modulate, 4},
     {"Interpolate_Overshoot", ScriptClientBase::Func_Interpolate_Overshoot, 4},
     {"Interpolate_QuadraticBezier", ScriptClientBase::Func_Interpolate_QuadraticBezier, 4},
@@ -187,7 +190,7 @@ static const Vec<function> commonFunction = {
     {"RaiseMessageWindow", ScriptClientBase::Func_RaiseMessageWindow, 3}, // Overloaded
 };
 static const Vec<constant> commonConstant = {
-    constant("NUL", 0i64),
+    constant("NUL", INT64_C(0)),
 
     constant("INF", INFINITY),
     constant("NAN", NAN),
@@ -208,11 +211,11 @@ static const Vec<constant> commonConstant = {
     constant("VAR_STRING", type_data::tk_string),
 
     // Interpolation modes
-    constant("LERP_LINEAR", Math::Lerp::LINEAR),
-    constant("LERP_SMOOTH", Math::Lerp::SMOOTH),
-    constant("LERP_SMOOTHER", Math::Lerp::SMOOTHER),
-    constant("LERP_ACCELERATE", Math::Lerp::ACCELERATE),
-    constant("LERP_DECELERATE", Math::Lerp::DECELERATE),
+    constant("LERP_LINEAR", (int64_t)Math::Lerp::Type::Linear),
+    constant("LERP_SMOOTH", (int64_t)Math::Lerp::Type::Smooth),
+    constant("LERP_SMOOTHER", (int64_t)Math::Lerp::Type::Smoother),
+    constant("LERP_ACCELERATE", (int64_t)Math::Lerp::Type::Accelerate),
+    constant("LERP_DECELERATE", (int64_t)Math::Lerp::Type::Decelerate),
 
     // Math constants
     constant("M_PI", GM_PI),
@@ -253,13 +256,13 @@ ScriptClientBase::ScriptClientBase() {
   // commonDataManager_.reset(new ScriptCommonDataManager());
 
   {
-    DWORD seed = SystemUtility::GetCpuTime2();
+    uint32_t seed = monotonicNanoseconds();
 
-    mt_ = make_shared<RandProvider>();
-    mt_->Initialize(seed ^ 0xc3c3c3c3);
+    mt_ = std::make_shared<RandProvider>();
+    mt_->initialize(seed ^ 0xc3c3c3c3);
 
-    mtEffect_ = make_shared<RandProvider>();
-    mtEffect_->Initialize(((seed ^ 0xf27ea021) << 11) ^ ((seed ^ 0x8b56c1b5) >> 11));
+    mtEffect_ = std::make_shared<RandProvider>();
+    mtEffect_->initialize(((seed ^ 0xf27ea021) << 11) ^ ((seed ^ 0x8b56c1b5) >> 11));
   }
 
   _AddFunction(&commonFunction);
@@ -299,12 +302,12 @@ void ScriptClientBase::_RaiseError(int line, const String &message) {
 
   String fileName = PathProperty::GetFileName(entryPath);
   String str =
-      StringUtility::Format("%s\r\n%s"
-                            "\r\n[%s (main=%s)] "
-                            "line-> %d\r\n\r\n↓\r\n%s\r\n～～～",
-                            message.c_str(), entryPath.c_str(), fileName.c_str(),
-                            PathProperty::GetFileName(engineData_->GetPath()).c_str(), lineOriginal, errorPos.c_str());
-  throw wexception(str);
+      std::format("{}\r\n{}"
+                  "\r\n[{} (main={})] "
+                  "line-> {}\r\n\r\n↓\r\n{}\r\n～～～",
+                  message, entryPath, fileName,
+                  PathProperty::GetFileName(engineData_->GetPath()), lineOriginal, errorPos);
+  throw Exception(str);
 }
 void ScriptClientBase::_RaiseErrorFromEngine() {
   int line = engineData_->GetEngine()->get_error_line();
@@ -360,16 +363,14 @@ bool ScriptClientBase::SetSourceFromFile(String path) {
 
   // Script not found in cache, create a new entry
 
-  engineData_ = cache_->AddCache(path, make_unique<ScriptEngineData>());
+  engineData_ = cache_->AddCache(path, std::make_unique<ScriptEngineData>());
   engineData_->SetPath(path);
 
-  shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(path);
-  if (reader == nullptr || !reader->Open())
-    throw gstd::wexception("SetScriptFileSource: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
+  Rc<Stream> stream = danmakufu::FileManager::instance().getFileStream(path);
+  if (!stream) throw Exception("SetScriptFileSource: " + ErrorUtility::GetFileNotFoundErrorMessage(path, true));
 
-  size_t size = reader->GetSize();
-
-  auto source = reader->ReadToCharVec();
+  Vec<char> source(stream->length());
+  stream->read(reinterpret_cast<byte *>(source.data()), source.size());
   SetSource(source);
 
   return true;
@@ -383,7 +384,7 @@ void ScriptClientBase::SetSource(const String &source) {
 void ScriptClientBase::SetSource(Vec<char> &source) {
   engineData_->SetSource(source);
   ScriptFileLineMap *mapLine = engineData_->GetScriptFileLineMap();
-  mapLine->AddEntry(engineData_->GetPath(), 1, StringUtility::CountCharacter(source, '\n') + 1);
+  mapLine->AddEntry(engineData_->GetPath(), 1, ranges::count(source, '\n') + 1);
 }
 void ScriptClientBase::Compile() {
   if (engineData_->GetEngine() == nullptr) {
@@ -423,7 +424,7 @@ bool ScriptClientBase::Run(const String &target) {
 
   BTreeMap<String, script_block *>::iterator itrEvent;
   if (!machine_->has_event(target, itrEvent)) {
-    _RaiseError(0, StringUtility::FormatToWide("Event doesn't exist. [%s]", target.c_str()));
+    _RaiseError(0, std::format("Event doesn't exist. [{}]", target));
   }
 
   return Run(itrEvent);
@@ -461,25 +462,6 @@ void ScriptClientBase::SetArgumentValue(value v, int index) {
   listValueArg_[index] = v;
 }
 
-value ScriptClientBase::CreateStringArrayValue(const Vec<String> &list) {
-  script_type_manager *typeManager = script_type_manager::get_instance();
-  type_data *type_arr = typeManager->get_array_type(typeManager->get_string_type());
-
-  if (list.size() > 0) {
-    Vec<value> res_arr;
-    res_arr.resize(list.size());
-    for (size_t iVal = 0U; iVal < list.size(); ++iVal) {
-      value data = CreateStringValue(list[iVal]);
-      res_arr[iVal] = data;
-    }
-
-    value res;
-    res.reset(type_arr, res_arr);
-    return res;
-  }
-
-  return value(type_arr, String());
-}
 value ScriptClientBase::CreateStringArrayValue(const Vec<String> &list) {
   script_type_manager *typeManager = script_type_manager::get_instance();
   type_data *type_arr = typeManager->get_array_type(typeManager->get_string_type());
@@ -554,7 +536,7 @@ bool ScriptClientBase::IsIntArrayValue(value &v) {
 
 void ScriptClientBase::CheckRunInMainThread() {
   if (mainThreadID_ < 0) return;
-  if (mainThreadID_ != GetCurrentThreadId()) {
+  if (mainThreadID_ != static_cast<int>(SDL_GetCurrentThreadID())) {
     String error = "This function can only be called in the main thread.\r\n";
     machine_->raise_error(error);
   }
@@ -563,8 +545,8 @@ String ScriptClientBase::_ExtendPath(String path) {
   int line = machine_->get_current_line();
   const String &pathScript = GetEngineData()->GetScriptFileLineMap()->GetPath(line);
 
-  path = StringUtility::ReplaceAll(path, L'\\', L'/');
-  path = StringUtility::ReplaceAll(path, "./", pathScript);
+  path = StringUtils::replace(path, '\\', '/');
+  path = StringUtils::replace(path, "./", pathScript);
 
   return path;
 }
@@ -575,7 +557,7 @@ value ScriptClientBase::Func_GetScriptArgument(script_machine *machine, int argc
   int index = argv->as_int();
   if (index < 0 || index >= script->listValueArg_.size()) {
     String error = "Invalid script argument index.\r\n";
-    throw gstd::wexception(error);
+    throw Exception(error);
   }
   return script->listValueArg_[index];
 }
@@ -755,7 +737,7 @@ value ScriptClientBase::Func_Rand(script_machine *machine, int argc, const value
   ++randCalls_;
   double min = argv[0].as_float();
   double max = argv[1].as_float();
-  return script->CreateFloatValue(script->mt_->GetReal(min, max));
+  return script->CreateFloatValue(script->mt_->getReal(min, max));
 }
 value ScriptClientBase::Func_RandI(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
@@ -763,14 +745,14 @@ value ScriptClientBase::Func_RandI(script_machine *machine, int argc, const valu
   ++randCalls_;
   double min = argv[0].as_int();
   double max = argv[1].as_int() + 0.9999999;
-  return script->CreateIntValue(script->mt_->GetReal(min, max));
+  return script->CreateIntValue(script->mt_->getReal(min, max));
 }
 value ScriptClientBase::Func_RandEff(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
   ++prandCalls_;
   double min = argv[0].as_float();
   double max = argv[1].as_float();
-  double res = script->mtEffect_->GetReal(min, max);
+  double res = script->mtEffect_->getReal(min, max);
   return script->CreateFloatValue(res);
 }
 value ScriptClientBase::Func_RandEffI(script_machine *machine, int argc, const value *argv) {
@@ -778,13 +760,13 @@ value ScriptClientBase::Func_RandEffI(script_machine *machine, int argc, const v
   ++prandCalls_;
   double min = argv[0].as_int();
   double max = argv[1].as_int() + 0.9999999;
-  return script->CreateIntValue(script->mtEffect_->GetReal(min, max));
+  return script->CreateIntValue(script->mtEffect_->getReal(min, max));
 }
 value ScriptClientBase::Func_RandEffSet(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
   int64_t seed = argv[0].as_int();
   uint32_t prseed = (uint32_t)(seed >> 32) ^ (uint32_t)(seed & 0xffffffff);
-  script->mtEffect_->Initialize(prseed);
+  script->mtEffect_->initialize(prseed);
   return value();
 }
 value ScriptClientBase::Func_GetRandCount(script_machine *machine, int argc, const value *argv) {
@@ -803,14 +785,14 @@ value ScriptClientBase::Func_ResetRandEffCount(script_machine *machine, int argc
 }
 
 static value _ScriptValueLerp(script_machine *machine, const value *v1, const value *v2, double vx,
-                              double (*lerpFunc)(double, double, double)) {
+                              double (*lerpFunc)(const double &, const double &, double)) {
   if (v1->get_type()->get_kind() == type_data::type_kind::tk_array &&
       v2->get_type()->get_kind() == type_data::type_kind::tk_array) {
     value res;
 
     if (v1->length_as_array() != v2->length_as_array()) {
-      String err = StringUtility::Format("Sizes must be the same when interpolating arrays. (%u and %u)",
-                                              v1->length_as_array(), v2->length_as_array());
+      String err = std::format("Sizes must be the same when interpolating arrays. ({} and {})",
+                                v1->length_as_array(), v2->length_as_array());
       machine->raise_error(err);
     } else {
       Vec<value> resArr;
@@ -829,7 +811,7 @@ static value _ScriptValueLerp(script_machine *machine, const value *v1, const va
     return ScriptClientBase::CreateFloatValue(lerpFunc(v1->as_float(), v2->as_float(), vx));
   }
 }
-template <double (*func)(double, double, double)>
+template <double (*func)(const double &, const double &, double)>
 value ScriptClientBase::Func_Interpolate(script_machine *machine, int argc, const value *argv) {
   double x = argv[2].as_float();
   return _ScriptValueLerp(machine, &argv[0], &argv[1], x, func);
@@ -895,12 +877,14 @@ value ScriptClientBase::Func_Interpolate_Hermite(script_machine *machine, int ar
 
   double x = argv[8].as_float();
 
-  __m128d vec_s; //[sin, cos]
-  __m128d vec_e; //[sin, cos]
-  Math::DoSinCos(vsa, vec_s.m128d_f64);
-  Math::DoSinCos(vea, vec_e.m128d_f64);
-  vec_s = Vectorize::Mul(vec_s, Vectorize::Replicate(vsm));
-  vec_e = Vectorize::Mul(vec_e, Vectorize::Replicate(vem));
+  double vec_s[2]; //[sin, cos]
+  double vec_e[2]; //[sin, cos]
+  vec_s[0] = std::sin(vsa); vec_s[1] = std::cos(vsa);
+  vec_e[0] = std::sin(vea); vec_e[1] = std::cos(vea);
+  vec_s[0] *= vsm;
+  vec_s[1] *= vsm;
+  vec_e[0] *= vem;
+  vec_e[1] *= vem;
 
   double x_2 = 2 * x;
   double x2 = x * x;
@@ -911,8 +895,8 @@ value ScriptClientBase::Func_Interpolate_Hermite(script_machine *machine, int ar
   double rpe = x2 * (3 - x_2);     // t^2 * (3 - 2t)
   double rvs = x * x_s1_2;         // t * (1 - t)^2
   double rve = x2 * x_s1;          // t^2 * (t - 1)
-  double res_pos[2] = {sx * rps + ex * rpe + vec_s.m128d_f64[1] * rvs + vec_e.m128d_f64[1] * rve,
-                       sy * rps + ey * rpe + vec_s.m128d_f64[0] * rvs + vec_e.m128d_f64[0] * rve};
+  double res_pos[2] = {sx * rps + ex * rpe + vec_s[1] * rvs + vec_e[1] * rve,
+                       sy * rps + ey * rpe + vec_s[0] * rvs + vec_e[0] * rve};
 
   return CreateFloatArrayValue(res_pos, 2U);
 }
@@ -940,7 +924,7 @@ value ScriptClientBase::Func_Interpolate_X_Packed(script_machine *machine, int a
   packetSize *= 8U;
   */
   const size_t packetSize = 8U;
-  const uint64_t mask = (1ui64 << packetSize) - 1;
+  const uint64_t mask = (UINT64_C(1) << packetSize) - 1;
 
   int64_t res = 0;
   for (size_t i = 0; i < sizeof(int64_t) * 8; i += packetSize) {
@@ -1055,21 +1039,70 @@ value ScriptClientBase::Func_Rotate3D(script_machine *machine, int argc, const v
   return CreateFloatArrayValue(res, 3U);
 }
 
+namespace {
+// StringUtility::Format(const char*, ...) doesn't exist anymore (removed in the StringUtility ->
+// StringUtils reorganization, see Common/DnhScript.cpp's discovery this session) - unlike the
+// std::format sites fixed elsewhere, the format strings below are built at runtime from parsed
+// pattern characters (script-authored %-style patterns), not compile-time literals, so
+// std::format's compile-time-checked format string can't be used here. This mirrors the old
+// function's own vsnprintf-based behavior.
+String FormatRuntime(const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  va_list argsCopy;
+  va_copy(argsCopy, args);
+  int size = vsnprintf(nullptr, 0, fmt, argsCopy);
+  va_end(argsCopy);
+  String result(size > 0 ? static_cast<size_t>(size) : 0, '\0');
+  if (size > 0) vsnprintf(result.data(), static_cast<size_t>(size) + 1, fmt, args);
+  va_end(args);
+  return result;
+}
+
+// Same as FormatRuntime, but forwarding an already-built va_list (Func_StringFormat builds one by
+// hand from script value args) rather than starting a new variadic call.
+String FormatRuntimeV(const char *fmt, va_list args) {
+  va_list argsCopy;
+  va_copy(argsCopy, args);
+  int size = vsnprintf(nullptr, 0, fmt, argsCopy);
+  va_end(argsCopy);
+  String result(size > 0 ? static_cast<size_t>(size) : 0, '\0');
+  if (size > 0) vsnprintf(result.data(), static_cast<size_t>(size) + 1, fmt, args);
+  return result;
+}
+
+// StringUtility::ConvertWideToMulti/ConvertMultiToWide(ptr, count, Vec<char>&out, codepage) - the
+// raw-buffer overloads used by ScriptLoader's #include-file encoding splicing - don't exist
+// anymore either. Implemented with Core/Unicode.hpp.
+size_t ConvertWideBufferToUtf8(const wchar_t *wstr, size_t wcharCount, Vec<char> &out) {
+  const String utf8 = Unicode::toUtf8(std::wstring_view(wstr, wcharCount));
+  out.assign(utf8.begin(), utf8.end());
+  return out.size();
+}
+
+size_t ConvertUtf8BufferToWide(const char *str, size_t byteCount, Vec<char> &out) {
+  const std::wstring wide = Unicode::toWide(Str(str, byteCount));
+  out.resize(wide.size() * sizeof(wchar_t));
+  std::memcpy(out.data(), wide.data(), out.size());
+  return wide.size();
+}
+} // namespace
+
 // 組み込み関数：文字列操作
 value ScriptClientBase::Func_ToString(script_machine *machine, int argc, const value *argv) {
   return CreateStringValue(argv->as_string());
 }
 value ScriptClientBase::Func_ItoA(script_machine *machine, int argc, const value *argv) {
-  String res = std::to_wstring(argv->as_int());
+  String res = std::to_string(argv->as_int());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_RtoA(script_machine *machine, int argc, const value *argv) {
-  String res = std::to_wstring(argv->as_float());
+  String res = std::to_string(argv->as_float());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_RtoS(script_machine *machine, int argc, const value *argv) {
   String res = "";
-  String fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String fmtV = argv[0].as_string();
   double num = argv[1].as_float();
 
   try {
@@ -1096,30 +1129,30 @@ value ScriptClientBase::Func_RtoS(script_machine *machine, int argc, const value
     String fmt = "";
     if (countI0 > 0 && countF >= 0) {
       fmt += "%0";
-      fmt += StringUtility::Format("%d", countI0);
+      fmt += std::to_string(countI0);
       fmt += ".";
-      fmt += StringUtility::Format("%d", countF);
+      fmt += std::to_string(countF);
       fmt += "f";
     } else if (countIS > 0 && countF >= 0) {
       fmt += "%";
-      fmt += StringUtility::Format("%d", countIS);
+      fmt += std::to_string(countIS);
       fmt += ".";
-      fmt += StringUtility::Format("%d", countF);
+      fmt += std::to_string(countF);
       fmt += "f";
     }
 
     if (fmt.size() > 0) {
-      res = StringUtility::Format((char *)fmt.c_str(), num);
+      res = FormatRuntime(fmt.c_str(), num);
     }
   } catch (...) {
     res = "[invalid format]";
   }
 
-  return CreateStringValue(StringUtility::ConvertMultiToWide(res));
+  return CreateStringValue(res);
 }
 value ScriptClientBase::Func_VtoS(script_machine *machine, int argc, const value *argv) {
   String res = "";
-  String fmtV = StringUtility::ConvertWideToMulti(argv[0].as_string());
+  String fmtV = argv[0].as_string();
 
   try {
     int countIS = 0;
@@ -1151,17 +1184,17 @@ value ScriptClientBase::Func_VtoS(script_machine *machine, int argc, const value
     fmtV = String("%") + fmtV;
     char *fmt = (char *)fmtV.c_str();
     if (strstr(fmt, "d")) {
-      fmtV = StringUtility::ReplaceAll(fmtV, "d", "lld");
-      res = StringUtility::Format(fmtV.c_str(), argv[1].as_int());
+      fmtV = StringUtils::replace(fmtV, "d", "lld");
+      res = FormatRuntime(fmtV.c_str(), argv[1].as_int());
     } else if (strstr(fmt, "f"))
-      res = StringUtility::Format(fmt, argv[1].as_float());
+      res = FormatRuntime(fmt, argv[1].as_float());
     else if (strstr(fmt, "s"))
-      res = StringUtility::Format(fmt, StringUtility::ConvertWideToMulti(argv[1].as_string()).c_str());
+      res = FormatRuntime(fmt, argv[1].as_string().c_str());
   } catch (...) {
     res = "[invalid format]";
   }
 
-  return CreateStringValue(StringUtility::ConvertMultiToWide(res));
+  return CreateStringValue(res);
 }
 value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, const value *argv) {
   String res = "";
@@ -1194,11 +1227,11 @@ value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, con
         cpySize = sizeof(double);
         *reinterpret_cast<double *>(tmp) = (double)(pValue->as_float());
         break;
-      case 's': // wstring type
+      case 's': // string type
       {
         stringCache.push_back(pValue->as_string());
-        cpySize = sizeof(wchar_t *);
-        *reinterpret_cast<wchar_t **>(tmp) = (wchar_t *)(stringCache.back().data());
+        cpySize = sizeof(char *);
+        *reinterpret_cast<char **>(tmp) = const_cast<char *>(stringCache.back().c_str());
         break;
       }
       default:
@@ -1212,8 +1245,8 @@ value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, con
       ++pValue;
     }
 
-    res = StringUtility::Format(srcStr.c_str(), reinterpret_cast<va_list>(fakeVaList.data()));
-  } catch (const wchar_t *err) {
+    res = FormatRuntimeV(srcStr.c_str(), reinterpret_cast<va_list>(fakeVaList.data()));
+  } catch (const char *err) {
     res = err;
   }
 
@@ -1222,26 +1255,35 @@ value ScriptClientBase::Func_StringFormat(script_machine *machine, int argc, con
 value ScriptClientBase::Func_AtoI(script_machine *machine, int argc, const value *argv) {
   String str = argv[0].as_string();
   int radix = argc > 1 ? argv[1].as_int() : 10;
-  int64_t num = wcstoll(str.c_str(), nullptr, radix);
+  int64_t num = strtoll(str.c_str(), nullptr, radix);
   return CreateIntValue(num);
 }
 value ScriptClientBase::Func_AtoR(script_machine *machine, int argc, const value *argv) {
   String str = argv->as_string();
-  double num = StringUtility::ToDouble(str);
+  double num = atof(str.c_str());
   return CreateFloatValue(num);
 }
 value ScriptClientBase::Func_TrimString(script_machine *machine, int argc, const value *argv) {
-  String res = StringUtility::Trim(argv->as_string());
+  String res = StringUtils::trim(argv->as_string());
   return CreateStringValue(res);
 }
 value ScriptClientBase::Func_SplitString(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  Vec<String> list = StringUtility::Split(argv[0].as_string(), argv[1].as_string());
+  Vec<String> list = StringUtils::split(argv[0].as_string(), argv[1].as_string());
   return script->CreateStringArrayValue(list);
 }
 value ScriptClientBase::Func_SplitString2(script_machine *machine, int argc, const value *argv) {
+  // StringUtils has no regex-pattern split (StringUtility::SplitPattern doesn't exist anymore) -
+  // implemented directly with std::regex, matching this file's own Func_RegexMatch usage below.
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
-  Vec<String> list = StringUtility::SplitPattern(argv[0].as_string(), argv[1].as_string());
+  String str = argv[0].as_string();
+  String pattern = argv[1].as_string();
+
+  Vec<String> list;
+  std::regex re(pattern);
+  std::sregex_token_iterator itr(str.begin(), str.end(), re, -1), end;
+  for (; itr != end; ++itr) list.push_back(*itr);
+
   return script->CreateStringArrayValue(list);
 }
 
@@ -1252,9 +1294,9 @@ value ScriptClientBase::Func_RegexMatch(script_machine *machine, int argc, const
 
   Vec<String> res;
 
-  std::wsmatch base_match;
-  if (std::regex_search(str, base_match, std::wregex(pattern))) {
-    for (const std::wssub_match &itr : base_match) {
+  std::smatch base_match;
+  if (std::regex_search(str, base_match, std::regex(pattern))) {
+    for (const std::ssub_match &itr : base_match) {
       res.push_back(itr.str());
     }
   }
@@ -1269,16 +1311,16 @@ value ScriptClientBase::Func_RegexMatchRepeated(script_machine *machine, int arg
   Vec<gstd::value> valueArrayRes;
   Vec<String> singleArray;
 
-  std::wregex reg(pattern);
+  std::regex reg(pattern);
 
-  auto itrBegin = std::wsregex_iterator(str.begin(), str.end(), reg);
-  auto itrEnd = std::wsregex_iterator();
+  auto itrBegin = std::sregex_iterator(str.begin(), str.end(), reg);
+  auto itrEnd = std::sregex_iterator();
 
   for (size_t i = 0; itrBegin != itrEnd; ++itrBegin, ++i) {
-    const std::wsmatch &match = *itrBegin;
+    const std::smatch &match = *itrBegin;
 
     singleArray.clear();
-    for (const std::wssub_match &itrMatch : match) {
+    for (const std::ssub_match &itrMatch : match) {
       singleArray.push_back(itrMatch.str());
     }
 
@@ -1292,7 +1334,7 @@ value ScriptClientBase::Func_RegexReplace(script_machine *machine, int argc, con
   String str = argv[0].as_string();
   String pattern = argv[1].as_string();
   String replacing = argv[2].as_string();
-  return script->CreateStringValue(std::regex_replace(str, std::wregex(pattern), replacing));
+  return script->CreateStringValue(std::regex_replace(str, std::regex(pattern), replacing));
 }
 
 value ScriptClientBase::Func_ToDegrees(script_machine *machine, int argc, const value *argv) {
@@ -1339,22 +1381,19 @@ value ScriptClientBase::Func_GetCurrentScriptDirectory(script_machine *machine, 
 value ScriptClientBase::Func_GetFilePathList(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
   String dir = PathProperty::GetFileDirectory(argv->as_string());
-  Vec<String> listDir = File::GetFilePathList(dir, true);
+  Vec<String> listDir = File::GetFilePathList(dir);
   return script->CreateStringArrayValue(listDir);
 }
 value ScriptClientBase::Func_GetDirectoryList(script_machine *machine, int argc, const value *argv) {
   ScriptClientBase *script = reinterpret_cast<ScriptClientBase *>(machine->data);
   String dir = PathProperty::GetFileDirectory(argv->as_string());
-  Vec<String> listDir = File::GetDirectoryPathList(dir, true);
+  Vec<String> listDir = File::GetDirectoryPathList(dir);
   return script->CreateStringArrayValue(listDir);
 }
 
 // Path utility
 value ScriptClientBase::Func_GetWorkingDirectory(script_machine *machine, int argc, const value *argv) {
-  wchar_t dir[_MAX_PATH];
-  ZeroMemory(dir, sizeof(dir));
-  ::GetCurrentDirectoryW(_MAX_PATH, dir);
-  return ScriptClientBase::CreateStringValue(String(dir));
+  return ScriptClientBase::CreateStringValue(std::filesystem::current_path().generic_string());
 }
 value ScriptClientBase::Func_GetModuleName(script_machine *machine, int argc, const value *argv) {
   const String &res = PathProperty::GetModuleName();
@@ -1389,34 +1428,15 @@ value ScriptClientBase::Func_GetFileExtension(script_machine *machine, int argc,
   return ScriptClientBase::CreateStringValue(res);
 }
 value ScriptClientBase::Func_IsFileExists(script_machine *machine, int argc, const value *argv) {
+  // gstd::FileManager::IsArchiveFileExists doesn't exist anymore - the new danmakufu::FileManager
+  // already checks both real files and archive-contained ones in one fileExists() call.
   String path = argv->as_string();
-  bool res = false;
-
-  if (File::IsExists(path)) {
-    res = true;
-  } else {
-    path = PathProperty::GetUnique(path);
-
-    res = FileManager::GetBase()->IsArchiveFileExists(path);
-  }
-
+  bool res = File::IsExists(path) || danmakufu::FileManager::instance().fileExists(PathProperty::GetUnique(path));
   return ScriptClientBase::CreateBooleanValue(res);
 }
 value ScriptClientBase::Func_IsDirectoryExists(script_machine *machine, int argc, const value *argv) {
   String dir = argv->as_string();
-  bool res = false;
-
-  if (File::IsDirectory(dir)) {
-    res = true;
-  } else {
-    dir = PathProperty::GetUnique(dir);
-
-    String moduleDir = PathProperty::GetModuleDirectory();
-    if (dir.find(moduleDir) != String::npos) {
-      res = FileManager::GetBase()->IsArchiveDirectoryExists(dir);
-    }
-  }
-
+  bool res = File::IsDirectory(dir) || danmakufu::FileManager::instance().directoryExists(PathProperty::GetUnique(dir));
   return ScriptClientBase::CreateBooleanValue(res);
 }
 
@@ -1432,11 +1452,10 @@ value ScriptClientBase::Func_GetSystemTimeNanoS(script_machine *machine, int arg
   return ScriptClientBase::CreateIntValue(time);
 }
 value ScriptClientBase::Func_GetCurrentDateTimeS(script_machine *machine, int argc, const value *argv) {
-  SYSTEMTIME date;
-  GetLocalTime(&date);
+  const auto date = LocalDateTime::now();
 
-  String strDateTime = StringUtility::Format("%04d%02d%02d%02d%02d%02d", date.wYear, date.wMonth, date.wDay,
-                                                   date.wHour, date.wMinute, date.wSecond);
+  String strDateTime = std::format("{:04}{:02}{:02}{:02}{:02}{:02}", date.wYear, date.wMonth, date.wDay,
+                                    date.wHour, date.wMinute, date.wSecond);
 
   return ScriptClientBase::CreateStringValue(strDateTime);
 }
@@ -1449,7 +1468,7 @@ value ScriptClientBase::Func_WriteLog(script_machine *machine, int argc, const v
     if ((++i) >= argc) break;
     msg += ",";
   }
-  Logger::WriteTop(ILogger::LogType::User1, msg);
+  DNH_LOG_INFO("{}", msg);
   return value();
 }
 value ScriptClientBase::Func_RaiseError(script_machine *machine, int argc, const value *argv) {
@@ -1459,25 +1478,107 @@ value ScriptClientBase::Func_RaiseError(script_machine *machine, int argc, const
 
   return value();
 }
+namespace {
+// RaiseMessageWindow's `flags` argument and result keep the Win32 MessageBox numbering that scripts
+// already use (MB_* in, ID* out); only the window itself is SDL's.
+enum MessageBoxResult : int {
+  ID_OK = 1,
+  ID_CANCEL = 2,
+  ID_ABORT = 3,
+  ID_RETRY = 4,
+  ID_IGNORE = 5,
+  ID_YES = 6,
+  ID_NO = 7,
+  ID_TRYAGAIN = 10,
+  ID_CONTINUE = 11,
+};
+
+struct MessageBoxButton {
+  int id;
+  const char *text;
+};
+
+// The buttons of each MB_* button type (the low nibble of the flags), in Win32's order.
+Vec<MessageBoxButton> messageBoxButtons(const int type) {
+  switch (type) {
+  case 1: // MB_OKCANCEL
+    return {{ID_OK, "OK"}, {ID_CANCEL, "Cancel"}};
+  case 2: // MB_ABORTRETRYIGNORE
+    return {{ID_ABORT, "Abort"}, {ID_RETRY, "Retry"}, {ID_IGNORE, "Ignore"}};
+  case 3: // MB_YESNOCANCEL
+    return {{ID_YES, "Yes"}, {ID_NO, "No"}, {ID_CANCEL, "Cancel"}};
+  case 4: // MB_YESNO
+    return {{ID_YES, "Yes"}, {ID_NO, "No"}};
+  case 5: // MB_RETRYCANCEL
+    return {{ID_RETRY, "Retry"}, {ID_CANCEL, "Cancel"}};
+  case 6: // MB_CANCELTRYCONTINUE
+    return {{ID_CANCEL, "Cancel"}, {ID_TRYAGAIN, "Try Again"}, {ID_CONTINUE, "Continue"}};
+  default: // MB_OK
+    return {{ID_OK, "OK"}};
+  }
+}
+
+// Shows a blocking message box and returns the ID* of the pressed button (0 if it could not be shown).
+int showMessageBox(const String &title, const String &message, const int64_t flags) {
+  const Vec<MessageBoxButton> buttons = messageBoxButtons(static_cast<int>(flags & 0xF));
+
+  // MB_DEFBUTTON1..4 (0x000, 0x100, 0x200, 0x300)
+  const auto defaultIndex = std::min(static_cast<size_t>((flags >> 8) & 0x3), buttons.size() - 1);
+
+  // Closing the window counts as the "cancel" answer: Cancel, else No, else the only button.
+  int escapeId = buttons.front().id;
+  for (const auto &button : buttons) {
+    if (button.id == ID_CANCEL) {
+      escapeId = ID_CANCEL;
+      break;
+    }
+    if (button.id == ID_NO) escapeId = ID_NO;
+  }
+
+  Vec<SDL_MessageBoxButtonData> sdlButtons;
+  for (size_t i = 0; i < buttons.size(); ++i) {
+    SDL_MessageBoxButtonData data{};
+    if (i == defaultIndex) data.flags |= SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
+    if (buttons[i].id == escapeId) data.flags |= SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
+    data.buttonID = buttons[i].id;
+    data.text = buttons[i].text;
+    sdlButtons.push_back(data);
+  }
+
+  SDL_MessageBoxFlags icon = SDL_MESSAGEBOX_INFORMATION; // MB_ICONINFORMATION (0x40), or no icon
+  switch (flags & 0xF0) {
+  case 0x10: // MB_ICONERROR
+    icon = SDL_MESSAGEBOX_ERROR;
+    break;
+  case 0x30: // MB_ICONWARNING
+    icon = SDL_MESSAGEBOX_WARNING;
+    break;
+  default: // MB_ICONQUESTION (0x20) has no SDL counterpart
+    break;
+  }
+
+  SDL_MessageBoxData box{};
+  box.flags = icon;
+  box.title = title.c_str();
+  box.message = message.c_str();
+  box.numbuttons = static_cast<int>(sdlButtons.size());
+  box.buttons = sdlButtons.data();
+
+  int pressed = -1;
+  if (!SDL_ShowMessageBox(&box, &pressed)) return 0;
+  return pressed < 0 ? escapeId : pressed;
+}
+} // namespace
+
 value ScriptClientBase::Func_RaiseMessageWindow(script_machine *machine, int argc, const value *argv) {
   String title = argv[0].as_string();
   String message = argv[1].as_string();
 
-  DWORD flags = MB_APPLMODAL | MB_OK;
-  if (argc == 3) {
-    int64_t userFlags = argv[2].as_int();
-    // The Forbidden Flags
-    userFlags = userFlags & (~MB_APPLMODAL);
-    userFlags = userFlags & (~MB_SYSTEMMODAL);
-    userFlags = userFlags & (~MB_TASKMODAL);
-    userFlags = userFlags & (~MB_DEFAULT_DESKTOP_ONLY);
-    userFlags = userFlags & (~MB_SETFOREGROUND);
-    userFlags = userFlags & (~MB_SERVICE_NOTIFICATION);
-    flags = MB_APPLMODAL | userFlags;
-  }
+  // Only the button type, icon and default button are honored; the Win32-only modality and
+  // desktop flags that scripts could never use anyway are ignored.
+  const int64_t flags = argc == 3 ? argv[2].as_int() : 0;
 
-  int res = ::MessageBoxW(nullptr, message.c_str(), title.c_str(), flags);
-  return ScriptClientBase::CreateIntValue(res);
+  return ScriptClientBase::CreateIntValue(showMessageBox(title, message, flags));
 }
 
 //****************************************************************************
@@ -1501,74 +1602,16 @@ void ScriptLoader::_RaiseError(int line, const String &err) {
   script_->engineData_->SetSource(src_);
   script_->_RaiseError(line, err);
 }
-void ScriptLoader::_DumpRes() {
-  return;
-
-  static int countTest = 0;
-  static String tPath = "";
-  if (tPath != pathSource_) {
-    countTest = 0;
-    tPath = pathSource_;
-  }
-  String pathTest =
-      PathProperty::GetModuleDirectory() +
-      StringUtility::Format("temp\\script_%s%03d.dnh", PathProperty::GetFileName(pathSource_).c_str(), countTest);
-  File file(pathTest);
-  File::CreateFileDirectory(pathTest);
-  file.Open(File::WRITEONLY);
-  file.Write(&src_[0], src_.size());
-
-  if (false) {
-    String strNewLine = "\r\n";
-    String strNewLineW = "\r\n";
-    if (encoding_ == Encoding::UTF16LE) {
-      file.Write(&strNewLineW[0], strNewLine.size() * sizeof(wchar_t));
-      file.Write(&strNewLineW[0], strNewLine.size() * sizeof(wchar_t));
-    } else {
-      file.Write(&strNewLine[0], strNewLine.size());
-      file.Write(&strNewLine[0], strNewLine.size());
-    }
-
-    for (auto &entry : mapLine_->GetEntryList()) {
-      if (encoding_ == Encoding::UTF16LE) {
-        String strPath = entry.path_ + "\r\n";
-        String strLineStart = StringUtility::Format("  lineStart   :%4d\r\n", entry.lineStart_);
-        String strLineEnd = StringUtility::Format("  lineEnd     :%4d\r\n", entry.lineEnd_);
-        String strLineStartOrg = StringUtility::Format("  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
-        String strLineEndOrg = StringUtility::Format("  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
-
-        file.Write(&strPath[0], strPath.size() * sizeof(wchar_t));
-        file.Write(&strLineStart[0], strLineStart.size() * sizeof(wchar_t));
-        file.Write(&strLineEnd[0], strLineEnd.size() * sizeof(wchar_t));
-        file.Write(&strLineStartOrg[0], strLineStartOrg.size() * sizeof(wchar_t));
-        file.Write(&strLineEndOrg[0], strLineEndOrg.size() * sizeof(wchar_t));
-        file.Write(&strNewLineW[0], strNewLineW.size() * sizeof(wchar_t));
-      } else {
-        String strPath = StringUtility::ConvertWideToMulti(entry.path_) + "\r\n";
-        String strLineStart = StringUtility::Format("  lineStart   :%4d\r\n", entry.lineStart_);
-        String strLineEnd = StringUtility::Format("  lineEnd     :%4d\r\n", entry.lineEnd_);
-        String strLineStartOrg = StringUtility::Format("  lineStartOrg:%4d\r\n", entry.lineStartOriginal_);
-        String strLineEndOrg = StringUtility::Format("  lineEndOrg  :%4d\r\n", entry.lineEndOriginal_);
-
-        file.Write(&strPath[0], strPath.size());
-        file.Write(&strLineStart[0], strLineStart.size());
-        file.Write(&strLineEnd[0], strLineEnd.size());
-        file.Write(&strLineStartOrg[0], strLineStartOrg.size());
-        file.Write(&strLineEndOrg[0], strLineEndOrg.size());
-        file.Write(&strNewLine[0], strNewLine.size());
-      }
-    }
-  }
-
-  ++countTest;
-}
+// The debug dump of the preprocessed script (temp/script_*.dnh) was already disabled by an early
+// return and depended on the removed File class - removed.
+void ScriptLoader::_DumpRes() {}
 
 void ScriptLoader::_ResetScanner(size_t iniReadPos) {
   scanner_.reset(new Scanner(src_));
   scanner_->SetCurrentPointer(iniReadPos);
 }
 void ScriptLoader::_AssertNewline() {
-  if (scanner_->HasNext() && scanner_->Next().GetType() != Token::Type::TK_NEWLINE) {
+  if (scanner_->HasNext() && scanner_->Next().type() != Token::Type::TK_NEWLINE) {
     int line = scanner_->GetCurrentLine();
     _RaiseError(line, "A newline is required.\r\n");
   }
@@ -1576,45 +1619,32 @@ void ScriptLoader::_AssertNewline() {
 bool ScriptLoader::_SkipToNextValidLine() {
   Token *tok = &scanner_->GetToken();
   while (true) {
-    if (tok->GetType() == Token::Type::TK_EOF || !scanner_->HasNext()) return false;
+    if (tok->type() == Token::Type::TK_EOF || !scanner_->HasNext()) return false;
 
-    if (tok->GetType() == Token::Type::TK_NEWLINE) {
+    if (tok->type() == Token::Type::TK_NEWLINE) {
       tok = &scanner_->Next();
       break;
     }
     tok = &scanner_->Next();
   }
-  return tok->GetType() != Token::Type::TK_EOF;
+  return tok->type() != Token::Type::TK_EOF;
 }
 
 void ScriptLoader::Parse() {
   try {
     scanner_->Next();
     _ParseIfElse();
-    mapLine_->AddEntry(pathSource_, 1, StringUtility::CountCharacter(src_, '\n') + 1);
+    mapLine_->AddEntry(pathSource_, 1, ranges::count(src_, '\n') + 1);
 
     _ResetScanner(0);
     scanner_->Next();
     _ParseInclude();
 
-    _ConvertToEncoding(Encoding::UTF16LE);
+    _ConvertToEncoding(Encoding::Type::UTF16LE);
 
-    if (false) {
-      String pathTest =
-          PathProperty::GetModuleDirectory() +
-          StringUtility::Format("temp/script_result_%s", PathProperty::GetFileName(pathSource_).c_str());
-      pathTest = PathProperty::Canonicalize(pathTest);
-      pathTest = PathProperty::ReplaceYenToSlash(pathTest);
-
-      File file(pathTest);
-      File::CreateFileDirectory(pathTest);
-      file.Open(File::WRITEONLY);
-      file.Write(src_.data(), src_.size());
-      file.Close();
-    }
-  } catch (const wexception &e) {
+  } catch (const Exception &e) {
     int line = scanner_->GetCurrentLine();
-    _RaiseError(line, e.GetErrorMessage());
+    _RaiseError(line, e.what());
   }
 
   for (size_t i = 0; i < charSize_; ++i)
@@ -1622,25 +1652,25 @@ void ScriptLoader::Parse() {
 }
 
 static inline void _CheckEnd(const Box<Scanner> &scanner) {
-  if (!scanner->HasNext()) throw wexception("Unexpected EOF while parsing script.");
+  if (!scanner->HasNext()) throw Exception("Unexpected EOF while parsing script.");
 }
 void ScriptLoader::_ParseInclude() {
   while (true) {
     bool bReread = false;
     Token *tok = &scanner_->GetToken();
-    if (tok->GetType() == Token::Type::TK_SHARP) {
+    if (tok->type() == Token::Type::TK_SHARP) {
       size_t posBeforeDirective = scanner_->GetCurrentPointer() - charSize_;
 
       _CheckEnd(scanner_);
       tok = &scanner_->Next();
-      if (tok->GetType() == Token::Type::TK_ID) {
+      if (tok->type() == Token::Type::TK_ID) {
         int directiveLine = scanner_->GetCurrentLine();
-        String directiveType = tok->GetElement();
+        String directiveType = tok->element();
 
         if (directiveType == "include") {
           _CheckEnd(scanner_);
           tok = &scanner_->Next();
-          String wPath = tok->GetString();
+          String wPath = tok->asString();
 
           size_t posAfterInclude = scanner_->GetCurrentPointer();
           if (scanner_->HasNext()) {
@@ -1651,7 +1681,7 @@ void ScriptLoader::_ParseInclude() {
           }
 
           // Transform a "../" or a "..\" at the start into a "./"
-          if (wPath._Starts_with("../") || wPath._Starts_with("..\\")) wPath = "./" + wPath;
+          if (wPath.starts_with("../") || wPath.starts_with("..\\")) wPath = "./" + wPath;
 
           // Expand the relative "./" into the full path
           if (wPath.find(".\\") != String::npos || wPath.find("./") != String::npos) {
@@ -1673,53 +1703,53 @@ void ScriptLoader::_ParseInclude() {
 
             Vec<char> bufIncluding;
             {
-              shared_ptr<FileReader> reader = FileManager::GetBase()->GetFileReader(wPath);
-              if (reader == nullptr || !reader->Open()) {
-                String error = StringUtility::Format("Include file is not found. [%s]\r\n", wPath.c_str());
+              Rc<Stream> stream = danmakufu::FileManager::instance().getFileStream(wPath);
+              if (!stream) {
+                String error = std::format("Include file is not found. [{}]\r\n", wPath);
                 _RaiseError(directiveLine, error);
               }
 
-              size_t fileSize = reader->GetSize();
+              size_t fileSize = stream->length();
 
               // Detect target encoding
               size_t targetBomSize = 0;
-              Encoding::Type includeEncoding = Encoding::UTF8;
+              Encoding::Type includeEncoding = Encoding::Type::UTF8;
               if (fileSize >= 2) {
                 byte data[3]{};
-                reader->Read(data, 3);
+                stream->read(data, 3);
 
                 includeEncoding = Encoding::Detect((char *)data, fileSize);
                 targetBomSize = Encoding::GetBomSize(includeEncoding);
 
-                reader->SetFilePointerBegin();
+                stream->position(0);
               }
 
               if (fileSize >= targetBomSize) {
-                reader->Seek(targetBomSize);
+                stream->position(targetBomSize);
                 bufIncluding.resize(fileSize - targetBomSize); //- BOM size
-                reader->Read(&bufIncluding[0], bufIncluding.size());
+                stream->read(reinterpret_cast<byte *>(bufIncluding.data()), bufIncluding.size());
               }
 
               if (bufIncluding.size() > 0U) {
-                if (includeEncoding == Encoding::UTF16LE || includeEncoding == Encoding::UTF16BE) {
+                if (includeEncoding == Encoding::Type::UTF16LE || includeEncoding == Encoding::Type::UTF16BE) {
                   // Including UTF-16
 
                   // Convert the including file to UTF-8
-                  if (encoding_ == Encoding::UTF8 || encoding_ == Encoding::UTF8BOM) {
-                    if (includeEncoding == Encoding::UTF16BE) {
+                  if (encoding_ == Encoding::Type::UTF8 || encoding_ == Encoding::Type::UTF8BOM) {
+                    if (includeEncoding == Encoding::Type::UTF16BE) {
                       for (auto wItr = bufIncluding.begin(); wItr != bufIncluding.end(); wItr += 2) {
                         std::swap(*wItr, *(wItr + 1));
                       }
                     }
 
                     Vec<char> mbres;
-                    size_t countMbRes = StringUtility::ConvertWideToMulti((wchar_t *)bufIncluding.data(),
-                                                                          bufIncluding.size() / 2U, mbres, CP_UTF8);
+                    size_t countMbRes = ConvertWideBufferToUtf8((wchar_t *)bufIncluding.data(),
+                                                                 bufIncluding.size() / 2U, mbres);
                     if (countMbRes == 0) {
                       String error =
-                          StringUtility::Format("Error reading include file. "
-                                                "(%s -> UTF-8) [%s]\r\n",
-                                                Encoding::WStringRepresentation(includeEncoding), wPath.c_str());
+                          std::format("Error reading include file. "
+                                      "({} -> UTF-8) [{}]\r\n",
+                                      Encoding::WStringRepresentation(includeEncoding), wPath);
                       _RaiseError(scanner_->GetCurrentLine(), error);
                     }
 
@@ -1730,24 +1760,23 @@ void ScriptLoader::_ParseInclude() {
                   // Including UTF-8
 
                   // Convert the include file to UTF-16 if it's in UTF-8
-                  if (encoding_ == Encoding::UTF16LE || encoding_ == Encoding::UTF16BE) {
+                  if (encoding_ == Encoding::Type::UTF16LE || encoding_ == Encoding::Type::UTF16BE) {
                     size_t includeSize = bufIncluding.size();
 
                     Vec<char> wplacement;
-                    size_t countWRes =
-                        StringUtility::ConvertMultiToWide(bufIncluding.data(), includeSize, wplacement, CP_UTF8);
+                    size_t countWRes = ConvertUtf8BufferToWide(bufIncluding.data(), includeSize, wplacement);
                     if (countWRes == 0) {
                       String error =
-                          StringUtility::Format("Error reading include file. "
-                                                "(UTF-8 -> %s) [%s]\r\n",
-                                                Encoding::WStringRepresentation(encoding_), wPath.c_str());
+                          std::format("Error reading include file. "
+                                      "(UTF-8 -> {}) [{}]\r\n",
+                                      Encoding::WStringRepresentation(encoding_), wPath);
                       _RaiseError(scanner_->GetCurrentLine(), error);
                     }
 
                     bufIncluding = wplacement;
 
                     // Swap bytes for UTF-16 BE
-                    if (encoding_ == Encoding::UTF16BE) {
+                    if (encoding_ == Encoding::Type::UTF16BE) {
                       for (auto wItr = bufIncluding.begin(); wItr != bufIncluding.end(); wItr += 2) {
                         std::swap(*wItr, *(wItr + 1));
                       }
@@ -1763,7 +1792,7 @@ void ScriptLoader::_ParseInclude() {
 
               Vec<char> &bufIncludingNew = includeLoader.GetResult();
 
-              mapLine_->AddEntry(wPath, directiveLine, StringUtility::CountCharacter(bufIncludingNew, '\n') + 1);
+              mapLine_->AddEntry(wPath, directiveLine, ranges::count(bufIncludingNew, '\n') + 1);
               {
                 src_.erase(src_.begin() + posBeforeDirective, src_.begin() + posAfterInclude);
                 src_.insert(src_.begin() + posBeforeDirective, bufIncludingNew.begin(), bufIncludingNew.end());
@@ -1781,7 +1810,7 @@ void ScriptLoader::_ParseInclude() {
     if (bReread) {
       if (!scanner_->HasNext()) break;
       tok = &scanner_->Next();
-      if (tok->GetType() == Token::Type::TK_EOF) break;
+      if (tok->type() == Token::Type::TK_EOF) break;
       continue;
     }
     if (!_SkipToNextValidLine()) break;
@@ -1796,14 +1825,14 @@ void ScriptLoader::_ParseIfElse() {
   while (true) {
     bool bReread = false;
     Token *tok = &scanner_->GetToken();
-    if (tok->GetType() == Token::Type::TK_SHARP) {
+    if (tok->type() == Token::Type::TK_SHARP) {
       size_t posBeforeDirective = scanner_->GetCurrentPointer() - charSize_;
 
       _CheckEnd(scanner_);
       tok = &scanner_->Next();
-      if (tok->GetType() == Token::Type::TK_ID) {
+      if (tok->type() == Token::Type::TK_ID) {
         int directiveLine = scanner_->GetCurrentLine();
-        String directiveType = tok->GetElement();
+        String directiveType = tok->element();
 
         if (directiveType == "ifdef" || directiveType == "ifndef") {
           // TODO: Unspaghettify this code
@@ -1811,7 +1840,7 @@ void ScriptLoader::_ParseIfElse() {
           bool bIfdef = directiveType.size() == 5;
 
           _CheckEnd(scanner_);
-          String macroName = scanner_->Next().GetElement();
+          String macroName = scanner_->Next().element();
 
           if (scanner_->HasNext()) {
             _AssertNewline();
@@ -1850,11 +1879,11 @@ void ScriptLoader::_ParseIfElse() {
           while (true) {
             size_t _posBefore = scanner_->GetCurrentPointer() - charSize_;
             Token &ntok = scanner_->GetToken();
-            if (ntok.GetType() == Token::Type::TK_SHARP) {
+            if (ntok.type() == Token::Type::TK_SHARP) {
               _CheckEnd(scanner_);
 
               size_t posCurrent = scanner_->GetCurrentPointer();
-              String strNext = scanner_->Next().GetElement();
+              String strNext = scanner_->Next().element();
 
               _AssertNewline();
 
@@ -1896,7 +1925,7 @@ void ScriptLoader::_ParseIfElse() {
     if (bReread) {
       if (!scanner_->HasNext()) break;
       tok = &scanner_->Next();
-      if (tok->GetType() == Token::Type::TK_EOF) break;
+      if (tok->type() == Token::Type::TK_EOF) break;
       continue;
     }
     if (!_SkipToNextValidLine()) break;
@@ -1922,7 +1951,7 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
 
     // Skip src BOM
     Vec<char> tmpWch(src_.begin() + orgBomSize, src_.end());
-    if (encoding_ == Encoding::UTF16BE) {
+    if (encoding_ == Encoding::Type::UTF16BE) {
       // Src is UTF16BE, swap bytes
       for (auto wItr = tmpWch.begin(); wItr != tmpWch.end(); wItr += 2) {
         std::swap(*wItr, *(wItr + 1));
@@ -1930,12 +1959,12 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
     }
 
     Vec<char> placement;
-    size_t countRes = StringUtility::ConvertWideToMulti((wchar_t *)tmpWch.data(), tmpWch.size(), placement, CP_UTF8);
+    size_t countRes = ConvertWideBufferToUtf8((wchar_t *)tmpWch.data(), tmpWch.size() / sizeof(wchar_t), placement);
     if (countRes == 0) {
-      String error = StringUtility::Format("Error converting script encoding. "
-                                                 "(%s -> %s) [%s]\r\n",
-                                                 Encoding::WStringRepresentation(encoding_),
-                                                 Encoding::WStringRepresentation(targetEncoding), pathSource_.c_str());
+      String error = std::format("Error converting script encoding. "
+                                  "({} -> {}) [{}]\r\n",
+                                  Encoding::WStringRepresentation(encoding_),
+                                  Encoding::WStringRepresentation(targetEncoding), pathSource_);
       _RaiseError(0, error);
     }
 
@@ -1947,16 +1976,16 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
     Vec<char> tmpCh(src_.begin() + orgBomSize, src_.end());
 
     Vec<char> placement;
-    size_t countRes = StringUtility::ConvertMultiToWide(tmpCh.data(), tmpCh.size(), placement, CP_UTF8);
+    size_t countRes = ConvertUtf8BufferToWide(tmpCh.data(), tmpCh.size(), placement);
     if (countRes == 0) {
-      String error = StringUtility::Format("Error converting script encoding. "
-                                                 "(%s -> %s) [%s]\r\n",
-                                                 Encoding::WStringRepresentation(encoding_),
-                                                 Encoding::WStringRepresentation(targetEncoding), pathSource_.c_str());
+      String error = std::format("Error converting script encoding. "
+                                  "({} -> {}) [{}]\r\n",
+                                  Encoding::WStringRepresentation(encoding_),
+                                  Encoding::WStringRepresentation(targetEncoding), pathSource_);
       _RaiseError(0, error);
     }
 
-    if (targetEncoding == Encoding::UTF16BE) {
+    if (targetEncoding == Encoding::Type::UTF16BE) {
       // Dest is UTF16BE, swap bytes
       for (auto wItr = placement.begin(); wItr != placement.end(); wItr += 2) {
         std::swap(*wItr, *(wItr + 1));
@@ -1967,8 +1996,8 @@ void ScriptLoader::_ConvertToEncoding(Encoding::Type targetEncoding) {
     // From UTF8(BOM) to UTF8(BOM) or UTF16(LE/BE) to UTF16(LE/BE)
 
     Vec<char> placement(src_.begin() + orgBomSize, src_.end());
-    if ((encoding_ == Encoding::UTF16LE && targetEncoding == Encoding::UTF16BE) ||
-        (encoding_ == Encoding::UTF16BE && targetEncoding == Encoding::UTF16LE)) {
+    if ((encoding_ == Encoding::Type::UTF16LE && targetEncoding == Encoding::Type::UTF16BE) ||
+        (encoding_ == Encoding::Type::UTF16BE && targetEncoding == Encoding::Type::UTF16LE)) {
       // Swap byte order
       for (auto wItr = placement.begin(); wItr != placement.end(); wItr += 2) {
         std::swap(*wItr, *(wItr + 1));

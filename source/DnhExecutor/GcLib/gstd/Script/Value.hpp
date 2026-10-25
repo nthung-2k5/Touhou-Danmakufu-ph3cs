@@ -1,9 +1,9 @@
 ﻿#pragma once
 
-#include "../../pch.h"
 
 namespace gstd {
 #pragma pack(push, 4)
+
 class type_data {
 public:
   typedef enum : uint8_t {
@@ -18,15 +18,19 @@ public:
   } type_kind;
 
   type_data(type_kind k, type_data *t = nullptr) : kind(k), element(t) {}
+
   type_data(const type_data &source) : kind(source.kind), element(source.element) {}
 
   type_kind get_kind() { return kind; }
+
   type_data *get_element() { return element; }
 
   static String string_representation(type_data *data);
 
   bool operator==(const type_data &other);
+
   bool operator!=(const type_data &other) { return !this->operator==(other); }
+
   bool operator<(const type_data &other) const;
 
 private:
@@ -51,12 +55,14 @@ private:
 
 public:
   value() {}
+
   value(type_data *t, int64_t v);
   value(type_data *t, double v);
   value(type_data *t, wchar_t v);
   value(type_data *t, bool v);
   value(type_data *t, value *v);
   value(type_data *t, const String &v);
+
   value(const value &source) { *this = source; }
 
   ~value();
@@ -89,6 +95,7 @@ public:
   //--------------------------------------------------------------------------
 
   bool has_data() const { return type != nullptr; }
+
   type_data *get_type() const { return type; }
 
   size_t length_as_array() const;
@@ -106,10 +113,13 @@ public:
   double as_float() const;
   wchar_t as_char() const;
   bool as_boolean() const;
+
   value *as_ptr() const { return ptr_value; }
+
   String as_string() const;
 
   Rc<Vec<value>> as_array_ptr() const;
 };
+
 #pragma pack(pop)
 } // namespace gstd

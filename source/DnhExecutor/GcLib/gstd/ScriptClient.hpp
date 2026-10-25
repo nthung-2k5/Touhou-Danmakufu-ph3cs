@@ -1,10 +1,7 @@
 #pragma once
 
-
-#include "../../Utility/GstdUtility.hpp"
+#include "../../Utility/Utility.hpp"
 #include "../../Utility/RandProvider.hpp"
-#include "File.hpp"
-#include "ImGuiSink.hpp"
 #include "Script/Script.hpp"
 
 namespace gstd {
@@ -31,6 +28,7 @@ public:
   void AddEntry(const String &path, int lineAdd, int lineCount);
   Entry *GetEntry(int line);
   String &GetPath(int line);
+
   std::list<Entry> &GetEntryList() { return listEntry_; }
 
   void Clear() { listEntry_.clear(); }
@@ -54,13 +52,17 @@ public:
   virtual ~ScriptEngineData();
 
   void SetPath(const String &path) { path_ = path; }
+
   String &GetPath() { return path_; }
 
   void SetSource(Vec<char> &source);
+
   Vec<char> &GetSource() { return source_; }
+
   Encoding::Type GetEncoding() { return encoding_; }
 
   void SetEngine(Box<script_engine> &&engine) { engine_ = std::move(engine); }
+
   Box<script_engine> &GetEngine() { return engine_; }
 
   ScriptFileLineMap *GetScriptFileLineMap() { return &mapLine_; }
@@ -71,18 +73,18 @@ public:
 //*******************************************************************
 class ScriptEngineCache {
 protected:
-  BTreeMap<String, uptr<ScriptEngineData>> cache_;
+  BTreeMap<String, Box<ScriptEngineData>> cache_;
 
 public:
   ScriptEngineCache();
 
   void Clear();
 
-  ScriptEngineData *AddCache(const String &name, uptr<ScriptEngineData> &&data);
+  ScriptEngineData *AddCache(const String &name, Box<ScriptEngineData> &&data);
   void RemoveCache(const String &name);
   ScriptEngineData *GetCache(const String &name);
 
-  const BTreeMap<String, uptr<ScriptEngineData>> &GetMap() { return cache_; }
+  const BTreeMap<String, Box<ScriptEngineData>> &GetMap() { return cache_; }
 
   bool IsExists(const String &name);
 };
@@ -91,6 +93,7 @@ public:
 // ScriptClientBase
 //*******************************************************************
 class ScriptLoader;
+
 class ScriptClientBase {
   friend ScriptLoader;
   static Box<script_type_manager> pTypeManager_;
@@ -99,6 +102,7 @@ public:
   enum {
     ID_SCRIPT_FREE = -1,
   };
+
   static uint64_t randCalls_;
   static uint64_t prandCalls_;
 
@@ -114,10 +118,10 @@ protected:
   Vec<gstd::constant> const_;
   BTreeMap<String, String> definedMacro_;
 
-  shared_ptr<RandProvider> mt_;
-  shared_ptr<RandProvider> mtEffect_;
+  Rc<RandProvider> mt_;
+  Rc<RandProvider> mtEffect_;
 
-  gstd::CriticalSection criticalSection_;
+  Mutex criticalSection_;
 
   int mainThreadID_;
   int64_t idScript_;
@@ -147,17 +151,19 @@ public:
   static script_type_manager *GetDefaultScriptTypeManager() { return pTypeManager_.get(); }
 
   void SetScriptEngineCache(ScriptEngineCache *cache) { cache_ = cache; }
+
   ScriptEngineCache *GetScriptEngineCache() { return cache_; }
 
   ScriptEngineData *GetEngineData() { return engineData_; }
 
-  shared_ptr<RandProvider> GetRand() { return mt_; }
+  Rc<RandProvider> GetRand() { return mt_; }
 
   virtual bool SetSourceFromFile(String path);
   virtual void SetSource(Vec<char> &source);
   virtual void SetSource(const String &source);
 
   String &GetPath() { return engineData_->GetPath(); }
+
   void SetPath(const String &path) { engineData_->SetPath(path); }
 
   virtual void Compile();
@@ -166,29 +172,30 @@ public:
   virtual bool Run(const String &target);
   virtual bool Run(BTreeMap<String, script_block *>::iterator target);
   bool IsEventExists(const String &name, BTreeMap<String, script_block *>::iterator &res);
+
   void RaiseError(const String &error) { _RaiseError(machine_->get_error_line(), error); }
-  void RaiseError(const String &error) {
-    _RaiseError(machine_->get_error_line(), StringUtility::ConvertMultiToWide(error));
-  }
+
   void Terminate(const String &error) { machine_->terminate(error); }
+
   int64_t GetScriptID() { return idScript_; }
+
   size_t GetThreadCount();
 
   void AddArgumentValue(value v) { listValueArg_.push_back(v); }
+
   void SetArgumentValue(value v, int index = 0);
+
   value GetResultValue() { return valueRes_; }
 
   static inline value CreateFloatValue(double r);
   static inline value CreateIntValue(int64_t r);
   static inline value CreateBooleanValue(bool b);
   static inline value CreateStringValue(const String &s);
-  static inline value CreateStringValue(const String &s);
   template <typename T> static inline value CreateFloatArrayValue(const Vec<T> &list);
   template <typename T> static value CreateFloatArrayValue(const T *ptrList, size_t count);
   template <size_t N> static inline value CreateFloatArrayValue(const Math::DVec<N> &arr);
   template <typename T> static inline value CreateIntArrayValue(const Vec<T> &list);
   template <typename T> static value CreateIntArrayValue(const T *ptrList, size_t count);
-  static value CreateStringArrayValue(const Vec<String> &list);
   static value CreateStringArrayValue(const Vec<String> &list);
   value CreateValueArrayValue(const Vec<value> &list);
 
@@ -275,7 +282,7 @@ public:
   template <bool USE_RAD> DNH_FUNCAPI_DECL_(Func_ReflectAngle);
 
   // Math functions; interpolation
-  template <double (*func)(double, double, double)> DNH_FUNCAPI_DECL_(Func_Interpolate);
+  template <double (*func)(const double &, const double &, double)> DNH_FUNCAPI_DECL_(Func_Interpolate);
   DNH_FUNCAPI_DECL_(Func_Interpolate_Modulate);
   DNH_FUNCAPI_DECL_(Func_Interpolate_Overshoot);
   DNH_FUNCAPI_DECL_(Func_Interpolate_QuadraticBezier);
@@ -339,19 +346,19 @@ public:
 };
 
 #pragma region ScriptClientBase_impl
+
 value ScriptClientBase::CreateFloatValue(double r) { return value(script_type_manager::get_float_type(), r); }
+
 value ScriptClientBase::CreateIntValue(int64_t r) { return value(script_type_manager::get_int_type(), r); }
+
 value ScriptClientBase::CreateBooleanValue(bool b) { return value(script_type_manager::get_boolean_type(), b); }
-value ScriptClientBase::CreateStringValue(const String &s) {
-  return value(script_type_manager::get_string_type(), s);
-}
-value ScriptClientBase::CreateStringValue(const String &s) {
-  return CreateStringValue(StringUtility::ConvertMultiToWide(s));
-}
+
+value ScriptClientBase::CreateStringValue(const String &s) { return value(script_type_manager::get_string_type(), s); }
 
 template <typename T> value ScriptClientBase::CreateFloatArrayValue(const Vec<T> &list) {
   return CreateFloatArrayValue(list.data(), list.size());
 }
+
 template <typename T> value ScriptClientBase::CreateFloatArrayValue(const T *ptrList, size_t count) {
   type_data *type_float = script_type_manager::get_float_type();
   type_data *type_arr = script_type_manager::get_float_array_type();
@@ -368,6 +375,7 @@ template <typename T> value ScriptClientBase::CreateFloatArrayValue(const T *ptr
   }
   return value(type_arr, String());
 }
+
 template <size_t N> value ScriptClientBase::CreateFloatArrayValue(const Math::DVec<N> &arr) {
   return CreateFloatArrayValue((double *)arr.data(), N);
 }
@@ -375,6 +383,7 @@ template <size_t N> value ScriptClientBase::CreateFloatArrayValue(const Math::DV
 template <typename T> value ScriptClientBase::CreateIntArrayValue(const Vec<T> &list) {
   return CreateIntArrayValue(list.data(), list.size());
 }
+
 template <typename T> value ScriptClientBase::CreateIntArrayValue(const T *ptrList, size_t count) {
   type_data *type_int = script_type_manager::get_int_type();
   type_data *type_arr = script_type_manager::get_int_array_type();
@@ -391,6 +400,7 @@ template <typename T> value ScriptClientBase::CreateIntArrayValue(const T *ptrLi
   }
   return value(type_arr, String());
 }
+
 #pragma endregion ScriptClientBase_impl
 
 //*******************************************************************
@@ -424,12 +434,12 @@ protected:
   void _ConvertToEncoding(Encoding::Type targetEncoding);
 
 public:
-  ScriptLoader(ScriptClientBase *script, const String &path, Vec<char> &source,
-               ScriptFileLineMap *mapLine);
+  ScriptLoader(ScriptClientBase *script, const String &path, Vec<char> &source, ScriptFileLineMap *mapLine);
 
   void Parse();
 
   Vec<char> &GetResult() { return src_; }
+
   ScriptFileLineMap *GetLineMap() { return mapLine_; }
 };
 } // namespace gstd

@@ -1,6 +1,8 @@
-﻿
-#include "../../../Utility/GstdUtility.hpp"
+
+#include "../../../Utility/Utility.hpp"
 #include "Value.hpp"
+
+#include "Core/Exception.hpp"
 
 using namespace gstd;
 
@@ -46,7 +48,7 @@ value::value(type_data *t, value *v) { this->set(t, v); }
 value::value(type_data *t, const String &v) {
   Vec<value> vec(v.size());
   for (size_t i = 0; i < v.size(); ++i)
-    vec[i] = value(t->get_element(), v[i]);
+    vec[i] = value(t->get_element(), static_cast<wchar_t>(static_cast<unsigned char>(v[i])));
   this->set(t, vec);
 }
 value::~value() { this->release(); }
@@ -168,13 +170,19 @@ void value::make_unique() {
 }
 
 void value::append(type_data *t, const value &x) {
-  if (!has_data() || kind != type_data::tk_array) this->reset(t, Vec<value>());
+  if (!has_data() || kind != type_data::tk_array) {
+    Vec<value> empty;
+    this->reset(t, empty);
+  }
   // make_unique();
   type = t;
   p_array_value->push_back(x);
 }
 void value::concatenate(const value &x) {
-  if (!has_data() || kind != type_data::tk_array) this->reset(x.type, Vec<value>());
+  if (!has_data() || kind != type_data::tk_array) {
+    Vec<value> empty;
+    this->reset(x.type, empty);
+  }
   // make_unique();
   if (type->get_element() == nullptr) type = x.type;
   p_array_value->insert(array_get_end(), x.array_get_begin(), x.array_get_end());
@@ -186,11 +194,11 @@ size_t value::length_as_array() const {
 }
 const value &value::index_as_array(size_t i) const {
   if (has_data() && kind == type_data::tk_array) return p_array_value->at(i);
-  throw wexception("index_as_array: not an array");
+  throw Exception("index_as_array: not an array");
 }
 value &value::index_as_array(size_t i) {
   if (has_data() && kind == type_data::tk_array) return p_array_value->at(i);
-  throw wexception("index_as_array: not an array");
+  throw Exception("index_as_array: not an array");
 }
 Vec<value>::iterator value::array_get_begin() const {
   if (has_data() && kind == type_data::tk_array) return p_array_value->begin();
@@ -202,7 +210,7 @@ Vec<value>::iterator value::array_get_end() const {
 }
 
 int64_t value::as_int() const {
-  if (!has_data()) return 0i64;
+  if (!has_data()) return INT64_C(0);
   if (kind == type_data::tk_int) return int_value;
   if (kind == type_data::tk_float) {
     constexpr double EPSILON = 0.000001;
@@ -210,18 +218,18 @@ int64_t value::as_int() const {
   }
   if (kind == type_data::tk_char) return (int64_t)char_value;
   if (kind == type_data::tk_boolean) return (int64_t)boolean_value;
-  if (kind == type_data::tk_pointer) return (uint32_t)ptr_value;
+  if (kind == type_data::tk_pointer) return (int64_t)(uintptr_t)ptr_value;
   if (kind == type_data::tk_array) {
     if (type->get_element()->get_kind() == type_data::tk_char) {
       try {
         return std::stoll(as_string());
       } catch (...) {
-        return 0i64;
+        return INT64_C(0);
       }
     } else
       return length_as_array();
   }
-  return 0i64;
+  return INT64_C(0);
 }
 double value::as_float() const {
   if (!has_data()) return 0.0;
@@ -229,7 +237,7 @@ double value::as_float() const {
   if (kind == type_data::tk_int) return (double)int_value;
   if (kind == type_data::tk_char) return (double)char_value;
   if (kind == type_data::tk_boolean) return (double)boolean_value;
-  if (kind == type_data::tk_pointer) return (uint32_t)ptr_value;
+  if (kind == type_data::tk_pointer) return (int64_t)(uintptr_t)ptr_value;
   if (kind == type_data::tk_array) {
     if (type->get_element()->get_kind() == type_data::tk_char) {
       try {
@@ -264,11 +272,11 @@ bool value::as_boolean() const {
 }
 String value::as_string() const {
   if (!has_data()) return "(NULL)";
-  if (kind == type_data::tk_float) return std::to_wstring(float_value);
-  if (kind == type_data::tk_int) return std::to_wstring(int_value);
+  if (kind == type_data::tk_float) return std::to_string(float_value);
+  if (kind == type_data::tk_int) return std::to_string(int_value);
   if (kind == type_data::tk_boolean) return boolean_value ? "true" : "false";
-  if (kind == type_data::tk_char) return String(&char_value, 1);
-  if (kind == type_data::tk_pointer) return StringUtility::Format("%08x", (uint32_t)ptr_value);
+  if (kind == type_data::tk_char) return String(1, static_cast<char>(char_value));
+  if (kind == type_data::tk_pointer) return std::format("{:08x}", (uint32_t)(uintptr_t)ptr_value);
   if (kind == type_data::tk_array) {
     String result = "";
     if (type_data *elem = type->get_element()) {

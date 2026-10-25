@@ -1,7 +1,6 @@
 #pragma once
 
-#include "../../../Utility/GstdUtility.hpp"
-#include "../../pch.h"
+#include "../../../Utility/Utility.hpp"
 
 #include "Value.hpp"
 
@@ -18,7 +17,9 @@ private:
 
 public:
   script_value_vector();
+
   script_value_vector(const script_value_vector &source) { *this = source; }
+
   ~script_value_vector();
 
   script_value_vector &operator=(const script_value_vector &source);
@@ -35,9 +36,11 @@ public:
   size_t size() const { return length; }
 
   value &operator[](size_t i) { return at[i]; }
+
   const value &operator[](size_t i) const { return at[i]; }
 
   value &back() { return at[length - 1]; }
+
   value *begin() { return &at[0]; }
 
   void erase(value *pos);

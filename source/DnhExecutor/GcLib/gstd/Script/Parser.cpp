@@ -7,31 +7,59 @@
 
 using namespace gstd;
 
+namespace {
+// StringUtility::Format(const char*, ...) no longer exists (StringUtility -> StringUtils
+// reorganization); every call site here is a printf-style pattern, so keep exact printf semantics.
+String FormatRuntime(const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  va_list argsCopy;
+  va_copy(argsCopy, args);
+  int size = vsnprintf(nullptr, 0, fmt, argsCopy);
+  va_end(argsCopy);
+  String result(size > 0 ? static_cast<size_t>(size) : 0, '\0');
+  if (size > 0) vsnprintf(result.data(), static_cast<size_t>(size) + 1, fmt, args);
+  va_end(args);
+  return result;
+}
+} // namespace
+
 script_block::script_block(uint32_t level, block_kind kind) : level(level), kind(kind), arguments(0), func(nullptr) {}
 
 #pragma push_macro("new")
 #undef new
+
 code::code() {
   // For viewing structure sizes
   // sizeof(type_data); sizeof(value); sizeof(code); sizeof(script_block);
 }
+
 code::code(command_kind _command) : code() { SetOp(_command); }
-code::code(command_kind _command, uint32_t _a0) : code(_command) { arg0 = _a0; }
-code::code(command_kind _command, uint32_t _a0, uint32_t _a1) : code(_command, _a0) { arg1 = _a1; }
-code::code(command_kind _command, uint32_t _a0, const String &_name) : code(_command, _a0) {
+
+code::code(command_kind _command, uintptr_t _a0) : code(_command) { arg0 = _a0; }
+
+code::code(command_kind _command, uintptr_t _a0, uint32_t _a1) : code(_command, _a0) { arg1 = _a1; }
+
+code::code(command_kind _command, uintptr_t _a0, const String &_name) : code(_command, _a0) {
 #ifdef _DEBUG
   var_name = _name;
 #endif
 }
-code::code(command_kind _command, uint32_t _a0, uint32_t _a1, const String &_name) : code(_command, _a0, _name) {
+
+code::code(command_kind _command, uintptr_t _a0, uint32_t _a1, const String &_name) : code(_command, _a0, _name) {
   arg1 = _a1;
 }
+
 code::code(command_kind _command, const value &_data) : code(_command) {
   new (&data) value(_data); // Reassign data without calling its destructor
 }
-code::code(int _line, command_kind _command, uint32_t _a0) : code(_command, _a0) { SetLine(_line); }
+
+code::code(int _line, command_kind _command, uintptr_t _a0) : code(_command, _a0) { SetLine(_line); }
+
 code::code(int _line, command_kind _command, const value &_data) : code(_command, _data) { SetLine(_line); }
+
 code::code(const code &src) { *this = src; }
+
 code::~code() {
   switch (GetOp()) {
   case command_kind::pc_push_value:
@@ -64,25 +92,29 @@ code &code::operator=(const code &src) {
 
   return *this;
 }
+
 #pragma pop_macro("new")
 
 //=========================================================================
 
 parser::symbol::symbol() : symbol(0, nullptr) {}
+
 parser::symbol::symbol(uint32_t lv, type_data *type_) {
   level = lv;
   type = type_;
 }
+
 parser::symbol::symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub) : symbol(lv, type_) {
   bVariable = false;
   bAllowOverload = overl;
   sub = pSub;
 }
-parser::symbol::symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub,
-                       const Vec<arg_data> &argData_)
+
+parser::symbol::symbol(uint32_t lv, type_data *type_, bool overl, script_block *pSub, const Vec<arg_data> &argData_)
     : symbol(lv, type_, overl, pSub) {
   argData = argData_;
 }
+
 parser::symbol::symbol(uint32_t lv, type_data *type_, uint32_t var_, bool bConst_) : symbol(lv, type_) {
   bVariable = true;
   var = var_;
@@ -93,89 +125,92 @@ parser::symbol::symbol(uint32_t lv, type_data *type_, uint32_t var_, bool bConst
 //=========================================================================
 
 static const Vec<function> base_operations = {
-    {"not", BaseFunction::not_, 1},
-    {"negative", BaseFunction::negative, 1},
-    {"predecessor", BaseFunction::predecessor, 1},
-    {"successor", BaseFunction::successor, 1},
+  {"not", BaseFunction::not_, 1},
+  {"negative", BaseFunction::negative, 1},
+  {"predecessor", BaseFunction::predecessor, 1},
+  {"successor", BaseFunction::successor, 1},
 
-    {"round", BaseFunction::round, 1},
-    {"trunc", BaseFunction::truncate, 1},
-    {"truncate", BaseFunction::truncate, 1},
-    {"cei", BaseFunction::ceil, 1},
-    {"floor", BaseFunction::floor, 1},
-    //{ "abs", BaseFunction::absolute, 1 },
-    {"absolute", BaseFunction::absolute, 1},
+  {"round", BaseFunction::round, 1},
+  {"trunc", BaseFunction::truncate, 1},
+  {"truncate", BaseFunction::truncate, 1},
+  {"cei", BaseFunction::ceil, 1},
+  {"floor", BaseFunction::floor, 1},
+  //{ "abs", BaseFunction::absolute, 1 },
+  {"absolute", BaseFunction::absolute, 1},
 
-    {"add", BaseFunction::add, 2},
-    {"subtract", BaseFunction::subtract, 2},
-    {"multiply", BaseFunction::multiply, 2},
-    {"divide", BaseFunction::divide, 2},
-    {"remainder", BaseFunction::remainder_, 2},
-    {"modc", BaseFunction::modc, 2},
-    {"power", BaseFunction::power, 2},
+  {"add", BaseFunction::add, 2},
+  {"subtract", BaseFunction::subtract, 2},
+  {"multiply", BaseFunction::multiply, 2},
+  {"divide", BaseFunction::divide, 2},
+  {"remainder", BaseFunction::remainder_, 2},
+  {"modc", BaseFunction::modc, 2},
+  {"power", BaseFunction::power, 2},
 
-    {"invoke", BaseFunction::invoke, -2}, // 1 fixed -> 1 minimum
+  {"invoke", BaseFunction::invoke, -2}, // 1 fixed -> 1 minimum
 
-    {"as_x", BaseFunction::cast_x, 2},
+  {"as_x", BaseFunction::cast_x, 2},
 
-    {"as_int_array", BaseFunction::cast_int_array, 1},
-    {"as_float_array", BaseFunction::cast_float_array, 1},
-    {"as_bool_array", BaseFunction::cast_bool_array, 1},
-    {"as_char_array", BaseFunction::cast_char_array, 1},
-    {"as_x_array", BaseFunction::cast_x_array, 2},
+  {"as_int_array", BaseFunction::cast_int_array, 1},
+  {"as_float_array", BaseFunction::cast_float_array, 1},
+  {"as_bool_array", BaseFunction::cast_bool_array, 1},
+  {"as_char_array", BaseFunction::cast_char_array, 1},
+  {"as_x_array", BaseFunction::cast_x_array, 2},
 
-    //{ "length", BaseFunction::length, 1 },
-    {"resize", BaseFunction::resize, 2},
-    {"resize", BaseFunction::resize, 3}, // Overloaded
-    {"contains", BaseFunction::contains, 2},
+  //{ "length", BaseFunction::length, 1 },
+  {"resize", BaseFunction::resize, 2},
+  {"resize", BaseFunction::resize, 3}, // Overloaded
+  {"contains", BaseFunction::contains, 2},
 
-    {"replace", BaseFunction::replace, 3},
-    {"remove", BaseFunction::remove, -3}, // 1 fixed + ... -> 2 minimum
+  {"replace", BaseFunction::replace, 3},
+  {"remove", BaseFunction::remove, -3}, // 1 fixed + ... -> 2 minimum
 
-    {"slice", BaseFunction::slice, 3},
-    //{ "slice", BaseFunction::slice, 4 },	//Overloaded
-    {"insert", BaseFunction::insert, 3},
-    {"erase", BaseFunction::erase, 2},
-    {"append", BaseFunction::append, 2},
-    {"concatenate", BaseFunction::concatenate, 2},
+  {"slice", BaseFunction::slice, 3},
+  //{ "slice", BaseFunction::slice, 4 },	//Overloaded
+  {"insert", BaseFunction::insert, 3},
+  {"erase", BaseFunction::erase, 2},
+  {"append", BaseFunction::append, 2},
+  {"concatenate", BaseFunction::concatenate, 2},
 
-    {"compare", BaseFunction::compare, 2},
+  {"compare", BaseFunction::compare, 2},
 
-    {"bit_not", BaseFunction::bitwiseNot, 1},
-    {"bit_and", BaseFunction::bitwiseAnd, 2},
-    {"bit_or", BaseFunction::bitwiseOr, 2},
-    {"bit_xor", BaseFunction::bitwiseXor, 2},
-    {"bit_left", BaseFunction::bitwiseLeft, 2},
-    {"bit_right", BaseFunction::bitwiseRight, 2},
+  {"bit_not", BaseFunction::bitwiseNot, 1},
+  {"bit_and", BaseFunction::bitwiseAnd, 2},
+  {"bit_or", BaseFunction::bitwiseOr, 2},
+  {"bit_xor", BaseFunction::bitwiseXor, 2},
+  {"bit_left", BaseFunction::bitwiseLeft, 2},
+  {"bit_right", BaseFunction::bitwiseRight, 2},
 
-    {"typeof", BaseFunction::typeOf, 1},
-    {"ftypeof", BaseFunction::typeOfElem, 1},
+  {"typeof", BaseFunction::typeOf, 1},
+  {"ftypeof", BaseFunction::typeOfElem, 1},
 
-    {"assert", BaseFunction::assert_, 2},
-    {"__DEBUG_BREAK", BaseFunction::script_debugBreak, 0},
+  {"assert", BaseFunction::assert_, 2},
+  {"__DEBUG_BREAK", BaseFunction::script_debugBreak, 0},
 };
 
 parser::symbol *parser::scope_t::singular_insert(const String &name, const symbol &s, int argc) {
   bool exists = this->find(name) != this->end();
-  auto &[itrStart, itrEnd] = this->equal_range(name);
+  auto [itrStart, itrEnd] = this->equal_range(name);
 
   // Uh oh! Duplication!
   if (exists) {
     symbol *sPrev = &(itrStart->second);
 
     if (sPrev->bVariable) { // Scripter duplicated parameter/variable name
-      String error = StringUtility::Format("\"%s\": Duplicated parameter name.", name.c_str());
+      String error = FormatRuntime("\"%s\": Duplicated parameter name.", name.c_str());
       parser_assert(false, error);
     } else if (!sPrev->bAllowOverload && sPrev->level > 0) {
       // Scripter attempted to overload a default function
-      String error = StringUtility::Format("\"%s\": Function cannot be overloaded.", name.c_str());
+      String error = FormatRuntime("\"%s\": Function cannot be overloaded.", name.c_str());
       parser_assert(false, error);
     } else {
       for (auto itrPair = itrStart; itrPair != itrEnd; ++itrPair) {
         if (argc == itrPair->second.sub->arguments) {
-          String error = StringUtility::Format("An overload with the same number of "
-                                                    "arguments already exists. (%s, argc=%d)",
-                                                    sPrev->sub->name.c_str(), argc);
+          String error = FormatRuntime(
+            "An overload with the same number of "
+            "arguments already exists. (%s, argc=%d)",
+            sPrev->sub->name.c_str(),
+            argc
+          );
           parser_assert(false, error);
         }
       }
@@ -202,14 +237,16 @@ parser::parser(script_engine *e, script_scanner *s) {
     block_const_reg = engine->new_block(2, block_kind::bk_normal);
     block_const_reg->name = "$_scpt_const_reg";
     engine->main_block->codes.push_back(code(command_kind::pc_var_alloc, 0));
-    engine->main_block->codes.push_back(code(command_kind::pc_call, (uint32_t)block_const_reg, 0));
+    engine->main_block->codes.push_back(code(command_kind::pc_call, (uintptr_t)block_const_reg, 0));
   }
 }
+
 void parser::load_functions(Vec<function> *list_func) {
   // Client script function extensions
   for (auto itr = list_func->begin(); itr != list_func->end(); ++itr)
     register_function(*itr);
 }
+
 void parser::load_constants(Vec<constant> *list_const) {
   size_t iConst = count_base_constants;
   for (auto itr = list_const->begin(); itr != list_const->end(); ++itr, ++iConst) {
@@ -241,12 +278,15 @@ void parser::load_constants(Vec<constant> *list_const) {
   }
   count_base_constants += list_const->size();
 }
+
 void parser::_parser_assert_end(parser_state_t *state) {
   parser_assert(state->next() == token_kind::tk_end, "Unexpected end-of-file.\r\n");
 }
+
 void parser::_parser_assert_nend(parser_state_t *state) {
   parser_assert(state->next() != token_kind::tk_end, "Unexpected end-of-file while parsing.\r\n");
 }
+
 void parser::begin_parse() {
   try {
     frame.push_back(scope_t(block_kind::bk_normal)); // Scope for user symbols
@@ -294,6 +334,7 @@ parser::symbol *parser::search(const String &name, scope_t **ptrScope) {
   }
   return nullptr;
 }
+
 parser::symbol *parser::search(const String &name, int argc, scope_t **ptrScope) {
   for (auto itr = frame.rbegin(); itr != frame.rend(); ++itr) {
     scope_t *scope = &*itr;
@@ -316,11 +357,13 @@ parser::symbol *parser::search(const String &name, int argc, scope_t **ptrScope)
   }
   return nullptr;
 }
+
 parser::symbol *parser::search_in(scope_t *scope, const String &name) {
   auto itrSymbol = scope->find(name);
   if (itrSymbol != scope->end()) return &itrSymbol->second;
   return nullptr;
 }
+
 parser::symbol *parser::search_in(scope_t *scope, const String &name, int argc) {
   if (scope->find(name) == scope->end()) return nullptr;
 
@@ -338,6 +381,7 @@ parser::symbol *parser::search_in(scope_t *scope, const String &name, int argc) 
 
   return nullptr;
 }
+
 parser::symbol *parser::search_result() {
   for (auto itr = frame.rbegin(); itr != frame.rend(); ++itr) {
     if (itr->kind == block_kind::bk_sub || itr->kind == block_kind::bk_microthread) return nullptr;
@@ -398,17 +442,19 @@ parser::arg_data parser::parse_variable_decl(parser_state_t *state, bool bParame
 
   parse_type_decl(state, &var);
   if (var.type) {
-    parser_assert(state, var.type->get_kind() != type_data::tk_null,
-                  "A void type cannot be used to declare a variable.\r\n");
+    parser_assert(
+      state, var.type->get_kind() != type_data::tk_null, "A void type cannot be used to declare a variable.\r\n"
+    );
   }
 
   // parser_assert(state, state->next() == token_kind::tk_word, "Variable name is required.\r\n");
   if (state->next() != token_kind::tk_word) {
     const wchar_t *prevPtr = *std::next(state->lex->prev_ptr_list.begin());
     String tokStr = state->lex->ToStr(prevPtr, state->lex->get());
-    tokStr = StringUtility::Trim(tokStr);
-    String err = StringUtility::Format("\"%s\" cannot be used to declare a %s name.\r\n", tokStr.c_str(),
-                                             bParameter ? "parameter" : "variable");
+    tokStr = StringUtils::trim(tokStr);
+    String err = FormatRuntime(
+      "\"%s\" cannot be used to declare a %s name.\r\n", tokStr.c_str(), bParameter ? "parameter" : "variable"
+    );
     parser_assert(state, false, err);
   }
   var.name = state->lex->word;
@@ -417,6 +463,7 @@ parser::arg_data parser::parse_variable_decl(parser_state_t *state, bool bParame
 
   return var;
 }
+
 void parser::parse_type_decl(parser_state_t *state, arg_data *pArg) {
   token_kind typeBaseTok = token_kind::tk_decl_auto;
   size_t arrayCount = 0;
@@ -434,8 +481,9 @@ void parser::parse_type_decl(parser_state_t *state, arg_data *pArg) {
       state->advance();
 
       if (state->next() == token_kind::tk_open_bra) {
-        parser_assert(state, typeBaseTok != token_kind::tk_decl_auto,
-                      "An array type declaration cannot be typeless.\r\n");
+        parser_assert(
+          state, typeBaseTok != token_kind::tk_decl_auto, "An array type declaration cannot be typeless.\r\n"
+        );
         while (state->next() == token_kind::tk_open_bra) {
           state->advance();
           parser_assert(state, state->next() == token_kind::tk_close_bra, "\"]\" is required.\r\n");
@@ -604,15 +652,19 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
               String error;
               if (dup->bVariable || (dup->bAllowOverload && countArgs >= 0)) {
                 error = "A " + typeSub;
-                error += StringUtility::Format(" of the same name was already defined "
-                                               "in the current scope: \'%s\'\r\n",
-                                               name.c_str());
+                error += FormatRuntime(
+                  " of the same name was already defined "
+                  "in the current scope: \'%s\'\r\n",
+                  name.c_str()
+                );
                 error += "**You may overload functions and tasks by giving them "
                          "different argument counts.\r\n";
               } else {
-                error += StringUtility::Format("\'%s\' already exists as a default function "
-                                               "and cannot be overloaded.\r\n",
-                                               name.c_str());
+                error += FormatRuntime(
+                  "\'%s\' already exists as a default function "
+                  "and cannot be overloaded.\r\n",
+                  name.c_str()
+                );
               }
               parser_assert(false, error);
             }
@@ -655,9 +707,11 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
 
                 // Allows variables to overshadow functions
                 if (dup && dup->bVariable) {
-                  String error = StringUtility::Format("\'%s\' was already declared "
-                                                            "in the same scope.\r\n",
-                                                            nArg.name.c_str());
+                  String error = FormatRuntime(
+                    "\'%s\' was already declared "
+                    "in the same scope.\r\n",
+                    nArg.name.c_str()
+                  );
                   parser_assert(false, error);
                 }
               }
@@ -686,7 +740,7 @@ int parser::scan_current_scope(parser_state_t *state, int level, int initVar, co
     }
   } catch (parser_error &e) {
     // state->lex->line = lex2.line;
-    throw parser_error_mapped(lex2.line, e.GetErrorMessage());
+    throw parser_error_mapped(lex2.line, e.what());
   }
 
   return (var - initVar);
@@ -696,28 +750,33 @@ void parser::write_operation(script_block *block, parser_state_t *state, const c
   symbol *s = search(name, clauses);
 
   parser_assert(state, s != nullptr, "write_operation: symbol is nul");
-  parser_assert(state, !s->bVariable, StringUtility::Format("write_operation: \"%s\" is not callable", name));
+  parser_assert(state, !s->bVariable, FormatRuntime("write_operation: \"%s\" is not callable", name));
 
   {
-    String error =
-        StringUtility::Format("Invalid argument count for the default function \"%s\". (argc=%d)", name, clauses);
+    String error = FormatRuntime(
+      "Invalid argument count for the default function \"%s\". (argc=%d)", name, clauses
+    );
     parser_assert(state, s != nullptr, error);
   }
 
-  state->AddCode(block, code(command_kind::pc_call_and_push_result, (uint32_t)s->sub, clauses));
+  state->AddCode(block, code(command_kind::pc_call_and_push_result, (uintptr_t)s->sub, clauses));
 }
+
 void parser::write_operation(script_block *block, parser_state_t *state, const symbol *s, int clauses) {
   parser_assert(state, s != nullptr, "write_operation: symbol is nul");
   parser_assert(state, !s->bVariable, "write_operation: symbol is not callable");
 
   {
-    String error =
-        StringUtility::Format("Invalid argument count for the default function \"%s\". (argc=%d, expected=%d)",
-                              s->sub->name.c_str(), clauses, s->sub->arguments);
+    String error = FormatRuntime(
+      "Invalid argument count for the default function \"%s\". (argc=%d, expected=%d)",
+      s->sub->name.c_str(),
+      clauses,
+      s->sub->arguments
+    );
     parser_assert(state, s->sub->arguments == clauses, error);
   }
 
-  state->AddCode(block, code(command_kind::pc_call_and_push_result, (uint32_t)s->sub, clauses));
+  state->AddCode(block, code(command_kind::pc_call_and_push_result, (uintptr_t)s->sub, clauses));
 }
 
 void parser::parse_parentheses(script_block *block, parser_state_t *state) {
@@ -735,17 +794,20 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
   switch (state->next()) {
   case token_kind::tk_int:
     state->AddCode(
-        block, code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), state->lex->int_value)));
+      block, code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), state->lex->int_value))
+    );
     state->advance();
     return;
   case token_kind::tk_float:
-    state->AddCode(block, code(command_kind::pc_push_value,
-                               value(script_type_manager::get_float_type(), state->lex->float_value)));
+    state->AddCode(
+      block, code(command_kind::pc_push_value, value(script_type_manager::get_float_type(), state->lex->float_value))
+    );
     state->advance();
     return;
   case token_kind::tk_char:
     state->AddCode(
-        block, code(command_kind::pc_push_value, value(script_type_manager::get_char_type(), state->lex->char_value)));
+      block, code(command_kind::pc_push_value, value(script_type_manager::get_char_type(), state->lex->char_value))
+    );
     state->advance();
     return;
   case token_kind::tk_TRUE:
@@ -760,8 +822,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     String str = state->lex->string_value;
     state->advance();
     while (state->next() == token_kind::tk_string || state->next() == token_kind::tk_char) {
-      str +=
-          state->next() == token_kind::tk_string ? state->lex->string_value : String(1, state->lex->char_value);
+      str += state->next() == token_kind::tk_string ? state->lex->string_value : String(1, state->lex->char_value);
       state->advance();
     }
 
@@ -773,7 +834,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     state->advance();
 
 #ifdef _DEBUG
-    if (name == "__PARSER_BREAK_") DebugBreak();
+    if (name == "__PARSER_BREAK_") SDL_TriggerBreakpoint();
 #endif
 
     script_scanner lex_tmp(*state->lex);
@@ -790,12 +851,12 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
 
       String error;
       if (s == nullptr)
-        error = StringUtility::Format("%s is not defined.\r\n", name.c_str());
+        error = FormatRuntime("%s is not defined.\r\n", name.c_str());
       else if (s->bVariable)
-        error = StringUtility::Format("%s is not callable.\r\n", name.c_str());
+        error = FormatRuntime("%s is not callable.\r\n", name.c_str());
       // else if (search(name))
       else
-        error = StringUtility::Format("No overload of %s takes %d arguments.\r\n", name.c_str(), argc);
+        error = FormatRuntime("No overload of %s takes %d arguments.\r\n", name.c_str(), argc);
 
       parser_assert(state, false, error);
     }
@@ -804,7 +865,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     if (!s->bVariable) {
       parse_arguments(block, state, &s->argData);
       parser_assert(state, s->sub->kind == block_kind::bk_function, "Tasks and subs cannot return values.\r\n");
-      state->AddCode(block, code(command_kind::pc_call_and_push_result, (uint32_t)s->sub, argc));
+      state->AddCode(block, code(command_kind::pc_call_and_push_result, (uintptr_t)s->sub, argc));
     } else {
       // Variable
       state->AddCode(block, code(command_kind::pc_push_variable, s->level, s->var, name));
@@ -847,7 +908,7 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     }
     state->advance();
     parse_parentheses(block, state);
-    state->AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)target, false));
+    state->AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)target, false));
     return;
   }
   case token_kind::tk_LENGTH:
@@ -894,12 +955,12 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     String error;
     if (s == nullptr) {
       if (!bHasArgc)
-        error = StringUtility::Format("%s is not defined.\r\n", funcName.c_str());
+        error = FormatRuntime("%s is not defined.\r\n", funcName.c_str());
       else {
-        error = StringUtility::Format("No overload of %s takes %d arguments.\r\n", funcName.c_str(), argc);
+        error = FormatRuntime("No overload of %s takes %d arguments.\r\n", funcName.c_str(), argc);
       }
     } else if (s->bVariable)
-      error = StringUtility::Format("%s is not callable.\r\n", funcName.c_str());
+      error = FormatRuntime("%s is not callable.\r\n", funcName.c_str());
 
     parser_assert(state, error.size() == 0, error);
 
@@ -910,8 +971,9 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     val |= (uint64_t)(s->sub->arguments & 0xffff) << 32;
     val |= (uint64_t)0x6a53 << 48;
 
-    state->AddCode(block,
-                   code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), (int64_t &)val)));
+    state->AddCode(
+      block, code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), (int64_t &)val))
+    );
 
     return;
   }
@@ -931,8 +993,10 @@ void parser::parse_clause(script_block *block, parser_state_t *state) {
     if (count_member > 0U)
       state->AddCode(block, code(command_kind::pc_construct_array, count_member));
     else
-      state->AddCode(block, code(command_kind::pc_push_value,
-                                 BaseFunction::_create_empty(script_type_manager::get_null_array_type())));
+      state->AddCode(
+        block,
+        code(command_kind::pc_push_value, BaseFunction::_create_empty(script_type_manager::get_null_array_type()))
+      );
 
     parser_assert(state, state->next() == token_kind::tk_close_bra, "\"]\" is required.\r\n");
     state->advance();
@@ -970,6 +1034,7 @@ size_t parser::_parse_array_suffix_lvalue(script_block *block, parser_state_t *s
   }
   return indexcount;
 }
+
 void parser::_parse_array_suffix_rvalue(script_block *block, parser_state_t *state) {
   while (state->next() == token_kind::tk_open_bra) {
     state->advance();
@@ -987,6 +1052,7 @@ void parser::_parse_array_suffix_rvalue(script_block *block, parser_state_t *sta
     state->advance();
   }
 }
+
 void parser::parse_suffix(script_block *block, parser_state_t *state) {
   parse_clause(block, state);
   if (state->next() == token_kind::tk_caret) {
@@ -1149,7 +1215,7 @@ void parser::parse_logic(script_block *block, parser_state_t *state) {
   bool hasExpr = false;
 
   size_t base_hash = ((size_t)block ^ 0x45f60e21u) + ((size_t)state ^ 0xce189a9bu) + state->ip * 0x56d3;
-  size_t iter = 0x80000000 + (std::_Hash_array_representation((byte *)&base_hash, 4U) & 0x04ffffff);
+  size_t iter = 0x80000000 + ([&] { uint32_t h = 2166136261u; for (size_t i = 0; i < 4; ++i) h = (h ^ ((const byte *)&base_hash)[i]) * 16777619u; return (size_t)h; }() & 0x04ffffff);
   while (state->next() == token_kind::tk_logic_and || state->next() == token_kind::tk_logic_or) {
     hasExpr = true;
 
@@ -1171,8 +1237,9 @@ void parser::parse_logic(script_block *block, parser_state_t *state) {
   }
 
   if (hasExpr) {
-    state->AddCode(block,
-                   code(command_kind::pc_inline_cast_var, (uint32_t)script_type_manager::get_boolean_type(), false));
+    state->AddCode(
+      block, code(command_kind::pc_inline_cast_var, (uintptr_t)script_type_manager::get_boolean_type(), false)
+    );
   }
 }
 
@@ -1191,8 +1258,9 @@ void parser::parse_ternary(script_block *block, parser_state_t *state) {
     parse_ternary(block, state);
     state->AddCode(block, code(command_kind::_pc_jump, hashJ2)); // Jump to exit
 
-    parser_assert(state, state->next() == token_kind::tk_colon,
-                  "Incomplete ternary statement; a colon(:) is required.");
+    parser_assert(
+      state, state->next() == token_kind::tk_colon, "Incomplete ternary statement; a colon(:) is required."
+    );
     state->advance();
 
     // Parse expression 2
@@ -1220,8 +1288,6 @@ void parser::parse_expression(script_block *block, parser_state_t *state) {
       block->codes.push_back(i);
   } catch (String &err) {
     parser_assert(state, false, err);
-  } catch (String &err) {
-    parser_assert(state, false, err);
   }
 }
 
@@ -1238,7 +1304,7 @@ int parser::parse_arguments(script_block *block, parser_state_t *state, const Ve
       if (argsData && argsData->size() > 0) {
         const arg_data *arg = &argsData->at(argc);
         if (arg->type != nullptr)
-          state->AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)arg->type, true));
+          state->AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)arg->type, true));
       }
       ++argc;
       if (state->next() != token_kind::tk_comma) break;
@@ -1251,15 +1317,19 @@ int parser::parse_arguments(script_block *block, parser_state_t *state, const Ve
   return argc;
 }
 
-void parser::parse_single_statement(script_block *block, parser_state_t *state, bool check_terminator,
-                                    token_kind statement_terminator) {
+void parser::parse_single_statement(
+  script_block *block, parser_state_t *state, bool check_terminator, token_kind statement_terminator
+) {
   auto assert_const = [&](symbol *s, const String &name) {
     if (s->bConst) {
-      String error = StringUtility::Format("\"%s\": ", name.c_str());
+      String error = FormatRuntime("\"%s\": ", name.c_str());
       if (!s->bVariable)
-        parser_assert(state, false,
-                      error + "Functions, tasks, and subs are implicitly const\r\n"
-                              "and thus cannot be modified in this manner.\r\n");
+        parser_assert(
+          state,
+          false,
+          error + "Functions, tasks, and subs are implicitly const\r\n"
+                  "and thus cannot be modified in this manner.\r\n"
+        );
       else
         parser_assert(state, false, error + "const variables cannot be modified.\r\n");
     }
@@ -1275,7 +1345,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
     scope_t *resScope = nullptr;
     symbol *s = search(name, &resScope);
-    parser_assert(state, s, StringUtility::Format("%s is not defined.\r\n", name.c_str()));
+    parser_assert(state, s, FormatRuntime("%s is not defined.\r\n", name.c_str()));
 
     state->advance();
 
@@ -1302,7 +1372,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
           cvtType = cvtType->get_element();
           if (cvtType == nullptr) break;
         }
-        if (cvtType) state->AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)cvtType, true));
+        if (cvtType) state->AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)cvtType, true));
       }
 
       if (isArrayElement)
@@ -1346,8 +1416,8 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     case token_kind::tk_inc:
     case token_kind::tk_dec: {
       assert_const(s, name);
-      command_kind f =
-          (state->next() == token_kind::tk_inc) ? command_kind::pc_inline_inc : command_kind::pc_inline_dec;
+      command_kind f = (state->next() == token_kind::tk_inc) ? command_kind::pc_inline_inc
+                                                             : command_kind::pc_inline_dec;
       state->advance();
       if (isArrayElement)
         state->AddCode(block, code(f, false, true, name));
@@ -1366,11 +1436,11 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
       if (!test_variadic(s->sub->arguments, argc)) {
         s = search_in(resScope, name, argc);
-        parser_assert(state, s, StringUtility::Format("No overload of %s takes %d arguments.\r\n", name.c_str(), argc));
+        parser_assert(state, s, FormatRuntime("No overload of %s takes %d arguments.\r\n", name.c_str(), argc));
       }
 
       parse_arguments(block, state, &s->argData);
-      state->AddCode(block, code(command_kind::pc_call, (uint32_t)s->sub, argc));
+      state->AddCode(block, code(command_kind::pc_call, (uintptr_t)s->sub, argc));
 
       break;
     }
@@ -1401,7 +1471,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
         parse_expression(block, state);
         if (s->type != nullptr) {
-          state->AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)s->type, true));
+          state->AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)s->type, true));
         }
 
         state->AddCode(block, code(command_kind::pc_copy_assign, s->level, s->var, name));
@@ -1430,8 +1500,9 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     if (state->next() == token_kind::tk_open_par) {
       parse_parentheses(block, state);
       {
-        state->AddCode(block,
-                       code(command_kind::pc_inline_cast_var, (uint32_t)script_type_manager::get_int_type(), false));
+        state->AddCode(
+          block, code(command_kind::pc_inline_cast_var, (uintptr_t)script_type_manager::get_int_type(), false)
+        );
 
         size_t ip_var_format = state->ip;
         state->AddCode(block, code(command_kind::pc_var_format, 0U, 0));
@@ -1498,8 +1569,9 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     if (state->next() == token_kind::tk_LOOP) state->advance();
 
     {
-      state->AddCode(block,
-                     code(command_kind::pc_inline_cast_var, (uint32_t)script_type_manager::get_int_type(), false));
+      state->AddCode(
+        block, code(command_kind::pc_inline_cast_var, (uintptr_t)script_type_manager::get_int_type(), false)
+      );
 
       size_t ip_var_format = state->ip;
       state->AddCode(block, code(command_kind::pc_var_format, 0U, 0));
@@ -1621,8 +1693,11 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
         state->advance();
       }
 
-      parser_assert(state, state->next() == token_kind::tk_IN || state->next() == token_kind::tk_colon,
-                    "\"in\" or a colon is required.\r\n");
+      parser_assert(
+        state,
+        state->next() == token_kind::tk_IN || state->next() == token_kind::tk_colon,
+        "\"in\" or a colon is required.\r\n"
+      );
       state->advance();
 
       bool bMakeArrayUnique = true;
@@ -1644,7 +1719,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
       if (state->next() == token_kind::tk_LOOP) state->advance();
 
       // The counter
-      state->AddCode(block, code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), 0i64)));
+      state->AddCode(block, code(command_kind::pc_push_value, value(script_type_manager::get_int_type(), INT64_C(0))));
 
       size_t ip = state->ip;
 
@@ -1799,8 +1874,9 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
           if (single_line)
             parse_single_statement(block, &newState, true, token_kind::tk_semicolon);
           else {
-            newState.var_count_main +=
-                scan_current_scope(&newState, block->level, varc_prev_total + listNewVars.size(), nullptr);
+            newState.var_count_main += scan_current_scope(
+              &newState, block->level, varc_prev_total + listNewVars.size(), nullptr
+            );
             parse_statements(block, &newState, token_kind::tk_close_cur, token_kind::tk_semicolon);
           }
 
@@ -2049,8 +2125,8 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
   }
   case token_kind::tk_BREAK:
   case token_kind::tk_CONTINUE: {
-    command_kind c =
-        state->next() == token_kind::tk_BREAK ? command_kind::pc_loop_break : command_kind::pc_loop_continue;
+    command_kind c = state->next() == token_kind::tk_BREAK ? command_kind::pc_loop_break
+                                                           : command_kind::pc_loop_continue;
     state->advance();
     state->AddCode(block, code(c));
     break;
@@ -2069,9 +2145,12 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
       parse_expression(block, state);
       if (s->type != nullptr) {
-        parser_assert(state, s->type->get_kind() != type_data::tk_null,
-                      "Functions marked with \"void\" cannot have a return value.\r\n");
-        state->AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)s->type, true));
+        parser_assert(
+          state,
+          s->type->get_kind() != type_data::tk_null,
+          "Functions marked with \"void\" cannot have a return value.\r\n"
+        );
+        state->AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)s->type, true));
       }
       state->AddCode(block, code(command_kind::pc_copy_assign, s->level, s->var, "!res"));
     }
@@ -2181,9 +2260,10 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     }
 
     s = search_in(pScope, funcName, argc);
-    parser_assert(state, s, StringUtility::Format("Invalid callable declaration: \"%s\"\r\n", funcName.c_str()));
-    parser_assert(state, s->sub->codes.size() == 0,
-                  StringUtility::Format("\"%s\": Body already defined.\r\n", funcName.c_str()));
+    parser_assert(state, s, FormatRuntime("Invalid callable declaration: \"%s\"\r\n", funcName.c_str()));
+    parser_assert(
+      state, s->sub->codes.size() == 0, FormatRuntime("\"%s\": Body already defined.\r\n", funcName.c_str())
+    );
 
     {
       frame.push_back(scope_t(s->sub->kind));
@@ -2236,9 +2316,9 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
 
     script_block *asyncBlock = engine->new_block(block->level + 1, block_kind::bk_microthread);
 #ifdef _DEBUG
-    asyncBlock->name = StringUtility::Format(
-        "!@_bk_async_%08x",
-        std::hash<uint32_t>::_Do_hash(((uint32_t)block ^ (uint32_t)state) * state->ip + block->level));
+    asyncBlock->name = FormatRuntime(
+      "!@_bk_async_%08x", (uint32_t)std::hash<uint32_t>{}(((uint32_t)(uintptr_t)block ^ (uint32_t)(uintptr_t)state) * state->ip + block->level)
+    );
 #else
     asyncBlock->name = "";
 #endif
@@ -2268,7 +2348,7 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
     parser_assert(state, state->next() == token_kind::tk_close_cur, "\"}\" is required.\r\n");
     state->advance();
 
-    if (asyncBlock->codes.size() > 1) state->AddCode(block, code(command_kind::pc_call, (uint32_t)asyncBlock, 0));
+    if (asyncBlock->codes.size() > 1) state->AddCode(block, code(command_kind::pc_call, (uintptr_t)asyncBlock, 0));
 
     need_terminator = false;
     break;
@@ -2285,15 +2365,17 @@ void parser::parse_single_statement(script_block *block, parser_state_t *state, 
       state->advance();
   }
 }
-void parser::parse_statements(script_block *block, parser_state_t *state, token_kind block_terminator,
-                              token_kind statement_terminator) {
+
+void parser::parse_statements(
+  script_block *block, parser_state_t *state, token_kind block_terminator, token_kind statement_terminator
+) {
   for (; state->next() != block_terminator;) {
     parse_single_statement(block, state, true, statement_terminator);
   }
 }
 
-parser::block_return_t parser::parse_block(script_block *block, parser_state_t *state,
-                                           const Vec<arg_data> *args, bool allow_single) {
+parser::block_return_t
+parser::parse_block(script_block *block, parser_state_t *state, const Vec<arg_data> *args, bool allow_single) {
   size_t prev_size = state->ip;
 
   parser_state_t newState(state->lex, state->ip);
@@ -2327,7 +2409,7 @@ parser::block_return_t parser::parse_block(script_block *block, parser_state_t *
     for (size_t i = 0; i < args->size(); ++i) {
       const arg_data *arg = &args->at(i);
       if (arg->type != nullptr) {
-        newState.AddCode(block, code(command_kind::pc_inline_cast_var, (uint32_t)arg->type, true));
+        newState.AddCode(block, code(command_kind::pc_inline_cast_var, (uintptr_t)arg->type, true));
       }
       newState.AddCode(block, code(command_kind::pc_copy_assign, block->level, varc_prev_total + i, arg->name));
     }
@@ -2350,6 +2432,7 @@ parser::block_return_t parser::parse_block(script_block *block, parser_state_t *
   block_return_t blockRet = {block->codes.size() - prev_size, varc_prev_total, newState.var_count_main};
   return blockRet;
 }
+
 size_t parser::parse_block_inlined(script_block *block, parser_state_t *state, bool allow_single) {
   size_t ip_var_format = state->ip;
   state->AddCode(block, code(command_kind::pc_var_format, 0U, 0));
@@ -2519,6 +2602,7 @@ void parser::optimize_expression(script_block *block, parser_state_t *state) {
 
   block->codes = newCodes;
 }
+
 // Links jump commands with their matching jump targets
 void parser::link_jump(script_block *block, parser_state_t *state, size_t ip_off) {
   Vec<code> newCodes;
@@ -2564,9 +2648,11 @@ void parser::link_jump(script_block *block, parser_state_t *state, size_t ip_off
 
   block->codes = newCodes;
 }
+
 // Replaces breaks and continues with jumps
-void parser::link_break_continue(script_block *block, parser_state_t *state, size_t ip_begin, size_t ip_end,
-                                 size_t ip_break, size_t ip_continue) {
+void parser::link_break_continue(
+  script_block *block, parser_state_t *state, size_t ip_begin, size_t ip_end, size_t ip_break, size_t ip_continue
+) {
   auto itrBegin = block->codes.begin() + ip_begin;
   auto itrEnd = block->codes.begin() + ip_end + 1;
   for (auto itr = itrBegin; itr != itrEnd; ++itr) {
@@ -2586,9 +2672,11 @@ void parser::link_break_continue(script_block *block, parser_state_t *state, siz
 
 void parser::scan_final(script_block *block, parser_state_t *state) {
   for (auto &iCode : block->codes) {
-    parser_assert(iCode.GetLine(), iCode.GetOp() != command_kind::pc_loop_break,
-                  "\"break\" may only be used inside a loop.");
-    parser_assert(iCode.GetLine(), iCode.GetOp() != command_kind::pc_loop_continue,
-                  "\"continue\" may only be used inside a loop.");
+    parser_assert(
+      iCode.GetLine(), iCode.GetOp() != command_kind::pc_loop_break, "\"break\" may only be used inside a loop."
+    );
+    parser_assert(
+      iCode.GetLine(), iCode.GetOp() != command_kind::pc_loop_continue, "\"continue\" may only be used inside a loop."
+    );
   }
 }

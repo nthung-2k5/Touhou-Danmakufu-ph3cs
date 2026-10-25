@@ -1,8 +1,7 @@
 #pragma once
 
-#include "../../pch.h"
 
-#include "../../../Utility/GstdUtility.hpp"
+#include "../../../Utility/Utility.hpp"
 #include "ScriptFunction.hpp"
 #include "ScriptLexer.hpp"
 
@@ -109,6 +108,7 @@ enum class command_kind : uint8_t {
 enum class block_kind : uint8_t { bk_normal, bk_sub, bk_function, bk_microthread };
 
 struct code;
+
 struct script_block {
   uint32_t level;
   uint32_t arguments;
@@ -121,6 +121,7 @@ struct script_block {
 };
 
 #pragma pack(push, 1)
+
 struct code {
 #ifdef _DEBUG
   command_kind command;
@@ -135,28 +136,24 @@ struct code {
   union {
     struct {
       union {
-#ifdef WIN32 // Just in case
-        uint32_t arg0;
-#else
-        uint64_t arg0;
-#endif
+        uintptr_t arg0; // also holds pointers (script_block*/type_data*) - must be pointer-wide on x64
         script_block *block;
       };
+
       uint32_t arg1;
     };
-    struct { // push_value
-      value data;
-    };
+
+    value data; // push_value (a bare member: GCC rejects non-trivial members in anonymous structs)
   };
 
   code();
   code(command_kind _command);
-  code(command_kind _command, uint32_t _a0);
-  code(command_kind _command, uint32_t _a0, uint32_t _a1);
-  code(command_kind _command, uint32_t _a0, const String &_name);
-  code(command_kind _command, uint32_t _a0, uint32_t _a1, const String &_name);
+  code(command_kind _command, uintptr_t _a0);
+  code(command_kind _command, uintptr_t _a0, uint32_t _a1);
+  code(command_kind _command, uintptr_t _a0, const String &_name);
+  code(command_kind _command, uintptr_t _a0, uint32_t _a1, const String &_name);
   code(command_kind _command, const value &_data);
-  code(int _line, command_kind _command, uint32_t _a0);
+  code(int _line, command_kind _command, uintptr_t _a0);
   code(int _line, command_kind _command, const value &_data);
   code(const code &src);
   ~code();
@@ -165,16 +162,23 @@ struct code {
 
 #ifdef _DEBUG
   uint32_t GetLine() const { return line; }
+
   command_kind GetOp() const { return command; }
+
   void SetLine(uint32_t _line) { line = _line; }
+
   void SetOp(command_kind op) { command = op; }
 #else
   uint32_t GetLine() const { return (opc_line & 0xffffff00) >> 8; }
+
   command_kind GetOp() const { return (command_kind)(opc_line & 0xff); }
+
   void SetLine(uint32_t line) { opc_line = ((line & 0xffffff) << 8) | (opc_line & 0x000000ff); }
+
   void SetOp(command_kind op) { opc_line = (opc_line & 0xffffff00) | ((uint32_t)op & 0xff); }
 #endif
 };
+
 #pragma pack(pop)
 
 class parser {
@@ -192,7 +196,9 @@ private:
       var_count_main = 0;
       var_count_sub = 0;
     }
+
     parser_state_t(script_scanner *_lex) : parser_state_t() { lex = _lex; }
+
     parser_state_t(script_scanner *_lex, size_t _ip) : parser_state_t(_lex) { ip = _ip; }
 
     void AddCode(script_block *bk, const code &cd) {
@@ -200,15 +206,19 @@ private:
       bk->codes.back().SetLine(lex->line);
       ++ip;
     }
+
     void PopCode(script_block *bk) {
       bk->codes.pop_back();
       --ip;
     }
+
     void GrowVarCount(size_t count) { var_count_sub = std::max(var_count_sub, count); }
 
     token_kind next() const { return lex->next; }
+
     void advance() const { return lex->advance(); }
   };
+
   struct block_return_t {
     size_t size;
     size_t alloc_base;
@@ -222,27 +232,28 @@ public:
     bool bConst;
 
     arg_data() : arg_data("", nullptr, false) {}
+
     arg_data(const String &name_) : arg_data(name_, nullptr, false) {}
+
     arg_data(const String &name_, bool bConst_) : arg_data(name_, nullptr, bConst_) {}
+
     arg_data(const String &name_, type_data *type_, bool bConst_) : name(name_), type(type_), bConst(bConst_) {}
   };
+
   struct symbol {
     uint32_t level;
     type_data *type = nullptr;
     bool bVariable = true;
 
-    // Func/task/sub
-    struct {
-      bool bAllowOverload;
-      script_block *sub;
-      Vec<arg_data> argData;
-    };
+    // Func/task/sub  (plain members: GCC rejects non-trivial members in anonymous structs)
+    bool bAllowOverload;
+    script_block *sub;
+    Vec<arg_data> argData;
+
     // Variable
-    struct {
-      uint32_t var;
-      bool bConst; // Applies to the scripter, not the engine
-      bool bAssigned;
-    };
+    uint32_t var;
+    bool bConst; // Applies to the scripter, not the engine
+    bool bAssigned;
 
     symbol();
     symbol(uint32_t lv, type_data *type_);
@@ -271,6 +282,7 @@ public:
   size_t count_base_constants;
 
   parser(script_engine *e, script_scanner *s);
+
   virtual ~parser() {}
 
   void load_functions(Vec<function> *list_func);
@@ -293,13 +305,15 @@ public:
   void parse_expression(script_block *block, parser_state_t *state);
 
   int parse_arguments(script_block *block, parser_state_t *state, const Vec<arg_data> *argsData);
-  void parse_single_statement(script_block *block, parser_state_t *state, bool check_terminator,
-                              token_kind statement_terminator);
-  void parse_statements(script_block *block, parser_state_t *state, token_kind block_terminator,
-                        token_kind statement_terminator);
+  void parse_single_statement(
+    script_block *block, parser_state_t *state, bool check_terminator, token_kind statement_terminator
+  );
+  void parse_statements(
+    script_block *block, parser_state_t *state, token_kind block_terminator, token_kind statement_terminator
+  );
 
-  block_return_t parse_block(script_block *block, parser_state_t *state, const Vec<arg_data> *args,
-                             bool allow_single = false);
+  block_return_t
+  parse_block(script_block *block, parser_state_t *state, const Vec<arg_data> *args, bool allow_single = false);
   size_t parse_block_inlined(script_block *block, parser_state_t *state, bool allow_single = true);
 
 private:
@@ -320,15 +334,13 @@ private:
 
   void optimize_expression(script_block *block, parser_state_t *state);
   void link_jump(script_block *block, parser_state_t *state, size_t ip_off);
-  void link_break_continue(script_block *block, parser_state_t *state, size_t ip_begin, size_t ip_end, size_t ip_break,
-                           size_t ip_continue);
+  void link_break_continue(
+    script_block *block, parser_state_t *state, size_t ip_begin, size_t ip_end, size_t ip_break, size_t ip_continue
+  );
   void scan_final(script_block *block, parser_state_t *state);
 
   inline static void parser_assert(bool expr, const String &error);
-  inline static void parser_assert(bool expr, const String &error);
   inline static void parser_assert(parser_state_t *state, bool expr, const String &error);
-  inline static void parser_assert(parser_state_t *state, bool expr, const String &error);
-  inline static void parser_assert(int line, bool expr, const String &error);
   inline static void parser_assert(int line, bool expr, const String &error);
 
   static bool _parser_skip_post_decl(parser_state_t *state, int *pBrk, int *pPar);
@@ -344,23 +356,17 @@ private:
 void parser::parser_assert(bool expr, const String &error) {
   if (!expr) throw parser_error(error);
 }
-void parser::parser_assert(bool expr, const String &error) {
-  if (!expr) throw parser_error(error);
-}
+
 void parser::parser_assert(parser_state_t *state, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(state->lex->line, error);
 }
-void parser::parser_assert(parser_state_t *state, bool expr, const String &error) {
-  if (!expr) throw parser_error_mapped(state->lex->line, error);
-}
-void parser::parser_assert(int line, bool expr, const String &error) {
-  if (!expr) throw parser_error_mapped(line, error);
-}
+
 void parser::parser_assert(int line, bool expr, const String &error) {
   if (!expr) throw parser_error_mapped(line, error);
 }
 
 bool parser::test_variadic(int require, int argc) { return (require <= -1) && (argc >= (-require - 1)); }
+
 bool parser::IsDeclToken(token_kind tk) {
   switch (tk) {
   case token_kind::tk_decl_auto:

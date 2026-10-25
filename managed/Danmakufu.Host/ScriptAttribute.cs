@@ -1,0 +1,52 @@
+namespace Danmakufu.Host;
+
+/// <summary>Mirrors the legacy <c>#TouhouDanmakufu[Single|Plural|Stage|Package|Player]</c> header kinds (Common/DnhCommon.hpp ScriptInformation::Type).</summary>
+public enum ScriptType
+{
+    Single = 0,
+    Plural = 1,
+    Stage = 2,
+    Package = 3,
+    Player = 4,
+}
+
+/// <summary>
+/// Marks a <see cref="DanmakufuScript"/> subclass as a script the engine's script-select screen lists, the
+/// equivalent of the old <c>#TouhouDanmakufu[..] #Title[..] #Text[..] #Image[..]</c> script header. The engine reads
+/// this straight from the assembly's metadata (<see cref="ScriptCatalog"/>) WITHOUT loading or running the DLL, so
+/// every argument must be a compile-time constant. One DLL may contain several scripts.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+public sealed class ScriptAttribute(ScriptType type) : Attribute
+{
+    public ScriptType Type { get; } = type;
+
+    /// <summary>Optional stable id (used by the old header's #ID); defaults to the class name.</summary>
+    public string? Id { get; init; }
+
+    /// <summary>Name shown in the script list (#Title). Scripts without a title are not listed.</summary>
+    public string Title { get; init; } = "";
+
+    /// <summary>Description shown under the list (#Text); supports the engine's text markup ([r], [font ..], [ruby ..]).</summary>
+    public string Text { get; init; } = "";
+
+    /// <summary>Preview image path (#Image). A leading "./" is relative to the script's DLL folder, otherwise relative to the executable.</summary>
+    public string Image { get; init; } = "";
+
+    /// <summary>Replay name shown for player scripts (#ReplayName).</summary>
+    public string ReplayName { get; init; } = "";
+
+    /// <summary>
+    /// Run on the STG stage (default player, HUD, shot sheet, return to the list a few seconds after the script ends).
+    /// Set false for scripts that only draw with the render-object API and manage their own lifetime.
+    /// </summary>
+    public bool Stage { get; init; } = true;
+
+    /// <summary>Optional background / system script paths (#Background, #System) - only metadata for now.</summary>
+    public string Background { get; init; } = "";
+
+    public string System { get; init; } = "";
+
+    /// <summary>Player scripts this script offers (#Player), empty = the default player list.</summary>
+    public string[] Players { get; init; } = [];
+}

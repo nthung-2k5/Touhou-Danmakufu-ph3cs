@@ -1,15 +1,19 @@
 
 #include "ValueVector.hpp"
 
+#include "Core/Exception.hpp"
+
 using namespace gstd;
 
 script_value_vector::script_value_vector() : length(0), capacity(0), at(nullptr) { expand(); }
+
 script_value_vector::~script_value_vector() { release(); }
 
 script_value_vector &script_value_vector::operator=(const script_value_vector &source) {
   if (this == std::addressof(source)) return *this;
 
-  ptr_delete_scalar(at);
+  delete[] at;
+  at = nullptr;
 
   length = source.length;
   capacity = source.capacity;
@@ -28,6 +32,7 @@ void script_value_vector::_fill_with_empty(value *pos, size_t count) {
   for (size_t i = 0; i < count; ++i, ++pos)
     *pos = value();
 }
+
 void script_value_vector::_relink_pointers(value *oldAt, size_t oldSize, value *newAt) {
   // If a value of pointer type was referencing some value in the stack,
   //	that pointer will become invalid after a resize, so it has to be corrected.
@@ -47,16 +52,19 @@ void script_value_vector::clear() {
   _fill_with_empty(at, length);
   length = 0;
 }
+
 void script_value_vector::release() {
   length = 0;
   if (at) capacity = 0;
-  ptr_delete_scalar(at);
+  delete[] at;
+  at = nullptr;
 }
 
 void script_value_vector::resize(size_t newSize) {
   while (capacity < newSize)
     expand();
 }
+
 void script_value_vector::expand() {
   if (capacity == 0) {
     constexpr const size_t INI_SIZE = 16U;
@@ -69,7 +77,7 @@ void script_value_vector::expand() {
     else if (capacity == 0x400000)
       capacity = 0x4fffff;
     else
-      throw wexception("Cannot expand script vector any further. (max = 5242879)");
+      throw Exception("Cannot expand script vector any further. (max = 5242879)");
 
     value *n = new value[capacity];
     for (size_t i = 0; i < length; ++i)
@@ -86,6 +94,7 @@ void script_value_vector::push_back(const value &value) {
   at[length++] = value;
   if (length + 1 >= capacity) expand();
 }
+
 void script_value_vector::pop_back(size_t count) {
   if (length < count) count = length;
   length -= count;
@@ -99,6 +108,7 @@ void script_value_vector::erase(value *pos) {
     *i = *(i + 1);
   _fill_with_empty(at + length, capacity - length);
 }
+
 void script_value_vector::insert(value *pos, const value &val) {
   if (length == capacity) {
     size_t pos_index = pos - at;

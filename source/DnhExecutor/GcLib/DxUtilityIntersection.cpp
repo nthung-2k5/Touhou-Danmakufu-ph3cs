@@ -1,7 +1,7 @@
 
 #include "DxUtility.hpp"
+#include "../Utility/Utility.hpp"
 
-using namespace gstd;
 using namespace danmakufu;
 
 //*******************************************************************
@@ -43,14 +43,11 @@ size_t DxIntersect::SplitWidthLine(DxLine *dest, const DxWidthLine *pSrcLine, fl
       width = 1.0f;
   }
 
-  __m128 vec1 = Vectorize::Set(pSrcLine->GetX1(), pSrcLine->GetY1(), pSrcLine->GetX2(), pSrcLine->GetY2());
-  __m128 vec2 = Vectorize::Mul(Vectorize::Set(dy, -dx, dy, -dx), Vectorize::Replicate(width / dl * 0.5f));
-  {
-    __m128 res = Vectorize::Add(vec1, vec2);
-    dest[0] = DxLine(res.m128_f32[0], res.m128_f32[1], res.m128_f32[2], res.m128_f32[3]);
-    res = Vectorize::Sub(vec1, vec2);
-    dest[1] = DxLine(res.m128_f32[0], res.m128_f32[1], res.m128_f32[2], res.m128_f32[3]);
-  }
+  const float k = width / dl * 0.5f;
+  const float ox = dy * k, oy = -dx * k;
+  const float x1 = pSrcLine->GetX1(), y1 = pSrcLine->GetY1(), x2 = pSrcLine->GetX2(), y2 = pSrcLine->GetY2();
+  dest[0] = DxLine(x1 + ox, y1 + oy, x2 + ox, y2 + oy);
+  dest[1] = DxLine(x1 - ox, y1 - oy, x2 - ox, y2 - oy);
 
   return 2U;
 };
@@ -140,7 +137,14 @@ bool DxIntersect::Point_LineW(const DxPoint *pos, const DxWidthLine *line) {
 bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygon *polygon) {
   Math::DVec2 cpos{pos->GetX(), pos->GetY()};
   if (polygon->GetAngle() != 0.0f) {
-    Math::Rotate2D(cpos, -polygon->GetAngle(), polygon->GetX(), polygon->GetY());
+    {
+      // rotate about the polygon center
+      const double a = -polygon->GetAngle(), cx = polygon->GetX(), cy = polygon->GetY();
+      const double sn = std::sin(a), cs = std::cos(a);
+      const double dx = cpos[0] - cx, dy = cpos[1] - cy;
+      cpos[0] = cx + dx * cs - dy * sn;
+      cpos[1] = cy + dx * sn + dy * cs;
+    }
   }
 
   float f = GM_PI / polygon->GetSide();
@@ -341,9 +345,7 @@ bool DxIntersect::Circle_RegularPolygon(const DxCircle *circle, const DxRegularP
   }
 }
 
-bool DxIntersect::Line_Polygon(const DxLine *line, const Vec<DxPoint> *verts) {
-  return Polygon_Line(verts, line);
-}
+bool DxIntersect::Line_Polygon(const DxLine *line, const Vec<DxPoint> *verts) { return Polygon_Line(verts, line); }
 
 bool DxIntersect::Line_Circle(const DxLine *line, const DxCircle *circle) { return Circle_Line(circle, line); }
 

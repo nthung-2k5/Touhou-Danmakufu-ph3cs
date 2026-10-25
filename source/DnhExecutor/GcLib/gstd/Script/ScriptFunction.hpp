@@ -1,8 +1,6 @@
 #pragma once
 
-#include "../../pch.h"
 
-#include "../ImGuiSink.hpp"
 #include "Value.hpp"
 
 namespace gstd {
@@ -26,6 +24,7 @@ struct function {
   function(const char *name_, dnh_func_callback_t func_, int argc_, const char *signature_)
       : name(name_), func(func_), argc(argc_), signature(signature_) {};
 };
+
 struct constant {
   const char *name;
   type_data::type_kind type;
@@ -40,8 +39,8 @@ struct constant {
 
 class BaseFunction {
 public:
-  static const void BaseFunction::_raise_error_unsupported(script_machine *machine, type_data *type,
-                                                           const String &op_name);
+  static const void
+  _raise_error_unsupported(script_machine *machine, type_data *type, const String &op_name);
 
   static type_data::type_kind _type_test_promotion(type_data *type_l, type_data *type_r);
 

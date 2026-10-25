@@ -1,12 +1,14 @@
 
 #include "Task.hpp"
 
+#include "Core/Exception.hpp"
+
 using namespace gstd;
 
 //****************************************************************************
 // TaskFunction
 //****************************************************************************
-String TaskFunction::GetInfoAsString() { return task_->GetInfoAsString(); }
+String TaskFunction::infoAsString() { return task_->infoAsString(); }
 
 //****************************************************************************
 // TaskBase
@@ -16,24 +18,26 @@ TaskBase::TaskBase() {
   idTask_ = TASK_FREE_ID;
   idTaskGroup_ = TASK_GROUP_FREE_ID;
 }
+
 TaskBase::~TaskBase() {}
 
 //****************************************************************************
 // TaskManager
 //****************************************************************************
-gstd::CriticalSection TaskManager::lockStatic_;
+Mutex TaskManager::lockStatic_;
+
 TaskManager::TaskManager() {
   indexTaskManager_ = 0;
 
   timeSpentLastCall_ = 0;
 }
-TaskManager::~TaskManager() {
-  this->Clear();
-  panelInfo_ = nullptr;
-}
+
+TaskManager::~TaskManager() { this->Clear(); }
+
 void TaskManager::_CheckInvalidFunctionDivision(int divFunc) {
-  if (mapFunc_.find(divFunc) == mapFunc_.end()) throw gstd::wexception("TaskManager: Invalid function division");
+  if (mapFunc_.find(divFunc) == mapFunc_.end()) throw Exception("TaskManager: Invalid function division");
 }
+
 void TaskManager::ArrangeTask() {
   // Erase dead tasks
   for (auto itrTask = listTask_.begin(); itrTask != listTask_.end();) {
@@ -57,16 +61,19 @@ void TaskManager::ArrangeTask() {
 
   // if (panelInfo_) panelInfo_->Update(this);
 }
+
 void TaskManager::Clear() {
   listTask_.clear();
   mapFunc_.clear();
 }
+
 void TaskManager::ClearTask() {
   listTask_.clear();
   for (auto &[_, funcs] : mapFunc_)
     funcs.clear();
 }
-void TaskManager::AddTask(shared_ptr<TaskBase> task) {
+
+void TaskManager::AddTask(Rc<TaskBase> task) {
   for (auto &iTask : listTask_) {
     if (iTask == task) return;
   }
@@ -75,7 +82,8 @@ void TaskManager::AddTask(shared_ptr<TaskBase> task) {
 
   listTask_.push_back(task);
 }
-shared_ptr<TaskBase> TaskManager::GetTask(int idTask) {
+
+Rc<TaskBase> TaskManager::GetTask(int idTask) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
     if (iTask->idTask_ != idTask) continue;
@@ -83,7 +91,8 @@ shared_ptr<TaskBase> TaskManager::GetTask(int idTask) {
   }
   return nullptr;
 }
-shared_ptr<TaskBase> TaskManager::GetTask(const std::type_info &info) {
+
+Rc<TaskBase> TaskManager::GetTask(const std::type_info &info) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
     const std::type_info &tInfo = typeid(*(iTask.get()));
@@ -92,6 +101,7 @@ shared_ptr<TaskBase> TaskManager::GetTask(const std::type_info &info) {
   }
   return nullptr;
 }
+
 void TaskManager::RemoveTask(TaskBase *task) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
@@ -102,6 +112,7 @@ void TaskManager::RemoveTask(TaskBase *task) {
     break;
   }
 }
+
 void TaskManager::RemoveTask(int idTask) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
@@ -111,6 +122,7 @@ void TaskManager::RemoveTask(int idTask) {
     break;
   }
 }
+
 void TaskManager::RemoveTaskGroup(int idGroup) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
@@ -119,6 +131,7 @@ void TaskManager::RemoveTaskGroup(int idGroup) {
     iTask = nullptr;
   }
 }
+
 void TaskManager::RemoveTask(const std::type_info &info) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
@@ -128,6 +141,7 @@ void TaskManager::RemoveTask(const std::type_info &info) {
     iTask = nullptr;
   }
 }
+
 void TaskManager::RemoveTaskWithoutTypeInfo(BTreeSet<const std::type_info *> listInfo) {
   for (auto &iTask : listTask_) {
     if (iTask == nullptr) continue;
@@ -137,13 +151,15 @@ void TaskManager::RemoveTaskWithoutTypeInfo(BTreeSet<const std::type_info *> lis
     iTask = nullptr;
   }
 }
+
 void TaskManager::InitializeFunctionDivision(int divFunc, int maxPri) {
   if (mapFunc_.find(divFunc) != mapFunc_.end())
-    throw gstd::wexception("TaskManager: Function Division already exists.");
-  Vec<std::list<shared_ptr<TaskFunction>>> vectPri;
+    throw Exception("TaskManager: Function Division already exists.");
+  Vec<std::list<Rc<TaskFunction>>> vectPri;
   vectPri.resize(maxPri);
   mapFunc_[divFunc] = vectPri;
 }
+
 void TaskManager::CallFunction(int divFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -165,13 +181,15 @@ void TaskManager::CallFunction(int divFunc) {
     timeSpentLastCall_ = (std::chrono::system_clock::now() - timePrev).count();
   }
 }
-void TaskManager::AddFunction(int divFunc, shared_ptr<TaskFunction> func, int pri, int idFunc) {
+
+void TaskManager::AddFunction(int divFunc, Rc<TaskFunction> func, int pri, int idFunc) {
   auto itrDiv = mapFunc_.find(divFunc);
-  if (itrDiv == mapFunc_.end()) throw gstd::wexception("TaskManager: Division does not exist.");
-  Vec<std::list<shared_ptr<TaskFunction>>> &vectPri = itrDiv->second;
+  if (itrDiv == mapFunc_.end()) throw Exception("TaskManager: Division does not exist.");
+  Vec<std::list<Rc<TaskFunction>>> &vectPri = itrDiv->second;
   func->id_ = idFunc;
   vectPri[pri].push_back(func);
 }
+
 void TaskManager::RemoveFunction(TaskBase *task) {
   for (auto &[name, div] : mapFunc_) {
     for (auto &listFunc : div) {
@@ -184,6 +202,7 @@ void TaskManager::RemoveFunction(TaskBase *task) {
     }
   }
 }
+
 void TaskManager::RemoveFunction(TaskBase *task, int divFunc, int idFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -199,6 +218,7 @@ void TaskManager::RemoveFunction(TaskBase *task, int divFunc, int idFunc) {
     }
   }
 }
+
 void TaskManager::RemoveFunction(const std::type_info &info) {
   for (auto &[name, div] : mapFunc_) {
     for (auto &listFunc : div) {
@@ -211,6 +231,7 @@ void TaskManager::RemoveFunction(const std::type_info &info) {
     }
   }
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable) {
   for (auto &[name, div] : mapFunc_) {
     for (auto &listFunc : div) {
@@ -220,6 +241,7 @@ void TaskManager::SetFunctionEnable(bool bEnable) {
     }
   }
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, int divFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -232,16 +254,19 @@ void TaskManager::SetFunctionEnable(bool bEnable, int divFunc) {
     }
   }
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, int idTask, int divFunc) {
-  shared_ptr<TaskBase> task = this->GetTask(idTask);
+  Rc<TaskBase> task = this->GetTask(idTask);
   if (task == nullptr) return;
   this->SetFunctionEnable(bEnable, task.get(), divFunc);
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, int idTask, int divFunc, int idFunc) {
-  shared_ptr<TaskBase> task = this->GetTask(idTask);
+  Rc<TaskBase> task = this->GetTask(idTask);
   if (task == nullptr) return;
   this->SetFunctionEnable(bEnable, task.get(), divFunc, idFunc);
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, TaskBase *task, int divFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -257,6 +282,7 @@ void TaskManager::SetFunctionEnable(bool bEnable, TaskBase *task, int divFunc) {
     }
   }
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, TaskBase *task, int divFunc, int idFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -273,6 +299,7 @@ void TaskManager::SetFunctionEnable(bool bEnable, TaskBase *task, int divFunc, i
     }
   }
 }
+
 void TaskManager::SetFunctionEnable(bool bEnable, const std::type_info &info, int divFunc) {
   _CheckInvalidFunctionDivision(divFunc);
 
@@ -289,76 +316,83 @@ void TaskManager::SetFunctionEnable(bool bEnable, const std::type_info &info, in
   }
 }
 
-//****************************************************************************
-// TaskInfoPanel
-//****************************************************************************
-TaskInfoPanel::TaskInfoPanel() {
-  // addressLastFindManager_ = 0;
-  // timeLastUpdate_ = 0;
-  // timeUpdateInterval_ = 2000;
-}
-
-void TaskInfoPanel::Initialize(const String &name) { ILoggerPanel::Initialize(name); }
-
-void TaskInfoPanel::Update() {}
-void TaskInfoPanel::ProcessGui() {}
+// TaskInfoPanel's implementation is gone along with its declaration (Task.hpp) - see that
+// header's comment for why.
 
 //****************************************************************************
 // WorkRenderTaskManager
 //****************************************************************************
 WorkRenderTaskManager::WorkRenderTaskManager() {}
+
 WorkRenderTaskManager::~WorkRenderTaskManager() {}
+
 void WorkRenderTaskManager::InitializeFunctionDivision(int maxPriWork, int maxPriRender) {
   this->TaskManager::InitializeFunctionDivision(DIV_FUNC_WORK, maxPriWork);
   this->TaskManager::InitializeFunctionDivision(DIV_FUNC_RENDER, maxPriRender);
 }
 
 void WorkRenderTaskManager::CallWorkFunction() { CallFunction(DIV_FUNC_WORK); }
-void WorkRenderTaskManager::AddWorkFunction(shared_ptr<TaskFunction> func, int pri, int idFunc) {
+
+void WorkRenderTaskManager::AddWorkFunction(Rc<TaskFunction> func, int pri, int idFunc) {
   //?????????????
   func->SetDelay(1);
   AddFunction(DIV_FUNC_WORK, func, pri, idFunc);
 }
+
 void WorkRenderTaskManager::RemoveWorkFunction(TaskBase *task, int idFunc) {
   RemoveFunction(task, DIV_FUNC_WORK, idFunc);
 }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable) { SetFunctionEnable(bEnable, DIV_FUNC_WORK); }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable, int idTask) {
   SetFunctionEnable(bEnable, idTask, DIV_FUNC_WORK);
 }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable, int idTask, int idFunc) {
   SetFunctionEnable(bEnable, idTask, DIV_FUNC_WORK, idFunc);
 }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable, TaskBase *task) {
   SetFunctionEnable(bEnable, task, DIV_FUNC_WORK);
 }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable, TaskBase *task, int idFunc) {
   SetFunctionEnable(bEnable, task, DIV_FUNC_WORK, idFunc);
 }
+
 void WorkRenderTaskManager::SetWorkFunctionEnable(bool bEnable, const std::type_info &info) {
   SetFunctionEnable(bEnable, info, DIV_FUNC_WORK);
 }
 
 void WorkRenderTaskManager::CallRenderFunction() { CallFunction(DIV_FUNC_RENDER); }
-void WorkRenderTaskManager::AddRenderFunction(shared_ptr<TaskFunction> func, int pri, int idFunc) {
+
+void WorkRenderTaskManager::AddRenderFunction(Rc<TaskFunction> func, int pri, int idFunc) {
   AddFunction(DIV_FUNC_RENDER, func, pri, idFunc);
 }
+
 void WorkRenderTaskManager::RemoveRenderFunction(TaskBase *task, int idFunc) {
   RemoveFunction(task, DIV_FUNC_RENDER, idFunc);
 }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable) { SetFunctionEnable(bEnable, DIV_FUNC_RENDER); }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable, int idTask) {
   SetFunctionEnable(bEnable, idTask, DIV_FUNC_RENDER);
 }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable, int idTask, int idFunc) {
   SetFunctionEnable(bEnable, idTask, DIV_FUNC_RENDER, idFunc);
 }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable, TaskBase *task) {
   SetFunctionEnable(bEnable, task, DIV_FUNC_RENDER);
 }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable, TaskBase *task, int idFunc) {
   SetFunctionEnable(bEnable, task, DIV_FUNC_RENDER, idFunc);
 }
+
 void WorkRenderTaskManager::SetRenderFunctionEnable(bool bEnable, const std::type_info &info) {
   SetFunctionEnable(bEnable, info, DIV_FUNC_RENDER);
 }

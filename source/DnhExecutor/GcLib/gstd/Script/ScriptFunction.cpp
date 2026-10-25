@@ -4,6 +4,22 @@
 
 #include "Parser.hpp"
 
+namespace {
+// StringUtility::Format(const char*, ...) no longer exists; all call sites are printf-style.
+String FormatRuntime(const char *fmt, ...) {
+  va_list args;
+  va_start(args, fmt);
+  va_list argsCopy;
+  va_copy(argsCopy, args);
+  int size = vsnprintf(nullptr, 0, fmt, argsCopy);
+  va_end(argsCopy);
+  String result(size > 0 ? static_cast<size_t>(size) : 0, '\0');
+  if (size > 0) vsnprintf(result.data(), static_cast<size_t>(size) + 1, fmt, args);
+  va_end(args);
+  return result;
+}
+} // namespace
+
 #ifdef _MSC_VER
 // #define for if(0);else for
 namespace std {
@@ -29,12 +45,6 @@ using ::wcstombs;
     try {                                                                                                              \
       return _script_##F(argc, argv);                                                                                  \
     } catch (String & err) {                                                                                      \
-      if (machine)                                                                                                     \
-        machine->raise_error(err);                                                                                     \
-      else                                                                                                             \
-        throw err;                                                                                                     \
-      return value();                                                                                                  \
-    } catch (String & err) {                                                                                     \
       if (machine)                                                                                                     \
         machine->raise_error(err);                                                                                     \
       else                                                                                                             \
@@ -67,7 +77,7 @@ static inline const bool _is_force_convert_float(type_data *type) {
 
 const void BaseFunction::_raise_error_unsupported(script_machine *machine, type_data *type,
                                                   const String &op_name) {
-  String error = StringUtility::Format("This value type does not support the %s operation: %s\r\n",
+  String error = FormatRuntime("This value type does not support the %s operation: %s\r\n",
                                             op_name.c_str(), type_data::string_representation(type).c_str());
   if (machine)
     machine->raise_error(error);
@@ -135,7 +145,7 @@ bool BaseFunction::_type_assign_check(script_machine *machine, const value *v_sr
 bool BaseFunction::_type_assign_check(script_machine *machine, type_data *type_src, type_data *type_dst) {
   bool res = __type_assign_check(type_src, type_dst);
   if (!res) {
-    String error = StringUtility::Format("Cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+    String error = FormatRuntime("Cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                               type_data::string_representation(type_src).c_str(),
                                               type_data::string_representation(type_dst).c_str());
     if (machine)
@@ -148,7 +158,7 @@ bool BaseFunction::_type_assign_check(script_machine *machine, type_data *type_s
 bool BaseFunction::_type_assign_check_no_convert(script_machine *machine, const value *v_src, const value *v_dst) {
   bool res = __type_assign_check_no_convert(v_src->get_type(), v_dst->get_type());
   if (!res) {
-    String error = StringUtility::Format("Cannot assign type \"%s\" to type \"%s\".\r\n",
+    String error = FormatRuntime("Cannot assign type \"%s\" to type \"%s\".\r\n",
                                               type_data::string_representation(v_dst->get_type()).c_str(),
                                               type_data::string_representation(v_src->get_type()).c_str());
     if (machine)
@@ -266,7 +276,7 @@ bool BaseFunction::_index_check(script_machine *machine, type_data *arg0_type, s
   }
   if (index < 0 || index >= arg0_size) {
     String error =
-        StringUtility::Format("Array index out of bounds. (indexing=%d, size=%u)\r\n", index, arg0_size);
+        FormatRuntime("Array index out of bounds. (indexing=%d, size=%u)\r\n", index, arg0_size);
     if (machine)
       machine->raise_error(error);
     else
@@ -283,7 +293,7 @@ bool BaseFunction::_append_check(script_machine *machine, type_data *arg0_type, 
   }
   type_data *elem = arg0_type->get_element();
   if (elem != nullptr && !__type_assign_check(elem, arg1_type)) {
-    String error = StringUtility::Format("Array append cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+    String error = FormatRuntime("Array append cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                               type_data::string_representation(elem).c_str(),
                                               type_data::string_representation(arg1_type).c_str());
     if (machine)
@@ -301,7 +311,7 @@ bool BaseFunction::_append_check_no_convert(script_machine *machine, type_data *
   }
   type_data *elem = arg0_type->get_element();
   if (elem != nullptr && elem != arg1_type) {
-    String error = StringUtility::Format("Invalid value type for append: %s ~ [%s]\r\n",
+    String error = FormatRuntime("Invalid value type for append: %s ~ [%s]\r\n",
                                               type_data::string_representation(arg0_type).c_str(),
                                               type_data::string_representation(arg1_type).c_str());
     if (machine)
@@ -316,7 +326,7 @@ bool BaseFunction::_null_check(script_machine *machine, const value *argv, size_
   for (size_t i = 0; i < count; ++i) {
     const value *val = &argv[i];
     if (val == nullptr || !val->has_data()) {
-      String error = StringUtility::Format("Unsupported operation: value is null\r\n");
+      String error = FormatRuntime("Unsupported operation: value is null\r\n");
       if (machine)
         machine->raise_error(error);
       else
@@ -332,7 +342,7 @@ value BaseFunction::_create_empty(type_data *type) {
   if (type) {
     switch (type->get_kind()) {
     case type_data::tk_int:
-      res.reset(type, 0i64);
+      res.reset(type, INT64_C(0));
       break;
     case type_data::tk_float:
       res.reset(type, 0.0);
@@ -397,7 +407,7 @@ value BaseFunction::invoke(script_machine *machine, int argc, const value *argv)
     machine->raise_error("Invalid function pointer.\r\n");
   } else if (argc - 1 != arguments) {
     machine->raise_error(
-        StringUtility::Format("Invoke: function expected %d arguments, got %d\r\n", arguments, argc - 1));
+        FormatRuntime("Invoke: function expected %d arguments, got %d\r\n", arguments, argc - 1));
   }
 
   return value();
@@ -491,7 +501,7 @@ value BaseFunction::cast_x_array(script_machine *machine, int argc, const value 
     break;
   default: {
     type_data tmp(targetKind);
-    String error = StringUtility::Format("Invalid target type for array cast: %s\r\n",
+    String error = FormatRuntime("Invalid target type for array cast: %s\r\n",
                                               type_data::string_representation(&tmp).c_str());
     machine->raise_error(error);
     return value();
@@ -719,7 +729,7 @@ value BaseFunction::predecessor(script_machine *machine, int argc, const value *
 
   switch (argv->get_type()->get_kind()) {
   case type_data::tk_int:
-    return value(argv->get_type(), argv->as_int() - 1i64);
+    return value(argv->get_type(), argv->as_int() - INT64_C(1));
   case type_data::tk_float:
     return value(argv->get_type(), argv->as_float() - 1);
   case type_data::tk_char:
@@ -747,7 +757,7 @@ value BaseFunction::successor(script_machine *machine, int argc, const value *ar
 
   switch (argv->get_type()->get_kind()) {
   case type_data::tk_int:
-    return value(argv->get_type(), argv->as_int() + 1i64);
+    return value(argv->get_type(), argv->as_int() + INT64_C(1));
   case type_data::tk_float:
     return value(argv->get_type(), argv->as_float() + 1);
   case type_data::tk_char:
@@ -951,7 +961,7 @@ value BaseFunction::slice(script_machine *machine, int argc, const value *argv) 
 
   if ((index_2 > index_1 && (index_1 < 0)) || (index_2 < index_1 && (index_2 < 0))) {
     String error =
-        StringUtility::Format("Array index out of bounds. (slicing=(%d, %d), size=%u)\r\n", index_1, index_2, length);
+        FormatRuntime("Array index out of bounds. (slicing=(%d, %d), size=%u)\r\n", index_1, index_2, length);
     machine->raise_error(error);
     return value();
   }
@@ -1002,7 +1012,7 @@ value BaseFunction::insert(script_machine *machine, int argc, const value *argv)
 
   if (insertPos < 0 || (length > 0 && insertPos > length) || (length == 0 && insertPos > 0)) {
     String error =
-        StringUtility::Format("Array index out of bounds. (inserting=%d, size=%u)\r\n", insertPos, length);
+        FormatRuntime("Array index out of bounds. (inserting=%d, size=%u)\r\n", insertPos, length);
     machine->raise_error(error);
     return value();
   }
@@ -1019,7 +1029,7 @@ value BaseFunction::insert(script_machine *machine, int argc, const value *argv)
   } else {
     type_data *elem = arrType->get_element();
     if (elem != nullptr && !__type_assign_check(elem, insertType)) {
-      String error = StringUtility::Format("Array insert cannot implicitly convert from \"%s\" to \"%s\".\r\n",
+      String error = FormatRuntime("Array insert cannot implicitly convert from \"%s\" to \"%s\".\r\n",
                                                 type_data::string_representation(elem).c_str(),
                                                 type_data::string_representation(insertType).c_str());
       machine->raise_error(error);
@@ -1060,7 +1070,7 @@ value BaseFunction::erase(script_machine *machine, int argc, const value *argv) 
   if (index_1 < 0) index_1 += length;
 
   if (index_1 < 0 || index_1 >= length) {
-    String error = StringUtility::Format("Array index out of bounds. (erasing=%d, size=%u)\r\n", index_1, length);
+    String error = FormatRuntime("Array index out of bounds. (erasing=%d, size=%u)\r\n", index_1, length);
     machine->raise_error(error);
     return value();
   }
@@ -1118,7 +1128,7 @@ bool __chk_concat(script_machine *machine, type_data *type_l, type_data *type_r)
   }
   */
   if (type_l->get_kind() != type_data::tk_array || !BaseFunction::__type_assign_check(type_l, type_r)) {
-    String error = StringUtility::Format("Invalid value type for concatenate: %s ~ %s\r\n",
+    String error = FormatRuntime("Invalid value type for concatenate: %s ~ %s\r\n",
                                               type_data::string_representation(type_l).c_str(),
                                               type_data::string_representation(type_r).c_str());
     machine->raise_error(error);
@@ -1242,8 +1252,11 @@ value BaseFunction::assert_(script_machine *machine, int argc, const value *argv
   return value();
 }
 value BaseFunction::script_debugBreak(script_machine *machine, int argc, const value *argv) {
-  // Prevents crashes if called without a debugger attached, not to prevent external debugging
-  if (IsDebuggerPresent()) DebugBreak();
+  // There is no portable way to tell whether a debugger is attached, and a breakpoint without one
+  // kills the process - so only debug builds break.
+#ifdef _DEBUG
+  SDL_TriggerBreakpoint();
+#endif
   return value();
 }
 } // namespace gstd

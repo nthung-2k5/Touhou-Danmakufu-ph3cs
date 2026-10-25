@@ -1,8 +1,6 @@
 #pragma once
 
-
-#include "../../Utility/GstdUtility.hpp"
-#include "ImGuiSink.hpp"
+#include "../../Utility/Utility.hpp"
 
 namespace gstd {
 class TaskBase;
@@ -21,26 +19,31 @@ class TaskFunction : public IStringInfo {
   friend TaskManager;
 
 protected:
-  shared_ptr<TaskBase> task_;
+  Rc<TaskBase> task_;
   int id_;
   bool bEnable_;
   int delay_;
 
 public:
   TaskFunction() : task_(nullptr), id_(TASK_FREE_ID), bEnable_(true), delay_(0) {}
+
   virtual ~TaskFunction() {}
 
   virtual void Call() = 0;
 
-  shared_ptr<TaskBase> GetTask() { return task_; }
+  Rc<TaskBase> GetTask() { return task_; }
+
   int GetID() { return id_; }
+
   bool IsEnable() { return bEnable_; }
 
   int GetDelay() { return delay_; }
+
   void SetDelay(int delay) { delay_ = delay; }
+
   bool IsDelay() { return delay_ > 0; }
 
-  virtual String GetInfoAsString();
+  String infoAsString() override;
 };
 
 template <class T> class TTaskFunction : public TaskFunction {
@@ -51,7 +54,7 @@ protected:
   Function pFunc;
 
 public:
-  TTaskFunction(shared_ptr<T> task, Function func) {
+  TTaskFunction(Rc<T> task, Function func) {
     task_ = task;
     pFunc = func;
   }
@@ -60,12 +63,13 @@ public:
     if (task_) ((T *)task_.get()->*pFunc)();
   }
 
-  static shared_ptr<TaskFunction> Create(shared_ptr<TaskBase> task, Function func) {
-    shared_ptr<TaskFunction> dTask = std::dynamic_pointer_cast<TaskFunction>(task);
-    return shared_ptr<TTaskFunction<T>>::Create(dTask, func);
+  static Rc<TaskFunction> Create(Rc<TaskBase> task, Function func) {
+    Rc<TaskFunction> dTask = std::dynamic_pointer_cast<TaskFunction>(task);
+    return Rc<TTaskFunction<T>>::Create(dTask, func);
   }
-  static shared_ptr<TaskFunction> Create(shared_ptr<T> task, Function func) {
-    return shared_ptr<TTaskFunction<T>>(new TTaskFunction<T>(task, func));
+
+  static Rc<TaskFunction> Create(Rc<T> task, Function func) {
+    return Rc<TTaskFunction<T>>(new TTaskFunction<T>(task, func));
   }
 };
 
@@ -85,26 +89,23 @@ public:
   virtual ~TaskBase();
 
   int GetTaskID() { return idTask_; }
+
   int64_t GetTaskIndex() { return indexTask_; }
 };
 
 //****************************************************************************
 // TaskManager
 //****************************************************************************
-class TaskInfoPanel;
 class TaskManager : public TaskBase {
-  friend TaskInfoPanel;
-
 public:
-  typedef BTreeMap<int, Vec<std::list<shared_ptr<TaskFunction>>>> function_map;
+  typedef BTreeMap<int, Vec<std::list<Rc<TaskFunction>>>> function_map;
 
 protected:
-  static gstd::CriticalSection lockStatic_;
+  static Mutex lockStatic_;
 
-  std::list<shared_ptr<TaskBase>> listTask_;
+  std::list<Rc<TaskBase>> listTask_;
   function_map mapFunc_;     // Map of <division, vector<priority, functions>>
   int64_t indexTaskManager_; // Unique ID for created tasks
-  shared_ptr<TaskInfoPanel> panelInfo_;
 
   uint64_t timeSpentLastCall_;
 
@@ -119,11 +120,12 @@ public:
   void Clear();
   void ClearTask();
 
-  shared_ptr<TaskBase> GetTask(int idTask);
-  shared_ptr<TaskBase> GetTask(const std::type_info &info);
-  std::list<shared_ptr<TaskBase>> &GetTaskList() { return listTask_; }
+  Rc<TaskBase> GetTask(int idTask);
+  Rc<TaskBase> GetTask(const std::type_info &info);
 
-  void AddTask(shared_ptr<TaskBase> task);
+  std::list<Rc<TaskBase>> &GetTaskList() { return listTask_; }
+
+  void AddTask(Rc<TaskBase> task);
   void RemoveTask(TaskBase *task);
   void RemoveTask(int idTask);
   void RemoveTaskGroup(int idGroup);
@@ -132,10 +134,11 @@ public:
 
   void InitializeFunctionDivision(int divFunc, int maxPri);
   void CallFunction(int divFunc);
-  void AddFunction(int divFunc, shared_ptr<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
+  void AddFunction(int divFunc, Rc<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
   void RemoveFunction(TaskBase *task);
   void RemoveFunction(TaskBase *task, int divFunc, int idFunc);
   void RemoveFunction(const std::type_info &info);
+
   function_map GetFunctionMap() { return mapFunc_; }
 
   void SetFunctionEnable(bool bEnable);
@@ -146,46 +149,17 @@ public:
   void SetFunctionEnable(bool bEnable, TaskBase *task, int divFunc, int idFunc);
   void SetFunctionEnable(bool bEnable, const std::type_info &info, int divFunc);
 
-  void SetInfoPanel(shared_ptr<TaskInfoPanel> panel) { panelInfo_ = panel; }
-  gstd::CriticalSection &GetStaticLock() { return lockStatic_; }
+  Mutex &GetStaticLock() { return lockStatic_; }
 
   uint32_t GetTimeSpentOnLastFuncCall() { return timeSpentLastCall_; }
 };
 
-//****************************************************************************
-// TaskInfoPanel
-//****************************************************************************
-class TaskInfoPanel : public ILoggerPanel {
-protected:
-  enum {
-    ROW_FUNC_ADDRESS = 0,
-    ROW_FUNC_CLASS,
-    ROW_FUNC_ID,
-    ROW_FUNC_DIVISION,
-    ROW_FUNC_PRIORITY,
-    ROW_FUNC_ENABLE,
-    ROW_FUNC_INFO,
-  };
-  /*
-  WSplitter wndSplitter_;
-  WTreeView wndTreeView_;
-  WListView wndListView_;
-
-  uint64_t timeLastUpdate_;
-  uint64_t timeUpdateInterval_;
-  int addressLastFindManager_;
-
-  void _UpdateTreeView(TaskManager* taskManager, shared_ptr<WTreeView::Item> item);
-  void _UpdateListView(TaskManager* taskManager);
-  */
-public:
-  TaskInfoPanel();
-
-  virtual void Initialize(const String &name);
-
-  virtual void Update();
-  virtual void ProcessGui();
-};
+// TaskInfoPanel (a debug panel for inspecting running tasks) is gone - same failure shape as
+// every other *InfoPanel this session (StgControlScript.cpp's ScriptInfoPanel, StgCommonData.cpp's
+// ScriptCommonDataInfoPanel): its base class ILoggerPanel is declared nowhere in the repo. Its own
+// body was already mostly commented out (WSplitter/WTreeView/WListView, none of which exist), and
+// TaskManager's own use of it (panelInfo_/SetInfoPanel) was already dead (set to nullptr and never
+// read except in a commented-out line) - deleted outright, same as its siblings.
 
 //****************************************************************************
 // WorkRenderTaskManager
@@ -204,7 +178,7 @@ public:
   virtual void InitializeFunctionDivision(int maxPriWork, int maxPriRender);
 
   void CallWorkFunction();
-  void AddWorkFunction(shared_ptr<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
+  void AddWorkFunction(Rc<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
   void RemoveWorkFunction(TaskBase *task, int idFunc);
   void SetWorkFunctionEnable(bool bEnable);
   void SetWorkFunctionEnable(bool bEnable, int idTask);
@@ -214,7 +188,7 @@ public:
   void SetWorkFunctionEnable(bool bEnable, const std::type_info &info);
 
   void CallRenderFunction();
-  void AddRenderFunction(shared_ptr<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
+  void AddRenderFunction(Rc<TaskFunction> func, int pri, int idFunc = TASK_FREE_ID);
   void RemoveRenderFunction(TaskBase *task, int idFunc);
   void SetRenderFunctionEnable(bool bEnable);
   void SetRenderFunctionEnable(bool bEnable, int idTask);

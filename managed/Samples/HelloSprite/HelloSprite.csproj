@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The M3 proof-of-concept script: a precompiled plugin DLL (per the user's "precompiled plugin
+    DLLs" decision) that DnhExecutor.exe loads via DotNetHost::loadScript() into its own
+    collectible AssemblyLoadContext. Built by cmake/DotNetHost.cmake's dnh_add_managed_project(),
+    same as Danmakufu.Host itself.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HelloSprite</RootNamespace>
+    <AssemblyName>HelloSprite</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj" />
+  </ItemGroup>
+
+</Project>

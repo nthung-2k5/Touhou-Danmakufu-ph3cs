@@ -1,5 +1,5 @@
-﻿
-#include "../../../Utility/GstdUtility.hpp"
+
+#include "../../../Utility/Utility.hpp"
 #include "Script.hpp"
 #include "ScriptLexer.hpp"
 
@@ -57,7 +57,7 @@ type_data *script_type_manager::get_array_type(type_data *element) {
 //****************************************************************************
 script_engine::script_engine(const String &source, Vec<function> *list_func,
                              Vec<constant> *list_const) {
-  init(source.data(), source.data() + source.size(), list_func, list_const);
+  init((const wchar_t *)source.data(), (const wchar_t *)(source.data() + source.size()), list_func, list_const);
 }
 script_engine::script_engine(const Vec<char> &source, Vec<function> *list_func,
                              Vec<constant> *list_const) {
@@ -150,7 +150,7 @@ void script_machine::env_allocator::deallocate(value_type *p, size_t n) noexcept
 script_machine::environment::environment(script_machine *machine)
     : machine(machine), _index(-1), parent(parent), sub(sub), ip(0), hasResult(false), waitCount(0) {}
 
-script_machine::environment::environment(const environment &base_from, sptr<environment> parent, script_block *sub)
+script_machine::environment::environment(const environment &base_from, Rc<environment> parent, script_block *sub)
     : environment(base_from.machine) {
   _index = base_from._index;
   this->parent = parent;
@@ -164,7 +164,7 @@ script_machine::script_machine(script_engine *engine) : engine(engine), allocato
 script_machine::~script_machine() { reset(); }
 
 script_machine::env_ptr script_machine::get_new_environment() {
-  shared_ptr<environment> res;
+  Rc<environment> res;
   environment *pEnv = allocator.allocate(1);
 
   res.reset(pEnv, [this](environment *ptr) { allocator.deallocate(ptr, 1); });
@@ -331,7 +331,7 @@ void script_machine::run_code() {
           stack.pop_back();
           if (current->waitCount < 0) break;
 
-          __fallthrough;
+          [[fallthrough]];
         }
         case command_kind::pc_yield:
           yield();
@@ -472,8 +472,8 @@ void script_machine::run_code() {
           // assert(current_stack.size() >= c->arguments);
 
           if (stack.size() < c->arg1) {
-            String error = StringUtility::Format(
-                "Unexpected script error: Stack size[%d] is less than the number of arguments[%d].\r\n", stack.size(),
+            String error = std::format(
+                "Unexpected script error: Stack size[{}] is less than the number of arguments[{}].\r\n", stack.size(),
                 c->arg1);
             raise_error(error);
             break;
@@ -620,7 +620,7 @@ void script_machine::run_code() {
           } else {
             stack.push_back(src_array->index_as_array(index));
             // stack.back().make_unique();
-            i->set(i->get_type(), i->as_int() + 1i64);
+            i->set(i->get_type(), i->as_int() + INT64_C(1));
           }
 
           stack.push_back(value(script_type_manager::get_boolean_type(), bStopLoop));
@@ -918,9 +918,9 @@ void script_machine::run_code() {
 #undef ARG1_GET_VAR
     }
   } catch (std::bad_alloc &e) {
-    String error = StringUtility::Format("std: %s\r\n"
-                                              "You shouldn't be seeing this. Please contact Natashi.\r\n",
-                                              e.what());
+    String error = std::format("std: {}\r\n"
+                                "You shouldn't be seeing this. Please contact Natashi.\r\n",
+                                e.what());
     raise_error(error);
   }
 }
@@ -938,7 +938,7 @@ value *script_machine::find_variable_symbol(env_ptr current_env, code *c, uint32
           return res;
         else {
 #ifdef _DEBUG
-          raise_error(StringUtility::Format("Variable hasn't been initialized: %s\r\n", c->var_name.c_str()));
+          raise_error(std::format("Variable hasn't been initialized: {}\r\n", c->var_name));
 #else
           raise_error("Variable hasn't been initialized.\r\n");
 #endif
@@ -950,9 +950,9 @@ value *script_machine::find_variable_symbol(env_ptr current_env, code *c, uint32
 
 #ifdef _DEBUG
   raise_error(
-      StringUtility::Format("Variable not found: %s (level=%u,id=%u)\r\n", c->var_name.c_str(), level, variable));
+      std::format("Variable not found: {} (level={},id={})\r\n", c->var_name, level, variable));
 #else
-  raise_error(StringUtility::Format("Variable not found (level=%u,id=%u)\r\n", level, variable));
+  raise_error(std::format("Variable not found (level={},id={})\r\n", level, variable));
 #endif
   return nullptr;
 }

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../../pch.h"
 
 #include "Parser.hpp"
 #include "ScriptFunction.hpp"
@@ -14,15 +13,23 @@ public:
   script_type_manager();
 
   static type_data *get_null_type() { return base_->null_type; }
+
   static type_data *get_int_type() { return base_->int_type; }
+
   static type_data *get_float_type() { return base_->float_type; }
+
   static type_data *get_char_type() { return base_->char_type; }
+
   static type_data *get_boolean_type() { return base_->boolean_type; }
+
   static type_data *get_ptr_type() { return base_->ptr_type; }
 
   static type_data *get_null_array_type() { return base_->null_array_type; }
+
   static type_data *get_string_type() { return base_->string_type; }
+
   static type_data *get_int_array_type() { return base_->int_array_type; }
+
   static type_data *get_float_array_type() { return base_->float_array_type; }
 
   type_data *get_type(type_data *type);
@@ -49,24 +56,24 @@ private:
   type_data *int_array_type;
   type_data *float_array_type;
 
-  inline static type_data *deref_itr(BTreeSet<type_data>::iterator &itr) { return const_cast<type_data *>(&*itr); }
+  inline static type_data *deref_itr(BTreeSet<type_data>::iterator itr) { return const_cast<type_data *>(&*itr); }
 };
 
 class script_engine {
 public:
   script_engine(const String &source, Vec<function> *list_func, Vec<constant> *list_const);
   script_engine(const Vec<char> &source, Vec<function> *list_func, Vec<constant> *list_const);
-  script_engine(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
-                Vec<constant> *list_const);
+  script_engine(const wchar_t *source, const wchar_t *end, Vec<function> *list_func, Vec<constant> *list_const);
   virtual ~script_engine();
 
-  void init(const wchar_t *source, const wchar_t *end, Vec<function> *list_func,
-            Vec<constant> *list_const);
+  void init(const wchar_t *source, const wchar_t *end, Vec<function> *list_func, Vec<constant> *list_const);
 
   script_engine &operator=(const script_engine &source) = default;
 
   bool get_error() { return error; }
+
   String &get_error_message() { return error_message; }
+
   int get_error_line() { return error_line; }
 
   script_block *new_block(int level, block_kind kind);
@@ -93,7 +100,7 @@ public:
 
   public:
     script_machine *machine;
-    sptr<environment> parent;
+    Rc<environment> parent;
 
     script_block *sub;
     int ip;
@@ -106,12 +113,12 @@ public:
 
   public:
     environment(script_machine *machine);
-    environment(const environment &base_from, sptr<environment> parent, script_block *sub);
+    environment(const environment &base_from, Rc<environment> parent, script_block *sub);
 
     // environment& operator=(const environment& other) = delete;
   };
 
-  using env_ptr = sptr<environment>;
+  using env_ptr = Rc<environment>;
 
 private:
   class env_allocator {
@@ -131,7 +138,7 @@ private:
     env_allocator(script_machine *machine);
     ~env_allocator();
 
-    _NODISCARD value_type *allocate(size_t n);
+    [[nodiscard]] value_type *allocate(size_t n);
     void deallocate(value_type *p, size_t n) noexcept;
   };
 
@@ -157,7 +164,7 @@ public:
   env_allocator allocator;
 
 private:
-  _NODISCARD env_ptr get_new_environment();
+  [[nodiscard]] env_ptr get_new_environment();
 
 public:
   script_machine(script_engine *the_engine);
@@ -175,16 +182,20 @@ public:
   void call(BTreeMap<String, script_block *>::iterator event_itr);
 
   void resume();
+
   void stop() {
     finished = true;
     stopped = true;
   }
 
   bool get_stopped() { return stopped; }
+
   bool get_resuming() { return resuming; }
 
   bool get_error() { return error; }
+
   String &get_error_message() { return error_message; }
+
   int get_error_line() { return error_line; }
 
   void raise_error(const String &message) {
@@ -192,11 +203,7 @@ public:
     error_message = message;
     finished = true;
   }
-  void raise_error(const String &message) {
-    error = true;
-    error_message = StringUtility::ConvertMultiToWide(message);
-    finished = true;
-  }
+
   void terminate(const String &message) {
     bTerminate = true;
     raise_error(message);
@@ -206,7 +213,8 @@ public:
 
   bool has_event(const String &event_name, BTreeMap<String, script_block *>::iterator &res);
   int get_current_line();
-  int get_current_thread_addr() { return (int)current_thread_index._Ptr; }
+
+  int get_current_thread_addr() { return (int)std::distance(threads.begin(), current_thread_index); }
 
   size_t get_thread_count() { return threads.size(); }
 

@@ -1,6 +1,10 @@
 
 #include "ScriptLexer.hpp"
 
+#include <cwctype>
+
+#include "Core/Unicode.hpp"
+
 using namespace gstd;
 
 script_scanner::script_scanner(const wchar_t *source, const wchar_t *end) : current(source), line(1) {
@@ -11,6 +15,7 @@ script_scanner::script_scanner(const wchar_t *source, const wchar_t *end) : curr
   next_char(); // Skip BOM
   advance();
 }
+
 script_scanner::script_scanner(const script_scanner &source) { copy_state(&source); }
 
 void script_scanner::copy_state(const script_scanner *src) {
@@ -30,11 +35,13 @@ void script_scanner::copy_state(const script_scanner *src) {
 }
 
 wchar_t script_scanner::current_char() { return *current; }
+
 wchar_t script_scanner::peek_next_char(int index) {
   const wchar_t *pos = current + index;
   if (pos >= endPoint) return L'\0';
   return *pos;
 }
+
 wchar_t script_scanner::next_char() {
   current += 1;
   return current_char();
@@ -314,7 +321,7 @@ void script_scanner::advance() {
 
       next_char();
       string_value = String(pBeg, pEnd);
-      string_value = StringUtility::ParseStringWithEscape(string_value);
+      string_value = StringUtils::parseStringWithEscape(string_value);
     }
 
     if (next == token_kind::tk_char) {
@@ -435,13 +442,14 @@ void script_scanner::advance() {
 
       break;
     } else if (std::iswalpha(ch) || ch == L'_') {
-      String tmp = "";
+      std::wstring tmp;
       do {
         tmp += ch;
         ch = next_char();
       } while (std::iswalpha(ch) || ch == '_' || std::iswdigit(ch));
 
-      word = StringUtility::ConvertWideToMulti(tmp);
+      // The lexer scans wchar_t source (UTF-16); keywords/identifiers are stored as UTF-8 String.
+      word = Unicode::toUtf8(tmp);
 
       auto itr = token_map.find(word);
       if (itr != token_map.end())
@@ -463,57 +471,57 @@ void script_scanner::advance() {
 }
 
 HashMap<String, token_kind> script_scanner::token_map = {
-    {"let", token_kind::tk_decl_auto},
-    {"var", token_kind::tk_decl_auto},
-    {"void", token_kind::tk_decl_void},
-    {"float", token_kind::tk_decl_float},
-    {"int", token_kind::tk_decl_int},
-    {"char", token_kind::tk_decl_char},
-    {"string", token_kind::tk_decl_string},
-    {"boo", token_kind::tk_decl_bool},
+  {"let", token_kind::tk_decl_auto},
+  {"var", token_kind::tk_decl_auto},
+  {"void", token_kind::tk_decl_void},
+  {"float", token_kind::tk_decl_float},
+  {"int", token_kind::tk_decl_int},
+  {"char", token_kind::tk_decl_char},
+  {"string", token_kind::tk_decl_string},
+  {"boo", token_kind::tk_decl_bool},
 
-    {"const", token_kind::tk_decl_mod_const},
-    {"ref", token_kind::tk_decl_mod_ref},
+  {"const", token_kind::tk_decl_mod_const},
+  {"ref", token_kind::tk_decl_mod_ref},
 
-    {"as_int", token_kind::tk_cast_int},
-    {"as_float", token_kind::tk_cast_float},
-    {"as_char", token_kind::tk_cast_char},
-    {"as_boo", token_kind::tk_cast_bool},
-    {"as_string", token_kind::tk_cast_string},
+  {"as_int", token_kind::tk_cast_int},
+  {"as_float", token_kind::tk_cast_float},
+  {"as_char", token_kind::tk_cast_char},
+  {"as_boo", token_kind::tk_cast_bool},
+  {"as_string", token_kind::tk_cast_string},
 
-    {"length", token_kind::tk_LENGTH},
-    {"__funcptr", token_kind::tk_GET_FUNC},
+  {"length", token_kind::tk_LENGTH},
+  {"__funcptr", token_kind::tk_GET_FUNC},
 
-    {"alternative", token_kind::tk_ALTERNATIVE},
-    //{ "switch", token_kind::tk_ALTERNATIVE },
-    {"case", token_kind::tk_CASE},
-    {"others", token_kind::tk_OTHERS},
-    //{ "default", token_kind::tk_OTHERS },
-    {"if", token_kind::tk_IF},
-    {"else", token_kind::tk_ELSE},
-    {"loop", token_kind::tk_LOOP},
-    {"times", token_kind::tk_TIMES},
-    {"while", token_kind::tk_WHILE},
-    {"for", token_kind::tk_FOR},
-    {"each", token_kind::tk_EACH},
-    {"ascent", token_kind::tk_ASCENT},
-    {"descent", token_kind::tk_DESCENT},
-    {"in", token_kind::tk_IN},
+  {"alternative", token_kind::tk_ALTERNATIVE},
+  //{ "switch", token_kind::tk_ALTERNATIVE },
+  {"case", token_kind::tk_CASE},
+  {"others", token_kind::tk_OTHERS},
+  //{ "default", token_kind::tk_OTHERS },
+  {"if", token_kind::tk_IF},
+  {"else", token_kind::tk_ELSE},
+  {"loop", token_kind::tk_LOOP},
+  {"times", token_kind::tk_TIMES},
+  {"while", token_kind::tk_WHILE},
+  {"for", token_kind::tk_FOR},
+  {"each", token_kind::tk_EACH},
+  {"ascent", token_kind::tk_ASCENT},
+  {"descent", token_kind::tk_DESCENT},
+  {"in", token_kind::tk_IN},
 
-    {"loca", token_kind::tk_LOCAL},
-    {"function", token_kind::tk_FUNCTION},
-    {"func", token_kind::tk_FUNCTION},
-    {"sub", token_kind::tk_SUB},
-    {"task", token_kind::tk_TASK},
-    {"async", token_kind::tk_ASYNC},
+  {"loca", token_kind::tk_LOCAL},
+  {"function", token_kind::tk_FUNCTION},
+  {"func", token_kind::tk_FUNCTION},
+  {"sub", token_kind::tk_SUB},
+  {"task", token_kind::tk_TASK},
+  {"async", token_kind::tk_ASYNC},
 
-    {"continue", token_kind::tk_CONTINUE},
-    {"break", token_kind::tk_BREAK},
-    {"return", token_kind::tk_RETURN},
+  {"continue", token_kind::tk_CONTINUE},
+  {"break", token_kind::tk_BREAK},
+  {"return", token_kind::tk_RETURN},
 
-    {"yield", token_kind::tk_YIELD},
-    {"wait", token_kind::tk_WAIT},
+  {"yield", token_kind::tk_YIELD},
+  {"wait", token_kind::tk_WAIT},
 
-    {"true", token_kind::tk_TRUE},
-    {"false", token_kind::tk_FALSE},
+  {"true", token_kind::tk_TRUE},
+  {"false", token_kind::tk_FALSE},
 };

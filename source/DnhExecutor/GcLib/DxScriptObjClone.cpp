@@ -1,13 +1,13 @@
-﻿
+
 #include "DxObject.hpp"
 #include "DxScript.hpp"
 
-#include "../../TouhouDanmakufu/Common/StgEnemy.hpp"
-#include "../../TouhouDanmakufu/Common/StgItem.hpp"
-#include "../../TouhouDanmakufu/Common/StgPlayer.hpp"
-#include "../../TouhouDanmakufu/Common/StgShot.hpp"
-#include "../../TouhouDanmakufu/Common/StgStageScript.hpp"
-#include "../../TouhouDanmakufu/Common/StgSystem.hpp"
+#include "../Common/StgEnemy.hpp"
+#include "../Common/StgItem.hpp"
+#include "../Common/StgPlayer.hpp"
+#include "../Common/StgShot.hpp"
+#include "../Common/StgStageScript.hpp"
+#include "../Common/StgSystem.hpp"
 
 value DxScript::Func_Obj_Clone(script_machine *machine, int argc, const value *argv) {
   DxScript *script = (DxScript *)machine->data;
@@ -44,10 +44,7 @@ value DxScript::Func_Obj_Clone(script_machine *machine, int argc, const value *a
 
         DEF_CASE(TypeObject::Mesh, DxScriptMeshObject);
         DEF_CASE(TypeObject::Text, DxScriptTextObject);
-        DEF_CASE(TypeObject::Sound, DxSoundObject);
 
-        DEF_CASE(TypeObject::FileText, DxTextFileObject);
-        DEF_CASE(TypeObject::FileBinary, DxBinaryFileObject);
       }
 #undef DEF_CASE
     } else if (StgStageScript *scriptStg = dynamic_cast<StgStageScript *>(script)) {
