@@ -33,6 +33,10 @@ public sealed class ReplayFile
     private const string Magic = "DNHR";
     private const byte Version = 1;
 
+    // Sanity limits for what a file may claim (a package has a handful of stages; 2^24 frames is 77 hours at 60 fps).
+    private const int MaxStages = 256;
+    private const int MaxFramesPerStage = 1 << 24;
+
     public string UserName { get; set; } = "";
     public string PlayerName { get; set; } = "";
     public string Comment { get; set; } = "";
@@ -94,13 +98,20 @@ public sealed class ReplayFile
                 Path = path,
             };
 
+            // The counts come straight from the file: check them before they size an allocation.
             int stageCount = reader.ReadInt32();
+            if (stageCount is < 0 or > MaxStages) return null;
+
             for (int i = 0; i < stageCount; i++)
             {
                 var stage = new StageReplay { Seed = reader.ReadUInt32(), Score = reader.ReadInt64() };
-                var keys = new uint[reader.ReadInt32()];
 
+                int keyCount = reader.ReadInt32();
                 int packedLength = reader.ReadInt32();
+                long remaining = reader.BaseStream.Length - reader.BaseStream.Position;
+                if (keyCount is < 0 or > MaxFramesPerStage || packedLength < 0 || packedLength > remaining) return null;
+
+                var keys = new uint[keyCount];
                 using var packed = new MemoryStream(reader.ReadBytes(packedLength));
                 using var inflate = new DeflateStream(packed, CompressionMode.Decompress);
                 inflate.ReadExactly(MemoryMarshal.AsBytes(keys.AsSpan()));

@@ -128,7 +128,9 @@ public:
   void setRecord(const String &key, ReadOnlySpan<byte> buf);
 
   template <memory::unmanaged T> void setRecord(const String &key, const T &data) {
-    setRecord(key, memory::asBytes(data));
+    // asBytes() of a scalar is a fixed-extent span, which is itself "unmanaged": passed on as it is, it would
+    // match this template again (T = the span) and recurse forever. A dynamic-extent span picks the overload above.
+    setRecord(key, ReadOnlySpan<byte>{memory::asBytes(data)});
   }
 
   void setRecordAsString(const String &key, const String &data) { setRecord(key, memory::asBytes(data)); }

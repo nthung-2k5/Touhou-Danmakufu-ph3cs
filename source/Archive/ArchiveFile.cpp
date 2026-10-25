@@ -21,7 +21,9 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
 
   // Read and verify the archive header
   ArchiveFileHeader header{};
-  file.read(memory::asWritableBytes(header));
+  if (file.read(memory::asWritableBytes(header)) != sizeof(header)) {
+    return Err("File is too small to be a ph3sx data archive");
+  }
 
   if (!ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
     return Err("File is not a ph3sx data archive");
@@ -37,8 +39,15 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
     return Err("Archive key derivation failed");
   }
 
+  // The entry table's location comes from the file itself: make sure it lies inside the file before it sizes a buffer
+  const auto fileSize = static_cast<int64_t>(file.length());
+  if (header.headerOffset < static_cast<int64_t>(sizeof(ArchiveFileHeader)) ||
+      header.headerSizeEncrypted < ARCHIVE_MAC_SIZE ||
+      header.headerOffset + static_cast<int64_t>(header.headerSizeEncrypted) > fileSize) {
+    return Err("Archive is truncated or corrupt");
+  }
+
   // Read the encrypted+compressed entry table
-  assert(file.position() == sizeof(ArchiveFileHeader));
   file.seek(header.headerOffset);
   VLArray<byte> encodedHeader(header.headerSizeEncrypted);
   file.read(encodedHeader);
@@ -118,10 +127,11 @@ Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry &entry) {
     break;
   }
   case ArchiveFileEntry::CompressionType::ZSTD: {
-    res = std::make_unique<MemoryStream>(decBuf);
+    // Input and output must be separate streams: a MemoryStream has a single position shared by reads and writes.
+    MemoryStream compressed{ReadOnlySpan<byte>{decBuf.data(), decBuf.size()}};
 
     size_t sizeVerify = 0;
-    if (const auto oSize = CompressorStream::inflate(*res, *res, decSize)) {
+    if (const auto oSize = CompressorStream::inflate(compressed, *res, decSize)) {
       sizeVerify = *oSize;
     } else {
       DNH_LOG_ERROR("CreateEntryBuffer: Decompression failed for [{}]", entry.path);

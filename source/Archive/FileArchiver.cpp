@@ -71,10 +71,15 @@ bool FileArchiver::createArchiveFile(
       if (entry->compressionType == ArchiveFileEntry::CompressionType::ZSTD && entry->sizeFull > 0) {
         compBuf = std::make_unique<MemoryStream>();
         if (auto oRes = CompressorStream::deflate(*file, *compBuf, entry->sizeFull)) {
-          sizeCompressed = *oRes;
-          file.reset();
-
-          assert(sizeCompressed < entry->sizeFull);
+          if (*oRes < entry->sizeFull) {
+            sizeCompressed = *oRes;
+            file.reset();
+          } else {
+            // Already-compressed data (png, jpg, ogg) comes out of zstd slightly larger: store it as it is.
+            entry->compressionType = ArchiveFileEntry::CompressionType::NONE;
+            file->seek(0);
+            compBuf = MOVE(file);
+          }
         } else {
           throw Exception("CompressorStream::deflate failed");
         }

@@ -125,7 +125,7 @@ constexpr Deg AngleDifference(const Deg a, const Deg b) {
 constexpr Rad AngleDifference(const Rad a, const Rad b) {
   constexpr float tau = std::numbers::tau_v<float>;
   const float dist = *NormalizeAngle(Rad(b - a));
-  return Rad(dist > tau ? dist - tau : dist);
+  return Rad(dist > std::numbers::pi_v<float> ? dist - tau : dist);
 }
 
 template <typename T>
@@ -222,11 +222,15 @@ constexpr void Rotate2D(glm::vec2 &pos, const Deg ang, const glm::vec2 &origin) 
 constexpr void Rotate2D(const Span<float, 2> pos, const Deg ang, const glm::vec2 &origin) {
   glm::vec2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
+  pos[0] = posVec.x;
+  pos[1] = posVec.y;
 }
 
 constexpr void Rotate2D(const Span<float, 2> pos, const Rad ang, const glm::vec2 &origin) {
   glm::vec2 posVec{pos[0], pos[1]};
   Rotate2D(posVec, ang, origin);
+  pos[0] = posVec.x;
+  pos[1] = posVec.y;
 }
 
 constexpr void Rotate2D(glm::vec2 &pos, const glm::vec2 &sc) { Rotate2D(pos, sc[0], sc[1]); }
