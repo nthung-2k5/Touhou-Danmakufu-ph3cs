@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.28)
 
-set(VCPKG_OVERLAY_PORTS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-ports")
-set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg-triplets")
-
 project(Touhou-Danmakufu-ph3cs VERSION 1.4.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# Nothing here uses C++20 modules. Without this, ninja scans the whole target for modules before
+# compiling any single file, so one broken translation unit stalls every other one.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 set(GAME_VERSION_STRING "${PROJECT_VERSION}" CACHE STRING "Game version string")
 set(PROJECT_VERSION_VARIANT "100" CACHE STRING "Magic :)))")
@@ -46,8 +46,15 @@ else ()
     )
 endif()
 
+if(WIN32)
+    # windows.h's min/max macros break std::numeric_limits<T>::max() and friends
+    add_compile_definitions(NOMINMAX)
+endif()
+
 include(cmake/CPM.cmake)
+include(cmake/Dependencies.cmake)
 include(cmake/Optimization.cmake)
+include(cmake/Glad.cmake)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
 
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/external")

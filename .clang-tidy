@@ -25,7 +25,7 @@ Checks: >
   misc-unconventional-assign-operator,misc-misplaced-const,misc-new-delete-overloads,misc-non-copyable-objects,misc-throw-by-value-catch-by-reference,misc-uniqueptr-reset-release,
   openmp-use-default-none,
   portability-std-allocator-const,
-  portability-simd-intrinsics'
+  portability-simd-intrinsics
 CheckOptions:
   - key: readability-uppercase-literal-suffix.NewSuffixes
     value: 'L;LL;U;UL;ULL'

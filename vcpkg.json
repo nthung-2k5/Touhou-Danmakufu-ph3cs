@@ -1,64 +1,60 @@
 {
-  "$schema" : "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
-  "name" : "th-dnh",
-  "version" : "1.4.0.1",
-  "description" : "Touhou Danmakufu ph3cs — modernised engine",
-  "dependencies" : [ {
-    "name" : "miniaudio"
-  }, {
-    "name" : "sdl3",
-    "version>=" : "3.4.12"
-  }, {
-    "name" : "imgui",
-    "version>=" : "1.92.8#1",
-    "features" : [ "sdl3-binding", "sdlgpu3-binding", "docking-experimental" ]
-  }, {
-    "name" : "zstd",
-    "version>=" : "1.5.7"
-  }, {
-    "name" : "libsodium",
-    "version>=" : "1.0.22#1"
-  }, {
-    "name" : "flecs",
-    "version>=" : "4.1.6"
-  }, {
-    "name" : "cpuid",
-    "version>=" : "0.8.1"
-  }, {
-    "name" : "glm",
-    "version>=" : "1.0.3"
-  }, "tomlplusplus", {
-    "name" : "quill",
-    "version>=" : "12.1.0"
-  }, {
-    "name" : "lfreist-hwinfo",
-    "version>=" : "2025-07-10"
-  }, {
-    "name" : "physfs",
-    "version>=" : "3.2.0#1"
-  }, {
-    "name" : "sdl3-image",
-    "version>=" : "3.4.4#1"
-  }, {
-    "name" : "taskflow",
-    "version>=" : "4.1.0"
-  }, {
-    "name" : "ctre",
-    "version>=" : "3.11.0"
-  }, {
-    "name" : "sdl3-ttf",
-    "version>=" : "3.2.2#1"
-  }, {
-    "name" : "assimp",
-    "version>=" : "6.0.4"
-  }, {
-    "name" : "sdl3-shadercross",
-    "version>=" : "3.0.0-preview2"
-  } ],
-  "overrides" : [ {
-    "name" : "tomlplusplus",
-    "version" : "3.1.0",
-    "port-version" : 0
-  } ],
-  "builtin-baseline" : "4b77da7fed37817f124936239197833469f1b9a8"
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "th-dnh",
+  "version": "1.4.0.1",
+  "description": "Touhou Danmakufu ph3cs — modernised engine",
+  "dependencies": [
+    {
+      "name": "sdl3",
+      "version>=": "3.4.12"
+    },
+    {
+      "name": "imgui",
+      "version>=": "1.92.8#1",
+      "features": [
+        "sdl3-binding",
+        "opengl3-binding",
+        "docking-experimental"
+      ]
+    },
+    {
+      "name": "zstd",
+      "version>=": "1.5.7"
+    },
+    {
+      "name": "libsodium",
+      "version>=": "1.0.22#1"
+    },
+    {
+      "name": "cpuid",
+      "version>=": "0.8.1"
+    },
+    {
+      "name": "sdl3-image",
+      "version>=": "3.4.4#1",
+      "features": [
+        "png",
+        "jpeg"
+      ]
+    },
+    {
+      "name": "sdl3-ttf",
+      "version>=": "3.2.2#1"
+    },
+    {
+      "name": "assimp",
+      "version>=": "6.0.4"
+    },
+    {
+      "name": "sdl3-mixer",
+      "version>=": "3.2.4",
+      "features": [
+        "mpg123",
+        "libflac",
+        "libvorbis",
+        "opusfile"
+      ]
+    }
+  ],
+  "builtin-baseline": "4b77da7fed37817f124936239197833469f1b9a8"
 }
