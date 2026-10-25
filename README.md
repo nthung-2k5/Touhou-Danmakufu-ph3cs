@@ -1,6 +1,7 @@
 # Touhou Danmakufu ph3cs
 
-# WARNING: It's not finished yet. Don't even try to build it. You have been warned.
+# WARNING: It's not finished yet. It builds and runs on Windows (MinGW), but expect rough edges, and Linux/macOS don't build yet.
+# SECOND WARNING: This project is a supervised vibe-coding project. If you don't like it, you can exit now.
 
 Don't ask what the "cs" stands for, I don't even know myself. It's just a name.
 
@@ -18,23 +19,46 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - New .dat archive format. Try to crack it with regular extractors, I dare you.
 - Move from native Windows APIs to cross-platform alternatives, more specifically:
   - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
-  - Rendering: DirectX 9 → SDL GPU (which runs DX12/Vulkan/Metal in the back)
-  - Audio: DirectSound → miniaudio
-  - Scripting: Custom DNH scripting language → C# with Roslyn Scripting API
+  - Rendering: DirectX 9 → OpenGL 4.6
+  - Audio: DirectSound → SDL3_mixer
+  - Scripting: Custom DNH scripting language → precompiled C# script assemblies, hosted in-process on .NET 10 (hostfxr + a collectible `AssemblyLoadContext` per script)
   - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
   - Compression: Zlib's DEFLATE algorithm → Zstd
   - Encryption: Custom XOR-based encryption → ChaCha20-Poly1305 AEAD encryption
   - Project build system: Visual Studio solution files → CMake
   - Package management: Manual acquisition and linking of dependencies → vcpkg + CPM
 ## What's the current status?
-- [x] Basic engine structure.
-- [x] DnhConfig build.
-- [x] FileArchiver build.
-- [x] Basic SDL window and input handling.
-- [ ] Basic SDL GPU rendering.
-- [ ] Basic miniaudio integration.
-- [ ] Basic C# scripting integration with Roslyn.
-- [ ] DnhExecutor build and integration with the scripting engine.
+- [x] Engine structure, `DnhConfig` and `FileArchiver` builds.
+- [x] SDL3 window, keyboard and gamepad input.
+- [x] OpenGL 4.6 core renderer (layered frame renderer, render-to-texture, 3D camera and fog, Assimp meshes).
+- [x] SDL3_mixer audio.
+- [x] .NET 10 script hosting; scripts are C# classes marked with `[Script(...)]`, and are listed without being loaded.
+- [x] Title, script select and player select screens, in the style of the original executor.
+- [x] Script-free STG gameplay core (shots, enemies, items, player, intersections) driven from C#.
+- [x] Stage framework in C#: default player and HUD, boss scenes, magic circle, end scene.
+- [x] Frame-exact replays for package scripts.
+- [x] The ph3sx sample scripts, ExRumia and the default player, ported to C#.
+- [ ] Linux and macOS builds.
+- [ ] Automated tests and CI (only the asset manager has a test so far).
+- [ ] Removing the old Danmakufu script VM, which is still compiled in but never run.
+- [ ] Script hot reload and a script project template.
+
+## Building
+Currently only Windows with MinGW is known to work.
+
+Requirements:
+- A C++23 compiler (GCC 16 via MinGW was used), CMake 3.28+ and Ninja.
+- [vcpkg](https://vcpkg.io), with the `x64-mingw-static` triplet. Pass `-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-mingw-static`. The first configure builds SDL3 and the other vcpkg dependencies and takes a while.
+- The .NET 10 SDK. `dotnet build` of the managed projects is part of the CMake build, and a .NET 10 runtime is needed to run the game.
+- Python 3. glad2 is generated at configure time, and a private venv with `jinja2` is created in the build tree if yours lacks it.
+
+```
+cmake -S . -B build/mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-mingw-static
+cmake --build build/mingw
+```
+
+Executables land in `bin_th_dnh/`. The sample scripts expect their images, sounds and models under `bin_th_dnh/script/`. Those assets come from the ph3sx distribution and are not part of this repository.
 
 ## Original ph3sx README:
 
