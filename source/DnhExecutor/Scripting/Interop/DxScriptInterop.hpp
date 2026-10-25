@@ -6,32 +6,22 @@
 namespace danmakufu {
 //****************************************************************************
 // ScriptObjectRegistry
-//	Handle table for DxScriptRenderObject instances driven directly by the .NET scripting host
-//	(plan M3) - deliberately independent of the old DxScriptObjectManager/DxScript::
-//	GetObjectPointerAs<T>, which stay coupled to the old script VM (Objects/gstd/Script/*,
-//	Objects/gstd/ScriptClient.hpp/.cpp - NOT removed; still present, still relied on elsewhere for
-//	gstd::value/type_data, which turn out to be load-bearing for the STG gameplay layer's
-//	event-notification plumbing, not just the parser/interpreter proper - see plan M3's
-//	corrected scope note) and go unused by this path entirely. DxScriptRenderObject::Render()/
-//	SetRenderState() don't touch manager_/idObject_ internally (confirmed by reading Objects/
-//	DxObject.cpp), so objects can be driven directly without resurrecting any manager-
-//	registration machinery.
+//	Handle table for DxScriptRenderObject instances driven directly by the .NET scripting host.
+//	DxScriptRenderObject::Render()/SetRenderState() don't touch manager_/idObject_ internally,
+//	so objects can be driven from here without going through a DxScriptObjectManager.
 //
 //	Objects registered here are rendered automatically once per frame (renderAll(), called from
 //	Application::loop() right after DotNetHost::tick()) rather than requiring an explicit
-//	script-side render call - matches real Danmakufu's own "objects just draw themselves once
-//	created and positioned" behavior, and mirrors this session's EnqueueSmokeTestSprite()
-//	precedent (M2.3) for enqueuing during the collect pass, before FrameRenderer::render() opens
-//	its render pass.
+//	script-side render call - like real Danmakufu, where objects draw themselves once created
+//	and positioned. They are enqueued during the collect pass, before FrameRenderer::render()
+//	opens its render pass.
 //****************************************************************************
 class ScriptObjectRegistry final : public Singleton<ScriptObjectRegistry> {
   friend class Singleton;
   ScriptObjectRegistry() = default;
 
   // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<DxScriptRenderObject>
-  // to another object, which requires shared ownership here. DxScriptRenderObject::Render()/
-  // SetRenderState() don't depend on any particular ownership model (confirmed by reading
-  // Objects/DxObject.cpp), so this switch from the PoC's original Box<T> is purely additive.
+  // to another object, which requires shared ownership here.
   HashMap<int32_t, Rc<DxScriptRenderObject>> mObjects;
   int32_t mNextHandle = 1;
 
@@ -40,9 +30,8 @@ public:
   void remove(int32_t handle);
   DxScriptRenderObject *get(int32_t handle);
   // For SetRelativeObject - a weak reference another object's objRelative_ can safely outlive
-  // this one being deleted (Weak<T>::lock() then just fails, matching the old VM's own
-  // GetObject()-may-return-null-then-dynamic_pointer_cast-fails behavior at Func_ObjRender_
-  // SetRelativeObject, Objects/DxScript.cpp).
+  // this one being deleted (Weak<T>::lock() then just fails, as the original's
+  // ObjRender_SetRelativeObject did for an object that no longer existed).
   Weak<DxScriptRenderObject> getWeak(int32_t handle);
   void renderAll();
 
@@ -50,18 +39,15 @@ public:
   // (e.g. DxScriptSpriteObject2D) owns a danmakufu::RenderObject which in turn owns GPU buffers
   // (GraphicsBuffer). Since this registry is itself a Singleton<T> destroyed at static-destruction
   // time (after main() returns, in unspecified order relative to Graphics's own static), releasing
-  // those buffers that late can run after the device is already gone - a real crash this session
-  // hit. Called explicitly from Application::finalize(), same pattern as AssetRegistry::shutdown().
+  // those buffers that late can run after the device is already gone and crash. Called explicitly
+  // from Application::finalize(), same pattern as AssetRegistry::shutdown().
   void clear() { mObjects.clear(); }
 };
 } // namespace danmakufu
 
 //****************************************************************************
 // C-ABI shim
-//	Deliberately does NOT reuse Objects/DxScript.cpp's Func_ObjXXX_* bodies - those are irreducibly
-//	tied to the old VM's `value`/`script_machine*` calling convention (see plan M3's "key
-//	finding"). Calls straight into the M2.1-ported DxScriptRenderObject-family methods instead -
-//	nothing in this file includes or depends on Objects/gstd/Script/* or ScriptClient.hpp.
+//	Calls straight into the DxScriptRenderObject-family methods (Objects/DxObject.hpp).
 //
 //	Organized in three tiers, matching the DxObject.hpp class hierarchy:
 //	  1. Generic (Dnh_Object_*) - declared on DxScriptRenderObject/DxScriptObjectBase itself, so

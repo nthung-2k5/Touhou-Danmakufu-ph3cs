@@ -27,13 +27,13 @@ public enum ShotDeleteEffect
 }
 
 /// <summary>
-/// A single STG bullet, created and driven by the native, VM-free StgHarness (Common/
-/// StgHarness.hpp) - deliberately NOT a <see cref="DanmakufuObject"/>, since it lives in an
-/// entirely separate native handle space (StgHarness's own StgStageScriptObjectManager/
-/// StgShotManager, not ScriptObjectRegistry/GcLib/DxScriptInterop.hpp). Movement (via the shot's
+/// A single STG bullet, created and driven by the native stage (Common/StgHarness.hpp) -
+/// deliberately NOT a <see cref="DanmakufuObject"/>, since it lives in an entirely separate
+/// native handle space (the stage's own StgObjectManager/StgShotManager, not
+/// ScriptObjectRegistry/Scripting/Interop/DxScriptInterop.hpp). Movement (via the shot's
 /// own move pattern), rendering, auto-delete-off-screen, and collision registration all happen
 /// natively once created - nothing here needs to be called every frame to keep a shot alive or
-/// moving; the StgHarness itself is ticked once per frame from the native Application::loop().
+/// moving; the stage itself is ticked once per frame from the native Application::loop().
 /// </summary>
 public sealed partial class Shot : StgObject
 {

@@ -18,7 +18,7 @@ public enum LerpType
 
 /// <summary>
 /// Base of everything created inside the native STG stage (<see cref="Shot"/>, <see cref="Enemy"/>, <see cref="Item"/>,
-/// <see cref="Player"/>): a handle into StgHarness's own object space (a different handle space from
+/// <see cref="Player"/>): a handle into the stage's own object space (a different handle space from
 /// <see cref="DanmakufuObject"/>) plus the movement API every such object shares - the equivalent of the old
 /// <c>ObjMove_*</c> functions.
 /// </summary>

@@ -6,10 +6,8 @@ namespace Danmakufu.Host;
 /// <summary>
 /// A collectible <see cref="AssemblyLoadContext"/> per loaded script DLL - lets an individual
 /// script be unloaded (<see cref="AssemblyLoadContext.Unload"/> + drop every reference + a GC
-/// pass) without restarting the whole CoreCLR host. This is the specific mechanism the user
-/// asked for by name ("through AssemblyLoadContext") in the M3 instruction - eventually meant to
-/// replace the old VM's per-script <c>script_machine</c> lifecycle (GcLib/gstd/Script/
-/// Script.hpp), which is not yet retired (see Scripting/DotNetHost.hpp's header comment).
+/// pass) without restarting the whole CoreCLR host - the managed counterpart of the old engine's
+/// per-script <c>script_machine</c> lifecycle.
 /// </summary>
 public sealed class ScriptLoadContext : AssemblyLoadContext
 {

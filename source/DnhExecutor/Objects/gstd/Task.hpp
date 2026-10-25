@@ -154,13 +154,6 @@ public:
   uint32_t GetTimeSpentOnLastFuncCall() { return timeSpentLastCall_; }
 };
 
-// TaskInfoPanel (a debug panel for inspecting running tasks) is gone - same failure shape as
-// every other *InfoPanel this session (StgControlScript.cpp's ScriptInfoPanel, StgCommonData.cpp's
-// ScriptCommonDataInfoPanel): its base class ILoggerPanel is declared nowhere in the repo. Its own
-// body was already mostly commented out (WSplitter/WTreeView/WListView, none of which exist), and
-// TaskManager's own use of it (panelInfo_/SetInfoPanel) was already dead (set to nullptr and never
-// read except in a commented-out line) - deleted outright, same as its siblings.
-
 //****************************************************************************
 // WorkRenderTaskManager
 //	Manages update and render loops

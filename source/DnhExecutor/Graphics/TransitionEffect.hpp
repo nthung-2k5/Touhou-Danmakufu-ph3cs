@@ -7,11 +7,9 @@ namespace danmakufu {
 //****************************************************************************
 // TransitionEffect
 //	Base for full-screen scene-transition effects (fade in/out between stages, title<->game,
-//	etc.), driven by the old task-based scene layer (System.cpp's TransitionManager/
-//	SystemTransitionEffectTask + gstd::TaskBase, Objects/gstd/Task.hpp) - that integration point
-//	is a separate, already-deferred gap (SceneManager/SystemController, see plan M2.3; Task.hpp
-//	itself also transitively includes the still-missing Utility/GstdUtility.hpp), not touched
-//	here. This class's own logic is self-contained and ported to the SDL3 GPU collect/enqueue
+//	etc.). The old task-based scene layer that drove it (TransitionManager/
+//	SystemTransitionEffectTask + gstd::TaskBase, Objects/gstd/Task.hpp) is not wired up; this
+//	class's own logic is self-contained and works with the SDL3 GPU collect/enqueue
 //	architecture: Render() no longer draws immediately, it enqueues into FrameRenderer's collect
 //	pass for the frame - see DxScriptRenderObject::Render()'s identical precedent
 //	(Objects/DxObject.cpp).

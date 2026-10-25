@@ -6,8 +6,8 @@ namespace danmakufu {
 //*******************************************************************
 // Shader
 //*******************************************************************
-// Placeholder for the future scripting pass's ObjShader_Set*/Get* parameter binding
-// (Objects/DxScript.cpp is not yet in the build). Not consumed by the renderer itself - see
+// Placeholder for an ObjShader_Set*/Get* parameter binding for the managed scripts. Not consumed
+// by the renderer itself - see
 // Graphics/shaders/sprite2d.glsl's fixed binding contract for how the renderer talks to shaders.
 enum class ShaderParameterType : uint8_t {
   Unknown,

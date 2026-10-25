@@ -547,7 +547,7 @@ void Stg_Enemy_SetAutoDelete(const int32_t handle, const int32_t enable) {
 }
 
 //****************************************************************************
-// Stage queries, movement patterns, enemy/player collision (plan M10)
+// Stage queries, movement patterns, enemy/player collision
 //****************************************************************************
 int32_t Stg_GetPlayerObjectID() {
   StgStageController *stage = StgHarness::instance().stage();

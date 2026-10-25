@@ -85,14 +85,6 @@ public:
   uint32_t GetExistFrame() { return frameExist_; }
 };
 
-// Per-object directional lighting predates the global-only LightData/Graphics::lightState()
-// model this session's renderer uses (see Graphics/UBO.hpp) - there is no per-object light
-// state to point to anymore. Kept as an incomplete forward declaration purely so
-// Objects/DxScript.cpp's ObjRender_SetLighting* functions (unported D3D9 code, out of this pass's
-// scope) still have a type to name; GetLightPointer() always returns nullptr now, so those
-// functions' null-checked "if (auto objLight = ...)" bodies are unreachable dead code.
-class DirectionalLightingState;
-
 //****************************************************************************
 // DxScriptRenderObject
 //****************************************************************************
@@ -160,7 +152,6 @@ public:
   virtual void SetColor(int r, int g, int b) = 0;
   virtual void SetAlpha(int alpha) = 0;
 
-  virtual DirectionalLightingState *GetLightPointer() { return nullptr; }
 
   vec3 &GetPosition() { return position_; }
 
@@ -188,10 +179,8 @@ public:
 
   BlendMode GetBlendType() { return typeBlend_; }
 
-  // Already synced into mRenderObject->depthWrite/depthTest/cullMode every frame
-  // (SetRenderState(), Objects/DxObject.cpp) - only public setters were missing (DxScript.cpp's
-  // Func_ObjRender_SetZWrite/SetZTest/SetCullingMode write these fields directly as `friend
-  // DxScript`, which the new .NET interop shim isn't).
+  // Synced into mRenderObject->depthWrite/depthTest/cullMode every frame (SetRenderState(),
+  // Objects/DxObject.cpp).
   void SetZWrite(bool enable) { bZWrite_ = enable; }
 
   bool GetZWrite() { return bZWrite_; }
@@ -426,9 +415,8 @@ public:
 //****************************************************************************
 // DxScriptTrajectoryObject3D
 //	Owns a MeshPrimitive3D (RenderMesh<Vertex3D>) with PrimitiveType::LineStrip; no dedicated
-//	Trajectory3D render-object type exists (see plan M2.1), so the point-history/complement/
-//	alpha-fade logic that the old D3D9 Trajectory3D class owned lives directly on this wrapper
-//	instead - it rebuilds the owned mesh's vertex/index buffers whenever the point history or
+//	Trajectory3D render-object type, so the point-history/complement/alpha-fade logic lives
+//	directly on this wrapper - it rebuilds the owned mesh's vertex/index buffers whenever the point history or
 //	either script-facing parameter changes (rebuildMesh()).
 //
 //	points_ is stored in absolute world space: Work() resolves this frame's head point (this
@@ -439,7 +427,7 @@ public:
 //	absolute positions, SetRenderState() is overridden to skip the generic position_/angle_/
 //	scale_/relativeMatrix transform sync entirely (it would double-apply on top of what's
 //	already baked into the points) - mirrors StgCurveLaserObject's identical precedent
-//	(Common/StgShot.cpp, M2.4).
+//	(Common/StgShot.cpp).
 //****************************************************************************
 class DxScriptTrajectoryObject3D : public DxScriptPrimitiveObject {
 protected:
@@ -463,7 +451,7 @@ public:
   virtual void SetColor(int r, int g, int b);
   virtual void SetAlpha(int alpha);
 
-  // Script-facing API (Objects/DxScript.cpp's Func_ObjTrajectory3D_*) - seeds/reconfigures the
+  // Script-facing API (ObjTrajectory3D_*) - seeds/reconfigures the
   // point history directly on this wrapper, not on the owned MeshPrimitive3D (which has no
   // concept of a trajectory, just raw vertex/index buffers).
   void SetInitialLine(const vec3 &pos1, const vec3 &pos2);
@@ -525,11 +513,11 @@ public:
 //****************************************************************************
 // DxScriptMeshObject
 //	Owns one MeshPrimitive3D per material bucket of its assigned Mesh asset (Graphics/Mesh.hpp,
-//	Assimp-based - see plan M2.6). Each instance gets its own private copies of the bucket
+//	Assimp-based). Each instance gets its own private copies of the bucket
 //	geometry (SetMesh() copies vertex/index data out of the shared, cached Mesh asset) -
 //	RenderObject instances carry per-instance transform/material state that would corrupt across
 //	instances if the same buckets were enqueued by two different script objects sharing one
-//	Mesh (same class of bug fixed for StgItemManager's SpriteList2D in M2.4). No per-object
+//	Mesh (the bug StgItemManager's SpriteList2D once had). No per-object
 //	mRenderObject (stays null, like DxScriptTextObject) - Render() enqueues every owned instance
 //	directly instead of going through the generic single-object base-class path.
 //
@@ -641,7 +629,7 @@ public:
   void SetFontType(const String &type) {
     // No GDI typeface-name lookup anymore - the new SDL_ttf-based Text loads fonts from files
     // (TextRenderer::addFontFromFile) rather than resolving an installed font by face name.
-    // Documented no-op; breaking change accepted per the M2.5 plan.
+    // Documented no-op.
   }
 
   void SetFontSize(int32_t size) {
@@ -694,8 +682,8 @@ public:
     change_ = CHANGE_ALL;
   }
 
-  // No GDI charset selector in the new UTF-8/SDL_ttf pipeline. Documented no-op, kept so the
-  // Obj_SetFontCharset script binding (Objects/DxScript.cpp) still has something to call.
+  // No GDI charset selector in the new UTF-8/SDL_ttf pipeline. Documented no-op, kept for
+  // API compatibility.
   void SetCharset(u8 set) {}
 
   void SetMaxWidth(int32_t width) {
@@ -759,7 +747,7 @@ public:
   // Note: DxScriptObjectBase::Render() (no-arg, obj->Render()) virtual-dispatches to
   // DxScriptRenderObject::Render() for every concrete render-object subclass, which is already
   // the collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().
-  // enqueue()) - see Objects/DxObject.cpp's base-class implementation (M2.1/M2.2). What changed
+  // enqueue()) - see Objects/DxObject.cpp's base-class implementation. What changed
   // here is only *how objects are bucketed for draw order*: by (RenderLayer, subLayer) instead
   // of a single flat 0..100 priority index - see RenderLayer/subLayer on DxScriptObjectBase.
   struct RenderList {

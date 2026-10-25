@@ -30,7 +30,7 @@ constexpr u16 FADE = 60;
 // SceneManager
 //	Owns the active Scene. change() is deferred to the next update() so a scene can request its own
 //	replacement from inside update(); the new scene appears immediately and a black quad fades out over
-//	10 frames on top (the original captured the last frame instead - see plan M10).
+//	10 frames on top (the original captured the last frame instead).
 //****************************************************************************
 class SceneManager final : public Singleton<SceneManager> {
   friend class Singleton;

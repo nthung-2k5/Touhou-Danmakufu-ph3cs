@@ -2495,7 +2495,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
                                             Vec<int> *idVector) {
   if (idVector) idVector->clear();
 
-  // scriptData is only kept for the old VM's call sites - shots register straight into the stage's object manager.
+  // scriptData is unused: shots register straight into the stage's object manager.
   (void)scriptData;
 
   Rc<StgPlayerObject> objPlayer = controller->GetPlayerObject();

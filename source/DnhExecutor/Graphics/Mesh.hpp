@@ -14,9 +14,8 @@ class AssetRegistry;
 //****************************************************************************
 // Mesh
 //	Static-geometry 3D model asset loaded through Assimp (see Loader, Mesh.cpp) - replaces the
-//	old D3D9-era MetasequoiaMesh/.mqo-only pipeline (M2.6). Breaking change, explicitly accepted
-//	by the user: Metasequoia (.mqo) support is dropped in favor of whatever Assimp's importer
-//	registry supports (glTF/.glb, .fbx, .obj, .dae, ...).
+//	old D3D9-era MetasequoiaMesh/.mqo-only pipeline. Metasequoia (.mqo) support is dropped in
+//	favor of whatever Assimp's importer registry supports (glTF/.glb, .fbx, .obj, .dae, ...).
 //
 //	No skeletal/bone animation is exposed - DxScriptMeshObject's SetAnimation/anime_/time_
 //	script surface is kept but is an inert no-op. This isn't a new regression: the old .mqo
@@ -26,7 +25,7 @@ class AssetRegistry;
 //	Buckets hold plain CPU-side vertex/index data, not owned RenderObjects - a Mesh is a shared,
 //	cached asset (like Texture), but a danmakufu::RenderObject carries per-instance
 //	transform/material state that must not be shared across instances of the same file (same
-//	class of bug fixed for StgItemManager's SpriteList2D in M2.4). DxScriptMeshObject::SetMesh()
+//	class of bug StgItemManager's SpriteList2D once had). DxScriptMeshObject::SetMesh()
 //	copies each bucket into its own private MeshPrimitive3D - see Objects/DxObject.cpp.
 //****************************************************************************
 struct MeshBucket {

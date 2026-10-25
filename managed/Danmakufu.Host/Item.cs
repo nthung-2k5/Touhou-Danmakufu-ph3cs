@@ -25,7 +25,7 @@ public enum ItemType
 }
 
 /// <summary>
-/// A pickup item, created and driven by the native, VM-free StgHarness (Common/StgHarness.hpp) -
+/// A pickup item, created and driven by the native stage (Common/StgHarness.hpp) -
 /// like <see cref="Shot"/> and <see cref="Player"/>, a separate native handle space from
 /// <see cref="DanmakufuObject"/>. Movement (homing toward the player once collected, falling
 /// otherwise), rendering, and auto-delete-off-screen all happen natively once created.

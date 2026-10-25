@@ -11,7 +11,7 @@ public enum KeyState
     Hold = 3,
 }
 
-/// <summary>Mirrors Core/Types.hpp's VirtualKey (the subset StgHarness actually maps - see StgSystemController::_ResetSystem, Common/StgSystem.cpp).</summary>
+/// <summary>Mirrors Core/Types.hpp's VirtualKey (the subset the stage maps - see StgStageController's constructor, Common/StgStageController.cpp).</summary>
 public enum VirtualKey
 {
     Left = 0,
@@ -38,10 +38,9 @@ public enum PlayerState
 }
 
 /// <summary>
-/// The stage's one player object, created and driven by the native, VM-free StgHarness (Common/
-/// StgHarness.hpp) - like <see cref="Shot"/>, deliberately NOT a <see cref="DanmakufuObject"/>
-/// (a separate native handle space: StgHarness's own StgStageScriptObjectManager, not
-/// ScriptObjectRegistry). Movement (arrow keys + slow-move via <see cref="VirtualKey.SlowMove"/>)
+/// The stage's one player object, created and driven by the native stage (Common/StgHarness.hpp) -
+/// like <see cref="Shot"/>, deliberately NOT a <see cref="DanmakufuObject"/> (a separate native
+/// handle space: the stage's own StgObjectManager, not ScriptObjectRegistry). Movement (arrow keys + slow-move via <see cref="VirtualKey.SlowMove"/>)
 /// happens automatically every frame once created - StgPlayerObject reads keyboard state
 /// directly, no per-frame call needed here. Firing/bombing is left entirely to the script: poll
 /// <see cref="GetKeyState"/> for <see cref="VirtualKey.Shot"/>/<see cref="VirtualKey.Bomb"/> and

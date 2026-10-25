@@ -8,10 +8,9 @@
 // The hitbox debug visualizer's setup/render code below is D3D9-only (VERTEX_TLX, RenderObjectTLX,
 // RenderShaderLibrary/D3DX-Effect-based shaders, ParticleRenderer2D) with no straightforward port
 // to the new DxScriptParticleListObject2D/DxScriptPrimitiveObject2D + Rc<Program> API - it would
-// need its geometry/shader setup rewritten from scratch, not just retyped. Left disabled
-// (documented no-op breaking change, matching this session's established precedent for D3DX-
-// Effect-era features with no fixed-uniform-Program equivalent) rather than guessed at; the
-// intersection math itself (Work()'s space/target bookkeeping, IsIntersected, AddTarget/
+// need its geometry/shader setup rewritten from scratch, not just retyped. It stays disabled
+// (a documented no-op, like the other D3DX-Effect-era features with no fixed-uniform-Program
+// equivalent); the intersection math itself (Work()'s space/target bookkeeping, IsIntersected, AddTarget/
 // AddEnemyTarget*) is untouched and fully functional regardless.
 // #define ENABLE_VISUALIZER
 

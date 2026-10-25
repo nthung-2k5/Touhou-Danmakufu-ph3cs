@@ -4,7 +4,7 @@ using Danmakufu.Host;
 namespace HelloSprite;
 
 /// <summary>
-/// End-to-end proof of the M3 pipeline: hostfxr loads Danmakufu.Host.dll, which loads this
+/// End-to-end proof of the scripting pipeline: hostfxr loads Danmakufu.Host.dll, which loads this
 /// assembly into its own AssemblyLoadContext, which the Scheduler drives one frame at a time.
 /// MainLoop orbits its own sprite directly and spawns a second, independently-orbiting sprite as
 /// a separate task via <see cref="AddTask"/> partway through - proving both the per-frame

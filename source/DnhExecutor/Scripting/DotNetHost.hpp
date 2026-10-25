@@ -3,16 +3,8 @@
 namespace danmakufu {
 //****************************************************************************
 // DotNetHost
-//	Native bootstrap for the .NET-hosted scripting runtime (plan M3), intended to eventually
-//	replace the old custom Danmakufu script language/VM (Objects/gstd/Script/* +
-//	Objects/gstd/ScriptClient.hpp/.cpp). Those files are NOT deleted by this pass - gstd::value/
-//	type_data turned out to be load-bearing for the STG gameplay layer's script event-
-//	notification plumbing (Common/Stg*.cpp calling DxScript::CreateIntValue etc.), not just the
-//	parser/interpreter proper, so retiring them is now correctly scoped as later, separate work
-//	rather than folded into this proof-of-concept slice - see plan M3's corrected scope note.
-//	This class and Scripting/Interop/DxScriptInterop.hpp are purely additive: new infrastructure that
-//	coexists with the old VM without touching it. Hosts CoreCLR in-process via hostfxr,
-//	cross-platform throughout:
+//	Native bootstrap for the .NET-hosted scripting runtime: scripts are precompiled C# classes, so there is no script
+//	language of the engine's own. Hosts CoreCLR in-process via hostfxr, cross-platform throughout:
 //	  1. nethost's get_hostfxr_path() locates the system's installed hostfxr shared library.
 //	  2. SDL::SharedObject (the same cross-platform LoadLibrary/dlopen wrapper this engine
 //	     already uses elsewhere) loads it and resolves hostfxr_initialize_for_runtime_config/
@@ -31,7 +23,7 @@ namespace danmakufu {
 //	to the four resolved entry points.
 //
 //	Calls FROM managed script code back into the engine go the other direction entirely: plain
-//	P/Invoke against this executable's own exported C-ABI functions (Scripting/Interop/DxScriptInterop.hpp) -
+//	P/Invoke against this executable's own exported C-ABI functions (Scripting/Interop/) -
 //	P/Invoke resolves against the process's own main module by file name on every platform
 //	hostfxr supports, so the executable can export symbols the same way a shared library would,
 //	without a native->managed function-pointer table for that direction.
@@ -48,8 +40,8 @@ public:
 
   // Locates hostfxr, initializes the runtime, and resolves the managed entry points. Returns
   // false (and logs) on any failure - script hosting is then simply unavailable for the session,
-  // the rest of the engine is unaffected (mirrors how a missing Texture/Mesh asset degrades
-  // rather than crashing elsewhere this session).
+  // the rest of the engine is unaffected (like a missing Texture/Mesh asset, which degrades
+  // instead of crashing).
   bool initialize();
 
   // Advances every loaded script's coroutine scheduler by one frame. No-op if initialize()

@@ -181,11 +181,10 @@ if (NOT WIN32)
     target_link_options(DnhExecutor PRIVATE -rdynamic)
 endif ()
 
-# M3: the managed script-hosting runtime (see Scripting/DotNetHost.hpp, Scripting/Interop/DxScriptInterop.hpp).
+# The managed script-hosting runtime (see Scripting/DotNetHost.hpp, Scripting/Interop/).
 # Danmakufu.Host.dll + its .runtimeconfig.json/.deps.json land next to DnhExecutor.exe, where
-# DotNetHost::initialize() expects to find them at run time. HelloSprite is the M3 proof-of-concept
-# script, loaded manually for now (see Application.cpp) - a real script-discovery/load-by-path API
-# is future work (see plan's "explicitly deferred" list).
+# DotNetHost::initialize() expects to find them at run time. HelloSprite is the smallest possible
+# script, kept as an end-to-end smoke test of the host.
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj")
 dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSprite/HelloSprite.csproj" "script/hello")
 # The ported ph3sx sample scripts, listed by the script-select screen.

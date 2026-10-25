@@ -2,8 +2,8 @@
 
 // The D3D9-shaped vocabulary the script-facing API still speaks (colors, culling mode, texture
 // filter, primitive type). Only the *types and constants* survive - d3d9.h itself is no longer
-// included anywhere. The numeric values are D3D9's own, because they are exported to scripts as
-// constants (CULL_*, FILTER_*, PRIMITIVE_* in DxScript.cpp) and clamped against in StgStageScript.cpp.
+// included anywhere. The numeric values are D3D9's own, because scripts know them as the classic
+// constants (CULL_*, FILTER_*, PRIMITIVE_*).
 // Objects/DxObject.cpp converts them to the engine's CullMode/TextureFilter/PrimitiveType.
 
 // NOLINTBEGIN(readability-identifier-naming, performance-enum-size)

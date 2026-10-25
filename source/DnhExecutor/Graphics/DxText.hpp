@@ -459,7 +459,7 @@ public:
 // single group transform (position/scale/angle/pivot) via Transform::relativeMatrix - the same
 // pattern DxScriptRenderObject uses for ObjRender_SetRelativeObject (Graphics/RenderObject.cpp).
 // No per-object 2D-camera toggle exists in the new renderer (RenderContext::camera2D applies
-// uniformly per layer, see the M2.1 DxScriptPrimitiveObject2D::SetPermitCamera precedent) -
+// uniformly per layer, as for DxScriptPrimitiveObject2D::SetPermitCamera) -
 // isPermitCamera is kept as a property for API compatibility but is otherwise a documented no-op;
 // which layer a Text ends up enqueued into is what actually determines camera sensitivity now.
 class TextRenderObject {

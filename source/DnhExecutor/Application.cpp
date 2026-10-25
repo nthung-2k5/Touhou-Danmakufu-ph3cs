@@ -152,11 +152,8 @@ bool Application::initialize() {
   // The .NET-hosted scripting runtime. Failure is non-fatal (the select screen simply lists nothing).
   DotNetHost::instance().initialize();
 
-  // Plan M4: a VM-free StgStageController, driven directly (see Common/StgHarness.hpp) rather
-  // than through the still-unreachable real SystemController/SceneManager chain (EDirectGraphics/
-  // EFileManager gap - ErrorDialog's own ModalDialog gap is fixed now, but those two aren't).
-  // Constructs enemy/shot/item/intersection managers with no old-VM script ever loaded - gameplay
-  // objects are created/controlled directly via new interop (Scripting/Interop/StgInterop.hpp) instead.
+  // The stage the scripts play on: gameplay objects are created and controlled by the managed
+  // scripts through Scripting/Interop/StgInterop.hpp.
   StgHarness::instance().initialize();
 
   if (eventLogSink) createLogWindow();
@@ -166,10 +163,6 @@ bool Application::initialize() {
   } else {
     SceneManager::instance().change<TitleScene>();
   }
-
-  // TODO(scripting pass): AudioManager and the mesh manager still need wiring up. Objects/*.cpp is
-  // now in the CMake target (M2.3), so this is purely about construction order, not missing
-  // compilation units anymore.
 
   DNH_LOG_INFO("Application initialized.");
 
@@ -222,8 +215,8 @@ bool Application::finalize() {
   // destroyed only at static-destruction time after main() returns in unspecified order relative
   // to every other Singleton<T> - so every singleton that (transitively) owns GPU resources needs
   // an explicit teardown here, inside main()'s own control flow, before that happens.
-  // ScriptObjectRegistry/StgHarness found and fixed this session (real crash: a script-created
-  // Sprite2D's GraphicsBuffer released after the device was already gone).
+  // ScriptObjectRegistry and StgHarness are such owners (a script-created Sprite2D's GraphicsBuffer released
+  // after the device was already gone crashed).
   SceneManager::instance().shutdown(); // a running stage tears down its script/objects first
   StgHarness::instance().shutdown();
   ScriptObjectRegistry::instance().clear();

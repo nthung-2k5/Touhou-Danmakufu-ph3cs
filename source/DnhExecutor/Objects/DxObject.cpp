@@ -169,7 +169,7 @@ void DxScriptRenderObject::SetRenderState() {
 
 // The legacy immediate-mode draw call is now a collect-pass enqueue: FrameRenderer::render()
 // is the only place a render pass may open (see Graphics/FrameRenderer.cpp), so this must run
-// during StgSystemController's pre-pass, before MainWindow::loop() acquires the command buffer.
+// while the frame's objects are collected, before MainWindow::loop() acquires the command buffer.
 void DxScriptRenderObject::Render() {
   if (!mRenderObject) return;
   SetRenderState();
@@ -461,7 +461,7 @@ DxScriptPrimitiveObject3D::DxScriptPrimitiveObject3D() {
 void DxScriptPrimitiveObject3D::SetRenderState() {
   // The old D3D9 code refreshed a per-frame objRender_->SetRelativeMatrix(mesh->
   // GetAnimationMatrix(...)) here so a relative object could track an attachment point on an
-  // animated mesh. Mesh (Graphics/Mesh.hpp, M2.6) has no bones/animation - it's static
+  // animated mesh. Mesh (Graphics/Mesh.hpp) has no bones/animation - it's static
   // Assimp-imported geometry - so there is no animation matrix to refresh. A relative
   // DxScriptMeshObject still composes correctly via the base class's generic
   // Transform::relativeMatrix handling below, just against the mesh's plain
@@ -1197,7 +1197,7 @@ void DxScriptObjectManager::RenderObject() {
   // obj->Render() is DxScriptObjectBase::Render() (no-arg) - for every concrete DxScriptRenderObject
   // subclass this virtual-dispatches to DxScriptRenderObject::Render(), which is already the
   // collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().enqueue()),
-  // not an immediate draw - see Objects/DxObject.cpp's base-class implementation (M2.1/M2.2). Multi-
+  // not an immediate draw - see Objects/DxObject.cpp's base-class implementation. Multi-
   // pass D3DX Effect techniques (effect->Begin/BeginPass/EndPass/End) have no OpenGL-renderer equivalent
   // and were dropped: one Program = one pass now, and a per-sub-layer shader override is applied
   // directly by FrameRenderer from SubLayer::shaderOverride (Graphics/FrameRenderer.cpp) rather
