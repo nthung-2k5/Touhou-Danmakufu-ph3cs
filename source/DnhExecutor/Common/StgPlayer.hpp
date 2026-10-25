@@ -79,7 +79,6 @@ protected:
 
   double itemCircle_;
   int frameInvincibility_;
-  bool bSpellRequested_ = false;
   bool bForbidShot_;
   bool bForbidSpell_;
   int yAutoItemCollect_;
@@ -142,14 +141,6 @@ public:
   void SetPlayerInformation(Rc<StgPlayerInformation> info) { infoPlayer_ = info; }
 
   Rc<StgPlayerSpellManageObject> GetSpellManageObject() { return objSpell_; }
-
-  // Without a player script nobody answers EV_REQUEST_SPELL, so CallSpell() decides itself (a bomb in stock) and leaves a
-  // request behind for the C# default player, which then performs the bomb (see Stg_Player_ConsumeSpellRequest).
-  bool ConsumeSpellRequest() {
-    const bool requested = bSpellRequested_;
-    bSpellRequested_ = false;
-    return requested;
-  }
 
   // The bomb is over: the manage object goes away, which lets the next one start.
   void EndSpell();

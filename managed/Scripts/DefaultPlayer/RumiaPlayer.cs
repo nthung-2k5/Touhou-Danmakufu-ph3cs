@@ -40,6 +40,29 @@ public sealed class RumiaPlayer : PlayerScript
         Player.AddIntersectionCircle(0, 0, 1, 20); // hit circle radius 1, graze ring 20 outside it
     }
 
+    // EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb
+    public override void OnPlayerSpell()
+    {
+        StageFramework.PlayerBombs++;
+        _tasks.Add(Spell());
+    }
+
+    // EV_HIT: a hit the player saved with a bomb in the very same frame is already back to normal
+    public override void OnPlayerHit(int hitObject)
+    {
+        if (Player.State == PlayerState.Hit) _tasks.Add(Explosion());
+    }
+
+    // EV_PLAYER_SHOOTDOWN: the hit was not saved by a bomb - it counts as a miss
+    public override void OnPlayerShootdown() => StageFramework.PlayerShootdowns++;
+
+    // EV_PLAYER_REBIRTH: back in play after a miss - a fresh bomb stock and a moment of invincibility
+    public override void OnPlayerRebirth()
+    {
+        Player.Spell = 3;
+        Player.SetInvincibilityFrame(180);
+    }
+
     /// <summary>Starts the player's tasks in <paramref name="tasks"/> (the stage framework's).</summary>
     public override void Run(TaskManager tasks)
     {
@@ -57,38 +80,9 @@ public sealed class RumiaPlayer : PlayerScript
         // Debug aid for trying scripts out hands-off: DNH_INVINCIBLE=1 keeps the player from ever being hit.
         bool invincible = Environment.GetEnvironmentVariable("DNH_INVINCIBLE") == "1";
 
-        PlayerState lastState = Player.State;
-
         while (true)
         {
             if (invincible) Player.SetInvincibilityFrame(600);
-
-            // --- EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb ---
-            if (Player.ConsumeSpellRequest())
-            {
-                StageFramework.PlayerBombs++;
-                lastState = Player.State; // saved from the hit: not a miss
-                _tasks.Add(Spell());
-            }
-
-            // --- EV_HIT / EV_PLAYER_SHOOTDOWN / EV_PLAYER_REBIRTH, from the state changes ---
-            PlayerState state = Player.State;
-            if (state != lastState)
-            {
-                if (state == PlayerState.Hit) _tasks.Add(Explosion());
-
-                // The hit was not saved by a bomb: it counts as a miss once the player goes down
-                if (state is PlayerState.Down or PlayerState.End && lastState is not (PlayerState.Down or PlayerState.End))
-                    StageFramework.PlayerShootdowns++;
-
-                // Back in play after a miss: a fresh bomb stock and a moment of invincibility
-                if (state == PlayerState.Normal && lastState == PlayerState.Down)
-                {
-                    Player.Spell = 3;
-                    Player.SetInvincibilityFrame(180);
-                }
-                lastState = state;
-            }
 
             // --- TImage: pose from the horizontal input, sprite centred on the player ---
             RectF source = Idle;

@@ -341,11 +341,6 @@ int32_t Stg_Player_GetInvincibilityFrame(const int32_t handle) {
   return player ? player->GetInvincibilityFrame() : 0;
 }
 
-int32_t Stg_Player_ConsumeSpellRequest(const int32_t handle) {
-  StgPlayerObject *player = getStgPlayer(handle);
-  return player && player->ConsumeSpellRequest() ? 1 : 0;
-}
-
 void Stg_Player_EndSpell(const int32_t handle) {
   if (StgPlayerObject *player = getStgPlayer(handle)) player->EndSpell();
 }
@@ -965,4 +960,10 @@ void Stg_Info_SetPoint(const int64_t value) {
 }
 void Stg_Info_AddPoint(const int64_t delta) {
   if (const auto info = stageInfo()) info->AddPoint(delta);
+}
+
+int32_t Stg_DrainEvents(StgEvent *buffer, const int32_t capacity) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !buffer || capacity <= 0) return 0;
+  return static_cast<int32_t>(stage->GetEvents().drain(buffer, static_cast<size_t>(capacity)));
 }

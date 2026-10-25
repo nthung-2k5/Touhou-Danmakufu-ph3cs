@@ -116,9 +116,8 @@ DNH_INTEROP_API double Stg_Player_GetPower(int32_t handle);
 DNH_INTEROP_API void Stg_Player_SetPower(int32_t handle, double power);
 DNH_INTEROP_API int32_t Stg_Player_GetInvincibilityFrame(int32_t handle);
 
-// 1 once if the Bomb key made the player use a bomb (stock already reduced, deathbomb already honoured): the caller
-// performs the bomb and calls Stg_Player_EndSpell when it is over.
-DNH_INTEROP_API int32_t Stg_Player_ConsumeSpellRequest(int32_t handle);
+// The Bomb key made the player use a bomb (stock already reduced, deathbomb already honoured) - see the PlayerSpell
+// event. The script performs the bomb and calls Stg_Player_EndSpell when it is over.
 DNH_INTEROP_API void Stg_Player_EndSpell(int32_t handle);
 
 // Spell objects (ObjSpell): invisible damage areas of a bomb. Their circles are re-registered every frame.
@@ -288,3 +287,9 @@ DNH_INTEROP_API void Stg_PatternShot_SetTransform(
 );
 // Fires the pattern; idsOut (capacity `capacity`) receives the created shots' handles. Returns how many were fired.
 DNH_INTEROP_API int32_t Stg_PatternShot_Fire(int32_t handle, int32_t *idsOut, int32_t capacity);
+
+//****************************************************************************
+// Stage events (StgEvents.hpp)
+//****************************************************************************
+// Moves up to `capacity` pending events (oldest first) into `buffer`; returns how many. Call once per frame.
+DNH_INTEROP_API int32_t Stg_DrainEvents(StgEvent *buffer, int32_t capacity);

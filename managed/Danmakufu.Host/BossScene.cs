@@ -101,6 +101,8 @@ public sealed class BossScene
 
     // --- Information for the HUD (the old INFO_* values) ---
     public bool IsActive => _active is not null;
+    /// <summary>The step being played, if any (it receives the stage's events).</summary>
+    internal BossStep? ActiveStep => _active?.Step;
     public bool IsSpell => _active?.Spell ?? false;
     public bool IsLastSpell => _active?.Step.IsLastSpell ?? false;
     public bool IsDurable => _active?.Step.IsDurable ?? false;

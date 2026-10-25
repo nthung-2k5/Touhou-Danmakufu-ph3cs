@@ -5,7 +5,7 @@ namespace Danmakufu.Host;
 /// pose, shots, bombs, effects. Mark the subclass with <see cref="ScriptAttribute"/> (<see cref="ScriptType.Player"/>) so the
 /// player-select screen lists it; the stage loads the chosen one next to the stage script.
 /// </summary>
-public abstract class PlayerScript
+public abstract class PlayerScript : StageEventHandler
 {
     /// <summary>The player object; valid after <see cref="Create"/>.</summary>
     public Player Player { get; protected set; } = null!;

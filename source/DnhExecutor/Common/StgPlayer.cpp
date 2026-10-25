@@ -212,14 +212,12 @@ void StgPlayerObject::CallSpell() {
 
   auto objectManager = stageController_->GetMainObjectManager();
 
-  // Nobody on the native side answers whether a bomb may go off: a bomb in stock is used up, and the request is left
-  // for the managed player script, which performs it (see ConsumeSpellRequest).
+  // A bomb in stock is used up here; the managed player script performs it when it sees the PlayerSpell event.
   if (GetSpell() < 1) return;
   SetSpell(GetSpell() - 1);
 
   objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
   objectManager->AddObject(objSpell_);
-  bSpellRequested_ = true;
 
   // Restore state from deathbombing to normal
   if (state_ == STATE_HIT) {

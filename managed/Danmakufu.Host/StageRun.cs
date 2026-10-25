@@ -31,6 +31,7 @@ public sealed class StageRun
     private readonly TaskManager _framework = new();
     private readonly TaskManager _tasks = new();
     private readonly BossScene? _scene;
+    private readonly DanmakufuScript? _script; // the stage script itself (a boss scene's steps are reached through _scene)
     private int _endFrames = -1;
     private int _frames;
 
@@ -59,6 +60,7 @@ public sealed class StageRun
         try
         {
             if (replay is not null) StartReplay(replay);
+            _framework.Add(DispatchEvents()); // first, so the others see this frame's events handled
             StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default));
 
             if (script is BossStep step)
@@ -71,6 +73,7 @@ public sealed class StageRun
             }
             else
             {
+                _script = script;
                 script.Attach(_tasks, scriptDirectory);
                 script.Initialize();
                 _tasks.Add(script.MainLoop()); // MainLoop is always the script's first task
@@ -129,6 +132,28 @@ public sealed class StageRun
             Console.Error.WriteLine("[StageRun] player is out");
             _tasks.Clear();
             _endFrames = 0;
+        }
+    }
+
+    // Hands the native stage's events (hits, grazes, items, bombs ...) to the player, the stage script and the active boss
+    // step. It is a task of the framework, so whatever a handler starts begins on the next frame, like anything spawned by a task.
+    private IEnumerable<object?> DispatchEvents()
+    {
+        var buffer = new StgEvent[256];
+        while (true)
+        {
+            int count;
+            do
+            {
+                count = StageEvents.Drain(buffer);
+                for (int i = 0; i < count; i++)
+                {
+                    StageFramework.Player?.Dispatch(buffer[i]);
+                    _script?.Dispatch(buffer[i]);
+                    _scene?.ActiveStep?.Dispatch(buffer[i]);
+                }
+            } while (count == buffer.Length);
+            yield return null;
         }
     }
 

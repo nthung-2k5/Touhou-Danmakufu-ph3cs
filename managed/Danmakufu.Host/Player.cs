@@ -97,12 +97,6 @@ public sealed partial class Player : StgObject
     /// <summary>Frames of invincibility left (GetPlayerInvincibilityFrame).</summary>
     public int InvincibilityFrame => Stg_Player_GetInvincibilityFrame(Handle);
 
-    /// <summary>
-    /// True once after the Bomb key made the player use a bomb: the stock is already reduced and a deathbomb (Bomb pressed in
-    /// the moment after being hit) already honoured. The caller performs the bomb and calls <see cref="EndSpell"/> when it is over.
-    /// </summary>
-    public bool ConsumeSpellRequest() => Stg_Player_ConsumeSpellRequest(Handle) != 0;
-
     /// <summary>The bomb is over; the next one may start.</summary>
     public void EndSpell() => Stg_Player_EndSpell(Handle);
 
@@ -141,9 +135,6 @@ public sealed partial class Player : StgObject
 
     [LibraryImport(HostBridge.NativeLibraryName)]
     private static partial int Stg_Player_GetInvincibilityFrame(int handle);
-
-    [LibraryImport(HostBridge.NativeLibraryName)]
-    private static partial int Stg_Player_ConsumeSpellRequest(int handle);
 
     [LibraryImport(HostBridge.NativeLibraryName)]
     private static partial void Stg_Player_EndSpell(int handle);
