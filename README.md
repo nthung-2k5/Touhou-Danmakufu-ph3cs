@@ -41,7 +41,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [ ] Linux and macOS builds.
 - [x] Automated tests: native (doctest), managed (xUnit) and a headless replay regression. CI is configured for Windows but has not run on a hosted runner yet.
 - [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to C# scripts through a typed event queue (`StageEventHandler`).
-- [x] Script hot reload (rebuild a script while its stage runs, or press F5) and a `dotnet new danmakufu-script` project template. See [docs/scripting.md](docs/scripting.md).
+- [x] Script hot reload (rebuild a script while its stage runs, or press F5) and a `dotnet new danmakufu-script` project template. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
 
 ## Building
 Currently only Windows with MinGW is known to work.
