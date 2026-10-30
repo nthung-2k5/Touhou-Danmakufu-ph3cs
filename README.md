@@ -1,6 +1,6 @@
 # Touhou Danmakufu ph3cs
 
-# WARNING: It's not finished yet. It builds and runs on Windows (MinGW), but expect rough edges, and Linux/macOS don't build yet.
+# WARNING: It's not finished yet. It builds and runs on Windows (MinGW) and, in the testing so far, on Linux (Fedora under WSLg), but expect rough edges. macOS doesn't build yet.
 # SECOND WARNING: This project is a supervised vibe-coding project. If you don't like it, you can exit now.
 
 Don't ask what the "cs" stands for, I don't even know myself. It's just a name.
@@ -38,13 +38,14 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] Stage framework in C#: default player and HUD, boss scenes, magic circle, end scene.
 - [x] Frame-exact replays for package scripts.
 - [x] The ph3sx sample scripts, ExRumia and the default player, ported to C#.
-- [ ] Linux and macOS builds.
+- [x] Linux build: builds, passes the native and managed tests and plays the ExRumia replay on Fedora 43 (WSL2/WSLg, software OpenGL). Not tried on other distributions or a real GPU; see [Linux](#linux).
+- [ ] macOS build.
 - [x] Automated tests: native (doctest), managed (xUnit) and a headless replay regression. CI is configured for Windows but has not run on a hosted runner yet.
 - [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to C# scripts through a typed event queue (`StageEventHandler`).
 - [x] Script hot reload (rebuild a script while its stage runs, or press F5) and a `dotnet new danmakufu-script` project template. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
 
 ## Building
-Currently only Windows with MinGW is known to work.
+Windows with MinGW and Linux are known to work; macOS is not tried. The Windows instructions come first, the Linux ones are [below](#linux).
 
 Requirements:
 - A C++23 compiler (GCC 16 via MinGW was used), CMake 3.28+ and Ninja.
@@ -59,6 +60,27 @@ cmake --build build/mingw
 ```
 
 Executables land in `bin_th_dnh/`. The sample scripts expect their images, sounds and models under `bin_th_dnh/script/`. Those assets come from the ph3sx distribution and are not part of this repository.
+
+### Linux
+
+Verified on Fedora 43 (GCC 15) inside WSL2 with WSLg. You need:
+- GCC 14 or newer (or a Clang with C++23 library support), CMake 3.28+, Ninja, Python 3, git.
+- [vcpkg](https://vcpkg.io) (`VCPKG_ROOT` set), with the `x64-linux` triplet. The presets use it. The first configure builds SDL3 and the other dependencies, which takes a long time (about 45 packages).
+- The .NET 10 SDK **with the apphost pack** (Fedora: `dotnet-sdk-10.0` and `dotnet-apphost-pack-10.0`; the pack has the native hosting library the executor links).
+- The development packages SDL3 needs, and what some vcpkg ports need to build. On Fedora: X11 and Wayland (`libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXi-devel libXfixes-devel libXScrnSaver-devel libXtst-devel libXrender-devel libXinerama-devel libxkbcommon-devel wayland-devel wayland-protocols-devel libdecor-devel`), OpenGL (`mesa-libGL-devel mesa-libEGL-devel mesa-libGLU-devel mesa-libgbm-devel libdrm-devel`), audio (`alsa-lib-devel pulseaudio-libs-devel pipewire-devel`), and `dbus-devel systemd-devel libusb1-devel autoconf automake autoconf-archive libtool bison flex nasm perl-IPC-Cmd perl-FindBin`. Install a font with Japanese glyphs (`google-noto-sans-cjk-fonts`) for the text.
+
+```
+cmake --preset linux-debug
+cmake --build --preset linux-debug
+ctest --preset linux-debug          # native and interop tests; the gpu-labelled replay test is excluded
+```
+
+Things to know on Linux:
+- The renderer needs an **OpenGL 4.6 core** context. On WSLg the driver reports a lower version unless you set `MESA_GL_VERSION_OVERRIDE=4.6 MESA_GLSL_VERSION_OVERRIDE=460` (it then renders with Mesa's software rasteriser, llvmpipe, at a few frames per second). A machine with a real driver does not need the override.
+- File names are case sensitive there. Scripts written on Windows often get the case or the slashes of a path wrong, so the engine accepts `\` and finds a file whose name differs only by case, logging a warning each time.
+- The presets tell CMake to ignore the system zlib config in `/usr/lib64/cmake/ZLIB`: distribution zlib-ng packages ship one that clashes with vcpkg's zlib.
+- The ph3sx assets (`script/`, `resource/`) are not part of this repository; copy them next to the executable like on Windows.
+- Hosted CI has a `linux-gcc` job, but it has never run on a hosted runner.
 
 ### Running without a .NET install
 
