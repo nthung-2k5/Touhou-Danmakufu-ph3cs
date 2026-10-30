@@ -60,7 +60,10 @@
       "hidden": true,
       "inherits": "ninja",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
-      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-linux" }
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux",
+        "CMAKE_IGNORE_PATH": "/usr/lib64/cmake/ZLIB;/usr/lib/cmake/ZLIB;/lib64/cmake/ZLIB;/lib/cmake/ZLIB"
+      }
     },
     {
       "name": "linux-debug",

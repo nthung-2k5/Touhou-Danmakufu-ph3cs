@@ -1,5 +1,7 @@
 #include "Window.hpp"
 
+#include "Core/Log.hpp"
+
 #include <glad/gl.h>
 
 using namespace danmakufu;
@@ -36,18 +38,27 @@ SDL::Window createGLWindow(const WindowConfiguration &config) {
 } // namespace
 
 BaseWindow::BaseWindow(const WindowConfiguration &config) : mWindow{createGLWindow(config)} {
-  if (!mWindow) NO_INIT
+  if (!mWindow) {
+    DNH_LOG_ERROR("Failed to create the window: {}", SDL_GetError());
+    NO_INIT
+  }
 
   mWindow.SetMinimumSize({.x = config.minWidth.value_or(0), .y = config.minHeight.value_or(0)});
   mWindow.SetMaximumSize({.x = config.maxWidth.value_or(0), .y = config.maxHeight.value_or(0)});
   mWindow.SetResizable(config.resizable);
 
   mGLContext = SDL_GL_CreateContext(mWindow.get());
-  if (!mGLContext) NO_INIT
+  if (!mGLContext) {
+    DNH_LOG_ERROR("Failed to create an OpenGL 4.6 core context: {}", SDL_GetError());
+    NO_INIT
+  }
 
   SDL_GL_MakeCurrent(mWindow.get(), mGLContext);
 
-  if (!gladLoadGL(reinterpret_cast<GLADloadfunc>(SDL_GL_GetProcAddress))) NO_INIT
+  if (!gladLoadGL(reinterpret_cast<GLADloadfunc>(SDL_GL_GetProcAddress))) {
+    DNH_LOG_ERROR("Failed to load the OpenGL functions: {}", SDL_GetError());
+    NO_INIT
+  }
 
   // vsync: 1 = on, 0 = off. Adaptive (-1) is not requested - falls back to 0/1 semantics.
   SDL_GL_SetSwapInterval(config.vsync.value_or(true) ? 1 : 0);

@@ -16,7 +16,7 @@ namespace danmakufu {
 //================================================================
 // ThreadUtility
 static void parallelFor(const size_t loopCount, auto &&func) {
-  const size_t coreCount = std::max(static_cast<size_t>(std::thread::hardware_concurrency()), 1ULL);
+  const size_t coreCount = std::max<size_t>(std::thread::hardware_concurrency(), 1);
 
   // Threshold check: avoids overhead for small tasks
   if (coreCount <= 1 || loopCount < coreCount * 64) {

@@ -75,7 +75,7 @@ bool Input::pollKeyboard() {
 bool Input::pollMouse() {
   const BitArray<32> state = SDL::GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
 
-  for (const size_t i : views::iota(0ULL, mMouseDevice.state.size())) {
+  for (const size_t i : views::iota(size_t{0}, mMouseDevice.state.size())) {
     mMouseDevice.state.set(i, state.test(i));
   }
 

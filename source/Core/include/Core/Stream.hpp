@@ -110,7 +110,7 @@ public:
       break;
     }
 
-    position(std::clamp(start + offset, 0LL, static_cast<isize>(mBuffer.size())));
+    position(std::clamp(start + offset, isize{0}, static_cast<isize>(mBuffer.size())));
     return mPosition;
   }
 
