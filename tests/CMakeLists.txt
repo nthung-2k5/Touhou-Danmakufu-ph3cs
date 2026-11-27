@@ -36,11 +36,17 @@ add_executable(DnhTests
     native/ScriptHeaderTest.cpp
     native/StageRunnerTest.cpp
     native/StageTraceTest.cpp
+    native/StdlibCommonDataTest.cpp
+    native/StdlibMathTest.cpp
+    native/StdlibPathTest.cpp
+    native/StdlibNativeTest.cpp
     native/TaskSchedulerTest.cpp
 )
 
 # A replay file the first (managed) host wrote, read back by the native ReplayFile.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
+# The bundled Luau library, for the tests of its pure-Luau modules.
+target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/luau/script/stdlib")
 
 target_include_directories(DnhTests PRIVATE
     native
@@ -97,4 +103,32 @@ endif()
 add_test(
   NAME interop_bindings
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/gen_bindings.py" --check
+)
+
+# The editor support for Luau scripts (luau/types): definition files for the engine's globals and typed stubs of the standard library.
+# LuauTypesCheck type-checks scripts against them the way luau-lsp does, so the declarations cannot drift from the real library:
+# the sample scripts of the game folder must check cleanly (nonstrict, as a script written without annotations would).
+find_package(unofficial-luau CONFIG REQUIRED)
+add_executable(LuauTypesCheck "${CMAKE_SOURCE_DIR}/tools/luau_check/LuauCheck.cpp")
+set_target_properties(LuauTypesCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+if(MINGW)
+  target_link_options(LuauTypesCheck PRIVATE -static) # runs from the build folder, away from the runtime DLLs
+endif()
+target_link_libraries(LuauTypesCheck PRIVATE unofficial::luau::Luau.Analysis unofficial::luau::Luau.Ast unofficial::luau::Luau.Config)
+set(DNH_LUAU_TYPES "${CMAKE_SOURCE_DIR}/luau/types")
+set(DNH_LUAU_SCRIPTS "${CMAKE_SOURCE_DIR}/luau/script")
+file(GLOB DNH_LUAU_CHECKED CONFIGURE_DEPENDS
+    "${DNH_LUAU_TYPES}/examples/*.lua"
+    "${DNH_LUAU_SCRIPTS}/ExRumia/*.lua"
+    "${DNH_LUAU_SCRIPTS}/player/default_player/*.lua"
+    "${DNH_LUAU_SCRIPTS}/sample/*.lua"
+    "${DNH_LUAU_SCRIPTS}/hello/*.lua"
+    "${CMAKE_SOURCE_DIR}/luau/template/*.lua"
+)
+add_test(
+  NAME luau_types
+  COMMAND LuauTypesCheck
+    --defs "${DNH_LUAU_TYPES}/native.d.luau" --defs "${DNH_LUAU_TYPES}/engine.d.luau"
+    --std "${DNH_LUAU_TYPES}/std" --game "${DNH_LUAU_SCRIPTS}"
+    ${DNH_LUAU_CHECKED}
 )

@@ -1,0 +1,23 @@
+--!strict
+-- Plain value helpers: rectangles, colours and 3D vectors are tables with named fields.
+export type Rect = { x: number, y: number, width: number, height: number }
+export type Rgb = { r: number, g: number, b: number }
+export type Vec3 = { x: number, y: number, z: number }
+
+local Types = {}
+
+--- A rectangle {x, y, width, height}.
+function Types.rect(x: number, y: number, width: number, height: number): Rect return nil :: any end
+--- The old script API's rectangle convention: left, top, right, bottom.
+function Types.rectFromLTRB(left: number, top: number, right: number, bottom: number): Rect return nil :: any end
+--- A colour {r, g, b}, each 0-255.
+function Types.rgb(r: number, g: number, b: number): Rgb return nil :: any end
+--- A vector {x, y, z}; z defaults to 0.
+function Types.vec3(x: number, y: number?, z: number?): Vec3 return nil :: any end
+--- Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
+function Types.roundEven(value: number): number return 0 end
+--- Cuts the fraction off (towards zero), as a cast to an integer does.
+function Types.truncate(value: number): number return 0 end
+function Types.clamp(value: number, low: number, high: number): number return 0 end
+
+return Types

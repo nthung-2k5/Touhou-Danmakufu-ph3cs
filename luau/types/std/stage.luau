@@ -1,0 +1,64 @@
+--!strict
+-- Stage-wide queries: the playfield rectangle, the score counters and the replay-safe random generator.
+local Types = require("@std/types")
+
+local Stage = {}
+
+--- The playfield (the STG frame) in screen pixels, as a rectangle {x, y, width, height}.
+function Stage.frame(): Types.Rect return nil :: any end
+function Stage.frameWidth(): number return 0 end
+function Stage.frameHeight(): number return 0 end
+function Stage.setFrame(rect: Types.Rect): () end
+
+function Stage.getScore(): number return 0 end
+function Stage.setScore(value: number): () end
+function Stage.addScore(delta: number): () end
+function Stage.getGraze(): number return 0 end
+function Stage.setGraze(value: number): () end
+function Stage.addGraze(delta: number): () end
+function Stage.getPoint(): number return 0 end
+function Stage.setPoint(value: number): () end
+function Stage.addPoint(delta: number): () end
+
+--- A real number in [min, max] from the stage's random generator. Use this (there is no math.random) so replays stay the same.
+function Stage.rand(min: number, max: number): number return 0 end
+--- An integer in [min, max] (inclusive) from the stage's random generator.
+function Stage.randInt(min: number, max: number): number return 0 end
+--- count_rand / reset_count_rand: how many numbers rand and randInt gave since the count was last reset.
+function Stage.randCount(): number return 0 end
+function Stage.resetRandCount(): () end
+--- The seed of the random generator; setting it restarts the sequence (what a replay restores).
+function Stage.getRandSeed(): number return 0 end
+function Stage.setRandSeed(seed: number): () end
+
+--- The positions of up to `count` enemy hit areas, nearest first.
+function Stage.nearestEnemyPositions(x: number, y: number, count: number): { { x: number, y: number } } return {} end
+--- The position of the enemy hit area closest to (x, y): x, y, or nothing if there is none.
+function Stage.nearestEnemyPosition(x: number, y: number): (number?, number?) return nil, nil end
+--- Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
+function Stage.shake(x: number, y: number): () end
+--- The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
+function Stage.setShotRenderPriorities(shot: number, item: number): () end
+
+-- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
+function Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number): () end
+--- Whether a shot cleared into an item makes the engine's own bonus item.
+function Stage.setDefaultBonusItems(enabled: boolean): () end
+--- The number of player shots that touched an enemy since the last call (it starts the count again).
+function Stage.takePlayerShotHits(): number return 0 end
+--- Ends the whole stage right now, with no end delay (the old CloseStgScene()), and the script that asked.
+function Stage.closeStage(): () end
+--- GetCurrentFps: the frames the engine is managing per second right now (60 when it keeps up).
+function Stage.currentFps(): number return 0 end
+--- GetStageTimeF: the frames the stage has run (one per update, whatever the speed of the game).
+function Stage.currentFrame(): number return 0 end
+--- True while a recorded stage is being played back.
+function Stage.isReplay(): boolean return false end
+--- StartSlow: the whole stage (enemies, shots, items, scripts) advances only `fps` frames in every 60 until stopSlow is called.
+function Stage.startSlow(fps: number): () end
+--- StopSlow: back to the normal pace.
+function Stage.stopSlow(): () end
+--- How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage script's tasks are cut). With a delay the script goes on, and can call closeStage itself when it has shown what it wants to.
+function Stage.setGameOverDelay(frames: number): () end
+
+return Stage

@@ -1,0 +1,41 @@
+--!strict
+-- An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and
+-- what happens when it dies are up to the script. An enemy has no hitbox at all until addIntersectionCircle is called, and its life
+-- starts at 0 - set it after create().
+local StgObject = require("@std/stgobject")
+
+export type Enemy = StgObject.StgObject & {
+  life: number,
+  --- How much life changed last frame: negative means the enemy took damage since the frame before (read-only).
+  lifeDelta: number,
+  --- A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves.
+  addIntersectionCircle: (self: Enemy, offsetX: number, offsetY: number, radius: number) -> (),
+  addLife: (self: Enemy, delta: number) -> (),
+  --- Where player shots can hit this enemy, in stage coordinates. Valid for the current frame only: call it every frame.
+  setIntersectionCircleToShot: (self: Enemy, x: number, y: number, radius: number) -> (),
+  --- The body-contact area that hurts the player. Call it every frame.
+  setIntersectionCircleToPlayer: (self: Enemy, x: number, y: number, radius: number) -> (),
+  --- Multipliers for the damage of player shots and of spells.
+  setDamageRate: (self: Enemy, shot: number, spell: number) -> (),
+  setAutoDelete: (self: Enemy, enabled: boolean) -> (),
+  --- ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only).
+  deleteFrame: number,
+  --- ObjEnemy_SetMaximumDamage: the most life a frame can take from the enemy, whatever hits it (write-only).
+  maximumDamage: number,
+  --- ObjEnemy_AddLifeEx: addLife, but a loss is held to maximumDamage for the frame.
+  addLifeEx: (self: Enemy, delta: number) -> (),
+  --- ObjEnemy_SetDamageRateByShotDataID: the damage rate for the shots drawn with this shot-data id.
+  setDamageRateByShot: (self: Enemy, shotDataId: number, rate: number) -> (),
+  --- ObjEnemy_SetEnableIntersectionPositionFetching: whether the enemy's hit areas are found by Stage.nearestEnemyPosition (write-only).
+  positionFetching: boolean,
+}
+
+local Enemy = {}
+function Enemy.fromHandle(handle: number): Enemy return nil :: any end
+--- GetAllEnemyID: every enemy on the stage.
+function Enemy.all(): { Enemy } return {} end
+--- SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.
+function Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number): () end
+--- `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
+function Enemy.create(isBoss: boolean?): Enemy return nil :: any end
+return Enemy

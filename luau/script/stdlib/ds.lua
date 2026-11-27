@@ -1,0 +1,338 @@
+-- The default shot graphics of script/default_system/Default_ShotData.txt: the 250 DS_* constants of Default_ShotConst.txt,
+-- without the DS_ prefix (DS.BALL_S_RED). The stage framework loads that shot sheet, so a stage script can use them as they are.
+--
+--   local DS = require("@std/ds")
+--   Shot.createA1(x, y, 3, angle, DS.BALL_S_RED, 0)
+return {
+  -- 粒弾
+  BALL_SS_RED = 1,
+  BALL_SS_ORANGE = 2,
+  BALL_SS_YELLOW = 3,
+  BALL_SS_GREEN = 4,
+  BALL_SS_SKY = 5,
+  BALL_SS_BLUE = 6,
+  BALL_SS_PURPLE = 7,
+  BALL_SS_WHITE = 8,
+
+  -- 小弾
+  BALL_S_RED = 9,
+  BALL_S_ORANGE = 10,
+  BALL_S_YELLOW = 11,
+  BALL_S_GREEN = 12,
+  BALL_S_SKY = 13,
+  BALL_S_BLUE = 14,
+  BALL_S_PURPLE = 15,
+  BALL_S_WHITE = 16,
+
+  -- 小弾（加算合成描画用）
+  BALL_S_A_RED = 241,
+  BALL_S_A_ORANGE = 242,
+  BALL_S_A_YELLOW = 243,
+  BALL_S_A_GREEN = 244,
+  BALL_S_A_SKY = 245,
+  BALL_S_A_BLUE = 246,
+  BALL_S_A_PURPLE = 247,
+  BALL_S_A_WHITE = 248,
+
+  -- 枠小弾
+  BALL_BS_RED = 17,
+  BALL_BS_ORANGE = 18,
+  BALL_BS_YELLOW = 19,
+  BALL_BS_GREEN = 20,
+  BALL_BS_SKY = 21,
+  BALL_BS_BLUE = 22,
+  BALL_BS_PURPLE = 23,
+  BALL_BS_WHITE = 24,
+
+  -- 中弾
+  BALL_M_RED = 25,
+  BALL_M_ORANGE = 26,
+  BALL_M_YELLOW = 27,
+  BALL_M_GREEN = 28,
+  BALL_M_SKY = 29,
+  BALL_M_BLUE = 30,
+  BALL_M_PURPLE = 31,
+  BALL_M_WHITE = 32,
+
+  -- 中弾（加算合成描画用）
+  BALL_M_A_RED = 225,
+  BALL_M_A_ORANGE = 226,
+  BALL_M_A_YELLOW = 227,
+  BALL_M_A_GREEN = 228,
+  BALL_M_A_SKY = 229,
+  BALL_M_A_BLUE = 230,
+  BALL_M_A_PURPLE = 231,
+  BALL_M_A_WHITE = 232,
+
+  -- 針弾
+  NEEDLE_RED = 33,
+  NEEDLE_ORANGE = 34,
+  NEEDLE_YELLOW = 35,
+  NEEDLE_GREEN = 36,
+  NEEDLE_SKY = 37,
+  NEEDLE_BLUE = 38,
+  NEEDLE_PURPLE = 39,
+  NEEDLE_WHITE = 40,
+
+  -- 米粒弾
+  RICE_S_RED = 41,
+  RICE_S_ORANGE = 42,
+  RICE_S_YELLOW = 43,
+  RICE_S_GREEN = 44,
+  RICE_S_SKY = 45,
+  RICE_S_BLUE = 46,
+  RICE_S_PURPLE = 47,
+  RICE_S_WHITE = 48,
+
+  -- 氷塊弾
+  ICE_RED = 49,
+  ICE_ORANGE = 50,
+  ICE_YELLOW = 51,
+  ICE_GREEN = 52,
+  ICE_SKY = 53,
+  ICE_BLUE = 54,
+  ICE_PURPLE = 55,
+  ICE_WHITE = 56,
+
+  -- 座薬弾
+  MISSILE_RED = 57,
+  MISSILE_ORANGE = 58,
+  MISSILE_YELLOW = 59,
+  MISSILE_GREEN = 60,
+  MISSILE_SKY = 61,
+  MISSILE_BLUE = 62,
+  MISSILE_PURPLE = 63,
+  MISSILE_WHITE = 64,
+
+  -- 草履弾
+  RICE_M_RED = 65,
+  RICE_M_ORANGE = 66,
+  RICE_M_YELLOW = 67,
+  RICE_M_GREEN = 68,
+  RICE_M_SKY = 69,
+  RICE_M_BLUE = 70,
+  RICE_M_PURPLE = 71,
+  RICE_M_WHITE = 72,
+
+  -- 苦無弾
+  KUNAI_RED = 73,
+  KUNAI_ORANGE = 74,
+  KUNAI_YELLOW = 75,
+  KUNAI_GREEN = 76,
+  KUNAI_SKY = 77,
+  KUNAI_BLUE = 78,
+  KUNAI_PURPLE = 79,
+  KUNAI_WHITE = 80,
+
+  -- 鱗弾
+  SCALE_RED = 81,
+  SCALE_ORANGE = 82,
+  SCALE_YELLOW = 83,
+  SCALE_GREEN = 84,
+  SCALE_SKY = 85,
+  SCALE_BLUE = 86,
+  SCALE_PURPLE = 87,
+  SCALE_WHITE = 88,
+
+  -- 鱗弾（加算合成描画用）
+  SCALE_A_RED = 233,
+  SCALE_A_ORANGE = 234,
+  SCALE_A_YELLOW = 235,
+  SCALE_A_GREEN = 236,
+  SCALE_A_SKY = 237,
+  SCALE_A_BLUE = 238,
+  SCALE_A_PURPLE = 239,
+  SCALE_A_WHITE = 240,
+
+  -- 札弾
+  BILL_RED = 89,
+  BILL_ORANGE = 90,
+  BILL_YELLOW = 91,
+  BILL_GREEN = 92,
+  BILL_SKY = 93,
+  BILL_BLUE = 94,
+  BILL_PURPLE = 95,
+  BILL_WHITE = 96,
+
+  -- 銭弾
+  COIN_RED = 97,
+  COIN_ORANGE = 98,
+  COIN_YELLOW = 99,
+  COIN_GREEN = 100,
+  COIN_SKY = 101,
+  COIN_BLUE = 102,
+  COIN_PURPLE = 103,
+  COIN_WHITE = 104,
+
+  -- 蝶弾
+  BUTTERFLY_RED = 105,
+  BUTTERFLY_ORANGE = 106,
+  BUTTERFLY_YELLOW = 107,
+  BUTTERFLY_GREEN = 108,
+  BUTTERFLY_SKY = 109,
+  BUTTERFLY_BLUE = 110,
+  BUTTERFLY_PURPLE = 111,
+  BUTTERFLY_WHITE = 112,
+
+  -- 光弾
+  LIGHT_RED = 113,
+  LIGHT_ORANGE = 114,
+  LIGHT_YELLOW = 115,
+  LIGHT_GREEN = 116,
+  LIGHT_SKY = 117,
+  LIGHT_BLUE = 118,
+  LIGHT_PURPLE = 119,
+  LIGHT_WHITE = 120,
+
+  -- 小星弾
+  STAR_S_RED = 121,
+  STAR_S_ORANGE = 122,
+  STAR_S_YELLOW = 123,
+  STAR_S_GREEN = 124,
+  STAR_S_SKY = 125,
+  STAR_S_BLUE = 126,
+  STAR_S_PURPLE = 127,
+  STAR_S_WHITE = 128,
+
+  -- 大星弾
+  STAR_M_RED = 129,
+  STAR_M_ORANGE = 130,
+  STAR_M_YELLOW = 131,
+  STAR_M_GREEN = 132,
+  STAR_M_SKY = 133,
+  STAR_M_BLUE = 134,
+  STAR_M_PURPLE = 135,
+  STAR_M_WHITE = 136,
+
+  -- 小刀弾
+  KNIFE_YOUMU_RED = 137,
+  KNIFE_YOUMU_ORANGE = 138,
+  KNIFE_YOUMU_YELLOW = 139,
+  KNIFE_YOUMU_GREEN = 140,
+  KNIFE_YOUMU_SKY = 141,
+  KNIFE_YOUMU_BLUE = 142,
+  KNIFE_YOUMU_PURPLE = 143,
+  KNIFE_YOUMU_WHITE = 144,
+
+  -- ナイフ弾
+  KNIFE_KOUMA_RED = 145,
+  KNIFE_KOUMA_ORANGE = 146,
+  KNIFE_KOUMA_YELLOW = 147,
+  KNIFE_KOUMA_GREEN = 148,
+  KNIFE_KOUMA_SKY = 149,
+  KNIFE_KOUMA_BLUE = 150,
+  KNIFE_KOUMA_PURPLE = 151,
+  KNIFE_KOUMA_WHITE = 152,
+
+  -- 光線
+  BEAM_RED = 153,
+  BEAM_ORANGE = 154,
+  BEAM_YELLOW = 155,
+  BEAM_GREEN = 156,
+  BEAM_SKY = 157,
+  BEAM_BLUE = 158,
+  BEAM_PURPLE = 159,
+  BEAM_WHITE = 160,
+  BEAM_RAINBOW = 161,
+
+  -- 炎弾
+  FIRE_RED = 162,
+  FIRE_BLUE = 163,
+
+  -- 卒塔婆弾
+  TABLET = 164,
+
+  -- 大弾
+  BALL_L_RED = 165,
+  BALL_L_ORANGE = 166,
+  BALL_L_YELLOW = 167,
+  BALL_L_GREEN = 168,
+  BALL_L_SKY = 169,
+  BALL_L_BLUE = 170,
+  BALL_L_PURPLE = 171,
+  BALL_L_WHITE = 172,
+
+  -- 反転小弾
+  BALL_S_R_WHITE = 173,
+  BALL_S_R_RED = 174,
+  BALL_S_R_PURPLE = 175,
+  BALL_S_R_BLUE = 176,
+
+  -- 反転枠小弾
+  BALL_BS_R_WHITE = 177,
+  BALL_BS_R_RED = 178,
+  BALL_BS_R_PURPLE = 179,
+  BALL_BS_R_BLUE = 180,
+
+  -- 反転中弾
+  BALL_M_R_WHITE = 181,
+  BALL_M_R_RED = 182,
+  BALL_M_R_PURPLE = 183,
+  BALL_M_R_BLUE = 184,
+
+  -- 反転針弾
+  NEEDLE_R_WHITE = 185,
+  NEEDLE_R_RED = 186,
+  NEEDLE_R_PURPLE = 187,
+  NEEDLE_R_BLUE = 188,
+
+  -- 反転米粒弾
+  RICE_S_R_WHITE = 189,
+  RICE_S_R_RED = 190,
+  RICE_S_R_PURPLE = 191,
+  RICE_S_R_BLUE = 192,
+
+  -- 反転氷塊弾
+  ICE_R_WHITE = 193,
+  ICE_R_RED = 194,
+  ICE_R_PURPLE = 195,
+  ICE_R_BLUE = 196,
+
+  -- 反転座薬弾
+  MISSILE_R_WHITE = 197,
+  MISSILE_R_RED = 198,
+  MISSILE_R_PURPLE = 199,
+  MISSILE_R_BLUE = 200,
+
+  -- 反転草履弾
+  RICE_M_R_WHITE = 201,
+  RICE_M_R_RED = 202,
+  RICE_M_R_PURPLE = 203,
+  RICE_M_R_BLUE = 204,
+
+  -- 反転蝶弾
+  BUTTERFLY_R_WHITE = 205,
+  BUTTERFLY_R_RED = 206,
+  BUTTERFLY_R_PURPLE = 207,
+  BUTTERFLY_R_BLUE = 208,
+
+  -- 反転光弾
+  LIGHT_R_WHITE = 209,
+  LIGHT_R_RED = 210,
+  LIGHT_R_PURPLE = 211,
+  LIGHT_R_BLUE = 212,
+
+  -- 反転小星弾
+  STAR_S_R_WHITE = 213,
+  STAR_S_R_RED = 214,
+  STAR_S_R_PURPLE = 215,
+  STAR_S_R_BLUE = 216,
+
+  -- 反転大星弾
+  STAR_M_R_WHITE = 217,
+  STAR_M_R_RED = 218,
+  STAR_M_R_PURPLE = 219,
+  STAR_M_R_BLUE = 220,
+
+  -- 反転光線
+  BEAM_R_WHITE = 221,
+  BEAM_R_RED = 222,
+  BEAM_R_PURPLE = 223,
+  BEAM_R_BLUE = 224,
+
+  -- 天狗弾
+  TENGU = 254,
+
+  -- 弾幕裁判弾
+  JUDGMENT = 255,
+}

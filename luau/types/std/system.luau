@@ -1,0 +1,33 @@
+--!strict
+-- The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a
+-- replay, so it is for what is shown and logged, never for what a stage decides.
+local System = {}
+
+--- GetScreenWidth / GetScreenHeight: the size of the picture the game draws (the render area, 640x480 by default).
+function System.renderSize(): (number, number) return 0, 0 end
+--- GetWindowedWidth / GetWindowedHeight: the size of the window.
+function System.windowSize(): (number, number) return 0, 0 end
+--- GetMonitorWidth / GetMonitorHeight: the size of the monitor the window is on, in pixels (0, 0 if it cannot be told).
+function System.monitorSize(): (number, number) return 0, 0 end
+--- GetConfigWindowTitle: the title the game was set up with (window.title of th_dnh.def).
+function System.configWindowTitle(): string return "" end
+--- SetWindowTitle: the text on the title bar.
+function System.setWindowTitle(title: string): () end
+--- SetEnableUnfocusedProcessing: keep running while another window has the focus (the game waits otherwise; window.unfocusedProcessing of th_dnh.def sets it at the start).
+function System.setUnfocusedProcessing(enable: boolean): () end
+--- IsFullscreenMode
+function System.isFullscreen(): boolean return false end
+--- IsWindowFocused
+function System.isWindowFocused(): boolean return true end
+--- GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
+function System.updateFps(): number return 0 end
+function System.renderFps(): number return 0 end
+--- IsEngineFastMode: the fast-forward key is held.
+function System.isFastMode(): boolean return false end
+--- GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
+function System.timeMilliseconds(): number return 0 end
+function System.timeNanoseconds(): number return 0 end
+--- GetCurrentDateTimeS: the local date and time as "YYYYMMDDhhmmss".
+function System.dateTime(): string return "" end
+
+return System

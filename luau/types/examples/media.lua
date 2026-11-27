@@ -1,0 +1,49 @@
+--!strict
+-- Sound objects, items, textures and trajectories, as a script uses them (checked against the typed stubs by the luau_types test).
+local Sound = require("@std/sound")
+local Item = require("@std/item")
+local Texture = require("@std/texture")
+local Objects = require("@std/objects")
+local Enums = require("@std/enums")
+local Stage = require("@std/stage")
+local Types = require("@std/types")
+
+return {
+  mainLoop = function()
+    Texture.loadAsync("script/demo/boss.png")
+    while Texture.pending() > 0 do yield() end
+
+    local music = Sound.create("script/demo/theme.ogg", Sound.Division.Bgm)
+    if music then
+      music.volume = 0.5
+      music.loop = true
+      music:setLoopTime(12.5, 0)
+      music:play()
+      music:fade(-0.25)
+      print(music.length, music.isPlaying, music.format == Sound.Format.Ogg)
+      music:stop(500)
+      music:delete()
+    end
+    Sound.setDivisionVolume(Sound.Division.Se, 0.8)
+
+    if Item.loadData("script/demo/items.txt") then
+      local drop = Item.createUser(1, 192, 100, 500, 192, 300)
+      if drop then drop:moveToPlayer() end
+    end
+    local power = Item.create(Enums.ItemType.Power, 100, 100, 10)
+    if power then
+      power.renderScore = false
+      power:setScale(1.5)
+    end
+    Item.createScoreText(1000, 100, 80)
+
+    local trail = Objects.Trajectory3D.new { alpha = 200 }
+    trail:setTexture("script/demo/trail.png")
+    trail:setInitialLine(Types.vec3(0, 0, 0), Types.vec3(0, 10, 0))
+    trail.alphaVariation = 1
+    trail.complementCount = 4
+    print(Stage.currentFps())
+    Texture.unload("script/demo/boss.png")
+    yield()
+  end,
+}

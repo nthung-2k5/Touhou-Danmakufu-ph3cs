@@ -1,0 +1,10 @@
+{
+  "luau-lsp.platform.type": "standard",
+  "luau-lsp.types.definitionFiles": [
+    "types/native.d.luau",
+    "types/engine.d.luau"
+  ],
+  "luau-lsp.require.mode": "relativeToFile",
+  "luau-lsp.sourcemap.enabled": false,
+  "files.associations": { "*.luau": "luau", "*.lua": "luau" }
+}

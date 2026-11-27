@@ -1,0 +1,208 @@
+-- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space
+-- plus the movement every such object shares - the old ObjMove_* functions.
+local Class = require("@std/class")
+local Types = require("@std/types")
+local Enums = require("@std/enums")
+
+local StgObject = Class.define()
+
+-- The value that leaves a parameter of addPatternEx unchanged (StgMovePattern::NO_CHANGE)
+StgObject.NO_CHANGE = -0x1000000
+
+-- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
+StgObject.UNCAPPED = 0x1000000
+
+local property = Class.property
+
+-- Wraps a handle the engine made. Subclasses call this from their own constructors.
+function StgObject.wrap(class, handle)
+  return setmetatable({ handle = handle, _sourceWidth = 0, _sourceHeight = 0 }, class)
+end
+
+-- True once the object was deleted (by the script, by leaving the screen, by being shot down ...).
+property(StgObject, "isDeleted", function(self) return native.Stg_Object_IsDeleted(self.handle) ~= 0 end)
+
+function StgObject:delete() native.Stg_Object_Delete(self.handle) end
+
+-- Obj_GetType: an Enums.ObjectType (read-only).
+property(StgObject, "objectType", function(self) return native.Stg_Object_GetType(self.handle) end)
+
+-- Obj_GetExistFrame: the frames the object has lived (read-only).
+property(StgObject, "existFrame", function(self) return native.Stg_Object_GetExistFrame(self.handle) end)
+
+property(StgObject, "x",
+  function(self) return native.Stg_Object_GetX(self.handle) end,
+  function(self, value) native.Stg_Object_SetX(self.handle, value) end)
+
+property(StgObject, "y",
+  function(self) return native.Stg_Object_GetY(self.handle) end,
+  function(self, value) native.Stg_Object_SetY(self.handle, value) end)
+
+-- Speed in px/frame; it combines with directionAngle through the object's own move pattern every frame.
+property(StgObject, "speed",
+  function(self) return native.Stg_Object_GetSpeed(self.handle) end,
+  function(self, value) native.Stg_Object_SetSpeed(self.handle, value) end)
+
+-- Degrees, 0 = +X, increasing clockwise (the original Danmakufu convention).
+property(StgObject, "directionAngle",
+  function(self) return native.Stg_Object_GetDirectionAngle(self.handle) end,
+  function(self, value) native.Stg_Object_SetDirectionAngle(self.handle, value) end)
+
+-- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement.
+function StgObject:moveTo(x, y, frames, lerp)
+  native.Stg_Move_SetDestAtFrame(self.handle, x, y, frames, lerp or Enums.LerpType.Linear)
+end
+
+-- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.
+function StgObject:addPattern(frame, speed, angle)
+  native.Stg_Move_AddPatternA1(self.handle, frame, speed, angle)
+end
+
+-- ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names (speed, angle, acceleration, maxSpeed,
+-- angularVelocity, angularAcceleration, angularMax, shotDataId, relativeTo - an object the angle is relative to, e.g. the
+-- player for aimed shots). What is left out stays as it is.
+function StgObject:addPatternEx(frame, options)
+  local keep = StgObject.NO_CHANGE
+  local relativeTo = options.relativeTo
+  native.Stg_Move_AddPattern(
+    self.handle, frame,
+    options.speed or keep, options.angle or keep, options.acceleration or keep, options.maxSpeed or keep,
+    options.angularVelocity or keep, options.angularAcceleration or keep, options.angularMax or keep,
+    options.shotDataId or keep, relativeTo and relativeTo.handle or -1)
+end
+
+-- ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. `options`: speedX, speedY, accelerationX,
+-- accelerationY, maxSpeedX, maxSpeedY, shotDataId; what is left out stays as it is. `reset` (B1) first zeroes the acceleration and the
+-- caps. A cap of 0 caps at once: give StgObject.UNCAPPED for none.
+function StgObject:addPatternXY(frame, options)
+  local keep = StgObject.NO_CHANGE
+  native.Stg_Move_AddPatternXY(
+    self.handle, frame, options.reset and 1 or 0,
+    options.speedX or keep, options.speedY or keep, options.accelerationX or keep, options.accelerationY or keep,
+    options.maxSpeedX or keep, options.maxSpeedY or keep, options.shotDataId or keep)
+end
+
+-- ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn. `options`
+-- adds angleOffset, angularVelocity, angularAcceleration and angularMax (degrees).
+function StgObject:addPatternXYAngle(frame, options)
+  local keep = StgObject.NO_CHANGE
+  native.Stg_Move_AddPatternXYAngle(
+    self.handle, frame, options.reset and 1 or 0,
+    options.speedX or keep, options.speedY or keep, options.accelerationX or keep, options.accelerationY or keep,
+    options.maxSpeedX or keep, options.maxSpeedY or keep,
+    options.angleOffset or keep, options.angularVelocity or keep, options.angularAcceleration or keep, options.angularMax or keep,
+    options.shotDataId or keep)
+end
+
+-- ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at `options.speed` (D1), in `options.frames` frames with an
+-- `options.lerp` easing, an Enums.LerpType, linear by default (D2), or by weight: `options.weight` and `options.maxSpeed` (D3).
+function StgObject:addPatternMoveTo(frame, x, y, options)
+  if options.speed then
+    native.Stg_Move_AddPatternLineSpeed(self.handle, frame, x, y, options.speed)
+  elseif options.frames then
+    native.Stg_Move_AddPatternLineFrame(self.handle, frame, x, y, options.frames, options.lerp or Enums.LerpType.Linear)
+  elseif options.weight then
+    native.Stg_Move_AddPatternLineWeight(self.handle, frame, x, y, options.weight, options.maxSpeed or 0)
+  else
+    error("addPatternMoveTo needs speed, frames or weight in its options", 2)
+  end
+end
+
+-- ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed.
+function StgObject:moveToAtSpeed(x, y, speed) native.Stg_Move_SetDestAtSpeed(self.handle, x, y, speed) end
+
+-- ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly,
+-- `maxSpeed` the top speed.
+function StgObject:moveToWeighted(x, y, weight, maxSpeed) native.Stg_Move_SetDestAtWeight(self.handle, x, y, weight, maxSpeed) end
+
+-- ObjMove_SetAcceleration / SetMaxSpeed / SetAngularVelocity / SetAngularAcceleration / SetAngularMaxVelocity (write-only; the
+-- angular ones in degrees). They change the movement the object has; a different kind of movement is turned into the kind that has
+-- the value, keeping the motion it had.
+property(StgObject, "acceleration", nil, function(self, value) native.Stg_Move_SetAcceleration(self.handle, value) end)
+property(StgObject, "maxSpeed", nil, function(self, value) native.Stg_Move_SetMaxSpeed(self.handle, value) end)
+property(StgObject, "angularVelocity", nil, function(self, value) native.Stg_Move_SetAngularVelocity(self.handle, value) end)
+property(StgObject, "angularAcceleration", nil, function(self, value) native.Stg_Move_SetAngularAcceleration(self.handle, value) end)
+property(StgObject, "angularMaxVelocity", nil, function(self, value) native.Stg_Move_SetAngularMaxVelocity(self.handle, value) end)
+
+-- ObjMove_SetSpeedX / GetSpeedX, SetSpeedY / GetSpeedY, SetSpeedXY: the velocity along the axes.
+property(StgObject, "speedX",
+  function(self) return native.Stg_Move_GetSpeedX(self.handle) end,
+  function(self, value) native.Stg_Move_SetSpeedX(self.handle, value) end)
+
+property(StgObject, "speedY",
+  function(self) return native.Stg_Move_GetSpeedY(self.handle) end,
+  function(self, value) native.Stg_Move_SetSpeedY(self.handle, value) end)
+
+function StgObject:setSpeedXY(x, y) native.Stg_Move_SetSpeedXY(self.handle, x, y) end
+
+-- ObjMove_GetMoveFrame: the frames the object has moved (not counting the ones with processMovement off).
+property(StgObject, "moveFrame", function(self) return native.Stg_Move_GetMoveFrame(self.handle) end)
+
+-- ObjMove_GetMovementType: an Enums.MovePatternType.
+property(StgObject, "movementType", function(self) return native.Stg_Move_GetMovementType(self.handle) end)
+
+-- ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept).
+property(StgObject, "processMovement",
+  function(self) return native.Stg_Move_GetProcessMovement(self.handle) ~= 0 end,
+  function(self, value) native.Stg_Move_SetProcessMovement(self.handle, value and 1 or 0) end)
+
+-- ObjMove_CancelMovement: the object has no movement any more (it stands still until it is given one).
+function StgObject:cancelMovement() native.Stg_Move_Cancel(self.handle) end
+
+-- ---- what touches what (ObjCol_*) ----
+
+-- ObjCol_IsIntersected / GetIntersectedCount: whether (and how many times) something touched the object last frame. Works for
+-- shots, enemies, the player and bombs (read-only).
+property(StgObject, "isIntersected", function(self) return native.Stg_Col_IsIntersected(self.handle) ~= 0 end)
+property(StgObject, "intersectedCount", function(self) return native.Stg_Col_GetIntersectedCount(self.handle) end)
+
+-- ObjCol_GetListOfIntersectedEnemyID: the enemies that touched the object last frame.
+function StgObject:intersectedEnemies()
+  local Enemy = require("@std/enemy")
+  local handles = native.Stg_Col_GetIntersectedEnemies(self.handle, 10000)
+  local enemies = {}
+  for i = 1, #handles do enemies[i] = Enemy.fromHandle(handles[i]) end
+  return enemies
+end
+
+-- ObjCol_GetListOfIntersectedShotID: the shots of `owner` (an Enums.ShotOwner: Player or Enemy) that touched the object last frame.
+function StgObject:intersectedShots(owner)
+  local Shot = require("@std/shot")
+  local handles = native.Stg_Col_GetIntersectedShots(self.handle, owner, 10000)
+  local shots = {}
+  for i = 1, #handles do shots[i] = Shot.fromHandle(handles[i]) end
+  return shots
+end
+
+-- IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of `other` right now.
+function StgObject:intersects(other) return native.Stg_Col_AreIntersecting(self.handle, other.handle, 0) ~= 0 end
+
+-- IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's.
+function StgObject:intersectsAll(other) return native.Stg_Col_AreIntersecting(self.handle, other.handle, 1) ~= 0 end
+
+function StgObject:setTexture(path) native.Stg_Object_SetTexture(self.handle, path) end
+
+-- How the object is drawn. (The Objects.* setters of the script objects do not reach stage objects: use these.)
+property(StgObject, "alpha", nil, function(self, value) native.Stg_Object_SetAlpha(self.handle, value) end)
+property(StgObject, "visible", nil, function(self, value) native.Stg_Object_SetVisible(self.handle, value and 1 or 0) end)
+property(StgObject, "blendMode", nil, function(self, value) native.Stg_Object_SetBlendMode(self.handle, value) end)
+function StgObject:setAngleZ(degrees) native.Stg_Object_SetAngleZ(self.handle, degrees) end
+function StgObject:setScale(x, y) native.Stg_Object_SetScale(self.handle, x, y or x) end
+function StgObject:setColor(r, g, b) native.Stg_Object_SetColor(self.handle, r, g, b) end
+
+-- The part of the texture the object shows: a rectangle {x, y, width, height}.
+function StgObject:setSourceRect(rect)
+  self._sourceWidth, self._sourceHeight = rect.width, rect.height
+  native.Stg_Sprite_SetSourceRect(self.handle, rect.x, rect.y, rect.width, rect.height)
+end
+
+-- ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect).
+function StgObject:setDestCenter()
+  self:setDestRect(Types.rect(-self._sourceWidth / 2, -self._sourceHeight / 2, self._sourceWidth, self._sourceHeight))
+end
+
+function StgObject:setDestRect(rect)
+  native.Stg_Sprite_SetDestRect(self.handle, rect.x, rect.y, rect.width, rect.height)
+end
+
+return StgObject

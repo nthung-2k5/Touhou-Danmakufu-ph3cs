@@ -1,0 +1,28 @@
+--!strict
+-- Shader programs of a script's own (the old ObjShader_*): a GLSL file that follows the contract at the top of the engine's
+-- Graphics/shaders/sprite2d.glsl (one file, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`, no #version line). Values the script gives
+-- it are `uniform`s of the shader, by name. To change how a whole range of render priorities looks (the old SetShaderI) draw them into a texture
+-- (RenderTexture) and show it with a sprite that has the shader.
+--
+--     local shader = Shader.load(script.directory() .. "Wave.glsl")
+--     sprite:setShader(shader.path)
+--     shader:setFloat("frame_", t)
+export type Shader = {
+  --- What setShader takes.
+  path: string,
+  --- `uniform float name;`
+  setFloat: (self: Shader, name: string, value: number) -> (),
+  --- `uniform vec2/vec3/vec4 name;` from 2-4 numbers, `mat3` from 9, `mat4` from 16 (column by column).
+  setFloats: (self: Shader, name: string, values: { number }) -> (),
+  --- `uniform sampler2D name;` (texture units 1 and up): an image file, or a render target name (RenderTexture.reserved(n)).
+  setTexture: (self: Shader, name: string, texturePath: string) -> (),
+}
+
+local Shader = {}
+
+--- Loads a shader file (or "builtin:<name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot
+--- be read.) The values belong to the program: every
+--- object drawn with it sees them; programs a script loads are let go of when its stage ends.
+function Shader.load(path: string): Shader return nil :: any end
+
+return Shader

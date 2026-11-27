@@ -1,0 +1,92 @@
+-- What the engine adds to a script's world, for the editor (luau-lsp definition file). Keep in step with LuauTasks.cpp,
+-- LuauFiles.cpp and LuauRuntime.cpp in source/ScriptLuau. (The engine-internal tables `stage` and `replay`, used by the library in
+-- script/stdlib, are left out on purpose: scripts use the library.)
+
+-- A group of tasks that run and end together (see task.newGroup)
+type TaskGroup = number
+
+declare task: {
+  -- A new task running f(...) next to the others; it first runs on the next frame.
+  spawn: <T...>(f: (T...) -> (), T...) -> (),
+  -- Wait n frames (default 1) before the task goes on. Works from any depth of calls inside a task.
+  wait: (frames: number?) -> (),
+  -- A group of tasks of its own, for a boss-fight step or a child script. script.directory() inside it is `directory` (default: the
+  -- folder of the script that made it).
+  newGroup: (directory: string?) -> TaskGroup,
+  -- A task of the group; it first runs the next time the group ticks.
+  groupSpawn: <T...>(group: TaskGroup, f: (T...) -> (), T...) -> (),
+  -- Calls f(...) now with the group as the one task.spawn adds to; returns what f returns.
+  groupRun: <T..., R...>(group: TaskGroup, f: (T...) -> R..., T...) -> R...,
+  -- Advances every task of the group by one frame.
+  groupTick: (group: TaskGroup) -> (),
+  -- How many tasks of the group are left.
+  groupCount: (group: TaskGroup) -> number,
+  -- Ends every task of the group at the end of the current tick.
+  groupStop: (group: TaskGroup) -> (),
+  -- Forgets the group (its tasks end).
+  groupDestroy: (group: TaskGroup) -> (),
+}
+
+-- Wait one frame; the same as task.wait(1).
+declare function yield(): ()
+
+declare script: {
+  -- Ends this script (every task it started stops at the end of the frame).
+  close: () -> (),
+  -- The folder of this script's file, relative to the game folder, ending in "/" ("" for the game folder itself).
+  directory: () -> string,
+  -- The path of this script's file, relative to the game folder.
+  name: () -> string,
+}
+
+type FileStat = { isDirectory: boolean, size: number, modified: number }
+type DirectoryEntry = { name: string, isDirectory: boolean, size: number }
+
+-- Files, as far as th_dnh.def's scripting.fileAccess ("sandbox", "game" or "full") allows. A refused or failed call returns nil and a
+-- message instead of raising an error.
+declare fs: {
+  -- What the script was granted: "sandbox", "game" or "full".
+  level: string,
+  -- The whole file as a string (any bytes).
+  read: (path: string) -> (string?, string?),
+  -- Replaces the file (creating its folder).
+  write: (path: string, data: string) -> (boolean?, string?),
+  -- Adds to the end of the file, creating it if need be.
+  append: (path: string, data: string) -> (boolean?, string?),
+  exists: (path: string) -> (boolean?, string?),
+  stat: (path: string) -> (FileStat?, string?),
+  -- The folder's entries sorted by name.
+  list: (path: string) -> ({DirectoryEntry}?, string?),
+  -- Creates the folder and any missing parents.
+  mkdir: (path: string) -> (boolean?, string?),
+  -- Removes a file or an empty folder.
+  remove: (path: string) -> (boolean?, string?),
+  rename: (from: string, to: string) -> (boolean?, string?),
+}
+
+-- A file opened with io.open. Writes are collected and stored when the file is flushed or closed.
+type ScriptFile = {
+  -- "l" (default): a line without its ending; "L": with it; "a": the rest; a number: that many bytes. nil at the end.
+  read: (self: ScriptFile, format: (string | number)?) -> (string | number)?,
+  write: (self: ScriptFile, ...(string | number)) -> ScriptFile,
+  -- An iterator over the remaining lines.
+  lines: (self: ScriptFile) -> () -> string?,
+  seek: (self: ScriptFile, whence: string?, offset: number?) -> number?,
+  flush: (self: ScriptFile) -> boolean?,
+  close: (self: ScriptFile) -> boolean?,
+}
+
+declare io: {
+  -- mode: "r" (default), "w" or "a", optionally followed by "b" or "t".
+  open: (path: string, mode: string?) -> (ScriptFile?, string?),
+  -- The lines of a file, one per loop turn.
+  lines: (path: string) -> () -> string?,
+}
+
+-- Prints to the engine's log. A replay plays back only if the stage does the same every time: use Stage.rand rather than math.random
+-- (removed), and math.fround(x) rounds to a 32-bit float where a port of float code must give the same answers.
+declare function print(...: any): ()
+declare function warn(...: any): ()
+
+-- math.fround(x): x rounded to the nearest 32-bit float, as a number (math.random is not there: see Stage.rand).
+declare math: typeof(math) & { fround: (x: number) -> number }
