@@ -22,6 +22,9 @@
       "version>=": "1.5.7"
     },
     {
+      "name": "zlib"
+    },
+    {
       "name": "libsodium",
       "version>=": "1.0.22#1"
     },

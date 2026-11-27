@@ -1,0 +1,136 @@
+#pragma once
+
+#include "ScriptCore/ReplayFile.hpp"
+#include "ScriptCore/StageTrace.hpp"
+#include "ScriptCore/TaskScheduler.hpp"
+
+namespace danmakufu {
+//****************************************************************************
+// IStageHost
+//	Everything a stage run needs to know about, or do to, the engine around it: the native stage's score and player, the
+//	random generator and replay input, freezing and wiping the stage. The executor implements it over the engine's C ABI;
+//	tests implement it with a fake.
+//****************************************************************************
+class IStageHost {
+public:
+  virtual ~IStageHost() = default;
+
+  // The script asked for the stage to end at once (the old CloseStgScene()).
+  [[nodiscard]] virtual bool stageClosed() const = 0;
+
+  // The player has no lives left.
+  [[nodiscard]] virtual bool playerIsOut() const = 0;
+
+  // The stage script is over: its main loop and every task it started have finished, or its boss scene has played every step.
+  [[nodiscard]] virtual bool scriptDone() const = 0;
+
+  [[nodiscard]] virtual i64 score() const = 0;
+  [[nodiscard]] virtual i64 graze() const = 0;
+
+  // What the stage looks like at the end of frame `frame`, for the trace.
+  [[nodiscard]] virtual StageTrace::Frame traceFrame(i32 frame) const = 0;
+
+  // While frozen nothing native advances (shots, enemies, items, the player): a pause.
+  virtual void setFrozen(bool frozen) = 0;
+  // A frame a slowed stage skips: nothing advances, but unlike a pause the player's mouse and keys go on being read.
+  virtual void setSlowSkip(const bool skip) { setFrozen(skip); }
+
+  // Wipes the native stage: every object, shot and the player.
+  virtual void resetStage() = 0;
+
+  // The random generator's seed, which a replay stores and restores.
+  [[nodiscard]] virtual u32 randSeed() const = 0;
+  virtual void setRandSeed(u32 seed) = 0;
+
+  // Replay input: record the stage's keys, play recorded ones back instead of the keyboard, or stop either.
+  virtual void replayRecord() = 0;
+  virtual void replayPlay(Span<const u32> keys) = 0;
+  virtual void replayStop() = 0;
+  [[nodiscard]] virtual Vec<u32> replayRecorded() const = 0;
+
+  // The stage is over and its framework state (the player, boss scene counters ...) goes away.
+  virtual void stageEnded() = 0;
+};
+
+//****************************************************************************
+// StageRunner
+//	One stage being played: the order things happen in each frame and how the stage ends - the logic of the managed StageRun,
+//	kept identical because a replay only plays back the same if every frame does the same things in the same order.
+//	  - the framework's tasks (event dispatch, player, HUD ...) run first, then the stage script's
+//	  - when the script is over the stage stays up END_DELAY_FRAMES for the last shots to clear
+//	  - when the player is out the script's tasks are cut and the stage ends on the next frame (unless a game over delay is set: then the
+//	    stage goes on for that many frames, or until the script closes it)
+//	The two schedulers belong to the caller; the runner only ticks and clears them.
+//****************************************************************************
+class StageRunner {
+public:
+  // Frames the stage stays up after the script itself has finished (the original's loop(300){yield;}).
+  static constexpr int END_DELAY_FRAMES = 300;
+
+  // `replay` (optional) is recorded into when empty, played back when recorded; `trace` (optional) samples every frame.
+  StageRunner(IStageHost &host, TaskScheduler &framework, TaskScheduler &script, StageReplay *replay = nullptr, StageTrace *trace = nullptr);
+
+  StageRunner(const StageRunner &) = delete;
+  StageRunner &operator=(const StageRunner &) = delete;
+
+  // Starts recording or playing back, from this very frame on. Call before the framework starts, so the random sequence of a
+  // recording starts from the state it will have on playback.
+  void startReplay() { startReplay(mHost, mReplay); }
+
+  // The same without a runner, for a caller that has to start the replay before it can create the schedulers a runner needs.
+  static void startReplay(IStageHost &host, StageReplay *replay);
+
+  // One frame. Does nothing once finished or while paused.
+  void tick();
+
+  [[nodiscard]] StageResult result() const { return mResult; }
+  [[nodiscard]] bool isFinished() const { return mResult != StageResult::Running; }
+  [[nodiscard]] i32 frames() const { return mFrames; }
+
+  // True while a recorded stage is being played back.
+  [[nodiscard]] bool isReplay() const { return mReplay && mReplay->playing; }
+
+  // While paused nothing of the stage advances, native objects included. A recorded stage cannot be paused: its frames would
+  // no longer line up with its keys.
+  [[nodiscard]] bool paused() const { return mPaused; }
+  void setPaused(bool paused);
+
+  // StartSlow / StopSlow of the original: the stage advances `fps` frames of every 60 (the others are skipped and drawn as they
+  // were). 60 or more is the normal pace.
+  void setSlow(i32 fps);
+
+  // How many frames the stage (and its script) keeps running after the player is out of lives, before it ends as PlayerDown. 0, the
+  // default, cuts the script's tasks and ends the stage on the next frame. The script may close the stage itself earlier.
+  void setGameOverDelay(const i32 frames) { mGameOverDelay = frames; }
+
+  // Wipe the native stage the moment the run ends (what a package needs between stages).
+  void setResetStageOnFinish(const bool reset) { mResetStageOnFinish = reset; }
+
+  // Ends the stage right now (the old TerminateStageScene).
+  void terminate();
+
+  // Stops everything without a result: the script being dropped mid-stage.
+  void release(bool resetStage);
+
+private:
+  void finish(StageResult result);
+  void clearSlow();
+
+  IStageHost &mHost;
+  TaskScheduler &mFramework;
+  TaskScheduler &mScript;
+  StageReplay *mReplay;
+  StageTrace *mTrace;
+
+  StageResult mResult{StageResult::Running};
+  bool mPaused{false};
+  i32 mSlowFps{60};
+  i32 mSlowAccum{0};
+  bool mSlowFrozen{false};
+  bool mResetStageOnFinish{false};
+  i32 mEndFrames{-1};
+  i32 mGameOverDelay{0};
+  i32 mOutFrames{0};
+  i32 mFrames{0};
+};
+} // namespace danmakufu

@@ -19,13 +19,24 @@ add_executable(DnhTests
     native/main.cpp
     native/ArchiveTest.cpp
     native/AssetManagerTest.cpp
+    native/BinaryIOTest.cpp
+    native/CommonDataTest.cpp
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
+    native/FileAccessTest.cpp
     native/MathTest.cpp
     native/MouseSteeringTest.cpp
     native/PathTest.cpp
     native/RecordBufferTest.cpp
+    native/ReplayFileTest.cpp
+    native/ScriptHeaderTest.cpp
+    native/StageRunnerTest.cpp
+    native/StageTraceTest.cpp
+    native/TaskSchedulerTest.cpp
 )
+
+# A replay file the first (managed) host wrote, read back by the native ReplayFile.
+target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
 
 target_include_directories(DnhTests PRIVATE
     native
@@ -40,6 +51,7 @@ target_link_libraries(DnhTests PRIVATE
     DnhArchive::Reader
     DnhArchive::Writer
     DnhConfiguration
+    DnhScriptCore
     Taskflow::Taskflow
 )
 target_compile_features(DnhTests PRIVATE cxx_std_23)

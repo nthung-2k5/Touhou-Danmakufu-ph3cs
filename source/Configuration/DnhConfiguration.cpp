@@ -1,4 +1,5 @@
-﻿#include "DnhConfiguration.hpp"
+﻿#include <limits>
+#include "DnhConfiguration.hpp"
 
 #include "RecordBuffer.hpp"
 
@@ -37,6 +38,31 @@ DnhConfiguration::DnhConfiguration() {
   for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
     windowSizeList.push_back({static_cast<int>(renderWidth * mult), static_cast<int>(renderHeight * mult)});
   }
+}
+
+Option<FileAccessLevel> DnhConfiguration::parseFileAccessLevel(const Str text) {
+  const auto is = [&](const Str name) {
+    return ranges::equal(text, name, [](const char a, const char b) {
+      return std::tolower(static_cast<unsigned char>(a)) == b;
+    });
+  };
+
+  if (is("sandbox")) return FileAccessLevel::SANDBOX;
+  if (is("game")) return FileAccessLevel::GAME;
+  if (is("full")) return FileAccessLevel::FULL;
+  return {};
+}
+
+const char *DnhConfiguration::fileAccessLevelName(const FileAccessLevel level) {
+  switch (level) {
+  case FileAccessLevel::SANDBOX:
+    return "sandbox";
+  case FileAccessLevel::GAME:
+    return "game";
+  case FileAccessLevel::FULL:
+    return "full";
+  }
+  return "sandbox";
 }
 
 Option<ScalingMode> DnhConfiguration::parseScalingMode(const Str text) {
@@ -120,6 +146,28 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
   }
 
   auto table = MOVE(result).table();
+
+  // Fail closed: a typo must not widen what scripts can touch.
+  scriptFileAccess = FileAccessLevel::SANDBOX;
+  if (const auto level = table.at_path("scripting.fileAccess").value<Str>()) {
+    if (const auto parsed = parseFileAccessLevel(*level)) {
+      scriptFileAccess = *parsed;
+    } else {
+      DNH_LOG_WARNING("th_dnh.def: scripting.fileAccess = \"{}\" is not sandbox, game or full; using sandbox", *level);
+    }
+  }
+
+  const auto readLimit = [&](const char *key, const u32 fallback) {
+    const auto value = table.at_path(key).value<int64_t>();
+    if (!value) return fallback;
+    if (*value < 0 || *value > std::numeric_limits<u32>::max()) {
+      DNH_LOG_WARNING("th_dnh.def: {} = {} is out of range; using {}", key, *value, fallback);
+      return fallback;
+    }
+    return static_cast<u32>(*value);
+  };
+  scriptMemoryLimitMB = readLimit("scripting.memoryLimitMB", 512);
+  scriptInstructionBudget = readLimit("scripting.instructionBudget", 20'000'000);
 
   packageScriptPath = table.at_path("package.scriptPath")
                         .value<Str>()

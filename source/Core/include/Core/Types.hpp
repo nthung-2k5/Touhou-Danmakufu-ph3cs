@@ -104,3 +104,10 @@ enum class RefreshRate : uint8_t {
   FPS_THIRD,      // 1/3
   FPS_VARIABLE,
 };
+
+// What the files a script may reach: granted by the game's th_dnh.def (scripting.fileAccess), never by the script itself.
+enum class FileAccessLevel : uint8_t {
+  SANDBOX, // reads inside the game folder, writes nothing (engine-owned save files aside)
+  GAME,    // reads and writes inside the game folder
+  FULL,    // reads and writes anywhere the user can
+};

@@ -2,6 +2,7 @@
 # Libraries
 # ---------------------------------------------------------------------------
 add_subdirectory(Core)
+add_subdirectory(ScriptCore)
 add_subdirectory(Windowing)
 add_subdirectory(Archive)
 add_subdirectory(Main)

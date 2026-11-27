@@ -48,6 +48,20 @@ public:
   bool showCursor{true};
   MouseControl mouseControl{MouseControl::OFF}; // the mouse steers the player in a stage (th_dnh.def input.mouseControl, config.dat)
 
+  // th_dnh.def: scripting.fileAccess = "sandbox" | "game" | "full". The game's author (or the user, who owns that file)
+  // decides how much of the disk the scripts reach; a script cannot raise it. Anything else reads as "sandbox".
+  FileAccessLevel scriptFileAccess{FileAccessLevel::SANDBOX};
+
+  // th_dnh.def: scripting.memoryLimitMB / scripting.instructionBudget - what a runaway script may use before it is stopped (the
+  // error is logged and only that script's task ends). The budget counts function calls and loop turns per task resume (a
+  // frame), not time, so a script is stopped at the same point on every machine and a replay stays the same. 0 = no limit.
+  u32 scriptMemoryLimitMB{512};
+  u32 scriptInstructionBudget{20'000'000};
+
+  // "sandbox" / "game" / "full" (any case); nothing for any other text.
+  [[nodiscard]] static Option<FileAccessLevel> parseFileAccessLevel(Str text);
+  [[nodiscard]] static const char *fileAccessLevelName(FileAccessLevel level);
+
   // "nearest" / "bilinear" / "bicubic" / "integer" / "sharp-bilinear" / "lanczos" / "pixel-art" (any case); nothing for any other text.
   [[nodiscard]] static Option<ScalingMode> parseScalingMode(Str text);
   [[nodiscard]] static const char *scalingModeName(ScalingMode mode);
