@@ -25,6 +25,10 @@
       "name": "zlib"
     },
     {
+      "name": "luau",
+      "version>=": "0.745"
+    },
+    {
       "name": "libsodium",
       "version>=": "1.0.22#1"
     },

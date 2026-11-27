@@ -15,6 +15,9 @@ add_library(doctest INTERFACE)
 target_include_directories(doctest SYSTEM INTERFACE "${doctest_SOURCE_DIR}")
 add_library(doctest::doctest ALIAS doctest)
 
+# The Luau headers: the stdlib tests fake the engine's `native` table with Luau C functions.
+find_package(unofficial-luau CONFIG REQUIRED)
+
 add_executable(DnhTests
     native/main.cpp
     native/ArchiveTest.cpp
@@ -24,6 +27,7 @@ add_executable(DnhTests
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
     native/FileAccessTest.cpp
+    native/LuauRuntimeTest.cpp
     native/MathTest.cpp
     native/MouseSteeringTest.cpp
     native/PathTest.cpp
@@ -52,6 +56,8 @@ target_link_libraries(DnhTests PRIVATE
     DnhArchive::Writer
     DnhConfiguration
     DnhScriptCore
+    DnhLuau
+    unofficial::luau::Luau.VM
     Taskflow::Taskflow
 )
 target_compile_features(DnhTests PRIVATE cxx_std_23)
