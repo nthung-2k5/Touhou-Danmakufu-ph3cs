@@ -26,6 +26,7 @@ public:
     mShowLog = c.showLogWindow;
     mWriteLog = c.writeLogToFile;
     mShowCursor = c.showCursor;
+    mMouseControl = c.mouseControl;
     mKeyMap = c.keyMap;
   }
 
@@ -49,6 +50,7 @@ public:
     c.showLogWindow = mShowLog;
     c.writeLogToFile = mWriteLog;
     c.showCursor = mShowCursor;
+    c.mouseControl = mMouseControl;
     c.keyMap = mKeyMap;
   }
 
@@ -58,6 +60,7 @@ private:
   ScreenMode mScreenMode{};
   ColorMode mColorMode{};
   ScalingMode mScalingMode{};
+  MouseControl mMouseControl{};
   RefreshRate mFpsType{};
   int mWindowSizeIndex{};
   bool mUseVSync{}, mBorderless{}, mShowLog{}, mWriteLog{}, mShowCursor{};
@@ -87,6 +90,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
   cfg.showLogWindow = true;
   cfg.writeLogToFile = true;
   cfg.showCursor = false;
+  cfg.mouseControl = MouseControl::AUTO_SLOW;
   cfg.keyMap[VirtualKey::KEY_SHOT] = std::make_shared<InputMapping>(SDL::SCANCODE_A, 3, SDL::GAMEPAD_BUTTON_NORTH);
 
   REQUIRE(cfg.saveConfigFile());
@@ -107,6 +111,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
   cfg.showLogWindow = false;
   cfg.writeLogToFile = false;
   cfg.showCursor = true;
+  cfg.mouseControl = MouseControl::OFF;
   cfg.keyMap[VirtualKey::KEY_SHOT] = std::make_shared<InputMapping>(SDL::SCANCODE_Z, 0, SDL::GAMEPAD_BUTTON_SOUTH);
 
   REQUIRE(cfg.loadConfigFile());
@@ -125,6 +130,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
   CHECK(cfg.showLogWindow);
   CHECK(cfg.writeLogToFile);
   CHECK_FALSE(cfg.showCursor);
+  CHECK(cfg.mouseControl == MouseControl::AUTO_SLOW);
 
   const Rc<InputMapping> shot = cfg.getVirtualKey(VirtualKey::KEY_SHOT);
   REQUIRE(shot != nullptr);
@@ -205,3 +211,20 @@ TEST_CASE("configuration: th_dnh.def's window size list replaces the default siz
   CHECK(cfg.renderWidth == 640);
 }
 
+TEST_CASE("configuration: mouse control names and th_dnh.def default") {
+  using Config = DnhConfiguration;
+  for (const MouseControl mode : {MouseControl::OFF, MouseControl::ON, MouseControl::AUTO_SLOW}) {
+    CHECK(Config::parseMouseControl(Config::mouseControlName(mode)) == mode);
+  }
+  CHECK(Config::parseMouseControl("Auto-Slow") == MouseControl::AUTO_SLOW);
+  CHECK_FALSE(Config::parseMouseControl("always").has_value());
+
+  const ConfigSandbox sandbox;
+  auto &cfg = Config::instance();
+  cfg.mouseControl = MouseControl::OFF;
+  REQUIRE(cfg.loadDefinitionText("[input]\nmouseControl = \"on\"\n"));
+  CHECK(cfg.mouseControl == MouseControl::ON);
+
+  REQUIRE(cfg.loadDefinitionText("[input]\nmouseControl = \"always\"\n"));
+  CHECK(cfg.mouseControl == MouseControl::ON); // an unknown name keeps what was there
+}

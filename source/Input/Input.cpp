@@ -4,6 +4,7 @@
 
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
+#include "Core/MouseSteering.hpp"
 
 using namespace glm;
 
@@ -73,10 +74,15 @@ bool Input::pollKeyboard() {
 }
 
 bool Input::pollMouse() {
-  const BitArray<32> state = SDL::GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
+  const SDL::MouseButtonFlags state = SDL::GetMouseState(&mMouseDevice.position.x, &mMouseDevice.position.y);
 
-  for (const size_t i : views::iota(size_t{0}, mMouseDevice.state.size())) {
-    mMouseDevice.state.set(i, state.test(i));
+  // SDL numbers the buttons left, middle, right; MouseButton is left, right, middle. (Copying the bits one to one made the
+  // engine's "right button" the middle one.)
+  static constexpr Array<SDL::MouseButton, MOUSE_BUTTON_COUNT> SDL_BUTTONS{
+    SDL::BUTTON_LEFT, SDL::BUTTON_RIGHT, SDL::BUTTON_MIDDLE, SDL::BUTTON_X1, SDL::BUTTON_X2,
+  };
+  for (const size_t i : views::iota(size_t{0}, SDL_BUTTONS.size())) {
+    mMouseDevice.state.set(i, (state & SDL::ButtonMask(SDL_BUTTONS[i])) != 0);
   }
 
   return true;
@@ -171,6 +177,11 @@ void Input::update() {
     }
 
     vk->state = state;
+  }
+
+  // (the keyboard's say, kept for getRealVirtualKeyState: applySyntheticKeys changes the mappings' states afterwards)
+  for (const auto &[id, vk] : mKeyMap) {
+    if (const int slot = slotOf(id); slot >= 0) mRealKeyState[static_cast<size_t>(slot)] = vk->state;
   }
 }
 
@@ -377,6 +388,27 @@ void Input::replayAdvance() {
     mReplayCurrent = mReplayPosition < mReplayFrames.size() ? mReplayFrames[mReplayPosition++] : 0;
     return;
   }
+}
+
+uint32_t Input::keyBit(const VirtualKey id) {
+  const int slot = replaySlot(id);
+  return slot >= 0 ? 1u << slot : 0u;
+}
+
+KeyState Input::getRealVirtualKeyState(const VirtualKey id) {
+  const int slot = slotOf(id);
+  if (slot >= 0) return mRealKeyState[static_cast<size_t>(slot)];
+  const Rc<InputMapping> key = getVirtualKey(id);
+  return key ? key->state : KeyState::KEY_FREE;
+}
+
+void Input::applySyntheticKeys(const uint32_t held) {
+  for (const auto &[id, vk] : mKeyMap) {
+    const uint32_t bit = keyBit(id);
+    if (bit == 0) continue;
+    vk->state = mergeSyntheticKeyState(vk->state, (held & bit) != 0, (mSyntheticHeld & bit) != 0);
+  }
+  mSyntheticHeld = held;
 }
 
 Rc<InputMapping> Input::getVirtualKey(const VirtualKey id) { return findOptional(mKeyMap, id); }

@@ -7,7 +7,7 @@
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
-#include "Scripting/DotNetHost.hpp"
+#include "Input/MouseSteering.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "ScriptSelectScene.hpp"
 
@@ -68,6 +68,7 @@ void StageScene::teardown() {
   mHandle = 0;
 
   Input::instance().replayStop();
+  MouseSteering::instance().release(); // (the player is going: the cursor and the keys it held come back)
 
   // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player.
   ScriptObjectRegistry::instance().clear();
@@ -137,7 +138,7 @@ void StageScene::update() {
     return;
   }
 
-  Input::instance().replayAdvance(); // replay recording / playback of the stage's keys (a no-op outside replays)
+  MouseSteering::instance().update(); // (presses the player's keys for the mouse, before a recording takes them)
   host.tick();
   ScriptObjectRegistry::instance().renderAll();
   StgHarness::instance().tick();

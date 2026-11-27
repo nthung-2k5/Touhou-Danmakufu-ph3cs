@@ -26,6 +26,8 @@ add_executable(DnhExecutor
 
     ${DNH_BUILTIN_SHADER_HEADER}
 
+    Input/MouseSteering.cpp
+    Input/MouseSteering.hpp
     Input/ReplayInputManager.cpp
 
     Scripting/DotNetHost.cpp

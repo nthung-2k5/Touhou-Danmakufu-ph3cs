@@ -1160,6 +1160,7 @@ void OptionPanel::defaultSettings() {
   mConfig.showLogWindow = false;
   mConfig.writeLogToFile = false;
   mConfig.showCursor = true;
+  mConfig.mouseControl = MouseControl::OFF;
 
   mExecutablePath = DNH_EXE_NAME;
 }
@@ -1216,6 +1217,31 @@ void OptionPanel::processGui() {
     ImGui::Checkbox("Show LogWindow on startup", &mConfig.showLogWindow);
     ImGui::Checkbox("Save LogWindow logs to file", &mConfig.writeLogToFile);
     ImGui::Checkbox("Hide mouse cursor", &mConfig.showCursor);
+
+    {
+      struct MouseEntry {
+        MouseControl mode;
+        const char *label;
+        const char *hint;
+      };
+      static constexpr MouseEntry MOUSE[] = {
+        {MouseControl::OFF, "Off", "The keyboard and the gamepad only."},
+        {MouseControl::ON, "On", "In a stage the player walks to the mouse cursor. Left button bombs; right button turns the mouse control off and on. Arrow keys take over while pressed."},
+        {MouseControl::AUTO_SLOW, "On, creep near the cursor", "As On, and the player moves slowly when it is close to the cursor, for precise dodging."},
+      };
+
+      const auto current = ranges::find(MOUSE, mConfig.mouseControl, &MouseEntry::mode);
+      ImGui::SetNextItemWidth(260.0f);
+      if (ImGui::BeginCombo("Mouse control", current != std::end(MOUSE) ? current->label : "", 0)) {
+        for (const MouseEntry &entry : MOUSE) {
+          const bool selected = mConfig.mouseControl == entry.mode;
+          if (ImGui::Selectable(entry.label, selected)) mConfig.mouseControl = entry.mode;
+          if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.hint);
+          if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+      }
+    }
 
     ImGui::Dummy(ImVec2(0, 1));
     ImGuiEndGroupPanel();

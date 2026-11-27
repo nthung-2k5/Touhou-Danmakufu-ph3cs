@@ -1,6 +1,7 @@
 #include "Graphics.hpp"
 
 #include "Camera.hpp"
+#include "FrameRenderer.hpp"
 #include "GLState.hpp"
 #include "MainWindow.hpp"
 
@@ -148,6 +149,51 @@ vec2 Graphics::mousePosition() const {
   float x = 0.f, y = 0.f;
   SDL::GetMouseState(&x, &y);
   return vec2{x, y};
+}
+
+vec2 Graphics::frameFromMouse(const vec2 mouse) const {
+  if (!mWindow) return mouse;
+  SDL_Window *window = mWindow->window().get();
+
+  // The mouse is in window units, the picture in pixels (they differ on a high-density display).
+  int pointsW = 0, pointsH = 0, pixelsW = 0, pixelsH = 0;
+  SDL_GetWindowSize(window, &pointsW, &pointsH);
+  SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH);
+  const glm::dvec2 pixel{
+    pointsW > 0 ? mouse.x * pixelsW / pointsW : mouse.x, pointsH > 0 ? mouse.y * pixelsH / pointsH : mouse.y
+  };
+
+  const glm::dvec2 frame = frameFromWindow(
+    FrameRenderer::instance().displayFit(), pixel, glm::ivec2{static_cast<int>(renderWidth()), static_cast<int>(renderHeight())}
+  );
+  return vec2{static_cast<float>(frame.x), static_cast<float>(frame.y)};
+}
+
+vec2 Graphics::stageFromMouse(const vec2 mouse) const {
+  const vec2 frame = frameFromMouse(mouse);
+
+  // The stage frame sits at its rectangle. (Its content is drawn shifted by the shake, see updateWorldMatrix; that is left out on
+  // purpose - the player would be steered back and forth by every frame of a shake.)
+  return vec2{
+    frame.x - static_cast<float>(mWorldViewportRect.x()),
+    frame.y - static_cast<float>(mWorldViewportRect.y()),
+  };
+}
+
+bool Graphics::windowHasFocus() const {
+  return mWindow && (SDL_GetWindowFlags(mWindow->window().get()) & SDL_WINDOW_INPUT_FOCUS) != 0;
+}
+
+void Graphics::captureMouse(const bool capture, const bool hide) {
+  if (!mWindow) return;
+  SDL_SetWindowMouseGrab(mWindow->window().get(), capture);
+  // Without a capture the cursor is what the game's own setting says (the config's "hide mouse cursor").
+  const bool hidden = capture ? hide : !mConfig.showCursor;
+  if (hidden) {
+    SDL::HideCursor();
+  } else {
+    SDL::ShowCursor();
+  }
 }
 
 void Graphics::saveFramebufferToFile(const String &path) {

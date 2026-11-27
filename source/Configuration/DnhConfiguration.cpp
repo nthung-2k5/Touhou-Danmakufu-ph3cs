@@ -76,6 +76,31 @@ const char *DnhConfiguration::scalingModeName(const ScalingMode mode) {
   return "bilinear";
 }
 
+Option<MouseControl> DnhConfiguration::parseMouseControl(const Str text) {
+  const auto is = [&](const Str name) {
+    return ranges::equal(text, name, [](const char a, const char b) {
+      return std::tolower(static_cast<unsigned char>(a)) == b;
+    });
+  };
+
+  if (is("off")) return MouseControl::OFF;
+  if (is("on")) return MouseControl::ON;
+  if (is("auto-slow")) return MouseControl::AUTO_SLOW;
+  return {};
+}
+
+const char *DnhConfiguration::mouseControlName(const MouseControl mode) {
+  switch (mode) {
+  case MouseControl::OFF:
+    return "off";
+  case MouseControl::ON:
+    return "on";
+  case MouseControl::AUTO_SLOW:
+    return "auto-slow";
+  }
+  return "off";
+}
+
 bool DnhConfiguration::loadDefinitionFile() {
   std::ifstream file{Path::getExecutableDirectory() / "th_dnh.def", std::ios::binary};
   if (!file) {
@@ -123,6 +148,15 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
                     .value_or(20);
 
   enableUnfocusedProcessing = table.at_path("window.unfocusedProcessing").value_or(false);
+
+  // The game's default; the player's own choice (config.dat, read after this) wins.
+  if (const auto name = table.at_path("input.mouseControl").value<Str>()) {
+    if (const auto parsed = parseMouseControl(*name)) {
+      mouseControl = *parsed;
+    } else {
+      DNH_LOG_WARNING("th_dnh.def: input.mouseControl = \"{}\" is not off, on or auto-slow; using off", *name);
+    }
+  }
 
   if (const auto name = table.at_path("window.scaling").value<Str>()) {
     if (const auto parsed = parseScalingMode(*name)) {
@@ -219,6 +253,9 @@ bool DnhConfiguration::loadConfigFile() {
   showLogWindow = record.getRecordAsBoolean(nameof(showLogWindow), showLogWindow);
   writeLogToFile = record.getRecordAsBoolean(nameof(writeLogToFile), writeLogToFile);
   showCursor = record.getRecordAsBoolean(nameof(showCursor), showCursor);
+  if (MouseControl saved{}; record.getRecord(nameof(mouseControl), saved) && saved <= MouseControl::AUTO_SLOW) {
+    mouseControl = saved;
+  }
 
   return true;
 }
@@ -263,6 +300,7 @@ bool DnhConfiguration::saveConfigFile() {
   record.setRecord(nameof(showLogWindow), showLogWindow);
   record.setRecord(nameof(writeLogToFile), writeLogToFile);
   record.setRecord(nameof(showCursor), showCursor);
+  record.setRecord(nameof(mouseControl), mouseControl);
 
   return record.writeToFile(Path::getExecutableDirectory() / "config.dat", DATA_VERSION_CONFIG);
 }

@@ -46,11 +46,15 @@ public:
   bool showLogWindow{false};
   bool writeLogToFile{false};
   bool showCursor{true};
+  MouseControl mouseControl{MouseControl::OFF}; // the mouse steers the player in a stage (th_dnh.def input.mouseControl, config.dat)
 
   // "nearest" / "bilinear" / "bicubic" / "integer" / "sharp-bilinear" / "lanczos" / "pixel-art" (any case); nothing for any other text.
   [[nodiscard]] static Option<ScalingMode> parseScalingMode(Str text);
   [[nodiscard]] static const char *scalingModeName(ScalingMode mode);
 
+  // "off" / "on" / "auto-slow" (any case); nothing for any other text.
+  [[nodiscard]] static Option<MouseControl> parseMouseControl(Str text);
+  [[nodiscard]] static const char *mouseControlName(MouseControl mode);
 
   bool loadDefinitionFile();
 

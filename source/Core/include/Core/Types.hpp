@@ -77,6 +77,13 @@ enum class ScalingMode : uint8_t {
   PIXEL_ART,       // texels stay flat, their edges one output pixel wide at any size
 };
 
+// Whether the mouse steers the player while a stage runs (by pressing the arrow keys for it, so replays stay valid).
+enum class MouseControl : uint8_t {
+  OFF,
+  ON,        // the player walks to the cursor; left button = bomb, right button = turn the mouse control off/on
+  AUTO_SLOW, // the same, and the player creeps (slow speed) when it is near the cursor
+};
+
 enum class BlendMode : uint8_t {
   NONE,        // No blending
   ALPHA,       // Alpha blending

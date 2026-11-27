@@ -105,6 +105,8 @@ private:
   Vec<uint32_t> mReplayFrames;
   size_t mReplayPosition{0};
   uint32_t mReplayCurrent{0};
+  uint32_t mSyntheticHeld{0}; // applySyntheticKeys() of the frame before
+  Array<KeyState, 32> mRealKeyState{}; // by replay slot: the keyboard's say, before applySyntheticKeys()
 
   static int replaySlot(VirtualKey id);
   uint32_t packReplayKeys();
@@ -142,6 +144,18 @@ public:
   void deleteKeyMap(const VirtualKey id) { mKeyMap.erase(id); };
 
   void clearKeyMap() { mKeyMap.clear(); };
+
+  // Keys something other than the keyboard holds this frame (the mouse steering the player). `held` has the bits of
+  // keyBit(): they read as pressed (push, then hold, then pull when let go) unless the keyboard holds them itself. Call it
+  // every frame while it is in use - with 0 when nothing is held, to let the keys go - after update() and before
+  // replayAdvance(), so a recording takes them for what they are: key presses.
+  void applySyntheticKeys(uint32_t held);
+
+  // The bit of a replay key (the arrows, shot, bomb, slow move, user 1/2) in applySyntheticKeys(); 0 for any other key.
+  static uint32_t keyBit(VirtualKey id);
+
+  // What the keyboard (or pad) alone says of a key this frame, whatever a replay or applySyntheticKeys() made of it.
+  KeyState getRealVirtualKeyState(VirtualKey id);
 
   KeyState getVirtualKeyState(VirtualKey id);
   Rc<InputMapping> getVirtualKey(VirtualKey id);

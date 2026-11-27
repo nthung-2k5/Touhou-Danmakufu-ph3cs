@@ -22,6 +22,7 @@ add_executable(DnhTests
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
     native/MathTest.cpp
+    native/MouseSteeringTest.cpp
     native/PathTest.cpp
     native/RecordBufferTest.cpp
 )

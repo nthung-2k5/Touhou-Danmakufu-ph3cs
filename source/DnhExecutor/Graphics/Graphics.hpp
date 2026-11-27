@@ -201,6 +201,20 @@ public:
 
   vec2 mousePosition() const;
 
+  // Where a mouse position (as Input reports it: window coordinates) points to in the STG frame's own coordinates, the ones the
+  // stage's objects have - through the letterbox and the frame rectangle (not the screen shake: a mouse that stands still points
+  // to the same place however the picture is shaking). Outside the frame it is outside 0..width/height.
+  [[nodiscard]] vec2 stageFromMouse(vec2 mouse) const;
+
+  // Where a mouse position points to in the picture the game draws (the render area, 640x480 by default, y down) - the coordinates of
+  // GetMouseX / GetMouseY. Outside the picture (in the letterbox, or off the window) it is outside 0..width/height.
+  [[nodiscard]] vec2 frameFromMouse(vec2 mouse) const;
+
+  // Keeps the cursor inside the window (and hides it, if `hide`); false gives both back. Only while the window has the focus.
+  void captureMouse(bool capture, bool hide);
+
+  [[nodiscard]] bool windowHasFocus() const;
+
   const Box<WorldCamera> &camera() { return mCamera; }
 
   const Box<ScreenCamera> &camera2D() { return mCamera2D; }
