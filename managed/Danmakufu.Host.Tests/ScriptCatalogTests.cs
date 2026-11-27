@@ -8,13 +8,13 @@ namespace Danmakufu.Host.Tests;
     ReplayName = "Fx", Background = "bg.png", System = "sys.cs", Players = ["player_a", "player_b"])]
 public sealed class CatalogFixtureFull : DanmakufuScript
 {
-    public override IEnumerable<object?> MainLoop() { yield break; }
+    public override IEnumerable<Yield> MainLoop() { yield break; }
 }
 
 [Script(ScriptType.Single, Title = "Plain")]
 public sealed class CatalogFixturePlain : DanmakufuScript
 {
-    public override IEnumerable<object?> MainLoop() { yield break; }
+    public override IEnumerable<Yield> MainLoop() { yield break; }
 }
 
 public class ScriptCatalogTests

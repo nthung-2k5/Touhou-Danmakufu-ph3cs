@@ -50,7 +50,28 @@ public class ScriptLoadContextTests : IDisposable
     }
 
     [Fact]
-    public void ScriptDirectoryOfAnUnknownAssemblyIsEmpty() => Assert.Equal("", Scheduler.ScriptDirectoryOf(""));
+    public void ScriptDirectoryComesFromWhatTheEngineToldUs()
+    {
+        // An assembly the engine loaded from memory has no Location: the folder it was started from is remembered
+        var assembly = typeof(Danmakufu.Host.Scheduler).Assembly;
+        Scheduler.Remember(assembly, "script/remembered/");
+        Assert.Equal("script/remembered/", Scheduler.ScriptDirectoryOf(assembly));
+    }
+
+    [Fact]
+    public void DirectoryIsKnownByLoadContextBeforeAnyScriptCodeRuns()
+    {
+        // The engine names the folder for the context it creates, then loads the DLL into it: nothing of the script has run yet
+        string path = CopyOfSomeAssembly();
+        var context = new System.Runtime.Loader.AssemblyLoadContext("script-test-42", isCollectible: true);
+        HostEntry.RememberContext("script-test-42", "script/by_context/");
+
+        using var stream = new MemoryStream(File.ReadAllBytes(path)); // from memory, like the engine: no file stays locked
+        var assembly = context.LoadFromStream(stream);
+        Assert.Equal("script/by_context/", Scheduler.DirectoryOf(assembly));
+
+        context.Unload();
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference LoadAndRetire(string path)

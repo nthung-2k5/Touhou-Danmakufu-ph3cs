@@ -4,12 +4,12 @@ namespace Danmakufu.Host.Tests;
 
 public class TaskManagerTests
 {
-    private static IEnumerable<object?> Record(List<string> log, string name, int steps)
+    private static IEnumerable<Yield> Record(List<string> log, string name, int steps)
     {
         for (int i = 0; i < steps; i++)
         {
             log.Add($"{name}{i}");
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
@@ -52,13 +52,13 @@ public class TaskManagerTests
         var log = new List<string>();
         var tasks = new TaskManager();
 
-        IEnumerable<object?> Spawner()
+        IEnumerable<Yield> Spawner()
         {
             log.Add("spawner");
             tasks.Add(Record(log, "child", 1));
-            yield return null;
+            yield return Wait.Frame;
             log.Add("spawner-again");
-            yield return null;
+            yield return Wait.Frame;
         }
 
         tasks.Add(Spawner());
@@ -75,12 +75,12 @@ public class TaskManagerTests
         var log = new List<string>();
         var tasks = new TaskManager();
 
-        IEnumerable<object?> Main()
+        IEnumerable<Yield> Main()
         {
             log.Add("before");
-            yield return Record(log, "sub", 2);
+            yield return Record(log, "sub", 2); // an IEnumerable<Yield> converts to the union by itself
             log.Add("after");
-            yield return null;
+            yield return Wait.Frame;
         }
 
         tasks.Add(Main());
@@ -98,13 +98,57 @@ public class TaskManagerTests
         var log = new List<string>();
         var tasks = new TaskManager();
 
-        IEnumerable<object?> Empty() { yield break; }
+        IEnumerable<Yield> Empty() { yield break; }
 
-        IEnumerable<object?> Main()
+        IEnumerable<Yield> Main()
         {
             yield return Empty();
             log.Add("ran");
-            yield return null;
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Main());
+        tasks.Tick();
+        Assert.Equal(["ran"], log);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Frames_resumes_exactly_that_many_ticks_later(int count)
+    {
+        // Same as the old "loop (count) { yield; }": code after the wait runs `count` ticks after the one that asked
+        int tick = 0;
+        int resumedAt = -1;
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Main()
+        {
+            yield return Wait.Frames(count);
+            resumedAt = tick;
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Main());
+        for (tick = 1; tick <= count + 2 && resumedAt < 0; tick++) tasks.Tick();
+
+        Assert.Equal(count + 1, resumedAt); // tick 1 is the one that yields; it resumes `count` ticks after
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void Frames_of_zero_or_less_does_not_wait(int count)
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Main()
+        {
+            yield return Wait.Frames(count);
+            log.Add("ran");
+            yield return Wait.Frame;
         }
 
         tasks.Add(Main());
@@ -113,14 +157,91 @@ public class TaskManagerTests
     }
 
     [Fact]
+    public void Until_checks_at_once_then_once_per_tick()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        bool open = false;
+        int checks = 0;
+
+        IEnumerable<Yield> Main()
+        {
+            yield return Wait.Until(() => { checks++; return open; });
+            log.Add("through");
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Main());
+        tasks.Tick();
+        Assert.Equal(1, checks); // asked straight away
+        Assert.Empty(log);
+
+        tasks.Tick();
+        Assert.Equal(2, checks);
+        Assert.Empty(log);
+
+        open = true;
+        tasks.Tick(); // true now: the task carries on within this same tick
+        Assert.Equal(3, checks);
+        Assert.Equal(["through"], log);
+    }
+
+    [Fact]
+    public void Until_a_condition_that_already_holds_does_not_wait()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Main()
+        {
+            yield return Wait.Until(() => true);
+            log.Add("ran");
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Main());
+        tasks.Tick();
+        Assert.Equal(["ran"], log);
+    }
+
+    [Fact]
+    public void A_wait_inside_a_sub_routine_holds_the_whole_task()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Sub()
+        {
+            log.Add("sub");
+            yield return Wait.Frames(3);
+            log.Add("sub-done");
+        }
+
+        IEnumerable<Yield> Main()
+        {
+            yield return Sub();
+            log.Add("main");
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Main());
+        tasks.Tick(); // tick 1: sub starts, waits
+        tasks.Tick(); // 2
+        tasks.Tick(); // 3
+        Assert.Equal(["sub"], log);
+        tasks.Tick(); // 4: three ticks after the one that asked
+        Assert.Equal(["sub", "sub-done", "main"], log);
+    }
+
+    [Fact]
     public void A_throwing_task_ends_without_stopping_the_others()
     {
         var log = new List<string>();
         var tasks = new TaskManager();
 
-        IEnumerable<object?> Bad()
+        IEnumerable<Yield> Bad()
         {
-            yield return null;
+            yield return Wait.Frame;
             throw new InvalidOperationException("boom");
         }
 
@@ -150,11 +271,11 @@ public class TaskManagerTests
         var log = new List<string>();
         var tasks = new TaskManager();
 
-        IEnumerable<object?> Stopper()
+        IEnumerable<Yield> Stopper()
         {
             log.Add("stop");
             tasks.RequestStop();
-            yield return null;
+            yield return Wait.Frame;
             log.Add("never");
         }
 
@@ -171,14 +292,15 @@ public class TaskManagerTests
 
     // Never finishes; records whether its enumerator was disposed. (A C# iterator that was never started has
     // no finally block to observe, so a hand-written enumerator is needed to see a pending routine disposed.)
-    private sealed class Endless : IEnumerable<object?>, IEnumerator<object?>
+    private sealed class Endless : IEnumerable<Yield>, IEnumerator<Yield>
     {
         public bool Disposed { get; private set; }
-        public object? Current => null;
+        public Yield Current => Wait.Frame;
+        object System.Collections.IEnumerator.Current => Current;
         public bool MoveNext() => true;
         public void Reset() { }
         public void Dispose() => Disposed = true;
-        public IEnumerator<object?> GetEnumerator() => this;
+        public IEnumerator<Yield> GetEnumerator() => this;
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => this;
     }
 
@@ -199,5 +321,198 @@ public class TaskManagerTests
         Assert.Equal(0, tasks.Count);
         Assert.True(running.Disposed);
         Assert.True(pending.Disposed);
+    }
+
+    // The script base class is a thin wrapper over the manager: Initialize's tasks run before MainLoop's.
+    [Script(ScriptType.Single, Stage = false)] // not a stage: that would need the engine
+    private sealed class Probe(List<string> log) : DanmakufuScript
+    {
+        public override void Initialize()
+        {
+            log.Add("init");
+            AddTask(Record(log, "init-task", 1));
+        }
+
+        public override IEnumerable<Yield> MainLoop()
+        {
+            log.Add("main");
+            yield return Wait.Frame;
+        }
+    }
+
+    [Fact]
+    public void A_script_starts_with_Initialize_then_runs_until_its_last_task_is_done()
+    {
+        var log = new List<string>();
+        var script = new Probe(log);
+
+        Assert.Equal(1, script.EngineStart("script/x/", "", ""));
+        Assert.Equal(["init"], log);
+
+        Assert.Equal(1, script.EngineTick());
+        Assert.Equal(["init", "init-task0", "main"], log); // tasks Initialize started run before MainLoop
+
+        Assert.Equal(0, script.EngineTick()); // both bodies had one step: they finish on the second tick, and the script is over
+    }
+
+    // A stand-in for a sprite: what `using var sprite = new Sprite2D();` does in a task is run Dispose when the task goes away
+    private sealed class Owned(List<string> log, string name) : IDisposable
+    {
+        public void Dispose() => log.Add($"dispose {name}");
+    }
+
+    private static IEnumerable<Yield> Owner(List<string> log, string name, int steps)
+    {
+        using var owned = new Owned(log, name);
+        for (int i = 0; i < steps; i++) yield return Wait.Frame;
+        log.Add($"{name} done");
+    }
+
+    private static IEnumerable<Yield> OwnerOfNested(List<string> log)
+    {
+        using var outer = new Owned(log, "outer");
+        yield return Owner(log, "inner", 100); // a called routine, with its own object
+    }
+
+    [Fact]
+    public void A_using_in_a_task_is_disposed_when_the_task_ends()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(Owner(log, "a", 1));
+        tasks.Tick();
+        Assert.Empty(log);
+        tasks.Tick();
+        Assert.Equal(["a done", "dispose a"], log);
+    }
+
+    [Fact]
+    public void A_using_in_a_task_is_disposed_when_the_script_closes()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(Owner(log, "a", 100));
+        tasks.Tick();
+        tasks.RequestStop(); // CloseScript
+        tasks.Tick();
+        Assert.Equal(["dispose a"], log);
+        Assert.Equal(0, tasks.Count);
+    }
+
+    [Fact]
+    public void Objects_of_a_routine_it_called_are_disposed_innermost_first()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(OwnerOfNested(log));
+        tasks.Tick();
+        tasks.Clear(); // the owning script unloads
+        Assert.Equal(["dispose inner", "dispose outer"], log);
+    }
+
+    [Fact]
+    public void Tasks_that_never_started_are_cleared_too()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(Owner(log, "a", 100)); // queued, not ticked: its body never ran, so there is nothing to dispose
+        tasks.Clear();
+        Assert.Empty(log);
+        Assert.Equal(0, tasks.Count);
+    }
+
+    private static IEnumerable<Yield> CleansUpBadly(TaskManager tasks, List<string> log)
+    {
+        try
+        {
+            yield return Wait.Frame;
+        }
+        finally
+        {
+            log.Add("bad cleanup");
+            tasks.Add(Owner(log, "added by the cleanup", 100));
+            throw new InvalidOperationException("boom");
+        }
+    }
+
+    [Fact]
+    public void A_bad_cleanup_does_not_stop_the_other_tasks_being_cleared()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(CleansUpBadly(tasks, log));
+        tasks.Add(Owner(log, "a", 100));
+        tasks.Tick();
+
+        var stderr = Console.Error;
+        Console.SetError(TextWriter.Null);
+        try
+        {
+            tasks.Clear();
+        }
+        finally
+        {
+            Console.SetError(stderr);
+        }
+
+        Assert.Equal(["bad cleanup", "dispose a"], log);
+        Assert.Equal(0, tasks.Count);
+    }
+
+    private sealed class Parent(List<string> log) : DanmakufuScript
+    {
+        public override IEnumerable<Yield> MainLoop()
+        {
+            StartScript(new Child(log));
+            yield return Wait.Frames(100);
+        }
+    }
+
+    private sealed class Child(List<string> log) : DanmakufuScript
+    {
+        public override IEnumerable<Yield> MainLoop() => Owner(log, "child", 100);
+    }
+
+    [Fact]
+    public void Stopping_a_script_also_stops_the_tasks_of_the_scripts_it_started()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var parent = new Parent(log);
+        parent.Attach(tasks, "");
+        tasks.Add(parent.MainLoop());
+        tasks.Tick(); // MainLoop starts the child
+        tasks.Tick(); // the child's own task begins
+        Assert.Empty(log);
+
+        tasks.Clear();
+        Assert.Equal(["dispose child"], log);
+    }
+
+    private static IEnumerable<Yield> OwnerThatThrows(List<string> log)
+    {
+        using var owned = new Owned(log, "a");
+        yield return Wait.Frame;
+        throw new InvalidOperationException("boom");
+    }
+
+    [Fact]
+    public void A_using_in_a_task_is_disposed_when_the_task_throws()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(OwnerThatThrows(log));
+        var stderr = Console.Error;
+        Console.SetError(TextWriter.Null); // the manager reports the exception there
+        try
+        {
+            tasks.Tick();
+            tasks.Tick();
+        }
+        finally
+        {
+            Console.SetError(stderr);
+        }
+        Assert.Equal(["dispose a"], log);
     }
 }
