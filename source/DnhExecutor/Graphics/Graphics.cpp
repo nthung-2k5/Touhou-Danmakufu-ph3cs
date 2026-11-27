@@ -8,6 +8,7 @@
 #include "Texture.hpp"
 
 #include "Configuration/DnhConfiguration.hpp"
+#include "Core/DisplayScaling.hpp"
 #include "Core/Log.hpp"
 #include "Main/Application.hpp"
 

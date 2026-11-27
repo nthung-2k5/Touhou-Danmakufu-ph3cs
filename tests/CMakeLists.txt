@@ -20,6 +20,7 @@ add_executable(DnhTests
     native/ArchiveTest.cpp
     native/AssetManagerTest.cpp
     native/ConfigurationTest.cpp
+    native/DisplayScalingTest.cpp
     native/MathTest.cpp
     native/PathTest.cpp
     native/RecordBufferTest.cpp

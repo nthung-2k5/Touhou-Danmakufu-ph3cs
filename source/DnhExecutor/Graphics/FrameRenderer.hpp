@@ -3,6 +3,8 @@
 #include "RenderLayer.hpp"
 #include "UBO.hpp"
 
+#include "Core/DisplayScaling.hpp"
+
 namespace danmakufu {
 //****************************************************************************
 // FrameRenderer
@@ -35,6 +37,7 @@ class FrameRenderer final : public Singleton<FrameRenderer> {
 
   RenderLayerStack mLayers;
   float mTime{0.f};
+  DisplayFit mDisplayFit; // where the last frame landed in the window
 
   FrameRenderer() = default;
 
@@ -66,7 +69,7 @@ class FrameRenderer final : public Singleton<FrameRenderer> {
 
   // Draws a 3-vertex fullscreen triangle with `program`, sampling `source` on unit 0 and
   // reading ObjectData from `objectData`.
-  void drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData) const;
+  void drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData, bool nearest = false) const;
 
 public:
   static void initialize();
@@ -86,6 +89,10 @@ public:
 
   // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame.
   void requestObjectPass(const Rc<Texture> &target, RenderObject *object, bool clear);
+
+  // Where the frame was last drawn in the window, in window pixels (top-left origin): the window minus the black bars. A window
+  // position maps to a frame position through it (the frame is renderSize big).
+  const DisplayFit &displayFit() const { return mDisplayFit; }
 
   // Renders the full scene into the window's default framebuffer (size in pixels). The caller
   // swaps buffers afterwards.

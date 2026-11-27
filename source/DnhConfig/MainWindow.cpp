@@ -261,6 +261,7 @@ void DevicePanel::defaultSettings() {
   mConfig.borderlessFullscreen = true;
 
   mConfig.windowSizeIndex = 0;
+  mConfig.scalingMode = ScalingMode::BILINEAR;
   mSelectedMSAA = 0; // No multisampling
 }
 
@@ -303,6 +304,33 @@ void DevicePanel::processGui() {
         for (int i = 0; i < mConfig.windowSizeList.size(); ++i) {
           const bool selected = mConfig.windowSizeIndex == i;
           if (ImGui::Selectable(windowSizeToString(i).c_str(), selected)) mConfig.windowSizeIndex = i;
+
+          if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+      }
+
+      struct ScalingEntry {
+        ScalingMode mode;
+        const char *label;
+        const char *hint;
+      };
+      static constexpr ScalingEntry SCALING[] = {
+        {ScalingMode::BILINEAR, "Bilinear", "Smooth at any size."},
+        {ScalingMode::BICUBIC, "Bicubic", "Smooth but sharper than bilinear; best for sizes that are not a whole multiple."},
+        {ScalingMode::SHARP_BILINEAR, "Sharp bilinear", "Hard pixels at the whole multiple below the size, then linear. Crisper than bilinear from 2x up; the same below 2x."},
+        {ScalingMode::LANCZOS, "Lanczos", "Sharpest smooth filter; can ring slightly around hard edges."},
+        {ScalingMode::PIXEL_ART, "Pixel art", "Flat pixels with clean one-pixel edges at any size; best for pixel-art sprites."},
+        {ScalingMode::NEAREST, "Nearest", "Hard pixels at any size (uneven at sizes that are not a whole multiple)."},
+        {ScalingMode::INTEGER, "Integer", "Hard pixels at the largest whole multiple that fits; black bars around it."},
+      };
+
+      const auto current = ranges::find(SCALING, mConfig.scalingMode, &ScalingEntry::mode);
+      if (ImGui::BeginCombo("Scaling", current != std::end(SCALING) ? current->label : "", 0)) {
+        for (const ScalingEntry &entry : SCALING) {
+          const bool selected = mConfig.scalingMode == entry.mode;
+          if (ImGui::Selectable(entry.label, selected)) mConfig.scalingMode = entry.mode;
+          if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.hint);
 
           if (selected) ImGui::SetItemDefaultFocus();
         }

@@ -14,6 +14,7 @@ public:
     auto &c = DnhConfiguration::instance();
     mScreenMode = c.screenMode;
     mColorMode = c.colorMode;
+    mScalingMode = c.scalingMode;
     mFpsType = c.fpsType;
     mWindowSizeIndex = c.windowSizeIndex;
     mUseVSync = c.useVSync;
@@ -36,6 +37,7 @@ public:
     auto &c = DnhConfiguration::instance();
     c.screenMode = mScreenMode;
     c.colorMode = mColorMode;
+    c.scalingMode = mScalingMode;
     c.fpsType = mFpsType;
     c.windowSizeIndex = mWindowSizeIndex;
     c.useVSync = mUseVSync;
@@ -55,6 +57,7 @@ public:
 private:
   ScreenMode mScreenMode{};
   ColorMode mColorMode{};
+  ScalingMode mScalingMode{};
   RefreshRate mFpsType{};
   int mWindowSizeIndex{};
   bool mUseVSync{}, mBorderless{}, mShowLog{}, mWriteLog{}, mShowCursor{};
@@ -72,6 +75,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
 
   cfg.screenMode = ScreenMode::FULLSCREEN;
   cfg.colorMode = ColorMode::COLOR_MODE_16BIT;
+  cfg.scalingMode = ScalingMode::PIXEL_ART;
   cfg.fpsType = RefreshRate::FPS_HALF;
   cfg.windowSizeIndex = 2;
   cfg.useVSync = false;
@@ -91,6 +95,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
   // forget everything, then load it back
   cfg.screenMode = ScreenMode::WINDOWED;
   cfg.colorMode = ColorMode::COLOR_MODE_32BIT;
+  cfg.scalingMode = ScalingMode::BILINEAR;
   cfg.fpsType = RefreshRate::FPS_NORMAL;
   cfg.windowSizeIndex = 0;
   cfg.useVSync = true;
@@ -108,6 +113,7 @@ TEST_CASE("configuration: saved settings are loaded back") {
 
   CHECK(cfg.screenMode == ScreenMode::FULLSCREEN);
   CHECK(cfg.colorMode == ColorMode::COLOR_MODE_16BIT);
+  CHECK(cfg.scalingMode == ScalingMode::PIXEL_ART);
   CHECK(cfg.fpsType == RefreshRate::FPS_HALF);
   CHECK(cfg.windowSizeIndex == 2);
   CHECK_FALSE(cfg.useVSync);
@@ -154,3 +160,48 @@ TEST_CASE("configuration: the window size list scales the render size") {
   CHECK(cfg.windowSizeList[0] == glm::ivec2{640, 480});
   CHECK(cfg.windowSizeList[3] == glm::ivec2{1280, 960});
 }
+
+TEST_CASE("configuration: scaling mode names") {
+  using Config = DnhConfiguration;
+  for (const ScalingMode mode : {ScalingMode::NEAREST, ScalingMode::BILINEAR, ScalingMode::BICUBIC, ScalingMode::INTEGER,
+                                 ScalingMode::SHARP_BILINEAR, ScalingMode::LANCZOS, ScalingMode::PIXEL_ART}) {
+    CHECK(Config::parseScalingMode(Config::scalingModeName(mode)) == mode);
+  }
+  CHECK(Config::parseScalingMode("Sharp-Bilinear") == ScalingMode::SHARP_BILINEAR);
+  CHECK(Config::parseScalingMode("PIXEL-ART") == ScalingMode::PIXEL_ART);
+  CHECK_FALSE(Config::parseScalingMode("xbr").has_value());
+}
+
+TEST_CASE("configuration: th_dnh.def names the default scaling mode") {
+  const ConfigSandbox sandbox;
+  auto &cfg = DnhConfiguration::instance();
+
+  cfg.scalingMode = ScalingMode::BILINEAR;
+  REQUIRE(cfg.loadDefinitionText("[window]\nscaling = \"integer\"\n"));
+  CHECK(cfg.scalingMode == ScalingMode::INTEGER);
+
+  // an unknown name keeps what was there
+  REQUIRE(cfg.loadDefinitionText("[window]\nscaling = \"xbr\"\n"));
+  CHECK(cfg.scalingMode == ScalingMode::INTEGER);
+}
+
+TEST_CASE("configuration: th_dnh.def's window size list replaces the default sizes") {
+  const ConfigSandbox sandbox;
+  auto &cfg = DnhConfiguration::instance();
+  const auto before = cfg.windowSizeList;
+
+  REQUIRE(cfg.loadDefinitionText("[window]\nsizeList = [\"960x540\", \"1280x720\"]\n"));
+  REQUIRE(cfg.windowSizeList.size() == 2);
+  CHECK(cfg.windowSizeList[0] == glm::ivec2{960, 540});
+
+  // no list: multiples of the frame size, of this file's frame size
+  REQUIRE(cfg.loadDefinitionText("[window]\nwidth = 320\nheight = 240\n"));
+  REQUIRE(cfg.windowSizeList.size() == 4);
+  CHECK(cfg.windowSizeList[0] == glm::ivec2{320, 240});
+  CHECK(cfg.windowSizeList[3] == glm::ivec2{640, 480});
+
+  REQUIRE(cfg.loadDefinitionText("[window]\n"));
+  CHECK(cfg.windowSizeList == before);
+  CHECK(cfg.renderWidth == 640);
+}
+

@@ -66,6 +66,17 @@ enum class ScreenMode : uint8_t {
   WINDOWED,
 };
 
+// How the fixed-size frame is scaled up to the window (the last pass of a frame).
+enum class ScalingMode : uint8_t {
+  NEAREST,         // hard pixels, any size
+  BILINEAR,        // smooth, any size (what the engine always did)
+  BICUBIC,         // Catmull-Rom: smooth but sharper than bilinear
+  INTEGER,         // nearest at the largest whole multiple that fits (black bars for the rest)
+  SHARP_BILINEAR,  // nearest at the whole multiple below the real scale, then linear (same as bilinear below 2x)
+  LANCZOS,         // Lanczos3: the sharpest of the smooth filters (slight ringing at hard edges)
+  PIXEL_ART,       // texels stay flat, their edges one output pixel wide at any size
+};
+
 enum class BlendMode : uint8_t {
   NONE,        // No blending
   ALPHA,       // Alpha blending

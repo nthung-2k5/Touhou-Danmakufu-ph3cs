@@ -25,6 +25,7 @@ struct GraphicsConfig {
   ivec2 windowSize{640, 480};
 
   ColorMode colorMode{ColorMode::COLOR_MODE_32BIT};
+  ScalingMode scalingMode{ScalingMode::BILINEAR};
   int multiSamples{0};
 
   bool vsync{false};
@@ -116,6 +117,11 @@ public:
   GETTER(screenMode, mScreenMode)
 
   const GraphicsConfig &graphicsConfig() const { return mConfig; }
+
+  // How the frame is scaled up to the window; may change while running (takes effect on the next frame).
+  ScalingMode scalingMode() const { return mConfig.scalingMode; }
+
+  void scalingMode(const ScalingMode mode) { mConfig.scalingMode = mode; }
 
   void systemPanel(const Rc<SystemInfoPanel> &panel) { mSystemPanel = panel; }
 

@@ -19,6 +19,7 @@ public:
 
   ScreenMode screenMode{ScreenMode::WINDOWED};
   ColorMode colorMode{ColorMode::COLOR_MODE_32BIT};
+  ScalingMode scalingMode{ScalingMode::BILINEAR}; // how the frame is scaled up to the window (th_dnh.def window.scaling, config.dat)
 
   String windowTitle;
   int renderWidth{640};
@@ -46,9 +47,15 @@ public:
   bool writeLogToFile{false};
   bool showCursor{true};
 
-  path_t packageScriptPath;
+  // "nearest" / "bilinear" / "bicubic" / "integer" / "sharp-bilinear" / "lanczos" / "pixel-art" (any case); nothing for any other text.
+  [[nodiscard]] static Option<ScalingMode> parseScalingMode(Str text);
+  [[nodiscard]] static const char *scalingModeName(ScalingMode mode);
+
 
   bool loadDefinitionFile();
+
+  // The same from the text of a definition file (loadDefinitionFile reads th_dnh.def and passes it here).
+  bool loadDefinitionText(Str text);
 
   bool loadConfigFile();
   bool saveConfigFile();

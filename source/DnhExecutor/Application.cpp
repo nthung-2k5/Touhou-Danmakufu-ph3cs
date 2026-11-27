@@ -137,6 +137,7 @@ bool Application::initialize() {
     .renderSize = {config.renderWidth, config.renderHeight},
     .windowSize = config.windowSize(),
     .colorMode = config.colorMode,
+    .scalingMode = config.scalingMode,
     .multiSamples = config.multiSamples,
     .vsync = config.useVSync,
   };

@@ -39,14 +39,56 @@ DnhConfiguration::DnhConfiguration() {
   }
 }
 
+Option<ScalingMode> DnhConfiguration::parseScalingMode(const Str text) {
+  const auto is = [&](const Str name) {
+    return ranges::equal(text, name, [](const char a, const char b) {
+      return std::tolower(static_cast<unsigned char>(a)) == b;
+    });
+  };
+
+  if (is("nearest")) return ScalingMode::NEAREST;
+  if (is("bilinear")) return ScalingMode::BILINEAR;
+  if (is("bicubic")) return ScalingMode::BICUBIC;
+  if (is("integer")) return ScalingMode::INTEGER;
+  if (is("sharp-bilinear")) return ScalingMode::SHARP_BILINEAR;
+  if (is("lanczos")) return ScalingMode::LANCZOS;
+  if (is("pixel-art")) return ScalingMode::PIXEL_ART;
+  return {};
+}
+
+const char *DnhConfiguration::scalingModeName(const ScalingMode mode) {
+  switch (mode) {
+  case ScalingMode::NEAREST:
+    return "nearest";
+  case ScalingMode::BILINEAR:
+    return "bilinear";
+  case ScalingMode::BICUBIC:
+    return "bicubic";
+  case ScalingMode::INTEGER:
+    return "integer";
+  case ScalingMode::SHARP_BILINEAR:
+    return "sharp-bilinear";
+  case ScalingMode::LANCZOS:
+    return "lanczos";
+  case ScalingMode::PIXEL_ART:
+    return "pixel-art";
+  }
+  return "bilinear";
+}
+
 bool DnhConfiguration::loadDefinitionFile() {
-  std::ifstream file{Path::getExecutableDirectory() / "th_dnh.def"};
+  std::ifstream file{Path::getExecutableDirectory() / "th_dnh.def", std::ios::binary};
   if (!file) {
     DNH_LOG_WARNING("Failed to open definition file th_dnh.def");
     return false;
   }
 
-  toml::parse_result result = toml::parse(file);
+  const String text{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+  return loadDefinitionText(text);
+}
+
+bool DnhConfiguration::loadDefinitionText(const Str text) {
+  toml::parse_result result = toml::parse(text);
   if (!result) {
     DNH_LOG_ERROR("Failed to parse definition file th_dnh.def: {}", result.error().description());
     return false;
@@ -82,11 +124,25 @@ bool DnhConfiguration::loadDefinitionFile() {
 
   enableUnfocusedProcessing = table.at_path("window.unfocusedProcessing").value_or(false);
 
+  if (const auto name = table.at_path("window.scaling").value<Str>()) {
+    if (const auto parsed = parseScalingMode(*name)) {
+      scalingMode = *parsed;
+    } else {
+      DNH_LOG_WARNING(
+        "th_dnh.def: window.scaling = \"{}\" is not nearest, bilinear, bicubic, integer, sharp-bilinear, lanczos or pixel-art; using bilinear", *name
+      );
+    }
+  }
+
   auto addWindowSize = [&](Vec<ivec2> &listSize, const int width, const int height) {
     const ivec2 size = {std::clamp<int>(width, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH),
                         std::clamp<int>(height, MIN_SCREEN_HEIGHT, MAX_SCREEN_HEIGHT)};
     listSize.push_back(size);
   };
+
+  // The constructor's list is for a 640x480 frame: this file's own list (or the multiples of its frame size) replaces it,
+  // rather than being appended after it.
+  windowSizeList.clear();
 
   if (auto sizeList = table.at_path("window.sizeList").as_array()) {
     for (const auto &item : *sizeList) {
@@ -118,6 +174,9 @@ bool DnhConfiguration::loadConfigFile() {
 
   record.getRecord(nameof(screenMode), screenMode);
   record.getRecord(nameof(colorMode), colorMode);
+  if (ScalingMode saved{}; record.getRecord(nameof(scalingMode), saved) && saved <= ScalingMode::PIXEL_ART) {
+    scalingMode = saved; // (a file from before this setting has no such record: the default stays)
+  }
 
   record.getRecord(nameof(fpsType), fpsType);
 
@@ -169,6 +228,7 @@ bool DnhConfiguration::saveConfigFile() {
 
   record.setRecord(nameof(screenMode), screenMode);
   record.setRecord(nameof(colorMode), colorMode);
+  record.setRecord(nameof(scalingMode), scalingMode);
 
   record.setRecord(nameof(fpsType), fpsType);
 

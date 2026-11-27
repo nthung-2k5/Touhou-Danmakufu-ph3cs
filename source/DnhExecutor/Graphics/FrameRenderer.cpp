@@ -22,6 +22,13 @@ CameraData orthoCameraData(const mat4 &viewportMatrix) {
   };
 }
 
+// The default framebuffer's origin is its bottom-left, the fit's is the top-left.
+void setDisplayViewport(const DisplayFit &fit, const uvec2 windowSize) {
+  glViewport(
+    fit.x, static_cast<GLint>(windowSize.y) - fit.y - fit.height, static_cast<GLsizei>(fit.width), static_cast<GLsizei>(fit.height)
+  );
+}
+
 void blit(const Texture &from, const Texture &to) {
   glBlitNamedFramebuffer(
     from.framebuffer(),
@@ -199,7 +206,9 @@ void FrameRenderer::runTexturePasses() {
   mTexturePasses.clear();
 }
 
-void FrameRenderer::drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData) const {
+void FrameRenderer::drawFullscreen(
+  const Program &program, const Texture &source, const ObjectData &objectData, const bool nearest
+) const {
   GLState &state = GLState::instance();
   PipelineCache &cache = PipelineCache::instance();
 
@@ -207,7 +216,12 @@ void FrameRenderer::drawFullscreen(const Program &program, const Texture &source
   state.bindVertexArray(cache.vertexArray(VertexFormat::None)); // positions come from gl_VertexID
 
   glBindTextureUnit(0, source.handle());
-  glBindSampler(0, cache.sampler(SamplerKey{}));
+  SamplerKey sampler{};
+  if (nearest) {
+    sampler.minFilter = sampler.magFilter = TextureFilter::Point;
+    sampler.mipFilter = TextureFilter::None;
+  }
+  glBindSampler(0, cache.sampler(sampler));
 
   UniformStream::instance().push(UniformStream::OBJECT, objectData);
 
@@ -260,17 +274,22 @@ void FrameRenderer::drawDisplay(const uvec2 windowSize) {
   state.clipOriginUpperLeft(false);
   state.apply(BlendMode::NONE, CullMode::NONE, false, false, false);
 
-  glViewport(0, 0, static_cast<GLsizei>(windowSize.x), static_cast<GLsizei>(windowSize.y));
+  // The picture keeps its proportions: the window around it stays black (the clear ignores the viewport).
+  mDisplayFit = fitDisplay(
+    ivec2{windowSize}, ivec2{static_cast<int>(primary.width()), static_cast<int>(primary.height())}, graphics.scalingMode()
+  );
   constexpr Array<GLfloat, 4> black{0.f, 0.f, 0.f, 1.f};
   glClearNamedFramebufferfv(0, GL_COLOR, 0, black.data());
+  setDisplayViewport(mDisplayFit, windowSize);
 
+  // The built-in shader knows the mode by its number; a shader the game's display settings name just draws the picture
   const ObjectData objectData{
     .modelMatrix = display->mDisplayMatrix,
     .color = vec4{1.f},
     .time = mTime,
-    .flags = 0,
+    .flags = static_cast<u32>(mDisplayFit.mode),
   };
-  drawFullscreen(*shader, primary, objectData);
+  drawFullscreen(*shader, primary, objectData, scalingUsesNearestSampler(mDisplayFit.mode));
 }
 
 void FrameRenderer::drawOverlay(const uvec2 windowSize) {
@@ -286,7 +305,7 @@ void FrameRenderer::drawOverlay(const uvec2 windowSize) {
   state.clipOriginUpperLeft(false);
   state.apply(BlendMode::ALPHA, CullMode::NONE, false, false, false);
 
-  glViewport(0, 0, static_cast<GLsizei>(windowSize.x), static_cast<GLsizei>(windowSize.y));
+  setDisplayViewport(mDisplayFit, windowSize); // (the fit of the display pass just before)
 
   const ObjectData objectData{
     .modelMatrix = mat4{1.f},
@@ -294,7 +313,7 @@ void FrameRenderer::drawOverlay(const uvec2 windowSize) {
     .time = mTime,
     .flags = 0,
   };
-  drawFullscreen(*shader, *overlay, objectData);
+  drawFullscreen(*shader, *overlay, objectData, scalingUsesNearestSampler(mDisplayFit.mode));
 
   // The overlay is a persistent "draw once, present every frame until redrawn" surface (the
   // legacy secondary back buffer) - clear it now so next frame starts blank unless a script
