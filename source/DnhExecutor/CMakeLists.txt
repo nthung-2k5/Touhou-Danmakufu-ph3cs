@@ -195,4 +195,46 @@ add_custom_target(luau_scripts
   VERBATIM)
 add_dependencies(DnhExecutor luau_scripts)
 
+# The .NET scripting backend (option DNH_ENABLE_DOTNET): Coral hosts the runtime, managed/Danmakufu.Host is the scripts' API.
+if(DNH_ENABLE_DOTNET)
+  add_subdirectory("${CMAKE_SOURCE_DIR}/external/Coral" "${CMAKE_BINARY_DIR}/external/Coral")
+
+  target_sources(DnhExecutor PRIVATE
+      Scripting/DotNet/DotNetBackend.cpp
+      Scripting/DotNet/DotNetBackend.hpp
+      Scripting/DotNet/DotNetBindings.g.cpp
+      Scripting/DotNet/DotNetBindings.hpp
+  )
+  target_compile_definitions(DnhExecutor PRIVATE DNH_WITH_DOTNET=1)
+  target_link_libraries(DnhExecutor PRIVATE Coral.Native)
+
+  # `dotnet build` of Coral.Managed, the script host and the sample scripts, one after the other: the script projects build
+  # Danmakufu.Host into its own obj folder, which two builds running at once would fight over.
+  set(DNH_DOTNET_CONFIG "$<IF:$<CONFIG:Debug>,Debug,Release>")
+  set(DNH_MANAGED_DIR "$<TARGET_FILE_DIR:DnhExecutor>/managed")
+  file(GLOB_RECURSE DNH_MANAGED_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/managed/*.cs" "${CMAKE_SOURCE_DIR}/managed/*.csproj")
+  list(FILTER DNH_MANAGED_SOURCES EXCLUDE REGEX "/(obj|bin)/")
+  add_custom_target(dotnet_host
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CORAL_MANAGED_PROJECT}" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/samples/HelloSprite/HelloSprite.csproj" -c ${DNH_DOTNET_CONFIG}
+            -o "$<TARGET_FILE_DIR:DnhExecutor>/script/hello_cs" --nologo -v q
+    # the default player and the ExRumia sample stage (next to their pictures, which the Luau copy of those folders provides)
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Scripts/DefaultPlayer/DefaultPlayer.csproj" -c ${DNH_DOTNET_CONFIG}
+            -o "$<TARGET_FILE_DIR:DnhExecutor>/script/player/default_player" --nologo -v q
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Scripts/ExRumia/ExRumia.csproj" -c ${DNH_DOTNET_CONFIG}
+            -o "$<TARGET_FILE_DIR:DnhExecutor>/script/ExRumia" --nologo -v q
+    # the project template: `dotnet new install <engine>/template/csharp`, then `dotnet new danmakufu-script` (docs/scripting/dotnet.md)
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+            "${CMAKE_SOURCE_DIR}/managed/Templates/danmakufu-script" "$<TARGET_FILE_DIR:DnhExecutor>/template/csharp"
+    SOURCES ${DNH_MANAGED_SOURCES}
+    COMMENT "Building the managed host and the C# sample scripts"
+    VERBATIM)
+  add_dependencies(DnhExecutor dotnet_host)
+
+  # nethost.lib is an import library: the executable needs nethost.dll beside it
+  if(WIN32)
     add_custom_command(TARGET DnhExecutor POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DOTNET_HOST_NATIVE_DIR}/nethost.dll" "$<TARGET_FILE_DIR:DnhExecutor>")
+  endif()
+endif()

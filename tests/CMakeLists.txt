@@ -99,6 +99,30 @@ if(TARGET DnhExecutor)
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"
   )
+
+  # The same stage in C#, on the .NET backend (option DNH_ENABLE_DOTNET): it must reproduce the very same report.
+  if(DNH_ENABLE_DOTNET)
+    add_test(
+      NAME replay_regression_dotnet
+      COMMAND "${CMAKE_COMMAND}"
+        "-DEXE=$<TARGET_FILE:DnhExecutor>"
+        "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+        "-DSCRIPT=script/ExRumia/ExRumia.dll"
+        "-DTYPE=ExRumia.ExRumiaStage"
+        "-DPLAYER=script/player/default_player/DefaultPlayer.dll"
+        "-DPLAYER_TYPE=DefaultPlayer.RumiaPlayer"
+        "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.expected.json"
+        "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.dotnet.report.json"
+        -DMAX_FRAMES=1800
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+    )
+    set_tests_properties(replay_regression_dotnet PROPERTIES
+      LABELS gpu
+      TIMEOUT 600
+      SKIP_REGULAR_EXPRESSION "SKIP:"
+    )
+  endif()
 endif()
 
 # The script bindings (the Luau table `native` and its editor definitions, luau/types/native.d.luau) are generated from the
