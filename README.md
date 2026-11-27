@@ -11,8 +11,8 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 
 - **Cross-platform support.** ph3sx is Windows-only, and I want to be able to run it on Linux and maybe even macOS.
 - **Modern codebase.** Danmakufu is basically a palimpsest of old code, with new code being added on top of it without much refactoring throughout 20 years. I want to clean it up and make it more maintainable.
-- **C# scripting.** DNH scripts are a pain to write, and I want to be able to write them in C# instead.
-- **Better performance.** ph3sx is already optimized, but I want to see how much more I can squeeze out of it with a complete rewrite in C++ and C#.
+- **Luau scripting.** DNH scripts are a pain to write, and I want to be able to write them in a modern, typed language with an editor that completes the API, instead.
+- **Better performance.** ph3sx is already optimized, but I want to see how much more I can squeeze out of it with a complete rewrite in C++ and Luau.
 
 ## What changed since ph3sx
 - Full modernization. The engine is in C++ from 98 to 20, while this project builds with C++ 23. This allows for better performance and more modern features.
@@ -21,7 +21,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
   - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
   - Rendering: DirectX 9 → OpenGL 4.6
   - Audio: DirectSound → SDL3_mixer
-  - Scripting: Custom DNH scripting language → precompiled C# script assemblies, hosted in-process on .NET 10 (hostfxr + a collectible `AssemblyLoadContext` per script)
+  - Scripting: Custom DNH scripting language → Luau scripts loaded from source, each in its own sandbox, run as coroutines driven by the engine (C# on .NET 11 is an optional second backend, see docs/scripting/dotnet.md)
   - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
   - Compression: Zlib's DEFLATE algorithm → Zstd
   - Encryption: Custom XOR-based encryption → ChaCha20-Poly1305 AEAD encryption
@@ -32,17 +32,19 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] SDL3 window, keyboard and gamepad input.
 - [x] OpenGL 4.6 core renderer (layered frame renderer, render-to-texture, 3D camera and fog, Assimp meshes).
 - [x] SDL3_mixer audio.
-- [x] .NET 10 script hosting; scripts are C# classes marked with `[Script(...)]`, and are listed without being loaded.
+- [x] Luau scripting: scripts are plain `.lua` files with a header, listed without being run, each in a sandbox with a per-frame instruction budget and a memory limit; three levels of file access granted only by `th_dnh.def`.
 - [x] Title, script select and player select screens, in the style of the original executor.
-- [x] Script-free STG gameplay core (shots, enemies, items, player, intersections) driven from C#.
-- [x] Stage framework in C#: default player and HUD, boss scenes, magic circle, end scene.
+- [x] Script-free STG gameplay core (shots, enemies, items, player, intersections) driven from the scripts.
+- [x] Stage framework as a Luau library (`script/stdlib`): default player and HUD, boss scenes, magic circle, end scene, pause, transitions, replay screens, pattern shots, render-to-texture. The determinism-critical parts (task scheduler, stage runner, replay and common-data formats, trace) are C++.
 - [x] Frame-exact replays for package scripts.
-- [x] The ph3sx sample scripts, ExRumia and the default player, ported to C#.
-- [x] Linux build: builds, passes the native and managed tests and plays the ExRumia replay on Fedora 43 (WSL2/WSLg, software OpenGL). Not tried on other distributions or a real GPU; see [Linux](#linux).
+- [x] The ph3sx sample scripts, ExRumia (a stage and a whole package) and the default player, ported to Luau.
+- [x] Linux build: builds, passes the native tests and plays the ExRumia replay on Fedora 43 (WSL2/WSLg, software OpenGL). Not tried on other distributions or a real GPU; see [Linux](#linux).
 - [ ] macOS build.
-- [x] Automated tests: native (doctest), managed (xUnit) and a headless replay regression. CI is configured for Windows but has not run on a hosted runner yet.
-- [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to C# scripts through a typed event queue (`StageEventHandler`).
-- [x] Script hot reload (rebuild a script while its stage runs, or press F5) and a `dotnet new danmakufu-script` project template. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
+- [x] Automated tests: native (doctest), a type check of the bundled scripts against the editor definitions, and a headless replay regression. CI is configured for Windows and Linux but has not run on a hosted runner yet.
+- [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to scripts through a typed event queue (`onGraze`, `onPlayerHit`, ...).
+- [x] Script hot reload (save a script or a module while its stage runs, or press F5) and editor support for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp): completion, hover docs and type checking for the engine and the library. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
+- [x] A game folder can start a package by itself (`package.scriptPath` in `th_dnh.def`).
+- [x] The earlier C# scripting (.NET 10 host) was retired, then brought back as an optional backend on .NET 11 (C# 15 unions for the coroutine engine, Coral for hosting): `-DDNH_ENABLE_DOTNET=ON`, see docs/scripting/dotnet.md. `games/MysticalPowerPlant` was a C# port of a large `.dnh` game, unfinished; it is kept for reference but does not build any more.
 
 ## Building
 Windows with MinGW and Linux are known to work; macOS is not tried. The Windows instructions come first, the Linux ones are [below](#linux).
@@ -50,7 +52,6 @@ Windows with MinGW and Linux are known to work; macOS is not tried. The Windows 
 Requirements:
 - A C++23 compiler (GCC 16 via MinGW was used), CMake 3.28+ and Ninja.
 - [vcpkg](https://vcpkg.io), with the `x64-mingw-static` triplet. Pass `-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-mingw-static`. The first configure builds SDL3 and the other vcpkg dependencies and takes a while.
-- The .NET 10 SDK. `dotnet build` of the managed projects is part of the CMake build, and a .NET 10 runtime is needed to run the game.
 - Python 3. glad2 is generated at configure time, and a private venv with `jinja2` is created in the build tree if yours lacks it.
 
 ```
@@ -59,20 +60,19 @@ cmake -S . -B build/mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug \
 cmake --build build/mingw
 ```
 
-Executables land in `bin_th_dnh/`. The sample scripts expect their images, sounds and models under `bin_th_dnh/script/`. Those assets come from the ph3sx distribution and are not part of this repository.
+Executables land in `bin_th_dnh/`, and the build copies the Luau scripts (`luau/script`), the editor definitions (`luau/types`) and the starter template (`luau/template`) next to them. Assets the ph3sx scripts use (`script/default_system`, `resource/`) come from the ph3sx distribution and are not part of this repository.
 
 ### Linux
 
 Verified on Fedora 43 (GCC 15) inside WSL2 with WSLg. You need:
 - GCC 14 or newer (or a Clang with C++23 library support), CMake 3.28+, Ninja, Python 3, git.
 - [vcpkg](https://vcpkg.io) (`VCPKG_ROOT` set), with the `x64-linux` triplet. The presets use it. The first configure builds SDL3 and the other dependencies, which takes a long time (about 45 packages).
-- The .NET 10 SDK **with the apphost pack** (Fedora: `dotnet-sdk-10.0` and `dotnet-apphost-pack-10.0`; the pack has the native hosting library the executor links).
 - The development packages SDL3 needs, and what some vcpkg ports need to build. On Fedora: X11 and Wayland (`libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXi-devel libXfixes-devel libXScrnSaver-devel libXtst-devel libXrender-devel libXinerama-devel libxkbcommon-devel wayland-devel wayland-protocols-devel libdecor-devel`), OpenGL (`mesa-libGL-devel mesa-libEGL-devel mesa-libGLU-devel mesa-libgbm-devel libdrm-devel`), audio (`alsa-lib-devel pulseaudio-libs-devel pipewire-devel`), and `dbus-devel systemd-devel libusb1-devel autoconf automake autoconf-archive libtool bison flex nasm perl-IPC-Cmd perl-FindBin`. Install a font with Japanese glyphs (`google-noto-sans-cjk-fonts`) for the text.
 
 ```
 cmake --preset linux-debug
 cmake --build --preset linux-debug
-ctest --preset linux-debug          # native and interop tests; the gpu-labelled replay test is excluded
+ctest --preset linux-debug          # native, interop and script type-check tests; the gpu-labelled replay test is excluded
 ```
 
 Things to know on Linux:
@@ -82,20 +82,14 @@ Things to know on Linux:
 - The ph3sx assets (`script/`, `resource/`) are not part of this repository; copy them next to the executable like on Windows.
 - Hosted CI has a `linux-gcc` job, but it has never run on a hosted runner.
 
-### Running without a .NET install
-
-`cmake --build build/mingw --target bundle_dotnet_runtime` copies the .NET runtime into `bin_th_dnh/dotnet/`. When that folder
-exists the executor uses it instead of the system's runtime, so the game folder can be copied to a machine without .NET.
-
 ### Tests
 
 ```
 ctest --test-dir build/mingw          # native unit tests, plus the replay regression test
 ctest --test-dir build/mingw -LE gpu   # without anything that needs a GL context (what CI runs)
-dotnet test managed/Danmakufu.Host.Tests
 ```
 
-`replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <dll> --type <class>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the script DLLs and assets are not under `bin_th_dnh/script/`. Run it from a normal terminal, not a git-bash session, so the window can open.
+`replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <lua file>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the scripts and assets are not under `bin_th_dnh/script/`. `luau_types` type-checks the bundled scripts against `luau/types` (the definitions an editor uses); `interop_bindings` checks that the generated script bindings match the C++ headers. Run it from a normal terminal, not a git-bash session, so the window can open.
 
 ## Original ph3sx README:
 

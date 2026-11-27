@@ -1,0 +1,228 @@
+# Scripting in Luau
+
+Luau scripts are plain `.lua` (or `.luau`) files that the engine loads from source: no SDK, no build step. Edit a file while the
+game runs and the stage restarts by itself (the script, the modules it `require`s, and the bundled library are all watched).
+This is the only scripting language of the engine (the earlier C# scripting is gone; see the history of this repository if you
+need it). The [API reference](api-reference.md) lists the standard library; [porting from .dnh](porting-from-dnh.md) is the guide
+for bringing over a script written in the original Danmakufu language.
+
+A worked example: `script/ExRumia/` (a boss stage and a package with title, replay and end screens) and
+`script/player/default_player/RumiaPlayer.lua` in the game folder.
+
+## A script file
+
+A file starts with header comments and returns a table:
+
+```lua
+--@kind stage
+--@title My first stage
+--@text Shown under the title in the script list
+
+local Stage = require("@std/stage")
+
+return {
+  initialize = function(self) end, -- optional; runs at once when the script loads
+  mainLoop = function(self)         -- optional; the script's first task
+    task.wait(60)
+    Stage.closeStage()
+  end,
+  onGraze = function(self, event) end, -- event handlers are named on<Event>
+}
+```
+
+Header keys (`--@key value`): `kind` (`stage`, `single`, `plural`, `package`, `player`), `title`, `text`, `image`, `id`,
+`replayName`, `background`, `system`, `customHud`, `players`, and `stage false` for a script that is not a stage (a package,
+for example). A file with no `--@kind` is a library: it can be `require`d but not started. Scripts are never run to build the
+script list; only their headers are read.
+
+## Kinds of script
+
+| `--@kind` | what it is | how it runs |
+| --- | --- | --- |
+| `single` | one boss step: an attack or a spell card | a file that returns a class with `new()` (`Class.define(BossStep)`): the boss scene makes the boss as `self.boss`, reads the step's fields (`life`, `timerSeconds`, ...), then runs `initialize` and `mainLoop` |
+| `plural` | several steps in one boss scene | a table with `initialize`/`mainLoop` that builds a `BossScene` and `add`s steps (see `script/ExRumia/ExRumiaPlural.lua`) |
+| `stage` | a stage timeline | a table with `mainLoop`; start boss fights with `Script.start`, end with `Stage.closeStage()` |
+| `package` | a whole game: title, stages, menus | a table with `mainLoop`, `--@stage false`; plays stages with `Stages.start` |
+| `player` | a player character | a module returning a table with `new()`; the object it makes has `create()`, `run()` and event handlers |
+
+A stage run from the script list also gets the pause menu on the pause key (Esc): resume, stop (back to the script list) or start again; a stage a package starts with `Stages.start` is paused by the package itself (see `Pause` below). Every stage gets the default player, the HUD and the ice-mountain background unless the script names others (`--@players`,
+`--@background`, `--@system`, `--@customHud`). A stage ends when its script has no task left, or at `Stage.closeStage()`, or when the
+player is out of lives; 300 frames after that the end screen follows.
+
+## Events
+
+What happens on the stage reaches the player script, the stage script and the active boss step as method calls, if they define them:
+`onShotDeleted(effect, shotDataId, x, y)`, `onPlayerShotDeleted(shot, shotDataId, hitObject, x, y)`, `onGraze(shot, x, y)`,
+`onPlayerHit(hitObject)`, `onPlayerShootdown()`, `onPlayerRebirth()`, `onPlayerSpell()`, `onItemGet(item, type, x, y)`,
+`onItemCollect(item, type, collectType, parameter)`, `onItemCancel(item, type, cancelType)`. A handler that errors is logged and does
+not stop the stage.
+
+## Coordinates and drawing order
+
+The playfield (`Stage.frame()`, 384 x 448 pixels by default) has its origin at its top left, y running down; angles are degrees,
+0 pointing right and increasing clockwise. Objects are drawn by layer (`Enums.RenderLayer`: background, world, stage, in that order)
+and, inside a layer, by render priority. The priority is local to the layer: every layer has its own range from 0.0 to 1.0
+(`obj.renderPriority`, default 0.5, higher on top), also set by the old `obj:setRenderPriority(0.5)` and, in whole hundredths, by
+`obj:setRenderPriorityI(50)`. Which layer an object is in is the separate `obj.layer`. The engine's own objects use the original's
+priorities in the world layer: the player 0.3, enemies and items 0.4, shots 0.5; the default HUD draws on the background and world
+layers. The functions that take a range (`RenderTexture.render`, `RenderTexture.setRenderPrioritiesVisible`),
+`Stage.setShotRenderPriorities` and `Camera2D.FOCUS_PERMIT_RENDER_PRIORITY` count in whole hundredths, 0-100; they refuse a fraction.
+
+## Tasks
+
+Everything a script does over time runs in tasks, which are coroutines advanced once per frame in the order they started:
+
+| call | meaning |
+| --- | --- |
+| `task.spawn(f, ...)` | a new task; it first runs next frame |
+| `task.wait(n)` | wait `n` frames (default 1); works at any call depth inside a task |
+| `yield()` | same as `task.wait(1)` |
+| `script.close()` | end this script |
+| `script.directory()` | the folder of this script file, ending in `/` |
+| `task.newGroup()`, `groupSpawn`, `groupTick`, `groupCount`, `groupStop`, `groupDestroy` | groups of tasks with their own lifetime (a boss step, a child script) |
+
+A script is over when its main loop and every task it started have finished. An error in a task is logged with a traceback and
+only that task ends.
+
+## Modules
+
+`require("name")` finds a file under the game folder, `require("./name")` is relative to the requiring script, and
+`require("@std/name")` is the bundled library in `script/stdlib` (`types`, `enums`, `stage`, `player`, `shot`, `enemy`,
+`objects`, `script`, `stages`, `replayfiles`, `replayscenes`, `textmenu`, `sound`, `patternshot`, `rendertexture`, ...). A path can never leave the game folder.
+
+## Determinism
+
+A replay stores only the keys pressed, so a stage must play out the same every time:
+
+- `math.random` is removed. Use `Stage.rand` / `Stage.randInt`, which draw from the stage's seeded generator.
+- Luau numbers are doubles. Where a port of float code must round like it, use `math.fround(x)`.
+- Don't read the clock or other outside state to decide what happens in a stage.
+
+While a replay plays back, a script's own file writes are refused (reads still work).
+
+## Files
+
+What a script may do on disk is decided by the game's `th_dnh.def`, never by the script:
+
+```toml
+[scripting]
+fileAccess = "sandbox"   # or "game" or "full"
+```
+
+| level | reads | writes |
+| --- | --- | --- |
+| `sandbox` (default, also used if the value is misspelled) | the game folder | only the engine's own saves in `save/` |
+| `game` | the game folder | the game folder, except `th_dnh.def`, `config.dat`, executables, libraries and `script/stdlib` |
+| `full` | anywhere you can | anywhere you can (a warning is logged at start-up; only run scripts you trust) |
+
+Scripts use `fs.read/write/append/exists/stat/list/mkdir/remove/rename` and `io.open` (with `read`, `write`, `lines`,
+`seek`, `flush`, `close`). Failures come back as `nil, message`, not as errors.
+
+Paths are plain strings, relative to the game folder. `@std/path` joins, splits and tidies them (`Path.join`, `Path.directory`,
+`Path.name`, `Path.stem`, `Path.extension`, `Path.normalize`, `Path.relative`), makes one relative to the running script
+(`Path.fromScript`) and lists a folder (`Path.listFiles`, `Path.listDirectories`).
+
+## Limits
+
+A script that runs away is stopped instead of freezing the game; only its task ends, with an error in the log.
+
+```toml
+[scripting]
+memoryLimitMB = 512            # everything the scripts allocate; 0 = no limit
+instructionBudget = 20000000   # function calls and loop turns per task per frame; 0 = no limit
+```
+
+The budget counts steps, not time, so a script stops at the same place on every machine.
+
+## Playing stages from a package
+
+A package is not a stage itself; it starts stages when it needs them (`--@kind package`, `--@stage false`):
+
+```lua
+local Stages = require("@std/stages")
+local Replay = require("@std/replayfiles")
+
+local recording = Replay.newStage()
+local run = Stages.start(script.directory() .. "MyStage.lua", { replay = recording })
+while not run:isFinished() do yield() end
+if run:result() == Enums.StageResult.Cleared then ... end
+```
+
+`Stages.start(path, {player=, replay=})` returns a run with `isFinished()`, `result()`, `terminate()`, `setPaused()`, `isPaused()`,
+`isReplay()` and `playerReplayName()`. One stage runs at a time. `replayfiles` makes, saves, lists and loads replay files
+(`Replay.newFile`, `file:addStage`, `file:save(store, slot, name)`, `Replay.list(store)`, `file:stage(n)`), and `replayscenes`
+has ready-made screens: `ReplayScenes.save(store, background, file)` (slot, then name) and `ReplayScenes.select(store, background)`.
+`textmenu` provides the engine's own menu look (`TextMenu.new`, `menu:update()`, `DirectionPad`).
+
+`pause` is the engine's pause screen: freeze the run, show it, unfreeze.
+
+```lua
+run:setPaused(true)
+local choice = Pause.run()        -- "resume", "end" or "retry"
+if choice == "resume" then run:setPaused(false) else run:terminate() end
+```
+
+A run that plays a replay cannot be paused. `transition` fades the previous scene's picture out over the next one: call
+`Transition.fade()` (or `Transition.fade(step)`, alpha lost per frame, default 16) in the same frame the next scene is started.
+`Transition.capture()` only keeps the picture, and a sprite can show it with `sprite:setTexture(Transition.TEXTURE)`.
+
+## Samples and the starter template
+
+`script/sample/` holds the ported ph3sx samples (`SampleA01`-`A03` basic shots, `SampleB01`-`B04` pattern shots with transforms and
+lasers, `SampleE01`-`E02` render-to-texture effects: a motion blur and a wavering distortion, `SampleRB01`-`RB03` sprites and sprite lists, `SampleRC01`-`RC03` particle lists, the second with a shader of its own: `SampleRC02.glsl`, `SamplePS01`-`PS03` pixel shaders and `SampleVS01`-`VS03` vertex shaders: the `.glsl` files beside them), and `script/hello/HelloSprite.lua` is
+the smallest script that draws something. They are written one file per script, with the shared boss in `sample/SampleBoss.lua`.
+`template/` has two starter scripts (`MyAttack.lua`, a boss attack, and `MyStage.lua`, a stage): copy one under `script/` and edit it.
+
+`patternshot` (the old ObjPatternShot) and `rendertexture` (render-to-texture, hiding render priorities) are in the library:
+
+```lua
+local ring = PatternShot.create()
+ring.parent = boss
+ring.pattern = PatternShot.Pattern.Ring
+ring.graphic = DS.BALL_S_RED
+ring:setSpeed(2, 1)
+ring:setShotCount(22, 1)
+ring:addTransform(PatternShot.Transform.Wait, 20)
+ring:fire()
+
+RenderTexture.render(RenderTexture.reserved(0), Enums.RenderLayer.World, 0, 99, true)
+sprite:setTexture(RenderTexture.reserved(0))
+```
+
+## Shaders
+
+An object can be drawn with a shader of your own: a GLSL file (one file for both stages, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`,
+no `#version` line) that follows the contract at the top of the engine's `Graphics/shaders/sprite2d.glsl` - the samples' `.glsl` files are
+good starting points. `@std/shader` loads it and hands it values by the name of its `uniform`s:
+
+```lua
+local shader = Shader.load(script.directory() .. "Wave.glsl")
+sprite:setShader(shader.path)
+shader:setFloat("frame_", t)                    -- uniform float frame_;
+shader:setFloats("waveColor_", { 1, 0.1, 0.1 }) -- uniform vec3 waveColor_;
+shader:setTexture("textureMask_", "mask.png")   -- uniform sampler2D textureMask_;  (texture unit 1 and up)
+```
+
+The values belong to the program: every object drawn with it sees them. To change how a whole range of render priorities looks (what the old
+`SetShaderI` did), draw them into a texture with `RenderTexture.render` and show that texture with a sprite that has the shader
+(`SamplePS01`, `SamplePS02`).
+
+## Editor support (completion and type checking)
+
+The game folder ships `types/` and `.vscode/settings.json` for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) (VS Code, or any
+editor that runs it). Open the game folder (the one with `th_dnh_ph3sx.exe`, or `luau/` in the source tree - not a folder above it, or
+the settings are not found), install the *Luau Language Server* extension (`JohnnyMorganz.luau-lsp`), and you get completion, hover
+documentation, signatures and type errors for the engine and the standard library. The settings tell it this is not a Roblox project
+(`luau-lsp.platform.type = "standard"`; otherwise it loads Roblox's API, whose `task` and other globals clash with the engine's) and
+treat `.lua` files as Luau. If another Lua extension (such as sumneko's *Lua*) is installed, disable it for this folder.
+
+What you get:
+
+- `types/engine.d.luau` declares what the engine adds: `task`, `script`, `fs`, `io`, `yield`, `print`, `warn`, `math.fround`.
+- `types/native.d.luau` declares the engine's C ABI table `native` (generated from the C++ headers, so it is always current).
+- `types/std/*.luau` are typed stubs of the `@std/...` modules: `require("@std/enemy")` completes `Enemy.create`, `boss:moveTo(...)`
+  and so on. `script/.luaurc` points the `@std` alias at them (the engine itself still loads `script/stdlib`).
+
+Add `--!strict` as the first line of a script for the strictest checking. `types/examples/` has a small script that checks cleanly.
+Classes made with `Class.define` (your own boss steps, for example) are typed loosely, because the editor cannot follow members added
+at run time. The `luau_types` test type-checks the bundled scripts against these declarations, so they stay in step with the library.

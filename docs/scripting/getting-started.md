@@ -1,76 +1,69 @@
 # Getting started
 
-## What you need
+Scripts are Luau source files in the game folder: no SDK to install, nothing to build. You need the engine's folder (the one that
+holds `th_dnh_ph3sx.exe`) and a text editor; VS Code with the *Luau Language Server* extension gives you completion and type checking
+(see [Editor support](luau.md#editor-support-completion-and-type-checking)).
 
-- The engine: a build of this repository (`bin_th_dnh/`, see the [README](../../README.md#building)) or a game folder made
-  from one. It contains `th_dnh_ph3sx` and `Danmakufu.Host.dll`.
-- The .NET 10 SDK, to build your script. (Running the engine needs only the .NET 10 runtime, or none if the folder has a
-  bundled runtime - see the README.)
-- Optionally the template below. It is only a convenience; a script project is an ordinary class library.
+## Your first script
 
-## Create a script project
+1. Make a folder for it under `script/`, for example `script/MyScript/`.
+2. Copy `template/MyAttack.lua` (a boss attack) or `template/MyStage.lua` (a stage) from the game folder into it.
+3. Start the engine, pick a script category from the title menu, find your script by its `--@title`, choose Play, then a player.
 
-Install the template once, then create a project:
-
-```
-dotnet new install managed/Templates/danmakufu-script
-dotnet new danmakufu-script -n MyAttack --kind single --engine <path to the engine folder>
-cd MyAttack
-dotnet build
+```lua
+--@kind single
+--@title MyAttack
+--@text A ring of shots every 40 frames
 ```
 
-| Option | Values | Meaning |
-| --- | --- | --- |
-| `-n` | a name | Project, namespace and the folder under `script/` the DLL is built into |
-| `--kind` | `single` (default), `stage` | A boss attack (`BossStep`) or a stage timeline (`DanmakufuScript`) |
-| `--engine` | a folder (default `../bin_th_dnh`) | Where `th_dnh_ph3sx` and `Danmakufu.Host.dll` are |
+The engine reads these header lines to list the script and never runs a script to do so. The rest of the file is the script: see
+[Scripting in Luau](luau.md) for the file contract, tasks and modules, and [Samples](#samples) for working examples.
 
-The generated project has one source file and a `.csproj`. The `.csproj` does two things worth knowing about:
+Put the assets a script loads (images, sounds, models) next to it and load them with `script.directory() .. "name.png"`. A path
+that starts with `./` in a header (`--@image ./preview.png`) is relative to the script's folder, anything else to the game folder.
 
-- It references `<engine>/Danmakufu.Host.dll` with `<Private>false</Private>`: the engine already has that DLL loaded and
-  every script has to share that copy, so it must not be copied next to yours. `Danmakufu.Host.xml` beside it gives your
-  editor the documentation.
-- It writes the build output to `<engine>/script/<name>/`, which is where the script-select screen looks. Override the engine
-  folder at build time with `dotnet build -p:EngineDir=<path>`.
+## Samples
 
-Without the template, create a `net10.0` class library, reference `Danmakufu.Host.dll` the same way and build it into a
-folder under `<engine>/script/`.
-
-## Run it
-
-Start the engine and choose a script category from the title menu (all scripts, Single, Plural, Stage, Package, directories
-or Player). The list shows each script's title (`[Script(Title = ...)]`). Picking a script and choosing Play goes on to
-the player-select screen for a Single, Plural or Stage script; picking a Package script starts it directly, because a
-package brings its own title screen and chooses its own player. Scripts of type `Player` appear on the player-select screen.
-
-The engine finds scripts by reading the DLLs under `script/` (subfolders included). It reads the `[Script]` attributes from
-the file's metadata and does not run anything to do so, which is why every attribute argument has to be a constant.
-
-Put the assets your script loads (images, sounds, models) in the same folder as the DLL and load them with
-`ScriptDirectory + "name.png"`. See [Concepts: paths](concepts.md#paths-and-assets).
-
-## Edit, build, see
-
-Script DLLs are loaded from a copy of their bytes, so you can rebuild while a stage is running:
-
-- About a second after the DLL stops changing, the running stage restarts on the new build. The player DLL is watched too.
-- **F5** (or **Backspace**) restarts the stage by hand. **R** goes back to the select screen.
-- If the old build is still alive ten seconds after it ended - something holds a reference to one of its types, such as a
-  static field, a thread or an event handler - the log says so.
-
-A reload is a restart, not a patch of the running script: the stage begins again from frame 0 with the new code.
-
-## Debugging aids
-
-| What | How |
+| where | what |
 | --- | --- |
-| Output | `Console.Error.WriteLine(...)` and `Console.WriteLine(...)` go to the console the engine was started from. The engine logs script load failures and task exceptions there too. |
-| Hands-off testing | Set `DNH_INVINCIBLE=1` before starting the engine and the default player is never hit. |
-| Short boss fights | Set `DNH_BOSS_LIFE=0.02` and every boss gets 2 % of the life it asks for. |
-| Exceptions | A task that throws is logged with its stack trace and ends; the other tasks go on. An exception in `Initialize` stops the script from starting. An event handler that throws is logged and the stage goes on. |
+| `script/sample/` | SampleA01-A03 (basic shots), B01-B04 (pattern shots, transforms, lasers), E01-E02 (render-to-texture effects), RB01-RB03 (drawing, rotating and listing rectangles of an image), RC01-RC03 (particle lists, a custom GLSL shader, 3D), PS01-PS03 (pixel shaders: monotone, a mask image, a wavering distortion), VS01-VS03 (vertex shaders, 2D and 3D) |
+| `script/ExRumia/` | a boss fight, a stage and a whole package (title, two stages, pause, replay save and select, end screen) |
+| `script/player/default_player/` | the default player, a full player script |
+| `script/hello/HelloSprite.lua` | the smallest script that draws something |
+
+## Edit and see
+
+The engine watches the script, the modules it `require`s and the bundled library: about a second after one of them is saved the
+running stage restarts on the new code. **F5** (or **Backspace**) restarts the stage by hand, **R** goes back to the select screen. A
+reload is a restart, not a patch of the running script: the stage begins again from frame 0.
+
+`print(...)` and `warn(...)` go to the engine's log (the console it was started from). A task that errors is logged with a traceback
+and ends; the other tasks go on. A script that loops without ever yielding is stopped with an error ([limits](luau.md#limits)).
+
+## A game folder that starts by itself
+
+The select screen is for trying scripts out. A finished game skips it: put a `th_dnh.def` next to the executable that names the
+package script to run.
+
+```toml
+[package]
+scriptPath = "script/MyGame/MyGame.lua"   # relative to the executable; a script with --@kind package
+
+[window]
+title = "My Game"
+scaling = "bilinear"      # how the frame is scaled to the window: nearest, bilinear, bicubic, integer, sharp-bilinear, lanczos, pixel-art
+
+[input]
+mouseControl = "off"     # the mouse steers the player in a stage: off, on or auto-slow (the player's own choice in config.exe wins)
+
+[scripting]
+fileAccess = "sandbox"   # what the scripts may do on disk: sandbox, game or full
+```
+
+With a `package.scriptPath` the executor starts that package at once, has no title menu and no script-select screen, and ends when the
+package script closes.
 
 ## Handing a script to someone else
 
-Give them the folder from `script/` (DLL, `.pdb` if you like, assets). The engine and `Danmakufu.Host.dll` have no stable
-version number yet: a script built against one build of the engine is only known to work with that build, so rebuild when the
-engine changes.
+Give them the folder from `script/` (the `.lua` files and the assets). The engine and the library in `script/stdlib` have no stable
+version number yet: a script is only known to work with the build it was written against.

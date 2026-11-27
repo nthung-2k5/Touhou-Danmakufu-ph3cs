@@ -1,67 +1,55 @@
 # Scripting documentation
 
-Scripts for this engine are written in C#, compiled to a DLL and loaded by the engine at run time. The documentation is split
-by what you are trying to do:
+Scripts for this engine are written in **Luau** (Roblox's typed Lua dialect): plain `.lua` files that the engine loads from source,
+run in a sandbox, and restarts when you save them. The documentation is split by what you are trying to do:
 
 | Page | Read it when |
 | --- | --- |
-| [Getting started](getting-started.md) | you want a script running: project template, build, run, hot reload, debugging aids |
-| [Concepts](concepts.md) | you want to understand how a script runs: kinds of script, the frame loop, tasks, coordinates, drawing order, objects, events, replays |
-| [API reference](api-reference.md) | you know what you want to do and need the class or method for it |
+| [Getting started](getting-started.md) | you want a script running: where it goes, how it is listed, hot reload, a game folder that starts by itself |
+| [Scripting in Luau](luau.md) | you want to understand how a script runs: the file contract, kinds of script, events, tasks, modules, determinism, file access, limits, packages, editor support |
+| [Scripting in C#](dotnet.md) | you want to write a stage or a script in C# on .NET 11 (optional backend): how it is built and hosted, tasks and the `Yield` union |
+| [API reference](api-reference.md) | you know what you want to do and need the function for it (generated from the typed stubs the editor uses) |
 | [Porting from Danmakufu (.dnh)](porting-from-dnh.md) | you have a script in the old language and want to bring it over |
-
-The API reference lists what is there. The same text is also in `Danmakufu.Host.xml`, which sits beside `Danmakufu.Host.dll`
-and shows up as tooltips in your editor.
 
 ## A script in thirty seconds
 
-```csharp
-using Danmakufu.Host;
+```lua
+--@kind single
+--@title Ring
+--@text A ring of shots every 40 frames
 
-namespace MyScript;
+local Class = require("@std/class")
+local BossStep = require("@std/bossscene").BossStep
+local DS = require("@std/ds")
+local Shot = require("@std/shot")
+local Stage = require("@std/stage")
 
-[Script(ScriptType.Single, Title = "Ring", Text = "A ring of shots every 40 frames")]
-public sealed class Ring : BossStep
-{
-    public override double Life => 300;
+local Ring = Class.define(BossStep)
+Ring.life = 300
 
-    public override void Initialize() => Boss.MoveTo(Stage.FrameWidth / 2, 90, 60);
+function Ring.new() return setmetatable({}, Ring) end
 
-    public override IEnumerable<object?> MainLoop()
-    {
-        yield return Frames(60);
+function Ring:initialize()
+  self.boss:moveTo(Stage.frameWidth() / 2, 90, 60)
+end
 
-        while (Boss.Life > 0)
-        {
-            for (int i = 0; i < 12; i++)
-                Shot.CreateA1(Boss.X, Boss.Y, 2.5f, i * 30, DS.BALL_M_RED, 15);
+function Ring:mainLoop()
+  local boss = self.boss
+  task.wait(60)
+  while boss.life > 0 do
+    for i = 0, 11 do Shot.createA1(boss.x, boss.y, 2.5, i * 30, DS.BALL_M_RED, 15) end
+    for _ = 1, 40 do
+      boss:setIntersectionCircleToShot(boss.x, boss.y, 32)
+      boss:setIntersectionCircleToPlayer(boss.x, boss.y, 24)
+      yield()
+    end
+  end
+  boss:delete()
+  script.close()
+end
 
-            for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
-            {
-                Boss.SetIntersectionCircleToShot(Boss.X, Boss.Y, 32);
-                Boss.SetIntersectionCircleToPlayer(Boss.X, Boss.Y, 24);
-                yield return null;
-            }
-        }
-
-        Boss.Delete();
-        CloseScript();
-    }
-}
+return Ring
 ```
 
-## Where things are
-
-- `managed/Danmakufu.Host/` is the API you compile against (`Danmakufu.Host.dll`).
-- `managed/Scripts/` holds working scripts to read: `Samples` (the ph3sx sample scripts A01-A03, B01-B04, E01-E02),
-  `ExRumia` (a normal attack, a spell card, a plural script, a stage and a package with title, replay and end screens) and
-  `DefaultPlayer` (a complete player script).
-- `managed/Templates/danmakufu-script` is the `dotnet new` template.
-
-## What is and is not there
-
-The engine runs the stage (shots, enemies, items, player, collision, replays), draws render objects (sprites, primitives,
-particle lists, meshes, text), plays sound and keeps shared data. The old script language, its built-in functions and its
-`#include` files are gone. The API covers what the bundled sample scripts, the ExRumia package and the default player need,
-which is most of what everyday scripts use but not the whole old function list. The
-[porting guide](porting-from-dnh.md) has the full coverage table and says what to do about each gap.
+Save it under `script/Ring/Ring.lua`, start the engine and pick it from the list. The library (`@std/...`) is documented in the
+[API reference](api-reference.md); the same declarations give an editor completion and type checking.

@@ -1,390 +1,1408 @@
 # API reference
 
-Everything here is in the `Danmakufu.Host` namespace (`using Danmakufu.Host;`). The same descriptions are in
-`Danmakufu.Host.xml` for your editor. [Concepts](concepts.md) explains the ideas behind the types; this page lists what exists.
+<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
 
-Contents: [script classes](#script-classes) - [tasks](#tasks-and-timing) - [boss fights](#boss-fights) - [stage](#stage) -
-[player](#player) - [enemies](#enemies) - [movement](#movement-stgobject) - [shots](#shots) - [pattern shots](#pattern-shots) -
-[items](#items) - [bomb areas](#bomb-areas) - [events](#events) - [render objects](#render-objects) -
-[camera, fog, render-to-texture](#camera-fog-and-render-to-texture) - [sound](#sound) - [common data](#commondata) -
-[replays and packages](#replays-and-packages) - [helpers](#helpers-and-constants)
-
-## Script classes
-
-### `[Script]`
-
-`[Script(ScriptType type, ...)]` on a class marks it as a script the select screen lists. Arguments must be constants. A script
-without a `Title` is not listed.
-
-| Property | Old header | Meaning |
-| --- | --- | --- |
-| `Type` (constructor) | `#TouhouDanmakufu[...]` | `Single`, `Plural`, `Stage`, `Package`, `Player` |
-| `Id` | `#ID` | Stable id; defaults to the class name |
-| `Title` | `#Title` | Name in the list |
-| `Text` | `#Text` | Description under the list; supports `[r]` (new line), `[font ..]`, `[ruby ..]` |
-| `Image` | `#Image` | Preview image. `./x.png` is relative to the DLL's folder, anything else to the engine's folder |
-| `ReplayName` | `#ReplayName` | Name shown for player scripts in replays |
-| `Stage` | - | Default `true`: run on the stage (player, HUD, shot sheet). `false` for packages and scripts that only draw |
-| `Background` | `#Background` | Only the default IceMountain background is recognised (path containing `IceMountain`) |
-| `System` | `#System` | Metadata only |
-| `Players` | `#Player` | Player scripts this script offers; empty = the default list |
-
-### `DanmakufuScript`
-
-The base of `Single` (through `BossStep`), `Plural`, `Stage` and `Package` scripts. It is a `StageEventHandler`.
-
-| Member | Description |
-| --- | --- |
-| `virtual void Initialize()` | Called once, before the first frame of `MainLoop` |
-| `abstract IEnumerable<object?> MainLoop()` | The script's first task |
-| `string ScriptDirectory` | The DLL's folder relative to the engine, ending in `/` |
-| `void AddTask(IEnumerable<object?> routine)` | Starts a task; it first runs next frame |
-| `static IEnumerable<object?> Frames(int count)` | `yield return Frames(n);` waits `n` frames |
-| `ChildScript StartScript(DanmakufuScript child)` | Runs another script alongside this one |
-| `StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null)` | Plays `main` as a complete stage (for packages). With an empty `replay` the keys are recorded into it; with a recorded one the stage is played back |
-| `void CloseScript()` | Ends this script's tasks at the end of the frame |
-| `void CloseStage()` | Ends the whole stage immediately, without the end delay |
-
-`ChildScript`: `bool IsClosed`, `void Close()`.
-
-`StageRun`: `bool IsFinished`, `StageResult Result` (`Running`, `Cleared`, `PlayerDown`, `BrokenOff`), `bool IsReplay`,
-`string PlayerReplayName`, `void Terminate()`. After a stage script finishes, the stage stays up for
-`StageRun.EndDelayFrames` (300) frames so the last shots clear.
-
-### `PlayerScript`
-
-The base of `Player` scripts (also a `StageEventHandler`).
-
-| Member | Description |
-| --- | --- |
-| `abstract void Create()` | Create the player object (`Player = Player.Create()`) and load what it needs. Called before the stage script's `Initialize` |
-| `abstract void Run(TaskManager tasks)` | Add the player's tasks to `tasks` (the stage framework's task manager) |
-| `Player Player` | The player object, valid after `Create` |
-
-`PlayerChoice(string AssemblyPath, string TypeName)` picks a player script for `StartStage`; `PlayerChoice.Default` is the
-bundled Rumia. `managed/Scripts/DefaultPlayer/RumiaPlayer.cs` is a full example (shots, slow-move homing shot, bomb,
-hit effect).
-
-## Tasks and timing
-
-| Type | Members |
-| --- | --- |
-| `TaskManager` | `Add(routine)`, `Tick()`, `Count`, `RequestStop()`, `Clear()`. Normally you use `AddTask`; a `TaskManager` is what a player script's `Run` receives |
-
-A routine may `yield return null` (wait a frame) or `yield return` another `IEnumerable<object?>` (run it to completion, then
-continue). Any other value acts like `null`.
-
-## Boss fights
-
-### `BossStep : DanmakufuScript`
-
-The base of `Single` scripts and the steps of a `BossScene`. Override the virtual properties you need:
-
-| Member | Default | Description |
-| --- | --- | --- |
-| `double Life` | 100 | Life of the boss |
-| `IReadOnlyList<double> Lives` | `[Life]` | One entry per boss when the step has several |
-| `double TimerSeconds` | 0 | Time limit in seconds (0 = none); at zero the bosses' life is set to 0 |
-| `bool IsSpell` | false | The step is a spell card |
-| `long SpellScore` | 0 | Bonus for capturing it |
-| `bool IsLastSpell` | false | A last spell ends as soon as the player is hit |
-| `bool IsDurable` | false | Keeps the full bonus however long it took |
-| `bool RequireAllDown` | true | Every boss must be down to end the step (false: one is enough) |
-| `Enemy Boss` / `IReadOnlyList<Enemy> Bosses` | | The boss objects the scene created |
-| `BossScene Scene` | | The scene running the step |
-| `void StartSpell()` | | Turns the step into a spell card |
-
-### `BossScene`
-
-| Member | Description |
-| --- | --- |
-| `void Add(int group, BossStep step)` | Adds a step. Steps of one group are fought together, in order; groups run in order |
-| `IEnumerable<object?> Run()` | The task that plays the fight: `AddTask(scene.Run())` |
-| `bool IsDeleted` | All steps have been played |
-| `static BossScene? Current` | The running scene |
-| `IsActive`, `IsSpell`, `IsLastSpell`, `IsDurable`, `PrimaryBoss` | State of the active step |
-| `TimerFrames`, `OriginalTimerFrames`, `TimerSeconds`, `SpellScore` | Clock and bonus right now |
-| `ShootdownCount`, `BombCount` | Player misses / bombs during the active step |
-| `RemainingSteps`, `ActiveStepTotalLife`, `ActiveStepTotalMaxLife`, `ActiveStepLifeRates` | What the boss life bar shows |
-| `event Action? SpellStarted`, `event Action<long>? SpellGained`, `event Action? StepEnded` | Notifications |
-
-## Stage
-
-`Stage` (static) holds stage-wide state and the replay-safe random generator.
-
-| Member | Description |
-| --- | --- |
-| `RectF Frame` (get/set), `FrameWidth`, `FrameHeight` | The playfield on the screen (default x 32, y 16, 384 x 448) |
-| `long Score`, `Graze`, `Point` (get/set) and `AddScore`, `AddGraze`, `AddPoint` | The counters |
-| `double Rand(double min, double max)`, `int RandInt(int min, int max)` | Random numbers from the stage's generator. Use these, never `System.Random` |
-| `uint RandSeed` | The generator's seed (replays restore it) |
-| `(float X, float Y)? NearestEnemyPosition(float x, float y)` | The enemy hit area nearest to a point, or null |
-| `void Shake(float x, float y)` | Offsets the playfield's contents by pixels (screen shake); `(0, 0)` resets |
-
-`Deg` has `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan2` (all in degrees) and `ToRadians`. `RectF.FromLTRB(l, t, r, b)` builds a
-rectangle from the old left/top/right/bottom form.
-
-## Player
-
-`Player : StgObject`. `Player.Create()` makes the stage's player object (once); `Player.Current` returns it (null before it
-exists). The player moves by itself from the arrow keys and slow-move key; shooting and bombing are the player script's job.
-
-| Member | Description |
-| --- | --- |
-| `static Player Create()`, `static Player? Current` | |
-| `static KeyState GetKeyState(VirtualKey key)` | `Free`, `Push`, `Pull`, `Hold`. Works outside a stage too (packages use it) |
-| `double Life`, `Spell`, `Power` (get/set) | Lives, bomb stock, power |
-| `PlayerState State` | `Normal`, `Hit` (deathbomb window), `Down`, `End` (no lives left) |
-| `void AddIntersectionCircle(float offsetX, float offsetY, float hitRadius, float grazeRadius)` | Hit circle plus graze ring |
-| `void SetInvincibilityFrame(int frames)`, `int InvincibilityFrame` | |
-| `void EndSpell()` | The bomb is over; the next may start |
-
-`VirtualKey`: `Left`, `Right`, `Up`, `Down`, `Ok`, `Cancel`, `Shot`, `Bomb`, `SlowMove`, `User1`, `User2`, `Pause`.
-
-## Enemies
-
-`Enemy : StgObject`. An enemy has no behaviour of its own: move it, shoot with it and delete it from your script. Boss steps get
-their bosses from the scene; use `Enemy.Create()` for ordinary enemies.
-
-| Member | Description |
-| --- | --- |
-| `static Enemy Create(bool isBoss = false)` | |
-| `double Life` (get/set), `AddLife(delta)`, `LifeDelta` | `LifeDelta` is how much life changed last frame (negative = damage) |
-| `SetIntersectionCircleToShot(x, y, radius)` | Where player shots hurt it, absolute stage coordinates, **this frame only** |
-| `SetIntersectionCircleToPlayer(x, y, radius)` | What hurts the player on contact, **this frame only** |
-| `AddIntersectionCircle(offsetX, offsetY, radius)` | A permanent circle relative to the enemy, tracked as it moves |
-| `SetDamageRate(shot, spell)` | Multipliers for damage from shots and bombs |
-| `SetAutoDelete(bool)` | Delete it when it leaves the screen |
-
-## Movement (`StgObject`)
-
-`Shot`, `Enemy`, `Item`, `Player` and `SpellArea` share these.
-
-| Member | Description |
-| --- | --- |
-| `float X`, `float Y` (get/set) | Position |
-| `double Speed` (get/set) | Pixels per frame |
-| `double DirectionAngle` (get/set) | Degrees, 0 = right, clockwise |
-| `void MoveTo(double x, double y, int frames, LerpType lerp = Linear)` | Move to a point over some frames, replacing the current movement. `LerpType`: `Linear`, `Smooth`, `Smoother`, `Accelerate`, `Decelerate`, `CubicIn`, `CubicOut`, `SineIn`, `SineOut` |
-| `void AddPattern(int frame, double speed, double angle)` | After `frame` frames, restart movement with this speed and angle (acceleration and angular velocity reset) |
-| `void AddPattern(int frame, double speed = NoChange, double angle = NoChange, double acceleration = NoChange, double maxSpeed = NoChange, double angularVelocity = NoChange, double angularAcceleration = NoChange, double angularMax = NoChange, int shotDataId = NoChange, StgObject? relativeTo = null)` | After `frame` frames change whichever values you name; the rest keep going. `relativeTo` makes the angle relative to another object (e.g. the player) |
-| `bool IsDeleted`, `void Delete()` | |
-| `void SetTexture(string)`, `SetSourceRect(RectF)`, `SetDestRect(RectF)`, `SetDestCenter()` | Appearance of the object (the player and bosses use these) |
-
-`StgObject.NoChange` is the "leave this value alone" marker.
-
-## Shots
-
-`Shot : StgObject`. Shots move, collide, draw and delete themselves once created. The `Create*` methods return `null` when the
-shot cap (10000) is reached or no stage is running, so check before using the result.
-
-| Member | Description |
-| --- | --- |
-| `static bool LoadEnemyShotData(string path)`, `LoadPlayerShotData(string path)` | Load a shot sheet (the `#ShotData` format). The default enemy sheet is loaded by the stage framework, so `DS.*` ids work |
-| `static Shot? CreateA1(float x, float y, float speed, float angle, int graphic, int delay, ShotOwner owner = Enemy)` | A shot with speed and angle |
-| `static Shot? CreateA2(x, y, speed, angle, accel, maxSpeed, graphic, delay, owner = Enemy)` | Plus acceleration capped at `maxSpeed` |
-| `static Shot? CreateA2(x, y, speed, angle, accel, maxSpeed, angularVelocity, graphic, delay, owner = Enemy)` | Plus angular velocity (degrees per frame) |
-| `static Shot? CreateB1(x, y, speedX, speedY, graphic, delay, owner = Enemy)` | Velocity as (x, y) |
-| `static Shot? CreateLooseLaser(x, y, speed, angle, length, width, graphic, delay, owner = Enemy)` | Loose laser |
-| `static Shot? CreateStraightLaser(x, y, angle, length, width, deleteFrame, graphic, delay, owner = Enemy)` | Straight laser; `deleteFrame` 0 = never |
-| `static Shot? CreateCurveLaser(x, y, speed, angle, length, width, graphic, delay, owner = Enemy)` | Curve laser |
-| `static Shot? CreatePlayerShot(float x, float y, double speed, double angle, double damage, double penetration, int graphic)` | A player shot; `penetration` is how many hits it survives |
-| `static int Count` | Live shots of both owners |
-| `static void DeleteInCircle(ShotDeleteType type, ShotDeleteEffect effect, ShotOwner owner, float cx, float cy, float? radius = null)` | Bullet cancel. No radius = the whole playfield |
-
-`delay` is the number of frames the shot spends as a spawn marker before it becomes dangerous. `ShotOwner`: `Player`, `Enemy`,
-`Both` (only for `DeleteInCircle`). `ShotDeleteType`: `All`, `ShotOnly` (keeps lasers), `Child`. `ShotDeleteEffect`: `Immediate`,
-`Fade`, `ConvertToItem`.
-
-`DS` holds the 250 default shot graphics (`DS.BALL_S_RED`, `DS.RICE_S_BLUE`, ...), the names of the old `DS_*` constants without
+The standard library, `require("@std/<module>")`, as the editor sees it. The engine's own globals (`task`, `script`, `fs`, `io`,
+`yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-## Pattern shots
+Contents: [bossscene](#bossscene), [camera](#camera), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
-`PatternShot` fires configurable patterns (the old `ObjPatternShot`): configure once, `Fire()` as often as you like, `Delete()`
-when done. All angles are degrees.
+## bossscene
 
-| Member | Description |
-| --- | --- |
-| `static PatternShot? Create(ShotOwner owner = Enemy)`, `Clone()` | `Clone` copies the settings and transforms |
-| `StgObject? Parent` (set) | The base point follows this object |
-| `PatternType Pattern` (set) | `Fan`, `FanAimed`, `Ring`, `RingAimed`, `Arrow`, `ArrowAimed`, `Polygon`, `PolygonAimed`, `Ellipse`, `EllipseAimed`, `ScatterAngle`, `ScatterSpeed`, `Scatter`, `Line`, `LineAimed`, `Rose`, `RoseAimed` |
-| `PatternShotKind Kind` (set) | `Shot`, `LooseLaser`, `StraightLaser`, `CurveLaser` |
-| `int Graphic`, `int Delay`, `BlendMode InitialBlend` (set) | |
-| `SetShotCount(int way, int stack)` | Shots per row and number of rows |
-| `SetSpeed(double baseSpeed, double argument)`, `SetAngle(double baseAngle, double argument)` | Base value and the pattern's argument (spread / spacing) |
-| `SetBasePoint(x, y)`, `SetBasePointOffset(x, y)`, `SetBasePointOffsetCircle(angle, radius)` | Where the pattern is fired from. `PatternShot.BasePointReset` (the default) means "the parent's position" |
-| `float ShootRadius` (set) | Shots start this far out along their direction |
-| `SetLaserParameter(int width, int length)` | For lasers |
-| `AddTransform(TransformType type, params double[] parameters)`, `SetTransform(int slot, TransformType type, params double[] parameters)` | Changes a fired shot goes through |
-| `Shot[] Fire()` | Fires the pattern and returns the shots it made |
-| `bool IsDeleted`, `Delete()` | |
+`require("@std/bossscene")`
 
-`TransformType` and its parameters: `Wait(frames)`, `AddSpeedAngle(frames, delay, acceleration, angularVelocity)`,
-`AngularMove(frames, angularVelocity, speed...)`, `NDecelChange(frames, ...)`, `GraphicChange(graphic)`,
-`BlendChange(blendMode)`, `ToSpeedAngle(frames, speed, angle)`, `AddPatternA1`, `AddPatternA2`, `AddPatternB1`, `AddPatternB2`,
-`AddPatternC1`, `AddPatternC2`. The samples `managed/Scripts/Samples/SampleB.cs` (B01-B04) use most of them.
+ObjEnemyBossScene and the boss steps it plays.
 
-## Items
+A BossStep is one step of a boss fight - what the old language called a Single script run inside the scene: a non-spell attack, a
+spell card ... The scene asks it for its life, timer and spell data (plain fields), makes the boss Enemy objects for it, then runs
+its initialize and mainLoop like any script, with tasks of their own. The step ends when its boss(es) are down and the script has
+deleted them; the scene then moves on.
 
-`Item : StgObject`.
+local BossStep = require("@std/bossscene").BossStep
+local Attack = Class.define(BossStep)
+Attack.life = 1500
+Attack.timerSeconds = 60
+function Attack:initialize() ... self.boss ... end
 
-| Member | Description |
-| --- | --- |
-| `static bool LoadItemData(string path)` | Load a custom item sheet (only needed for `CreateCustomA1`) |
-| `static Item? CreateA1(ItemType type, float x, float y, long score)` | A built-in item |
-| `static Item? CreateCustomA1(int imageId, float x, float y, long score)` | An item with a graphic from your sheet |
-| `static Item? CreateScore(long score, float x, float y)` | A floating score popup (not collectable, vanishes after 30 frames) |
+### Type `BossStep`
 
-`ItemType`: `OneUp`, `OneUpSmall`, `Spell`, `SpellSmall`, `Power`, `PowerSmall`, `Point`, `PointSmall`, `ScoreText`, `Bonus`, `User`.
+What a step is: set these as fields of the step's class (or in new/initialize), and define initialize and mainLoop.
 
-## Bomb areas
+| field | type | |
+| --- | --- | --- |
+| `life` | `number` | The life of the boss. |
+| `lives` | `{ number }?` | The life of each boss when the step has several (one entry each); {life} when nil. |
+| `timerSeconds` | `number` | Time limit in seconds (0 = none); when it runs out the boss life is set to 0. |
+| `isSpell` | `boolean` |  |
+| `spellScore` | `number` | The bonus for capturing the spell card. |
+| `isLastSpell` | `boolean` |  |
+| `isDurable` | `boolean` | A durable spell keeps its full bonus no matter how long it took. |
+| `requireAllDown` | `boolean` | true: every boss must be down to end the step; false: one is enough. |
+| `scriptDirectory` | `string?` | The folder script.directory() gives inside the step; the scene's own when nil. |
+| `boss` | `Enemy.Enemy` | The first boss, made by the scene before initialize runs. |
+| `startSpell` | `(self: BossStep) -> ()` | This step is now a spell card (the HUD announces it, the bonus rules apply). |
+| `initialize` | `((self: BossStep) -> ())?` |  |
+| `mainLoop` | `((self: BossStep) -> ())?` |  |
+| `[string]` | `any` |  |
 
-`SpellArea : StgObject` is the damage area of a bomb. It is invisible: draw the bomb's looks with ordinary objects.
+### Type `BossScene`
 
-| Member | Description |
-| --- | --- |
-| `static SpellArea? Create()` | |
-| `double Damage` | Damage per frame to enemies inside |
-| `bool EraseShot` | Erase enemy shots inside (default true) |
-| `SetCircle(x, y, radius)` | The area, in stage coordinates, **this frame only** - set it every frame |
+A boss fight: groups of steps played one after the other.
 
-## Events
+| field | type | |
+| --- | --- | --- |
+| `add` | `(self: BossScene, group: number, step: BossStep) -> ()` | Adds a step to group `group` (0-based). The steps of a group are played one after the other, then the next group. |
+| `connect` | `(self: BossScene, event: string, fn: (...any) -> ()) -> ()` | fn is called when: "spellStarted" a spell card begins; "spellGained" one was captured (the argument is the bonus); "stepEnded" the active step ended and the next one is about to start. |
+| `disconnect` | `(self: BossScene, event: string, fn: (...any) -> ()) -> ()` |  |
+| `isActive` | `(self: BossScene) -> boolean` |  |
+| `isSpell` | `(self: BossScene) -> boolean` |  |
+| `setTimer` | `(self: BossScene, frames: number) -> ()` | Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer). |
+| `run` | `(self: BossScene) -> ()` | Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task. |
+| `[string]` | `any` |  |
 
-See [Concepts: events](concepts.md#events) for when each fires. `StageEventHandler` (the base of `DanmakufuScript`,
-`BossStep` and `PlayerScript`) has these virtual methods, all empty by default: `OnShotDeleted`, `OnPlayerShotDeleted`,
-`OnGraze`, `OnPlayerHit`, `OnPlayerShootdown`, `OnPlayerRebirth`, `OnPlayerSpell`, `OnItemGet`, `OnItemCollect`,
-`OnItemCancel`.
+## camera
 
-## Render objects
+`require("@std/camera")`
 
-All derive from `DanmakufuObject`. Create them with `new` (no separate "register" step).
+The 3D camera that 3D objects of the world layer are seen through: it orbits a focus point at a radius. The stage puts it back to its defaults when it ends.
 
-### `DanmakufuObject` (common to all)
+### Functions
 
-| Member | Description |
-| --- | --- |
-| `Vector3 Position` | `System.Numerics.Vector3`; assign the whole value |
-| `Vector3 Angle`, `float AngleX`, `AngleY`, `AngleZ` | Rotation in degrees |
-| `Vector3 Scale` | Default (1, 1, 1) |
-| `Rgb Color` | `new Rgb(r, g, b)`, default white |
-| `int Alpha` | 0-255, default 255 |
-| `BlendMode BlendMode` | `None`, `Alpha` (default), `AddRgb`, `AddArgb`, `Multiply`, `Subtract`, `Shadow`, `InvDestRgb`, `AlphaInv` |
-| `RenderLayer Layer`, `int SubLayer` | Where it is drawn: [layers and sub-layers](concepts.md#layers-and-sub-layers) |
-| `bool Visible` | |
-| `bool ZWrite`, `bool ZTest`, `CullMode CullingMode` | 3D depth and culling (`None`, `Clockwise`, `CounterClockwise`) |
-| `DanmakufuObject? RelativeObject` | Compose this object's transform under another's every frame (null detaches) |
-| `void SetTexture(string path)` | A file path, or a render target name. No effect on `Mesh` and `Text` |
-| `void SetShader(string path)`, `ResetShader()` | A custom GLSL program (not the old HLSL) |
-| `void Delete()` | |
+- `Camera.set(focus: Types.Vec3, radius: number, elevationDegrees: number, azimuthDegrees: number)` - Sets everything at once: the focus {x, y, z}, the distance from it, and the two angles in degrees.
+- `Camera.setFocus(value: Types.Vec3)`
+- `Camera.setRadius(value: number)`
+- `Camera.setElevationAngle(value: number)`
+- `Camera.setAzimuthAngle(value: number)`
+- `Camera.getFocus(): Types.Vec3`
+- `Camera.getRadius(): number`
+- `Camera.getElevationAngle(): number`
+- `Camera.getAzimuthAngle(): number`
+- `Camera.setMode(mode: number)`
+- `Camera.setLookAt(point: Types.Vec3)` - SetCameraPosLookAt: the point a LookAt camera looks at.
+- `Camera.setYaw(degrees: number)` - SetCameraYaw / SetCameraPitch / SetCameraRoll (degrees): turn the camera on the spot, whatever its mode.
+- `Camera.setPitch(degrees: number)`
+- `Camera.setRoll(degrees: number)`
+- `Camera.getYaw(): number`
+- `Camera.getPitch(): number`
+- `Camera.getRoll(): number`
+- `Camera.setPerspectiveClip(nearPlane: number, farPlane: number)` - SetCameraPerspectiveClip: the nearest and the farthest distance that is drawn (at least 1).
+- `Camera.getPosition(): Types.Vec3` - GetCameraX / GetCameraY / GetCameraZ: where the camera is now.
+- `Camera.getViewMatrix(): { number }` - GetCameraViewMatrix / GetCameraProjectionMatrix / GetCameraViewProjectionMatrix: 16 numbers in the layout of @std/matrix (Direct3D's: left-handed, row by row, for row vectors), so they can go straight into its functions.
+- `Camera.getProjectionMatrix(): { number }`
+- `Camera.getViewProjectionMatrix(): { number }`
+- `Fog.set(start: number, finish: number, red: number, green: number, blue: number)`
+- `Fog.disable()`
+- `Camera2D.getFocus(): (number, number)` - Get2DCameraX / Get2DCameraY: the point it looks at.
+- `Camera2D.getFocusX(): number`
+- `Camera2D.getFocusY(): number`
+- `Camera2D.getAngleZ(): number`
+- `Camera2D.getRatioX(): number`
+- `Camera2D.getRatioY(): number`
+- `Camera2D.getRatio(): number` - Get2DCameraRatio: the smaller of the two ratios.
+- `Camera2D.setFocus(x: number, y: number)`
+- `Camera2D.setFocusX(x: number)`
+- `Camera2D.setFocusY(y: number)`
+- `Camera2D.setAngleZ(degrees: number)` - Set2DCameraAngleZ: degrees.
+- `Camera2D.setRatio(ratio: number)` - Set2DCameraRatio: both ratios at once (2 shows the frame twice as big).
+- `Camera2D.setRatioX(ratioX: number)`
+- `Camera2D.setRatioY(ratioY: number)`
+- `Camera2D.reset()` - Reset2DCamera: back in the middle, not turned, at ratio 1.
+- `Camera2D.getMatrix(): { number }` - The matrix the camera makes now: 16 numbers in the layout of @std/matrix (a point of the frame times it is where it is drawn).
 
-### Sprites and primitives
+## color
 
-| Type | Specific members |
-| --- | --- |
-| `Sprite2D` | `RectF SourceRect`, `RectF DestRect`, `SetDestCenter()` (centres the destination on the object, sized like the source) |
-| `Sprite3D` | The same, plus `bool Billboard` and `SetSourceDestRect(RectF)` |
-| `SpriteList2D` | `SourceRect`, `DestRect`, `SetDestCenter()`, `AddVertex()` (bakes the current Position/AngleZ/Scale as the next quad), `ClearVertexCount()`, `CloseVertex()` |
-| `Primitive2D`, `Primitive3D` | `PrimitiveType PrimitiveType` (`LineList`, `LineStrip`, `TriangleList`, `TriangleStrip`), `int VertexCount`, `SetVertexPosition(i, x, y, z)`, `SetVertexUV(i, u, v)` (0-1), `SetVertexUVT(i, u, v)` (pixels of the texture), `SetVertexColor(i, r, g, b)`, `SetVertexAlpha(i, a)` |
-| `ParticleList2D`, `ParticleList3D` | `SourceRect`, `DestRect`, `ClearInstance()`, `AddInstance(Rgba color, Vector4 posExtra, Vector4 scaleExtra, Vector4 angleExtra)` (the W component is a free per-instance value for custom shaders) |
-| `Mesh` | `bool Load(string path)` (glTF, fbx, obj ... through Assimp; not `.mqo`). The model brings its own textures |
-| `Trajectory3D` | `float AlphaVariation` (0 uniform, 1 tail fades out), `int ComplementCount` (smoothing points), `SetInitialLine(Vector3, Vector3)` |
+`require("@std/color")`
 
-`RectF(x, y, width, height)` is the rectangle type; `RectF.FromLTRB(l, t, r, b)` builds one from the old form. `Rgb(r, g, b)`
-and `Rgba(r, g, b, a)` are byte colours.
+Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed form. A channel is a byte: a value outside 0-255 wraps round, as the original's cast to a byte does.
 
-### `Text`
+### Functions
 
-A laid-out, cached text object. `Content` is the string.
+- `Color.argbToHex(a: number | { number }, r: number?, g: number?, b: number?): number` - ColorARGBToHex: the packed colour of four channels, or of a list {a, r, g, b} (missing channels are 255).
+- `Color.hexToArgb(hex: number, control: number?): { number }` - ColorHexToARGB: the channels of a packed colour as the list {a, r, g, b}. `control` (optional) picks other channels and orders them: two bits for how many channels to give minus one (bits 8-9), then four two-bit channel numbers (0 = a, 1 = r, 2 = g, 3 = b), first channel in the top bits. The default, 0x31b, is the four channels in order.
+- `Color.rgbToHsv(red: number, green: number, blue: number): Hsv` - ColorRGBtoHSV
+- `Color.hexToHsv(hex: number): Hsv` - ColorHexRGBtoHSV: the same for a packed colour.
+- `Color.hsvToRgb(hue: number, saturation: number, value: number): Types.Rgb` - ColorHSVtoRGB: hue in degrees (any number, it wraps), saturation and value 0-255.
+- `Color.hsvToHex(hue: number, saturation: number, value: number): number` - ColorHSVtoHexRGB: the same as a packed colour with no alpha (0x00RRGGBB; argbToHex adds one).
 
-| Group | Members |
-| --- | --- |
-| Text | `string Content`, `int TotalWidth`, `int TotalHeight` (measured after layout) |
-| Font | `FontSize` (20), `FontBold`, `FontItalic`, `FontUnderline`, `FontColorTop`, `FontColorBottom` (`Rgb`) |
-| Border | `FontBorderType` (`None`, `Full`, `Shadow`), `FontBorderWidth`, `FontBorderColor` |
-| Layout | `MaxWidth`, `MaxHeight`, `LinePitch`, `SidePitch`, `FixedWidth`, `HorizontalAlignment` (`Left`, `Right`, `Center`), `VerticalAlignment` (`Top`, `Bottom`, `Center`) |
-| Other | `VertexColor` (`Rgba`), `PermitCamera`, `SyntacticAnalysis` (the `[r]`, `[font ..]`, `[ruby ..]` markup) |
+### Type `Hsv`
 
-## Camera, fog and render-to-texture
+| field | type | |
+| --- | --- | --- |
+| `h` | `number` | 0-359, in degrees. |
+| `s` | `number` | 0-255 |
+| `v` | `number` | 0-255 |
 
-`Camera` (static) is the 3D camera that world-layer 3D objects are seen through. It orbits `Focus` at `Radius`:
-`Vector3 Focus`, `float Radius`, `float ElevationAngle`, `float AzimuthAngle` (degrees), and `Set(focus, radius, elevation,
-azimuth)`. The stage puts it back to the defaults when it ends.
+## commondata
 
-`Fog.Set(float start, float end, byte r, byte g, byte b)` fades 3D objects to a colour between two distances;
-`Fog.Disable()`.
+`require("@std/commondata")`
 
-`RenderTexture` (static) draws parts of the scene into named textures and hides sub-layers. Targets are textures the size of
-the render area; the three reserved ones are free to use. Requests are carried out at the end of the frame, in order, before
-the layers are drawn.
+Common data: named values that outlive a script and are seen by every script of the run - a package hands the difficulty and the
+score to its stages, a stage tells the next one what the player did (the old SetCommonData / GetAreaCommonData family).
 
-| Member | Description |
-| --- | --- |
-| `string Reserved(int index)` | Name of reserved target 0-2; pass to `SetTexture` like a file path |
-| `Render(string target, RenderLayer layer, int subMin, int subMax, bool clear = true)` | Draws a range of sub-layers into a target, hidden ones included |
-| `RenderObject(string target, DanmakufuObject obj, bool clear = false)` | Draws one object into a target, in screen coordinates, even if hidden |
-| `SetSubLayersVisible(RenderLayer layer, int subMin, int subMax, bool visible)` | Hides or shows sub-layers on screen (they can still be drawn into textures) |
-| `ClearHiddenSubLayers()` | Everything visible again |
+local CommonData = require("@std/commondata")
+CommonData.set("difficulty", 3)
+local score = CommonData.area("score")
+score:set("stage1", { 1200, 800 })
 
-`managed/Scripts/Samples/SampleE.cs` (a motion blur and a distortion) shows the whole pattern.
+A value is a number, a boolean, a string or a list of values. What is stored is a copy. The data lives as long as a script of the run
+does (it starts empty with every run).
 
-## Sound
+### Functions
 
-`Sound.PlayBgm`, `PlaySe` and `Stop` play files fire-and-forget; `Sound.Create` gives you an object to control.
+- `CommonData.area(name: string): Area` - The area `name` (made if it does not exist yet; CreateCommonDataArea).
+- `CommonData.set(key: string, value: CommonValue)` - SetCommonData / GetCommonData / DeleteCommonData / ClearCommonData and the key list of the default area.
+- `CommonData.get(key: string, default: CommonValue?): CommonValue?`
+- `CommonData.has(key: string): boolean`
+- `CommonData.delete(key: string)`
+- `CommonData.clear()`
+- `CommonData.keys(): { string }`
+- `CommonData.ref(key: string, default: CommonValue?): Ref` - LoadCommonDataValuePointer
+- `CommonData.exists(name: string): boolean` - IsCommonDataAreaExists
+- `CommonData.areaNames(): { string }` - GetCommonDataAreaKeyList: the names of the areas, in order.
+- `CommonData.deleteArea(name: string)` - DeleteWholeAreaCommonData: the area and everything in it.
+- `CommonData.copyArea(destination: string, source: string)` - CopyCommonDataArea: `destination` becomes a copy of `source` (made if need be).
+- `CommonData.savePath(area: string): string`
+- `CommonData.detached(bytes: string?): Area` - An area of its own, outside the run's data, with the contents `bytes` (what encode made; empty if nil or not that). A replay file keeps its user data like this.
 
-| Member | Description |
-| --- | --- |
-| `static bool PlayBgm(string path, float loopStart = 0, float loopEnd = 0)` | Plays in the BGM division, looping between the two times in seconds (0 = end of file) |
-| `static bool PlaySe(string path)` | Plays once in the SE division |
-| `static void Stop(string path, int fadeMs = 0)`, `StopAll(int fadeMs = 0)` | |
-| `static bool Preload(string path)`, `Unload(string path)` | Load ahead of time / release |
-| `static float GetDivisionVolume(SoundDivision)`, `SetDivisionVolume(SoundDivision, float)` | Master volume per division (`Bgm`, `Se`, `Voice`) |
-| `static Sound? Create(string path, SoundDivision division = Se)` | A controllable sound; null if the file is missing |
-| `Play()`, `Pause()`, `Stop(int fadeMs = 0)`, `Dispose()` | `Dispose` releases it |
-| `bool IsPlaying`, `IsPaused`, `bool Loop`, `float Volume`, `Pan` (-1 to 1), `Pitch` (1 = normal), `SoundDivision Division` | |
-| `SetLoopTime(start, end)`, `SetLoopSamples(start, end)`, `Seek(seconds)`, `SeekSamples(samples)`, `Fade(ratePerSecond)` | |
-| `PositionSeconds`, `PositionSamples`, `LengthSeconds`, `LengthSamples`, `Format`, `Channels`, `SampleRate`, `BytesPerSample` | |
+### Type `CommonValue`
 
-Volumes are ratios (1 = full), not percentages.
+A value common data holds.
 
-## `CommonData`
+### Type `Ref`
 
-Static. Values are numbers (any numeric type, stored as `double`), `bool`, `string` or `object[]` of those; anything else throws.
-The area defaults to `"default"`.
+LoadCommonDataValuePointer: a reference to one value, to read and write it later.
 
-| Member | Description |
-| --- | --- |
-| `Set(string key, object value, string area = "default")` | |
-| `T Get<T>(string key, T fallback, string area = "default")` | The fallback if missing or of another type; a number converts to `int`, `float`, `long` |
-| `bool Contains(key, area)`, `bool Remove(key, area)`, `ContainsArea(area)` | |
-| `Keys(area)`, `AreaNames` | |
-| `ClearArea(area)`, `ClearAll()` | |
-| `Save(string path, string area)`, `bool Load(string path, string area)` | The file format is the engine's own |
+| field | type | |
+| --- | --- | --- |
+| `isValid` | `(self: Ref) -> boolean` | IsValidCommonDataValuePointer: the key is still there. |
+| `get` | `(self: Ref, default: CommonValue?) -> CommonValue?` | GetCommonDataPtr: the value, or `default` when it is gone. |
+| `set` | `(self: Ref, value: CommonValue) -> ()` | SetCommonDataPtr: writes the value (nothing happens if the key was deleted since). |
 
-## Replays and packages
+### Type `Area`
 
-The keys of every stage are recorded into a `StageReplay` when you pass one to `StartStage` (see
-[Concepts](concepts.md#replays-and-determinism)).
+A named set of values (an area).
 
-| Type | Members |
-| --- | --- |
-| `StageReplay` | `Seed`, `Keys`, `Score`, `Frames`, `IsRecorded` |
-| `ReplayFile` | `UserName`, `PlayerName`, `Comment`, `Date`, `TotalScore`, `Stages` (a list of `StageReplay`), `Index`, `Path`, `Save(path)`, `static ReplayFile? Load(path)` |
-| `ReplayStore(string name)` | Replay slots 1-99 under `replay/`: `PathOf(index)`, `Load(index)`, `LoadAll()`, `Save(file, index)` |
-| `ReplayScenes.Select(store, background, result)`, `ReplayScenes.Save(store, background, file)` | The replay-select and replay-save screens, as routines to `yield return` |
+| field | type | |
+| --- | --- | --- |
+| `name` | `string` |  |
+| `set` | `(self: Area, key: string, value: CommonValue) -> ()` | SetAreaCommonData. (An area that does not exist yet is made: the original ignored the call.) |
+| `get` | `(self: Area, key: string, default: CommonValue?) -> CommonValue?` | GetAreaCommonData: the value, or `default` (nil if none) when the key is not there. |
+| `has` | `(self: Area, key: string) -> boolean` |  |
+| `delete` | `(self: Area, key: string) -> ()` | DeleteAreaCommonData: one key. |
+| `clear` | `(self: Area) -> ()` | ClearAreaCommonData: every key (the area stays). |
+| `keys` | `(self: Area) -> { string }` | GetCommonDataValueKeyList: the keys, in order. |
+| `copyFrom` | `(self: Area, source: Area) -> ()` | CopyCommonDataArea: this area becomes a copy of `source`. |
+| `ref` | `(self: Area, key: string, default: CommonValue?) -> Ref` | LoadCommonDataValuePointer / LoadAreaCommonDataValuePointer: given a `default`, a missing key is made with it (as the original did); without one, the reference of a missing key is not valid. |
+| `encode` | `(self: Area) -> string` | The area as a string (the contents of a file): keys are in byte order, so the same data always gives the same bytes. |
+| `decode` | `(self: Area, bytes: string) -> boolean` | Replaces the area with what `encode` made; false (and the area untouched) if the string is not that. |
+| `save` | `(self: Area, path: string?) -> (boolean, string?)` | SaveCommonDataAreaA1 / A2: writes the area to a file (CommonData.savePath(name) if no path is given). Files are subject to the same rules as `fs`; true, or false and why. |
+| `load` | `(self: Area, path: string?) -> (boolean, string?)` | LoadCommonDataAreaA1 / A2: replaces the area with the contents of a file; true, or false and why (the area is untouched). |
+| `saveToReplay` | `(self: Area) -> boolean` | SaveCommonDataAreaToReplayFile: the area goes into the replay of this stage. Only while the stage is not a replay; true, or false if the stage records nothing. |
+| `loadFromReplay` | `(self: Area) -> boolean` | LoadCommonDataAreaFromReplayFile: replaces the area with the one the replay kept; true, or false if it kept none of that name. Only while the stage is a replay. |
 
-`TextMenu(string[] labels, float x, float y, float pitch = 32)` (with `Update()` returning the picked index or -1, and
-`Delete()`) and `DirectionPad` (`Update()` returning `(X, Y)` with hold-repeat) are the pieces the bundled package's menus
-are made of; `TextMenu.MakeText(content, x, y, size)` makes a styled `Text`. `managed/Scripts/ExRumia/ExRumiaPackage.cs` is a
-complete package.
+## deg
 
-## Helpers and constants
+`require("@std/deg")`
 
-| Name | What |
-| --- | --- |
-| `DS.*` | 250 default shot graphics |
-| `DefaultEffects.ExplosionA(x, y, dAlpha, dScale)` | A growing, fading flash; run it with `AddTask` |
-| `IceMountainBackground.Run()` | The default IceMountain background as a task (the framework starts it for scripts that ask for it) |
-| `Deg` | Degree versions of `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan2` |
-| `Rgb`, `Rgba`, `RectF` | Value types for colours and rectangles |
-| `ScriptCatalog` | What the select screen uses to read `[Script]` metadata from a DLL (you will not call it) |
+The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their maths.
+
+### Functions
+
+- `Deg.sin(degrees: number): number`
+- `Deg.cos(degrees: number): number`
+- `Deg.tan(degrees: number): number`
+- `Deg.atan2(y: number, x: number): number`
+- `Deg.asin(value: number): number`
+- `Deg.acos(value: number): number`
+- `Deg.toRadians(degrees: number): number`
+
+## effects
+
+`require("@std/effects")`
+
+The effects stage scripts commonly use (a port of script/default_system/Default_Effect.txt).
+
+### Functions
+
+- `Effects.explosionA(x: number, y: number, dAlpha: number, dScale: number)` - A white flash that grows and fades at (x, y). `dAlpha` is how much brightness is lost per frame (of 255), `dScale` how much it grows per frame. Run it as a task:  task.spawn(Effects.explosionA, x, y, 10, 0.6)
+
+## enemy
+
+`require("@std/enemy")`
+
+An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and what happens when it dies are up to the script. An enemy has no hitbox at all until addIntersectionCircle is called, and its life starts at 0 - set it after create().
+
+### Functions
+
+- `Enemy.fromHandle(handle: number): Enemy`
+- `Enemy.all(): { Enemy }` - GetAllEnemyID: every enemy on the stage.
+- `Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.
+- `Enemy.create(isBoss: boolean?): Enemy` - `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
+
+### Type `Enemy` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `life` | `number` |  |
+| `lifeDelta` | `number` | How much life changed last frame: negative means the enemy took damage since the frame before (read-only). |
+| `addIntersectionCircle` | `(self: Enemy, offsetX: number, offsetY: number, radius: number) -> ()` | A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves. |
+| `addLife` | `(self: Enemy, delta: number) -> ()` |  |
+| `setIntersectionCircleToShot` | `(self: Enemy, x: number, y: number, radius: number) -> ()` | Where player shots can hit this enemy, in stage coordinates. Valid for the current frame only: call it every frame. |
+| `setIntersectionCircleToPlayer` | `(self: Enemy, x: number, y: number, radius: number) -> ()` | The body-contact area that hurts the player. Call it every frame. |
+| `setDamageRate` | `(self: Enemy, shot: number, spell: number) -> ()` | Multipliers for the damage of player shots and of spells. |
+| `setAutoDelete` | `(self: Enemy, enabled: boolean) -> ()` |  |
+| `deleteFrame` | `number` | ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only). |
+| `maximumDamage` | `number` | ObjEnemy_SetMaximumDamage: the most life a frame can take from the enemy, whatever hits it (write-only). |
+| `addLifeEx` | `(self: Enemy, delta: number) -> ()` | ObjEnemy_AddLifeEx: addLife, but a loss is held to maximumDamage for the frame. |
+| `setDamageRateByShot` | `(self: Enemy, shotDataId: number, rate: number) -> ()` | ObjEnemy_SetDamageRateByShotDataID: the damage rate for the shots drawn with this shot-data id. |
+| `positionFetching` | `boolean` | ObjEnemy_SetEnableIntersectionPositionFetching: whether the enemy's hit areas are found by Stage.nearestEnemyPosition (write-only). |
+
+## enums
+
+`require("@std/enums")`
+
+The numbers the engine's interface uses, by name. They mirror the native enums, so a value here is a value there.
+
+```lua
+Enums = {
+  BlendMode = { None = 0, Alpha = 1, AddRgb = 2, AddArgb = 3, Multiply = 4, Subtract = 5, Shadow = 6, InvDestRgb = 7, AlphaInv = 8 },
+  RenderLayer = { Background = 0, World = 1, Stage = 2 },
+  CullMode = { None = 0, Clockwise = 1, CounterClockwise = 2 },
+  TextBorderType = { None = 0, Full = 1, Shadow = 2 },
+  -- One set of values for both alignments: Left/Right/Center horizontally, Top/Bottom/Center vertically
+  TextAlignment = { Left = 0, Right = 1, Center = 2, Top = 3, Bottom = 4 },
+  PrimitiveType = { LineList = 0, LineStrip = 1, TriangleList = 2, TriangleStrip = 3 },
+  -- The easing of moveTo
+  LerpType = { Linear = 0, Smooth = 1, Smoother = 2, Accelerate = 3, Decelerate = 4, CubicIn = 5, CubicOut = 6, SineIn = 7, SineOut = 8 },
+  ShotOwner = { Player = 0, Enemy = 1, Both = 2 }, -- Both only for Shot.deleteInCircle
+  ShotDeleteType = { All = 0, ShotOnly = 1, Child = 2 }, -- ShotOnly keeps lasers
+  ShotDeleteEffect = { Immediate = 0, Fade = 1, ConvertToItem = 2 },
+  -- The kinds of item (what the item events report; User items are the ones of an item data sheet)
+  ItemType = { OneUp = -65536, OneUpSmall = -65535, Spell = -65534, SpellSmall = -65533, Power = -65532, PowerSmall = -65531, Point = -65530, PointSmall = -65529, ScoreText = -65528, Bonus = -65527, User = 0 },
+  -- How an object moves by now (StgObject.movementType)
+  MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 },
+  -- The kind of an object (Obj_GetType)
+  ObjectType = { Base = 0, Primitive2D = 1, Sprite2D = 2, SpriteList2D = 3, Primitive3D = 4, Sprite3D = 5, Trajectory3D = 6, ParticleList2D = 7, ParticleList3D = 8, Shader = 9, Mesh = 10, Text = 11, Sound = 12, FileText = 13, FileBinary = 14, Player = 128, SpellManage = 129, Spell = 130, Enemy = 131, EnemyBoss = 132, EnemyBossScene = 133, Shot = 134, LooseLaser = 135, StraightLaser = 136, CurveLaser = 137, ShotPattern = 138, Item = 139, Invalid = 255 },
+  -- How a picture is sampled (setTextureFilter)
+  TextureFilter = { None = 0, Point = 1, Linear = 2, Anisotropic = 3 },
+  KeyState = { Free = 0, Push = 1, Pull = 2, Hold = 3 },
+  VirtualKey = { Left = 0, Right = 1, Up = 2, Down = 3, Ok = 4, Cancel = 5, Shot = 6, Bomb = 7, SlowMove = 8, User1 = 9, User2 = 10, Pause = 11, FirstStageKey = 256, FirstPlayerKey = 512 },
+  -- Keyboard keys for Input.keyState, Input.addVirtualKey and Input.setSkipKey: the USB HID scancodes (the key by its place on the
+  -- keyboard, whatever the layout)
+  Key = {
+    A = 4, B = 5, C = 6, D = 7, E = 8, F = 9, G = 10, H = 11,
+    I = 12, J = 13, K = 14, L = 15, M = 16, N = 17, O = 18, P = 19,
+    Q = 20, R = 21, S = 22, T = 23, U = 24, V = 25, W = 26, X = 27,
+    Y = 28, Z = 29, Num1 = 30, Num2 = 31, Num3 = 32, Num4 = 33, Num5 = 34, Num6 = 35,
+    Num7 = 36, Num8 = 37, Num9 = 38, Num0 = 39, Return = 40, Escape = 41, Backspace = 42, Tab = 43,
+    Space = 44, Minus = 45, Equals = 46, LeftBracket = 47, RightBracket = 48, Backslash = 49, Semicolon = 51, Apostrophe = 52,
+    Grave = 53, Comma = 54, Period = 55, Slash = 56, CapsLock = 57, F1 = 58, F2 = 59, F3 = 60,
+    F4 = 61, F5 = 62, F6 = 63, F7 = 64, F8 = 65, F9 = 66, F10 = 67, F11 = 68,
+    F12 = 69, PrintScreen = 70, ScrollLock = 71, Pause = 72, Insert = 73, Home = 74, PageUp = 75, Delete = 76,
+    End = 77, PageDown = 78, Right = 79, Left = 80, Down = 81, Up = 82, NumLock = 83, NumpadDivide = 84,
+    NumpadMultiply = 85, NumpadMinus = 86, NumpadPlus = 87, NumpadEnter = 88, Numpad1 = 89, Numpad2 = 90, Numpad3 = 91, Numpad4 = 92,
+    Numpad5 = 93, Numpad6 = 94, Numpad7 = 95, Numpad8 = 96, Numpad9 = 97, Numpad0 = 98, NumpadPeriod = 99, LeftCtrl = 224,
+    LeftShift = 225, LeftAlt = 226, LeftGui = 227, RightCtrl = 228, RightShift = 229, RightAlt = 230, RightGui = 231,
+  },
+  -- The buttons of a gamepad for Input.addVirtualKey (South is the bottom button: A on an Xbox pad, Cross on a PlayStation one)
+  GamepadButton = {
+    South = 0, East = 1, West = 2, North = 3, Back = 4,
+    Guide = 5, Start = 6, LeftStick = 7, RightStick = 8, LeftShoulder = 9,
+    RightShoulder = 10, DpadUp = 11, DpadDown = 12, DpadLeft = 13, DpadRight = 14,
+  },
+  MouseButton = { Left = 0, Right = 1, Middle = 2, X1 = 3, X2 = 4 },
+  PlayerState = { Normal = 0, Hit = 1, Down = 2, End = 3 },
+  -- How a stage ended: still going, the script finished (or closed the stage) with the player alive, the player ran out of lives, or
+  -- it was ended from outside (terminate)
+  StageResult = { Running = 0, Cleared = 1, PlayerDown = 2, BrokenOff = 3 },
+  -- What happened on the stage (the `kind` of an event the framework dispatches to the handlers of scripts)
+  StageEvent = {
+    ShotDeleteImmediate = 1, ShotDeleteFade = 2, ShotDeleteToItem = 3, PlayerShotDeleted = 4, Graze = 5, PlayerHit = 6,
+    PlayerShootdown = 7, PlayerRebirth = 8, PlayerSpell = 9, ItemGet = 10, ItemCollect = 11, ItemCancel = 12,
+  },
+}
+```
+
+## geometry
+
+`require("@std/geometry")`
+
+Do two shapes overlap? The tests of the old language's IsIntersected_<shape>_<shape> functions, with the same arguments in the same order: a point is x, y; a circle x, y, radius; an ellipse x, y, radiusX, radiusY; a line x1, y1, x2, y2, width (a width of 1 or less is a plain segment); a regular polygon x, y, radius, sides, angle (degrees: where the first corner is); a polygon is a list of corners, each {x, y} or {x = x, y = y}. Plus the distances and headings between objects.
+
+### Functions
+
+- `Geometry.pointPolygon(px: number, py: number, polygon: { any }): boolean`
+- `Geometry.pointCircle(px: number, py: number, cx: number, cy: number, radius: number): boolean`
+- `Geometry.pointEllipse(px: number, py: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
+- `Geometry.pointLine(px: number, py: number, x1: number, y1: number, x2: number, y2: number, width: number): boolean`
+- `Geometry.pointRegularPolygon(px: number, py: number, x: number, y: number, radius: number, sides: number, angle: number): boolean`
+- `Geometry.circlePolygon(cx: number, cy: number, radius: number, polygon: { any }): boolean`
+- `Geometry.circleCircle(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean`
+- `Geometry.circleEllipse(cx: number, cy: number, radius: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
+- `Geometry.circleRegularPolygon(cx: number, cy: number, radius: number, x: number, y: number, polygonRadius: number, sides: number, angle: number): boolean`
+- `Geometry.linePolygon(x1: number, y1: number, x2: number, y2: number, width: number, polygon: { any }): boolean`
+- `Geometry.lineCircle(x1: number, y1: number, x2: number, y2: number, width: number, cx: number, cy: number, radius: number): boolean`
+- `Geometry.lineEllipse(x1: number, y1: number, x2: number, y2: number, width: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
+- `Geometry.lineLine(ax1: number, ay1: number, ax2: number, ay2: number, aWidth: number, bx1: number, by1: number, bx2: number, by2: number, bWidth: number): boolean`
+- `Geometry.lineRegularPolygon(x1: number, y1: number, x2: number, y2: number, width: number, x: number, y: number, radius: number, sides: number, angle: number): boolean`
+- `Geometry.polygonPolygon(a: { any }, b: { any }): boolean`
+- `Geometry.polygonEllipse(polygon: { any }, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
+- `Geometry.polygonRegularPolygon(polygon: { any }, x: number, y: number, radius: number, sides: number, angle: number): boolean`
+- `Geometry.objectDistance(a: any, b: any): number` - GetObjectDistance / GetObjectDistanceSq: between two objects (of the stage or drawn ones), in the plane.
+- `Geometry.objectDistanceSq(a: any, b: any): number`
+- `Geometry.objectDeltaAngle(from: any, to: any): number` - GetObjectDeltaAngle: the heading from the first object to the second, in degrees.
+- `Geometry.angleToPlayer(object: any): number` - GetAngleToPlayer: the heading from an object to the player, in degrees.
+
+## icemountain
+
+`require("@std/icemountain")`
+
+The default ice-mountain background of the stage framework. Scripts only need the band of world render priorities it uses.
+
+## input
+
+`require("@std/input")`
+
+The keyboard, the mouse and the virtual keys behind them (GetKeyState, GetMouseX ..., AddVirtualKey, SetSkipModeKey).
+
+local Input = require("@std/input")
+local Enums = require("@std/enums")
+if Input.keyState(Enums.Key.Space) == Enums.KeyState.Push then ... end
+local x, y = Input.mousePosition()
+
+What the keyboard and the mouse say directly is NOT recorded in a replay: a stage that decides anything by it plays back differently.
+Use the virtual keys for that.
+
+### Functions
+
+- `Input.keyState(key: number): number` - GetKeyState: a keyboard key (Enums.Key) as an Enums.KeyState (Free, Push, Pull, Hold).
+- `Input.mouseState(button: number): number` - GetMouseState: a mouse button (Enums.MouseButton) as an Enums.KeyState.
+- `Input.mouseX(): number` - GetMouseX / GetMouseY: where the mouse is in the picture the game draws (y down). Outside 0..width / 0..height over the bars round the picture or off the window.
+- `Input.mouseY(): number`
+- `Input.mousePosition(): (number, number)`
+- `Input.mouseWheel(): number` - GetMouseMoveZ: how far the wheel turned this frame.
+- `Input.virtualKeyState(key: number): number` - GetVirtualKeyState: a virtual key (Enums.VirtualKey, or one added with addVirtualKey) as an Enums.KeyState. For the keys of the stage this is what a replay recorded, when one plays.
+- `Input.setVirtualKeyState(key: number, state: number)` - SetVirtualKeyState: makes the key read as `state` (an Enums.KeyState) for the rest of this frame; the next frame it is what the keyboard says again. Not recorded.
+- `Input.virtualKeyMapping(key: number): (number?, number?)` - GetVirtualKeyMapping: the keyboard key (Enums.Key) and gamepad button (Enums.GamepadButton) the virtual key is bound to; nil for whichever is not bound.
+- `Input.addVirtualKey(key: number, keyboardKey: number?, gamepadButton: number?)` - AddVirtualKey: binds a virtual key to a keyboard key and a gamepad button (either may be nil). A key of your own is numbered from Enums.VirtualKey.FirstStageKey (a stage key) or FirstPlayerKey (a player key); an engine key is rebound. The binding lasts until the game is closed.
+- `Input.addReplayTarget(key: number): boolean` - AddReplayTargetVirtualKey: the key is recorded in replays and played back from them. Up to 7 keys, in the order they are added (a script has to add the same keys in the same order every time). False if the key is recorded already or no place is left.
+- `Input.setSkipKey(key: number?)` - SetSkipModeKey: the keyboard key that runs the game at the skip rate while it is held (Left Ctrl at the start; nil for none).
+
+## item
+
+`require("@std/item")`
+
+Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created and driven by the stage; the script hears about it through the item events (onItemGet, onItemCollect, onItemCancel). The built-in kinds are Enums.ItemType; a User item shows a picture of an item data sheet (Item.loadData).
+
+### Functions
+
+- `Item.fromHandle(handle: number): Item`
+- `Item.loadData(path: string): boolean` - LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
+- `Item.create(itemType: number, x: number, y: number, score: number?): Item?` - CreateItemA1: a built-in item (an Enums.ItemType) at (x, y) worth `score` points, moving as items do by default. Nil if the item cap was reached or no stage is active.
+- `Item.createUser(imageId: number, x: number, y: number, score: number?, destX: number?, destY: number?): Item?` - CreateItemU1 / CreateItemU2: an item that shows picture `imageId` of the item data sheet. With `destX` and `destY` it flies to that point.
+- `Item.collectAll()` - CollectAllItems / CollectItemsInCircle / CancelCollectItems: send every item (or the ones inside a circle) to the player, or stop the ones on their way.
+- `Item.collectInCircle(x: number, y: number, radius: number)`
+- `Item.cancelCollect()`
+- `Item.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+- `Item.all(): { Item }` - GetAllItemID: every item on the stage.
+- `Item.inCircle(x: number, y: number, radius: number, itemType: number?): { Item }` - GetItemIdInCircleA1 / A2: the items inside a circle, of one Enums.ItemType if `itemType` is given.
+- `Item.createScoreText(score: number, x: number, y: number): Item?` - CreateItemScore: the number of points that floats up where an item was picked up.
+
+### Type `Item` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `moveToPlayer` | `(self: Item) -> ()` | ObjItem_SetMoveToPlayer: the item flies to the player. |
+| `renderScore` | `boolean` | ObjItem_SetRenderScoreEnable: whether the score floats up when the item is picked up (on by default; write-only). |
+
+## mathx
+
+`require("@std/mathx")`
+
+The maths of the old script language that Luau's own math library does not have: angle helpers, distances, rotations, easing and interpolation, a few special functions and a random generator that replays do not depend on. Angles are in degrees (the old language's convention); the functions that also exist for radians have a `Rad` twin. A lerp type is an Enums.LerpType.
+
+### Functions
+
+- `Mathx.normalizeAngle(angle: number): number` - NormalizeAngle: the angle in [0, 360).
+- `Mathx.normalizeAngleRad(angle: number): number`
+- `Mathx.angularDistance(from: number, to: number): number` - AngularDistance: how far to turn from `from` to `to` by the short way, in (-180, 180].
+- `Mathx.angularDistanceRad(from: number, to: number): number`
+- `Mathx.reflectAngle(ray: number, surface: number): number` - ReflectAngle: the heading of a ray travelling at `ray` after it bounces off a surface lying along `surface`.
+- `Mathx.reflectAngleRad(ray: number, surface: number): number`
+- `Mathx.distance(x1: number, y1: number, x2: number, y2: number): number`
+- `Mathx.distanceSq(x1: number, y1: number, x2: number, y2: number): number`
+- `Mathx.angleBetween(x1: number, y1: number, x2: number, y2: number): number` - dottheta / rdottheta: the heading from the first point to the second (y runs down, so 90 is straight down the screen).
+- `Mathx.angleBetweenRad(x1: number, y1: number, x2: number, y2: number): number`
+- `Mathx.rotate2D(x: number, y: number, angle: number, ox: number?, oy: number?): (number, number)` - Rotate2D: (x, y) turned by `angle` degrees about (ox, oy) (the origin by default). Returns the new x, y.
+- `Mathx.rotate3D(x: number, y: number, z: number, angleX: number, angleY: number, angleZ: number, ox: number?, oy: number?, oz: number?): (number, number, number)` - Rotate3D: (x, y, z) turned about the x, y and z axes (degrees) about (ox, oy, oz). Returns the new x, y, z.
+- `Mathx.sincos(angle: number): (number, number)` - sincos / rsincos: the sine and the cosine in one call.
+- `Mathx.sincosRad(angle: number): (number, number)`
+- `Mathx.cbrt(x: number): number`
+- `Mathx.nroot(x: number, n: number): number` - nroot: the n-th root of x (1 when n is 0, as in the old language).
+- `Mathx.erf(x: number): number` - The error function.
+- `Mathx.gamma(x: number): number` - The gamma function (a factorial for whole numbers).
+- `Mathx.ease(lerpType: number, x: number): number` - The fraction x (0..1) as a lerp type bends it (Linear if the type is unknown).
+- `Mathx.interpolateModulate(a: number, b: number, c: number, x: number): number` - Interpolate_Modulate: linear with a wobble of strength c added.
+- `Mathx.interpolateOvershoot(a: number, b: number, c: number, x: number): number` - Interpolate_Overshoot: linear with a single bulge of strength c in the middle.
+- `Mathx.interpolateQuadraticBezier(a: number, b: number, c: number, x: number): number` - Interpolate_QuadraticBezier: from a to b, bent towards the control point c.
+- `Mathx.interpolateCubicBezier(a: number, b: number, c1: number, c2: number, x: number): number` - Interpolate_CubicBezier: from a to b, bent towards the control points c1 and c2. (The original's formula is not a Bezier curve, so this is the standard one.)
+- `Mathx.interpolateHermite(sx: number, sy: number, ex: number, ey: number, startLength: number, startAngle: number, endLength: number, endAngle: number, x: number): (number, number)` - Interpolate_Hermite: the point at x of the Hermite curve from (sx, sy) to (ex, ey) whose tangents have the given lengths and headings (degrees) at the two ends. Returns x, y.
+- `Mathx.interpolatePacked(a: number, b: number, x: number, lerpType: number?): number` - Interpolate_X_PackedInt: a and b are colours packed into 32 bits (4 bytes); each byte goes from a's to b's on its own.
+- `Mathx.interpolateAngle(a: number, b: number, x: number, lerpType: number?): number` - Interpolate_X_Angle / _AngleR: an angle (degrees / radians) to another by the short way, kept in [0, 360) / [0, 2pi).
+- `Mathx.interpolateAngleRad(a: number, b: number, x: number, lerpType: number?): number`
+- `Mathx.prand(min: number, max: number): number` - prand: a real number in [min, max] from a generator of its own that a replay does not record, for things that do not change the game (particles, background motion). Anything that does must use Stage.rand.
+- `Mathx.prandInt(min: number, max: number): number` - prand_int: an integer in [min, max] from the same generator.
+- `Mathx.prandSeed(seed: number)` - psrand: restarts that generator from `seed`.
+- `Mathx.prandCount(): number` - count_prand / reset_count_prand: how many numbers prand and prandInt gave since the count was last reset.
+- `Mathx.resetPrandCount()`
+
+## matrix
+
+`require("@std/matrix")`
+
+4x4 matrices as the old language had them (Direct3D's): a list of 16 numbers, row by row, used with row vectors (v * M), so the translation is in the last row. Every function returns a new matrix and leaves its arguments alone.
+
+### Functions
+
+- `Matrix.identity(): Matrix4`
+- `Matrix.add(a: Matrix4, b: Matrix4): Matrix4`
+- `Matrix.subtract(a: Matrix4, b: Matrix4): Matrix4`
+- `Matrix.multiply(a: Matrix4, b: Matrix4): Matrix4` - a * b: with row vectors this applies a first, then b.
+- `Matrix.divide(a: Matrix4, b: Matrix4): Matrix4` - a / b: a times the inverse of b.
+- `Matrix.transpose(m: Matrix4): Matrix4`
+- `Matrix.determinant(m: Matrix4): number`
+- `Matrix.inverse(m: Matrix4): Matrix4` - The inverse. A matrix with no inverse comes back unchanged, as the original's does.
+- `Matrix.lookAtLH(eye: Types.Vec3, target: Types.Vec3, up: Types.Vec3): Matrix4` - MatrixLookatLH / MatrixLookatRH: the view matrix of a camera at `eye` looking at `target` with `up` as its up, in a left- or right-handed coordinate system.
+- `Matrix.lookAtRH(eye: Types.Vec3, target: Types.Vec3, up: Types.Vec3): Matrix4`
+- `Matrix.transformVector(v: Types.Vec3, m: Matrix4): { x: number, y: number, z: number, w: number }` - MatrixTransformVector: the vector (taken as x, y, z, 1) times the matrix.
+- `Matrix.rotate(m: Matrix4, angleX: number, angleY: number, angleZ: number): Matrix4` - MatrixRotate: the matrix followed by a rotation of angleX, angleY and angleZ degrees (roll about z, then pitch about x, then yaw about y, like D3DXMatrixRotationYawPitchRoll).
+
+### Type `Matrix4`
+
+## objects
+
+`require("@std/objects")`
+
+Render objects: what a script draws with (the old ObjSprite2D, ObjPrim2D/3D, ObjMesh ...). Every class has a creator that takes an
+optional table of properties to start with:
+
+local sprite = Objects.Sprite2D.new { layer = RenderLayer.World, renderPriority = 0.45, blendMode = BlendMode.AddRgb }
+sprite:setTexture("script/foo/foo.png")
+sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
+sprite.position = Types.vec3(x, y, 0)
+
+### Type `DanmakufuObject`
+
+| field | type | |
+| --- | --- | --- |
+| `handle` | `number` |  |
+| `position` | `Types.Vec3` |  |
+| `angleX` | `number` |  |
+| `angleY` | `number` |  |
+| `angleZ` | `number` |  |
+| `angle` | `Types.Vec3` | All three axes at once, in degrees. |
+| `scale` | `Types.Vec3` |  |
+| `color` | `Types.Rgb` |  |
+| `alpha` | `number` | 0-255 |
+| `blendMode` | `number` | An Enums.BlendMode. |
+| `zWrite` | `boolean` | Whether the object writes to / is tested against the depth buffer (3D scenes only); both start off. |
+| `zTest` | `boolean` |  |
+| `cullingMode` | `number` | An Enums.CullMode. |
+| `layer` | `number` | An Enums.RenderLayer (the world layer unless said otherwise). |
+| `visible` | `boolean` |  |
+| `relativeObject` | `DanmakufuObject?` | Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. |
+| `setShader` | `(self: DanmakufuObject, path: string) -> ()` | Loads and assigns a custom shader program by file path. |
+| `resetShader` | `(self: DanmakufuObject) -> ()` |  |
+| `setTexture` | `(self: DanmakufuObject, path: string) -> ()` | Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing. |
+| `delete` | `(self: DanmakufuObject) -> ()` |  |
+| `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
+| `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
+| `filterMin` | `number` | ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels, an Enums.TextureFilter (Linear by default; write-only; sprites, primitives, particle lists and trajectories). |
+| `filterMag` | `number` |  |
+| `filterMip` | `number` |  |
+| `setTextureFilter` | `(self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
+| `renderPriority` | `number` | Draw order inside the layer, 0.0 (first) to 1.0 (last), default 0.5. Local to the layer: each layer orders its own objects. |
+| `setRenderPriority` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriority (0.0-1.0), within the object's layer. |
+| `setRenderPriorityI` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriorityI (0-100), within the object's layer. |
+
+### Type `ObjectOptions`
+
+What the creators take: any property of the object being made.
+
+| field | type | |
+| --- | --- | --- |
+| `position` | `Types.Vec3?` |  |
+| `angleX` | `number?` |  |
+| `angleY` | `number?` |  |
+| `angleZ` | `number?` |  |
+| `angle` | `Types.Vec3?` |  |
+| `scale` | `Types.Vec3?` |  |
+| `color` | `Types.Rgb?` |  |
+| `alpha` | `number?` |  |
+| `blendMode` | `number?` |  |
+| `zWrite` | `boolean?` |  |
+| `zTest` | `boolean?` |  |
+| `cullingMode` | `number?` |  |
+| `layer` | `number?` |  |
+| `renderPriority` | `number?` |  |
+| `visible` | `boolean?` |  |
+| `relativeObject` | `DanmakufuObject?` |  |
+| `sourceRect` | `Types.Rect?` |  |
+| `destRect` | `Types.Rect?` |  |
+| `[string]` | `any` |  |
+
+### Type `Sprite2D` (also everything in `DanmakufuObject`)
+
+A textured quad.
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. |
+| `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. |
+| `setDestCenter` | `(self: Sprite2D) -> ()` | Centres the destination rectangle on the object's position, sized to the source rectangle. |
+| `permitCamera` | `boolean` | ObjRender_SetPermitCamera: whether the stage's 2D camera moves the sprite (on by default; write-only). |
+
+### Type `Primitive` (also everything in `DanmakufuObject`)
+
+A mesh whose vertices a script edits (2D or 3D).
+
+| field | type | |
+| --- | --- | --- |
+| `primitiveType` | `number` | An Enums.PrimitiveType. |
+| `vertexCount` | `number` |  |
+| `setVertexPosition` | `(self: Primitive, index: number, x: number, y: number, z: number) -> ()` |  |
+| `setVertexUV` | `(self: Primitive, index: number, u: number, v: number) -> ()` | Texture coordinates as 0..1 fractions of the texture. |
+| `setVertexUVT` | `(self: Primitive, index: number, u: number, v: number) -> ()` | Texture coordinates in pixels of the current texture (set the texture first). |
+| `setVertexColor` | `(self: Primitive, index: number, r: number, g: number, b: number) -> ()` |  |
+| `setVertexAlpha` | `(self: Primitive, index: number, alpha: number) -> ()` |  |
+| `getVertex` | `(self: Primitive, index: number) -> { position: Types.Vec3, color: Types.Rgb, alpha: number }?` | ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: the vertex, or nil if there is no such vertex (indices start at 0, like the setters'). |
+| `getVertexPosition` | `(self: Primitive, index: number) -> Types.Vec3?` |  |
+| `getVertexColor` | `(self: Primitive, index: number) -> Types.Rgb?` |  |
+| `getVertexAlpha` | `(self: Primitive, index: number) -> number?` |  |
+| `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color). |
+| `permitCamera` | `boolean` | ObjRender_SetPermitCamera: whether the stage's 2D camera moves the object (2D kinds; on by default; write-only). |
+
+### Type `Mesh` (also everything in `DanmakufuObject`)
+
+A static 3D model.
+
+| field | type | |
+| --- | --- | --- |
+| `coordinate2D` | `boolean` | The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). |
+| `load` | `(self: Mesh, path: string) -> boolean` | Loads the model (glTF, .glb, .fbx, .obj ...); true if it loaded. Its textures come from the model file itself. |
+
+### Type `SpriteList2D` (also everything in `DanmakufuObject`)
+
+A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `Types.Rect` |  |
+| `destRect` | `Types.Rect` |  |
+| `setDestCenter` | `(self: SpriteList2D) -> ()` |  |
+| `addVertex` | `(self: SpriteList2D) -> ()` | Bakes the object's current position, angle and scale as the next quad of the batch. |
+| `clearVertexCount` | `(self: SpriteList2D) -> ()` | Drops every baked quad. |
+| `autoClearVertexCount` | `boolean` | ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only). |
+| `closeVertex` | `(self: SpriteList2D) -> ()` | Marks the batch closed and resets position, angle and scale to identity. |
+
+### Type `Sprite3D` (also everything in `DanmakufuObject`)
+
+A textured quad in the 3D world.
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. |
+| `destRect` | `Types.Rect` | The quad's corners in the object's own space. |
+| `billboard` | `boolean` | When on, the quad always faces the camera whatever the object's own angle is. |
+| `setSourceDestRect` | `(self: Sprite3D, rect: Types.Rect) -> ()` | Shows the part `rect` of the texture on a quad of that size centred on the object's origin (the old ObjSprite3D_SetSourceDestRect). |
+
+### Type `Trajectory3D` (also everything in `DanmakufuObject`)
+
+The path of a moving point, drawn as a ribbon: every frame it records where the object is (position) and draws a ribbon through the recorded points, oldest to newest. A texture can be put on it (setTexture).
+
+| field | type | |
+| --- | --- | --- |
+| `setInitialLine` | `(self: Trajectory3D, first: Types.Vec3, second: Types.Vec3) -> ()` | ObjTrajectory3D_SetInitialPoint: the two points the ribbon starts from, before the object has moved. |
+| `pointCount` | `number` | How many points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived (read-only). |
+| `alphaVariation` | `number` | ObjTrajectory3D_SetAlphaVariation: 0 keeps the ribbon equally opaque all along; 1 fades its tail out completely. |
+| `complementCount` | `number` | ObjTrajectory3D_SetComplementCount: how many smoothing segments are put between each two recorded points (0 = straight lines). |
+
+### Type `ParticleList` (also everything in `DanmakufuObject`)
+
+One quad drawn many times in one call. Describe the quad once (sourceRect and destRect), then every frame addInstance for each particle: the list forgets them at the end of the frame.
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `Types.Rect` |  |
+| `destRect` | `Types.Rect` |  |
+| `clearInstance` | `(self: ParticleList) -> ()` | Drops every instance added so far this frame. |
+| `addInstance` | `(` | Adds one particle: a position, a scale (default 1) and an angle in degrees (default 0), optionally a colour (default white) with an alpha (default 255) and three free numbers `extra` that a custom shader (setShader) can read. |
+| `self` | `ParticleList` |  |
+| `position` | `Types.Vec3` |  |
+| `scale` | `Types.Vec3?` |  |
+| `angle` | `Types.Vec3?` |  |
+| `color` | `Types.Rgb?` |  |
+| `alpha` | `number?` |  |
+| `extra` | `Types.Vec3?` |  |
+
+### Type `Text` (also everything in `DanmakufuObject`)
+
+Laid-out text (one sprite per glyph, so setTexture does nothing on it).
+
+| field | type | |
+| --- | --- | --- |
+| `content` | `string` | The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). |
+| `fontSize` | `number` |  |
+| `fontBold` | `boolean` |  |
+| `fontItalic` | `boolean` |  |
+| `fontUnderline` | `boolean` |  |
+| `fontColorTop` | `Types.Rgb` |  |
+| `fontColorBottom` | `Types.Rgb` |  |
+| `fontBorderWidth` | `number` |  |
+| `fontBorderType` | `number` | An Enums.TextBorderType. |
+| `fontBorderColor` | `Types.Rgb` |  |
+| `maxWidth` | `number` |  |
+| `maxHeight` | `number` |  |
+| `linePitch` | `number` |  |
+| `sidePitch` | `number` |  |
+| `fixedWidth` | `number` |  |
+| `horizontalAlignment` | `number` | An Enums.TextAlignment (Left, Right or Center). |
+| `verticalAlignment` | `number` | An Enums.TextAlignment (Top, Bottom or Center). |
+| `permitCamera` | `boolean` |  |
+| `syntacticAnalysis` | `boolean` |  |
+| `vertexColor` | `{ r: number, g: number, b: number, a: number }` |  |
+| `transCenter` | `{ x: number, y: number }` | ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about, {x, y} in the text's own pixels, or (auto, the default) the middle of the text. |
+| `autoTransCenter` | `boolean` |  |
+| `fontWeight` | `number` | ObjText_SetFontWeight: 0-1000. The engine's fonts have a regular and a bold face: 700 and above is bold (write-only). |
+| `getLength` | `(self: Text) -> number` | ObjText_GetTextLength: how many characters the text has, a full-width one counting for two (half-width kana and ASCII count for one). |
+| `getLengthCU` | `(self: Text) -> number` | ObjText_GetTextLengthCU: how many glyphs the laid-out text has in all. |
+| `getLengthCUL` | `(self: Text) -> { number }` | ObjText_GetTextLengthCUL: how many glyphs each line of the laid-out text has. |
+| `totalWidth` | `number` | Measured by the engine after layout (read-only). |
+| `totalHeight` | `number` |  |
+
+## path
+
+`require("@std/path")`
+
+Paths as strings: joining, taking apart, tidying, and finding what is in a folder (GetFileDirectory, GetFileName,
+GetFileNameWithoutExtension, GetFileExtension, GetFilePathList, GetDirectoryList, IsFileExists, IsDirectoryExists ...).
+
+local Path = require("@std/path")
+Path.join("script/MyGame", "img", "boss.png")   --> "script/MyGame/img/boss.png"
+Path.directory("script/a/b.txt")                --> "script/a/"
+Path.stem("script/a/b.txt")                     --> "b"
+Path.normalize("script/a/../b/./c.png")         --> "script/b/c.png"
+
+Only text is handled, except by isFile, isDirectory, listFiles and listDirectories, which go through `fs` and follow its file access
+rules. Both "/" and "\" separate; what is made uses "/". The game folder itself is "" (as script.directory() says).
+
+### Functions
+
+- `Path.isAbsolute(path: string): boolean` - "/x", "\x" and "C:/x" are absolute; "C:x" is not.
+- `Path.join(...: string): string` - Joins the parts with "/". An absolute part starts over; empty parts are left out. Nothing else is tidied (see normalize).
+- `Path.directory(path: string): string` - GetFileDirectory: everything up to and including the last separator ("" if there is none).
+- `Path.name(path: string): string` - GetFileName: what follows the last separator ("" for a path that ends in one).
+- `Path.stem(path: string): string` - GetFileNameWithoutExtension
+- `Path.extension(path: string): string` - GetFileExtension: with its dot (".png"); "" if there is none (".hidden" has none).
+- `Path.withExtension(path: string, extension: string?): string` - The path with its extension replaced (with or without the dot); nil or "" takes the extension off.
+- `Path.normalize(path: string): string` - Tidies a path: "\" becomes "/", repeated separators and "." names go, ".." cancels the name before it (it stays in a relative path with nothing to cancel, and is dropped at a root). A trailing "/" is kept. The game folder comes out as "".
+- `Path.relative(path: string, base: string): string?` - The way from folder `base` to `path` ("../img/a.png"); "" if they are the same place; nil if there is none (one is absolute and the other not, or they are on different drives).
+- `Path.fromScript(path: string): string` - A path given relative to the running script's folder, as a path relative to the game folder (GetCurrentScriptDirectory + path).
+- `Path.isFile(path: string): boolean` - IsFileExists (false for what `fs` does not let the script see).
+- `Path.isDirectory(path: string): boolean` - IsDirectoryExists
+- `Path.listFiles(directory: string): ({ string }?, string?)` - GetFilePathList: the files in a folder (not the folders), as paths that start with `directory`, in name order. nil and a reason if it cannot be listed.
+- `Path.listDirectories(directory: string): ({ string }?, string?)` - GetDirectoryList: the same for the folders in it.
+
+## patternshot
+
+`require("@std/patternshot")`
+
+A pattern shot generator (the old ObjPatternShot): configure the pattern once, then fire it as often as you like. All angles are
+degrees. Delete it when the script no longer needs it.
+
+local ring = PatternShot.create()
+ring.parent = boss
+ring.pattern = PatternShot.Pattern.Ring
+ring.graphic = DS.BALL_S_RED
+ring:setSpeed(2, 1)
+ring:setShotCount(22, 1)
+ring:fire()
+
+### Functions
+
+- `PatternShot.create(owner: number?): PatternShot` - A generator that fires enemy shots (or `owner`'s: an Enums.ShotOwner). (It is nil when no stage is running, which a script inside a stage never sees: typed as present.)
+
+### Type `PatternShot`
+
+| field | type | |
+| --- | --- | --- |
+| `handle` | `number` |  |
+| `isDeleted` | `boolean` | Whether the generator no longer exists (read-only). |
+| `parent` | `StgObject.StgObject` | The object whose position the base point follows (while the base point is BASE_POINT_RESET, the default) (write-only). |
+| `pattern` | `number` | A PatternShot.Pattern (write-only). |
+| `kind` | `number` | A PatternShot.Kind (write-only). |
+| `initialBlend` | `number` | Blend mode (an Enums.BlendMode) of the shots while they are still in their delay (write-only). |
+| `graphic` | `number` | The shot graphic: a DS.* id or one from your own shot sheet (write-only). |
+| `delay` | `number` |  |
+| `shootRadius` | `number` | Shots start this far from the base point along their own direction (write-only). |
+| `clone` | `(self: PatternShot) -> PatternShot` | An independent copy with the same settings (and transforms). |
+| `delete` | `(self: PatternShot) -> ()` |  |
+| `setShotCount` | `(self: PatternShot, way: number, stack: number) -> ()` | How many shots per row ("way") and how many rows ("stack"). |
+| `setSpeed` | `(self: PatternShot, baseSpeed: number, argument: number) -> ()` | Base speed and the pattern's speed argument (the stack's spread). |
+| `setAngle` | `(self: PatternShot, baseAngle: number, argument: number) -> ()` | Base angle and the pattern's angle argument (spacing/spread). |
+| `setBasePoint` | `(self: PatternShot, x: number, y: number) -> ()` |  |
+| `setBasePointOffset` | `(self: PatternShot, x: number, y: number) -> ()` |  |
+| `setBasePointOffsetCircle` | `(self: PatternShot, angle: number, radius: number) -> ()` | Offsets the base point by `radius` in direction `angle` (degrees). |
+| `setLaserParameter` | `(self: PatternShot, width: number, length: number) -> ()` | Lasers only: width and length. |
+| `addTransform` | `(self: PatternShot, transformType: number, ...number) -> ()` | Appends a transform (a PatternShot.Transform); the parameters depend on its type. |
+| `setTransform` | `(self: PatternShot, slot: number, transformType: number, ...number) -> ()` | Replaces (or creates) the transform in slot `slot`. |
+| `fire` | `(self: PatternShot) -> { Shot.Shot }` | Fires the pattern; returns the shots it created. |
+
+## pause
+
+`require("@std/pause")`
+
+The engine's pause screen: the stage area dims and a menu offers to carry on, stop the stage, or start again. Call it from a task of
+the package, with the stage held:
+
+run:setPaused(true)
+local choice = Pause.run()
+run:setPaused(false)
+
+### Functions
+
+- `Pause.run(): "resume" | "end" | "retry"` - Returns when the player has chosen: "resume", "end" or "retry".
+
+## player
+
+`require("@std/player")`
+
+The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and bombing are left to the script: poll Player.getKeyState for Shot and Bomb and make shots yourself.
+
+### Functions
+
+- `Player.create(): Player` - Creates the stage's player object. There is only one meaningful player per stage.
+- `Player.getKeyState(key: number): number` - The raw state of a virtual key (Enums.VirtualKey) as an Enums.KeyState.
+- `Player.current(): Player` - The stage's player object. (It is nil while none has been made, which a script running inside a stage never sees: typed as present so that `Player.current().x` checks.)
+
+### Type `Player` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `life` | `number` |  |
+| `spell` | `number` |  |
+| `power` | `number` |  |
+| `state` | `number` | An Enums.PlayerState (read-only). |
+| `deathbombLoss` | `number` | Frames of the deathbomb window lost for every hit (write-only). |
+| `deathbombFrames` | `number` | The length of the deathbomb window after a hit, in frames (write-only). |
+| `itemCollectLine` | `number` | Items fly to the player while it is at this height or above; -10000 turns it off. |
+| `invincibilityFrame` | `number` | Frames of invincibility left (read-only). |
+| `addIntersectionCircle` | `(self: Player, offsetX: number, offsetY: number, hitRadius: number, grazeRadius: number) -> ()` | The hit circle plus the graze ring around it (graze radius = hit + graze). |
+| `setClip` | `(self: Player, left: number, top: number, right: number, bottom: number) -> ()` | The rectangle (frame coordinates) the player stays inside. |
+| `setSpeed` | `(self: Player, fast: number, slow: number) -> ()` | How fast the player walks, and how fast while the slow key is held. |
+| `clearIntersections` | `(self: Player) -> ()` | Removes the hit and graze circles (add new ones afterwards). |
+| `setInvincibilityFrame` | `(self: Player, frames: number) -> ()` |  |
+| `getSpeed` | `(self: Player) -> (number, number)` | GetPlayerSpeed: how fast the player walks, and how fast with the slow key held. |
+| `getClip` | `(self: Player) -> (number, number, number, number)` | GetPlayerClip: the rectangle the player stays inside. Returns left, top, right, bottom. |
+| `forbidShot` | `boolean` | SetForbidPlayerShot / SetForbidPlayerSpell: the player cannot shoot / bomb while true (write-only). |
+| `forbidSpell` | `boolean` |  |
+| `canShoot` | `boolean` | IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now (read-only). |
+| `canBomb` | `boolean` |  |
+| `isWaitingLastSpell` | `boolean` | IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only). |
+| `isSpellActive` | `boolean` | IsPlayerSpellActive: a bomb is going on (read-only). |
+| `itemScope` | `number` | SetPlayerItemScope: the radius within which the player picks items up (write-only). |
+| `grazeWhileInvincible` | `boolean` | SetPlayerInvincibleGraze: whether the player still grazes while invincible (write-only). |
+| `eraseShotsOnHit` | `boolean` | SetPlayerIntersectionEraseShot: whether a hit clears the shot that did it (write-only). |
+| `stateEndEnabled` | `boolean` | SetPlayerStateEndEnable: whether the player may reach the End state when out of lives (write-only). |
+| `shootdownEvent` | `boolean` | SetPlayerShootdownEventEnable: whether a hit sends the shoot-down event (write-only). |
+| `downStateFrame` | `number` | SetPlayerDownStateFrame: the frames the player stays down after a hit (write-only). |
+| `setRebirthPosition` | `(self: Player, x: number, y: number) -> ()` | SetPlayerRebirthPosition: where the player comes back after a hit. |
+| `kill` | `(self: Player) -> ()` | KillPlayer: the player is hit (by nothing in particular). |
+| `endSpell` | `(self: Player) -> ()` | The bomb is over; the next one may start. |
+
+## rendertexture
+
+`require("@std/rendertexture")`
+
+Render-to-texture (the old RenderToTextureA1/B1) and hiding render priorities (SetInvalidRenderPriorityA1).
+
+Targets are named textures the size of the render area - the three reserved ones (RenderTexture.reserved) are free to use. Pass a
+name to setTexture like a file path. Requests are carried out at the end of the frame, in order, before the layers are drawn.
+
+### Functions
+
+- `RenderTexture.reserved(index: number): string` - The name of reserved render target `index` (0-2) - GetReservedRenderTargetName.
+- `RenderTexture.render(target: string, layer: number, priorityMin: number, priorityMax: number, clear: boolean?)` - RenderToTextureA1: draws render priorities priorityMin..priorityMax (whole hundredths, 0-100: a renderPriority of 0.45 is 45) of `layer` (an Enums.RenderLayer) into `target`, hidden ones included. World content appears inside the stage frame's rectangle of the texture, laid out as on screen. `clear` (default true) empties it first.
+- `RenderTexture.renderObject(target: string, object: Objects.DanmakufuObject, clear: boolean?)` - RenderToTextureB1: draws one object into `target` in screen coordinates, even if it is hidden. `clear` defaults to false.
+- `RenderTexture.setRenderPrioritiesVisible(layer: number, priorityMin: number, priorityMax: number, visible: boolean)` - Hides or shows a range of render priorities (whole hundredths, 0-100) on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
+- `RenderTexture.clearHiddenRenderPriorities()` - Everything visible again (ClearInvalidRenderPriority).
+
+## replayfiles
+
+`require("@std/replayfiles")`
+
+Replays as objects: what one stage recorded (a stage replay), and a saved or to-be-saved replay of a whole run (a replay file: who played, when, and the stages). The engine holds the data; these are handles to it. Release what you no longer need; a stage replay must outlive the stage that records into it.
+
+### Functions
+
+- `Replay.newStage(): StageReplay`
+- `Replay.newFile(playerName: string): ReplayFile` - An empty replay file played by `playerName`, dated now.
+- `Replay.load(store: string, slot: number): ReplayFile?` - The replay file in a slot of a store, or nil.
+- `Replay.list(store: string): { ReplayFile }` - Every replay file of a store, by slot.
+- `Replay.fromLastRun(): ReplayFile?` - The stage that ran last as a replay file (what the engine's end screen offers to save), or nil if it recorded nothing.
+- `Replay.slots(store: string): { ReplayInfo | boolean }` - The 99 slots of a store: false for an empty one, else its info.
+
+### Type `StageReplay`
+
+One stage's seed, keys and score. Empty (from newStage) it records when a stage is started with it.
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `score` | `(self: StageReplay) -> number` |  |
+| `release` | `(self: StageReplay) -> ()` |  |
+
+### Type `ReplayInfo`
+
+| field | type | |
+| --- | --- | --- |
+| `index` | `number` |  |
+| `userName` | `string` |  |
+| `playerName` | `string` |  |
+| `date` | `string` |  |
+| `totalScore` | `number` |  |
+| `stageCount` | `number` |  |
+
+### Type `ReplayFile`
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `info` | `(self: ReplayFile) -> ReplayInfo` |  |
+| `stage` | `(self: ReplayFile, n: number) -> StageReplay?` | A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage. |
+| `addStage` | `(self: ReplayFile, stage: StageReplay) -> ()` | A copy of a stage replay joins the file's stages, and its score the file's total. |
+| `save` | `(self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?)` | Files the replay in a slot as played by `userName`. true, or nil and why. |
+| `setUserData` | `(self: ReplayFile, key: string, value: number \| boolean \| string \| { any }) -> ()` | SetReplayUserData: keeps a value with the file (saved with it; numbers, booleans, strings and lists of those). Set them before save. |
+| `getUserData` | `(self: ReplayFile, key: string, default: any?) -> any?` | GetReplayUserData: the value, or `default` (nil if none). |
+| `hasUserData` | `(self: ReplayFile, key: string) -> boolean` | IsReplayUserDataExists |
+| `release` | `(self: ReplayFile) -> ()` |  |
+
+## replayscenes
+
+`require("@std/replayscenes")`
+
+The replay screens: picking a saved replay to watch and saving the run that just ended (choosing a slot, then entering a name). Each is one function that waits as it goes: call it from a task and it returns when the screen is done.
+
+### Functions
+
+- `ReplayScenes.select(storeName: string, background: string?): Replay.ReplayFile?` - Lists the replays saved under `storeName` and returns the one the player picks, or nil when they cancel. The others are released.
+- `ReplayScenes.save(storeName: string, background: string?, file: Replay.ReplayFile?): boolean` - Asks for a slot and a name and files `file` (by default the run that just ended) there under `storeName`. Cancel on the slot list saves nothing. Returns true if a replay was saved.
+
+## script
+
+`require("@std/script")`
+
+Running scripts from scripts.
+
+### Functions
+
+- `Script.start(child: ScriptTable): ChildScript` - The old LoadScript + StartScript: runs `child` (a table like the one a script file returns: initialize and mainLoop) as a script of its own - its own tasks, its own folder - alongside the caller.  local boss = Script.start(require("./boss")) while not boss:isClosed() do yield() end
+
+### Type `ChildScript`
+
+A script started with Script.start.
+
+| field | type | |
+| --- | --- | --- |
+| `group` | `number` |  |
+| `isClosed` | `(self: ChildScript) -> boolean` | True once the child has finished (or was closed). |
+| `close` | `(self: ChildScript) -> ()` | Stops the child (the old CloseScript(id)). |
+
+### Type `ScriptTable`
+
+What a script file returns, or a class that has these.
+
+| field | type | |
+| --- | --- | --- |
+| `initialize` | `((self: any) -> ())?` |  |
+| `mainLoop` | `((self: any) -> ())?` |  |
+| `[string]` | `any` |  |
+
+## shader
+
+`require("@std/shader")`
+
+Shader programs of a script's own (the old ObjShader_*): a GLSL file that follows the contract at the top of the engine's
+Graphics/shaders/sprite2d.glsl (one file, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`, no #version line). Values the script gives
+it are `uniform`s of the shader, by name. To change how a whole range of render priorities looks (the old SetShaderI) draw them into a texture
+(RenderTexture) and show it with a sprite that has the shader.
+
+local shader = Shader.load(script.directory() .. "Wave.glsl")
+sprite:setShader(shader.path)
+shader:setFloat("frame_", t)
+
+### Functions
+
+- `Shader.load(path: string): Shader` - Loads a shader file (or "builtin:<name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot be read.) The values belong to the program: every object drawn with it sees them; programs a script loads are let go of when its stage ends.
+
+### Type `Shader`
+
+| field | type | |
+| --- | --- | --- |
+| `path` | `string` | What setShader takes. |
+| `setFloat` | `(self: Shader, name: string, value: number) -> ()` | `uniform float name;` |
+| `setFloats` | `(self: Shader, name: string, values: { number }) -> ()` | `uniform vec2/vec3/vec4 name;` from 2-4 numbers, `mat3` from 9, `mat4` from 16 (column by column). |
+| `setTexture` | `(self: Shader, name: string, texturePath: string) -> ()` | `uniform sampler2D name;` (texture units 1 and up): an image file, or a render target name (RenderTexture.reserved(n)). |
+
+## shot
+
+`require("@std/shot")`
+
+A single bullet, laser or player shot, created and driven by the stage. Movement, drawing, leaving the screen and collisions all happen natively once it is made: nothing here has to be called every frame to keep it alive.
+
+### Functions
+
+- `Shot.fromHandle(handle: number): Shot`
+- `Shot.loadEnemyShotData(path: string): boolean` - Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
+- `Shot.loadPlayerShotData(path: string): boolean`
+- `Shot.all(owner: number?): { Shot }` - GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
+- `Shot.count(): number` - Total live shots of both sides.
+- `Shot.inCircle(owner: number, x: number, y: number, radius: number): { Shot }` - The shots of `owner` (an Enums.ShotOwner) inside a circle (at most 2000), to steer or inspect.
+- `Shot.deleteInCircle(deleteType: number, effect: number, owner: number, cx: number, cy: number, radius: number?)` - Bomb or bullet-cancel effect: deletes every matching shot in the circle (or, with no radius, in the whole delete-clip region). `deleteType` is an Enums.ShotDeleteType, `effect` an Enums.ShotDeleteEffect, `owner` an Enums.ShotOwner.
+- `Shot.createA1(x: number, y: number, speed: number, angle: number, shotDataId: number, delay: number, owner: number?): Shot?` - A bullet at (x, y) moving at `speed` px/frame toward `angle` degrees (0 = +X, increasing clockwise). nil if the shot cap was reached or no stage is active. `owner` is an Enums.ShotOwner (default Enemy).
+- `Shot.createPlayerShot(x: number, y: number, speed: number, angle: number, damage: number, penetration: number, shotDataId: number): Shot?` - A player shot with a damage and a penetration (how many hits it survives).
+- `Shot.createA2(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, shotDataId: number, delay: number, owner: number?): Shot?` - createA1 plus a constant acceleration (px/frame^2, capped at maxSpeed).
+- `Shot.createA2Ex(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, angularVelocity: number, shotDataId: number, delay: number, owner: number?): Shot?` - createA2 with an angular velocity too (degrees per frame, added to the travel angle every frame).
+- `Shot.createB1(x: number, y: number, speedX: number, speedY: number, shotDataId: number, delay: number, owner: number?): Shot?` - The velocity given as (speedX, speedY) px/frame instead of speed and angle.
+- `Shot.createLooseLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.
+- `Shot.createStraightLaser(x: number, y: number, angle: number, length: number, width: number, deleteFrame: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "telegraphed beam" laser: a fixed-direction ray that appears after `delay` frames and deletes itself after `deleteFrame` frames (0 = never).
+- `Shot.createCurveLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "snake" laser: a trail of connected nodes following the object's own path as it moves.
+
+### Type `LaserNode`
+
+A node of a curve laser: a point, the heading the laser had there (degrees), how wide the laser is there (1 = as drawn) and a packed ARGB colour.
+
+| field | type | |
+| --- | --- | --- |
+| `x` | `number` |  |
+| `y` | `number` |  |
+| `angle` | `number` |  |
+| `widthScale` | `number` |  |
+| `color` | `number` |  |
+
+### Type `Shot` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `tipDecrement` | `number` | ObjCrLaser_SetTipDecrement: how much of the width of a curve laser's tail is shaved off (write-only). |
+| `tipCapping` | `boolean` | ObjCrLaser_SetTipCapping: whether a curve laser's tip is closed off (write-only). |
+| `nodeCount` | `(self: Shot) -> number` | How many nodes a curve laser has now. Nodes are numbered from 1 at the head; the chain changes every frame, so a number holds for the frame it was looked up in. |
+| `getNode` | `(self: Shot, index: number) -> LaserNode?` | ObjCrLaser_GetNodePosition / GetNodeAngle / GetNodeWidthScale / GetNodeColor: node `index` as a table, or nil. |
+| `nodes` | `(self: Shot) -> { LaserNode }` | ObjCrLaser_GetNodePointerList: every node, from the head. |
+| `setNode` | `(self: Shot, index: number, x: number, y: number, angle: number, color: number?, widthScale: number?) -> ()` | ObjCrLaser_SetNode: replaces node `index` (a white opaque colour and a width scale of 1 by default). |
+| `setNodePosition` | `(self: Shot, index: number, x: number, y: number) -> ()` | ObjCrLaser_SetNodePosition / SetNodeAngle / SetNodeWidthScale / SetNodeColor |
+| `setNodeAngle` | `(self: Shot, index: number, angle: number) -> ()` |  |
+| `setNodeWidthScale` | `(self: Shot, index: number, widthScale: number) -> ()` |  |
+| `setNodeColor` | `(self: Shot, index: number, color: number) -> ()` |  |
+| `addNode` | `(self: Shot, x: number, y: number, angle: number, color: number?, widthScale: number?) -> ()` | ObjCrLaser_AddNode: a new node at the head (the oldest one is dropped when the laser is longer than its length). |
+| `spellResist` | `boolean` | A bomb or a spell does not clear this shot. |
+| `intersectionEnable` | `boolean` | False makes the shot harmless (nothing can hit it or be hurt by it) until it is set back to true. |
+| `setLaserSource` | `(self: Shot, enabled: boolean) -> ()` | Hides (false) or shows the round bullet at the start of a laser. |
+| `deleteFrame` | `number` | Deletes the shot after this many frames, its delay not counted (write-only). |
+| `eraseShots` | `boolean` | A player shot that clears the enemy shots it touches (write-only). |
+| `autoDelete` | `boolean` | The shot is removed once it leaves the playfield (write-only). |
+| `damage` | `number` |  |
+| `penetration` | `number` | How many hits the shot survives. |
+| `setHitCircle` | `(self: Shot, radius: number, offsetX: number?, offsetY: number?) -> ()` | The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries. |
+| `addHitCircle` | `(self: Shot, radius: number, offsetX: number, offsetY: number) -> ()` | One more hit circle besides the shot's own; setHitCircle replaces them all. |
+| `configureLaser` | `(self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> ()` | For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading. |
+| `delay` | `number` | ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt. |
+| `graphic` | `number` | ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId). |
+| `owner` | `number` | ObjShot_SetOwnerType: whose shot it is, an Enums.ShotOwner (Player or Enemy) (write-only). |
+| `fadeDelete` | `(self: Shot) -> ()` | ObjShot_FadeDelete: starts the fade-out; the shot is gone when it is over. |
+| `toItem` | `(self: Shot) -> ()` | ObjShot_ToItem: turns the shot into an item where it is. |
+| `deleteEffect` | `number` | ObjShot_SetFrameDeleteType: what happens when deleteFrame comes, an Enums.ShotDeleteEffect (write-only). |
+| `spellFactor` | `boolean` | ObjShot_SetSpellFactor (write-only). |
+| `itemChange` | `boolean` | ObjShot_SetItemChange: whether clearing the shot may leave an item (write-only). |
+| `positionRounding` | `boolean` | ObjShot_SetPositionRounding: draw the shot at whole pixels (write-only). |
+| `angleRounding` | `number` | ObjShot_SetAngleRounding: draw the shot's angle in steps of this many degrees; 0 turns it off (write-only). |
+| `penetrateShots` | `boolean` | ObjShot_SetPenetrateShotEnable: a player shot that also loses life against enemy shots (write-only). |
+| `fixedAngle` | `boolean` | ObjShot_SetFixedAngle: the picture does not turn with the heading (write-only; bullets only, not lasers). |
+| `spin` | `number` | ObjShot_SetSpinAngularVelocity: the picture turns by this many degrees a frame (write-only; bullets only). |
+| `setHitScale` | `(self: Shot, x: number, y: number?) -> ()` | ObjShot_SetIntersectionScaleX / Y / XY: stretches the shot's hit circles (y is x by default). |
+| `grazeInvalidFrame` | `number` | ObjShot_SetGrazeInvalidFrame: the frames the shot cannot be grazed again after a graze (write-only). |
+| `grazeFrame` | `number` | ObjShot_SetGrazeFrame: the frames left before the shot can be grazed (write-only). |
+| `isGrazeValid` | `boolean` | ObjShot_IsValidGraze: whether the shot can be grazed now (read-only). |
+| `enemyHitInterval` | `number` | ObjShot_SetEnemyIntersectionInvalidFrame: the frames an enemy this shot hit cannot be hit by it again (write-only). |
+| `delayMotion` | `boolean` | ObjShot_SetDelayMotionEnable: the shot already moves during its delay (write-only). |
+| `delaySpin` | `number` | ObjShot_SetDelayAngularVelocity: the delay picture turns by this many degrees a frame (write-only). |
+| `delayGraphic` | `number` | ObjShot_SetDelayGraphic: the shot-data id of the delay picture (write-only). |
+| `delayBlend` | `number` | ObjShot_SetDelayBlendType: an Enums.BlendMode (write-only). |
+| `setDelayScale` | `(self: Shot, endValue: number, startValue: number, rate: number) -> ()` | ObjShot_SetDelayScaleParameter: the scale of the delay picture when the delay is over, when it starts, and how fast it gets there. |
+| `setDelayAlpha` | `(self: Shot, endValue: number, startValue: number, rate: number) -> ()` | ObjShot_SetDelayAlphaParameter: the same for the alpha. |
+| `setDelayMode` | `(self: Shot, mode: number, scaleEasing: number?, alphaEasing: number?) -> ()` | ObjShot_SetDelayMode: the style of the animation (0 the original, 1 like ZUN's) and the easing (Enums.LerpType) of the scale and of the alpha. As in the original, a delay runs its easing backwards: Accelerate behaves as Decelerate and the other way round. |
+| `setDelayColor` | `(self: Shot, argb: number) -> ()` | ObjShot_SetDelayColor: the colour (a packed ARGB number, see @std/color) the delay picture is tinted with when delayColoring is on. |
+| `delayColoring` | `boolean` | ObjShot_SetDelayColoringEnable (write-only). |
+| `delayScaling` | `boolean` | ObjShot_SetDelayScalingEnable (write-only). |
+| `imageId` | `(self: Shot) -> number` | The shot-data id (the graphic) the shot was made with (ObjShot_GetImageID). |
+| `wasHit` | `(self: Shot) -> boolean` | True if a player shot touched an enemy since the last time this was asked. |
+
+## sound
+
+`require("@std/sound")`
+
+Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) that a script can steer.
+
+### Functions
+
+- `Sound.preload(path: string): boolean` - Preloads a file so playing it later does not read the disk; true if it loaded.
+- `Sound.unload(path: string)`
+- `Sound.playSe(path: string): boolean` - Plays a sound effect once, in the SE division; true if it started.
+- `Sound.playBgm(path: string, loopStart: number?, loopEnd: number?): boolean` - Plays a file once as music, looping from `loopStart` to `loopEnd` seconds (0 = the end of the file).
+- `Sound.stop(path: string, fadeMs: number?)` - Stops every sound playing `path`, fading out over `fadeMs` milliseconds if given.
+- `Sound.stopAll(fadeMs: number?)`
+- `Sound.setDivisionVolume(division: number, volume: number)` - SetSoundDivisionVolumeRate / GetSoundDivisionVolumeRate: the master volume (0 to 1) of a division, for everything playing in it.
+- `Sound.getDivisionVolume(division: number): number`
+- `Sound.create(path: string, division: number?): SoundObject?` - ObjSound_Create + ObjSound_Load: a sound of its own. Nil if the file could not be loaded. `division` (Sound.Division, SE by default) picks the master volume it follows. Delete it when done (the engine also drops every sound object when the stage ends).
+
+### Type `SoundObject`
+
+A sound of its own (ObjSound): it does not start until play().
+
+| field | type | |
+| --- | --- | --- |
+| `play` | `(self: SoundObject) -> ()` | Plays from where it is (from the start for a new or stopped one; a paused one carries on). |
+| `pause` | `(self: SoundObject) -> ()` |  |
+| `stop` | `(self: SoundObject, fadeMs: number?) -> ()` | ObjSound_Stop: stops and rewinds, fading out over `fadeMs` milliseconds if given. |
+| `delete` | `(self: SoundObject) -> ()` |  |
+| `isPlaying` | `boolean` | Read-only. |
+| `isPaused` | `boolean` |  |
+| `volume` | `number` | ObjSound_SetVolumeRate / GetVolumeRate, from 0 (silent) to 1 (the old rate divided by 100). |
+| `pan` | `number` | ObjSound_SetPanRate: -1 (left) to 1 (right). |
+| `pitch` | `number` | How fast it plays, 1 being as recorded (the pitch moves with the speed). |
+| `loop` | `boolean` | ObjSound_SetLoopEnable |
+| `division` | `number` | ObjSound_SetSoundDivision: a Sound.Division. |
+| `setFrequency` | `(self: SoundObject, hertz: number) -> ()` | ObjSound_SetFrequency: plays as if the recording had `hertz` samples a second (pitch = hertz / sampleRate). |
+| `setLoopTime` | `(self: SoundObject, startSeconds: number, endSeconds: number) -> ()` | ObjSound_SetLoopTime: the part that repeats, in seconds (an end of 0 is the end of the file). |
+| `setLoopSamples` | `(self: SoundObject, startSample: number, endSample: number) -> ()` | ObjSound_SetLoopSampleCount: the same in samples. |
+| `seek` | `(self: SoundObject, seconds: number) -> ()` | ObjSound_Seek: carries on from there. |
+| `seekSamples` | `(self: SoundObject, samples: number) -> ()` |  |
+| `fade` | `(self: SoundObject, rate: number) -> ()` | ObjSound_SetFade: ramps the volume up (rate above 0) or down (below 0) by |rate| of the full volume each second; 0 stops the ramp. |
+| `position` | `number` | Where it is, in seconds and in samples (read-only). |
+| `positionSamples` | `number` |  |
+| `length` | `number` | How long it is (read-only). |
+| `lengthSamples` | `number` |  |
+| `format` | `number` | A Sound.Format (read-only). |
+| `channels` | `number` |  |
+| `sampleRate` | `number` |  |
+| `bytesPerSample` | `number` |  |
+
+## spellarea
+
+`require("@std/spellarea")`
+
+A player bomb's damage area (the old ObjSpell): invisible; hurts the enemies it overlaps and, unless told otherwise, erases the enemy shots there. The circle has to be set again every frame. Draw the bomb's looks with ordinary objects.
+
+### Functions
+
+- `SpellArea.create(): SpellArea?` - nil if the stage cannot make another.
+
+### Type `SpellArea` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `damage` | `number` | Damage per frame to an enemy inside the area. |
+| `eraseShot` | `boolean` | Whether enemy shots in the area are erased (on by default). |
+| `setCircle` | `(self: SpellArea, x: number, y: number, radius: number) -> ()` | The circle, in playfield coordinates; valid for this frame only. |
+
+## stage
+
+`require("@std/stage")`
+
+Stage-wide queries: the playfield rectangle, the score counters and the replay-safe random generator.
+
+### Functions
+
+- `Stage.frame(): Types.Rect` - The playfield (the STG frame) in screen pixels, as a rectangle {x, y, width, height}.
+- `Stage.frameWidth(): number`
+- `Stage.frameHeight(): number`
+- `Stage.setFrame(rect: Types.Rect)`
+- `Stage.getScore(): number`
+- `Stage.setScore(value: number)`
+- `Stage.addScore(delta: number)`
+- `Stage.getGraze(): number`
+- `Stage.setGraze(value: number)`
+- `Stage.addGraze(delta: number)`
+- `Stage.getPoint(): number`
+- `Stage.setPoint(value: number)`
+- `Stage.addPoint(delta: number)`
+- `Stage.rand(min: number, max: number): number` - A real number in [min, max] from the stage's random generator. Use this (there is no math.random) so replays stay the same.
+- `Stage.randInt(min: number, max: number): number` - An integer in [min, max] (inclusive) from the stage's random generator.
+- `Stage.randCount(): number` - count_rand / reset_count_rand: how many numbers rand and randInt gave since the count was last reset.
+- `Stage.resetRandCount()`
+- `Stage.getRandSeed(): number` - The seed of the random generator; setting it restarts the sequence (what a replay restores).
+- `Stage.setRandSeed(seed: number)`
+- `Stage.nearestEnemyPositions(x: number, y: number, count: number): { { x: number, y: number } }` - The positions of up to `count` enemy hit areas, nearest first.
+- `Stage.nearestEnemyPosition(x: number, y: number): (number?, number?)` - The position of the enemy hit area closest to (x, y): x, y, or nothing if there is none.
+- `Stage.shake(x: number, y: number)` - Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
+- `Stage.setShotRenderPriorities(shot: number, item: number)` - The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
+- `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)`
+- `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item makes the engine's own bonus item.
+- `Stage.takePlayerShotHits(): number` - The number of player shots that touched an enemy since the last call (it starts the count again).
+- `Stage.closeStage()` - Ends the whole stage right now, with no end delay (the old CloseStgScene()), and the script that asked.
+- `Stage.currentFps(): number` - GetCurrentFps: the frames the engine is managing per second right now (60 when it keeps up).
+- `Stage.currentFrame(): number` - GetStageTimeF: the frames the stage has run (one per update, whatever the speed of the game).
+- `Stage.isReplay(): boolean` - True while a recorded stage is being played back.
+- `Stage.startSlow(fps: number)` - StartSlow: the whole stage (enemies, shots, items, scripts) advances only `fps` frames in every 60 until stopSlow is called.
+- `Stage.stopSlow()` - StopSlow: back to the normal pace.
+- `Stage.setGameOverDelay(frames: number)` - How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage script's tasks are cut). With a delay the script goes on, and can call closeStage itself when it has shown what it wants to.
+
+## stages
+
+`require("@std/stages")`
+
+Starting stages from a package script: a package is not a stage itself, it plays stages when it needs them, with the default player and HUD around the stage script. Only one stage can run at a time. The stage is ticked by a task of the script that started it, so it follows that script: pausing the package's own tasks pauses it, and unloading the package ends it.
+
+### Functions
+
+- `Stages.start(scriptPath: string, options: StartOptions?): StageRun` - Starts the stage script at `scriptPath` (relative to the game folder).
+
+### Type `StageRun`
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `isFinished` | `(self: StageRun) -> boolean` | True once the stage has ended. |
+| `result` | `(self: StageRun) -> number` | An Enums.StageResult: Running while it goes. |
+| `terminate` | `(self: StageRun) -> ()` | Ends the stage right now. |
+| `setPaused` | `(self: StageRun, paused: boolean) -> ()` | While paused nothing of the stage advances: the package decides when and runs its own menu meanwhile. A stage that plays a replay cannot be paused. |
+| `isPaused` | `(self: StageRun) -> boolean` |  |
+| `isReplay` | `(self: StageRun) -> boolean` | True while a recorded stage is being played back. |
+| `playerReplayName` | `(self: StageRun) -> string` | The player script's replay name: what a saved replay shows as the player. |
+
+### Type `StartOptions`
+
+| field | type | |
+| --- | --- | --- |
+| `player` | `string?` | The player script's path (default: the default player). |
+| `replay` | `Replay.StageReplay?` | A stage replay: an empty one is recorded into, a recorded one is played back. |
+
+## stgobject
+
+`require("@std/stgobject")`
+
+Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the movement every such object shares - the old ObjMove_* functions.
+
+### Type `MovePatternOptions`
+
+| field | type | |
+| --- | --- | --- |
+| `speed` | `number?` |  |
+| `angle` | `number?` |  |
+| `acceleration` | `number?` |  |
+| `maxSpeed` | `number?` |  |
+| `angularVelocity` | `number?` |  |
+| `angularAcceleration` | `number?` |  |
+| `angularMax` | `number?` |  |
+| `shotDataId` | `number?` |  |
+| `relativeTo` | `StgObject?` |  |
+
+### Type `XYPatternOptions`
+
+What addPatternXY changes (B1..B3): what is left out stays as it is.
+
+| field | type | |
+| --- | --- | --- |
+| `speedX` | `number?` |  |
+| `speedY` | `number?` |  |
+| `accelerationX` | `number?` |  |
+| `accelerationY` | `number?` |  |
+| `maxSpeedX` | `number?` | A cap of 0 caps at once: give StgObject.UNCAPPED for none. |
+| `maxSpeedY` | `number?` |  |
+| `shotDataId` | `number?` |  |
+| `reset` | `boolean?` | Zero the acceleration and the caps first (what B1 does). |
+
+### Type `XYAnglePatternOptions`
+
+What addPatternXYAngle changes (C1..C4): the options of addPatternXY and the angle offset the velocity is turned by (degrees).
+
+| field | type | |
+| --- | --- | --- |
+| `speedX` | `number?` |  |
+| `speedY` | `number?` |  |
+| `accelerationX` | `number?` |  |
+| `accelerationY` | `number?` |  |
+| `maxSpeedX` | `number?` |  |
+| `maxSpeedY` | `number?` |  |
+| `angleOffset` | `number?` |  |
+| `angularVelocity` | `number?` |  |
+| `angularAcceleration` | `number?` |  |
+| `angularMax` | `number?` |  |
+| `shotDataId` | `number?` |  |
+| `reset` | `boolean?` |  |
+
+### Type `MoveToOptions`
+
+How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an optional `lerp`), or by `weight` (with a `maxSpeed`).
+
+| field | type | |
+| --- | --- | --- |
+| `speed` | `number?` |  |
+| `frames` | `number?` |  |
+| `lerp` | `number?` | An Enums.LerpType (linear by default). |
+| `weight` | `number?` |  |
+| `maxSpeed` | `number?` |  |
+
+### Type `StgObject`
+
+| field | type | |
+| --- | --- | --- |
+| `handle` | `number` |  |
+| `isDeleted` | `boolean` | True once the object was deleted (read-only). |
+| `x` | `number` |  |
+| `y` | `number` |  |
+| `speed` | `number` | px/frame; it combines with directionAngle through the object's own move pattern every frame. |
+| `directionAngle` | `number` | Degrees, 0 = +X, increasing clockwise (the original Danmakufu convention). |
+| `delete` | `(self: StgObject) -> ()` | Deletes the object (also happens when it leaves the screen, is shot down ...). |
+| `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> ()` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. |
+| `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
+| `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |
+| `addPatternXY` | `(self: StgObject, frame: number, options: XYPatternOptions) -> ()` | ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. |
+| `addPatternXYAngle` | `(self: StgObject, frame: number, options: XYAnglePatternOptions) -> ()` | ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn. |
+| `addPatternMoveTo` | `(self: StgObject, frame: number, x: number, y: number, options: MoveToOptions) -> ()` | ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at a speed, in a number of frames or by weight. |
+| `moveToAtSpeed` | `(self: StgObject, x: number, y: number, speed: number) -> ()` | ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed. |
+| `moveToWeighted` | `(self: StgObject, x: number, y: number, weight: number, maxSpeed: number) -> ()` | ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly, `maxSpeed` the top speed. |
+| `acceleration` | `number` | ObjMove_SetAcceleration (write-only). Like the next four, it changes the movement the object has; a different kind of movement is turned into the kind that has the value, keeping the motion it had. |
+| `maxSpeed` | `number` | ObjMove_SetMaxSpeed (write-only). |
+| `angularVelocity` | `number` | ObjMove_SetAngularVelocity, in degrees (write-only). |
+| `angularAcceleration` | `number` | ObjMove_SetAngularAcceleration, in degrees (write-only). |
+| `angularMaxVelocity` | `number` | ObjMove_SetAngularMaxVelocity, in degrees (write-only). |
+| `speedX` | `number` | ObjMove_SetSpeedX / GetSpeedX: the velocity along the x axis. |
+| `speedY` | `number` | ObjMove_SetSpeedY / GetSpeedY |
+| `setSpeedXY` | `(self: StgObject, x: number, y: number) -> ()` | ObjMove_SetSpeedXY |
+| `moveFrame` | `number` | ObjMove_GetMoveFrame: the frames the object has moved (not counting the ones with processMovement off) (read-only). |
+| `movementType` | `number` | ObjMove_GetMovementType: an Enums.MovePatternType (read-only). |
+| `processMovement` | `boolean` | ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept). |
+| `cancelMovement` | `(self: StgObject) -> ()` | ObjMove_CancelMovement: the object has no movement any more (it stands still until it is given one). |
+| `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
+| `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
+| `isIntersected` | `boolean` | ObjCol_IsIntersected: something touched the object last frame (read-only; shots, enemies, the player and bombs). |
+| `intersectedCount` | `number` | ObjCol_GetIntersectedCount: how many times (read-only). |
+| `intersectedEnemies` | `(self: StgObject) -> { any }` | ObjCol_GetListOfIntersectedEnemyID: the enemies that touched the object last frame. |
+| `intersectedShots` | `(self: StgObject, owner: number) -> { any }` | ObjCol_GetListOfIntersectedShotID: the shots of `owner` (an Enums.ShotOwner: Player or Enemy) that touched the object last frame. |
+| `intersects` | `(self: StgObject, other: StgObject) -> boolean` | IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of `other` right now. |
+| `intersectsAll` | `(self: StgObject, other: StgObject) -> boolean` | IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's. |
+| `setTexture` | `(self: StgObject, path: string) -> ()` |  |
+| `alpha` | `number` | 0 (invisible) to 255; write-only. The `Objects.*` setters do not reach stage objects, these do. |
+| `visible` | `boolean` | False stops the object being drawn; write-only. |
+| `blendMode` | `number` | An `Enums.BlendMode`; write-only. An object that never gets one draws with the `render` of its shot or item data. |
+| `setColor` | `(self: StgObject, r: number, g: number, b: number) -> ()` | The colour the picture is multiplied with (0-255 each). |
+| `setAngleZ` | `(self: StgObject, degrees: number) -> ()` | Turns the picture round its middle, in degrees. |
+| `setScale` | `(self: StgObject, x: number, y: number?) -> ()` | Scales the picture (y defaults to x). |
+| `setSourceRect` | `(self: StgObject, rect: Types.Rect) -> ()` | The part of the texture the object shows. |
+| `setDestCenter` | `(self: StgObject) -> ()` | ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect). |
+| `setDestRect` | `(self: StgObject, rect: Types.Rect) -> ()` |  |
+
+## system
+
+`require("@std/system")`
+
+The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a replay, so it is for what is shown and logged, never for what a stage decides.
+
+### Functions
+
+- `System.renderSize(): (number, number)` - GetScreenWidth / GetScreenHeight: the size of the picture the game draws (the render area, 640x480 by default).
+- `System.windowSize(): (number, number)` - GetWindowedWidth / GetWindowedHeight: the size of the window.
+- `System.monitorSize(): (number, number)` - GetMonitorWidth / GetMonitorHeight: the size of the monitor the window is on, in pixels (0, 0 if it cannot be told).
+- `System.configWindowTitle(): string` - GetConfigWindowTitle: the title the game was set up with (window.title of th_dnh.def).
+- `System.setWindowTitle(title: string)` - SetWindowTitle: the text on the title bar.
+- `System.setUnfocusedProcessing(enable: boolean)` - SetEnableUnfocusedProcessing: keep running while another window has the focus (the game waits otherwise; window.unfocusedProcessing of th_dnh.def sets it at the start).
+- `System.isFullscreen(): boolean` - IsFullscreenMode
+- `System.isWindowFocused(): boolean` - IsWindowFocused
+- `System.updateFps(): number` - GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
+- `System.renderFps(): number`
+- `System.isFastMode(): boolean` - IsEngineFastMode: the fast-forward key is held.
+- `System.timeMilliseconds(): number` - GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
+- `System.timeNanoseconds(): number`
+- `System.dateTime(): string` - GetCurrentDateTimeS: the local date and time as "YYYYMMDDhhmmss".
+
+## textmenu
+
+`require("@std/textmenu")`
+
+The menus of the engine's own screens: a vertical text menu, and the arrow keys as a cursor.
+
+### Functions
+
+- `TextMenu.makeText(content: string, x: number, y: number, size: number, borderWidth: number?): Objects.Text` - A line of text in the look of the engine's menus: blue letters with a white border, on the stage layer.
+- `TextMenu.new(labels: { string }, x: number, y: number, pitch: number?): TextMenu` - A menu with one entry per label, the first at (x, y), `pitch` pixels (default 32) apart.
+- `DirectionPad.new(delay: number?, interval: number?): DirectionPad`
+
+### Type `TextMenu`
+
+A vertical menu: up and down (with hold-repeat) move, OK picks; the selected entry glows.
+
+| field | type | |
+| --- | --- | --- |
+| `items` | `{ Objects.Text }` |  |
+| `glows` | `{ Objects.Text }` |  |
+| `selected` | `number` | The selected entry, from 0. |
+| `update` | `(self: TextMenu) -> number?` | One frame of input: the number (from 1) of the chosen entry, or nil while still choosing. |
+| `delete` | `(self: TextMenu) -> ()` |  |
+
+### Type `DirectionPad`
+
+The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held.
+
+| field | type | |
+| --- | --- | --- |
+| `delay` | `number` |  |
+| `interval` | `number` |  |
+| `update` | `(self: DirectionPad) -> (number, number)` | The step to take this frame as dx, dy: 0, 0 for none. |
+
+## texture
+
+`require("@std/texture")`
+
+Textures kept ready: loading a picture before the first sprite that shows it, so that sprite does not stall the frame.
+
+### Functions
+
+- `Texture.load(path: string): boolean` - LoadTexture: loads a picture now and keeps it until it is unloaded; true if it loaded.
+- `Texture.loadAsync(path: string): boolean` - LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing meanwhile. True if the load began (or the picture was already loaded or on its way), false if the file does not exist. Wait for it with `while Texture.pending() > 0 do yield() end`.
+- `Texture.pending(): number` - How many pictures started with loadAsync are not ready yet (one that failed to load counts as done).
+- `Texture.unload(path: string)` - RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
+
+## transition
+
+`require("@std/transition")`
+
+Scene transitions: the picture on screen when the transition is started is kept and drawn over whatever comes next, fading away.
+
+### Functions
+
+- `Transition.capture()` - Keeps the picture that is on screen now (the last frame drawn: whatever is made before the next frame is not in it).
+- `Transition.fade(step: number?)` - Draws a copy of what was on screen over the next scenes, reducing its alpha by `step` per frame (default 16). Call it in the same frame the next scene is started. Returns at once; the fade runs as a task of the calling script.
+
+## types
+
+`require("@std/types")`
+
+Plain value helpers: rectangles, colours and 3D vectors are tables with named fields.
+
+### Functions
+
+- `Types.rect(x: number, y: number, width: number, height: number): Rect` - A rectangle {x, y, width, height}.
+- `Types.rectFromLTRB(left: number, top: number, right: number, bottom: number): Rect` - The old script API's rectangle convention: left, top, right, bottom.
+- `Types.rgb(r: number, g: number, b: number): Rgb` - A colour {r, g, b}, each 0-255.
+- `Types.vec3(x: number, y: number?, z: number?): Vec3` - A vector {x, y, z}; z defaults to 0.
+- `Types.roundEven(value: number): number` - Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
+- `Types.truncate(value: number): number` - Cuts the fraction off (towards zero), as a cast to an integer does.
+- `Types.clamp(value: number, low: number, high: number): number`
+
+### Type `Rect`
+
+### Type `Rgb`
+
+### Type `Vec3`
