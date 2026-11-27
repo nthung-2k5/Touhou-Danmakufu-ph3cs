@@ -1,21 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    The M3 proof-of-concept script: a precompiled plugin DLL (per the user's "precompiled plugin
-    DLLs" decision) that DnhExecutor.exe loads via DotNetHost::loadScript() into its own
-    collectible AssemblyLoadContext. Built by cmake/DotNetHost.cmake's dnh_add_managed_project(),
-    same as Danmakufu.Host itself.
-  -->
+  <!-- The smallest C# script: orbiting sprites (the C# twin of luau/script/hello/HelloSprite.lua). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>HelloSprite</RootNamespace>
     <AssemblyName>HelloSprite</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj" />
+    <!-- Danmakufu.Host is not copied beside the script: the engine loads it once and every script resolves it from there -->
+    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\luau\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

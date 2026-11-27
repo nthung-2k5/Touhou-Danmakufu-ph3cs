@@ -20,8 +20,8 @@ public sealed class RumiaPlayer : PlayerScript
 {
     private const string Dir = "script/player/default_player/";
 
-    // World sub-layer above everything of the game objects but under the HUD (the original used render priority 60)
-    private const int EffectSubLayer = 48;
+    // World render priority above everything of the game objects but under the HUD (the original used 60)
+    private const int EffectRenderPriority = 48;
 
     // Source rectangles of the three poses (old rects were left/top/right/bottom).
     private static readonly RectF Left = RectF.FromLTRB(1, 133, 49, 188);
@@ -48,7 +48,7 @@ public sealed class RumiaPlayer : PlayerScript
     }
 
     // EV_HIT: a hit the player saved with a bomb in the very same frame is already back to normal
-    public override void OnPlayerHit(int hitObject)
+    public override void OnPlayerHit(StgObject? source)
     {
         if (Player.State == PlayerState.Hit) _tasks.Add(Explosion());
     }
@@ -72,7 +72,7 @@ public sealed class RumiaPlayer : PlayerScript
     }
 
     // TImage + TShot + the event handling run side by side every frame; one routine drives them so the player stays in step.
-    private IEnumerable<object?> Image()
+    private IEnumerable<Yield> Image()
     {
         int shotCount = -1;     // frames into the current burst (-1 = not firing)
         bool nextShot = false;  // a tap still fires a full burst
@@ -132,7 +132,7 @@ public sealed class RumiaPlayer : PlayerScript
                 if (shotCount == 30) shotCount = -1;
             }
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
@@ -148,7 +148,7 @@ public sealed class RumiaPlayer : PlayerScript
         _tasks.Add(HomingLoop(shot));
     }
 
-    private IEnumerable<object?> HomingLoop(Shot shot)
+    private IEnumerable<Yield> HomingLoop(Shot shot)
     {
         while (!shot.IsDeleted)
         {
@@ -160,12 +160,12 @@ public sealed class RumiaPlayer : PlayerScript
                 ty = enemy.Y;
             }
             shot.DirectionAngle = Deg.Atan2(ty - sy, tx - sx);
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
     // TMagicCircle: while invincible a ring of runes spins around the player and shrinks with the time left
-    private IEnumerable<object?> MagicCircle()
+    private IEnumerable<Yield> MagicCircle()
     {
         const int vertexCount = 64; // odd vertices: the outer edge, even: the inner edge
         const float maxRadius = 128;
@@ -176,7 +176,7 @@ public sealed class RumiaPlayer : PlayerScript
             PrimitiveType = PrimitiveType.TriangleStrip,
             BlendMode = BlendMode.AddRgb,
             Layer = RenderLayer.World,
-            SubLayer = EffectSubLayer,
+            RenderPriority = EffectRenderPriority,
             Visible = false,
         };
         ring.SetTexture(Dir + "Default_Player_MagicCircle.png");
@@ -237,18 +237,18 @@ public sealed class RumiaPlayer : PlayerScript
                 frame++;
             }
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
     // TExplosion: a flash that grows and fades where the player was hit
-    private IEnumerable<object?> Explosion()
+    private IEnumerable<Yield> Explosion()
     {
         var flash = new Sprite2D
         {
             BlendMode = BlendMode.AddRgb,
             Layer = RenderLayer.World,
-            SubLayer = EffectSubLayer,
+            RenderPriority = EffectRenderPriority,
             SourceRect = RectF.FromLTRB(192, 0, 255, 63),
             DestRect = RectF.FromLTRB(-32, -32, 32, 32),
         };
@@ -264,14 +264,14 @@ public sealed class RumiaPlayer : PlayerScript
             flash.Color = new Rgb(v, v, v);
             flash.Position = new Vector3(Player.X, Player.Y, 0);
             flash.Scale = new Vector3(scale, scale, 1);
-            yield return null;
+            yield return Wait.Frame;
         }
         flash.Delete();
     }
 
     // TSpell: the bomb. Two spinning light fans do the damage (and erase shots); a wide one centred on the player, or -
     // while moving slowly - a narrow one on the nearest enemy. The screen shakes meanwhile.
-    private IEnumerable<object?> Spell()
+    private IEnumerable<Yield> Spell()
     {
         const int duration = 220;
 
@@ -289,7 +289,7 @@ public sealed class RumiaPlayer : PlayerScript
             Vector2 target = new(Player.X, Player.Y);
             if (Stage.NearestEnemyPosition(target.X, target.Y) is { } enemy) target = new Vector2(enemy.X, enemy.Y);
             bomb.Target = target;
-            yield return null;
+            yield return Wait.Frame;
         }
 
         bomb.Done = true;
@@ -303,17 +303,17 @@ public sealed class RumiaPlayer : PlayerScript
         public bool Done { get; set; }
     }
 
-    private static IEnumerable<object?> Shake(Bomb bomb)
+    private static IEnumerable<Yield> Shake(Bomb bomb)
     {
         while (!bomb.Done)
         {
             Stage.Shake((float)Stage.Rand(-8, 8), (float)Stage.Rand(-8, 8));
-            yield return null;
+            yield return Wait.Frame;
         }
         Stage.Shake(0, 0);
     }
 
-    private IEnumerable<object?> Effect(Bomb bomb, int number)
+    private IEnumerable<Yield> Effect(Bomb bomb, int number)
     {
         float tv = 0;
         float angle = 0;
@@ -331,7 +331,7 @@ public sealed class RumiaPlayer : PlayerScript
             PrimitiveType = PrimitiveType.TriangleStrip,
             BlendMode = BlendMode.AddRgb,
             Layer = RenderLayer.World,
-            SubLayer = EffectSubLayer - 1,
+            RenderPriority = EffectRenderPriority - 1,
         };
         fan.SetTexture(Dir + "Default_Player_RumiaSpell.png");
         fan.VertexCount = 10;
@@ -362,40 +362,40 @@ public sealed class RumiaPlayer : PlayerScript
                 fan.SetVertexUVT(i * 2 + 1, 32, 64 + tv);
                 fan.SetVertexColor(i * 2 + 1, a255, a255, a255);
             }
-            yield return null;
+            yield return Wait.Frame;
         }
 
         fan.Delete();
         area?.Delete();
 
         // Fades in, holds, then fades out once the bomb ends
-        IEnumerable<object?> AlphaState()
+        IEnumerable<Yield> AlphaState()
         {
             for (int i = 0; i < 256 / 3; i++)
             {
                 alpha += 3;
-                yield return null;
+                yield return Wait.Frame;
             }
-            for (int i = 0; i < 90; i++) yield return null;
+            for (int i = 0; i < 90; i++) yield return Wait.Frame;
             while (!bomb.Done)
             {
                 alpha -= 8;
-                yield return null;
+                yield return Wait.Frame;
             }
         }
     }
 
     // concentrationLine x120: streaks that shrink in towards the bomb's centre
-    private IEnumerable<object?> LineEffects(Bomb bomb)
+    private IEnumerable<Yield> LineEffects(Bomb bomb)
     {
         for (int i = 0; i < 120 && !bomb.Done; i++)
         {
             _tasks.Add(ConcentrationLine(bomb));
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
-    private static IEnumerable<object?> ConcentrationLine(Bomb bomb)
+    private static IEnumerable<Yield> ConcentrationLine(Bomb bomb)
     {
         float angle = (float)Stage.Rand(0, 360);
         float alpha = 0;
@@ -406,7 +406,7 @@ public sealed class RumiaPlayer : PlayerScript
             PrimitiveType = PrimitiveType.TriangleList,
             BlendMode = BlendMode.AddRgb,
             Layer = RenderLayer.World,
-            SubLayer = EffectSubLayer - 1,
+            RenderPriority = EffectRenderPriority - 1,
             AngleZ = angle,
         };
         line.SetTexture(Dir + "Default_Player_RumiaSpell.png");
@@ -428,7 +428,7 @@ public sealed class RumiaPlayer : PlayerScript
             line.SetVertexColor(0, v, 0, v);
             line.Scale = new Vector3(scale, scale * 3, 1);
             line.Position = new Vector3(bomb.Target.X, bomb.Target.Y, 0);
-            yield return null;
+            yield return Wait.Frame;
         }
         line.Delete();
     }

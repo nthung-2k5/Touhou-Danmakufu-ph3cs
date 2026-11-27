@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Writes MyScript.dll and MyScript.pdb into the engine's script folder
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": [ "build", "${workspaceFolder}", "-c", "Debug" ],
+      "problemMatcher": "$msCompile",
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      // Starts the engine (on Linux and macOS drop the .exe). Edit and rebuild while a stage runs: it restarts with the new code.
+      "label": "run engine",
+      "type": "process",
+      "command": "__ENGINE_IN_WORKSPACE__/th_dnh_ph3sx.exe",
+      "options": { "cwd": "__ENGINE_IN_WORKSPACE__" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "dependsOn": [ "build" ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // 1. run the task "run engine" (Terminal > Run Task), 2. start this: it attaches to the running engine, so breakpoints in
+      // your script work. The Debug build writes the .pdb the debugger needs next to the DLL.
+      "name": "Attach to engine",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "th_dnh_ph3sx.exe"
+    }
+  ]
+}

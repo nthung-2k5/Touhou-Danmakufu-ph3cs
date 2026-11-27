@@ -24,19 +24,19 @@ public abstract class ExRumiaStep : BossStep
     }
 
     // @MainLoop { yield; } - everything happens in the tasks
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
-        while (true) yield return null;
+        while (true) yield return Wait.Frame;
     }
 
     /// <summary>The boss's behaviour.</summary>
-    protected abstract IEnumerable<object?> Work();
+    protected abstract IEnumerable<Yield> Work();
 
     /// <summary>The pose to show while standing still.</summary>
     protected virtual RectF StandingPose() => RectF.FromLTRB(64, 1, 127, 64);
 
     // TRender: pose from the movement direction
-    private IEnumerable<object?> Render()
+    private IEnumerable<Yield> Render()
     {
         Boss.SetTexture(ScriptDirectory + "ExRumia.png");
 
@@ -49,14 +49,14 @@ public abstract class ExRumiaStep : BossStep
             else if (Deg.Cos(angle) < 0) Boss.SetSourceRect(RectF.FromLTRB(128, 1, 191, 64));
             Boss.SetDestCenter();
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
     // TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
-    private IEnumerable<object?> End()
+    private IEnumerable<Yield> End()
     {
-        while (Boss.Life > 0) yield return null;
+        while (Boss.Life > 0) yield return Wait.Frame;
 
         float ex = Boss.X;
         float ey = Boss.Y;
@@ -77,7 +77,7 @@ public sealed class ExRumia01 : ExRumiaStep
 
     public override double TimerSeconds => 60;
 
-    protected override IEnumerable<object?> Work()
+    protected override IEnumerable<Yield> Work()
     {
         // Fly to (cx, 60) over 60 frames
         float cx = Stage.FrameWidth / 2;
@@ -111,7 +111,7 @@ public sealed class ExRumia01 : ExRumiaStep
             Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
 
             frame++;
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 }
@@ -142,7 +142,7 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
         ConcentrationMotion ? RectF.FromLTRB(64, 1, 127, 64) : RectF.FromLTRB(1, 1, 64, 64);
 
     // The original registered the hit circles in @MainLoop
-    private IEnumerable<object?> HitCircles()
+    private IEnumerable<Yield> HitCircles()
     {
         while (true)
         {
@@ -150,11 +150,11 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
             float ey = Boss.Y;
             Boss.SetIntersectionCircleToShot(ex, ey, 32);
             Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
-    protected override IEnumerable<object?> Work()
+    protected override IEnumerable<Yield> Work()
     {
         float cx = Stage.FrameWidth / 2;
         Boss.MoveTo(cx, 60, 60);
@@ -180,12 +180,12 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
         }
     }
 
-    private IEnumerable<object?> ShotBlue(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_BLUE, DS.BALL_S_BLUE);
+    private IEnumerable<Yield> ShotBlue(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_BLUE, DS.BALL_S_BLUE);
 
-    private IEnumerable<object?> ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
+    private IEnumerable<Yield> ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
 
     // A big ball that slows, turns after 60 frames, and keeps throwing small shots in random directions
-    private IEnumerable<object?> BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
+    private IEnumerable<Yield> BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
     {
         float ex = Boss.X;
         float ey = Boss.Y;
@@ -201,7 +201,7 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
             float sx = ball.X;
             float sy = ball.Y;
             Shot.CreateA1(sx, sy, (float)Stage.Rand(0.5, 1.5), (float)Stage.Rand(0, 360), smallGraphic, 60);
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 }

@@ -22,10 +22,10 @@ public sealed class ExRumiaPlural : DanmakufuScript
         AddTask(_scene.Run());
     }
 
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
         // The script ends by itself once the scene (and its last step's tasks) is done
-        while (!_scene.IsDeleted) yield return null;
+        while (!_scene.IsDeleted) yield return Wait.Frame;
     }
 }
 
@@ -38,14 +38,14 @@ public sealed class ExRumiaPlural : DanmakufuScript
     Background = "script/default_system/Default_Background_IceMountain.txt")]
 public sealed class ExRumiaStage : DanmakufuScript
 {
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
         // The boss
         yield return Frames(60); // (the original waited a second for the script to compile)
         ChildScript plural = StartScript(new ExRumiaPlural());
 
         // Wait for the boss scene to end (or for the player to run out of lives)
-        while (!plural.IsClosed && Player.Current!.State != PlayerState.End) yield return null;
+        while (!plural.IsClosed && Player.Current!.State != PlayerState.End) yield return Wait.Frame;
 
         // ... a real stage would go on with more enemies and bosses here ...
         yield return Frames(240);

@@ -13,9 +13,9 @@ public sealed class MyAttack : BossStep
         Boss.MoveTo(Stage.FrameWidth / 2, 90, 60);
     }
 
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
-        yield return Frames(60); // wait until the boss has arrived
+        yield return Wait.Frames(60); // wait until the boss has arrived
 
         while (Boss.Life > 0)
         {
@@ -30,7 +30,7 @@ public sealed class MyAttack : BossStep
             {
                 Boss.SetIntersectionCircleToShot(Boss.X, Boss.Y, 32);
                 Boss.SetIntersectionCircleToPlayer(Boss.X, Boss.Y, 24);
-                yield return null;
+                yield return Wait.Frame;
             }
         }
 

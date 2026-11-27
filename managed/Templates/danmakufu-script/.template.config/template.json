@@ -1,12 +1,18 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "ph3cs",
-  "classifications": [ "Game", "Danmakufu" ],
+  "classifications": [
+    "Game",
+    "Danmakufu"
+  ],
   "identity": "Danmakufu.Script.CSharp",
   "name": "Danmakufu script",
-  "description": "A script DLL for the ph3cs engine: a single boss attack or a stage, built straight into the engine's script folder.",
+  "description": "A C# script DLL for the ph3cs engine (.NET 11): a boss attack, a plural (several attacks in one boss scene), a stage, a package or a player, built straight into the engine's script folder, with VS Code and Rider settings.",
   "shortName": "danmakufu-script",
-  "tags": { "language": "C#", "type": "project" },
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
   "sourceName": "MyScript",
   "preferNameDirectory": true,
   "symbols": {
@@ -16,27 +22,125 @@
       "defaultValue": "single",
       "description": "What the script is.",
       "choices": [
-        { "choice": "single", "description": "A boss attack (a BossStep), listed as a Single script" },
-        { "choice": "stage", "description": "A stage script (a DanmakufuScript) that spawns enemies and ends itself" }
+        {
+          "choice": "single",
+          "description": "A boss attack (a BossStep), listed as a Single script"
+        },
+        {
+          "choice": "plural",
+          "description": "A plural script: one boss scene that plays a normal attack and then a spell card"
+        },
+        {
+          "choice": "stage",
+          "description": "A stage script (a DanmakufuScript) that fires shots and ends itself"
+        },
+        {
+          "choice": "package",
+          "description": "A package: title screen, one stage, an end screen (Retry / Title / Quit)"
+        },
+        {
+          "choice": "player",
+          "description": "A player (character): three shots forward and a screen-clearing bomb"
+        }
       ]
     },
     "engine": {
       "type": "parameter",
       "datatype": "text",
-      "defaultValue": "../bin_th_dnh",
-      "replaces": "../bin_th_dnh",
-      "description": "The engine's folder: where th_dnh_ph3sx.exe and Danmakufu.Host.dll are. The project builds into its script/ folder."
+      "description": "The engine's folder, the one with th_dnh_ph3sx.exe and managed/Danmakufu.Host.dll: an absolute path (backslashes are fine) or relative to the new project. Required. The project builds into its script/ folder.",
+      "isRequired": true
     },
-    "isSingle": { "type": "computed", "value": "(kind == \"single\")" },
-    "isStage": { "type": "computed", "value": "(kind == \"stage\")" }
+    "isSingle": {
+      "type": "computed",
+      "value": "(kind == \"single\")"
+    },
+    "isStage": {
+      "type": "computed",
+      "value": "(kind == \"stage\")"
+    },
+    "isPlural": {
+      "type": "computed",
+      "value": "(kind == \"plural\")"
+    },
+    "isPackage": {
+      "type": "computed",
+      "value": "(kind == \"package\")"
+    },
+    "isPlayer": {
+      "type": "computed",
+      "value": "(kind == \"player\")"
+    },
+    "engineDir": {
+      "type": "derived",
+      "datatype": "string",
+      "valueSource": "engine",
+      "valueTransform": "slashes",
+      "replaces": "../bin_th_dnh",
+      "description": "The engine folder with forward slashes: valid inside JSON strings, and fine for MSBuild and Windows."
+    },
+    "engineWorkspacePath": {
+      "type": "derived",
+      "datatype": "string",
+      "valueSource": "engine",
+      "valueTransform": "workspacePath",
+      "replaces": "__ENGINE_IN_WORKSPACE__",
+      "description": "As engineDir, with ${workspaceFolder}/ in front when the path is relative (VS Code tasks)."
+    }
   },
   "sources": [
     {
       "modifiers": [
-        { "condition": "(!isSingle)", "exclude": [ "Single.cs" ] },
-        { "condition": "(!isStage)", "exclude": [ "Stage.cs" ] }
+        {
+          "condition": "(!isSingle)",
+          "exclude": [
+            "Single.cs"
+          ]
+        },
+        {
+          "condition": "(!isPlural)",
+          "exclude": [
+            "Plural.cs"
+          ]
+        },
+        {
+          "condition": "(!isStage)",
+          "exclude": [
+            "Stage.cs"
+          ]
+        },
+        {
+          "condition": "(!isPackage)",
+          "exclude": [
+            "Package.cs"
+          ]
+        },
+        {
+          "condition": "(!isPlayer)",
+          "exclude": [
+            "Player.cs"
+          ]
+        }
       ]
     }
   ],
-  "postActions": []
+  "postActions": [],
+  "forms": {
+    "slashes": {
+      "identifier": "replace",
+      "pattern": "\\\\",
+      "replacement": "/"
+    },
+    "workspacePrefix": {
+      "identifier": "replace",
+      "pattern": "^(?![A-Za-z]:|/)",
+      "replacement": "$${workspaceFolder}/"
+    },
+    "workspacePath": {
+      "identifier": "chain",
+      "steps": [
+        "slashes",
+        "workspacePrefix"
+      ]
+    }
+  }
 }

@@ -32,7 +32,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
     private ReplayFile? _selected;
     private bool _cleared;
 
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
         while (true)
         {
@@ -64,14 +64,14 @@ public sealed class ExRumiaPackage : DanmakufuScript
     }
 
     // TTitleScene
-    private IEnumerable<object?> TitleScene()
+    private IEnumerable<Yield> TitleScene()
     {
         var image = Background();
         Text title = TextMenu.MakeText("パッケージサンプル", 48, 48, 40);
 
         var menu = new TextMenu(["Start", "Replay", "Quit"], 48, 360);
         int choice;
-        while ((choice = menu.Update()) < 0) yield return null;
+        while ((choice = menu.Update()) < 0) yield return Wait.Frame;
 
         _title = (TitleChoice)choice;
         menu.Delete();
@@ -80,7 +80,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
     }
 
     // TStageScene: the stages one after the other; any failure ends the run. With a replay they are played back from it.
-    private IEnumerable<object?> PlayStages(ReplayFile? playback)
+    private IEnumerable<Yield> PlayStages(ReplayFile? playback)
     {
         _cleared = false;
         _recorded.Clear();
@@ -98,7 +98,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
             {
                 // Cancel stops a replay
                 if (playback is not null && Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) run.Terminate();
-                yield return null;
+                yield return Wait.Frame;
             }
 
             if (playback is null) _recorded.Add(replay);
@@ -112,14 +112,14 @@ public sealed class ExRumiaPackage : DanmakufuScript
     }
 
     // TEndScene: the verdict and what to do next
-    private IEnumerable<object?> EndScene()
+    private IEnumerable<Yield> EndScene()
     {
         var image = Background();
         Text verdict = TextMenu.MakeText(_cleared ? "Stage Clear!" : "Game Over", 48, 120, 40);
 
         var menu = new TextMenu(["リプレイを保存", "タイトルへ", "最初からやり直す"], 48, 320);
         int choice;
-        while ((choice = menu.Update()) < 0) yield return null;
+        while ((choice = menu.Update()) < 0) yield return Wait.Frame;
 
         _end = (EndChoice)choice;
         menu.Delete();
@@ -129,7 +129,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
 
     private Sprite2D Background()
     {
-        var image = new Sprite2D { Layer = RenderLayer.Background, SubLayer = 1 };
+        var image = new Sprite2D { Layer = RenderLayer.Background, RenderPriority = 1 };
         image.SetTexture(ScriptDirectory + "Title.png");
         image.SourceRect = new RectF(0, 0, 640, 480);
         image.DestRect = new RectF(0, 0, 640, 480);

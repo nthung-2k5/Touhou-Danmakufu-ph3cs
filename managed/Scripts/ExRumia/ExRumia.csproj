@@ -6,15 +6,19 @@
     <exe dir>/script/ExRumia/ next to its pictures.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ExRumia</RootNamespace>
     <AssemblyName>ExRumia</AssemblyName>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj" />
+    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj">
+      <Private>false</Private>
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </ProjectReference>
   </ItemGroup>
 
 </Project>
