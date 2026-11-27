@@ -43,6 +43,29 @@ public abstract class BossStep : DanmakufuScript
 
     /// <summary>ObjEnemyBossScene_StartSpell: this step is now a spell card (the HUD announces it, the bonus rules apply).</summary>
     protected void StartSpell() => Scene.StartSpell();
+
+    // What the scene tells its step. The old EV_START_BOSS_STEP has no method here: that is Initialize.
+
+    /// <summary>
+    /// This step became a spell card (EV_START_BOSS_SPELL). With <see cref="IsSpell"/> it comes right after
+    /// <see cref="DanmakufuScript.Initialize"/>; otherwise it is called from inside <see cref="StartSpell"/>.
+    /// </summary>
+    public virtual void OnSpellStarted() { }
+
+    /// <summary>
+    /// The timer ran out (EV_TIMEOUT). The bosses' life has just been set to 0, which ends the step; a durable spell can still be captured
+    /// (<see cref="OnSpellGained"/> follows in the same frame).
+    /// </summary>
+    public virtual void OnTimeout() { }
+
+    /// <summary>This spell card was captured (EV_GAIN_SPELL); <paramref name="bonus"/> is already added to the score.</summary>
+    public virtual void OnSpellGained(long bonus) { }
+
+    /// <summary>
+    /// The scene is done with this step (EV_END_BOSS_STEP): its bosses are deleted and the next step, if any, is about to start. Tasks of
+    /// this step, those started here included, still run until they end. Not called when the whole stage is stopped in the middle of a step.
+    /// </summary>
+    public virtual void OnStepEnded() { }
 }
 
 /// <summary>
@@ -60,6 +83,9 @@ public sealed class BossScene
 
     /// <summary>The scene currently running (what the HUD shows); null outside boss fights.</summary>
     public static BossScene? Current { get; private set; }
+
+    /// <summary>The stage is over: a scene stopped in the middle of a fight must not stay current for the next one.</summary>
+    internal static void ForgetCurrent() => Current = null;
 
     private sealed class Running
     {
@@ -174,30 +200,40 @@ public sealed class BossScene
     {
         if (_active is null || _active.Spell) return;
         _active.Spell = true;
+        _active.Step.Notify(nameof(BossStep.OnSpellStarted), _active.Step.OnSpellStarted);
         SpellStarted?.Invoke();
     }
 
     /// <summary>Runs the whole fight; ends once every step has been played and all their tasks have finished.</summary>
-    public IEnumerable<object?> Run()
+    public IEnumerable<Yield> Run()
     {
         Current = this;
-        if (!NextStep()) IsDeleted = true;
-
-        while (true)
+        try
         {
-            foreach (Running r in _running.ToArray())
+            if (!NextStep()) IsDeleted = true;
+
+            while (true)
             {
-                r.Tasks.Tick();
-                if (r.Tasks.Count == 0) _running.Remove(r);
+                foreach (Running r in _running.ToArray())
+                {
+                    r.Tasks.Tick();
+                    // The active step stays even with no task left: one of its handlers can still start one
+                    if (r.Tasks.Count == 0 && r != _active) _running.Remove(r);
+                }
+
+                if (!IsDeleted) Work();
+                if (IsDeleted && _running.Count == 0) break;
+
+                yield return Wait.Frame;
             }
-
-            if (!IsDeleted) Work();
-            if (IsDeleted && _running.Count == 0) break;
-
-            yield return null;
         }
-
-        if (Current == this) Current = null;
+        finally
+        {
+            // Also when the scene is stopped mid-fight. The steps' tasks are the scene's to stop: their using and finally blocks run from here
+            foreach (Running r in _running.ToArray()) r.Tasks.Clear();
+            _running.Clear();
+            if (Current == this) Current = null;
+        }
     }
 
     private void Work()
@@ -224,6 +260,7 @@ public sealed class BossScene
         {
             foreach (Enemy boss in cur.Bosses) boss.Life = 0;
         }
+        if (zeroTimer) cur.Step.Notify(nameof(BossStep.OnTimeout), cur.Step.OnTimeout);
 
         bool ready = cur.Step.RequireAllDown
             ? cur.Bosses.All(b => b.IsDeleted || b.Life <= 0)
@@ -240,6 +277,7 @@ public sealed class BossScene
             {
                 long score = SpellScore;
                 Stage.AddScore(score);
+                cur.Step.Notify(nameof(BossStep.OnSpellGained), () => cur.Step.OnSpellGained(score));
                 SpellGained?.Invoke(score);
             }
         }
@@ -249,7 +287,12 @@ public sealed class BossScene
     private bool NextStep()
     {
         Running? old = _active;
-        if (old is not null) StepEnded?.Invoke();
+        if (old is not null)
+        {
+            old.Step.Notify(nameof(BossStep.OnStepEnded), old.Step.OnStepEnded);
+            StepEnded?.Invoke();
+            if (old.Tasks.Count == 0) _running.Remove(old); // now, so that the scene ends in the frame its last step does
+        }
 
         _index++;
         if (_group >= _groups.Count)

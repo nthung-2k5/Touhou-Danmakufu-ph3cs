@@ -18,6 +18,15 @@ public enum BlendMode
 }
 
 /// <summary>Mirrors danmakufu::RenderLayer (Graphics/RenderLayer.hpp).</summary>
+/// <summary>How a picture is sampled (ObjRender_SetTextureFilter).</summary>
+public enum TextureFilter
+{
+    None = 0,
+    Point = 1,
+    Linear = 2,
+    Anisotropic = 3,
+}
+
 public enum RenderLayer
 {
     Background = 0,
@@ -173,17 +182,29 @@ public abstract partial class DanmakufuObject
         }
     } = CullMode.None;
 
+    /// <summary>
+    /// Which of the three layers the object is drawn in: all of <see cref="RenderLayer.Background"/> first, then
+    /// <see cref="RenderLayer.World"/>, then <see cref="RenderLayer.Stage"/> on top. Within a layer, <see cref="RenderPriority"/> decides.
+    /// </summary>
     public RenderLayer Layer
     {
         get;
         set
         {
             field = value;
-            Dnh_Object_SetRenderLayer(Handle, (int)value, SubLayer);
+            Dnh_Object_SetRenderLayer(Handle, (int)value, RenderPriority);
         }
     } = RenderLayer.World;
 
-    public int SubLayer
+    /// <summary>The render priority of a new object: the old default, 0.5.</summary>
+    public const int DefaultRenderPriority = 50;
+
+    /// <summary>
+    /// The draw order within <see cref="Layer"/>: higher is drawn later, so on top; objects of equal priority go in the order they were
+    /// made. It is the old render priority as a whole number (0.45 is 45). Each layer counts its own. The engine's objects are in the
+    /// world layer: the player on 30, enemies and items on 40, shots on 50.
+    /// </summary>
+    public int RenderPriority
     {
         get;
         set
@@ -191,7 +212,7 @@ public abstract partial class DanmakufuObject
             field = value;
             Dnh_Object_SetRenderLayer(Handle, (int)Layer, value);
         }
-    }
+    } = DefaultRenderPriority;
 
     public bool Visible
     {
@@ -232,6 +253,19 @@ public abstract partial class DanmakufuObject
     /// (triggers a texture load), not a property.
     /// </summary>
     public void SetTexture(string path) => Dnh_Object_SetTexture(Handle, path);
+
+    /// <summary>Obj_GetExistFrame: the frames the object has lived.</summary>
+    public int ExistFrame => Dnh_Object_GetExistFrame(Handle);
+
+    /// <summary>
+    /// ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels
+    /// (sprites, primitives, particle lists and trajectories).
+    /// </summary>
+    public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear) =>
+        Dnh_Object_SetTextureFilter(Handle, (int)min, (int)magnify, (int)mip);
+
+    /// <summary>The same filter for all three.</summary>
+    public void SetTextureFilter(TextureFilter filter) => SetTextureFilter(filter, filter, filter);
 
     public void Delete() => Dnh_Object_Delete(Handle);
 }

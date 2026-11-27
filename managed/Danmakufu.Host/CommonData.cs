@@ -1,9 +1,14 @@
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Named values that outlive a script - the old <c>SetCommonData</c> / <c>GetAreaCommonData</c> family. Values live in areas
-/// (<c>"default"</c> unless named) and are a number, a bool, a string or an array of those; every script in the process sees
-/// the same data, so a package script can hand things to its stages. An area can be saved to and loaded from a file.
+/// Named values that outlive a script - the old <c>SetCommonData</c> / <c>SetAreaCommonData</c> family. Values live in areas and are
+/// a number, a bool, a string or an array of those; every script in the process sees the same data, so a package script can hand
+/// things to its stages. An area can be saved to and loaded from a file.
+/// <para>
+/// A named area is reached through the indexer of <see cref="Areas"/>: <c>CommonData.Areas["Score"].Set("High_Score", 100)</c>
+/// (the old <c>SetAreaCommonData("Score", "High_Score", 100)</c>). The default area, which the old <c>SetCommonData(key, value)</c> family
+/// used, has its own functions without it: <c>CommonData.SetDefault("High_Score", 100)</c>.
+/// </para>
 /// </summary>
 /// <remarks>
 /// The file is this engine's own (a "DNHC" header, a version and tagged values), not the original's: saved data of the
@@ -11,102 +16,60 @@ namespace Danmakufu.Host;
 /// </remarks>
 public static class CommonData
 {
+    /// <summary>The name of the area the <c>...Default</c> functions work on.</summary>
     public const string DefaultArea = "default";
 
-    private const uint Magic = 0x43484E44; // "DNHC" little-endian
-    private const int Version = 1;
+    internal const uint Magic = 0x43484E44; // "DNHC" little-endian
+    internal const int Version = 1;
 
-    private enum Tag : byte { Number, Bool, Text, Array }
+    internal enum Tag : byte { Number, Bool, Text, Array }
 
-    private static readonly Dictionary<string, Dictionary<string, object>> Areas = new(StringComparer.Ordinal);
+    internal static readonly Dictionary<string, Dictionary<string, object>> Store = new(StringComparer.Ordinal);
 
-    /// <summary>Sets <paramref name="key"/> to a number, bool, string or an array (<c>object[]</c>) of those.</summary>
-    public static void Set(string key, object value, string area = DefaultArea)
-    {
-        Validate(value);
-        if (!Areas.TryGetValue(area, out var values)) Areas[area] = values = new(StringComparer.Ordinal);
-        values[key] = Normalize(value);
-    }
+    /// <summary>The named areas: <c>CommonData.Areas["Score"]</c> is the area called Score (it need not exist yet; the first <c>Set</c> makes it).</summary>
+    public static CommonDataAreas Areas => default;
 
-    /// <summary>The value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
-    public static T Get<T>(string key, T fallback, string area = DefaultArea)
-    {
-        if (Areas.TryGetValue(area, out var values) && values.TryGetValue(key, out object? value))
-        {
-            if (value is T typed) return typed;
-            if (value is double number && typeof(T) == typeof(int)) return (T)(object)(int)number;
-            if (value is double asFloat && typeof(T) == typeof(float)) return (T)(object)(float)asFloat;
-            if (value is double asLong && typeof(T) == typeof(long)) return (T)(object)(long)asLong;
-        }
-        return fallback;
-    }
+    /// <summary>
+    /// What <see cref="DefaultPath"/> calls the game: <c>data/{SaveName}_common_{area}.dat</c>. Set it once to your own name. (The classic
+    /// engine named the file after the main script; there is no single main script here, so it is a name you choose.)
+    /// </summary>
+    public static string SaveName { get; set; } = "game";
 
-    public static bool Contains(string key, string area = DefaultArea) =>
-        Areas.TryGetValue(area, out var values) && values.ContainsKey(key);
+    /// <summary>The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for <paramref name="area"/>: <c>data/{SaveName}_common_{area}.dat</c>, relative to the engine folder.</summary>
+    public static string DefaultPath(string area) => $"data/{SaveName}_common_{area}.dat";
 
-    public static bool Remove(string key, string area = DefaultArea) =>
-        Areas.TryGetValue(area, out var values) && values.Remove(key);
+    /// <summary>Forgets every area, the default one included.</summary>
+    public static void ClearAll() => Store.Clear();
 
-    public static bool ContainsArea(string area) => Areas.ContainsKey(area);
+    // ---- The default area: the old SetCommonData(key, value) family, which has no area argument ----
 
-    /// <summary>Every key of <paramref name="area"/> (empty when there is no such area).</summary>
-    public static IReadOnlyCollection<string> Keys(string area = DefaultArea) =>
-        Areas.TryGetValue(area, out var values) ? [.. values.Keys] : [];
+    /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, bool, string or an array (<c>object[]</c>) of those.</summary>
+    public static void SetDefault(string key, object value) => Areas[DefaultArea].Set(key, value);
 
-    public static IReadOnlyCollection<string> AreaNames => [.. Areas.Keys];
+    /// <summary>GetCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
+    public static T GetDefault<T>(string key, T fallback) => Areas[DefaultArea].Get(key, fallback);
 
-    public static void ClearArea(string area) => Areas.Remove(area);
+    /// <summary>IsExistCommonData.</summary>
+    public static bool ContainsDefault(string key) => Areas[DefaultArea].Contains(key);
 
-    public static void ClearAll() => Areas.Clear();
+    /// <summary>DeleteCommonData: removes <paramref name="key"/>; false if it was not there.</summary>
+    public static bool RemoveDefault(string key) => Areas[DefaultArea].Remove(key);
 
-    /// <summary>Writes <paramref name="area"/> to <paramref name="path"/> (creating the folder).</summary>
-    public static void Save(string path, string area = DefaultArea)
-    {
-        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
+    /// <summary>GetCommonDataKeyList.</summary>
+    public static IReadOnlyCollection<string> DefaultKeys() => Areas[DefaultArea].Keys;
 
-        using var writer = new BinaryWriter(File.Create(path));
-        writer.Write(Magic);
-        writer.Write(Version);
-
-        var values = Areas.TryGetValue(area, out var found) ? found : [];
-        writer.Write(values.Count);
-        foreach (var (key, value) in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) // stable files
-        {
-            writer.Write(key);
-            WriteValue(writer, value);
-        }
-    }
-
-    /// <summary>Replaces <paramref name="area"/> with the contents of <paramref name="path"/>; false (and the area untouched) if the file is missing or not valid.</summary>
-    public static bool Load(string path, string area = DefaultArea)
-    {
-        try
-        {
-            using var reader = new BinaryReader(File.OpenRead(path));
-            if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version) return false;
-
-            int count = reader.ReadInt32();
-            var loaded = new Dictionary<string, object>(StringComparer.Ordinal);
-            for (int i = 0; i < count; i++) loaded[reader.ReadString()] = ReadValue(reader);
-
-            Areas[area] = loaded;
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or EndOfStreamException or InvalidDataException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
+    /// <summary>ClearCommonData: forgets everything in the default area.</summary>
+    public static void ClearDefault() => Areas[DefaultArea].Clear();
 
     // Numbers are stored as double whatever the caller passed in, like the old engine's single number type
-    private static object Normalize(object value) => value switch
+    internal static object Normalize(object value) => value switch
     {
         double or bool or string => value,
         object[] items => Array.ConvertAll(items, Normalize),
         _ => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture),
     };
 
-    private static void Validate(object? value)
+    internal static void Validate(object? value)
     {
         switch (value)
         {
@@ -124,7 +87,7 @@ public static class CommonData
         }
     }
 
-    private static void WriteValue(BinaryWriter writer, object value)
+    internal static void WriteValue(BinaryWriter writer, object value)
     {
         switch (value)
         {
@@ -148,7 +111,7 @@ public static class CommonData
         }
     }
 
-    private static object ReadValue(BinaryReader reader, int depth = 0)
+    internal static object ReadValue(BinaryReader reader, int depth = 0)
     {
         if (depth > 32) throw new InvalidDataException("nested too deeply");
 
@@ -167,6 +130,114 @@ public static class CommonData
                 return items;
             default:
                 throw new InvalidDataException("unknown value tag");
+        }
+    }
+}
+
+/// <summary>The named areas of <see cref="CommonData"/>, indexed by name: <c>CommonData.Areas["Score"]</c>.</summary>
+public readonly struct CommonDataAreas
+{
+    /// <summary>The area called <paramref name="name"/>; it need not exist yet.</summary>
+    public CommonDataArea this[string name] => new(name);
+
+    /// <summary>IsCommonDataAreaExists: whether an area of that name holds anything (an area exists from its first <c>Set</c> or a successful <c>Load</c>).</summary>
+    public bool Contains(string name) => CommonData.Store.ContainsKey(name);
+
+    /// <summary>GetCommonDataAreaKeyList: the names of the areas that exist.</summary>
+    public IReadOnlyCollection<string> Names => [.. CommonData.Store.Keys];
+}
+
+/// <summary>
+/// One area of <see cref="CommonData"/>, from <c>CommonData.Areas["name"]</c>. It is only the area's name: it stays valid whatever
+/// happens to the area, and sees changes made through any other copy.
+/// </summary>
+public readonly struct CommonDataArea
+{
+    internal CommonDataArea(string name) => Name = name ?? throw new ArgumentNullException(nameof(name));
+
+    public string Name { get; }
+
+    private Dictionary<string, object>? Values => CommonData.Store.GetValueOrDefault(Name);
+
+    /// <summary>Whether the area exists (see <see cref="CommonDataAreas.Contains"/>).</summary>
+    public bool Exists => CommonData.Store.ContainsKey(Name);
+
+    /// <summary>SetAreaCommonData: sets <paramref name="key"/> to a number, bool, string or an array (<c>object[]</c>) of those; makes the area if needed.</summary>
+    public void Set(string key, object value)
+    {
+        CommonData.Validate(value);
+        if (!CommonData.Store.TryGetValue(Name, out var values)) CommonData.Store[Name] = values = new(StringComparer.Ordinal);
+        values[key] = CommonData.Normalize(value);
+    }
+
+    /// <summary>GetAreaCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
+    public T Get<T>(string key, T fallback)
+    {
+        if (Values is { } values && values.TryGetValue(key, out object? value))
+        {
+            if (value is T typed) return typed;
+            if (value is double number && typeof(T) == typeof(int)) return (T)(object)(int)number;
+            if (value is double asFloat && typeof(T) == typeof(float)) return (T)(object)(float)asFloat;
+            if (value is double asLong && typeof(T) == typeof(long)) return (T)(object)(long)asLong;
+        }
+        return fallback;
+    }
+
+    /// <summary>IsExistAreaCommonData.</summary>
+    public bool Contains(string key) => Values?.ContainsKey(key) == true;
+
+    /// <summary>DeleteAreaCommonData: removes <paramref name="key"/>; false if it was not there.</summary>
+    public bool Remove(string key) => Values?.Remove(key) == true;
+
+    /// <summary>GetCommonDataValueKeyList: every key (empty when the area does not exist).</summary>
+    public IReadOnlyCollection<string> Keys => Values is { } values ? [.. values.Keys] : [];
+
+    /// <summary>ClearAreaCommonData: forgets the whole area.</summary>
+    public void Clear() => CommonData.Store.Remove(Name);
+
+    /// <summary>
+    /// SaveCommonDataAreaA1 (no path: the file is <see cref="CommonData.DefaultPath"/>) / SaveCommonDataAreaA2 (<paramref name="path"/>):
+    /// writes the area to a file, creating its folder. Throws an <see cref="IOException"/> if it cannot be written.
+    /// </summary>
+    public void Save(string? path = null)
+    {
+        path ??= CommonData.DefaultPath(Name);
+        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
+
+        using var writer = new BinaryWriter(File.Create(path));
+        writer.Write(CommonData.Magic);
+        writer.Write(CommonData.Version);
+
+        var values = Values ?? [];
+        writer.Write(values.Count);
+        foreach (var (key, value) in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) // stable files
+        {
+            writer.Write(key);
+            CommonData.WriteValue(writer, value);
+        }
+    }
+
+    /// <summary>
+    /// LoadCommonDataAreaA1 (no path: <see cref="CommonData.DefaultPath"/>) / LoadCommonDataAreaA2 (<paramref name="path"/>): replaces the
+    /// area with the contents of a file; false (and the area untouched) if the file is missing or not valid.
+    /// </summary>
+    public bool Load(string? path = null)
+    {
+        try
+        {
+            using var reader = new BinaryReader(File.OpenRead(path ?? CommonData.DefaultPath(Name)));
+            if (reader.ReadUInt32() != CommonData.Magic || reader.ReadInt32() != CommonData.Version) return false;
+
+            int count = reader.ReadInt32();
+            var loaded = new Dictionary<string, object>(StringComparer.Ordinal);
+            for (int i = 0; i < count; i++) loaded[reader.ReadString()] = CommonData.ReadValue(reader);
+
+            CommonData.Store[Name] = loaded;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or EndOfStreamException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 }

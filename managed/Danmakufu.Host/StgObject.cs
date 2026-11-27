@@ -21,8 +21,13 @@ public enum LerpType
 /// <see cref="Player"/>): a handle into the stage's own object space (a different handle space from
 /// <see cref="DanmakufuObject"/>) plus the movement API every such object shares - the equivalent of the old
 /// <c>ObjMove_*</c> functions.
+/// <para>
+/// A wrapper stays with its one object for good: once that is deleted, <see cref="IsDeleted"/> stays true and the wrapper does
+/// nothing. Wrappers of the same object are equal (<c>==</c>, and as dictionary or set keys), whether you made the object
+/// or an event handed it to you.
+/// </para>
 /// </summary>
-public abstract partial class StgObject
+public abstract partial class StgObject : IEquatable<StgObject>
 {
     /// <summary>Value for "leave this parameter unchanged" in <see cref="AddPattern(int, double, double)"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;
@@ -30,6 +35,29 @@ public abstract partial class StgObject
     protected internal int Handle { get; }
 
     protected StgObject(int handle) => Handle = handle;
+
+    public bool Equals(StgObject? other) => other is not null && other.Handle == Handle;
+
+    public sealed override bool Equals(object? obj) => Equals(obj as StgObject);
+
+    public sealed override int GetHashCode() => Handle;
+
+    public static bool operator ==(StgObject? left, StgObject? right) => left is null ? right is null : left.Equals(right);
+
+    public static bool operator !=(StgObject? left, StgObject? right) => !(left == right);
+
+    // The wrapper for an object an event names by handle and kind; null for no object, or a kind scripts have no wrapper for
+    internal static StgObject? FromEvent(int handle, StageObjectKind kind)
+    {
+        if (handle < 0) return null;
+        return kind switch
+        {
+            StageObjectKind.Shot or StageObjectKind.LooseLaser or StageObjectKind.StraightLaser or StageObjectKind.CurveLaser =>
+                Shot.FromHandle(handle),
+            StageObjectKind.Enemy or StageObjectKind.EnemyBoss => Enemy.FromHandle(handle),
+            _ => null,
+        };
+    }
 
     /// <summary>True once the object was deleted (by the script, by leaving the screen, by being shot down...). Obj_IsDeleted.</summary>
     public bool IsDeleted => Stg_Object_IsDeleted(Handle) != 0;

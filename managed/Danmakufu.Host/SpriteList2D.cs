@@ -8,8 +8,15 @@ namespace Danmakufu.Host;
 /// (inherited from <see cref="DanmakufuObject"/>) then call <see cref="AddVertex"/> to bake the
 /// current transform into the next quad, repeat, then optionally <see cref="CloseVertex"/>.
 /// </summary>
-public sealed partial class SpriteList2D : DanmakufuObject
+public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
 {
+    /// <summary>
+    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
+    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
+    /// the engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
+
     public SpriteList2D() : base(Dnh_SpriteList2D_Create()) { }
 
     public RectF SourceRect
@@ -29,6 +36,28 @@ public sealed partial class SpriteList2D : DanmakufuObject
         {
             field = value;
             Dnh_SpriteList2D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
+        }
+    }
+
+    /// <summary>ObjRender_SetPermitCamera: whether the <see cref="Camera2D"/> moves the object (it does by default).</summary>
+    public bool PermitCamera
+    {
+        get;
+        set
+        {
+            field = value;
+            Dnh_Primitive2D_SetPermitCamera(Handle, value ? 1 : 0);
+        }
+    } = true;
+
+    /// <summary>ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in.</summary>
+    public bool AutoClearVertices
+    {
+        get;
+        set
+        {
+            field = value;
+            Dnh_SpriteList2D_SetAutoClearVertexCount(Handle, value ? 1 : 0);
         }
     }
 

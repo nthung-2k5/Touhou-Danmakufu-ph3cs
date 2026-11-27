@@ -12,7 +12,7 @@ public static class ReplayScenes
     // ----------------------------------------------------------------------------------------------------------------
 
     /// <summary>Lists the saved replays; <paramref name="result"/> gets the chosen one, or null when cancelled.</summary>
-    public static IEnumerable<object?> Select(ReplayStore store, string background, Action<ReplayFile?> result)
+    public static IEnumerable<Yield> Select(ReplayStore store, string background, Action<ReplayFile?> result)
     {
         const int perPage = 20;
 
@@ -42,7 +42,7 @@ public static class ReplayScenes
         ShowPage();
 
         // The key that brought us here has to be let go of first
-        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return null;
+        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
 
         var pad = new DirectionPad(20, 5);
         ReplayFile? chosen = null;
@@ -84,7 +84,7 @@ public static class ReplayScenes
                 if (text != shown) glow.Content = shown = text;
             }
 
-            yield return null;
+            yield return Wait.Frame;
         }
 
         result(chosen);
@@ -125,7 +125,7 @@ public static class ReplayScenes
     private const int MaxName = 8;
 
     /// <summary>Asks for a slot and a name and stores <paramref name="file"/> there. Cancel on the slot list saves nothing.</summary>
-    public static IEnumerable<object?> Save(ReplayStore store, string background, ReplayFile file)
+    public static IEnumerable<Yield> Save(ReplayStore store, string background, ReplayFile file)
     {
         const int perPage = 10;
         int slotCount = ReplayStore.LastIndex - ReplayStore.FirstIndex + 1;
@@ -159,7 +159,7 @@ public static class ReplayScenes
         }
         ShowPage();
 
-        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return null;
+        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
 
         var pad = new DirectionPad(20, 10);
         int slot = 0;
@@ -191,7 +191,7 @@ public static class ReplayScenes
             string text = rows[cursor].Content;
             if (text != shown) glow.Content = shown = text;
 
-            yield return null;
+            yield return Wait.Frame;
         }
 
         foreach (Text row in rows) row.Delete();
@@ -219,7 +219,7 @@ public static class ReplayScenes
             cellGlow.BlendMode = BlendMode.AddRgb;
 
             int cx = 0, cy = 0;
-            while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return null;
+            while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
 
             var cellPad = new DirectionPad(20, 10);
             bool done = false;
@@ -251,7 +251,7 @@ public static class ReplayScenes
                 cellGlow.Position = new Vector3(120 + cx * 24, 200 + cy * 24, 0);
                 if (cellGlow.Content != cells[cy, cx].Content) cellGlow.Content = cells[cy, cx].Content;
 
-                yield return null;
+                yield return Wait.Frame;
             }
 
             file.UserName = name;
@@ -281,7 +281,7 @@ public static class ReplayScenes
     // backdrop (the stage's last frame) is dimmed instead.
     private static Sprite2D Dim(string background)
     {
-        var image = new Sprite2D { Layer = RenderLayer.Stage, SubLayer = 1 };
+        var image = new Sprite2D { Layer = RenderLayer.Stage, RenderPriority = 1 };
         image.DestRect = new RectF(0, 0, 640, 480);
 
         if (background.Length > 0)

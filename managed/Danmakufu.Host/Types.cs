@@ -4,7 +4,13 @@ namespace Danmakufu.Host;
 public readonly record struct Rgb(byte R, byte G, byte B);
 
 /// <summary>A color+alpha quad, for the handful of native calls that take all four channels together (e.g. Text.VertexColor).</summary>
-public readonly record struct Rgba(byte R, byte G, byte B, byte A);
+public readonly record struct Rgba(byte R, byte G, byte B, byte A)
+{
+    // The engine's packed colour: 0xAARRGGBB (D3DCOLOR)
+    internal uint ToArgb() => (uint)(A << 24 | R << 16 | G << 8 | B);
+
+    internal static Rgba FromArgb(uint argb) => new((byte)(argb >> 16), (byte)(argb >> 8), (byte)argb, (byte)(argb >> 24));
+}
 
 /// <summary>A float (x, y, width, height) rectangle - this project's own type rather than System.Drawing.RectangleF, which needs the System.Drawing.Common package (Windows-only support historically) and this engine is deliberately cross-platform.</summary>
 public readonly record struct RectF(float X, float Y, float Width, float Height)

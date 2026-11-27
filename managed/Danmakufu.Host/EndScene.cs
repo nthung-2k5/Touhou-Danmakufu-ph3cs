@@ -12,7 +12,7 @@ public sealed partial class EndScene : DanmakufuScript
 {
     private enum Choice { SaveReplay, End, Retry }
 
-    public override IEnumerable<object?> MainLoop()
+    public override IEnumerable<Yield> MainLoop()
     {
         Dnh_SetSceneResult(0);
 
@@ -20,7 +20,7 @@ public sealed partial class EndScene : DanmakufuScript
         var playfield = new Sprite2D
         {
             Layer = RenderLayer.Stage,
-            SubLayer = 2,
+            RenderPriority = 2,
             BlendMode = BlendMode.Alpha,
             Color = new Rgb(0, 0, 0),
         };
@@ -37,11 +37,11 @@ public sealed partial class EndScene : DanmakufuScript
             int choice = menu.Update();
             if (choice < 0)
             {
-                yield return null;
+                yield return Wait.Frame;
                 continue;
             }
 
-            if ((Choice)choice == Choice.SaveReplay && Scheduler.Instance.LastRun is { } run)
+            if ((Choice)choice == Choice.SaveReplay && Scheduler.LastRun is { } run)
             {
                 menu.Delete();
                 yield return ReplayScenes.Save(new ReplayStore(run.ScriptName), "", MakeReplay(run));

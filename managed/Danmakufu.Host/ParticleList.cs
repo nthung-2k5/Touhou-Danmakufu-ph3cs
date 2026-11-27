@@ -11,8 +11,15 @@ namespace Danmakufu.Host;
 /// signatures, so the native side discriminates with an explicit is3D flag rather than virtual
 /// dispatch - see GcLib/DxScriptInterop.hpp's Dnh_ParticleList_* comment.
 /// </summary>
-public abstract partial class ParticleListBase : DanmakufuObject
+public abstract partial class ParticleListBase : DanmakufuObject, IDisposable
 {
+    /// <summary>
+    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
+    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
+    /// the engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
+
     private readonly int _is3D;
 
     protected ParticleListBase(int handle, bool is3D) : base(handle) => _is3D = is3D ? 1 : 0;

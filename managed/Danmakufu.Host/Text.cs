@@ -33,8 +33,15 @@ public enum TextAlignment
 /// are the only properties on this whole object hierarchy backed by a real native getter rather
 /// than a local cache, since the native side actually computes them from layout.
 /// </summary>
-public sealed partial class Text : DanmakufuObject
+public sealed partial class Text : DanmakufuObject, IDisposable
 {
+    /// <summary>
+    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
+    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
+    /// the engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
+
     public Text() : base(Dnh_Text_Create()) { }
 
     /// <summary>The displayed string (named Content because C# forbids a member named after its enclosing type).</summary>
@@ -47,6 +54,30 @@ public sealed partial class Text : DanmakufuObject
             Dnh_Text_SetText(Handle, value);
         }
     } = string.Empty;
+
+    private string _fontFamily = "";
+
+    /// <summary>
+    /// The font family by name (the old <c>ObjText_SetFontType</c>): <c>text.FontFamily = "Yu Mincho";</c>. It is looked up among the fonts
+    /// installed on the machine (the family's regular face; <see cref="FontBold"/> and <see cref="FontItalic"/> style it). A name that no
+    /// installed font has changes nothing and the getter keeps returning the previous name: use <see cref="TrySetFontFamily"/> to find out.
+    /// Empty until you set one, meaning the engine's own choice (MS Gothic where installed, otherwise a common Japanese or system font).
+    /// Set it before <see cref="Content"/> or after, either way the text is laid out again. Fonts of other machines are not there, so a
+    /// script that depends on a font should check, or name a few in turn.
+    /// </summary>
+    public string FontFamily
+    {
+        get => _fontFamily;
+        set => TrySetFontFamily(value);
+    }
+
+    /// <summary>Sets <see cref="FontFamily"/>; false (the font is unchanged) if no installed font has that name.</summary>
+    public bool TrySetFontFamily(string family)
+    {
+        if (Dnh_Text_SetFontFamily(Handle, family) == 0) return false;
+        _fontFamily = family;
+        return true;
+    }
 
     public int FontSize
     {
@@ -237,6 +268,38 @@ public sealed partial class Text : DanmakufuObject
             Dnh_Text_SetVertexColor(Handle, value.R, value.G, value.B, value.A);
         }
     } = new(255, 255, 255, 255);
+
+    /// <summary>
+    /// ObjText_SetTransCenter: the point, in the text's own pixels, that it turns and scales about. Setting it turns
+    /// <see cref="AutoTransCenter"/> off.
+    /// </summary>
+    public System.Numerics.Vector2 TransCenter
+    {
+        get;
+        set
+        {
+            field = value;
+            AutoTransCenter = false;
+            Dnh_Text_SetTransCenter(Handle, value.X, value.Y);
+        }
+    }
+
+    /// <summary>ObjText_SetAutoTransCenter: turn and scale about the middle of the text (the default).</summary>
+    public bool AutoTransCenter
+    {
+        get;
+        set
+        {
+            field = value;
+            Dnh_Text_SetAutoTransCenter(Handle, value ? 1 : 0);
+        }
+    } = true;
+
+    /// <summary>The lines of the laid-out text.</summary>
+    public int LineCount => Dnh_Text_GetLineCount(Handle);
+
+    /// <summary>ObjText_GetTextLengthCUL: how many glyphs line <paramref name="line"/> (from 0) has.</summary>
+    public int GetLineLength(int line) => Dnh_Text_GetLineLength(Handle, line);
 
     /// <summary>Backed by a real native getter (post-layout measurement), unlike every other property on this class.</summary>
     public int TotalWidth => Dnh_Text_GetTotalWidth(Handle);

@@ -68,6 +68,57 @@ public static partial class Stage
         return (position[0], position[1]);
     }
 
+    /// <summary>
+    /// GetEnemyIntersectionPosition(x, y, count): the positions of up to <paramref name="count"/> enemy hit areas, nearest first.
+    /// </summary>
+    public static unsafe (float X, float Y)[] NearestEnemyPositions(float x, float y, int count)
+    {
+        if (count <= 0) return [];
+        var flat = new float[Math.Min(count, 4096) * 2];
+        int found;
+        fixed (float* p = flat) found = Stg_GetEnemyIntersectionPositions(x, y, flat.Length / 2, p);
+
+        var positions = new (float, float)[Math.Max(found, 0)];
+        for (int i = 0; i < positions.Length; i++) positions[i] = (flat[2 * i], flat[2 * i + 1]);
+        return positions;
+    }
+
+    /// <summary>GetStageTimeF: the frames the stage has run - one per update, whatever the speed of the game.</summary>
+    public static int CurrentFrame => Stg_GetStageFrame();
+
+    /// <summary>Whether the stage is held, as it is while the pause menu is up.</summary>
+    public static bool IsPaused => Stg_GetPaused() != 0;
+
+    /// <summary>
+    /// StartSlow: until <see cref="StopSlow"/> the stage advances only <paramref name="fps"/> frames in every 60 (1 to 59; anything
+    /// else is normal speed). On the others nothing of it moves and no script of it runs. It ends with the stage.
+    /// </summary>
+    public static void StartSlow(int fps) => StageFramework.SetSlow(fps);
+
+    /// <summary>StopSlow.</summary>
+    public static void StopSlow() => StageFramework.SetSlow(SlowMotion.Normal);
+
+    /// <summary>
+    /// The world render priorities of enemy and player shots, and of items, made from now on (SetShotRenderPriority /
+    /// SetItemRenderPriority; 0 to 127). At first shots have 50 and items 40.
+    /// </summary>
+    public static void SetShotRenderPriorities(int shots, int items) => Stg_SetShotRenderPriorities(shots, items);
+
+    /// <summary>
+    /// SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 by default).
+    /// </summary>
+    public static void SetShotAutoDeleteClip(int left, int top, int right, int bottom) =>
+        Stg_SetShotAutoDeleteClip(left, top, right, bottom);
+
+    /// <summary>
+    /// SetDefaultBonusItemEnable: whether a shot cleared into an item makes the engine's own bonus item. Off, make your own in
+    /// <see cref="StageEventHandler.OnShotDeleted"/>.
+    /// </summary>
+    public static void SetDefaultBonusItems(bool enable) => Stg_SetDefaultBonusItemEnable(enable ? 1 : 0);
+
+    /// <summary>How many player shots touched an enemy since the last call; the count starts again.</summary>
+    public static int TakePlayerShotHits() => Stg_TakePlayerShotHits();
+
     /// <summary>Shifts everything inside the playfield by (x, y) pixels - the bomb's screen shake. (0, 0) puts it back.</summary>
     public static void Shake(float x, float y) => Stg_SetWorldShake(x, y);
 

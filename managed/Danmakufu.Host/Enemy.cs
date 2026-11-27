@@ -17,6 +17,8 @@ public sealed partial class Enemy : StgObject
 {
     private Enemy(int handle) : base(handle) { }
 
+    internal static Enemy FromHandle(int handle) => new(handle);
+
     /// <summary>isBoss only affects object-type bookkeeping (matches original Danmakufu's ObjEnemyBoss vs ObjEnemy) - movement/collision/rendering behave identically either way.</summary>
     public static Enemy Create(bool isBoss = false) => new(Stg_CreateEnemy(isBoss ? 1 : 0));
 
@@ -50,4 +52,36 @@ public sealed partial class Enemy : StgObject
     public void SetDamageRate(double shot, double spell) => Stg_Enemy_SetDamageRate(Handle, shot, spell);
 
     public void SetAutoDelete(bool enable) => Stg_Enemy_SetAutoDelete(Handle, enable ? 1 : 0);
+
+    /// <summary>GetAllEnemyID: every enemy on the stage.</summary>
+    public static unsafe Enemy[] All()
+    {
+        int count;
+        fixed (int* p = StageHandles.Buffer) count = Stg_GetAllEnemyId(p, StageHandles.Buffer.Length);
+        return StageHandles.Wrap(count, FromHandle);
+    }
+
+    /// <summary>Whether this is a boss (it was made with <c>Create(isBoss: true)</c>); false once it is gone.</summary>
+    public bool IsBoss => NativeKind == StageObjectKind.EnemyBoss;
+
+    /// <summary>ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames.</summary>
+    public void SetDeleteFrame(int frames) => Stg_Enemy_SetDeleteFrame(Handle, frames);
+
+    /// <summary>ObjEnemy_SetMaximumDamage: the most life one frame can take, whatever hits.</summary>
+    public void SetMaximumDamage(double damage) => Stg_Enemy_SetMaximumDamage(Handle, damage);
+
+    /// <summary>ObjEnemy_AddLifeEx: <see cref="AddLife"/>, but a loss is held to the maximum damage for the frame.</summary>
+    public void AddLifeLimited(double delta) => Stg_Enemy_AddLifeEx(Handle, delta);
+
+    /// <summary>ObjEnemy_SetDamageRateByShotDataID: the damage rate of the player shots drawn with this graphic.</summary>
+    public void SetDamageRateByShotData(int shotDataId, double rate) => Stg_Enemy_SetDamageRateByShotData(Handle, shotDataId, rate);
+
+    /// <summary>
+    /// ObjEnemy_SetEnableIntersectionPositionFetching: whether <see cref="Stage.NearestEnemyPosition"/> finds this enemy's hit areas.
+    /// </summary>
+    public void SetPositionFetching(bool enable) => Stg_Enemy_SetIntersectionPositionFetching(Handle, enable ? 1 : 0);
+
+    /// <summary>SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.</summary>
+    public static void SetAutoDeleteClip(int left, int top, int right, int bottom) =>
+        Stg_SetEnemyAutoDeleteClip(left, top, right, bottom);
 }

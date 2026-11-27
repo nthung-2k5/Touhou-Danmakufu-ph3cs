@@ -1,0 +1,76 @@
+using System.Text;
+
+namespace Danmakufu.Host;
+
+/// <summary>Static entry points the executor calls through Coral (see Scripting/DotNet/DotNetBackend.cpp).</summary>
+public static class HostEntry
+{
+    /// <summary>
+    /// Called once the engine's functions are bound: from then on the host's messages and what scripts print go to the engine log,
+    /// and script errors show on screen (see <see cref="ScriptLog"/>). Always returns 1 (Coral wants a result to marshal).
+    /// </summary>
+    public static int ConnectLog()
+    {
+        ScriptLog.ConnectToEngine();
+        return 1;
+    }
+
+    /// <summary>
+    /// The scripts under <paramref name="directory"/>, as the flat table the script catalog parses (see
+    /// <see cref="ScriptCatalog.Serialize"/>). Reads PE metadata only: nothing is loaded or run. Called from a worker thread.
+    /// </summary>
+    public static string EnumerateScripts(string directory, int recursive)
+    {
+        try
+        {
+            return Encoding.UTF8.GetString(ScriptCatalog.Serialize(ScriptCatalog.Enumerate(directory, recursive != 0)));
+        }
+        catch (Exception ex)
+        {
+            ScriptLog.Error($"Listing the scripts of '{directory}'", ex);
+            return "";
+        }
+    }
+
+    /// <summary>
+    /// Tells the host the folder of the script DLL about to be loaded into the context called <paramref name="contextName"/>, before
+    /// any of its code runs (see <see cref="Scheduler.DirectoryOf"/>). Always returns 1 (Coral wants a result to marshal).
+    /// </summary>
+    public static int RememberContext(string contextName, string directory)
+    {
+        Scheduler.RememberContext(contextName, directory);
+        return 1;
+    }
+
+    /// <summary>
+    /// The replay regression test: opens the trace report and queues the first stage of <paramref name="replayPath"/>, which the
+    /// next stage script to start plays back. 1 on success, 0 if the replay is not usable.
+    /// </summary>
+    public static int PrepareReplayTest(string replayPath, string reportPath, int maxFrames)
+    {
+        try
+        {
+            if (ReplayFile.Load(replayPath) is not { Stages.Count: > 0 } file)
+            {
+                Console.Error.WriteLine($"PrepareReplayTest: '{replayPath}' is not a usable replay");
+                return 0;
+            }
+
+            StageTrace.Begin(reportPath, maxFrames);
+            Scheduler.PendingReplay = file.Stages[0];
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"PrepareReplayTest failed: {ex}");
+            return 0;
+        }
+    }
+
+    /// <summary>The replay test's script did not start: closes the report so the run still ends with one.</summary>
+    public static void AbortReplayTest()
+    {
+        Scheduler.PendingReplay = null;
+        StageTrace.Active?.Complete(StageResult.BrokenOff);
+    }
+}

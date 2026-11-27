@@ -33,7 +33,7 @@ internal sealed class SystemHud
         private readonly int _count;
         private readonly int _x;
 
-        public DigitRow(int count, int x, int y, RenderLayer layer = RenderLayer.Background, int subLayer = 10)
+        public DigitRow(int count, int x, int y, RenderLayer layer = RenderLayer.Background, int renderPriority = 10)
         {
             _count = count;
             _x = x;
@@ -41,7 +41,7 @@ internal sealed class SystemHud
             _list.SetTexture(Dir + "Default_SystemDigit.png");
             _list.BlendMode = BlendMode.AddRgb;
             _list.Layer = layer;
-            _list.SubLayer = subLayer;
+            _list.RenderPriority = renderPriority;
             _list.Position = new System.Numerics.Vector3(0, y, 0);
         }
 
@@ -69,17 +69,17 @@ internal sealed class SystemHud
         }
     }
 
-    public IEnumerable<object?> Run()
+    public IEnumerable<Yield> Run()
     {
         // Frame artwork: the full 640x480 sheet behind everything
         var frame = new Sprite2D { SourceRect = new RectF(0, 0, 640, 480), DestRect = new RectF(0, 0, 640, 480) };
         frame.SetTexture(Dir + "Default_SystemBackground.png");
         frame.Layer = RenderLayer.Background;
-        frame.SubLayer = 1;
+        frame.RenderPriority = 1;
 
         _bossLife.SetTexture(Dir + "Default_System.png");
         _bossLife.Layer = RenderLayer.World;
-        _bossLife.SubLayer = 50;
+        _bossLife.RenderPriority = 50;
 
         Label("Score", 48);
         Label("Graze", 98);
@@ -98,7 +98,7 @@ internal sealed class SystemHud
             ShowBoss(BossScene.Current);
             _effects.Tick();
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
@@ -157,12 +157,12 @@ internal sealed class SystemHud
     // TGainSpell: "Spell Card Bonus!" and the bonus for two seconds
     private void OnSpellGained(long score) => _effects.Add(SpellBonusText(score));
 
-    private static IEnumerable<object?> SpellBonusText(long score)
+    private static IEnumerable<Yield> SpellBonusText(long score)
     {
         var title = BonusText("Spell Card Bonus!", 32, 98, new Rgb(128, 128, 255));
         var points = BonusText("+" + score, 180, 140, new Rgb(255, 128, 128));
 
-        for (int i = 0; i < 120; i++) yield return null;
+        for (int i = 0; i < 120; i++) yield return Wait.Frame;
 
         title.Delete();
         points.Delete();
@@ -179,7 +179,7 @@ internal sealed class SystemHud
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = 1,
         Layer = RenderLayer.World,
-        SubLayer = 40,
+        RenderPriority = 40,
         Position = new System.Numerics.Vector3(x, y, 0),
     };
 
@@ -196,7 +196,7 @@ internal sealed class SystemHud
             FontBorderColor = new Rgb(128, 128, 128),
             FontBorderWidth = 2,
             Layer = RenderLayer.Background,
-            SubLayer = 5,
+            RenderPriority = 5,
             Position = new System.Numerics.Vector3(428, y, 0),
         };
     }

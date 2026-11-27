@@ -1,162 +1,53 @@
+using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Per-process script lifecycle manager - loads/unloads script assemblies (see
-/// <see cref="ScriptLoadContext"/>) and owns one <see cref="TaskManager"/> per loaded script,
-/// the managed equivalent of one <c>script_machine</c> per script in the old VM. A script ends once its
-/// TaskManager empties out (its MainLoop and every task it ever spawned have all finished).
-///
-/// Scripts that run on the STG stage (the default; <see cref="ScriptAttribute.Stage"/>) also get the stage
-/// framework (<see cref="StageFramework"/>: default player, system HUD ...) - see <see cref="StageRun"/>, which also
-/// keeps the stage up for <see cref="EndDelayFrames"/> after the script finished so the last shots clear.
+/// What the old scheduler kept besides the tasks: the run a replay can be saved from, and where each script's folder is.
+/// (Loading, ticking and unloading scripts is the executor's job now - DotNetBackend.)
 /// </summary>
-public sealed class Scheduler
+public static class Scheduler
 {
-    public static Scheduler Instance { get; } = new();
-
-    /// <summary>Frames the stage stays up after the script itself has finished.</summary>
-    public const int EndDelayFrames = StageRun.EndDelayFrames;
-
-    private sealed class LoadedScript
-    {
-        public required ScriptLoadContext Context;
-        public TaskManager? Tasks; // scripts that don't run on the stage
-        public StageRun? Stage; // stage scripts
-    }
-
     /// <summary>What the end scene needs to save a replay of the stage script that just ran.</summary>
     public sealed record LastRunInfo(string ScriptName, StageRun Run, StageReplay Replay);
 
-    public LastRunInfo? LastRun { get; private set; }
+    public static LastRunInfo? LastRun { get; internal set; }
 
-    private readonly Dictionary<int, LoadedScript> _scripts = new();
-    private int _nextHandle = 1;
-    private int _ticks;
+    /// <summary>A recorded stage the next stage script to start plays back (the replay test), instead of recording a new one.</summary>
+    internal static StageReplay? PendingReplay { get; set; }
 
-    private Scheduler() { }
+    // An assembly the engine loaded from memory has no Location: the folder each script DLL came from is told to us at start
+    private static readonly ConditionalWeakTable<Assembly, string> Directories = new();
 
-    public int LoadScript(string assemblyPath, string? typeName = null, PlayerChoice? player = null, StageReplay? replay = null)
+    // The same, by the name of the load context the engine made for the script: known before the script's first line runs
+    private static readonly ConcurrentDictionary<string, string> ContextDirectories = new();
+
+    internal static void Remember(Assembly assembly, string scriptDirectory) => Directories.AddOrUpdate(assembly, scriptDirectory);
+
+    internal static void RememberContext(string contextName, string scriptDirectory) => ContextDirectories[contextName] = scriptDirectory;
+
+    /// <summary>
+    /// The folder of the DLL <paramref name="assembly"/> was loaded from (usually <c>typeof(MyScript).Assembly</c>), relative to the
+    /// executable and ending with '/'; empty if unknown. It is the static form of <see cref="DanmakufuScript.ScriptDirectory"/>: it
+    /// works in a static field initializer or a static helper, where there is no script instance to ask:
+    /// <c>static readonly string Dir = Scheduler.DirectoryOf(typeof(MyScript).Assembly);</c>
+    /// </summary>
+    public static string DirectoryOf(Assembly assembly) => ScriptDirectoryOf(assembly);
+
+    /// <summary>The folder of the DLL a script type was loaded from, relative to the executable and ending with '/' (empty if unknown).</summary>
+    internal static string ScriptDirectoryOf(Assembly assembly)
     {
-        var context = new ScriptLoadContext(assemblyPath);
+        if (Directories.TryGetValue(assembly, out string? known)) return known;
+        if (AssemblyLoadContext.GetLoadContext(assembly)?.Name is { } name && ContextDirectories.TryGetValue(name, out string? byContext)) return byContext;
 
-        Assembly assembly;
-        DanmakufuScript? script;
-        try
-        {
-            // The engine's own scripts (the end scene) live in the host assembly, which must not be loaded twice
-            assembly = string.Equals(Path.GetFileName(assemblyPath), "Danmakufu.Host.dll", StringComparison.OrdinalIgnoreCase)
-                ? typeof(DanmakufuScript).Assembly
-                : context.LoadScriptAssembly(assemblyPath);
-            script = CreateScriptInstance(assembly, typeName);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load script assembly '{assemblyPath}': {ex}");
-            context.Retire();
-            return 0;
-        }
-
-        if (script is null)
-        {
-            Console.Error.WriteLine($"'{assemblyPath}' has no public DanmakufuScript subclass{(typeName is null ? "" : $" named '{typeName}'")}.");
-            context.Retire();
-            return 0;
-        }
-
-        var info = script.GetType().GetCustomAttribute<ScriptAttribute>();
-        var loaded = new LoadedScript { Context = context };
-
-        try
-        {
-            string directory = ScriptDirectoryOf(assemblyPath);
-            if (info?.Stage ?? true)
-            {
-                // Every stage script records its keys, so the end scene can offer to save a replay (or plays back the one it was given)
-                replay ??= new StageReplay();
-                loaded.Stage = new StageRun(script, directory, info, replay, player);
-                LastRun = new LastRunInfo(script.GetType().FullName ?? script.GetType().Name, loaded.Stage, replay);
-            }
-            else
-            {
-                loaded.Tasks = new TaskManager();
-                script.Attach(loaded.Tasks, directory);
-                script.Initialize();
-                loaded.Tasks.Add(script.MainLoop()); // MainLoop is always this script's first task
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Script '{assemblyPath}' threw during Initialize/MainLoop setup: {ex}");
-            loaded.Tasks?.Clear();
-            context.Retire();
-            return 0;
-        }
-
-        int handle = _nextHandle++;
-        _scripts[handle] = loaded;
-        return handle;
-    }
-
-    /// <summary>True while the script is loaded: running, or (stage scripts) in the wind-down after it finished.</summary>
-    public bool IsRunning(int handle) => _scripts.ContainsKey(handle);
-
-    public void UnloadScript(int handle)
-    {
-        if (!_scripts.Remove(handle, out LoadedScript? loaded)) return;
-        loaded.Tasks?.Clear();
-        loaded.Stage?.Release(resetStage: false);
-        loaded.Context.Retire();
-    }
-
-    public void Tick()
-    {
-        if (++_ticks % 60 == 0) ScriptLoadContext.CheckRetired();
-
-        // Snapshot handles first - a task can load/unload another script mid-tick.
-        foreach (int handle in _scripts.Keys.ToArray())
-        {
-            if (!_scripts.TryGetValue(handle, out LoadedScript? loaded)) continue;
-
-            if (loaded.Stage is not null)
-            {
-                loaded.Stage.Tick();
-                if (loaded.Stage.IsFinished) UnloadScript(handle);
-            }
-            else if (loaded.Tasks is not null)
-            {
-                // Done once MainLoop and every task it (transitively) spawned have all finished.
-                loaded.Tasks.Tick();
-                if (loaded.Tasks.Count == 0) UnloadScript(handle);
-            }
-        }
-    }
-
-    internal static string ScriptDirectoryOf(Assembly assembly) => ScriptDirectoryOf(ScriptLoadContext.PathOf(assembly) ?? "");
-
-    internal static string ScriptDirectoryOf(string assemblyPath)
-    {
-        if (assemblyPath.Length == 0) return "";
-        string dir = Path.GetDirectoryName(Path.GetFullPath(assemblyPath)) ?? "";
-        string rel = Path.GetRelativePath(Directory.GetCurrentDirectory(), dir).Replace('\\', '/');
+        // Loaded by ScriptLoadContext (the player): it knows the file
+        string? path = ScriptLoadContext.PathOf(assembly);
+        if (path is null || path.Length == 0) return "";
+        string dir = Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
+        string rel = Path.GetRelativePath(Directory.GetCurrentDirectory(), dir).Replace(Path.DirectorySeparatorChar, '/');
         return rel is "." or "" ? "" : rel.TrimEnd('/') + "/";
-    }
-
-    private static DanmakufuScript? CreateScriptInstance(Assembly assembly, string? typeName)
-    {
-        if (typeName is not null)
-        {
-            Type? named = assembly.GetType(typeName, throwOnError: false);
-            if (named is null || named.IsAbstract || !typeof(DanmakufuScript).IsAssignableFrom(named)) return null;
-            return (DanmakufuScript?)Activator.CreateInstance(named);
-        }
-
-        foreach (Type type in assembly.GetTypes())
-        {
-            if (type.IsAbstract || !typeof(DanmakufuScript).IsAssignableFrom(type)) continue;
-            return (DanmakufuScript?)Activator.CreateInstance(type);
-        }
-        return null;
     }
 }

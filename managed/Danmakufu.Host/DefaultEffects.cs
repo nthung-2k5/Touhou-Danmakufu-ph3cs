@@ -8,12 +8,12 @@ public static class DefaultEffects
     /// is lost per frame (of 255), <paramref name="dScale"/> how much it grows per frame. Add it as a task:
     /// <c>AddTask(DefaultEffects.ExplosionA(x, y, 10, 0.6f));</c>
     /// </summary>
-    public static IEnumerable<object?> ExplosionA(float x, float y, float dAlpha, float dScale)
+    public static IEnumerable<Yield> ExplosionA(float x, float y, float dAlpha, float dScale)
     {
         var sprite = new Sprite2D { SourceRect = RectF.FromLTRB(1, 1, 63, 63) };
         sprite.SetTexture(StageFramework.DefaultSystemDirectory + "img/Default_Effect.png");
         sprite.Layer = RenderLayer.World;
-        sprite.SubLayer = 45;
+        sprite.RenderPriority = 45;
         sprite.BlendMode = BlendMode.AddRgb;
         sprite.DestRect = new RectF(-31, -31, 62, 62);
         sprite.Position = new System.Numerics.Vector3(x, y, 0);
@@ -28,7 +28,7 @@ public static class DefaultEffects
 
             scale += dScale;
             alpha -= dAlpha;
-            yield return null;
+            yield return Wait.Frame;
         }
         sprite.Delete();
     }

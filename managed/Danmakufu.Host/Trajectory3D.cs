@@ -10,11 +10,21 @@ namespace Danmakufu.Host;
 /// another object's live position. Smoothed via Catmull-Rom interpolation (<see cref="ComplementCount"/>)
 /// and a head-to-tail alpha fade (<see cref="AlphaVariation"/>).
 /// </summary>
-public sealed partial class Trajectory3D : DanmakufuObject
+public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
 {
+    /// <summary>
+    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
+    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
+    /// the engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
+
     public Trajectory3D() : base(Dnh_Trajectory3D_Create()) { }
 
     /// <summary>0 = uniform opacity along the whole trail; 1 = the tail fades fully to transparent.</summary>
+    /// <summary>The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.</summary>
+    public int PointCount => Dnh_Trajectory3D_GetPointCount(Handle);
+
     public float AlphaVariation
     {
         get;

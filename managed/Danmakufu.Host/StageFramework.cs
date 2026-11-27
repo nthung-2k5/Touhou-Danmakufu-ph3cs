@@ -19,7 +19,21 @@ public static class StageFramework
     internal static int PlayerBombs { get; set; }
 
     /// <summary>Set by <c>CloseStage()</c>: the script asked for the stage to end immediately.</summary>
+    /// <summary>
+    /// A player script calls this when the player bombs (<see cref="StageEventHandler.OnPlayerSpell"/>). A boss step that is a spell card
+    /// is only "captured" (its bonus paid) when the player neither bombed nor was shot down during it.
+    /// </summary>
+    public static void CountBomb() => PlayerBombs++;
+
+    /// <summary>A player script calls this when the player was shot down (<see cref="StageEventHandler.OnPlayerShootdown"/>): see <see cref="CountBomb"/>.</summary>
+    public static void CountShootdown() => PlayerShootdowns++;
+
     internal static bool StageClosed { get; set; }
+
+    /// <summary>StartSlow / StopSlow.</summary>
+    internal static SlowMotion Slow;
+
+    internal static void SetSlow(int fps) => Slow = new SlowMotion(fps);
 
     /// <summary>True once the player has no lives left (state End).</summary>
     internal static bool PlayerIsOut => Player?.Player.State == PlayerState.End;
@@ -27,6 +41,9 @@ public static class StageFramework
     internal static void End()
     {
         Player = null;
+        BossScene.ForgetCurrent();
+        Slow = default;
+        Camera.ForgetSettings(); // the engine puts its camera back to the defaults when a stage ends
         PlayerShootdowns = 0;
         PlayerBombs = 0;
         StageClosed = false;

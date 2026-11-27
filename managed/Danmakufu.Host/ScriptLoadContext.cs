@@ -115,7 +115,7 @@ public sealed class ScriptLoadContext : AssemblyLoadContext
                 if (!r.Context.IsAlive) return true;
                 if (Stopwatch.GetElapsedTime(r.Since) < GiveUpAfter) return false;
 
-                Console.Error.WriteLine(
+                ScriptLog.Warning(
                     $"Script '{r.Origin}' was not unloaded {GiveUpAfter.TotalSeconds:0} s after it ended: something still references " +
                     "one of its types (a running task, a static field, a thread or an event handler).");
                 return true;

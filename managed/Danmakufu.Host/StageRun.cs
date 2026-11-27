@@ -31,9 +31,12 @@ public sealed class StageRun
     private readonly TaskManager _framework = new();
     private readonly TaskManager _tasks = new();
     private readonly BossScene? _scene;
-    private readonly DanmakufuScript? _script; // the stage script itself (a boss scene's steps are reached through _scene)
+    private readonly DanmakufuScript? _script; // the stage script itself (a boss scene's steps are reached through BossScene.Current)
     private int _endFrames = -1;
     private int _frames;
+    private PauseController? _pause; // the pause key's menu (stages run from the script list), ticked even while the stage is held
+    private bool _held;
+    private bool _skippingSlowFrame; // what the native stage was last told (StartSlow)
 
     public StageResult Result { get; private set; } = StageResult.Running;
 
@@ -86,11 +89,48 @@ public sealed class StageRun
         }
     }
 
+    /// <summary>
+    /// Gives the stage the engine's pause menu on the pause key. Not for a stage that plays back a replay: its frames come from the
+    /// recording and cannot be held.
+    /// </summary>
+    internal void EnablePauseMenu()
+    {
+        if (!IsReplay) _pause = new PauseController(this);
+    }
+
+    /// <summary>Holds the stage (nothing of it advances, native objects included) or lets it go on - what the pause menu does.</summary>
+    internal void Hold(bool held)
+    {
+        _held = held;
+        Stg_SetPaused(held ? 1 : 0);
+    }
+
     /// <summary>One frame: framework (player, HUD) first, then the script - like the original's task priorities.</summary>
     internal void Tick()
     {
         if (IsFinished) return;
 
+        if (!_held && !SkipSlowFrame()) TickFrame();
+        if (!IsFinished) _pause?.Tick(); // not part of the stage's frames: it runs while the stage is held
+    }
+
+    // StartSlow: on a skipped frame neither the native stage nor any script of the stage runs. (The engine still reads the keys.)
+    private bool SkipSlowFrame()
+    {
+        bool skip = StageFramework.Slow.NextFrameIsSkipped();
+        SetSlowSkip(skip);
+        return skip;
+    }
+
+    private void SetSlowSkip(bool skip)
+    {
+        if (skip == _skippingSlowFrame) return;
+        _skippingSlowFrame = skip;
+        Stg_SetSlowSkip(skip ? 1 : 0);
+    }
+
+    private void TickFrame()
+    {
         if (StageFramework.StageClosed)
         {
             Finish(StageFramework.PlayerIsOut ? StageResult.PlayerDown : StageResult.Cleared);
@@ -116,7 +156,7 @@ public sealed class StageRun
         bool scriptDone = _scene is not null ? _scene.IsDeleted : _tasks.Count == 0;
         if (scriptDone && _endFrames < 0)
         {
-            Console.Error.WriteLine("[StageRun] all tasks finished");
+            ScriptLog.Info("[StageRun] all tasks finished");
             _endFrames = 0;
         }
 
@@ -129,15 +169,25 @@ public sealed class StageRun
         else if (StageFramework.PlayerIsOut)
         {
             // Game over: let the shots clear for a moment, then leave.
-            Console.Error.WriteLine("[StageRun] player is out");
+            ScriptLog.Info("[StageRun] player is out");
             _tasks.Clear();
             _endFrames = 0;
         }
     }
 
+    // The pause menu coming up or going away, told to the same receivers as the stage events and in the same order
+    internal void NotifyPause(bool entered)
+    {
+        foreach (StageEventHandler? handler in new StageEventHandler?[] { StageFramework.Player, _script, BossScene.Current?.ActiveStep })
+        {
+            if (entered) handler?.Notify(nameof(handler.OnPauseEnter), handler.OnPauseEnter);
+            else handler?.Notify(nameof(handler.OnPauseLeave), handler.OnPauseLeave);
+        }
+    }
+
     // Hands the native stage's events (hits, grazes, items, bombs ...) to the player, the stage script and the active boss
     // step. It is a task of the framework, so whatever a handler starts begins on the next frame, like anything spawned by a task.
-    private IEnumerable<object?> DispatchEvents()
+    private IEnumerable<Yield> DispatchEvents()
     {
         var buffer = new StgEvent[256];
         while (true)
@@ -150,10 +200,10 @@ public sealed class StageRun
                 {
                     StageFramework.Player?.Dispatch(buffer[i]);
                     _script?.Dispatch(buffer[i]);
-                    _scene?.ActiveStep?.Dispatch(buffer[i]);
+                    BossScene.Current?.ActiveStep?.Dispatch(buffer[i]); // whoever made the scene: the stage script or StageRun
                 }
             } while (count == buffer.Length);
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
@@ -192,6 +242,14 @@ public sealed class StageRun
         return (PlayerScript)Activator.CreateInstance(type)!;
     }
 
+    private void ReleasePause()
+    {
+        _pause?.Release();
+        _pause = null;
+        if (_held) Hold(false); // a held native stage would stay frozen for whatever runs next
+        SetSlowSkip(false); // likewise
+    }
+
     private void UnloadPlayer()
     {
         _playerContext?.Retire();
@@ -208,7 +266,7 @@ public sealed class StageRun
     {
         Result = result;
         StageTrace.Active?.Complete(result); // before the stage state is torn down
-        Console.Error.WriteLine($"[StageRun] finished: {result}, frame {_frames}, score {Stage.Score}, graze {Stage.Graze}{(IsReplay ? " (replay)" : "")}");
+        ScriptLog.Info($"[StageRun] finished: {result}, frame {_frames}, score {Stage.Score}, graze {Stage.Graze}{(IsReplay ? " (replay)" : "")}");
         if (_replay is not null)
         {
             if (!_replay.Playing) // a recording: keep what was pressed and how it ended
@@ -218,6 +276,7 @@ public sealed class StageRun
             }
             ReplayInput.Stop();
         }
+        ReleasePause();
         _tasks.Clear();
         _framework.Clear();
         StageFramework.End();
@@ -228,6 +287,7 @@ public sealed class StageRun
     /// <summary>Stops everything without a result - the scheduler dropping a script mid-stage.</summary>
     internal void Release(bool resetStage)
     {
+        ReleasePause();
         _tasks.Clear();
         _framework.Clear();
         StageFramework.End();

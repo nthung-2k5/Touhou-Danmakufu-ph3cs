@@ -5,22 +5,22 @@ namespace Danmakufu.Host;
 /// <summary>
 /// The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain
 /// range scrolling towards the camera through fog, seen from a 3D camera. During a spell card the mountains disappear
-/// after a moment and two scrolling textures take over. Everything lives in the world layer's background band (sub-layers
+/// after a moment and two scrolling textures take over. Everything lives in the world layer's background band (render priorities
 /// 1-8), which is what a script applying an effect to "the background" renders into a texture.
 /// </summary>
 public static class IceMountainBackground
 {
-    /// <summary>The band of world sub-layers a script treats as "the background" (the old priorities 20-28).</summary>
+    /// <summary>The band of world render priorities a script treats as "the background".</summary>
     public const int BandMin = 1;
     public const int BandMax = 8;
 
     private const string Dir = StageFramework.DefaultSystemDirectory + "img/";
 
-    private const int MountainSubLayer = 2;
-    private const int SpellSubLayer = 3;
+    private const int MountainRenderPriority = 2;
+    private const int SpellRenderPriority = 3;
     private const float TileLength = 1000;
 
-    public static IEnumerable<object?> Run()
+    public static IEnumerable<Yield> Run()
     {
         // The camera looks at the range from above and slightly behind, down its length; the fog hides where it ends
         Camera.Set(Vector3.Zero, radius: 550, elevationDegrees: 35, azimuthDegrees: 90);
@@ -30,7 +30,7 @@ public static class IceMountainBackground
         var z = new float[3];
         for (int i = 0; i < 3; i++)
         {
-            var mesh = new Mesh { Layer = RenderLayer.World, SubLayer = MountainSubLayer, ZWrite = true, ZTest = true };
+            var mesh = new Mesh { Layer = RenderLayer.World, RenderPriority = MountainRenderPriority, ZWrite = true, ZTest = true };
             mesh.Load(Dir + "Default_Background_IceMountain.obj");
             mesh.SetShader("builtin:unlit3d"); // plain textured, no lighting - just the fog
             mountains.Add(mesh);
@@ -89,7 +89,7 @@ public static class IceMountainBackground
             spellB.Visible = shown > 0;
             spellB.SourceRect = RectF.FromLTRB(u2, v2, u2 + 255, v2 + 255);
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
@@ -100,7 +100,7 @@ public static class IceMountainBackground
             var sprite = new Sprite2D
             {
                 Layer = RenderLayer.World,
-                SubLayer = SpellSubLayer,
+                RenderPriority = SpellRenderPriority,
                 BlendMode = blend,
                 DestRect = RectF.FromLTRB(0, 0, 384, 448),
                 Visible = false,

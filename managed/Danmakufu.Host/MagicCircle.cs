@@ -17,7 +17,7 @@ internal static class MagicCircle
     private const int Success = 2;
 
     /// <summary>Waits for spell cards to begin and gives each one its circle.</summary>
-    public static IEnumerable<object?> Watch(TaskManager framework)
+    public static IEnumerable<Yield> Watch(TaskManager framework)
     {
         BossScene? subscribed = null;
         bool pending = false;
@@ -37,12 +37,12 @@ internal static class MagicCircle
                 framework.Add(Circle(scene));
             }
 
-            yield return null;
+            yield return Wait.Frame;
         }
     }
 
     // MagicCircle task
-    private static IEnumerable<object?> Circle(BossScene scene)
+    private static IEnumerable<Yield> Circle(BossScene scene)
     {
         int typeEnd = 0;
         void OnGained(long score) => typeEnd = Success;
@@ -60,7 +60,7 @@ internal static class MagicCircle
             PrimitiveType = PrimitiveType.TriangleStrip,
             BlendMode = BlendMode.AddRgb,
             Layer = RenderLayer.World,
-            SubLayer = 9,
+            RenderPriority = 9,
         };
         obj.SetTexture(Dir + "img/Default_MagicCircle.png");
         obj.VertexCount = VertexCount;
@@ -137,7 +137,7 @@ internal static class MagicCircle
 
             UpdateVertex();
             frame++;
-            yield return null;
+            yield return Wait.Frame;
         }
 
         scene.SpellGained -= OnGained;
@@ -194,7 +194,7 @@ internal static class MagicCircle
 
             UpdateVertex();
             frame++;
-            yield return null;
+            yield return Wait.Frame;
         }
 
         obj.Delete();

@@ -3,8 +3,15 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>Managed wrapper over <c>ObjSprite3D</c> (a 4-vertex textured quad in 3D space, optional billboard mode).</summary>
-public sealed partial class Sprite3D : DanmakufuObject
+public sealed partial class Sprite3D : DanmakufuObject, IDisposable
 {
+    /// <summary>
+    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
+    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
+    /// the engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
+
     public Sprite3D() : base(Dnh_Sprite3D_Create()) { }
 
     public RectF SourceRect

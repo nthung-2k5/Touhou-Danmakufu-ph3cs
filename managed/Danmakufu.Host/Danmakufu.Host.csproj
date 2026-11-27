@@ -1,31 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The managed half of plan M3 (replacing the old custom Danmakufu script VM with a hosted
-    .NET runtime). Built by cmake/DotNetHost.cmake's dnh_add_managed_project() as part of the
-    native CMake build; DnhExecutor.exe's Scripting/DotNetHost.cpp loads Danmakufu.Host.dll
-    through hostfxr at run time - see that file's header comment for the full hosting sequence.
-
-    EnableDynamicLoading produces a .runtimeconfig.json shaped for hostfxr's "component" hosting
-    mode (hdt_load_assembly_and_get_function_pointer) rather than a standalone "dotnet run"-style
-    app - this is the MSBuild property Microsoft's own native-hosting samples use for exactly
-    this scenario.
+    The managed half of the .NET scripting backend (source/DnhExecutor/Scripting/DotNet). The executor hosts the runtime
+    with Coral (external/Coral): this assembly is loaded once into a shared load context, and every script DLL goes into a
+    load context of its own that resolves "Danmakufu.Host" from the shared one, so a script can be unloaded and reloaded.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Danmakufu.Host</RootNamespace>
     <AssemblyName>Danmakufu.Host</AssemblyName>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <!-- Framework-dependent: the machine running the game needs a matching system-wide .NET
-         runtime install. Self-contained/trimmed publishing is explicitly deferred - see plan M3. -->
-    <SelfContained>false</SelfContained>
-    <!-- Danmakufu.Host.xml lands beside the DLL: IDEs show its text as tooltips for script authors who reference
-         the DLL. Public members the engine does not document yet are not warned about. -->
+    <!-- Danmakufu.Host.xml lands beside the DLL: IDEs show its text as tooltips for script authors who reference the DLL. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- A switch over a union that forgets a case is only this warning, and only for switch expressions: make it an error,
+         so adding a case to Yield (or any union) breaks every place that has to handle it. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

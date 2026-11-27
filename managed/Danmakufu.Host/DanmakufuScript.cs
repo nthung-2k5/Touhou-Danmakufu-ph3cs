@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 
 namespace Danmakufu.Host;
@@ -10,9 +11,10 @@ namespace Danmakufu.Host;
 public abstract class DanmakufuScript : StageEventHandler
 {
     private TaskManager? _tasks;
+    private StageRun? _stage; // set when the engine runs this script as a stage (see EngineStart)
     private string _scriptDirectory = "";
 
-    /// <summary>Called by <see cref="Scheduler"/> right after construction, before <see cref="Initialize"/> - never call this yourself.</summary>
+    /// <summary>Called by the engine right after construction, before <see cref="Initialize"/> - never call this yourself.</summary>
     internal void Attach(TaskManager tasks, string scriptDirectory)
     {
         _tasks = tasks;
@@ -30,20 +32,21 @@ public abstract class DanmakufuScript : StageEventHandler
 
     /// <summary>
     /// The script's main body, registered as this script's first task (see <see cref="TaskManager"/>).
-    /// <c>yield return null;</c> once per frame is the direct equivalent of the old language's
+    /// <c>yield return Wait.Frame;</c> once per frame is the direct equivalent of the old language's
     /// <c>yield;</c>/<c>wait(1);</c>. Falling off the end ends this task, same as the old VM's
     /// thread finishing - but the script itself keeps running as long as any task it spawned
     /// via <see cref="AddTask"/> is still alive, matching original Danmakufu.
     /// </summary>
-    public abstract IEnumerable<object?> MainLoop();
+    public abstract IEnumerable<Yield> MainLoop();
 
     /// <summary>
     /// Spawns a new concurrent task in this script's own <see cref="TaskManager"/> - the managed
     /// equivalent of spawning a sub-thread in the old VM. Runs alongside <see cref="MainLoop"/>
     /// and every other already-running task, in the order AddTask was called, starting on the
-    /// NEXT frame rather than the one it was called during (see TaskManager).
+    /// NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can
+    /// stop it; ignore it if you need neither.
     /// </summary>
-    protected void AddTask(IEnumerable<object?> routine)
+    protected TaskHandle AddTask(IEnumerable<Yield> routine)
     {
         if (_tasks is null)
         {
@@ -52,7 +55,7 @@ public abstract class DanmakufuScript : StageEventHandler
                 "the TaskManager isn't attached yet."
             );
         }
-        _tasks.Add(routine);
+        return _tasks.Add(routine);
     }
 
     /// <summary>
@@ -88,12 +91,19 @@ public abstract class DanmakufuScript : StageEventHandler
         return run;
     }
 
-    private static IEnumerable<object?> PumpStage(StageRun run)
+    private static IEnumerable<Yield> PumpStage(StageRun run)
     {
-        while (!run.IsFinished)
+        try
         {
-            run.Tick();
-            yield return null;
+            while (!run.IsFinished)
+            {
+                run.Tick();
+                yield return Wait.Frame;
+            }
+        }
+        finally
+        {
+            if (!run.IsFinished) run.Release(resetStage: true); // the package was stopped while its stage was still going
         }
     }
 
@@ -107,10 +117,80 @@ public abstract class DanmakufuScript : StageEventHandler
     /// <summary>Ends this script at the end of the current frame - every task it started stops (the old <c>CloseScript(GetOwnScriptID())</c>).</summary>
     protected void CloseScript() => _tasks?.RequestStop();
 
-    /// <summary>Waits <paramref name="count"/> frames - use as <c>yield return Frames(60);</c> (the old <c>loop(60){yield;}</c> / <c>wait(60)</c>).</summary>
-    protected static IEnumerable<object?> Frames(int count)
+    // ---- the engine's side: called by the executor through Coral, never by a script ----
+
+    private static int _ticks;
+
+    /// <summary>
+    /// Engine entry: starts this script the way the old scheduler did. A stage script (the default) gets the stage framework,
+    /// the player and a key recording around it; any other script just runs its tasks. 1 if it started, 0 if not (the reason
+    /// is on stderr). <paramref name="playerPath"/>/<paramref name="playerType"/> pick the player script; empty is the default.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public int EngineStart(string scriptDirectory, string playerPath, string playerType)
     {
-        for (int i = 0; i < count; i++) yield return null;
+        try
+        {
+            ScriptLog.ForgetRepeats();
+            Scheduler.Remember(GetType().Assembly, scriptDirectory);
+            var info = GetType().GetCustomAttribute<ScriptAttribute>();
+            if (info?.Stage ?? true)
+            {
+                // Every stage script records its keys, so the end scene can offer to save a replay
+                StageReplay replay = Scheduler.PendingReplay ?? new StageReplay();
+                Scheduler.PendingReplay = null;
+                PlayerChoice? player = playerPath.Length > 0 && playerType.Length > 0 ? new PlayerChoice(playerPath, playerType) : null;
+                _stage = new StageRun(this, scriptDirectory, info, replay, player);
+                _stage.EnablePauseMenu(); // a stage run from the list has the engine's pause menu (a package's StartStage does not)
+                Scheduler.LastRun = new Scheduler.LastRunInfo(GetType().FullName ?? GetType().Name, _stage, replay);
+            }
+            else
+            {
+                _tasks = new TaskManager();
+                Attach(_tasks, scriptDirectory);
+                Initialize();
+                _tasks.Add(MainLoop()); // always this script's first task
+            }
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            ScriptLog.Error($"Starting {GetType().FullName}", ex);
+            _stage?.Release(resetStage: false);
+            _tasks?.Clear();
+            return 0;
+        }
+    }
+
+    /// <summary>Engine entry: one frame. 1 while the script (or, for a stage, the stage) goes on, 0 once it is over.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public int EngineTick()
+    {
+        if (++_ticks % 60 == 0) ScriptLoadContext.CheckRetired();
+
+        if (_stage is not null)
+        {
+            _stage.Tick();
+            return _stage.IsFinished ? 0 : 1;
+        }
+        if (_tasks is null) return 0;
+
+        _tasks.Tick();
+        return _tasks.Count > 0 ? 1 : 0; // done once MainLoop and every task it (transitively) spawned have finished
+    }
+
+    /// <summary>Engine entry: the script is being unloaded.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void EngineStop()
+    {
+        _stage?.Release(resetStage: false);
+        _tasks?.Clear();
+    }
+
+    /// <summary>Waits <paramref name="count"/> frames - use as <c>yield return Frames(60);</c> (the old <c>loop(60){yield;}</c> / <c>wait(60)</c>).</summary>
+    protected static IEnumerable<Yield> Frames(int count)
+    {
+        for (int i = 0; i < count; i++) yield return Wait.Frame;
     }
 }
 
@@ -127,12 +207,19 @@ public sealed class ChildScript
     /// <summary>Stops the child (the old <c>CloseScript(id)</c>).</summary>
     public void Close() => _tasks.RequestStop();
 
-    internal IEnumerable<object?> Pump()
+    internal IEnumerable<Yield> Pump()
     {
-        while (_tasks.Count > 0)
+        try
         {
-            _tasks.Tick();
-            yield return null;
+            while (_tasks.Count > 0)
+            {
+                _tasks.Tick();
+                yield return Wait.Frame;
+            }
+        }
+        finally
+        {
+            _tasks.Clear(); // the parent was stopped first: the child's tasks stop with it
         }
     }
 }
