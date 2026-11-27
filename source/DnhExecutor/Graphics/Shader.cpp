@@ -159,14 +159,13 @@ void Program::Loader::fallback() { DNH_LOG_ERROR("Failed to load shader [{}]", n
 // ShaderManager
 //*******************************************************************
 ShaderManager::ShaderManager(tf::Executor &executor) : AssetManager{"Shader", executor} {
-  static constexpr Array<Pair<Str, Str>, 9> BUILTINS{{
+  static constexpr Array<Pair<Str, Str>, 8> BUILTINS{{
     {"sprite2d", BuiltinShaders::sprite2d},
     {"sprite3d", BuiltinShaders::sprite3d},
     {"unlit3d", BuiltinShaders::unlit3d},
     {"instanced2d", BuiltinShaders::instanced2d},
     {"instanced3d", BuiltinShaders::instanced3d},
-    {"intersect_visual_a", BuiltinShaders::intersect_visual_a},
-    {"intersect_visual_b", BuiltinShaders::intersect_visual_b},
+    {"hitbox", BuiltinShaders::hitbox},
     {"composite", BuiltinShaders::composite},
     {"display", BuiltinShaders::display},
   }};

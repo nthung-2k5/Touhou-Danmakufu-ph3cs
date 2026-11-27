@@ -1,10 +1,14 @@
 ﻿#pragma once
 
+#include "Graphics/Vertex.hpp"
 #include "StgCommon.hpp"
+
+namespace danmakufu {
+class ParticleList2D;
+}
 
 class StgIntersectionManager;
 class StgIntersectionSpace;
-class StgIntersectionCheckList;
 
 class StgIntersectionObject;
 
@@ -18,6 +22,7 @@ public:
   typedef enum : uint8_t {
     SHAPE_CIRCLE = 0,
     SHAPE_LINE = 1,
+    SHAPE_BOX = 2, // a rounded box: rectangles and capsules
   } Shape;
 
   typedef enum : uint8_t {
@@ -33,6 +38,7 @@ protected:
   Type typeTarget_;
   Shape shape_;
   std::weak_ptr<StgIntersectionObject> obj_;
+  const StgIntersectionObject *ownerKey_ = nullptr; // set by SetOwner: whom obj_ already refers to
 
   rect intersectionSpace_;
 
@@ -53,10 +59,20 @@ public:
 
   Shape GetShape() const { return shape_; }
 
-  std::weak_ptr<StgIntersectionObject> GetObject() { return obj_; }
+  const std::weak_ptr<StgIntersectionObject> &GetObject() const { return obj_; }
 
   void SetObject(std::weak_ptr<StgIntersectionObject> obj) {
-    if (!obj.expired()) obj_ = obj;
+    if (obj.expired()) return;
+    obj_ = std::move(obj);
+    ownerKey_ = nullptr;
+  }
+
+  // The same for a hit area its owner refreshes every frame (shots): the reference is only taken when the owner changes,
+  // since copying a weak_ptr costs several atomic operations. `ref` must be alive and refer to `owner`.
+  template <class T> void SetOwner(const StgIntersectionObject *owner, const std::weak_ptr<T> &ref) {
+    if (ownerKey_ == owner) return;
+    obj_ = ref;
+    ownerKey_ = owner;
   }
 
   // int GetMortonNumber() { return mortonNo_; }
@@ -104,6 +120,25 @@ public:
   }
 };
 
+class StgIntersectionTarget_Box : public StgIntersectionTarget {
+  friend StgIntersectionManager;
+  DxRoundedBox box_;
+
+public:
+  StgIntersectionTarget_Box() { shape_ = Shape::SHAPE_BOX; }
+
+  virtual ~StgIntersectionTarget_Box() {}
+
+  virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(box_.GetBounds()); }
+
+  DxRoundedBox &GetBox() { return box_; }
+
+  void SetBox(const DxRoundedBox &box) {
+    box_ = box;
+    SetIntersectionSpace();
+  }
+};
+
 class StgIntersectionTargetPoint;
 
 //*******************************************************************
@@ -121,17 +156,35 @@ private:
   Vec<StgIntersectionTargetPoint> listEnemyTargetPoint_;
   Vec<StgIntersectionTargetPoint> listEnemyTargetPointNext_;
 
-  Rc<DxScriptParticleListObject2D> objIntersectionVisualizerCircle_;
-  Rc<DxScriptPrimitiveObject2D> objIntersectionVisualizerLine_;
-  size_t countCircleInstance_;
-  size_t countLineVertex_;
-
   bool bRenderIntersection_;
   u16 visualizerRenderSubLayer_;
-  Rc<Program> shaderVisualizerCircle_;
-  Rc<Program> shaderVisualizerLine_;
+  Box<danmakufu::ParticleList2D> hitboxList_; // made on first use
+  Vec<danmakufu::InstanceData> hitboxes_;     // what the last Work() tested, kept for every draw until the next one
 
-  Mutex lock_;
+  void SnapshotHitboxes();
+
+  // The lists hold plain pointers. A shot owns its hit areas and outlives the Work() that tests them; every other target may
+  // be owned by nobody but the lists, so a reference to it is kept here until the Work() that tested it is over.
+  Vec<Rc<StgIntersectionTarget>> retained_;
+  Vec<Rc<StgIntersectionTarget>> retiring_; // those of the running Work()
+
+  // Enters the target in the lists its type belongs to; false if it went into none (off the screen, ownerless)
+  bool Route(StgIntersectionTarget *target);
+  void AddEnemyTargetPoint(StgIntersectionTarget *target);
+
+public:
+  // What the last Work() did, for --collision-stats
+  struct WorkStats {
+    float pairUs = 0;
+    float hitUs = 0;
+    float clearUs = 0;
+    size_t targets = 0;
+    size_t candidates = 0;
+    size_t hits = 0;
+  };
+
+private:
+  WorkStats lastWork_;
 
 public:
   StgIntersectionManager();
@@ -139,6 +192,8 @@ public:
 
   void Work();
   void RenderVisualizer();
+
+  const WorkStats &GetLastWorkStats() const { return lastWork_; }
 
   void SetEnableVisualizer(bool b) { bRenderIntersection_ = b; }
 
@@ -151,70 +206,53 @@ public:
 
   u16 GetVisualizerRenderSubLayer() const { return visualizerRenderSubLayer_; }
 
-  void AddTarget(Rc<StgIntersectionTarget> target);
-  void AddEnemyTargetToShot(Rc<StgIntersectionTarget> target);
-  void AddEnemyTargetToPlayer(Rc<StgIntersectionTarget> target);
+  void AddTarget(const Rc<StgIntersectionTarget> &target);
+  // AddTarget without keeping a reference, for a shot's own hit area. Only between StgShotManager::RegistIntersectionTarget
+  // and the Work() that follows it: the shot manager holds the shot until its next Work().
+  void AddShotTarget(StgIntersectionTarget *target) { Route(target); }
+  void AddEnemyTargetToShot(const Rc<StgIntersectionTarget> &target);
+  void AddEnemyTargetToPlayer(const Rc<StgIntersectionTarget> &target);
 
   Vec<StgIntersectionTargetPoint> *GetAllEnemyTargetPoint() { return &listEnemyTargetPoint_; }
 
   static bool IsIntersected(StgIntersectionTarget *target1, StgIntersectionTarget *target2);
-
-  Mutex &GetLock() { return lock_; }
-
-  void AddVisualization(Rc<StgIntersectionTarget> &target);
 };
 
-class StgIntersectionCheckList {
-  size_t count_;
-  // Vec<StgIntersectionTarget*> listTargetA_;
-  // Vec<StgIntersectionTarget*> listTargetB_;
-  Vec<std::pair<Rc<StgIntersectionTarget>, Rc<StgIntersectionTarget>>> listTargetPair_;
-
-public:
-  StgIntersectionCheckList();
-
-  void Clear() { count_ = 0; }
-
-  size_t GetCheckCount() const { return count_; }
-
-  void AddTargetPair(Rc<StgIntersectionTarget> &targetA, Rc<StgIntersectionTarget> &targetB);
-
-  const Rc<StgIntersectionTarget> GetTargetA(size_t index) const { return listTargetPair_[index].first; }
-
-  const Rc<StgIntersectionTarget> GetTargetB(size_t index) const { return listTargetPair_[index].second; }
-};
-
+// One list pair of the intersection manager: every target of one side is tested against every target of the other
 class StgIntersectionSpace {
-  enum {
-    TYPE_A = 0,
-    TYPE_B = 1,
-  };
-
 public:
-  typedef Vec<Rc<StgIntersectionTarget>> ListTarget;
+  // The bounding box sits beside the pointer, so finding pairs reads only the list itself
+  struct Entry {
+    rect box;
+    StgIntersectionTarget *target;
+  };
+  typedef Vec<Entry> ListTarget;
   typedef Array<StgIntersectionTarget *, 2> TargetCheckListPair;
 
 protected:
-  StgIntersectionManager *manager;
-
   rect spaceRect_;
 
   std::pair<ListTarget, ListTarget> pairTargetList_;
+  Vec<TargetCheckListPair> candidates_; // kept from frame to frame, so it is not allocated anew
 
 public:
-  StgIntersectionSpace(StgIntersectionManager *manager, rect spaceRect);
+  explicit StgIntersectionSpace(rect spaceRect);
 
   size_t CountTarget() const { return pairTargetList_.first.size() + pairTargetList_.second.size(); }
 
-  bool RegistTarget(ListTarget *pVec, Rc<StgIntersectionTarget> &target);
+  bool RegistTarget(ListTarget &list, StgIntersectionTarget *target);
 
-  bool RegistTargetA(Rc<StgIntersectionTarget> &target) { return RegistTarget(&pairTargetList_.first, target); }
+  bool RegistTargetA(StgIntersectionTarget *target) { return RegistTarget(pairTargetList_.first, target); }
 
-  bool RegistTargetB(Rc<StgIntersectionTarget> &target) { return RegistTarget(&pairTargetList_.second, target); }
+  bool RegistTargetB(StgIntersectionTarget *target) { return RegistTarget(pairTargetList_.second, target); }
 
   void ClearTarget();
 
-  Vec<TargetCheckListPair> CreateIntersectionCheckList();
+  void AppendTargets(Vec<StgIntersectionTarget *> &out) const;
+
+  // The pairs whose bounding boxes overlap, {A, B}; the longer list is the outer one, which fixes the order the hits are
+  // answered in. Valid until the next call.
+  const Vec<TargetCheckListPair> &CreateIntersectionCheckList();
 };
 
 class StgIntersectionObject {

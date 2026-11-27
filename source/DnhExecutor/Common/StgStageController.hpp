@@ -1,5 +1,6 @@
 #pragma once
 
+#include "StgCollisionDebug.hpp"
 #include "StgCommon.hpp"
 #include "StgEnemy.hpp"
 #include "StgEvents.hpp"
@@ -29,6 +30,9 @@ private:
   Box<StgIntersectionManager> intersectionManager_;
 
   StgEventQueue events_;
+
+  Box<CollisionDebug::Recorder> collisionStats_; // only with --collision-stats
+  std::chrono::steady_clock::time_point lastWorkStart_{};
 
 public:
   StgStageController();

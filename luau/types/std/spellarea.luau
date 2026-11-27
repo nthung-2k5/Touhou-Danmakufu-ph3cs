@@ -10,6 +10,10 @@ export type SpellArea = StgObject.StgObject & {
   eraseShot: boolean,
   --- The circle, in playfield coordinates; valid for this frame only.
   setCircle: (self: SpellArea, x: number, y: number, radius: number) -> (),
+  --- A rectangle, in playfield coordinates; width runs along angle (degrees). Valid for this frame only.
+  setRect: (self: SpellArea, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
+  --- A capsule (everything within radius of a segment), in playfield coordinates. Valid for this frame only.
+  setCapsule: (self: SpellArea, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
 }
 
 local SpellArea = {}

@@ -31,6 +31,17 @@ function Enemy:addIntersectionCircle(offsetX, offsetY, radius)
   native.Stg_Enemy_AddIntersectionCircle(self.handle, offsetX, offsetY, radius)
 end
 
+-- A rectangle or capsule hitbox that follows the enemy the same way (it moves with it but does not turn). A rectangle's width
+-- runs along `angle` (degrees); cornerRadius rounds its corners within its size. A capsule is everything within `radius` of a
+-- segment.
+function Enemy:addIntersectionRect(offsetX, offsetY, width, height, angle, cornerRadius)
+  native.Stg_Enemy_AddIntersectionRect(self.handle, offsetX, offsetY, width, height, angle or 0, cornerRadius or 0)
+end
+
+function Enemy:addIntersectionCapsule(x1, y1, x2, y2, radius)
+  native.Stg_Enemy_AddIntersectionCapsule(self.handle, x1, y1, x2, y2, radius)
+end
+
 property(Enemy, "life",
   function(self) return native.Stg_Enemy_GetLife(self.handle) end,
   function(self, value) native.Stg_Enemy_SetLife(self.handle, value) end)
@@ -49,6 +60,23 @@ end
 -- ObjEnemy_SetIntersectionCircleToPlayer: the body-contact area that hurts the player. Call it every frame.
 function Enemy:setIntersectionCircleToPlayer(x, y, radius)
   native.Stg_Enemy_SetIntersectionCircleToPlayer(self.handle, x, y, radius)
+end
+
+-- The same two with rectangles and capsules: stage coordinates, this frame only.
+function Enemy:setIntersectionRectToShot(x, y, width, height, angle, cornerRadius)
+  native.Stg_Enemy_SetIntersectionRectToShot(self.handle, x, y, width, height, angle or 0, cornerRadius or 0)
+end
+
+function Enemy:setIntersectionRectToPlayer(x, y, width, height, angle, cornerRadius)
+  native.Stg_Enemy_SetIntersectionRectToPlayer(self.handle, x, y, width, height, angle or 0, cornerRadius or 0)
+end
+
+function Enemy:setIntersectionCapsuleToShot(x1, y1, x2, y2, radius)
+  native.Stg_Enemy_SetIntersectionCapsuleToShot(self.handle, x1, y1, x2, y2, radius)
+end
+
+function Enemy:setIntersectionCapsuleToPlayer(x1, y1, x2, y2, radius)
+  native.Stg_Enemy_SetIntersectionCapsuleToPlayer(self.handle, x1, y1, x2, y2, radius)
 end
 
 -- ObjEnemy_SetDamageRate: multipliers for the damage of player shots and of spells.

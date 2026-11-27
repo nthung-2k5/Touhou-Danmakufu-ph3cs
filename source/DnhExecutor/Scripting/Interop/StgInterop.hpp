@@ -136,6 +136,12 @@ DNH_INTEROP_API int32_t Stg_Spell_Create();
 DNH_INTEROP_API void Stg_Spell_SetDamage(int32_t handle, double damage);
 DNH_INTEROP_API void Stg_Spell_SetEraseShot(int32_t handle, int32_t erase);
 DNH_INTEROP_API void Stg_Spell_SetIntersectionCircle(int32_t handle, float x, float y, float radius);
+// The same with a rectangle (about x, y; width runs along angle, in degrees; corners rounded by cornerRadius within that
+// size) or a capsule (everything within radius of the segment). A shape with no area is not added.
+DNH_INTEROP_API void Stg_Spell_SetIntersectionRect(
+  int32_t handle, float x, float y, float width, float height, float angle, float cornerRadius
+);
+DNH_INTEROP_API void Stg_Spell_SetIntersectionCapsule(int32_t handle, float x1, float y1, float x2, float y2, float radius);
 
 // The enemy hit position closest to (x, y) (GetEnemyIntersectionPosition): 1 and out2 = x, y, or 0 if there is none.
 DNH_INTEROP_API int32_t Stg_GetEnemyIntersectionPosition(float x, float y, float *out2);
@@ -150,6 +156,10 @@ DNH_INTEROP_API int32_t Stg_GetEnemyIntersectionPositions(float x, float y, int3
 
 // Shifts everything drawn inside the stage frame by (x, y) pixels (the bomb screen shake); 0, 0 undoes it.
 DNH_INTEROP_API void Stg_SetWorldShake(float x, float y);
+
+// The hitbox display: draws every hit area the collision checks test, over the stage (--show-hitboxes starts a stage with it on).
+DNH_INTEROP_API void Stg_SetHitboxDisplay(int32_t enable);
+DNH_INTEROP_API int32_t Stg_GetHitboxDisplay();
 
 // The world-layer render priorities of new enemy/player shots and new items (defaults 50 and 40); the player has 30, enemies 40
 // (SetShotRenderPriority / SetItemRenderPriority). Affects what is created afterwards.
@@ -229,6 +239,11 @@ DNH_INTEROP_API double Stg_Object_GetSpeed(int32_t handle);
 // without one it moves/renders but never collides with anything.
 DNH_INTEROP_API int32_t Stg_CreateEnemy(int32_t isBoss);
 DNH_INTEROP_API void Stg_Enemy_AddIntersectionCircle(int32_t handle, float offsetX, float offsetY, float radius);
+// Rectangles and capsules that follow the enemy, in offsets from its position. They move with it but do not turn.
+DNH_INTEROP_API void Stg_Enemy_AddIntersectionRect(
+  int32_t handle, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius
+);
+DNH_INTEROP_API void Stg_Enemy_AddIntersectionCapsule(int32_t handle, float x1, float y1, float x2, float y2, float radius);
 DNH_INTEROP_API double Stg_Enemy_GetLife(int32_t handle);
 DNH_INTEROP_API void Stg_Enemy_SetLife(int32_t handle, double life);
 DNH_INTEROP_API void Stg_Enemy_AddLife(int32_t handle, double delta);
@@ -328,6 +343,19 @@ DNH_INTEROP_API void Stg_Move_Cancel(int32_t handle);
 // frame like the original); toShot is what player shots hit, toPlayer is the body-contact area.
 DNH_INTEROP_API void Stg_Enemy_SetIntersectionCircleToShot(int32_t handle, float x, float y, float radius);
 DNH_INTEROP_API void Stg_Enemy_SetIntersectionCircleToPlayer(int32_t handle, float x, float y, float radius);
+// The same two kinds with rectangles and capsules, also in stage coordinates and for this frame only.
+DNH_INTEROP_API void Stg_Enemy_SetIntersectionRectToShot(
+  int32_t handle, float x, float y, float width, float height, float angle, float cornerRadius
+);
+DNH_INTEROP_API void Stg_Enemy_SetIntersectionRectToPlayer(
+  int32_t handle, float x, float y, float width, float height, float angle, float cornerRadius
+);
+DNH_INTEROP_API void Stg_Enemy_SetIntersectionCapsuleToShot(
+  int32_t handle, float x1, float y1, float x2, float y2, float radius
+);
+DNH_INTEROP_API void Stg_Enemy_SetIntersectionCapsuleToPlayer(
+  int32_t handle, float x1, float y1, float x2, float y2, float radius
+);
 DNH_INTEROP_API void Stg_Enemy_SetDamageRate(int32_t handle, double rateShot, double rateSpell);
 
 // Score / graze / point counters of the stage (GetScore, AddScore, GetGraze ...).
@@ -374,6 +402,14 @@ DNH_INTEROP_API int32_t Stg_Shot_GetImageId(int32_t handle);
 
 // ObjShot_SetIntersectionCircleA1 / A2 for a shot: its own hit circle (offset and radius) instead of the one of its graphic.
 DNH_INTEROP_API void Stg_Shot_SetIntersectionCircle(int32_t handle, float offsetX, float offsetY, float radius, int32_t add);
+// A rectangle or capsule of the shot's own, offsets in the stage from the shot (they do not turn with it). As with circles,
+// add = 0 replaces every hit area the script gave before, and any of these replaces the graphic's.
+DNH_INTEROP_API void Stg_Shot_SetIntersectionRect(
+  int32_t handle, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius, int32_t add
+);
+DNH_INTEROP_API void Stg_Shot_SetIntersectionCapsule(
+  int32_t handle, float x1, float y1, float x2, float y2, float radius, int32_t add
+);
 // ObjShot_SetSpellResist, SetEraseShot (it clears enemy shots it touches), SetAutoDelete (it leaves with the playfield), SetDamage
 // and the penetration (life: how many hits it survives).
 DNH_INTEROP_API void Stg_Shot_SetSpellResist(int32_t handle, int32_t enable);

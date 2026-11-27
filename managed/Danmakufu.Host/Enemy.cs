@@ -26,6 +26,14 @@ public sealed partial class Enemy : StgObject
     public void AddIntersectionCircle(float offsetX, float offsetY, float radius) =>
         Stg_Enemy_AddIntersectionCircle(Handle, offsetX, offsetY, radius);
 
+    /// <summary>A hit rectangle that follows the enemy (it does not turn): the width runs along <paramref name="angle"/> (degrees).</summary>
+    public void AddIntersectionRect(float offsetX, float offsetY, float width, float height, float angle = 0, float cornerRadius = 0) =>
+        Stg_Enemy_AddIntersectionRect(Handle, offsetX, offsetY, width, height, angle, cornerRadius);
+
+    /// <summary>A hit capsule that follows the enemy: everything within the radius of a segment, in offsets from the enemy.</summary>
+    public void AddIntersectionCapsule(float x1, float y1, float x2, float y2, float radius) =>
+        Stg_Enemy_AddIntersectionCapsule(Handle, x1, y1, x2, y2, radius);
+
     public double Life
     {
         get => Stg_Enemy_GetLife(Handle);
@@ -47,6 +55,22 @@ public sealed partial class Enemy : StgObject
     /// <summary>ObjEnemy_SetIntersectionCircleToPlayer: the body-contact area that hurts the player. Call every frame.</summary>
     public void SetIntersectionCircleToPlayer(float x, float y, float radius) =>
         Stg_Enemy_SetIntersectionCircleToPlayer(Handle, x, y, radius);
+
+    /// <summary>A rectangle player shots can hit, in stage coordinates, for this frame.</summary>
+    public void SetIntersectionRectToShot(float x, float y, float width, float height, float angle = 0, float cornerRadius = 0) =>
+        Stg_Enemy_SetIntersectionRectToShot(Handle, x, y, width, height, angle, cornerRadius);
+
+    /// <summary>A rectangle that hurts the player on contact, in stage coordinates, for this frame.</summary>
+    public void SetIntersectionRectToPlayer(float x, float y, float width, float height, float angle = 0, float cornerRadius = 0) =>
+        Stg_Enemy_SetIntersectionRectToPlayer(Handle, x, y, width, height, angle, cornerRadius);
+
+    /// <summary>A capsule player shots can hit, in stage coordinates, for this frame.</summary>
+    public void SetIntersectionCapsuleToShot(float x1, float y1, float x2, float y2, float radius) =>
+        Stg_Enemy_SetIntersectionCapsuleToShot(Handle, x1, y1, x2, y2, radius);
+
+    /// <summary>A capsule that hurts the player on contact, in stage coordinates, for this frame.</summary>
+    public void SetIntersectionCapsuleToPlayer(float x1, float y1, float x2, float y2, float radius) =>
+        Stg_Enemy_SetIntersectionCapsuleToPlayer(Handle, x1, y1, x2, y2, radius);
 
     /// <summary>ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells.</summary>
     public void SetDamageRate(double shot, double spell) => Stg_Enemy_SetDamageRate(Handle, shot, spell);

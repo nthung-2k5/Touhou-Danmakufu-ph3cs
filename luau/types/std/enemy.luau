@@ -10,11 +10,23 @@ export type Enemy = StgObject.StgObject & {
   lifeDelta: number,
   --- A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves.
   addIntersectionCircle: (self: Enemy, offsetX: number, offsetY: number, radius: number) -> (),
+  --- A hit rectangle that follows the enemy (it does not turn); width runs along angle (degrees).
+  addIntersectionRect: (self: Enemy, offsetX: number, offsetY: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
+  --- A hit capsule that follows the enemy: everything within radius of a segment, in offsets from the enemy.
+  addIntersectionCapsule: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
   addLife: (self: Enemy, delta: number) -> (),
   --- Where player shots can hit this enemy, in stage coordinates. Valid for the current frame only: call it every frame.
   setIntersectionCircleToShot: (self: Enemy, x: number, y: number, radius: number) -> (),
   --- The body-contact area that hurts the player. Call it every frame.
   setIntersectionCircleToPlayer: (self: Enemy, x: number, y: number, radius: number) -> (),
+  --- A rectangle that player shots can hit, in stage coordinates, for this frame.
+  setIntersectionRectToShot: (self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
+  --- A rectangle that hurts the player on contact, in stage coordinates, for this frame.
+  setIntersectionRectToPlayer: (self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
+  --- A capsule that player shots can hit, in stage coordinates, for this frame.
+  setIntersectionCapsuleToShot: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
+  --- A capsule that hurts the player on contact, in stage coordinates, for this frame.
+  setIntersectionCapsuleToPlayer: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
   --- Multipliers for the damage of player shots and of spells.
   setDamageRate: (self: Enemy, shot: number, spell: number) -> (),
   setAutoDelete: (self: Enemy, enabled: boolean) -> (),

@@ -1,18 +1,15 @@
 
+#include "StgCollisionDebug.hpp"
 #include "StgEnemy.hpp"
 #include "StgIntersection.hpp"
 #include "StgPlayer.hpp"
 #include "StgShot.hpp"
 #include "StgStageController.hpp"
 
-// The hitbox debug visualizer's setup/render code below is D3D9-only (VERTEX_TLX, RenderObjectTLX,
-// RenderShaderLibrary/D3DX-Effect-based shaders, ParticleRenderer2D) with no straightforward port
-// to the new DxScriptParticleListObject2D/DxScriptPrimitiveObject2D + Rc<Program> API - it would
-// need its geometry/shader setup rewritten from scratch, not just retyped. It stays disabled
-// (a documented no-op, like the other D3DX-Effect-era features with no fixed-uniform-Program
-// equivalent); the intersection math itself (Work()'s space/target bookkeeping, IsIntersected, AddTarget/
-// AddEnemyTarget*) is untouched and fully functional regardless.
-// #define ENABLE_VISUALIZER
+#include "Graphics/FrameRenderer.hpp"
+#include "Graphics/RenderObject.hpp"
+
+#include <chrono>
 
 //*******************************************************************
 // StgIntersectionManager
@@ -23,115 +20,45 @@ StgIntersectionManager::StgIntersectionManager() {
 
   for (size_t iSpace = 0; iSpace < 3; iSpace++) {
     auto spaceRect = rect::fromLTRB(-100.f, -100.f, screenWidth + 100.f, screenHeight + 100.f);
-    listSpace_.push_back(std::make_unique<StgIntersectionSpace>(this, spaceRect));
+    listSpace_.push_back(std::make_unique<StgIntersectionSpace>(spaceRect));
   }
 
-  // Always initialized regardless of ENABLE_VISUALIZER - SetEnableVisualizer/GetVisualizerRenderSubLayer
-  // are real, script-facing entry points read/written independent of whether the debug geometry itself builds.
-  countCircleInstance_ = 0U;
-  countLineVertex_ = 0U;
-  bRenderIntersection_ = false;
+  bRenderIntersection_ = CollisionDebug::options().showHitboxes;
 
   // Overridden by StgStageController::Initialize once StgStageInformation exists (relative
   // to GetShotObjectSubLayer()); this is only the pre-stage-start fallback.
   visualizerRenderSubLayer_ = 25;
-
-#ifdef ENABLE_VISUALIZER
-  {
-    {
-      ShaderManager *shaderManager = ShaderManager::GetBase();
-      RenderShaderLibrary *shaderLib = shaderManager->GetRenderLib();
-
-      // Create unmanaged shaders
-      // ShaderManager is not in charge of releasing/restoring these effects,
-      //    because that is done in RenderShaderLibrary
-
-      shaderVisualizerCircle_ = shaderManager->CreateUnmanagedFromEffect(shaderLib->GetIntersectVisualShader1());
-      shaderVisualizerCircle_->SetTechnique("Render");
-
-      shaderVisualizerLine_ = shaderManager->CreateUnmanagedFromEffect(shaderLib->GetIntersectVisualShader2());
-      shaderVisualizerLine_->SetTechnique("Render");
-    }
-
-    {
-      objIntersectionVisualizerCircle_.reset(new DxScriptParticleListObject2D());
-      objIntersectionVisualizerLine_.reset(new DxScriptPrimitiveObject2D());
-
-      {
-        ParticleRenderer2D *objParticleCircle = objIntersectionVisualizerCircle_->GetParticlePointer();
-
-        objIntersectionVisualizerCircle_->SetPrimitiveType(D3DPT_TRIANGLESTRIP);
-        objIntersectionVisualizerCircle_->SetShader(shaderVisualizerCircle_);
-
-        uint16_t numEdge = 48u;
-        objIntersectionVisualizerCircle_->SetVertexCount(numEdge + 1U);
-        {
-          Vec<uint16_t> index;
-          index.resize(numEdge * 2U);
-          for (uint16_t i = 0; i < numEdge; ++i) {
-            index[i * 2U + 0] = i;
-            index[i * 2U + 1] = 0;
-          }
-          index.push_back(1);
-          index.push_back(0);
-          objParticleCircle->SetVertexIndices(index);
-        }
-
-        VERTEX_TLX vert;
-        vert.position = vec4(0, 0, 1, 1);
-        vert.texcoord = vec2(0, 0);
-        vert.diffuse_color = 0x80ffffff;
-
-        objParticleCircle->RenderObjectTLX::SetVertex(0, vert);
-        for (size_t i = 0; i < numEdge; ++i) {
-          float angle = i / (float)numEdge * (float)GM_PI_X2;
-          vert.position = vec4(cosf(angle), sinf(angle), 1, 1);
-          objParticleCircle->RenderObjectTLX::SetVertex(i + 1, vert);
-        }
-      }
-
-      {
-        objIntersectionVisualizerLine_->SetPrimitiveType(D3DPT_TRIANGLELIST);
-        objIntersectionVisualizerLine_->SetVertexShaderRendering(true);
-        objIntersectionVisualizerLine_->SetVertexCount(65536U); // 10922 max renders
-
-        objIntersectionVisualizerLine_->SetShader(shaderVisualizerLine_);
-      }
-    }
-  }
-#endif
 }
 
 StgIntersectionManager::~StgIntersectionManager() {}
 
 void StgIntersectionManager::Work() {
-#ifdef ENABLE_VISUALIZER
-  objIntersectionVisualizerCircle_->CleanUp();
-  objIntersectionVisualizerLine_->CleanUp();
-  {
-    RenderObjectTLX *objParticleLine = objIntersectionVisualizerLine_->GetRenderObject();
-    VERTEX_TLX *ptrVert = objParticleLine->GetVertex(0);
-    memset(ptrVert, 0x00, sizeof(VERTEX_TLX) * countLineVertex_);
-  }
-  countCircleInstance_ = 0U;
-  countLineVertex_ = 0U;
-#endif
-
   listEnemyTargetPoint_ = listEnemyTargetPointNext_;
   listEnemyTargetPointNext_.clear();
 
-  size_t totalCheck = 0;
-  size_t totalTarget = 0;
+  SnapshotHitboxes(); // (not timed: only there while the display is on)
+
+  using Clock = std::chrono::steady_clock;
+  const auto start = Clock::now();
+  Clock::duration pairing{}, clearing{};
+  lastWork_ = {};
+
+  // What is added from here on (nothing, as things are) is not released with this Work()'s targets
+  retiring_.swap(retained_);
 
   for (auto &space : listSpace_) {
-    auto listCheck = space->CreateIntersectionCheckList();
+    const auto beforePairs = Clock::now();
+    const auto &listCheck = space->CreateIntersectionCheckList();
+    pairing += Clock::now() - beforePairs;
 
-    for (auto &targetPair : listCheck) {
-      auto &[targetA, targetB] = targetPair;
+    for (const auto &targetPair : listCheck) {
+      const auto &[targetA, targetB] = targetPair;
 
       if (targetA == nullptr || targetB == nullptr) continue;
 
       if (IsIntersected(targetA, targetB)) {
+        ++lastWork_.hits;
+
         auto ptrA = targetA->GetObject().lock();
         auto ptrB = targetB->GetObject().lock();
 
@@ -148,262 +75,250 @@ void StgIntersectionManager::Work() {
       }
     }
 
-    totalCheck += listCheck.size();
-    totalTarget += space->CountTarget();
+    lastWork_.candidates += listCheck.size();
+    lastWork_.targets += space->CountTarget();
+
+    const auto beforeClear = Clock::now();
     space->ClearTarget();
+    clearing += Clock::now() - beforeClear;
   }
 
+  const auto beforeRelease = Clock::now();
+  retiring_.clear();
+  clearing += Clock::now() - beforeRelease;
+
+  using Microseconds = std::chrono::duration<float, std::micro>;
+  lastWork_.pairUs = Microseconds(pairing).count();
+  lastWork_.clearUs = Microseconds(clearing).count();
+  lastWork_.hitUs = Microseconds(Clock::now() - start - pairing - clearing).count();
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+// The hitbox display: every hit area that was in a list this frame, so exactly what was tested. (Items are not in these
+// lists: they are picked up by distance, see StgItemManager::Work.)
+//----------------------------------------------------------------------------------------------------------------------
+namespace {
+struct HitboxStyle {
+  int order; // drawn from the lowest up: the player's own areas end on top
+  u8color4 color;
+};
+
+HitboxStyle hitboxStyle(StgIntersectionTarget *target) {
+  switch (target->GetTargetType()) {
+  case StgIntersectionTarget::TYPE_ENEMY_SHOT:
+    return {0, u8color4{255, 40, 40, 255}};
+  case StgIntersectionTarget::TYPE_ENEMY:
+    return {1, u8color4{255, 240, 16, 255}};
+  case StgIntersectionTarget::TYPE_PLAYER_SHOT:
+    return {2, u8color4{48, 112, 255, 255}};
+  case StgIntersectionTarget::TYPE_PLAYER_SPELL:
+    return {3, u8color4{24, 224, 255, 255}};
+  case StgIntersectionTarget::TYPE_PLAYER:
+    break;
+  }
+  auto *player = dynamic_cast<StgIntersectionTarget_Player *>(target);
+  if (player && player->IsGraze()) return {4, u8color4{48, 212, 48, 150}};
+  return {5, u8color4{64, 255, 64, 255}};
+}
+} // namespace
+
+void StgIntersectionManager::SnapshotHitboxes() {
+  hitboxes_.clear();
+  if (!bRenderIntersection_) return;
+
+  Vec<StgIntersectionTarget *> targets;
+  for (const auto &space : listSpace_)
+    space->AppendTargets(targets);
+
+  // a target in two lists is drawn once
+  std::ranges::sort(targets);
+  targets.erase(std::ranges::unique(targets).begin(), targets.end());
+  std::ranges::stable_sort(targets, {}, [](StgIntersectionTarget *target) { return hitboxStyle(target).order; });
+
+  hitboxes_.reserve(targets.size());
+  for (StgIntersectionTarget *target : targets) {
+    InstanceData instance{};
+    instance.color = hitboxStyle(target).color;
+
+    // posEx = centre and corner radius, scaleEx = half extents of the box, angleEx = its axis (see shaders/hitbox.glsl)
+    if (auto *circle = dynamic_cast<StgIntersectionTarget_Circle *>(target)) {
+      const DxCircle &shape = circle->GetCircle();
+      instance.posEx = vec4{shape.GetX(), shape.GetY(), 0.f, shape.GetR()};
+      instance.angleEx = vec4{1.f, 0.f, 0.f, 0.f};
+    } else if (auto *line = dynamic_cast<StgIntersectionTarget_Line *>(target)) {
+      const DxWidthLine &shape = line->GetLine();
+      const vec2 from{shape.GetX1(), shape.GetY1()}, to{shape.GetX2(), shape.GetY2()};
+      const float length = glm::length(to - from);
+      if (length == 0.f) continue; // covers nothing
+      const vec2 centre = (from + to) * 0.5f, axis = (to - from) / length;
+      instance.posEx = vec4{centre, 0.f, 0.f};
+      instance.scaleEx = vec4{length * 0.5f, std::max(std::abs(shape.GetWidth()), 1.f) * 0.5f, 0.f, 0.f};
+      instance.angleEx = vec4{axis, 0.f, 0.f};
+    } else if (auto *box = dynamic_cast<StgIntersectionTarget_Box *>(target)) {
+      const DxRoundedBox &shape = box->GetBox();
+      instance.posEx = vec4{shape.GetCenter(), 0.f, shape.GetRadius()};
+      instance.scaleEx = vec4{shape.GetHalf(), 0.f, 0.f};
+      instance.angleEx = vec4{shape.GetAxis(), 0.f, 0.f};
+    } else {
+      continue;
+    }
+    hitboxes_.push_back(instance);
+  }
 }
 
 void StgIntersectionManager::RenderVisualizer() {
-#ifdef ENABLE_VISUALIZER
-  if (!bRenderIntersection_) return;
+  if (!bRenderIntersection_ || hitboxes_.empty()) return;
 
-  if (countCircleInstance_ > 0U) {
-    objIntersectionVisualizerCircle_->Render();
+  if (!hitboxList_) {
+    hitboxList_ = std::make_unique<danmakufu::ParticleList2D>();
+    hitboxList_->destinationRect(rect{-1.f, -1.f, 2.f, 2.f}); // the square the shader stretches over each shape
+    hitboxList_->material.shader = danmakufu::ShaderManager::instance().builtin("hitbox");
+    hitboxList_->layer = RenderLayer::World;
   }
-  if (countLineVertex_ > 0U) {
-    objIntersectionVisualizerLine_->Render();
-  }
-#endif
+
+  // the list forgets its instances once drawn, so they are handed over for every draw
+  for (const InstanceData &instance : hitboxes_)
+    hitboxList_->addInstance(instance);
+
+  hitboxList_->subLayer = visualizerRenderSubLayer_;
+  FrameRenderer::instance().layers().enqueue(*hitboxList_);
 }
 
-void StgIntersectionManager::AddTarget(Rc<StgIntersectionTarget> target) {
-  if (target == nullptr) return;
-  // if (auto obj = target->GetObject().lock()) {
-  {
-    StgIntersectionTarget::Type type = target->GetTargetType();
-    switch (type) {
-    case StgIntersectionTarget::TYPE_PLAYER: {
-      listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetA(target);
-      break;
-    }
-    case StgIntersectionTarget::TYPE_PLAYER_SHOT:
-    case StgIntersectionTarget::TYPE_PLAYER_SPELL: {
-      listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetA(target);
-      if (auto obj = target->GetObject().lock()) {
-        bool bEraseShot = false;
-
-        if (type == StgIntersectionTarget::TYPE_PLAYER_SHOT) {
-          StgShotObject *shot = (StgShotObject *)obj.get();
-          if (shot) bEraseShot = shot->IsEraseShot();
-        } else if (type == StgIntersectionTarget::TYPE_PLAYER_SPELL) {
-          StgPlayerSpellObject *spell = (StgPlayerSpellObject *)obj.get();
-          if (spell) bEraseShot = spell->IsEraseShot();
-        }
-
-        if (bEraseShot) listSpace_[SPACE_PLAYERSHOT_ENEMYSHOT]->RegistTargetA(target);
-      }
-      break;
-    }
-    case StgIntersectionTarget::TYPE_ENEMY: {
-      if (auto obj = target->GetObject().lock()) {
-        listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
-        listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
-
-        if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
-          auto objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj);
-          if (objEnemy) {
-            ivec2 pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
-            StgIntersectionTargetPoint tp;
-            tp.SetObjectRef(objEnemy);
-            tp.SetPoint(pos);
-            listEnemyTargetPointNext_.push_back(tp);
-          }
-        }
-      }
-
-      break;
-    }
-    case StgIntersectionTarget::TYPE_ENEMY_SHOT: {
-      listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
-      listSpace_[SPACE_PLAYERSHOT_ENEMYSHOT]->RegistTargetB(target);
-      break;
-    }
-    }
-  }
+void StgIntersectionManager::AddTarget(const Rc<StgIntersectionTarget> &target) {
+  if (target != nullptr && Route(target.get())) retained_.push_back(target);
 }
 
-void StgIntersectionManager::AddEnemyTargetToShot(Rc<StgIntersectionTarget> target) {
-  // target->SetMortonNumber(-1);
-  // target->ClearObjectIntersectedIdList();
+bool StgIntersectionManager::Route(StgIntersectionTarget *target) {
+  bool entered = false;
 
-  StgIntersectionTarget::Type type = target->GetTargetType();
+  const StgIntersectionTarget::Type type = target->GetTargetType();
   switch (type) {
-  case StgIntersectionTarget::TYPE_ENEMY: {
-    listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
-
-    if (auto circle = std::dynamic_pointer_cast<StgIntersectionTarget_Circle>(target)) {
-      if (Rc<StgIntersectionObject> obj = target->GetObject().lock()) {
-        if (Rc<StgEnemyObject> objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(obj)) {
-          ivec2 pos = {(int)circle->GetCircle().GetX(), (int)circle->GetCircle().GetY()};
-          StgIntersectionTargetPoint tp;
-          tp.SetObjectRef(objEnemy);
-          tp.SetPoint(pos);
-          listEnemyTargetPointNext_.push_back(tp);
-        }
-      }
-    }
-
-    break;
-  }
-  }
-}
-
-void StgIntersectionManager::AddEnemyTargetToPlayer(Rc<StgIntersectionTarget> target) {
-  // target->SetMortonNumber(-1);
-  // target->ClearObjectIntersectedIdList();
-
-  StgIntersectionTarget::Type type = target->GetTargetType();
-  switch (type) {
-  case StgIntersectionTarget::TYPE_ENEMY: {
-    listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
-    break;
-  }
-  }
-}
-
-bool StgIntersectionManager::IsIntersected(StgIntersectionTarget *p1, StgIntersectionTarget *p2) {
-  if (p1 != nullptr && p2 != nullptr) {
-    StgIntersectionTarget::Shape shape1 = p1->GetShape();
-    StgIntersectionTarget::Shape shape2 = p2->GetShape();
-
-    if (shape1 == StgIntersectionTarget::SHAPE_CIRCLE && shape2 == StgIntersectionTarget::SHAPE_CIRCLE) {
-      StgIntersectionTarget_Circle *c1 = dynamic_cast<StgIntersectionTarget_Circle *>(p1);
-      StgIntersectionTarget_Circle *c2 = dynamic_cast<StgIntersectionTarget_Circle *>(p2);
-      if (c1 == nullptr || c2 == nullptr) goto lab_fail;
-      return DxIntersect::Circle_Circle(&c1->GetCircle(), &c2->GetCircle());
-    } else if (shape1 == StgIntersectionTarget::SHAPE_LINE && shape2 == StgIntersectionTarget::SHAPE_LINE) {
-      StgIntersectionTarget_Line *l1 = dynamic_cast<StgIntersectionTarget_Line *>(p1);
-      StgIntersectionTarget_Line *l2 = dynamic_cast<StgIntersectionTarget_Line *>(p2);
-      if (l1 == nullptr || l2 == nullptr) goto lab_fail;
-      return DxIntersect::LineW_LineW(&l1->GetLine(), &l2->GetLine());
-    } else if ((shape1 == StgIntersectionTarget::SHAPE_CIRCLE && shape2 == StgIntersectionTarget::SHAPE_LINE) ||
-               (shape1 == StgIntersectionTarget::SHAPE_LINE && shape2 == StgIntersectionTarget::SHAPE_CIRCLE)) {
-      StgIntersectionTarget_Circle *c = nullptr;
-      StgIntersectionTarget_Line *l = nullptr;
-      if (shape1 == StgIntersectionTarget::SHAPE_CIRCLE) {
-        c = dynamic_cast<StgIntersectionTarget_Circle *>(p1);
-        l = dynamic_cast<StgIntersectionTarget_Line *>(p2);
-      } else {
-        c = dynamic_cast<StgIntersectionTarget_Circle *>(p2);
-        l = dynamic_cast<StgIntersectionTarget_Line *>(p1);
-      }
-
-      if (c == nullptr || l == nullptr) goto lab_fail;
-      return DxIntersect::Circle_LineW(&c->GetCircle(), &l->GetLine());
-    }
-  }
-lab_fail:
-  return false;
-}
-
-void StgIntersectionManager::AddVisualization(Rc<StgIntersectionTarget> &target) {
-#ifdef ENABLE_VISUALIZER
-  if (!bRenderIntersection_ || target == nullptr) return;
-
-  ParticleRenderer2D *objParticleCircle = objIntersectionVisualizerCircle_->GetParticlePointer();
-  RenderObjectTLX *objParticleLine = objIntersectionVisualizerLine_->GetRenderObject();
-
-  D3DCOLOR color = 0xffffffff;
-  switch (target->GetTargetType()) {
   case StgIntersectionTarget::TYPE_PLAYER: {
-    if (dynamic_cast<StgIntersectionTarget_Player *>(target.get())->IsGraze())
-      color = D3DCOLOR_ARGB(192, 48, 212, 48);
-    else
-      color = D3DCOLOR_XRGB(0, 255, 0);
+    entered = listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetA(target);
     break;
   }
   case StgIntersectionTarget::TYPE_PLAYER_SHOT:
-    color = D3DCOLOR_XRGB(32, 32, 255);
-    break;
-  case StgIntersectionTarget::TYPE_PLAYER_SPELL:
-    color = D3DCOLOR_XRGB(24, 224, 255);
-    break;
-  case StgIntersectionTarget::TYPE_ENEMY:
-    color = D3DCOLOR_XRGB(255, 240, 16);
-    break;
-  case StgIntersectionTarget::TYPE_ENEMY_SHOT:
-    color = D3DCOLOR_XRGB(255, 16, 16);
-    break;
-  }
+  case StgIntersectionTarget::TYPE_PLAYER_SPELL: {
+    entered = listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetA(target);
+    if (auto obj = target->GetObject().lock()) {
+      bool bEraseShot = false;
 
-  switch (target->GetShape()) {
-  case StgIntersectionTarget::SHAPE_CIRCLE: {
-    StgIntersectionTarget_Circle *pTarget = dynamic_cast<StgIntersectionTarget_Circle *>(target.get());
-    DxCircle &circle = pTarget->GetCircle();
-
-    objParticleCircle->SetInstancePosition(circle.GetX(), circle.GetY(), 0.0f);
-    objParticleCircle->SetInstanceScale(circle.GetR(), 1.0f, 1.0f);
-    objParticleCircle->SetInstanceColor(color);
-
-    objParticleCircle->AddInstance();
-    ++countCircleInstance_;
-
-    break;
-  }
-  case StgIntersectionTarget::SHAPE_LINE: {
-    if (countLineVertex_ >= (65536U / 6U) * 6U) break;
-
-    StgIntersectionTarget_Line *pTarget = dynamic_cast<StgIntersectionTarget_Line *>(target.get());
-    DxWidthLine &line = pTarget->GetLine();
-
-    DxLine splitLines[2];
-    size_t countSplit = DxIntersect::SplitWidthLine(splitLines, &line, 1.0f, true);
-
-    if (countSplit > 0U) {
-      vec2 posList[4] = {vec2(splitLines[0].GetX1(), splitLines[0].GetY1()),
-                                vec2(splitLines[0].GetX2(), splitLines[0].GetY2()),
-                                vec2(splitLines[1].GetX1(), splitLines[1].GetY1()),
-                                vec2(splitLines[1].GetX2(), splitLines[1].GetY2())};
-
-      VERTEX_TLX verts[4];
-      for (size_t i = 0; i < 4; ++i) {
-        verts[i].position = vec4(posList[i].x, posList[i].y, 1, 1);
-        verts[i].texcoord = vec2(0, 0);
-        verts[i].diffuse_color = 0x80000000 | (color & 0x00ffffff);
+      if (type == StgIntersectionTarget::TYPE_PLAYER_SHOT) {
+        StgShotObject *shot = (StgShotObject *)obj.get();
+        if (shot) bEraseShot = shot->IsEraseShot();
+      } else if (type == StgIntersectionTarget::TYPE_PLAYER_SPELL) {
+        StgPlayerSpellObject *spell = (StgPlayerSpellObject *)obj.get();
+        if (spell) bEraseShot = spell->IsEraseShot();
       }
-      objParticleLine->SetVertex(countLineVertex_ + 0, verts[0]);
-      objParticleLine->SetVertex(countLineVertex_ + 1, verts[1]);
-      objParticleLine->SetVertex(countLineVertex_ + 2, verts[2]);
-      objParticleLine->SetVertex(countLineVertex_ + 3, verts[1]);
-      objParticleLine->SetVertex(countLineVertex_ + 4, verts[2]);
-      objParticleLine->SetVertex(countLineVertex_ + 5, verts[3]);
-      countLineVertex_ += 6U;
-    }
 
+      if (bEraseShot) entered |= listSpace_[SPACE_PLAYERSHOT_ENEMYSHOT]->RegistTargetA(target);
+    }
+    break;
+  }
+  case StgIntersectionTarget::TYPE_ENEMY: {
+    if (!target->GetObject().expired()) {
+      entered = listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
+      entered |= listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target);
+      AddEnemyTargetPoint(target);
+    }
+    break;
+  }
+  case StgIntersectionTarget::TYPE_ENEMY_SHOT: {
+    entered = listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target);
+    entered |= listSpace_[SPACE_PLAYERSHOT_ENEMYSHOT]->RegistTargetB(target);
     break;
   }
   }
-#endif
+  return entered;
 }
 
-//*******************************************************************
-// StgIntersectionCheckList
-//*******************************************************************
-StgIntersectionCheckList::StgIntersectionCheckList() : count_(0) {}
-
-void StgIntersectionCheckList::AddTargetPair(Rc<StgIntersectionTarget> &targetA,
-                                             Rc<StgIntersectionTarget> &targetB) {
-  auto pair = std::make_pair(targetA, targetB);
-  if (listTargetPair_.size() <= count_) {
-    listTargetPair_.push_back(pair);
-  } else {
-    listTargetPair_[count_] = pair;
+// Where homing shots and scripts find enemies: the centres of their circles and boxes
+void StgIntersectionManager::AddEnemyTargetPoint(StgIntersectionTarget *target) {
+  vec2 centre;
+  switch (target->GetShape()) {
+  case StgIntersectionTarget::SHAPE_CIRCLE: {
+    const DxCircle &circle = static_cast<StgIntersectionTarget_Circle *>(target)->GetCircle();
+    centre = vec2{circle.GetX(), circle.GetY()};
+    break;
   }
-  ++count_;
+  case StgIntersectionTarget::SHAPE_BOX:
+    centre = static_cast<StgIntersectionTarget_Box *>(target)->GetBox().GetCenter();
+    break;
+  default:
+    return;
+  }
+
+  auto objEnemy = std::dynamic_pointer_cast<StgEnemyObject>(target->GetObject().lock());
+  if (!objEnemy) return;
+
+  ivec2 pos = {(int)centre.x, (int)centre.y};
+  StgIntersectionTargetPoint tp;
+  tp.SetObjectRef(objEnemy);
+  tp.SetPoint(pos);
+  listEnemyTargetPointNext_.push_back(tp);
+}
+
+void StgIntersectionManager::AddEnemyTargetToShot(const Rc<StgIntersectionTarget> &target) {
+  if (target->GetTargetType() != StgIntersectionTarget::TYPE_ENEMY) return;
+
+  if (listSpace_[SPACE_PLAYERSHOT_ENEMY]->RegistTargetB(target.get())) retained_.push_back(target);
+  AddEnemyTargetPoint(target.get());
+}
+
+void StgIntersectionManager::AddEnemyTargetToPlayer(const Rc<StgIntersectionTarget> &target) {
+  if (target->GetTargetType() != StgIntersectionTarget::TYPE_ENEMY) return;
+
+  if (listSpace_[SPACE_PLAYER_ENEMY]->RegistTargetB(target.get())) retained_.push_back(target);
+}
+
+bool StgIntersectionManager::IsIntersected(StgIntersectionTarget *p1, StgIntersectionTarget *p2) {
+  if (p1 == nullptr || p2 == nullptr) return false;
+
+  // the shape tag says what a target is (each class sets its own), so no dynamic_cast is needed
+  const auto circle = [](StgIntersectionTarget *p) { return &static_cast<StgIntersectionTarget_Circle *>(p)->GetCircle(); };
+  const auto line = [](StgIntersectionTarget *p) { return &static_cast<StgIntersectionTarget_Line *>(p)->GetLine(); };
+  const auto box = [](StgIntersectionTarget *p) { return &static_cast<StgIntersectionTarget_Box *>(p)->GetBox(); };
+
+  // in the order of the tags (circle, line, box), so each pair of shapes is written once
+  if (p1->GetShape() > p2->GetShape()) std::swap(p1, p2);
+
+  switch (p1->GetShape()) {
+  case StgIntersectionTarget::SHAPE_CIRCLE:
+    switch (p2->GetShape()) {
+    case StgIntersectionTarget::SHAPE_CIRCLE:
+      return DxIntersect::Circle_Circle(circle(p1), circle(p2));
+    case StgIntersectionTarget::SHAPE_LINE:
+      return DxIntersect::Circle_LineW(circle(p1), line(p2));
+    case StgIntersectionTarget::SHAPE_BOX:
+      return DxIntersect::Circle_Box(circle(p1), box(p2));
+    }
+    break;
+  case StgIntersectionTarget::SHAPE_LINE:
+    if (p2->GetShape() == StgIntersectionTarget::SHAPE_LINE) return DxIntersect::LineW_LineW(line(p1), line(p2));
+    return DxIntersect::Box_LineW(box(p2), line(p1));
+  case StgIntersectionTarget::SHAPE_BOX:
+    return DxIntersect::Box_Box(box(p1), box(p2));
+  }
+  return false;
 }
 
 //*******************************************************************
 // StgIntersectionSpace
 //*******************************************************************
-StgIntersectionSpace::StgIntersectionSpace(StgIntersectionManager *manager, rect spaceRect)
-    : manager(manager), spaceRect_(spaceRect) {}
+StgIntersectionSpace::StgIntersectionSpace(rect spaceRect) : spaceRect_(spaceRect) {}
 
-bool StgIntersectionSpace::RegistTarget(ListTarget *pVec, Rc<StgIntersectionTarget> &target) {
-  if (!spaceRect_.intersects(target->GetIntersectionSpaceRect())) return false;
-  pVec->push_back(target);
+bool StgIntersectionSpace::RegistTarget(ListTarget &list, StgIntersectionTarget *target) {
+  const rect &box = target->GetIntersectionSpaceRect();
+  if (!spaceRect_.intersects(box)) return false;
+  list.push_back({box, target});
   return true;
+}
+
+void StgIntersectionSpace::AppendTargets(Vec<StgIntersectionTarget *> &out) const {
+  for (const ListTarget *list : {&pairTargetList_.first, &pairTargetList_.second}) {
+    for (const Entry &entry : *list)
+      out.push_back(entry.target);
+  }
 }
 
 void StgIntersectionSpace::ClearTarget() {
@@ -411,70 +326,26 @@ void StgIntersectionSpace::ClearTarget() {
   pairTargetList_.second.clear();
 }
 
-Vec<StgIntersectionSpace::TargetCheckListPair> StgIntersectionSpace::CreateIntersectionCheckList() {
-  ListTarget &listTargetA = pairTargetList_.first;
-  ListTarget &listTargetB = pairTargetList_.second;
+const Vec<StgIntersectionSpace::TargetCheckListPair> &StgIntersectionSpace::CreateIntersectionCheckList() {
+  const ListTarget &listA = pairTargetList_.first;
+  const ListTarget &listB = pairTargetList_.second;
 
-  Mutex &criticalSection = manager->GetLock();
+  candidates_.clear();
+  const auto check = [this](const Entry &a, const Entry &b) {
+    if (a.box.intersects(b.box)) candidates_.push_back({a.target, b.target});
+  };
 
-  Vec<StgIntersectionSpace::TargetCheckListPair> res;
-
-#ifdef ENABLE_VISUALIZER
-  if (manager->IsEnableVisualizer()) {
-    for (auto &pTarget : listTargetA)
-      manager->AddVisualization(pTarget);
-    for (auto &pTarget : listTargetB)
-      manager->AddVisualization(pTarget);
-  }
-#endif
-
-  if (listTargetA.size() > 0 && listTargetB.size() > 0) {
-    auto CheckSpaceRect = [&](StgIntersectionTarget *targetA, StgIntersectionTarget *targetB) {
-      if (targetA == nullptr || targetB == nullptr) return;
-
-      auto &boundA = targetA->GetIntersectionSpaceRect();
-      auto &boundB = targetB->GetIntersectionSpaceRect();
-
-      if (boundA.intersects(boundB)) {
-        Lock lock(criticalSection);
-
-        res.push_back({targetA, targetB});
-      }
-    };
-
-    // ParallelFor doesn't exist anywhere in the repo anymore (removed, not just moved, during the
-    // Utility.hpp reorganization) - this is a performance optimization, not a correctness
-    // requirement, so fall back to a plain sequential loop rather than reintroducing a parallel
-    // utility of our own.
-    if (listTargetA.size() >= listTargetB.size()) {
-      for (size_t i = 0; i < listTargetA.size(); ++i) {
-        auto &targetA = listTargetA[i];
-        for (auto &targetB : listTargetB) {
-          CheckSpaceRect(targetA.get(), targetB.get());
-        }
-      }
-    } else {
-      for (size_t i = 0; i < listTargetB.size(); ++i) {
-        auto &targetB = listTargetB[i];
-        for (auto &targetA : listTargetA) {
-          CheckSpaceRect(targetA.get(), targetB.get());
-        }
-      }
-    }
-
-    /*
-    //No multithreading mode
-    for (auto itrA = pListTargetA->begin(); itrA != pListTargetA->end(); ++itrA) {
-            StgIntersectionTarget* pTargetA = itrA->get();
-            for (auto itrB = pListTargetB->begin(); itrB != pListTargetB->end(); ++itrB) {
-                    StgIntersectionTarget* pTargetB = itrB->get();
-                    CheckSpaceRect(pTargetA, pTargetB);
-            }
-    }
-    */
+  if (listA.size() >= listB.size()) {
+    for (const Entry &a : listA)
+      for (const Entry &b : listB)
+        check(a, b);
+  } else {
+    for (const Entry &b : listB)
+      for (const Entry &a : listA)
+        check(a, b);
   }
 
-  return res;
+  return candidates_;
 }
 
 //*******************************************************************
@@ -504,6 +375,10 @@ void StgIntersectionObject::AddIntersectionRelativeTarget(Rc<StgIntersectionTarg
     case StgIntersectionTarget::SHAPE_LINE:
       if (StgIntersectionTarget_Line *pTarget = dynamic_cast<StgIntersectionTarget_Line *>(target.get()))
         pOrgShape = new DxWidthLine(pTarget->GetLine());
+      break;
+    case StgIntersectionTarget::SHAPE_BOX:
+      if (StgIntersectionTarget_Box *pTarget = dynamic_cast<StgIntersectionTarget_Box *>(target.get()))
+        pOrgShape = new DxRoundedBox(pTarget->GetBox());
       break;
     }
     newTarget.orgShape = pOrgShape; // Original
@@ -541,6 +416,11 @@ void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float p
       shapeRel.SetY1(pLineOrg->GetY1() + posY);
       shapeRel.SetX2(pLineOrg->GetX2() + posX);
       shapeRel.SetY2(pLineOrg->GetY2() + posY);
+    } else if (shape == StgIntersectionTarget::SHAPE_BOX) {
+      const DxRoundedBox *pBoxOrg = dynamic_cast<const DxRoundedBox *>(pShapeOrg);
+      DxRoundedBox &shapeRel = dynamic_cast<StgIntersectionTarget_Box *>(targetRel)->GetBox();
+
+      shapeRel.SetCenter(pBoxOrg->GetCenter() + vec2{posX, posY});
     } else
       continue;
 
@@ -596,6 +476,9 @@ String StgIntersectionTarget::infoAsString() {
     break;
   case SHAPE_LINE:
     res += "LINE";
+    break;
+  case SHAPE_BOX:
+    res += "BOX";
     break;
   }
   res += "] ";

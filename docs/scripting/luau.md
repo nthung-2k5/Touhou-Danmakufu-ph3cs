@@ -68,6 +68,41 @@ priorities in the world layer: the player 0.3, enemies and items 0.4, shots 0.5;
 layers. The functions that take a range (`RenderTexture.render`, `RenderTexture.setRenderPrioritiesVisible`),
 `Stage.setShotRenderPriorities` and `Camera2D.FOCUS_PERMIT_RENDER_PRIORITY` count in whole hundredths, 0-100; they refuse a fraction.
 
+## Hit areas
+
+Collision shapes are circles, lasers (flat-ended lines), and rectangles and capsules. A **rectangle** is given by its centre,
+width, height, the angle its width runs along (0 by default) and a corner radius that rounds the corners within that size. A
+**capsule** is everything within a radius of a segment. `--show-hitboxes` (or `Stage.setHitboxDisplay(true)`) draws them all.
+
+| Whose | Circle | Rectangle and capsule | How long they last |
+|---|---|---|---|
+| Shot | `setHitCircle`, `addHitCircle` | `setHitRect`, `addHitRect`, `setHitCapsule`, `addHitCapsule` | until changed |
+| Enemy, following it | `addIntersectionCircle` | `addIntersectionRect`, `addIntersectionCapsule` | as long as the enemy |
+| Enemy, per frame | `setIntersectionCircleToShot` / `ToPlayer` | `setIntersectionRect...`, `setIntersectionCapsule...` | one frame |
+| Bomb (`SpellArea`) | `setCircle` | `setRect`, `setCapsule` | one frame |
+
+- A script's own hit areas on a shot are offsets **in stage coordinates** and do not turn with the shot. `set...` replaces every
+  one the script gave before and `add...` adds one; either way the graphic's own hit areas are no longer used. On a straight
+  laser they replace its line.
+- Enemy areas that follow an enemy move with it but do not turn.
+- The player's hit area is a circle (`addIntersectionCircle`).
+- A rectangle without a width or a height, or a capsule without a radius, hits nothing.
+- Shapes are tested once a frame, so something that moves farther than the two shapes' size in a frame can pass through.
+
+### In a shot sheet
+
+Beside `collision = (radius)` or `collision = (radius, x, y)`, a `ShotData` block can have any number of:
+
+```
+collision_capsule = (radius, x1, y1, x2, y2)
+collision_rect    = (width, height)
+collision_rect    = (width, height, x, y, angle, cornerRadius)   // angle and cornerRadius may be left out
+```
+
+These **turn with the graphic**. Their coordinates are those of `collision`, as in ph3: from the graphic's centre as it is drawn
+in the sheet, **x to its right and y toward its top** (so a blade pointing up reaches toward positive y), and angles (in
+degrees) turn from right toward the top. A block that gives any hit area gets no default circle.
+
 ## Tasks
 
 Everything a script does over time runs in tasks, which are coroutines advanced once per frame in the order they started:

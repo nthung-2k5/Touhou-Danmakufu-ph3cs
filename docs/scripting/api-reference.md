@@ -247,9 +247,15 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 | `life` | `number` |  |
 | `lifeDelta` | `number` | How much life changed last frame: negative means the enemy took damage since the frame before (read-only). |
 | `addIntersectionCircle` | `(self: Enemy, offsetX: number, offsetY: number, radius: number) -> ()` | A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves. |
+| `addIntersectionRect` | `(self: Enemy, offsetX: number, offsetY: number, width: number, height: number, angle: number?, cornerRadius: number?) -> ()` | A hit rectangle that follows the enemy (it does not turn); width runs along angle (degrees). |
+| `addIntersectionCapsule` | `(self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> ()` | A hit capsule that follows the enemy: everything within radius of a segment, in offsets from the enemy. |
 | `addLife` | `(self: Enemy, delta: number) -> ()` |  |
 | `setIntersectionCircleToShot` | `(self: Enemy, x: number, y: number, radius: number) -> ()` | Where player shots can hit this enemy, in stage coordinates. Valid for the current frame only: call it every frame. |
 | `setIntersectionCircleToPlayer` | `(self: Enemy, x: number, y: number, radius: number) -> ()` | The body-contact area that hurts the player. Call it every frame. |
+| `setIntersectionRectToShot` | `(self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> ()` | A rectangle that player shots can hit, in stage coordinates, for this frame. |
+| `setIntersectionRectToPlayer` | `(self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> ()` | A rectangle that hurts the player on contact, in stage coordinates, for this frame. |
+| `setIntersectionCapsuleToShot` | `(self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> ()` | A capsule that player shots can hit, in stage coordinates, for this frame. |
+| `setIntersectionCapsuleToPlayer` | `(self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> ()` | A capsule that hurts the player on contact, in stage coordinates, for this frame. |
 | `setDamageRate` | `(self: Enemy, shot: number, spell: number) -> ()` | Multipliers for the damage of player shots and of spells. |
 | `setAutoDelete` | `(self: Enemy, enabled: boolean) -> ()` |  |
 | `deleteFrame` | `number` | ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only). |
@@ -1016,6 +1022,10 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `penetration` | `number` | How many hits the shot survives. |
 | `setHitCircle` | `(self: Shot, radius: number, offsetX: number?, offsetY: number?) -> ()` | The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries. |
 | `addHitCircle` | `(self: Shot, radius: number, offsetX: number, offsetY: number) -> ()` | One more hit circle besides the shot's own; setHitCircle replaces them all. |
+| `setHitRect` | `(self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> ()` | The shot's own hit rectangle, in stage offsets from it; width runs along angle (degrees). Replaces its other hit areas. |
+| `addHitRect` | `(self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> ()` | One more hit rectangle besides the shot's own. |
+| `setHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. |
+| `addHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | One more hit capsule besides the shot's own. |
 | `configureLaser` | `(self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> ()` | For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading. |
 | `delay` | `number` | ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt. |
 | `graphic` | `number` | ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId). |
@@ -1115,6 +1125,8 @@ A player bomb's damage area (the old ObjSpell): invisible; hurts the enemies it 
 | `damage` | `number` | Damage per frame to an enemy inside the area. |
 | `eraseShot` | `boolean` | Whether enemy shots in the area are erased (on by default). |
 | `setCircle` | `(self: SpellArea, x: number, y: number, radius: number) -> ()` | The circle, in playfield coordinates; valid for this frame only. |
+| `setRect` | `(self: SpellArea, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> ()` | A rectangle, in playfield coordinates; width runs along angle (degrees). Valid for this frame only. |
+| `setCapsule` | `(self: SpellArea, x1: number, y1: number, x2: number, y2: number, radius: number) -> ()` | A capsule (everything within radius of a segment), in playfield coordinates. Valid for this frame only. |
 
 ## stage
 
@@ -1146,6 +1158,8 @@ Stage-wide queries: the playfield rectangle, the score counters and the replay-s
 - `Stage.nearestEnemyPositions(x: number, y: number, count: number): { { x: number, y: number } }` - The positions of up to `count` enemy hit areas, nearest first.
 - `Stage.nearestEnemyPosition(x: number, y: number): (number?, number?)` - The position of the enemy hit area closest to (x, y): x, y, or nothing if there is none.
 - `Stage.shake(x: number, y: number)` - Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
+- `Stage.setHitboxDisplay(enabled: boolean)` - Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
+- `Stage.isHitboxDisplayEnabled(): boolean`
 - `Stage.setShotRenderPriorities(shot: number, item: number)` - The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
 - `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)`
 - `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item makes the engine's own bonus item.

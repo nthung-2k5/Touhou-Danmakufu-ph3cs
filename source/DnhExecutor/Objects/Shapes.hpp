@@ -151,6 +151,57 @@ public:
   float GetAngle() const { return ang_; }
 };
 
+// A box turned to an axis, with a radius added all round: everything within `radius` of the box. One shape for what hit
+// areas need beyond circles and lasers - a rectangle (no radius), a capsule (a box with no height: the points within
+// `radius` of a segment) and a rectangle with rounded corners.
+class DxRoundedBox : public DxShapeBase {
+  vec2 center_{0.f, 0.f};
+  vec2 axis_{1.f, 0.f}; // unit: the direction half_.x runs along; half_.y runs across it
+  vec2 half_{0.f, 0.f};
+  float radius_{0.f};
+
+public:
+  DxRoundedBox() = default;
+
+  DxRoundedBox(const vec2 &center, const vec2 &axis, const vec2 &half, const float radius)
+      : center_(center), axis_(axis), half_(half), radius_(radius) {}
+
+  // The points within `radius` of the segment (x1, y1)-(x2, y2)
+  static DxRoundedBox Capsule(const float x1, const float y1, const float x2, const float y2, const float radius) {
+    const vec2 from{x1, y1}, to{x2, y2};
+    const float length = glm::length(to - from);
+    const vec2 axis = length > 0.f ? (to - from) / length : vec2{1.f, 0.f};
+    return DxRoundedBox((from + to) * 0.5f, axis, vec2{length * 0.5f, 0.f}, std::max(radius, 0.f));
+  }
+
+  // A width x height rectangle about (x, y), its width running along `angle` (radians). The corners are rounded within that
+  // size, by at most half the shorter side.
+  static DxRoundedBox Rect(const float x, const float y, const float width, const float height, const float angle = 0.f,
+                           const float cornerRadius = 0.f) {
+    const vec2 half{std::max(width, 0.f) * 0.5f, std::max(height, 0.f) * 0.5f};
+    const float corner = std::clamp(cornerRadius, 0.f, std::min(half.x, half.y));
+    return DxRoundedBox(vec2{x, y}, vec2{std::cos(angle), std::sin(angle)}, half - corner, corner);
+  }
+
+  const vec2 &GetCenter() const { return center_; }
+  void SetCenter(const vec2 &center) { center_ = center; }
+
+  const vec2 &GetAxis() const { return axis_; }
+  vec2 GetCrossAxis() const { return vec2{-axis_.y, axis_.x}; }
+
+  const vec2 &GetHalf() const { return half_; }
+
+  float GetRadius() const { return radius_; }
+
+  // A rectangle with a side of no length has no area, and like a circle of no radius it is not a hit area
+  bool HasArea() const { return radius_ > 0.f || (half_.x > 0.f && half_.y > 0.f); }
+
+  rect GetBounds() const override {
+    const vec2 extent = glm::abs(axis_) * half_.x + glm::abs(GetCrossAxis()) * half_.y + radius_;
+    return rect{center_ - extent, extent * 2.f};
+  }
+};
+
 class DxLine3D : public DxShapeBase {
   Array<vec3, 2> vertex_{};
 

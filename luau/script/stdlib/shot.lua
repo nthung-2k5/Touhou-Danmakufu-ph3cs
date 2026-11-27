@@ -99,6 +99,31 @@ function Shot:addHitCircle(radius, offsetX, offsetY)
   native.Stg_Shot_SetIntersectionCircle(self.handle, offsetX, offsetY, radius, 1)
 end
 
+-- Rectangles and capsules of the shot's own, used like the circles: setHit... replaces every hit area the script gave before,
+-- addHit... adds one, and either way the graphic's shapes are no longer used. Offsets are in stage coordinates from the
+-- shot's position and do not turn with it. (For shapes that turn with the graphic, use collision_rect / collision_capsule
+-- in the shot sheet.)
+-- A rectangle: width runs along `angle` (degrees, 0 by default), about (offsetX, offsetY); cornerRadius rounds the corners
+-- within that size.
+function Shot:setHitRect(width, height, offsetX, offsetY, angle, cornerRadius)
+  native.Stg_Shot_SetIntersectionRect(
+    self.handle, offsetX or 0, offsetY or 0, width, height, angle or 0, cornerRadius or 0, 0)
+end
+
+function Shot:addHitRect(width, height, offsetX, offsetY, angle, cornerRadius)
+  native.Stg_Shot_SetIntersectionRect(
+    self.handle, offsetX or 0, offsetY or 0, width, height, angle or 0, cornerRadius or 0, 1)
+end
+
+-- A capsule: everything within `radius` of the segment from (x1, y1) to (x2, y2).
+function Shot:setHitCapsule(radius, x1, y1, x2, y2)
+  native.Stg_Shot_SetIntersectionCapsule(self.handle, x1, y1, x2, y2, radius, 0)
+end
+
+function Shot:addHitCapsule(radius, x1, y1, x2, y2)
+  native.Stg_Shot_SetIntersectionCapsule(self.handle, x1, y1, x2, y2, radius, 1)
+end
+
 -- ObjShot_SetSpellResist / IsSpellResist: a bomb or a spell does not clear this shot.
 property(Shot, "spellResist",
   function(self) return native.Stg_Shot_IsSpellResist(self.handle) ~= 0 end,

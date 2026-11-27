@@ -1738,6 +1738,29 @@ static int l_Stg_Spell_SetIntersectionCircle(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Spell_SetIntersectionRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Spell_SetIntersectionRect(handle, x, y, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Spell_SetIntersectionCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  Stg_Spell_SetIntersectionCapsule(handle, x1, y1, x2, y2, radius);
+  return 0;
+}
+
 static int l_Stg_GetEnemyIntersectionPosition(lua_State *L) {
   const float x = static_cast<float>(luaL_checknumber(L, 1));
   const float y = static_cast<float>(luaL_checknumber(L, 2));
@@ -1778,6 +1801,18 @@ static int l_Stg_SetWorldShake(lua_State *L) {
   const float y = static_cast<float>(luaL_checknumber(L, 2));
   Stg_SetWorldShake(x, y);
   return 0;
+}
+
+static int l_Stg_SetHitboxDisplay(lua_State *L) {
+  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
+  Stg_SetHitboxDisplay(enable);
+  return 0;
+}
+
+static int l_Stg_GetHitboxDisplay(lua_State *L) {
+  const int32_t result = Stg_GetHitboxDisplay();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
 }
 
 static int l_Stg_SetShotRenderPriorities(lua_State *L) {
@@ -1964,6 +1999,29 @@ static int l_Stg_Enemy_AddIntersectionCircle(lua_State *L) {
   const float offsetY = static_cast<float>(luaL_checknumber(L, 3));
   const float radius = static_cast<float>(luaL_checknumber(L, 4));
   Stg_Enemy_AddIntersectionCircle(handle, offsetX, offsetY, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddIntersectionRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 2));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Enemy_AddIntersectionRect(handle, offsetX, offsetY, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddIntersectionCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  Stg_Enemy_AddIntersectionCapsule(handle, x1, y1, x2, y2, radius);
   return 0;
 }
 
@@ -2345,6 +2403,52 @@ static int l_Stg_Enemy_SetIntersectionCircleToPlayer(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Enemy_SetIntersectionRectToShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Enemy_SetIntersectionRectToShot(handle, x, y, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetIntersectionRectToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Enemy_SetIntersectionRectToPlayer(handle, x, y, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetIntersectionCapsuleToShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  Stg_Enemy_SetIntersectionCapsuleToShot(handle, x1, y1, x2, y2, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetIntersectionCapsuleToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  Stg_Enemy_SetIntersectionCapsuleToPlayer(handle, x1, y1, x2, y2, radius);
+  return 0;
+}
+
 static int l_Stg_Enemy_SetDamageRate(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const double rateShot = static_cast<double>(luaL_checknumber(L, 2));
@@ -2488,6 +2592,31 @@ static int l_Stg_Shot_SetIntersectionCircle(lua_State *L) {
   const float radius = static_cast<float>(luaL_checknumber(L, 4));
   const int32_t add = luau::checkInteger<int32_t>(L, 5);
   Stg_Shot_SetIntersectionCircle(handle, offsetX, offsetY, radius, add);
+  return 0;
+}
+
+static int l_Stg_Shot_SetIntersectionRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 2));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  const int32_t add = luau::checkInteger<int32_t>(L, 8);
+  Stg_Shot_SetIntersectionRect(handle, offsetX, offsetY, width, height, angle, cornerRadius, add);
+  return 0;
+}
+
+static int l_Stg_Shot_SetIntersectionCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  const int32_t add = luau::checkInteger<int32_t>(L, 7);
+  Stg_Shot_SetIntersectionCapsule(handle, x1, y1, x2, y2, radius, add);
   return 0;
 }
 
@@ -3558,10 +3687,14 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Spell_SetDamage", l_Stg_Spell_SetDamage},
   {"Stg_Spell_SetEraseShot", l_Stg_Spell_SetEraseShot},
   {"Stg_Spell_SetIntersectionCircle", l_Stg_Spell_SetIntersectionCircle},
+  {"Stg_Spell_SetIntersectionRect", l_Stg_Spell_SetIntersectionRect},
+  {"Stg_Spell_SetIntersectionCapsule", l_Stg_Spell_SetIntersectionCapsule},
   {"Stg_GetEnemyIntersectionPosition", l_Stg_GetEnemyIntersectionPosition},
   {"Stg_GetShotIdInCircle", l_Stg_GetShotIdInCircle},
   {"Stg_GetEnemyIntersectionPositions", l_Stg_GetEnemyIntersectionPositions},
   {"Stg_SetWorldShake", l_Stg_SetWorldShake},
+  {"Stg_SetHitboxDisplay", l_Stg_SetHitboxDisplay},
+  {"Stg_GetHitboxDisplay", l_Stg_GetHitboxDisplay},
   {"Stg_SetShotRenderPriorities", l_Stg_SetShotRenderPriorities},
   {"Stg_SetShotAutoDeleteClip", l_Stg_SetShotAutoDeleteClip},
   {"Stg_TakePlayerShotHits", l_Stg_TakePlayerShotHits},
@@ -3587,6 +3720,8 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Object_GetSpeed", l_Stg_Object_GetSpeed},
   {"Stg_CreateEnemy", l_Stg_CreateEnemy},
   {"Stg_Enemy_AddIntersectionCircle", l_Stg_Enemy_AddIntersectionCircle},
+  {"Stg_Enemy_AddIntersectionRect", l_Stg_Enemy_AddIntersectionRect},
+  {"Stg_Enemy_AddIntersectionCapsule", l_Stg_Enemy_AddIntersectionCapsule},
   {"Stg_Enemy_GetLife", l_Stg_Enemy_GetLife},
   {"Stg_Enemy_SetLife", l_Stg_Enemy_SetLife},
   {"Stg_Enemy_AddLife", l_Stg_Enemy_AddLife},
@@ -3633,6 +3768,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Move_Cancel", l_Stg_Move_Cancel},
   {"Stg_Enemy_SetIntersectionCircleToShot", l_Stg_Enemy_SetIntersectionCircleToShot},
   {"Stg_Enemy_SetIntersectionCircleToPlayer", l_Stg_Enemy_SetIntersectionCircleToPlayer},
+  {"Stg_Enemy_SetIntersectionRectToShot", l_Stg_Enemy_SetIntersectionRectToShot},
+  {"Stg_Enemy_SetIntersectionRectToPlayer", l_Stg_Enemy_SetIntersectionRectToPlayer},
+  {"Stg_Enemy_SetIntersectionCapsuleToShot", l_Stg_Enemy_SetIntersectionCapsuleToShot},
+  {"Stg_Enemy_SetIntersectionCapsuleToPlayer", l_Stg_Enemy_SetIntersectionCapsuleToPlayer},
   {"Stg_Enemy_SetDamageRate", l_Stg_Enemy_SetDamageRate},
   {"Stg_Info_GetScore", l_Stg_Info_GetScore},
   {"Stg_Info_SetScore", l_Stg_Info_SetScore},
@@ -3655,6 +3794,8 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Shot_GetHitCount", l_Stg_Shot_GetHitCount},
   {"Stg_Shot_GetImageId", l_Stg_Shot_GetImageId},
   {"Stg_Shot_SetIntersectionCircle", l_Stg_Shot_SetIntersectionCircle},
+  {"Stg_Shot_SetIntersectionRect", l_Stg_Shot_SetIntersectionRect},
+  {"Stg_Shot_SetIntersectionCapsule", l_Stg_Shot_SetIntersectionCapsule},
   {"Stg_Shot_SetSpellResist", l_Stg_Shot_SetSpellResist},
   {"Stg_Shot_SetEraseShot", l_Stg_Shot_SetEraseShot},
   {"Stg_Shot_SetAutoDelete", l_Stg_Shot_SetAutoDelete},

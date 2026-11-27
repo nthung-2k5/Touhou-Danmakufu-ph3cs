@@ -23,6 +23,9 @@ add_executable(DnhTests
     native/ArchiveTest.cpp
     native/AssetManagerTest.cpp
     native/BinaryIOTest.cpp
+    native/CollisionTest.cpp
+    # The shape tests are pure geometry, so the one file is built here too
+    "${CMAKE_SOURCE_DIR}/source/DnhExecutor/Objects/DxUtilityIntersection.cpp"
     native/CommonDataTest.cpp
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
@@ -33,6 +36,7 @@ add_executable(DnhTests
     native/PathTest.cpp
     native/RecordBufferTest.cpp
     native/ReplayFileTest.cpp
+    native/RoundedBoxTest.cpp
     native/ScriptHeaderTest.cpp
     native/StageRunnerTest.cpp
     native/StageTraceTest.cpp

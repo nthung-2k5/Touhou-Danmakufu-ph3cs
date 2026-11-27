@@ -234,10 +234,14 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Spell_SetDamage", reinterpret_cast<void *>(&Stg_Spell_SetDamage));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Spell_SetEraseShot", reinterpret_cast<void *>(&Stg_Spell_SetEraseShot));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Spell_SetIntersectionCircle", reinterpret_cast<void *>(&Stg_Spell_SetIntersectionCircle));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Spell_SetIntersectionRect", reinterpret_cast<void *>(&Stg_Spell_SetIntersectionRect));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Spell_SetIntersectionCapsule", reinterpret_cast<void *>(&Stg_Spell_SetIntersectionCapsule));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetEnemyIntersectionPosition", reinterpret_cast<void *>(&Stg_GetEnemyIntersectionPosition));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetShotIdInCircle", reinterpret_cast<void *>(&Stg_GetShotIdInCircle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetEnemyIntersectionPositions", reinterpret_cast<void *>(&Stg_GetEnemyIntersectionPositions));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetWorldShake", reinterpret_cast<void *>(&Stg_SetWorldShake));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetHitboxDisplay", reinterpret_cast<void *>(&Stg_SetHitboxDisplay));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetHitboxDisplay", reinterpret_cast<void *>(&Stg_GetHitboxDisplay));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetShotRenderPriorities", reinterpret_cast<void *>(&Stg_SetShotRenderPriorities));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetShotAutoDeleteClip", reinterpret_cast<void *>(&Stg_SetShotAutoDeleteClip));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_TakePlayerShotHits", reinterpret_cast<void *>(&Stg_TakePlayerShotHits));
@@ -263,6 +267,8 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_GetSpeed", reinterpret_cast<void *>(&Stg_Object_GetSpeed));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateEnemy", reinterpret_cast<void *>(&Stg_CreateEnemy));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCircle", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCircle));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionRect", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionRect));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCapsule", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCapsule));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetLife", reinterpret_cast<void *>(&Stg_Enemy_GetLife));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetLife", reinterpret_cast<void *>(&Stg_Enemy_SetLife));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddLife", reinterpret_cast<void *>(&Stg_Enemy_AddLife));
@@ -309,6 +315,10 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_Cancel", reinterpret_cast<void *>(&Stg_Move_Cancel));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCircleToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCircleToShot));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCircleToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCircleToPlayer));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionRectToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionRectToShot));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionRectToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionRectToPlayer));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCapsuleToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCapsuleToShot));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCapsuleToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCapsuleToPlayer));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetDamageRate", reinterpret_cast<void *>(&Stg_Enemy_SetDamageRate));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_GetScore", reinterpret_cast<void *>(&Stg_Info_GetScore));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_SetScore", reinterpret_cast<void *>(&Stg_Info_SetScore));
@@ -331,6 +341,8 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_GetHitCount", reinterpret_cast<void *>(&Stg_Shot_GetHitCount));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_GetImageId", reinterpret_cast<void *>(&Stg_Shot_GetImageId));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetIntersectionCircle", reinterpret_cast<void *>(&Stg_Shot_SetIntersectionCircle));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetIntersectionRect", reinterpret_cast<void *>(&Stg_Shot_SetIntersectionRect));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetIntersectionCapsule", reinterpret_cast<void *>(&Stg_Shot_SetIntersectionCapsule));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetSpellResist", reinterpret_cast<void *>(&Stg_Shot_SetSpellResist));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetEraseShot", reinterpret_cast<void *>(&Stg_Shot_SetEraseShot));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetAutoDelete", reinterpret_cast<void *>(&Stg_Shot_SetAutoDelete));

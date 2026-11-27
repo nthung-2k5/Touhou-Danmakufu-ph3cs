@@ -84,6 +84,8 @@ add_executable(DnhExecutor
     Objects/gstd/Task.hpp
 
 
+    Common/StgCollisionDebug.cpp
+    Common/StgCollisionDebug.hpp
     Common/StgCommon.cpp
     Common/StgCommon.hpp
     Common/StgEnemy.cpp

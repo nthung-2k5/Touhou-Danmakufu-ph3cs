@@ -117,6 +117,26 @@ public sealed partial class Shot
     public void AddHitCircle(float radius, float offsetX, float offsetY) =>
         Stg_Shot_SetIntersectionCircle(Handle, offsetX, offsetY, radius, 1);
 
+    /// <summary>
+    /// A hit rectangle of the shot's own, offset in the stage from the shot (it does not turn with it): <paramref name="width"/> runs
+    /// along <paramref name="angle"/> (degrees), and <paramref name="cornerRadius"/> rounds the corners within that size. Like
+    /// <see cref="SetHitCircle"/> it replaces every hit area the shot had.
+    /// </summary>
+    public void SetHitRect(float width, float height, float offsetX = 0, float offsetY = 0, float angle = 0, float cornerRadius = 0) =>
+        Stg_Shot_SetIntersectionRect(Handle, offsetX, offsetY, width, height, angle, cornerRadius, 0);
+
+    /// <summary>One more hit rectangle beside those the shot has of its own.</summary>
+    public void AddHitRect(float width, float height, float offsetX = 0, float offsetY = 0, float angle = 0, float cornerRadius = 0) =>
+        Stg_Shot_SetIntersectionRect(Handle, offsetX, offsetY, width, height, angle, cornerRadius, 1);
+
+    /// <summary>A hit capsule of the shot's own: everything within the radius of a segment, in offsets from the shot.</summary>
+    public void SetHitCapsule(float radius, float x1, float y1, float x2, float y2) =>
+        Stg_Shot_SetIntersectionCapsule(Handle, x1, y1, x2, y2, radius, 0);
+
+    /// <summary>One more hit capsule beside those the shot has of its own.</summary>
+    public void AddHitCapsule(float radius, float x1, float y1, float x2, float y2) =>
+        Stg_Shot_SetIntersectionCapsule(Handle, x1, y1, x2, y2, radius, 1);
+
     /// <summary>ObjShot_SetIntersectionScaleXY: stretches the hit circles.</summary>
     public void SetHitScale(float x, float y) => Stg_Shot_SetHitboxScale(Handle, x, y);
 

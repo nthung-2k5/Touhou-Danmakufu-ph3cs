@@ -77,6 +77,12 @@ end
 -- Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
 function Stage.shake(x, y) native.Stg_SetWorldShake(x, y) end
 
+-- The hitbox display, for debugging: every hit area the collision checks test (enemy shots red, enemies yellow, player shots
+-- blue, bombs cyan, the player's hit and graze circles green). Items are picked up by distance and are not shown. Running the
+-- game with --show-hitboxes turns it on in every stage.
+function Stage.setHitboxDisplay(enabled) native.Stg_SetHitboxDisplay(enabled and 1 or 0) end
+function Stage.isHitboxDisplayEnabled() return native.Stg_GetHitboxDisplay() ~= 0 end
+
 -- The world render priorities (whole hundredths, 0-100) of shots and items made from now on (SetShotRenderPriority / SetItemRenderPriority).
 function Stage.setShotRenderPriorities(shot, item)
   if shot % 1 ~= 0 or item % 1 ~= 0 then

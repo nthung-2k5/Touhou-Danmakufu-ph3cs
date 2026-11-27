@@ -25,11 +25,19 @@ StgStageController::StgStageController() {
   intersectionManager_->SetVisualizerRenderSubLayer(infoStage_->GetShotObjectSubLayer() + 5);
 
   infoStage_->SetStageStartTime(monotonicNanoseconds());
+
+  if (!CollisionDebug::options().statsPath.empty()) collisionStats_ = std::make_unique<CollisionDebug::Recorder>();
 }
 
-StgStageController::~StgStageController() = default;
+StgStageController::~StgStageController() {
+  if (collisionStats_) collisionStats_->write(CollisionDebug::options().statsPath);
+}
 
 void StgStageController::Work() {
+  using Clock = std::chrono::steady_clock;
+  using Microseconds = std::chrono::duration<float, std::micro>;
+  const auto workStart = Clock::now();
+
   objectManagerMain_->CleanupObject();
 
   // Keyboard-driven movement (StgPlayerObject::Move() reads Input directly): before WorkObject()'s state machine and
@@ -43,13 +51,32 @@ void StgStageController::Work() {
   shotManager_->Work();
   itemManager_->Work();
 
+  const auto registerStart = Clock::now();
   enemyManager_->RegistIntersectionTarget();
   shotManager_->RegistIntersectionTarget();
+  const auto registerEnd = Clock::now();
   intersectionManager_->Work();
 
   if (objPlayer) objPlayer->SendGrazeEvent();
 
   infoStage_->AdvanceFrame();
+
+  if (collisionStats_) {
+    const StgIntersectionManager::WorkStats &work = intersectionManager_->GetLastWorkStats();
+    collisionStats_->add({
+      .registerUs = Microseconds(registerEnd - registerStart).count(),
+      .pairUs = work.pairUs,
+      .hitUs = work.hitUs,
+      .clearUs = work.clearUs,
+      .stageUs = Microseconds(Clock::now() - workStart).count(),
+      .frameUs = lastWorkStart_ == Clock::time_point{} ? 0.f : Microseconds(workStart - lastWorkStart_).count(),
+      .shots = static_cast<float>(shotManager_->GetShotCountAll()),
+      .targets = static_cast<float>(work.targets),
+      .candidates = static_cast<float>(work.candidates),
+      .hits = static_cast<float>(work.hits),
+    });
+    lastWorkStart_ = workStart;
+  }
 }
 
 // FrameRenderer::drawLayer() already owns per-layer camera/viewport/depth setup and the per-sub-layer shader override

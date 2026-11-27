@@ -37,6 +37,9 @@ function Stage.nearestEnemyPositions(x: number, y: number, count: number): { { x
 function Stage.nearestEnemyPosition(x: number, y: number): (number?, number?) return nil, nil end
 --- Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
 function Stage.shake(x: number, y: number): () end
+--- Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
+function Stage.setHitboxDisplay(enabled: boolean): () end
+function Stage.isHitboxDisplayEnabled(): boolean return false end
 --- The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
 function Stage.setShotRenderPriorities(shot: number, item: number): () end
 

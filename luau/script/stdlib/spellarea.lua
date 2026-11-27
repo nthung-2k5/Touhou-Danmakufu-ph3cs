@@ -35,4 +35,14 @@ property(SpellArea, "eraseShot",
 -- ObjSpell_SetIntersectionCircle, in playfield coordinates; valid for this frame only.
 function SpellArea:setCircle(x, y, radius) native.Stg_Spell_SetIntersectionCircle(self.handle, x, y, radius) end
 
+-- A rectangle (width along `angle`, in degrees; cornerRadius rounds the corners within its size) or a capsule (everything
+-- within `radius` of a segment, e.g. a beam with round ends), for this frame. Several areas can be set in one frame.
+function SpellArea:setRect(x, y, width, height, angle, cornerRadius)
+  native.Stg_Spell_SetIntersectionRect(self.handle, x, y, width, height, angle or 0, cornerRadius or 0)
+end
+
+function SpellArea:setCapsule(x1, y1, x2, y2, radius)
+  native.Stg_Spell_SetIntersectionCapsule(self.handle, x1, y1, x2, y2, radius)
+end
+
 return SpellArea

@@ -16,6 +16,7 @@
 #include "Graphics/Pipeline.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Scene/PackageLaunchScene.hpp"
+#include "Common/StgCollisionDebug.hpp"
 #include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/TitleScene.hpp"
@@ -81,6 +82,7 @@ bool Application::initialize() {
 
   // --replay-test: a headless regression run (no log window, no vsync wait, as fast as the machine allows)
   const auto replayTest = parseReplayTestOptions(args());
+  CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
 
   auto &config = DnhConfiguration::instance();
   // th_dnh.def (package/window overrides) and config.dat (saved by config.exe); both are optional and

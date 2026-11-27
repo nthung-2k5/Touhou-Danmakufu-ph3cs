@@ -425,6 +425,42 @@ void Stg_Spell_SetEraseShot(const int32_t handle, const int32_t erase) {
   if (auto spell = getStgSpell(handle)) spell->SetEraseShot(erase != 0);
 }
 
+namespace {
+DxRoundedBox rectShape(const float x, const float y, const float width, const float height, const float angle,
+                       const float cornerRadius) {
+  return DxRoundedBox::Rect(x, y, width, height, static_cast<float>(Math::DegreeToRadian(angle)), cornerRadius);
+}
+
+// A new hit area of a rounded box shape for `owner`; nothing if the shape has no area
+Rc<StgIntersectionTarget_Box> boxTarget(const StgIntersectionTarget::Type type, const Rc<StgIntersectionObject> &owner,
+                                        const DxRoundedBox &box) {
+  if (!box.HasArea()) return nullptr;
+  auto target = std::make_shared<StgIntersectionTarget_Box>();
+  target->SetTargetType(type);
+  target->SetObject(owner);
+  target->SetBox(box);
+  return target;
+}
+
+void addSpellBox(const int32_t handle, const DxRoundedBox &box) {
+  StgStageController *stage = StgHarness::instance().stage();
+  auto spell = getStgSpell(handle);
+  if (!stage || !spell) return;
+  if (auto target = boxTarget(StgIntersectionTarget::TYPE_PLAYER_SPELL, spell, box))
+    stage->GetIntersectionManager()->AddTarget(target);
+}
+} // namespace
+
+void Stg_Spell_SetIntersectionRect(const int32_t handle, const float x, const float y, const float width, const float height,
+                                   const float angle, const float cornerRadius) {
+  addSpellBox(handle, rectShape(x, y, width, height, angle, cornerRadius));
+}
+
+void Stg_Spell_SetIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
+                                      const float radius) {
+  addSpellBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+}
+
 void Stg_Spell_SetIntersectionCircle(const int32_t handle, const float x, const float y, const float radius) {
   StgStageController *stage = StgHarness::instance().stage();
   auto spell = getStgSpell(handle);
@@ -496,6 +532,17 @@ int32_t Stg_GetEnemyIntersectionPositions(const float x, const float y, const in
 
 void Stg_SetWorldShake(const float x, const float y) { Graphics::instance().worldShake(vec2{x, y}); }
 
+void Stg_SetHitboxDisplay(const int32_t enable) {
+  if (StgStageController *stage = StgHarness::instance().stage()) {
+    stage->GetIntersectionManager()->SetEnableVisualizer(enable != 0);
+  }
+}
+
+int32_t Stg_GetHitboxDisplay() {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage && stage->GetIntersectionManager()->IsEnableVisualizer();
+}
+
 void Stg_SetShotAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
   StgStageController *stage = StgHarness::instance().stage();
   if (!stage) return;
@@ -552,6 +599,18 @@ StgShotObject *getStgShot(const int32_t handle) {
   return stage ? dynamic_cast<StgShotObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
 }
 } // namespace
+
+void Stg_Shot_SetIntersectionRect(const int32_t handle, const float offsetX, const float offsetY, const float width,
+                                  const float height, const float angle, const float cornerRadius, const int32_t add) {
+  if (StgShotObject *shot = getStgShot(handle))
+    shot->SetOverrideBox(rectShape(offsetX, offsetY, width, height, angle, cornerRadius), add != 0);
+}
+
+void Stg_Shot_SetIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
+                                     const float radius, const int32_t add) {
+  if (StgShotObject *shot = getStgShot(handle))
+    shot->SetOverrideBox(DxRoundedBox::Capsule(x1, y1, x2, y2, radius), add != 0);
+}
 
 void Stg_Shot_SetIntersectionCircle(
   const int32_t handle, const float offsetX, const float offsetY, const float radius, const int32_t add
@@ -1322,6 +1381,25 @@ int32_t Stg_CreateEnemy(const int32_t isBoss) {
   return id;
 }
 
+namespace {
+void addEnemyRelativeBox(const int32_t handle, const DxRoundedBox &box) {
+  StgEnemyObject *obj = getStgEnemy(handle);
+  if (!obj) return;
+  if (auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj->GetOwnObject(), box))
+    obj->AddIntersectionRelativeTarget(target);
+}
+} // namespace
+
+void Stg_Enemy_AddIntersectionRect(const int32_t handle, const float offsetX, const float offsetY, const float width,
+                                   const float height, const float angle, const float cornerRadius) {
+  addEnemyRelativeBox(handle, rectShape(offsetX, offsetY, width, height, angle, cornerRadius));
+}
+
+void Stg_Enemy_AddIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
+                                      const float radius) {
+  addEnemyRelativeBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+}
+
 void Stg_Enemy_AddIntersectionCircle(
   const int32_t handle, const float offsetX, const float offsetY, const float radius
 ) {
@@ -1712,6 +1790,44 @@ Rc<StgEnemyObject> getStgEnemyShared(const int32_t handle) {
   return std::dynamic_pointer_cast<StgEnemyObject>(stage->GetMainObjectManager()->GetObject(handle));
 }
 } // namespace
+
+namespace {
+// An enemy hit area for this frame: what player shots hit, or (toShot false) what hurts the player on contact
+void setEnemyBox(const int32_t handle, const DxRoundedBox &box, const bool toShot) {
+  StgStageController *stage = StgHarness::instance().stage();
+  const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
+  if (!stage || !obj) return;
+  const auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj, box);
+  if (!target) return;
+  if (toShot) {
+    stage->GetIntersectionManager()->AddEnemyTargetToShot(target);
+    obj->AddReferenceToShotIntersection(target);
+  } else {
+    stage->GetIntersectionManager()->AddEnemyTargetToPlayer(target);
+    obj->AddReferenceToPlayerIntersection(target);
+  }
+}
+} // namespace
+
+void Stg_Enemy_SetIntersectionRectToShot(const int32_t handle, const float x, const float y, const float width,
+                                         const float height, const float angle, const float cornerRadius) {
+  setEnemyBox(handle, rectShape(x, y, width, height, angle, cornerRadius), true);
+}
+
+void Stg_Enemy_SetIntersectionRectToPlayer(const int32_t handle, const float x, const float y, const float width,
+                                           const float height, const float angle, const float cornerRadius) {
+  setEnemyBox(handle, rectShape(x, y, width, height, angle, cornerRadius), false);
+}
+
+void Stg_Enemy_SetIntersectionCapsuleToShot(const int32_t handle, const float x1, const float y1, const float x2,
+                                            const float y2, const float radius) {
+  setEnemyBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius), true);
+}
+
+void Stg_Enemy_SetIntersectionCapsuleToPlayer(const int32_t handle, const float x1, const float y1, const float x2,
+                                              const float y2, const float radius) {
+  setEnemyBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius), false);
+}
 
 void Stg_Enemy_SetIntersectionCircleToShot(const int32_t handle, const float x, const float y, const float radius) {
   StgStageController *stage = StgHarness::instance().stage();

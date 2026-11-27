@@ -1,6 +1,9 @@
 
-#include "DxUtility.hpp"
-#include "../Utility/Utility.hpp"
+#include "DxIntersect.hpp"
+
+#include <cfloat>
+#include <limits>
+#include <numbers>
 
 using namespace danmakufu;
 
@@ -9,13 +12,13 @@ using namespace danmakufu;
 //*******************************************************************
 Vec<DxPoint> DxIntersect::_Polygon_From_LineW(const DxWidthLine *line) {
   Vec<DxPoint> verts;
-  if (abs(line->GetWidth()) < 1.0f) {
+  if (abs(line->GetWidth()) <= 1.0f) {
     verts.resize(2);
     verts[0] = DxPoint(line->GetX1(), line->GetY1());
     verts[1] = DxPoint(line->GetX2(), line->GetY2());
   } else {
     DxLine splitLine[2];
-    SplitWidthLine(splitLine, line);
+    if (SplitWidthLine(splitLine, line) != 2U) return verts; // no length
 
     verts.resize(4);
     verts[0] = DxPoint(splitLine[0].GetX1(), splitLine[0].GetY1());
@@ -65,9 +68,9 @@ bool DxIntersect::Point_Polygon(const DxPoint *pos, const Vec<DxPoint> *verts) {
 
   {
     float minX = FLT_MAX;
-    float maxX = FLT_MIN;
+    float maxX = std::numeric_limits<float>::lowest();
     float minY = FLT_MAX;
-    float maxY = FLT_MIN;
+    float maxY = std::numeric_limits<float>::lowest();
     for (size_t i = 0; i < nVert; ++i) {
       minX = std::min(minX, (*verts)[i].GetX());
       maxX = std::max(maxX, (*verts)[i].GetX());
@@ -147,7 +150,7 @@ bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygo
     }
   }
 
-  float f = GM_PI / polygon->GetSide();
+  float f = std::numbers::pi / polygon->GetSide();
   float cf = cosf(f);
   float dx = cpos[0] - polygon->GetX();
   float dy = cpos[1] - polygon->GetY();
@@ -163,6 +166,64 @@ bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygo
     }
   }
   return res;
+}
+
+//---------------------------------------------------------------------------------------------------------
+// Rounded boxes: two touch when their boxes come within the sum of their radii
+//---------------------------------------------------------------------------------------------------------
+namespace {
+// The squared distance from a point to a box without its radius; 0 inside it
+float coreDistanceSq(const vec2 &point, const DxRoundedBox &box) {
+  const vec2 offset = point - box.GetCenter();
+  const vec2 local{glm::dot(offset, box.GetAxis()), glm::dot(offset, box.GetCrossAxis())};
+  const vec2 outside = glm::max(glm::abs(local) - box.GetHalf(), 0.f);
+  return glm::dot(outside, outside);
+}
+
+// Half the width of a box (without its radius) as seen along a unit direction
+float coreExtent(const DxRoundedBox &box, const vec2 &direction) {
+  return box.GetHalf().x * std::abs(glm::dot(box.GetAxis(), direction)) +
+         box.GetHalf().y * std::abs(glm::dot(box.GetCrossAxis(), direction));
+}
+
+// Separating axis test on the two boxes without their radii; a box with no height or width is a segment or a point
+bool coresOverlap(const DxRoundedBox &a, const DxRoundedBox &b) {
+  const vec2 between = b.GetCenter() - a.GetCenter();
+  for (const vec2 &axis : {a.GetAxis(), a.GetCrossAxis(), b.GetAxis(), b.GetCrossAxis()}) {
+    if (std::abs(glm::dot(between, axis)) > coreExtent(a, axis) + coreExtent(b, axis)) return false;
+  }
+  return true;
+}
+
+bool cornerWithin(const DxRoundedBox &corners, const DxRoundedBox &box, const float reachSq) {
+  const vec2 along = corners.GetAxis() * corners.GetHalf().x, across = corners.GetCrossAxis() * corners.GetHalf().y;
+  for (const vec2 &corner : {along + across, along - across, across - along, -along - across}) {
+    if (coreDistanceSq(corners.GetCenter() + corner, box) <= reachSq) return true;
+  }
+  return false;
+}
+} // namespace
+
+bool DxIntersect::Circle_Box(const DxCircle *circle, const DxRoundedBox *box) {
+  const float reach = circle->GetR() + box->GetRadius();
+  return coreDistanceSq(vec2{circle->GetX(), circle->GetY()}, *box) <= reach * reach;
+}
+
+bool DxIntersect::Box_Box(const DxRoundedBox *box1, const DxRoundedBox *box2) {
+  if (coresOverlap(*box1, *box2)) return true;
+  // Apart: the closest points of two convex shapes that do not overlap include a corner of one of them
+  const float reach = box1->GetRadius() + box2->GetRadius();
+  return cornerWithin(*box1, *box2, reach * reach) || cornerWithin(*box2, *box1, reach * reach);
+}
+
+bool DxIntersect::Box_LineW(const DxRoundedBox *box, const DxWidthLine *line) {
+  const float width = std::abs(line->GetWidth());
+  DxRoundedBox other = DxRoundedBox::Capsule(line->GetX1(), line->GetY1(), line->GetX2(), line->GetY2(), 0.f);
+  if (width > 1.0f) {
+    if (other.GetHalf().x == 0.f) return false; // a wide line with no length covers nothing
+    other = DxRoundedBox(other.GetCenter(), other.GetAxis(), vec2{other.GetHalf().x, width * 0.5f}, 0.f);
+  }
+  return Box_Box(box, &other);
 }
 
 bool DxIntersect::Circle_Polygon(const DxCircle *circle, const Vec<DxPoint> *verts) {
@@ -227,7 +288,7 @@ bool DxIntersect::Circle_Line(const DxCircle *circle, const DxLine *line) {
 
   float dp1 = dx * dx + dy * dy;
   float dp2 = dx * dcx + dy * dcy;
-  float t = std::clamp<float>(dp2 / dp1, 0, 1);
+  float t = dp1 > 0 ? std::clamp<float>(dp2 / dp1, 0, 1) : 0.0f; // a segment with no length is a point
 
   float hx = line->GetX1() + dx * t;
   float hy = line->GetY1() + dy * t;
@@ -259,6 +320,7 @@ bool DxIntersect::Circle_LineW(const DxCircle *circle, const DxWidthLine *line) 
   float dx = x2 - x1;
   float dy = y2 - y1;
   float line_hh = Math::HypotSq(dx, dy);
+  if (line_hh == 0.0f) return false; // no length: no direction to be wide across, so it covers nothing
   float line_h = sqrtf(line_hh);
 
   float rcos = dx / line_h;
@@ -323,7 +385,7 @@ bool DxIntersect::Circle_RegularPolygon(const DxCircle *circle, const DxRegularP
     size_t ps = polygon->GetSide();
     float pa = polygon->GetAngle();
 
-    float f = GM_PI_X2 / ps;
+    float f = (2.0 * std::numbers::pi) / ps;
     for (size_t i = 0; i < ps; i++, pa += f) {
       float d_pe_cx = (px + pr * cosf(pa)) - cx;
       float d_pe_cy = (py + pr * sinf(pa)) - cy;
@@ -386,24 +448,29 @@ bool DxIntersect::Line_Line(const DxLine *line1, const DxLine *line2) {
   float dx1 = line1->GetX2() - line1->GetX1(), dy1 = line1->GetY2() - line1->GetY1();
   float dx2 = line2->GetX2() - line2->GetX1(), dy2 = line2->GetY2() - line2->GetY1();
 
-  float det = dx1 * dy2 - dx2 * dy1;
+  // Doubles hold the products of two floats exactly
+  const double ox = static_cast<double>(line2->GetX1()) - line1->GetX1();
+  const double oy = static_cast<double>(line2->GetY1()) - line1->GetY1();
+  const double det = static_cast<double>(dx1) * dy2 - static_cast<double>(dx2) * dy1;
+  // How far along line2 (s) and line1 (t) the two infinite lines cross, both still multiplied by det
+  const double s = dx1 * -oy - dy1 * -ox;
+  const double t = dx2 * -oy - dy2 * -ox;
+
   if (det == 0) {
-    // Lines are parallel, check colinearity
-    float x1 = line1->GetX1(), y1 = line1->GetY1();
-    float x2 = line2->GetX1(), y2 = line2->GetY1();
-    float x3 = line1->GetX2(), y3 = line1->GetY2();
+    // Parallel, or at least one is a single point: they touch only if they lie on one line and their spans overlap.
+    // Each direction is tested, since a point has none and would pass as being on any line.
+    if (s != 0 || t != 0) return false;
 
-    float c = x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2);
-    return c != 0;
-  } else {
-    float idet = 1.0f / det;
-    float ddx = (line1->GetX1() - line2->GetX1()) * idet;
-    float ddy = (line1->GetY1() - line2->GetY1()) * idet;
-
-    float s = dx1 * ddy - dy1 * ddx;
-    float t = dx2 * ddy - dy2 * ddx;
-    return (s >= 0 && s <= 1 && t >= 0 && t <= 1);
+    const auto spansOverlap = [](const float a1, const float a2, const float b1, const float b2) {
+      return std::max(std::min(a1, a2), std::min(b1, b2)) <= std::min(std::max(a1, a2), std::max(b1, b2));
+    };
+    return spansOverlap(line1->GetX1(), line1->GetX2(), line2->GetX1(), line2->GetX2()) &&
+           spansOverlap(line1->GetY1(), line1->GetY2(), line2->GetY1(), line2->GetY2());
   }
+
+  // Both fractions within [0, 1], compared without dividing: a rounded 1 / det would lose segments that meet at an end
+  const auto within = [det](const double v) { return det > 0 ? v >= 0 && v <= det : v <= 0 && v >= det; };
+  return within(s) && within(t);
 }
 
 bool DxIntersect::Line_LineW(const DxLine *line1, const DxWidthLine *line2) {
@@ -419,7 +486,7 @@ bool DxIntersect::Line_RegularPolygon(const DxLine *line, const DxRegularPolygon
   Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
-  float f = GM_PI_X2 / ps;
+  float f = (2.0 * std::numbers::pi) / ps;
   for (size_t i = 0; i < ps; i++, pa += f) {
     float p_sx = polygon->GetX() + pr * cosf(pa);
     float p_sy = polygon->GetY() + pr * sinf(pa);
@@ -490,8 +557,8 @@ bool DxIntersect::Polygon_Polygon(const Vec<DxPoint> *verts1, const Vec<DxPoint>
       float dx = p1->GetX() - p2->GetX();
       float dy = p2->GetY() - p1->GetY();
 
-      float minA = FLT_MAX, maxA = FLT_MIN;
-      float minB = FLT_MAX, maxB = FLT_MIN;
+      float minA = FLT_MAX, maxA = std::numeric_limits<float>::lowest();
+      float minB = FLT_MAX, maxB = std::numeric_limits<float>::lowest();
       for (size_t iPA = 0U; iPA < vertCount1; ++iPA) {
         float proj = dy * verts1->at(iPA).GetX() + dx * verts1->at(iPA).GetY();
         minA = std::min(minA, proj);
@@ -570,7 +637,7 @@ bool DxIntersect::Polygon_RegularPolygon(const Vec<DxPoint> *verts, const DxRegu
   Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
-  float f = GM_PI_X2 / ps;
+  float f = (2.0 * std::numbers::pi) / ps;
   for (size_t i = 0; i < ps; i++, pa += f) {
     float p_sx = polygon->GetX() + pr * cosf(pa);
     float p_sy = polygon->GetY() + pr * sinf(pa);
