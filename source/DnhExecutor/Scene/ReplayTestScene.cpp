@@ -5,7 +5,7 @@
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
-#include "Scripting/DotNetHost.hpp"
+#include "Scripting/ScriptHost.hpp"
 
 #include <iostream>
 
@@ -26,6 +26,10 @@ Option<ReplayTestOptions> danmakufu::parseReplayTestOptions(const Vec<String> &a
       if (const String *v = value()) options.script = *v;
     } else if (arg == "--type") {
       if (const String *v = value()) options.type = *v;
+    } else if (arg == "--player") {
+      if (const String *v = value()) options.player = *v;
+    } else if (arg == "--player-type") {
+      if (const String *v = value()) options.playerType = *v;
     } else if (arg == "--report") {
       if (const String *v = value()) options.report = fs::absolute(*v).generic_string();
     } else if (arg == "--max-frames") {
@@ -39,8 +43,8 @@ Option<ReplayTestOptions> danmakufu::parseReplayTestOptions(const Vec<String> &a
   if (!requested) return {};
 
   if (options.replay.empty() || options.script.empty() || options.maxFrames < 0) {
-    std::cerr << "usage: --replay-test <replay.rpy> --script <script.dll> [--type <class>] [--report <out.json>] "
-                 "[--max-frames <n>]\n";
+    std::cerr << "usage: --replay-test <replay.rpy> --script <script file> [--type <class>] [--player <player file> "
+                 "--player-type <class>] [--report <out.json>] [--max-frames <n>]\n";
     return {};
   }
   if (options.report.empty()) options.report = fs::absolute("replay-report.json").generic_string();
@@ -50,9 +54,12 @@ Option<ReplayTestOptions> danmakufu::parseReplayTestOptions(const Vec<String> &a
 ReplayTestScene::ReplayTestScene(ReplayTestOptions options) : mOptions{MOVE(options)} {
   DNH_LOG_INFO("ReplayTestScene: [{}] against [{}]", mOptions.replay, mOptions.script);
 
-  mHandle = DotNetHost::instance().loadReplayTest(
-    (Path::getExecutableDirectory() / mOptions.script).generic_string(), mOptions.type, mOptions.replay, mOptions.report,
-    mOptions.maxFrames
+  ScriptRef player;
+  if (!mOptions.player.empty()) player = {mOptions.player, mOptions.playerType};
+
+  mHandle = ScriptHost::instance().loadReplayTest(
+    {(Path::getExecutableDirectory() / mOptions.script).generic_string(), mOptions.type}, player, mOptions.replay,
+    mOptions.report, mOptions.maxFrames
   );
   if (mHandle == 0) {
     DNH_LOG_ERROR("ReplayTestScene: could not start the replay");
@@ -61,7 +68,7 @@ ReplayTestScene::ReplayTestScene(ReplayTestOptions options) : mOptions{MOVE(opti
 }
 
 ReplayTestScene::~ReplayTestScene() {
-  if (mHandle != 0) DotNetHost::instance().unloadScript(mHandle);
+  if (mHandle != 0) ScriptHost::instance().unloadScript(mHandle);
   Input::instance().replayStop();
 }
 
@@ -77,7 +84,7 @@ void ReplayTestScene::finish() {
 void ReplayTestScene::update() {
   if (mDone) return;
 
-  DotNetHost &host = DotNetHost::instance();
+  ScriptHost &host = ScriptHost::instance();
 
   Input::instance().replayAdvance();
   host.tick();

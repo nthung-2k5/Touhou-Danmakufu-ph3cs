@@ -2,7 +2,9 @@
 
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
+#include "Configuration/DnhConfiguration.hpp"
 #include "Label.hpp"
+#include "ScriptErrorOverlay.hpp"
 #include "Utility/FpsController.hpp"
 
 namespace danmakufu {
@@ -17,6 +19,9 @@ class FpsLabel {
 
 public:
   void update() {
+    // (a game with a counter of its own hides this one: nothing is built for it, and the text is not read in vain - making the
+    // glyphs takes the image library's lock, which a picture being decoded by a worker holds for as long as it takes)
+    if (!DnhConfiguration::instance().showFps) return;
     // Rebuilding the glyph objects every frame is wasteful; refresh a few times a second.
     if (++mFramesSinceRebuild >= 15) {
       mFramesSinceRebuild = 0;
@@ -40,7 +45,7 @@ public:
       }
     }
 
-    if (mLabel) mLabel->enqueue(RenderLayer::Stage, SceneLayer::FPS);
+    if (mLabel && DnhConfiguration::instance().showFps) mLabel->enqueue(RenderLayer::Stage, SceneLayer::FPS);
   }
 };
 
@@ -68,6 +73,7 @@ void SceneManager::update() {
   if (mCurrent) mCurrent->update();
 
   mFps->update();
+  ScriptErrorOverlay::instance().update();
 
   if (mFadeFrame < FADE_FRAMES) {
     const Graphics &graphics = Graphics::instance();
@@ -83,6 +89,7 @@ void SceneManager::update() {
 void SceneManager::shutdown() {
   mPending = nullptr;
   mCurrent.reset();
+  ScriptErrorOverlay::instance().shutdown();
   mFps.reset();
   mFadeQuad.reset();
 }

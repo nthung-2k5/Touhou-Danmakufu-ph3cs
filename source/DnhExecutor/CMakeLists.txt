@@ -1,4 +1,4 @@
-include("${CMAKE_SOURCE_DIR}/cmake/DotNetHost.cmake")
+find_package(unofficial-luau CONFIG REQUIRED) # the Luau headers the generated bindings use
 
 # Embeds Graphics/shaders/*.glsl into a generated header (danmakufu::BuiltinShaders::<name>)
 # that Graphics/Shader.cpp includes to compile the built-in shaders at startup. Re-runs
@@ -30,8 +30,17 @@ add_executable(DnhExecutor
     Input/MouseSteering.hpp
     Input/ReplayInputManager.cpp
 
-    Scripting/DotNetHost.cpp
-    Scripting/DotNetHost.hpp
+    Scripting/IScriptBackend.hpp
+    Scripting/Luau/LuauBackend.cpp
+    Scripting/Luau/LuauBackend.hpp
+    Scripting/Luau/LuauBindings.g.cpp
+    Scripting/Luau/LuauBindings.hpp
+    Scripting/Luau/LuauReplayLib.cpp
+    Scripting/Luau/LuauStage.cpp
+    Scripting/Luau/LuauStage.hpp
+    Scripting/Luau/LuauBindingSupport.hpp
+    Scripting/ScriptHost.cpp
+    Scripting/ScriptHost.hpp
     Scripting/Interop/AudioInterop.cpp
     Scripting/Interop/AudioInterop.hpp
     Scripting/Interop/DxScriptInterop.cpp
@@ -46,8 +55,12 @@ add_executable(DnhExecutor
     Scene/Menu.hpp
     Scene/Scene.hpp
     Scene/SceneManager.cpp
+    Scene/ScriptErrorOverlay.cpp
+    Scene/ScriptErrorOverlay.hpp
     Scene/ScriptCatalog.cpp
     Scene/ScriptCatalog.hpp
+    Scene/PackageLaunchScene.cpp
+    Scene/PackageLaunchScene.hpp
     Scene/PlayerSelectScene.cpp
     Scene/PlayerSelectScene.hpp
     Scene/ReplayTestScene.cpp
@@ -122,7 +135,6 @@ target_include_directories(DnhExecutor PRIVATE
     # not generated/shaders/ - this second path lets that quote-include reach it. Pre-existing
     # gap: the plain "generated" dir above never covered this on its own.
     "${CMAKE_CURRENT_BINARY_DIR}/generated/Graphics"
-    ${DOTNET_HOST_INCLUDE_DIR}
 )
 
 find_package(cpuid CONFIG REQUIRED)
@@ -150,6 +162,9 @@ target_link_libraries(DnhExecutor PRIVATE
     DnhConfiguration
     DnhArchive::Reader
     DnhWindow
+    DnhScriptCore
+    DnhLuau
+    unofficial::luau::Luau.VM
 
     cpuid::cpuid
     lfreist-hwinfo::hwinfo
@@ -161,45 +176,23 @@ target_link_libraries(DnhExecutor PRIVATE
     Taskflow::Taskflow
     ctre::ctre
     assimp::assimp
-    ${DOTNET_HOST_LIBRARY}
 )
 
-if (WIN32)
-    # nethost.lib is an import library - the executable needs nethost.dll beside it at run time.
+# The Luau side of the game folder: the standard library (script/stdlib) and the bundled scripts (ExRumia, the default player),
+# kept in luau/script and copied next to the executable on every build so an edited script is what the next run loads.
+add_custom_target(luau_scripts
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${CMAKE_SOURCE_DIR}/luau/script" "$<TARGET_FILE_DIR:DnhExecutor>/script"
+  # what an editor with luau-lsp needs for completion and type checking: the definitions (types/) and the settings that point at them
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${CMAKE_SOURCE_DIR}/luau/types" "$<TARGET_FILE_DIR:DnhExecutor>/types"
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${CMAKE_SOURCE_DIR}/luau/.vscode" "$<TARGET_FILE_DIR:DnhExecutor>/.vscode"
+  # starter scripts to copy under script/ (see template/README.md)
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${CMAKE_SOURCE_DIR}/luau/template" "$<TARGET_FILE_DIR:DnhExecutor>/template"
+  COMMENT "Copying the Luau scripts and their editor definitions"
+  VERBATIM)
+add_dependencies(DnhExecutor luau_scripts)
+
     add_custom_command(TARGET DnhExecutor POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DOTNET_HOST_NATIVE_DIR}/nethost.dll" "$<TARGET_FILE_DIR:DnhExecutor>"
-        VERBATIM)
-endif ()
-
-# libnethost.a (the POSIX counterpart of nethost.lib) loads hostfxr with dlopen
-if (NOT WIN32)
-    target_link_libraries(DnhExecutor PRIVATE ${CMAKE_DL_LIBS})
-endif ()
-
-# Scripting/Interop/DxScriptInterop.hpp's exports need to land in the dynamic symbol table for managed
-# script code to resolve via NativeLibrary.GetMainProgramHandle() (see Sprite2D.cs) - on Windows
-# __declspec(dllexport) alone is enough, but ELF executables need to be told to keep their
-# exported symbols dynamic at link time.
-if (NOT WIN32)
-    target_link_options(DnhExecutor PRIVATE -rdynamic)
-endif ()
-
-# The managed script-hosting runtime (see Scripting/DotNetHost.hpp, Scripting/Interop/).
-# Danmakufu.Host.dll + its .runtimeconfig.json/.deps.json land next to DnhExecutor.exe, where
-# DotNetHost::initialize() expects to find them at run time. HelloSprite is the smallest possible
-# script, kept as an end-to-end smoke test of the host.
-dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj")
-dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSprite/HelloSprite.csproj" "script/hello")
-# The ported ph3sx sample scripts, listed by the script-select screen.
-dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/Samples/Samples.csproj" "script/sample")
-dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/ExRumia/ExRumia.csproj" "script/ExRumia")
-dnh_add_managed_project(DnhExecutor "${CMAKE_SOURCE_DIR}/managed/Scripts/DefaultPlayer/DefaultPlayer.csproj" "script/player/default_player")
-
-# `cmake --build <dir> --target bundle_dotnet_runtime` copies the .NET runtime beside the executable (<exe dir>/dotnet), so
-# the game folder runs on a machine without .NET installed. Not part of the default build.
-add_custom_target(bundle_dotnet_runtime
-  COMMAND "${CMAKE_COMMAND}" "-DDOTNET_ROOT=${DOTNET_ROOT}" "-DDEST=$<TARGET_FILE_DIR:DnhExecutor>/dotnet"
-          -P "${CMAKE_SOURCE_DIR}/cmake/BundleDotNetRuntime.cmake"
-  COMMENT "Bundling the .NET runtime next to the executable"
-  VERBATIM
-)

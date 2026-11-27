@@ -15,10 +15,11 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Pipeline.hpp"
 #include "Graphics/RenderObject.hpp"
+#include "Scene/PackageLaunchScene.hpp"
 #include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/TitleScene.hpp"
-#include "Scripting/DotNetHost.hpp"
+#include "Scripting/ScriptHost.hpp"
 #include "Utility/InputBindings.hpp"
 #include "Audio/Audio.hpp"
 #include "Scripting/Interop/AudioInterop.hpp"
@@ -30,6 +31,8 @@
 
 #include <quill/Frontend.h>
 #include <quill/sinks/FileSink.h>
+
+
 
 using namespace danmakufu;
 
@@ -150,10 +153,10 @@ bool Application::initialize() {
   Input::instance();
   applyInputBindings();
 
-  // The .NET-hosted scripting runtime. Failure is non-fatal (the select screen simply lists nothing).
-  DotNetHost::instance().initialize();
+  // The scripting runtime (Luau). Failure is non-fatal (the select screen simply lists nothing).
+  ScriptHost::instance().initialize();
 
-  // The stage the scripts play on: gameplay objects are created and controlled by the managed
+  // The stage the scripts play on: gameplay objects are created and controlled by the
   // scripts through Scripting/Interop/StgInterop.hpp.
   StgHarness::instance().initialize();
 
@@ -161,6 +164,9 @@ bool Application::initialize() {
 
   if (replayTest) {
     SceneManager::instance().change<ReplayTestScene>(*replayTest);
+  } else if (isStandaloneGame()) {
+    // A game folder: th_dnh.def names the package to run, so the title menu and the script select are skipped.
+    SceneManager::instance().change<PackageLaunchScene>();
   } else {
     SceneManager::instance().change<TitleScene>();
   }
@@ -184,7 +190,7 @@ bool Application::loop() {
   AssetRegistry::instance().update();
 
   // The active scene (title -> script select -> stage) does its logic and enqueues everything to draw;
-  // the stage scene also ticks the .NET scripts and the STG harness. Must happen before window->loop(),
+  // the stage scene also ticks the scripts and the STG harness. Must happen before window->loop(),
   // because FrameRenderer::render() is the only place a render pass may open.
   SceneManager::instance().update();
 

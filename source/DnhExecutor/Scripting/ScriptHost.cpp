@@ -1,0 +1,128 @@
+#include "ScriptHost.hpp"
+
+#include "Core/Log.hpp"
+#include "Luau/LuauBackend.hpp"
+#ifdef DNH_WITH_DOTNET
+  #include "DotNet/DotNetBackend.hpp"
+#endif
+
+using namespace danmakufu;
+
+ScriptHost::ScriptHost() {
+  // The order is the handle's top byte: Luau is 0, so its handles are the same whether or not the .NET backend is built in.
+  mBackends.push_back(&LuauBackend::instance());
+#ifdef DNH_WITH_DOTNET
+  mBackends.push_back(&DotNetBackend::instance());
+#endif
+}
+
+bool ScriptHost::initialize() {
+  bool any = false;
+  for (IScriptBackend *backend : mBackends) {
+    if (backend->initialize()) {
+      any = true;
+    } else {
+      DNH_LOG_WARNING("ScriptHost: the {} backend is unavailable, its scripts will not run", backend->name());
+    }
+  }
+  return any;
+}
+
+void ScriptHost::tick() {
+  for (IScriptBackend *backend : mBackends) {
+    if (backend->isInitialized()) backend->tick();
+  }
+}
+
+IScriptBackend *ScriptHost::backendFor(const String &path) const {
+  for (IScriptBackend *backend : mBackends) {
+    if (backend->isInitialized() && backend->handles(path)) return backend;
+  }
+  return nullptr;
+}
+
+bool ScriptHost::resolve(const int32_t handle, IScriptBackend *&backend, int32_t &local) const {
+  if (handle <= 0) return false;
+
+  const auto index = static_cast<size_t>(handle >> HANDLE_BITS);
+  if (index >= mBackends.size() || !mBackends[index]->isInitialized()) return false;
+
+  backend = mBackends[index];
+  local = handle & HANDLE_MASK;
+  return local > 0;
+}
+
+int32_t ScriptHost::loadScript(const ScriptRef &script, const ScriptRef &player) {
+  IScriptBackend *backend = backendFor(script.path);
+  if (!backend) {
+    DNH_LOG_ERROR("ScriptHost: no available script backend runs [{}]", script.path);
+    return 0;
+  }
+
+  // The player is run by the same backend as the script it plays in. One written for the other runtime (a C# player chosen for a
+  // Luau stage, say) cannot be: the stage gets its own default player instead of not starting at all.
+  ScriptRef usedPlayer = player;
+  if (!player.empty() && !backend->handles(player.path)) {
+    DNH_LOG_WARNING(
+      "ScriptHost: the {} backend cannot run the player script [{}]; using its default player", backend->name(), player.path
+    );
+    usedPlayer = {};
+  }
+
+  const auto index = static_cast<size_t>(ranges::find(mBackends, backend) - mBackends.begin());
+  return pack(index, backend->loadScript(script, usedPlayer));
+}
+
+int32_t ScriptHost::loadReplayTest(
+  const ScriptRef &script, const ScriptRef &player, const String &replayPath, const String &reportPath,
+  const int32_t maxFrames
+) {
+  IScriptBackend *backend = backendFor(script.path);
+  if (!backend) {
+    DNH_LOG_ERROR("ScriptHost: no available script backend runs [{}]", script.path);
+    return 0;
+  }
+
+  const auto index = static_cast<size_t>(ranges::find(mBackends, backend) - mBackends.begin());
+  return pack(index, backend->loadReplayTest(script, player, replayPath, reportPath, maxFrames));
+}
+
+bool ScriptHost::isScriptRunning(const int32_t handle) const {
+  IScriptBackend *backend = nullptr;
+  int32_t local = 0;
+  return resolve(handle, backend, local) && backend->isScriptRunning(local);
+}
+
+void ScriptHost::unloadScript(const int32_t handle) {
+  IScriptBackend *backend = nullptr;
+  int32_t local = 0;
+  if (resolve(handle, backend, local)) backend->unloadScript(local);
+}
+
+ScriptRef ScriptHost::endSceneFor(const int32_t stageHandle) const {
+  const auto index = static_cast<size_t>(std::max(stageHandle, 0) >> HANDLE_BITS);
+  const IScriptBackend *backend = index < mBackends.size() ? mBackends[index] : mBackends.front();
+  return backend->endScene();
+}
+
+bool ScriptHost::sameRuntime(const String &pathA, const String &pathB) const {
+  const IScriptBackend *backend = backendFor(pathA);
+  return backend && backend == backendFor(pathB);
+}
+
+Vec<SourceFile> ScriptHost::sourceFiles() const {
+  Vec<SourceFile> all;
+  for (const IScriptBackend *backend : mBackends) {
+    if (!backend->isInitialized()) continue;
+    for (SourceFile &file : backend->sourceFiles()) all.push_back(MOVE(file));
+  }
+  return all;
+}
+
+String ScriptHost::enumerateScripts(const String &directory, const bool recursive) const {
+  String joined;
+  for (const IScriptBackend *backend : mBackends) {
+    if (backend->isInitialized()) joined += backend->enumerateScripts(directory, recursive);
+  }
+  return joined;
+}

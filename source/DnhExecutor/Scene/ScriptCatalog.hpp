@@ -8,12 +8,12 @@ enum class ScriptKind : int { Single = 0, Plural = 1, Stage = 2, Package = 3, Pl
 // Which scripts a select screen lists (the title menu items).
 enum class ScriptFilter : int { All = 0, Single, Plural, Stage, Package, Directory, Player };
 
-// One row of the script-select list: a script (a [Script] class inside a managed DLL) or a folder.
+// One row of the script-select list: a script (a .lua file) or a folder.
 struct ScriptEntry {
   ScriptKind kind{ScriptKind::Single};
 
-  String assemblyPath; // DLL path relative to the executable, '/' separated (empty for folders)
-  String typeName;     // script class inside the DLL
+  String path;  // script file relative to the executable, '/' separated (empty for folders)
+  String entry; // which script inside the file: (unused by Luau, whose files hold one script each)
   String id;
   String title;
   String text;
@@ -25,17 +25,17 @@ struct ScriptEntry {
 
   String folder; // folders only: "script/sample/" (always ends with '/')
 
-  // Path as the info block shows it: relative to script/, plus the class for managed scripts.
+  // Path as the info block shows it: relative to script/, .
   [[nodiscard]] String displayPath() const;
 
   // Stable key used to restore the cursor after a rescan / when coming back from a stage.
-  [[nodiscard]] String key() const { return kind == ScriptKind::Directory ? folder : assemblyPath + "::" + typeName; }
+  [[nodiscard]] String key() const { return kind == ScriptKind::Directory ? folder : path + "::" + entry; }
 };
 
 //****************************************************************************
 // ScriptCatalog
-//	Background scan of the script folder. The [Script] metadata comes from the managed host
-//	(DotNetHost::enumerateScripts - reads the DLL metadata without loading any script); folders are listed with
+//	Background scan of the script folder. The script metadata comes from the script backends
+//	(ScriptHost::enumerateScripts - reads it from the files without running any script); folders are listed with
 //	std::filesystem. Poll ready() from the main thread, then read entries(). The sort matches the original:
 //	folders first, then case-insensitive by path.
 //****************************************************************************

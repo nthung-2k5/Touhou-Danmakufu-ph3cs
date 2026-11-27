@@ -174,7 +174,10 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
                         .transform([](const Str &path) { return Path::getExecutableDirectory() / path; })
                         .value_or("");
 
+  packageTypeName = table.at_path("package.typeName").value_or("");
+
   windowTitle = table.at_path("window.title").value_or("");
+  showFps = table.at_path("window.showFps").value_or(true);
   renderWidth = table.at_path("window.width")
                   .value<int>()
                   .transform([](const int w) { return std::clamp<int>(w, MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH); })

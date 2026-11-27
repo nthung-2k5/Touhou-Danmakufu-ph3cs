@@ -372,7 +372,7 @@ void Input::replayStop() {
   mReplayCurrent = 0;
 }
 
-void Input::replayAdvance() {
+void Input::replayAdvance(const bool record) {
   switch (mReplayMode) {
   case ReplayMode::Off: return;
   case ReplayMode::Record: {
@@ -380,7 +380,7 @@ void Input::replayAdvance() {
     mReplayMode = ReplayMode::Off;
     const uint32_t packed = packReplayKeys();
     mReplayMode = ReplayMode::Record;
-    mReplayFrames.push_back(packed);
+    if (record) mReplayFrames.push_back(packed);
     mReplayCurrent = packed;
     return;
   }

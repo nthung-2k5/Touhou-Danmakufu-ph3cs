@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Generates the C# P/Invoke declarations of the engine's C ABI.
+"""Generates the script bindings of the engine's C ABI: Luau functions and their editor definitions.
 
-The managed scripts call back into the executor through the functions declared with DNH_INTEROP_API in
+Scripts call back into the executor through the functions declared with DNH_INTEROP_API in
 source/DnhExecutor/Scripting/Interop/*.hpp. Those headers are the single source of truth: this script reads them and
-writes managed/Danmakufu.Host/Native.g.cs, one [LibraryImport] declaration per function, so a signature exists in one
-place only and cannot drift from the other side.
+writes
+  source/DnhExecutor/Scripting/Luau/LuauBindings.g.cpp            one Luau C function per function, in the table `native`
+  source/DnhExecutor/Scripting/DotNet/DotNetBindings.g.cpp        hands every function's address to the managed host (Coral internal calls)
+  managed/Danmakufu.Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
+  luau/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
+  luau/types/std/ds.luau                                          the shot-graphic constants of luau/script/stdlib/ds.lua, as a typed stub
+  docs/scripting/api-reference.md                                 the reference of the standard library, from the typed stubs in luau/types/std
+so a signature exists in one place only and cannot drift.
 
-    gen_bindings.py            rewrite Native.g.cs
-    gen_bindings.py --check    fail if Native.g.cs is out of date, or if a hand-written [LibraryImport] exists elsewhere
-                               in the managed sources (used by the `interop_bindings` test)
+    gen_bindings.py            rewrite the generated files
+    gen_bindings.py --check    fail if a generated file is out of date, or if an export is defined without a declaration
+                               (used by the `interop_bindings` test)
 
 Every declaration has to fit on its own: `DNH_INTEROP_API <type> <Name>(<params>);`, with a comment before it rather than
 after, and parameters from the small set of types below (anything else is an error, so it cannot silently go unmapped).
@@ -23,10 +29,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ROOT / "source" / "DnhExecutor" / "Scripting" / "Interop"
-MANAGED = ROOT / "managed"
-OUTPUT = MANAGED / "Danmakufu.Host" / "Native.g.cs"
+LUAU_OUTPUT = ROOT / "source" / "DnhExecutor" / "Scripting" / "Luau" / "LuauBindings.g.cpp"
+DOTNET_CPP_OUTPUT = ROOT / "source" / "DnhExecutor" / "Scripting" / "DotNet" / "DotNetBindings.g.cpp"
+DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Native.g.cs"
+LUAU_TYPES_OUTPUT = ROOT / "luau" / "types" / "native.d.luau"
+DS_SOURCE = ROOT / "luau" / "script" / "stdlib" / "ds.lua"
+DS_TYPES_OUTPUT = ROOT / "luau" / "types" / "std" / "ds.luau"
+STUBS = ROOT / "luau" / "types" / "std"
+API_DOC_OUTPUT = ROOT / "docs" / "scripting" / "api-reference.md"
 
-# C type -> (C# type, is a UTF-8 string)
+# C type -> (the type name it was mapped from, is a UTF-8 string)
 SCALARS = {
     "void": ("void", False),
     "int32_t": ("int", False),
@@ -35,7 +47,7 @@ SCALARS = {
     "float": ("float", False),
     "double": ("double", False),
 }
-# Pointee types that may appear behind a pointer. Structs are mirrored by a C# struct of the same name.
+# Pointee types that may appear behind a pointer. Structs are described to scripts as tables.
 POINTEES = {
     "int32_t": "int",
     "uint32_t": "uint",
@@ -47,28 +59,13 @@ POINTEES = {
 DECLARATION = re.compile(r"DNH_INTEROP_API\s+([^;{()]*?)\s*\(([^)]*)\)\s*;", re.S)
 DEFINITION = re.compile(r"^DNH_INTEROP_API\s+[^\n(]*?\b(\w+)\s*\([^)]*\)\s*\{", re.M)
 
-# A parameter named like one of these needs an @ in C#
-CS_KEYWORDS = {
-    "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
-    "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
-    "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
-    "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected",
-    "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string",
-    "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort",
-    "using", "virtual", "void", "volatile", "while",
-}
-
-
 class Param:
-    def __init__(self, cs_type: str, name: str, is_string: bool, is_pointer: bool):
+    def __init__(self, cs_type: str, name: str, is_string: bool, is_pointer: bool, c_base: str = ""):
         self.cs_type = cs_type
         self.name = name
         self.is_string = is_string
         self.is_pointer = is_pointer
-
-    def render(self) -> str:
-        name = "@" + self.name if self.name in CS_KEYWORDS else self.name
-        return f"{self.cs_type} {name}"
+        self.c_base = c_base  # the C type without const / pointer: 'int32_t', 'float', 'StgEvent' ...
 
 
 class Function:
@@ -109,12 +106,12 @@ def map_type(c_type: str, where: str) -> Param:
 
     if pointer:
         if base == "char":
-            return Param("string", "", True, False)
+            return Param("string", "", True, False, "char")
         if base in POINTEES:
-            return Param(POINTEES[base] + "*", "", False, True)
+            return Param(POINTEES[base] + "*", "", False, True, base)
         sys.exit(f"{where}: unsupported pointer type '{c_type}'")
     if base in SCALARS:
-        return Param(SCALARS[base][0], "", False, False)
+        return Param(SCALARS[base][0], "", False, False, base)
     sys.exit(f"{where}: unsupported type '{c_type}'")
 
 
@@ -142,40 +139,460 @@ def parse_header(path: Path) -> list[Function]:
     return functions
 
 
-def render(functions: list[Function]) -> str:
-    seen: dict[str, str] = {}
-    for fn in functions:
-        if fn.name in seen:
-            sys.exit(f"{fn.name} is declared in both {seen[fn.name]} and {fn.header}")
-        seen[fn.name] = fn.header
+# ---- Luau ----
+#
+# A C pointer carries no size, so how each pointer parameter crosses into Luau is written down here, per function. A
+# pointer parameter that is not listed makes the generation fail, so a new one cannot silently go unmapped.
+#   ("out", N)                  a result of N values: returned after the function's own return value
+#   ("list", size, per, cap)    a result buffer of `per` elements for each of up to `size` (a parameter, clamped to `cap`);
+#                               the return value says how many `size` units were filled. Returned as one table.
+#   ("events", size, per, cap)  the same, the elements being StgEvent records (tables with kind, objectId, a, b, x, y, value)
+#   ("array", count, cap)       an array from a Luau table (nil = none); `count` is derived from it, so it is not a parameter
+BUFFERS: dict[str, dict[str, tuple]] = {
+    "Stg_GetEnemyIntersectionPosition": {"out2": ("out", 2)},
+    "Stg_GetStgFrame": {"out4": ("out", 4)},
+    "Stg_GetShotIdInCircle": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_CrLaser_GetNode": {"out": ("out", 5)},
+    "Dnh_Camera_GetPosition": {"out": ("out", 3)},
+    "Dnh_Primitive_GetVertex": {"out": ("out", 7)},
+    "Dnh_Camera2D_Get": {"out": ("out", 5)},
+    "Dnh_Camera2D_GetMatrix": {"out": ("out", 16)},
+    "Dnh_Camera_GetAngles": {"out": ("out", 3)},
+    "Dnh_Graphics_GetMonitorSize": {"out": ("out", 2)},
+    "Dnh_Input_GetVirtualKeyMapping": {"out": ("out", 2)},
+    "Dnh_Camera_GetMatrix": {"out": ("out", 16)},
+    "Stg_Col_GetIntersectedEnemies": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_Col_GetIntersectedShots": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_GetAllEnemyId": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_GetAllShotId": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_GetAllItemId": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_GetItemIdInCircle": {"out": ("list", "max", 1, 1 << 16)},
+    "Stg_GetEnemyIntersectionPositions": {"out": ("list", "count", 2, 1 << 12)},
+    "Stg_Replay_CopyFrames": {"out": ("list", "capacity", 1, 1 << 24)},
+    "Stg_PatternShot_Fire": {"idsOut": ("list", "capacity", 1, 1 << 16)},
+    "Stg_DrainEvents": {"buffer": ("events", "capacity", 1, 1 << 16)},
+    "Stg_PatternShot_AddTransform": {"params": ("array", "count", 16)},
+    "Stg_PatternShot_SetTransform": {"params": ("array", "count", 16)},
+    "Stg_Replay_Start": {"frames": ("array", "count", 1 << 24)},
+    "Dnh_Shader_SetFloats": {"values": ("array", "count", 16)},
+}
 
+
+def luau_read(param: Param, index: int) -> str:
+    if param.is_string:
+        return f"luau::checkCString(L, {index})"
+    if param.c_base in ("float", "double"):
+        return f"static_cast<{param.c_base}>(luaL_checknumber(L, {index}))"
+    return f"luau::checkInteger<{param.c_base}>(L, {index})"
+
+
+def luau_function(fn: Function) -> list[str]:
+    specs = BUFFERS.get(fn.name, {})
+    for p in fn.params:
+        if p.is_pointer and p.name not in specs:
+            sys.exit(f"{fn.header}: {fn.name}: pointer parameter '{p.name}' has no entry in BUFFERS")
+    for name in specs:
+        if not any(p.name == name for p in fn.params):
+            sys.exit(f"BUFFERS lists '{name}' for {fn.name}, which has no such parameter")
+
+    derived = {spec[1] for spec in specs.values() if spec[0] == "array"}  # counts that come from a table's length
+    sizes = {spec[1]: spec for spec in specs.values() if spec[0] in ("list", "events")}
+
+    out = [f"static int l_{fn.name}(lua_State *L) {{"]
+
+    # the arguments Luau passes, in order
+    index = 1
+    for p in fn.params:
+        if p.is_pointer and specs[p.name][0] in ("out", "list", "events"):
+            continue
+        if p.name in derived:
+            continue
+        if p.is_pointer:  # an array
+            kind, count, cap = specs[p.name]
+            out.append(f"  const std::vector<{p.c_base}> {p.name}Values = luau::readNumberArray<{p.c_base}>(L, {index}, {cap});")
+        elif p.is_string:
+            out.append(f"  const char *{p.name} = {luau_read(p, index)};")
+        else:
+            out.append(f"  const {p.c_base} {p.name} = {luau_read(p, index)};")
+        index += 1
+
+    # the buffers the C function fills
+    for p in fn.params:
+        if not p.is_pointer:
+            continue
+        spec = specs[p.name]
+        if spec[0] == "out":
+            out.append(f"  {p.c_base} {p.name}[{spec[1]}] = {{}};")
+        elif spec[0] in ("list", "events"):
+            _, size, per, cap = spec
+            out.append(f"  const usize {size}Units = luau::clampBuffer({size}, {cap});")
+            out.append(f"  std::vector<{p.c_base}> {p.name}({size}Units * {per});")
+
+    def argument(p: Param) -> str:
+        if p.is_pointer:
+            spec = specs[p.name]
+            if spec[0] == "array":
+                return f"{p.name}Values.empty() ? nullptr : {p.name}Values.data()"
+            return p.name if spec[0] == "out" else f"{p.name}.data()"
+        if p.name in derived:
+            return f"static_cast<{p.c_base}>({next(q.name for q in fn.params if q.is_pointer and specs[q.name][0] == 'array' and specs[q.name][1] == p.name)}Values.size())"
+        if p.name in sizes:
+            return f"static_cast<{p.c_base}>({p.name}Units)"
+        return p.name
+
+    call = f"{fn.name}({', '.join(argument(p) for p in fn.params)})"
+    returns_void = fn.returns.c_base == "void"
+    out.append(f"  {'' if returns_void else 'const ' + fn.returns.c_base + ' result = '}{call};")
+
+    listed = [(p, specs[p.name]) for p in fn.params if p.is_pointer and specs[p.name][0] in ("list", "events")]
+    fixed = [(p, specs[p.name]) for p in fn.params if p.is_pointer and specs[p.name][0] == "out"]
+    if listed:
+        p, spec = listed[0]
+        push = "pushEvents" if spec[0] == "events" else "pushNumbers"
+        out.append(f"  luau::{push}(L, {p.name}, static_cast<usize>(result) * {spec[2]});")
+        out.append("  return 1;")
+    else:
+        pushed = 0
+        if not returns_void:
+            out.append("  lua_pushnumber(L, static_cast<double>(result));")
+            pushed += 1
+        for p, spec in fixed:
+            for i in range(spec[1]):
+                out.append(f"  lua_pushnumber(L, static_cast<double>({p.name}[{i}]));")
+            pushed += spec[1]
+        out.append(f"  return {pushed};")
+    out.append("}")
+    return out
+
+
+def render_luau(functions: list[Function]) -> str:
+    headers = sorted({fn.header for fn in functions})
     out = [
         "// <auto-generated>",
         "// Written by tools/gen_bindings.py from source/DnhExecutor/Scripting/Interop/*.hpp - do not edit by hand.",
         "// Declare the function with DNH_INTEROP_API in the C++ header and run the script.",
         "// </auto-generated>",
-        "using System.Runtime.InteropServices;",
+        '#include "LuauBindings.hpp"',
         "",
-        "namespace Danmakufu.Host;",
+        '#include "LuauBindingSupport.hpp"',
+        *[f'#include "Scripting/Interop/{h}"' for h in headers],
         "",
-        "/// <summary>The engine's C ABI, as declared by the native Interop headers.</summary>",
-        "internal static unsafe partial class Native",
-        "{",
+        "// The engine's C ABI as the Luau table `native`: native.Stg_CreateShotA1(x, y, ...) and so on. Numbers in, numbers out;",
+        "// pointer parameters become tables or extra results (see tools/gen_bindings.py BUFFERS).",
+        "namespace danmakufu {",
+        "namespace {",
+    ]
+    for fn in functions:
+        out.extend(luau_function(fn))
+        out.append("")
+    out.append("const NativeEntry INTEROP_NATIVES[] = {")
+    for fn in functions:
+        out.append(f'  {{"{fn.name}", l_{fn.name}}},')
+    out.append("};")
+    out.append("} // namespace")
+    out.append("")
+    out.append("Span<const NativeEntry> interopNatives() { return INTEROP_NATIVES; }")
+    out.append("} // namespace danmakufu")
+    return "\n".join(out) + "\n"
+
+
+LUA_KEYWORDS = {
+    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if", "in", "local", "nil", "not", "or",
+    "repeat", "return", "then", "true", "until", "while", "continue", "type", "export",
+}
+
+
+def luau_type_of(param: Param) -> str:
+    return "string" if param.is_string else "number"
+
+
+def luau_declaration(fn: Function) -> str:
+    """`Name: (a: number, b: string) -> number` for the declaration file; follows what l_<Name> takes and returns."""
+    specs = BUFFERS.get(fn.name, {})
+    derived = {spec[1] for spec in specs.values() if spec[0] == "array"}
+
+    args = []
+    for p in fn.params:
+        if p.is_pointer and specs[p.name][0] in ("out", "list", "events"):
+            continue
+        if p.name in derived:
+            continue
+        name = p.name + "_" if p.name in LUA_KEYWORDS else p.name
+        if p.is_pointer:  # an array from a table, nil = none
+            args.append(f"{name}: {{number}}?")
+        else:
+            args.append(f"{name}: {luau_type_of(p)}")
+
+    listed = [spec for p in fn.params if p.is_pointer for spec in [specs[p.name]] if spec[0] in ("list", "events")]
+    if listed:
+        returns = "{StgEvent}" if listed[0][0] == "events" else "{number}"
+    else:
+        values = [] if fn.returns.c_base == "void" else ["number"]
+        for p in fn.params:
+            if p.is_pointer and specs[p.name][0] == "out":
+                values += ["number"] * specs[p.name][1]
+        returns = "()" if not values else values[0] if len(values) == 1 else "(" + ", ".join(values) + ")"
+    return f"  {fn.name}: ({', '.join(args)}) -> {returns},"
+
+
+def render_luau_types(functions: list[Function]) -> str:
+    out = [
+        "-- <auto-generated>",
+        "-- Written by tools/gen_bindings.py from source/DnhExecutor/Scripting/Interop/*.hpp - do not edit by hand.",
+        "-- The engine's C ABI as the table `native`, for the editor (luau-lsp definition file). Scripts normally use the",
+        "-- library in script/stdlib rather than calling these directly.",
+        "-- </auto-generated>",
+        "",
+        "-- What Stg_DrainEvents returns, one table per event",
+        "export type StgEvent = { kind: number, objectId: number, a: number, b: number, x: number, y: number, value: number }",
+        "",
+        "declare native: {",
     ]
     header = None
     for fn in functions:
         if fn.header != header:
             if header is not None:
                 out.append("")
-            out.append(f"    // ---- {fn.header}")
+            out.append(f"  -- ---- {fn.header}")
             header = fn.header
-        attribute = "[LibraryImport(HostBridge.NativeLibraryName"
-        if fn.uses_strings:
-            attribute += ", StringMarshalling = StringMarshalling.Utf8"
-        attribute += ")]"
-        params = ", ".join(p.render() for p in fn.params)
-        out.append(f"    {attribute}")
-        out.append(f"    internal static partial {fn.returns.cs_type} {fn.name}({params});")
+        out.append(luau_declaration(fn))
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
+def render_ds_types() -> str:
+    """The typed stub of @std/ds: the same names and numbers as the library file (so the editor completes DS.BALL_S_RED)."""
+    constants = re.findall(r"^\s*([A-Z][A-Z0-9_]*) = (\d+),", DS_SOURCE.read_text(encoding="utf-8"), re.M)
+    if not constants:
+        sys.exit(f"no constants found in {DS_SOURCE}")
+    out = [
+        "--!strict",
+        "-- The default shot graphics of script/default_system/Default_ShotData.txt: the DS_* constants of Default_ShotConst.txt without",
+        "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from luau/script/stdlib/ds.lua - do not edit by hand.",
+        "local DS = {",
+    ]
+    out += [f"  {name} = {value}," for name, value in constants]
+    out += ["}", "", "return DS", ""]
+    return "\n".join(out)
+
+
+# ---- the library reference, from the typed stubs ----
+
+def _balanced_end(lines: list[str], start: int) -> int:
+    """Index of the line where the braces opened from `start` close."""
+    depth = 0
+    for i in range(start, len(lines)):
+        depth += lines[i].count("{") - lines[i].count("}")
+        if depth <= 0 and (i > start or "{" in lines[start]):
+            return i
+    return len(lines) - 1
+
+
+def _split_signature(rest: str) -> tuple[str, str]:
+    """'(a: number): Rect return nil :: any end' -> ('a: number', 'Rect')."""
+    depth = 0
+    for i, ch in enumerate(rest):
+        depth += ch == "("
+        depth -= ch == ")"
+        if depth == 0:
+            params, tail = rest[1:i], rest[i + 1:].strip()
+            break
+    else:
+        return rest, ""
+    tail = re.sub(r"\s+end\s*$", "", tail)
+    tail = tail.split(" return ")[0].strip()
+    return params, tail[1:].strip() if tail.startswith(":") else ""
+
+
+def render_module_doc(path: Path) -> str:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    name = path.stem
+    out = [f"## {name}", "", f"`require(\"@std/{name}\")`", ""]
+
+    # the comment at the top says what the module is
+    intro = []
+    for line in lines[1:]:
+        if not line.startswith("--") or line.startswith("---"):
+            break
+        intro.append(line[2:].strip())
+    if intro:
+        out += [" ".join(part for part in intro if part) if not any(p == "" for p in intro) else "\n".join(intro), ""]
+
+    functions, types, docs = [], [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("---"):
+            docs.append(line[3:].strip())
+        elif line.startswith("function "):
+            m = re.match(r"function ([A-Za-z0-9_]+)([.:])([A-Za-z0-9_]+)(\(.*)", line)
+            if m:
+                params, ret = _split_signature(m.group(4))
+                functions.append((m.group(1), m.group(2), m.group(3), params, ret, " ".join(docs)))
+            docs = []
+        elif line.startswith("export type "):
+            end = _balanced_end(lines, i)
+            head = line[len("export type "):].split("=", 1)
+            members, member_docs = [], []
+            for body in lines[i + 1:end]:
+                stripped = body.strip()
+                if stripped.startswith("---"):
+                    member_docs.append(stripped[3:].strip())
+                    continue
+                m = re.match(r"([A-Za-z0-9_]+\??|\[string\]): (.*?),?$", stripped)
+                if m:
+                    members.append((m.group(1), m.group(2), " ".join(member_docs)))
+                member_docs = []
+            summary = " ".join(docs)
+            base = re.match(r"\s*([A-Za-z0-9_.]+) &", head[1]) if len(head) > 1 else None
+            types.append((head[0].strip(), base.group(1) if base else "", summary, members))
+            i = end
+            docs = []
+        elif line.strip() == "" or line.startswith("--"):
+            if line.strip() == "":
+                docs = []
+        else:
+            docs = []
+        i += 1
+
+    if name == "enums":
+        body = "\n".join(lines[lines.index("local Enums = {") + 1:lines.index("}")])
+        out += ["```lua", "Enums = {", body, "}", "```", ""]
+
+    if functions:
+        out += ["### Functions", ""]
+        for module, sep, fn, params, ret, doc in functions:
+            out.append(f"- `{module}{sep}{fn}({params}){': ' + ret if ret and ret != '()' else ''}`" + (f" - {doc}" if doc else ""))
+        out.append("")
+    for type_name, base, summary, members in types:
+        out += [f"### Type `{type_name}`" + (f" (also everything in `{base}`)" if base else ""), ""]
+        if summary:
+            out += [summary, ""]
+        if members:
+            out += ["| field | type | |", "| --- | --- | --- |"]
+            for member, kind, doc in members:
+                out.append(f"| `{member}` | `{kind.replace('|', chr(92) + '|')}` | {doc} |")
+            out.append("")
+    return "\n".join(out)
+
+
+API_HIDDEN = {"ds", "framework_state", "class"}
+
+
+def render_api_docs() -> str:
+    out = [
+        "# API reference",
+        "",
+        "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->",
+        "",
+        "The standard library, `require(\"@std/<module>\")`, as the editor sees it. The engine's own globals (`task`, `script`, `fs`, `io`,",
+        "`yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without",
+        "the prefix.",
+        "",
+        "Contents: " + ", ".join(f"[{p.stem}](#{p.stem})" for p in sorted(STUBS.glob("*.luau")) if p.stem not in API_HIDDEN),
+        "",
+    ]
+    for path in sorted(STUBS.glob("*.luau")):
+        if path.stem not in API_HIDDEN:
+            out += [render_module_doc(path)]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+
+# ---- .NET ----
+#
+# The managed host (managed/Danmakufu.Host) calls the engine through function pointers. The executor hands each function's
+# address to the host at start-up (Coral's "internal calls": a static field of the named type is set to the address), so
+# nothing is exported from the executable and there is no P/Invoke name lookup. Each function gets
+#   private static delegate* unmanaged[Cdecl]<...> Fn_<Name>;     set by the executor
+#   internal static <ret> <Name>(<params>)                        what managed code calls; strings are UTF-8 encoded here
+# The wrappers keep the signatures of the previous P/Invoke bindings (string, int*, ...), so framework code reads the same.
+
+DOTNET_NATIVE_TYPE = "Danmakufu.Host.Native"
+
+CS_KEYWORDS = {
+    "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue",
+    "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally",
+    "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long",
+    "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public",
+    "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch",
+    "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void",
+    "volatile", "while",
+}
+
+
+def cs_ident(name: str) -> str:
+    return "@" + name if name in CS_KEYWORDS else name
+
+
+def cs_pointer_type(param: Param) -> str:
+    """The type a parameter has in the function pointer: a string is the address of NUL-terminated UTF-8."""
+    return "byte*" if param.is_string else param.cs_type
+
+
+def render_dotnet_cpp(functions: list[Function]) -> str:
+    headers = sorted({fn.header for fn in functions})
+    out = [
+        "// <auto-generated>",
+        "// Written by tools/gen_bindings.py from source/DnhExecutor/Scripting/Interop/*.hpp - do not edit by hand.",
+        "// Declare the function with DNH_INTEROP_API in the C++ header and run the script.",
+        "// </auto-generated>",
+        '#include "DotNetBindings.hpp"',
+        "",
+        *[f'#include "Scripting/Interop/{h}"' for h in headers],
+        "",
+        "// Gives the managed host the address of every function of the engine's C ABI: each one is stored in the static field",
+        f"// Fn_<Name> of {DOTNET_NATIVE_TYPE} (managed/Danmakufu.Host/Native.g.cs).",
+        "namespace danmakufu {",
+        "void registerDotNetNatives(Coral::ManagedAssembly &host) {",
+    ]
+    for fn in functions:
+        out.append(f'  host.AddInternalCall("{DOTNET_NATIVE_TYPE}", "Fn_{fn.name}", reinterpret_cast<void *>(&{fn.name}));')
+    out.append("  host.UploadInternalCalls();")
+    out.append("}")
+    out.append("} // namespace danmakufu")
+    return "\n".join(out) + "\n"
+
+
+def render_dotnet_cs(functions: list[Function]) -> str:
+    out = [
+        "// <auto-generated>",
+        "// Written by tools/gen_bindings.py from source/DnhExecutor/Scripting/Interop/*.hpp - do not edit by hand.",
+        "// Declare the function with DNH_INTEROP_API in the C++ header and run the script.",
+        "// </auto-generated>",
+        "using System.Runtime.CompilerServices;",
+        "",
+        "#pragma warning disable CS0649 // the Fn_ fields are assigned by the executor, through reflection",
+        "",
+        "namespace Danmakufu.Host;",
+        "",
+        "/// <summary>The engine's C ABI, as declared by the native Interop headers. The executor fills the <c>Fn_</c> fields before any script runs.</summary>",
+        "internal static unsafe partial class Native",
+        "{",
+    ]
+    header = ""
+    for fn in functions:
+        if fn.header != header:
+            header = fn.header
+            out.append(f"    // ---- {header}")
+
+        ret = fn.returns.cs_type
+        pointer_params = ", ".join([cs_pointer_type(p) for p in fn.params] + [ret])
+        out.append(f"    private static delegate* unmanaged[Cdecl]<{pointer_params}> Fn_{fn.name};")
+
+        wrapper_params = ", ".join(f"{p.cs_type} {cs_ident(p.name)}" for p in fn.params)
+        args = ", ".join(f"p_{p.name}" if p.is_string else cs_ident(p.name) for p in fn.params)
+        call = f"Fn_{fn.name}({args});" if ret == "void" else f"return Fn_{fn.name}({args});"
+        out.append("    [MethodImpl(MethodImplOptions.AggressiveInlining)]")
+        out.append(f"    internal static {ret} {fn.name}({wrapper_params})")
+        out.append("    {")
+        indent = "        "
+        for p in fn.params:
+            if p.is_string:
+                out.append(f"{indent}fixed (byte* p_{p.name} = Utf8Z({cs_ident(p.name)}))")
+                indent += "    "
+        out.append(f"{indent}{call}")
+        out.append("    }")
     out.append("}")
     return "\n".join(out) + "\n"
 
@@ -190,7 +607,7 @@ def collect() -> list[Function]:
 
 
 def undeclared_definitions(declared: set[str]) -> list[str]:
-    """Exports defined in a .cpp without a declaration in the headers (so without a managed binding)."""
+    """Exports defined in a .cpp without a declaration in the headers."""
     found = []
     for path in sorted(HEADERS.glob("*.cpp")):
         for match in DEFINITION.finditer(strip_comments(path.read_text(encoding="utf-8-sig"))):
@@ -198,22 +615,10 @@ def undeclared_definitions(declared: set[str]) -> list[str]:
                 found.append(f"{path.name}: {match.group(1)} is defined but not declared in a header")
     # the exports of the other directories (Common/, Objects/ ... have none any more, but a new file might)
     for path in sorted((ROOT / "source").rglob("*.cpp")):
-        if path.parent == HEADERS:
+        if path.parent == HEADERS or path in (LUAU_OUTPUT, DOTNET_CPP_OUTPUT):  # (the generated bindings only call the exports)
             continue
         if "DNH_INTEROP_API" in path.read_text(encoding="utf-8-sig"):
             found.append(f"{path.relative_to(ROOT).as_posix()}: exports belong under Scripting/Interop/")
-    return found
-
-
-def hand_written_imports() -> list[str]:
-    found = []
-    for path in sorted(MANAGED.rglob("*.cs")):
-        parts = path.relative_to(MANAGED).parts
-        if "obj" in parts or "bin" in parts or path == OUTPUT:
-            continue
-        for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
-            if "[LibraryImport" in line or "[DllImport" in line:
-                found.append(f"{path.relative_to(ROOT).as_posix()}:{number}")
     return found
 
 
@@ -223,21 +628,29 @@ def main() -> int:
     args = parser.parse_args()
 
     functions = collect()
-    text = render(functions)
+    outputs = [
+        (LUAU_OUTPUT, render_luau(functions)),
+        (DOTNET_CPP_OUTPUT, render_dotnet_cpp(functions)),
+        (DOTNET_CS_OUTPUT, render_dotnet_cs(functions)),
+        (LUAU_TYPES_OUTPUT, render_luau_types(functions)),
+        (DS_TYPES_OUTPUT, render_ds_types()),
+        (API_DOC_OUTPUT, render_api_docs()),
+    ]
 
     if args.check:
         problems = undeclared_definitions({fn.name for fn in functions})
-        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
-        if current.replace("\r\n", "\n") != text:
-            problems.append(f"{OUTPUT.relative_to(ROOT).as_posix()} is out of date: run tools/gen_bindings.py")
-        for place in hand_written_imports():
-            problems.append(f"{place}: hand-written P/Invoke; declare it with DNH_INTEROP_API instead")
+        for path, text in outputs:
+            current = path.read_text(encoding="utf-8") if path.exists() else ""
+            if current.replace("\r\n", "\n") != text:
+                problems.append(f"{path.relative_to(ROOT).as_posix()} is out of date: run tools/gen_bindings.py")
         for problem in problems:
             print(problem, file=sys.stderr)
         return 1 if problems else 0
 
-    OUTPUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"wrote {OUTPUT.relative_to(ROOT).as_posix()}")
+    for path, text in outputs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {path.relative_to(ROOT).as_posix()}")
     return 0
 
 

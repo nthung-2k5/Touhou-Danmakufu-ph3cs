@@ -1,5 +1,7 @@
 #include "PlayerSelectScene.hpp"
 
+#include "Scripting/ScriptHost.hpp"
+
 #include "Core/Path.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "ScriptSelectScene.hpp"
@@ -106,9 +108,10 @@ void PlayerSelectScene::update() {
     // A script can name the players it supports (by id or class); none named = every player
     for (const ScriptEntry &player : mCatalog.entries()) {
       const bool offered = mScript.players.empty() || ranges::any_of(mScript.players, [&](const String &name) {
-                             return name == player.id || name == player.typeName;
+                             return name == player.id || name == player.entry;
                            });
-      if (offered) mPlayers.push_back(player);
+      // (and only those that run on the stage's own scripting runtime)
+      if (offered && ScriptHost::instance().sameRuntime(mScript.path, player.path)) mPlayers.push_back(player);
     }
 
     mMenu.itemCount(static_cast<int>(mPlayers.size()));

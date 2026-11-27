@@ -90,7 +90,9 @@ public:
   // same whatever the player happens to be holding. `frames` is the recording to play (ignored when recording).
   void replayStart(ReplayMode mode, Vec<uint32_t> frames = {});
   void replayStop();
-  void replayAdvance();
+  // With `record` false (a paused stage) a recording keeps reading the real keyboard - a menu over the stage needs the
+  // arrows - but adds no frame, so the recording stays in step with the stage's own frames.
+  void replayAdvance(bool record = true);
 
   ReplayMode replayMode() const { return mReplayMode; }
 

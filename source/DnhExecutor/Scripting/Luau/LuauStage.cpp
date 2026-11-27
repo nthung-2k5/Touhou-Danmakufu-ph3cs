@@ -1,0 +1,447 @@
+#include "LuauStage.hpp"
+
+#include "Configuration/DnhConfiguration.hpp"
+#include "Core/Log.hpp"
+#include "Core/Path.hpp"
+#include "LuauBackend.hpp"
+#include "ScriptCore/ReplayFile.hpp"
+#include "ScriptLuau/LuauCatalog.hpp"
+#include "Scripting/Interop/StgInterop.hpp"
+
+#include <lua.h>
+#include <lualib.h>
+
+using namespace danmakufu;
+
+namespace {
+constexpr int32_t PLAYER_STATE_END = 3; // StgPlayerObject::STATE_END
+constexpr int32_t REPLAY_OFF = 0;
+constexpr int32_t REPLAY_RECORD = 1;
+constexpr int32_t REPLAY_PLAY = 2;
+
+String relativeToGame(const String &path) {
+  std::error_code ec;
+  const path_t relative = fs::relative(path_t{path}, Path::getExecutableDirectory(), ec);
+  return (ec || relative.empty() ? path_t{path} : relative).generic_string();
+}
+
+// What a script file is called in a replay: its #ReplayName if it says one, else its file name without the extension.
+String replayNameOf(const String &file, const String &fallback) {
+  const path_t path = path_t{file}.is_absolute() ? path_t{file} : Path::getExecutableDirectory() / file;
+  if (const Option<ScriptHeader> header = readLuauScriptHeader(path); header && !header->replayName.empty()) {
+    return header->replayName;
+  }
+  return fallback.empty() ? path.stem().generic_string() : fallback;
+}
+
+const char *kindName(const ScriptHeaderKind kind) {
+  switch (kind) {
+  case ScriptHeaderKind::Single:
+    return "single";
+  case ScriptHeaderKind::Plural:
+    return "plural";
+  case ScriptHeaderKind::Stage:
+    return "stage";
+  case ScriptHeaderKind::Package:
+    return "package";
+  case ScriptHeaderKind::Player:
+    return "player";
+  }
+  return "stage";
+}
+
+String lowerAscii(String text) {
+  ranges::transform(text, text.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return text;
+}
+} // namespace
+
+LuauStage::LuauStage(LuauRuntime &runtime, LuauStageParams params) : mRuntime{runtime}, mParams{MOVE(params)} {
+  mScriptRelative = relativeToGame(mParams.scriptPath);
+  if (mParams.playerPath.empty()) mParams.playerPath = DEFAULT_PLAYER;
+
+  mScriptName = path_t{mScriptRelative}.stem().generic_string();
+  mPlayerName = replayNameOf(mParams.playerPath, {});
+
+  mReplay = mParams.externalReplay ? mParams.externalReplay : (mParams.replay ? &*mParams.replay : nullptr);
+}
+
+Option<LuauLastRun> &danmakufu::luauLastRun() {
+  static Option<LuauLastRun> last;
+  return last;
+}
+
+Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
+  if (sCurrent) {
+    DNH_LOG_ERROR("LuauStage: a stage is already running; only one can run at a time");
+    return nullptr;
+  }
+
+  Box<LuauStage> stage{new LuauStage(runtime, MOVE(params))};
+  sCurrent = stage.get();
+
+  StageReplay *replay = stage->mReplay;
+  StageRunner::startReplay(*stage, replay);
+  stage->mReplayStarted = replay != nullptr;
+
+  const auto fail = [&]() -> Box<LuauStage> {
+    // what the managed StageRun does when its script fails to load: stop everything, report the stage as broken off
+    if (stage->mParams.trace) (void)stage->mParams.trace->complete(StageResult::BrokenOff, stage->score(), stage->graze());
+    stage->release(false);
+    return nullptr;
+  };
+
+  // The framework first, so the stage script finds the player and the event dispatch already there
+  stage->mFramework = runtime.load(FRAMEWORK_SCRIPT);
+  if (!stage->mFramework) return fail();
+
+  if (stage->mParams.pauseMenu && !(stage->mReplay && stage->mReplay->playing)) {
+    stage->mPauseMenu = runtime.load(PAUSE_CONTROLLER_SCRIPT);
+    if (!stage->mPauseMenu) return fail();
+  }
+
+  if (!stage->isBossStep()) {
+    stage->mStageScript = runtime.load(stage->mParams.scriptPath);
+    if (!stage->mStageScript) return fail();
+  }
+
+  TaskScheduler &script = stage->mStageScript ? stage->mStageScript->tasks() : stage->mNoScript;
+  StageTrace *trace = stage->mParams.trace ? &*stage->mParams.trace : nullptr;
+  stage->mRunner = std::make_unique<StageRunner>(*stage, stage->mFramework->tasks(), script, replay, trace);
+  if (stage->mParams.resetStageOnFinish) stage->mRunner->setResetStageOnFinish(true);
+  return stage;
+}
+
+LuauStage::~LuauStage() {
+  if (sCurrent == this) sCurrent = nullptr;
+}
+
+void LuauStage::release(const bool resetStage) {
+  if (mRunner) {
+    mRunner->release(resetStage);
+    // the end screen offers to save this run, and the stage will be gone by then
+    if (mParams.recordLastRun && mReplay) luauLastRun() = LuauLastRun{mScriptName, mPlayerName, *mReplay};
+  } else {
+    // never got as far as running: only the replay and the native stage to undo
+    if (mReplayStarted) replayStop();
+    if (resetStage) this->resetStage();
+  }
+
+  // the scripts (and their tasks) go with the stage
+  if (mStageScript) mRuntime.unload(mStageScript);
+  if (mPauseMenu) mRuntime.unload(mPauseMenu);
+  if (mFramework) mRuntime.unload(mFramework);
+  mStageScript = nullptr;
+  mPauseMenu = nullptr;
+  mFramework = nullptr;
+  if (sCurrent == this) sCurrent = nullptr;
+}
+
+bool LuauStage::playerIsOut() const {
+  const int32_t player = Stg_GetPlayerObjectID();
+  return player >= 0 && Stg_Player_GetState(player) == PLAYER_STATE_END;
+}
+
+bool LuauStage::scriptDone() const {
+  // a script is over when its main loop and every task it started have finished; a boss step when the scene has played every step
+  return isBossStep() ? mSceneDone : (mStageScript ? mStageScript->tasks().count() == 0 : true);
+}
+
+i64 LuauStage::score() const { return static_cast<i64>(Stg_Info_GetScore()); }
+i64 LuauStage::graze() const { return static_cast<i64>(Stg_Info_GetGraze()); }
+
+StageTrace::Frame LuauStage::traceFrame(const i32 frame) const {
+  StageTrace::Frame result;
+  result.frame = frame;
+  result.score = score();
+  result.graze = graze();
+  result.shots = Stg_GetShotCountAll();
+
+  const int32_t player = Stg_GetPlayerObjectID();
+  if (player >= 0) {
+    result.hasPlayer = true;
+    result.playerX = Stg_Object_GetX(player);
+    result.playerY = Stg_Object_GetY(player);
+    result.playerLife = Stg_Player_GetLife(player);
+  }
+  return result;
+}
+
+void LuauStage::setFrozen(const bool frozen) { Stg_SetPaused(frozen ? 1 : 0); }
+void LuauStage::setSlowSkip(const bool skip) { Stg_SetSlowSkip(skip ? 1 : 0); }
+void LuauStage::resetStage() { Stg_ResetStage(); }
+u32 LuauStage::randSeed() const { return Stg_Rand_GetSeed(); }
+void LuauStage::setRandSeed(const u32 seed) { Stg_Rand_SetSeed(seed); }
+void LuauStage::replayRecord() { Stg_Replay_Start(REPLAY_RECORD, nullptr, 0); }
+
+void LuauStage::replayPlay(const Span<const u32> keys) {
+  mRuntime.setWritesBlocked(true); // a recording must not be able to change the disk
+  Stg_Replay_Start(REPLAY_PLAY, keys.data(), static_cast<int32_t>(keys.size()));
+}
+
+void LuauStage::replayStop() {
+  mRuntime.setWritesBlocked(false);
+  Stg_Replay_Start(REPLAY_OFF, nullptr, 0);
+}
+
+Vec<u32> LuauStage::replayRecorded() const {
+  Vec<u32> keys(static_cast<usize>(std::max(Stg_Replay_GetFrameCount(), 0)));
+  if (!keys.empty()) Stg_Replay_CopyFrames(keys.data(), static_cast<int32_t>(keys.size()));
+  return keys;
+}
+
+void LuauStage::stageEnded() {
+  // StageFramework.End: the framework's own state (the player, the boss scene's counters) is rebuilt by the next framework
+  mClosed = false;
+}
+
+// ---- the table `stage` ----
+
+namespace {
+LuauStage &currentStage(lua_State *L) {
+  LuauStage *stage = LuauStage::current();
+  if (!stage) luaL_error(L, "no stage is running");
+  return *stage;
+}
+
+void setString(lua_State *L, const char *key, const String &value) {
+  lua_pushlstring(L, value.data(), value.size());
+  lua_setfield(L, -2, key);
+}
+
+// stage.info(): what the framework needs to know about the stage it builds
+int stageInfo(lua_State *L) {
+  const LuauStage &stage = currentStage(L);
+  const LuauStageParams &params = stage.params();
+
+  lua_createtable(L, 0, 6);
+  setString(L, "kind", kindName(params.header.kind));
+  setString(L, "scriptPath", stage.scriptPath());
+  setString(L, "playerPath", params.playerPath);
+  setString(L, "background", params.header.background);
+  lua_pushboolean(L, params.header.customHud ? 1 : 0);
+  lua_setfield(L, -2, "customHud");
+  lua_pushboolean(L, stage.isReplay() ? 1 : 0);
+  lua_setfield(L, -2, "isReplay");
+  return 1;
+}
+
+// stage.scriptTable(): the table the stage script returned (nil for a boss step, which has no script of its own)
+int stageScriptTable(lua_State *L) {
+  const LuauStage &stage = currentStage(L);
+  if (stage.stageScript()) {
+    stage.stageScript()->pushTable(L);
+  } else {
+    lua_pushnil(L);
+  }
+  return 1;
+}
+
+// stage.close(): the stage ends at once (the old CloseStgScene)
+int stageClose(lua_State *L) {
+  currentStage(L).requestClose();
+  return 0;
+}
+
+// stage.sceneDone(): the boss scene has played every step
+int stageSceneDone(lua_State *L) {
+  currentStage(L).setSceneDone();
+  return 0;
+}
+
+int stageIsReplay(lua_State *L) {
+  lua_pushboolean(L, currentStage(L).isReplay() ? 1 : 0);
+  return 1;
+}
+
+// stage.configWindowTitle(): the window title the game was set up with (GetConfigWindowTitle)
+int stageConfigWindowTitle(lua_State *L) {
+  const String &title = DnhConfiguration::instance().windowTitle;
+  lua_pushlstring(L, title.data(), title.size());
+  return 1;
+}
+
+// stage.setReplayCommonData(name, bytes): keeps a common data area in the replay the stage records. True, or false when the stage
+// records nothing (or the area is too big, or the replay already holds too many).
+int stageSetReplayCommonData(lua_State *L) {
+  size_t nameLength = 0;
+  size_t length = 0;
+  const char *name = luaL_checklstring(L, 1, &nameLength);
+  const char *bytes = luaL_checklstring(L, 2, &length);
+
+  StageReplay *replay = currentStage(L).replayData();
+  const String key{name, nameLength};
+  const bool fits = replay && !replay->playing && length <= static_cast<size_t>(ReplayFile::MAX_BLOB_BYTES) &&
+                    (replay->commonData.contains(key) || replay->commonData.size() < static_cast<size_t>(ReplayFile::MAX_AREAS_PER_STAGE));
+  if (fits) replay->commonData[key] = String{bytes, length};
+  lua_pushboolean(L, fits ? 1 : 0);
+  return 1;
+}
+
+// stage.getReplayCommonData(name): the bytes of the area the replay kept under that name, or nil
+int stageGetReplayCommonData(lua_State *L) {
+  size_t nameLength = 0;
+  const char *name = luaL_checklstring(L, 1, &nameLength);
+
+  const StageReplay *replay = currentStage(L).replayData();
+  const auto found = replay ? replay->commonData.find(String{name, nameLength}) : std::map<String, String>::const_iterator{};
+  if (replay && found != replay->commonData.end()) {
+    lua_pushlstring(L, found->second.data(), found->second.size());
+  } else {
+    lua_pushnil(L);
+  }
+  return 1;
+}
+
+int stageSetPaused(lua_State *L) {
+  LuauStage &stage = currentStage(L);
+  if (stage.hasRunner()) stage.runner().setPaused(lua_toboolean(L, 1) != 0);
+  return 0;
+}
+
+// stage.setSlow(fps): StartSlow / StopSlow (60 is the normal pace)
+int stageSetSlow(lua_State *L) {
+  LuauStage &stage = currentStage(L);
+  if (stage.hasRunner()) stage.runner().setSlow(static_cast<int32_t>(luaL_checkinteger(L, 1)));
+  return 0;
+}
+
+// stage.setGameOverDelay(frames): how long the stage goes on after the player has no lives left (0: it ends at once)
+int stageSetGameOverDelay(lua_State *L) {
+  LuauStage &stage = currentStage(L);
+  if (stage.hasRunner()) stage.runner().setGameOverDelay(static_cast<int32_t>(luaL_checkinteger(L, 1)));
+  return 0;
+}
+
+int stagePaused(lua_State *L) {
+  const LuauStage &stage = currentStage(L);
+  lua_pushboolean(L, stage.hasRunner() && const_cast<LuauStage &>(stage).runner().paused() ? 1 : 0);
+  return 1;
+}
+
+// ---- stages a package script runs ----
+//
+// A package starts a stage (startStage), ticks it from a task of its own once a frame, and asks how it went. The stage is a number the
+// package holds; the package's tasks, not the engine, decide when a frame of the stage runs - as with the managed StageRun.
+
+LuauStage &packageStageArg(lua_State *L, const int index) {
+  LuauStage *stage = LuauBackend::instance().packageStage(static_cast<int32_t>(luaL_checkinteger(L, index)));
+  if (!stage) luaL_error(L, "bad argument #%d (no such stage: it ended and was released)", index);
+  return *stage;
+}
+
+// stage.startStage(scriptPath, playerPath, stageReplay): a new stage running the script, with the player script (empty = the default
+// player), recording into / playing back the stage replay (0 = neither). Returns its number, or nil and why.
+int stageStartStage(lua_State *L) {
+  const String path{luaL_checkstring(L, 1)};
+  const String player = lua_isnoneornil(L, 2) ? String{} : String{luaL_checkstring(L, 2)};
+  const int replayId = static_cast<int>(luaL_optinteger(L, 3, 0));
+
+  const path_t file = path_t{path}.is_absolute() ? path_t{path} : Path::getExecutableDirectory() / path;
+  const Option<ScriptHeader> header = readLuauScriptHeader(file);
+  if (!header) {
+    lua_pushnil(L);
+    lua_pushstring(L, "the script has no \"--@kind\" header");
+    return 2;
+  }
+
+  LuauStageParams params;
+  params.scriptPath = file.generic_string();
+  params.playerPath = player;
+  params.header = *header;
+  params.recordLastRun = false;
+  params.resetStageOnFinish = true; // the stage's objects, shots and player go away with it
+  if (replayId != 0) {
+    params.externalReplay = findStageReplay(replayId);
+    if (!params.externalReplay) luaL_error(L, "bad argument #3 (no such stage replay)");
+  }
+
+  const int32_t id = LuauBackend::instance().startPackageStage(MOVE(params), LuauRuntime::currentGroup(L));
+  if (id == 0) {
+    lua_pushnil(L);
+    lua_pushstring(L, "the stage could not be started");
+    return 2;
+  }
+  lua_pushinteger(L, id);
+  return 1;
+}
+
+// stage.tickStage(stage): one frame of it
+int stageTickStage(lua_State *L) {
+  packageStageArg(L, 1).tick();
+  return 0;
+}
+
+int stageStageFinished(lua_State *L) {
+  lua_pushboolean(L, packageStageArg(L, 1).isFinished() ? 1 : 0);
+  return 1;
+}
+
+// stage.stageResult(stage): 0 still going, 1 cleared, 2 the player went down, 3 broken off (Enums.StageResult)
+int stageStageResult(lua_State *L) {
+  lua_pushinteger(L, static_cast<int>(packageStageArg(L, 1).runner().result()));
+  return 1;
+}
+
+// stage.terminateStage(stage): ends it right now (the old TerminateStageScene)
+int stageTerminateStage(lua_State *L) {
+  packageStageArg(L, 1).runner().terminate();
+  return 0;
+}
+
+// stage.pauseStage(stage, paused): while paused nothing of the stage advances; a recorded stage cannot be paused
+int stagePauseStage(lua_State *L) {
+  packageStageArg(L, 1).runner().setPaused(lua_toboolean(L, 2) != 0);
+  return 0;
+}
+
+int stageStagePaused(lua_State *L) {
+  lua_pushboolean(L, packageStageArg(L, 1).runner().paused() ? 1 : 0);
+  return 1;
+}
+
+int stageStageIsReplay(lua_State *L) {
+  lua_pushboolean(L, packageStageArg(L, 1).isReplay() ? 1 : 0);
+  return 1;
+}
+
+// stage.stagePlayerName(stage): the player script's #ReplayName
+int stageStagePlayerName(lua_State *L) {
+  const String &name = packageStageArg(L, 1).playerName();
+  lua_pushlstring(L, name.data(), name.size());
+  return 1;
+}
+
+// stage.releaseStage(stage): stops it if it still goes, takes its scripts down, forgets it
+int stageReleaseStage(lua_State *L) {
+  LuauBackend::instance().releasePackageStage(static_cast<int32_t>(luaL_checkinteger(L, 1)));
+  return 0;
+}
+
+const NativeEntry STAGE_NATIVES[] = {
+  {"info", stageInfo},
+  {"scriptTable", stageScriptTable},
+  {"close", stageClose},
+  {"sceneDone", stageSceneDone},
+  {"isReplay", stageIsReplay},
+  {"configWindowTitle", stageConfigWindowTitle},
+  {"setReplayCommonData", stageSetReplayCommonData},
+  {"getReplayCommonData", stageGetReplayCommonData},
+  {"setPaused", stageSetPaused},
+  {"setSlow", stageSetSlow},
+  {"setGameOverDelay", stageSetGameOverDelay},
+  {"paused", stagePaused},
+  {"startStage", stageStartStage},
+  {"tickStage", stageTickStage},
+  {"stageFinished", stageStageFinished},
+  {"stageResult", stageStageResult},
+  {"terminateStage", stageTerminateStage},
+  {"pauseStage", stagePauseStage},
+  {"stagePaused", stageStagePaused},
+  {"stageIsReplay", stageStageIsReplay},
+  {"stagePlayerName", stageStagePlayerName},
+  {"releaseStage", stageReleaseStage},
+};
+} // namespace
+
+Span<const NativeEntry> danmakufu::stageNatives() { return STAGE_NATIVES; }

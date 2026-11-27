@@ -8,7 +8,9 @@
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Input/MouseSteering.hpp"
+#include "Scripting/ScriptHost.hpp"
 #include "Graphics/FrameRenderer.hpp"
+#include "PackageLaunchScene.hpp"
 #include "ScriptSelectScene.hpp"
 
 using namespace danmakufu;
@@ -16,17 +18,22 @@ using namespace danmakufu;
 StageScene::StageScene(ScriptEntry entry, ScriptEntry player) : mEntry{MOVE(entry)}, mPlayer{MOVE(player)} {
   DNH_LOG_INFO("StageScene: starting [{}]", mEntry.displayPath());
 
-  mHandle = DotNetHost::instance().loadScript(
-    (Path::getExecutableDirectory() / mEntry.assemblyPath).generic_string(), mEntry.typeName, mPlayer.assemblyPath,
-    mPlayer.typeName
+  // The player stays an executable-relative path, as it always was; empty = the default player.
+  ScriptRef playerScript;
+  if (!mPlayer.path.empty()) playerScript = {mPlayer.path, mPlayer.entry};
+
+  mHandle = ScriptHost::instance().loadScript(
+    {(Path::getExecutableDirectory() / mEntry.path).generic_string(), mEntry.entry}, playerScript
   );
   if (mHandle == 0) DNH_LOG_ERROR("StageScene: failed to load [{}]", mEntry.displayPath());
+
+  Dnh_SetSceneResult(0); // (what the pause menu and the end screen answer with)
 
   watchScriptFiles();
 }
 
 void StageScene::watchScriptFiles() {
-  for (const String &assembly : {mEntry.assemblyPath, mPlayer.assemblyPath}) {
+  for (const String &assembly : {mEntry.path, mPlayer.path}) {
     if (assembly.empty()) continue;
     Watched watched{.path = Path::getExecutableDirectory() / assembly};
     std::error_code ec;
@@ -35,9 +42,16 @@ void StageScene::watchScriptFiles() {
   }
 }
 
-// A build writes the DLL over a moment: a change is only acted on once the timestamp has stopped moving, so the stage
+// A save can write a file over a moment: a change is only acted on once the timestamp has stopped moving, so the stage
 // never reloads half a file.
 bool StageScene::scriptFilesChanged() {
+  // Scripts and the modules they require, as the backends have them loaded now (modules arrive as the scripts need them)
+  for (SourceFile &file : ScriptHost::instance().sourceFiles()) {
+    if (ranges::none_of(mWatched, [&](const Watched &watched) { return watched.path == file.path; })) {
+      mWatched.push_back(Watched{.path = MOVE(file.path), .loaded = file.loaded});
+    }
+  }
+
   bool changed = false;
   for (Watched &watched : mWatched) {
     std::error_code ec;
@@ -56,14 +70,14 @@ bool StageScene::scriptFilesChanged() {
 }
 
 StageScene::~StageScene() {
-  DotNetHost &host = DotNetHost::instance();
+  ScriptHost &host = ScriptHost::instance();
   if (mEndHandle != 0) host.unloadScript(mEndHandle);
   FrameRenderer::instance().useBackdrop(false);
   teardown();
 }
 
 void StageScene::teardown() {
-  DotNetHost &host = DotNetHost::instance();
+  ScriptHost &host = ScriptHost::instance();
   if (mHandle != 0) host.unloadScript(mHandle);
   mHandle = 0;
 
@@ -72,7 +86,8 @@ void StageScene::teardown() {
 
   // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player.
   ScriptObjectRegistry::instance().clear();
-  Dnh_ClearSubLayerVisibility(); // sub-layers a script hid for render-to-texture
+  Dnh_ClearRenderPriorityVisibility(); // render priorities a script hid for render-to-texture
+  Dnh_ClearShaders();            // the programs a script loaded
   Dnh_ResetCameraAndFog();
   AudioManager::instance().stopAll();
   SoundRegistry::instance().clear();
@@ -86,16 +101,16 @@ void StageScene::captureLastFrame() {
 }
 
 void StageScene::startEndScene() {
+  // The end screen belongs to the backend that ran the stage (teardown forgets the handle)
+  const ScriptRef endScene = ScriptHost::instance().endSceneFor(mHandle);
   teardown();
 
-  mEndHandle = DotNetHost::instance().loadScript(
-    (Path::getExecutableDirectory() / "Danmakufu.Host.dll").generic_string(), "Danmakufu.Host.EndScene"
-  );
+  mEndHandle = ScriptHost::instance().loadScript(endScene);
   mPhase = Phase::Ending;
   FrameRenderer::instance().useBackdrop(true);
   if (mEndHandle == 0) {
     DNH_LOG_ERROR("StageScene: failed to start the end scene");
-    SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+    leaveStage();
   }
 }
 
@@ -104,7 +119,7 @@ void StageScene::update() {
 
   // R: back to the select screen, Backspace (or F5): restart (the original's debug keys).
   if (input.getKeyState(SDL::SCANCODE_R) == KeyState::KEY_PUSH) {
-    SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+    leaveStage();
     return;
   }
   if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH || input.getKeyState(SDL::SCANCODE_F5) == KeyState::KEY_PUSH) {
@@ -112,7 +127,7 @@ void StageScene::update() {
     return;
   }
 
-  DotNetHost &host = DotNetHost::instance();
+  ScriptHost &host = ScriptHost::instance();
 
   if (mPhase == Phase::Captured) {
     startEndScene(); // (a frame after the capture was queued: the picture exists now)
@@ -127,18 +142,27 @@ void StageScene::update() {
       if (sceneResult() == 2) {
         SceneManager::instance().change<StageScene>(mEntry, mPlayer); // play it again
       } else {
-        SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+        leaveStage();
       }
     }
     return;
   }
 
-  if (mFrame % 60 == 59 && scriptFilesChanged()) {
-    SceneManager::instance().change<StageScene>(mEntry, mPlayer);
-    return;
+  if (mFrame % 60 == 59) {
+    const auto watchBegan = std::chrono::steady_clock::now();
+    const bool changed = scriptFilesChanged();
+    const double watchMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - watchBegan).count();
+    if (watchMs > 5.0) DNH_LOG_INFO("Slow script watch {:.1f} ms ({} files)", watchMs, mWatched.size());
+    if (changed) {
+      SceneManager::instance().change<StageScene>(mEntry, mPlayer);
+      return;
+    }
   }
 
+  // replay recording / playback of the stage's keys (a no-op outside replays); a paused stage has no frames to record, but
+  // its menu reads the real arrows
   MouseSteering::instance().update(); // (presses the player's keys for the mouse, before a recording takes them)
+  Input::instance().replayAdvance(!StgHarness::instance().isPaused());
   host.tick();
   ScriptObjectRegistry::instance().renderAll();
   StgHarness::instance().tick();
@@ -147,9 +171,17 @@ void StageScene::update() {
   if (mHandle == 0 || !host.isScriptRunning(mHandle)) {
     DNH_LOG_INFO("StageScene: [{}] finished after {} frames", mEntry.displayPath(), mFrame);
 
+    // The pause menu's "stop" and "start again" end the stage by leaving their choice in the scene result: no end screen then
+    const int32_t asked = sceneResult();
+    Dnh_SetSceneResult(0);
+
     if (mHandle == 0 || mEntry.kind == ScriptKind::Package) {
       // Never started, or a package (which has its own screens): back to the list.
-      SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+      leaveStage();
+    } else if (asked == 1) {
+      leaveStage();
+    } else if (asked == 2) {
+      SceneManager::instance().change<StageScene>(mEntry, mPlayer);
     } else {
       captureLastFrame();
       mPhase = Phase::Captured;

@@ -1,12 +1,6 @@
 #pragma once
 
-// Marks a function the managed scripts call. The executor exports a plain C ABI that managed/Danmakufu.Host/*.cs
-// resolves through P/Invoke (NativeLibrary.GetMainProgramHandle(), not an import library). On Windows that is an
-// ordinary __declspec(dllexport) - an EXE can export symbols the way a DLL does. Elsewhere the symbol has to be in the
-// dynamic symbol table, which needs the executable linked with -rdynamic (see source/DnhExecutor/CMakeLists.txt) as
-// well as the visibility attribute here.
-#if defined(_WIN32)
-#define DNH_INTEROP_API extern "C" __declspec(dllexport)
-#else
-#define DNH_INTEROP_API extern "C" __attribute__((visibility("default")))
-#endif
+// Marks a function of the engine's C ABI: what scripts reach through the generated bindings (tools/gen_bindings.py reads these
+// declarations and writes the Luau table `native` and its editor definitions). Plain C functions with simple parameter types, so
+// that a signature can be described in one place; they are called in-process, nothing is exported from the executable.
+#define DNH_INTEROP_API extern "C"

@@ -1,0 +1,62 @@
+#include "PackageLaunchScene.hpp"
+
+#include "Configuration/DnhConfiguration.hpp"
+#include "Core/Log.hpp"
+#include "Core/Path.hpp"
+#include "ScriptSelectScene.hpp"
+#include "StageScene.hpp"
+
+using namespace danmakufu;
+
+namespace {
+void quit() {
+  SDL_Event event{};
+  event.type = SDL_EVENT_QUIT;
+  SDL_PushEvent(&event);
+}
+
+String relativeToExe(const path_t &absolute) {
+  std::error_code ec;
+  const path_t rel = fs::relative(absolute, Path::getExecutableDirectory(), ec);
+  return (ec ? absolute : rel).lexically_normal().generic_string();
+}
+} // namespace
+
+bool danmakufu::isStandaloneGame() { return !DnhConfiguration::instance().packageScriptPath.empty(); }
+
+void danmakufu::leaveStage() {
+  if (isStandaloneGame()) {
+    quit();
+    return;
+  }
+  SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+}
+
+PackageLaunchScene::PackageLaunchScene() {
+  const auto &config = DnhConfiguration::instance();
+
+  const path_t dll = config.packageScriptPath;
+  mPath = relativeToExe(dll);
+  mEntry = config.packageTypeName;
+
+  String folder = relativeToExe(dll.parent_path()) + "/";
+  if (folder == "./") folder.clear();
+
+  DNH_LOG_INFO("PackageLaunchScene: starting package [{}]", mPath);
+  mCatalog = std::make_unique<ScriptCatalog>(ScriptFilter::Package, MOVE(folder));
+}
+
+void PackageLaunchScene::update() {
+  if (!mCatalog->ready()) return;
+
+  for (const ScriptEntry &entry : mCatalog->entries()) {
+    if (entry.path != mPath) continue;
+    if (!mEntry.empty() && entry.entry != mEntry) continue;
+
+    SceneManager::instance().change<StageScene>(entry);
+    return;
+  }
+
+  DNH_LOG_ERROR("PackageLaunchScene: no package script [{}] {} in the file named by th_dnh.def", mEntry, mPath);
+  quit();
+}

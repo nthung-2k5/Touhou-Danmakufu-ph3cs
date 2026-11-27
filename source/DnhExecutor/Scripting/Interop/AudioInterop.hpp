@@ -3,7 +3,7 @@
 #include "../../Audio/Audio.hpp"
 #include "Interop.hpp"
 
-// Sound for the managed scripts (managed/Danmakufu.Host/Sound.cs).
+// Sound for scripts (script/stdlib/sound.lua).
 
 namespace danmakufu {
 //****************************************************************************

@@ -15,14 +15,8 @@ jobs:
     env:
       CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
-      DOTNET_NOLOGO: 1
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
 
       - uses: actions/setup-python@v5
         with:
@@ -65,26 +59,16 @@ jobs:
       - name: Native tests
         run: ctest --test-dir build/ci -LE gpu --output-on-failure
 
-      # After the CMake build, not alongside it: both write managed/Danmakufu.Host/obj.
-      - name: Managed tests
-        run: dotnet test managed/Danmakufu.Host.Tests
-
   linux-gcc:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
-      DOTNET_NOLOGO: 1
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
       CC: gcc-14
       CXX: g++-14
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
 
       # What vcpkg's SDL3 and the other ports build against, plus the autotools some ports use.
       - name: Install system packages
@@ -122,7 +106,3 @@ jobs:
       # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
       - name: Native tests
         run: ctest --preset linux-debug
-
-      # After the CMake build, not alongside it: both write managed/Danmakufu.Host/obj.
-      - name: Managed tests
-        run: dotnet test managed/Danmakufu.Host.Tests

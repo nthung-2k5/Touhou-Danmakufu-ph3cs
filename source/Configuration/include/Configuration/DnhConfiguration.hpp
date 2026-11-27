@@ -48,6 +48,10 @@ public:
   bool showCursor{true};
   MouseControl mouseControl{MouseControl::OFF}; // the mouse steers the player in a stage (th_dnh.def input.mouseControl, config.dat)
 
+  path_t packageScriptPath; // th_dnh.def: package.scriptPath - run this DLL's package script instead of the title menu
+  bool showFps = true;      // th_dnh.def: window.showFps - false hides the engine's "60.00fps" text (a game with its own counter)
+  String packageTypeName;   // th_dnh.def: package.typeName - which script class when the DLL has several packages
+
   // th_dnh.def: scripting.fileAccess = "sandbox" | "game" | "full". The game's author (or the user, who owns that file)
   // decides how much of the disk the scripts reach; a script cannot raise it. Anything else reads as "sandbox".
   FileAccessLevel scriptFileAccess{FileAccessLevel::SANDBOX};

@@ -2,7 +2,7 @@
 
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
-#include "Scripting/DotNetHost.hpp"
+#include "Scripting/ScriptHost.hpp"
 
 using namespace danmakufu;
 
@@ -32,7 +32,7 @@ String relativeToExe(const path_t &absolute) {
   return (ec ? absolute : rel).lexically_normal().generic_string();
 }
 
-// "./art.png" is relative to the script's DLL folder, anything else to the executable.
+// "./art.png" is relative to the script's folder, anything else to the executable.
 String resolveImage(const String &image, const String &assemblyPath) {
   if (image.empty()) return {};
   if (image.starts_with("./") || image.starts_with(".\\")) {
@@ -70,13 +70,13 @@ Vec<ScriptEntry> parseTable(const String &table) {
     if (f.size() < 11) continue;
 
     ScriptEntry entry;
-    entry.assemblyPath = relativeToExe(f[0]);
-    entry.typeName = f[1];
+    entry.path = relativeToExe(f[0]);
+    entry.entry = f[1];
     entry.kind = static_cast<ScriptKind>(std::clamp(std::atoi(f[2].c_str()), 0, 4));
     entry.id = f[3];
     entry.title = f[4];
     entry.text = f[5];
-    entry.image = resolveImage(f[6], entry.assemblyPath);
+    entry.image = resolveImage(f[6], entry.path);
     entry.replayName = f[7];
     entry.background = f[8];
     entry.system = f[9];
@@ -107,7 +107,7 @@ Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
     }
   }
 
-  const String blob = DotNetHost::instance().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
+  const String blob = ScriptHost::instance().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
   for (ScriptEntry &entry : parseTable(blob)) {
     if (entry.title.empty() || !accepts(filter, entry.kind)) continue; // like the original: no title, no listing
     result.push_back(MOVE(entry));
@@ -128,9 +128,9 @@ Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
 String ScriptEntry::displayPath() const {
   if (kind == ScriptKind::Directory) return folder;
 
-  String path = assemblyPath;
-  if (path.starts_with(ScriptCatalog::ROOT)) path.erase(0, std::char_traits<char>::length(ScriptCatalog::ROOT));
-  return path + " (" + typeName + ")";
+  String shown = path;
+  if (shown.starts_with(ScriptCatalog::ROOT)) shown.erase(0, std::char_traits<char>::length(ScriptCatalog::ROOT));
+  return entry.empty() ? shown : shown + " (" + entry + ")";
 }
 
 ScriptCatalog::ScriptCatalog(const ScriptFilter filter, String directory)

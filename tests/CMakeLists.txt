@@ -92,9 +92,8 @@ if(TARGET DnhExecutor)
   )
 endif()
 
-# The managed bindings (managed/Danmakufu.Host/Native.g.cs) are generated from the DNH_INTEROP_API declarations in
-# the Interop headers. This fails when the generated file is stale, when an export has no declaration, or when a
-# hand-written P/Invoke has crept back into the managed sources.
+# The script bindings (the Luau table `native` and its editor definitions, luau/types/native.d.luau) are generated from the
+# DNH_INTEROP_API declarations in the Interop headers. This fails when a generated file is stale or when an export has no declaration.
 add_test(
   NAME interop_bindings
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/gen_bindings.py" --check

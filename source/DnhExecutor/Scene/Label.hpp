@@ -51,9 +51,12 @@ public:
 
   [[nodiscard]] float width() const { return mWidth; }
 
+  [[nodiscard]] float height() const { return mHeight; }
+
 private:
   LabelStyle mStyle;
   float mWidth{0.f};
+  float mHeight{0.f};
   float mSupersample{1.f};
 };
 } // namespace danmakufu

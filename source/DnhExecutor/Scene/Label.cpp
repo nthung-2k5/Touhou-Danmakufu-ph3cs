@@ -44,6 +44,7 @@ void Label::rebuild(const LabelStyle &style, const String &text) {
   const TextInfo info = mText->createTextInfo();
   mBase = mText->createRenderObject(info);
   mWidth = static_cast<float>(info.GetTotalWidth()) / f;
+  mHeight = static_cast<float>(info.GetTotalHeight()) / f;
   mGlow.reset();
 }
 
