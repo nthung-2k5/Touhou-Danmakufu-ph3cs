@@ -76,18 +76,21 @@ add_test(NAME DnhTests COMMAND DnhTests)
 
 # The regression test of the whole stack: plays a synthetic replay of the ExRumia stage headless through the real
 # executor (script host, STG harness, renderer) and compares a trace report with the committed one. It needs a GL
-# context, so it carries the "gpu" label (CI skips it), and it skips itself when the script DLLs are not in place.
+# context, so it carries the "gpu" label (CI skips it), and it skips itself when the scripts are not in place. The scripts are
+# ExRumia and the default player in luau/script; the committed report (traceHash, score, ...) is what the first, C#, version of
+# them produced, so it also pins the Luau port to the original behaviour.
 if(TARGET DnhExecutor)
   add_test(
     NAME replay_regression
     COMMAND "${CMAKE_COMMAND}"
       "-DEXE=$<TARGET_FILE:DnhExecutor>"
       "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSCRIPT=script/ExRumia/ExRumia.dll"
-      "-DTYPE=ExRumia.ExRumiaStage"
+      "-DSCRIPT=script/ExRumia/ExRumiaStage.lua"
+      "-DTYPE="
+      "-DPLAYER=script/player/default_player/RumiaPlayer.lua"
       "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
       "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.expected.json"
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.report.json"
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.luau.report.json"
       -DMAX_FRAMES=1800
       -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
   )

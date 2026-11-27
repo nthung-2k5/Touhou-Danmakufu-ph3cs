@@ -1,0 +1,22 @@
+# Luau script template
+
+Two starter scripts for the engine, the Luau counterpart of the C# `danmakufu-script` template:
+
+| file | what it is |
+| --- | --- |
+| `MyAttack.lua` | a boss attack (`--@kind single`): the boss flies to the top and fires a ring of shots every 40 frames |
+| `MyStage.lua` | a stage (`--@kind stage`): a falling line of shots every half second, then it ends itself |
+
+To use one: make a folder for your script under the game's `script/` folder, copy the file in, and rename the file and its
+`--@title` as you like.
+
+```
+script/MyScript/MyAttack.lua
+```
+
+The script list finds it by its header (no build step), and editing the file while the game runs restarts the stage. The first
+lines of a script are the header: `--@kind`, `--@title`, `--@text`, and optionally `--@image`, `--@background`, `--@players`.
+
+For completion and type checking, open the game folder in VS Code with the *Luau Language Server* extension: the folder ships
+`types/` and `.vscode/settings.json` for it. See `docs/scripting/luau.md` for the whole API, and `script/sample/` for more
+examples (ring and fan attacks, pattern shots, render-to-texture effects).

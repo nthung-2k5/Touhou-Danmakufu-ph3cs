@@ -1,10 +1,11 @@
 # Runs the executor headless against a replay and compares the trace report it writes with the committed one
 # (cmake -P, driven by the "replay_regression" CTest entry in tests/CMakeLists.txt).
 #
-# Inputs (-D): EXE, WORKDIR (the executable's folder), SCRIPT (DLL relative to WORKDIR), TYPE, REPLAY, EXPECTED,
-#              REPORT (where the run writes its report), MAX_FRAMES.
+# Inputs (-D): EXE, WORKDIR (the executable's folder), SCRIPT (script file relative to WORKDIR), TYPE, REPLAY, EXPECTED,
+#              REPORT (where the run writes its report), MAX_FRAMES. Optional: PLAYER (player script file relative to
+#              WORKDIR) and PLAYER_TYPE; without them the stage runs with the default player script.
 #
-# The script DLLs and their assets live under bin_th_dnh/script, which is not in git; when they are missing the test
+# The script files and their assets are copied under bin_th_dnh/script by the build (from luau/script); when they are missing the test
 # prints "SKIP:" and CTest reports it as skipped (SKIP_REGULAR_EXPRESSION).
 
 foreach(required EXE WORKDIR SCRIPT TYPE REPLAY EXPECTED REPORT)
@@ -16,7 +17,19 @@ if(NOT DEFINED MAX_FRAMES)
   set(MAX_FRAMES 0)
 endif()
 
-foreach(needed "${WORKDIR}/${SCRIPT}" "${WORKDIR}/script/player/default_player/DefaultPlayer.dll")
+set(player_arguments "")
+if(DEFINED PLAYER AND NOT PLAYER STREQUAL "")
+  set(needed_player "${PLAYER}")
+  set(player_arguments --player "${PLAYER}")
+  if(DEFINED PLAYER_TYPE AND NOT PLAYER_TYPE STREQUAL "")
+    # (an empty value would vanish from the list below and make --player-type take the next option as its value)
+    list(APPEND player_arguments --player-type "${PLAYER_TYPE}")
+  endif()
+else()
+  set(needed_player "script/player/default_player/RumiaPlayer.lua")
+endif()
+
+foreach(needed "${WORKDIR}/${SCRIPT}" "${WORKDIR}/${needed_player}")
   if(NOT EXISTS "${needed}")
     message("SKIP: ${needed} is not built or copied next to the executable")
     return()
@@ -25,8 +38,8 @@ endforeach()
 
 file(REMOVE "${REPORT}")
 execute_process(
-  COMMAND "${EXE}" --replay-test "${REPLAY}" --script "${SCRIPT}" --type "${TYPE}" --report "${REPORT}"
-          --max-frames "${MAX_FRAMES}"
+  COMMAND "${EXE}" --replay-test "${REPLAY}" --script "${SCRIPT}" --type "${TYPE}" ${player_arguments}
+          --report "${REPORT}" --max-frames "${MAX_FRAMES}"
   WORKING_DIRECTORY "${WORKDIR}"
   RESULT_VARIABLE exit_code
   ERROR_VARIABLE stderr_text
