@@ -97,9 +97,10 @@ StgStageInformation::StgStageInformation() {
   rcStgFrame_ = irect::fromLTRB(32, 16, 32 + 384, 16 + 448);
   SetStgFrameRect(rcStgFrame_);
 
-  // Items stay below shots, preserving the old scheme's relative order (40 < 50).
-  subLayerItemObject_ = 10;
-  subLayerShotObject_ = 20;
+  // The original engine's default render priorities, in this engine's sub-layers of the world layer: player 30, enemy 40 (see
+  // StgPlayer/StgEnemy), items 40, shots 50 - so shots are drawn over the player, the enemies and the items.
+  subLayerItemObject_ = 40;
+  subLayerShotObject_ = 50;
 
   rand_ = std::make_shared<RandProvider>();
   rand_->initialize((uint32_t)monotonicNanoseconds() ^ 0xf5682aebu);
@@ -128,4 +129,13 @@ void StgStageInformation::SetStgFrameRect(const irect &rect, bool bUpdateFocusRe
     camera2D->resetFocus(pos);
     camera2D->reset();
   }
+}
+
+uint16_t StgStageController::GetEventObjectType(const int idObject) {
+  // The C# host names these numbers too (StageObjectKind, StageEvents.cs): they have to stay what it expects
+  static_assert(static_cast<int>(TypeObject::Player) == 128 && static_cast<int>(TypeObject::Enemy) == 131);
+  static_assert(static_cast<int>(TypeObject::Shot) == 134 && static_cast<int>(TypeObject::Item) == 139);
+
+  DxScriptObjectBase *obj = objectManagerMain_->GetObjectPointer(idObject);
+  return obj ? static_cast<uint16_t>(obj->GetObjectType()) : 0;
 }

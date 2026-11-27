@@ -1,4 +1,6 @@
 #include "StgInterop.hpp"
+#include "Utility/FpsController.hpp"
+#include <cmath>
 #include "../../Audio/Audio.hpp"
 #include "../../Common/StgHarness.hpp"
 #include "AudioInterop.hpp"
@@ -197,7 +199,7 @@ int32_t Stg_CreateStraightLaserA1(
   obj->SetLaserAngle(Math::DegreeToRadian(angle));
   obj->SetLength(length);
   obj->SetRenderWidth(width);
-  obj->SetAutoDeleteFrame(deleteFrame);
+  if (deleteFrame > 0) obj->SetAutoDeleteFrame(deleteFrame); // 0 = never: handed on as it is, it would fade out at once
   obj->SetShotDataID(idShot);
   obj->SetDelay(delay);
   obj->SetOwnerType(ownerType);
@@ -272,8 +274,14 @@ void Stg_DeleteShotInCircle(
   std::optional<int> radiusArg;
   if (hasRadius) radiusArg = static_cast<int>(radius);
 
+  // The managed side numbers the effects 0=Immediate, 1=Fade, 2=ConvertToItem; the manager's own constants come after the
+  // three delete types (DEL_TYPE_*), so they have to be translated or no effect matches and nothing is deleted.
+  int to = StgShotManager::TO_TYPE_IMMEDIATE;
+  if (typeTo == 1) to = StgShotManager::TO_TYPE_FADE;
+  else if (typeTo == 2) to = StgShotManager::TO_TYPE_ITEM;
+
   stage->GetShotManager()->DeleteInCircle(
-    typeDelete, typeTo, ownerType, static_cast<int>(cx), static_cast<int>(cy), radiusArg
+    typeDelete, to, ownerType, static_cast<int>(cx), static_cast<int>(cy), radiusArg
   );
 }
 
@@ -282,7 +290,56 @@ void Stg_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
   if (!obj || !pathUtf8) return;
 
   const Rc<Texture> texture = TextureManager::instance().createFromFile(pathUtf8, true);
-  if (texture && texture->state() != AssetState::Error) obj->SetTexture(texture);
+  if (texture && texture->state() != AssetState::Error) {
+    obj->SetTexture(texture);
+    if (auto *enemy = dynamic_cast<StgEnemyObject *>(obj)) enemy->OnTextureSet();
+  }
+}
+
+void Stg_Object_SetAlpha(const int32_t handle, const int32_t alpha) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetAlpha(alpha);
+}
+
+void Stg_Object_SetColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetColor(r, g, b);
+}
+
+void Stg_Object_SetVisible(const int32_t handle, const int32_t visible) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetVisible(visible != 0);
+}
+
+void Stg_Object_SetScale(const int32_t handle, const float x, const float y) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetScale(vec3{x, y, 1.f});
+}
+
+void Stg_Object_SetAngleZ(const int32_t handle, const float degrees) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetAngleZ(degrees);
+}
+
+void Stg_Shot_SetIntersectionEnable(const int32_t handle, const int32_t enable) {
+  if (auto *shot = dynamic_cast<StgShotObject *>(getStgObject(handle))) shot->SetIntersectionEnable(enable != 0);
+}
+
+void Stg_Laser_SetSourceEnable(const int32_t handle, const int32_t enable) {
+  if (auto *laser = dynamic_cast<StgStraightLaserObject *>(getStgObject(handle))) laser->SetSourceEnable(enable != 0);
+}
+
+void Stg_Shot_SetDeleteFrame(const int32_t handle, const int32_t frame) {
+  if (auto *shot = dynamic_cast<StgShotObject *>(getStgObject(handle))) shot->SetAutoDeleteFrame(frame);
+}
+
+int32_t Stg_Object_GetType(const int32_t handle) {
+  DxScriptRenderObject *obj = getStgObject(handle);
+  return obj ? static_cast<int32_t>(obj->GetObjectType()) : static_cast<int32_t>(TypeObject::Invalid);
+}
+
+int32_t Stg_Object_GetExistFrame(const int32_t handle) {
+  DxScriptRenderObject *obj = getStgObject(handle);
+  return obj ? static_cast<int32_t>(obj->GetExistFrame()) : 0;
+}
+
+void Stg_Object_SetBlendMode(const int32_t handle, const int32_t mode) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetBlendType(static_cast<BlendMode>(mode));
 }
 
 int32_t Stg_CreatePlayer() {
@@ -403,7 +460,672 @@ int32_t Stg_GetEnemyIntersectionPosition(const float x, const float y, float *ou
   return found ? 1 : 0;
 }
 
+int32_t Stg_GetShotIdInCircle(const int32_t owner, const float x, const float y, const float radius, int32_t *out, const int32_t max) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || max <= 0) return 0;
+
+  const int typeOwner = owner == 0 ? StgShotObject::OWNER_PLAYER : owner == 1 ? StgShotObject::OWNER_ENEMY : StgShotObject::OWNER_NULL;
+  const Vec<int> ids = stage->GetShotManager()->GetShotIdInCircle(typeOwner, static_cast<int>(x), static_cast<int>(y), static_cast<int>(radius));
+  const int32_t n = std::min<int32_t>(max, static_cast<int32_t>(ids.size()));
+  for (int32_t i = 0; i < n; ++i) out[i] = ids[i];
+  return n;
+}
+
+int32_t Stg_GetEnemyIntersectionPositions(const float x, const float y, const int32_t count, float *out) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || count <= 0) return 0;
+
+  Vec<std::pair<int64_t, std::pair<float, float>>> found;
+  for (StgIntersectionTargetPoint &point : *stage->GetIntersectionManager()->GetAllEnemyTargetPoint()) {
+    auto obj = point.GetObjectRef().lock();
+    if (!obj || !obj->GetEnableGetIntersectionPosition()) continue;
+
+    const ivec2 &pos = point.GetPoint();
+    const int64_t dx = pos.x - static_cast<int64_t>(x), dy = pos.y - static_cast<int64_t>(y);
+    found.push_back({dx * dx + dy * dy, {static_cast<float>(pos.x), static_cast<float>(pos.y)}});
+  }
+  std::stable_sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+
+  const int32_t n = std::min<int32_t>(count, static_cast<int32_t>(found.size()));
+  for (int32_t i = 0; i < n; ++i) {
+    out[2 * i] = found[i].second.first;
+    out[2 * i + 1] = found[i].second.second;
+  }
+  return n;
+}
+
 void Stg_SetWorldShake(const float x, const float y) { Graphics::instance().worldShake(vec2{x, y}); }
+
+void Stg_SetShotAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return;
+  stage->GetShotManager()->SetShotDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
+}
+
+void Stg_SetShotRenderPriorities(const int32_t shot, const int32_t item) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return;
+
+  stage->GetStageInformation()->SetShotObjectSubLayer(static_cast<u16>(std::clamp(shot, 0, 127)));
+  stage->GetStageInformation()->SetItemObjectSubLayer(static_cast<u16>(std::clamp(item, 0, 127)));
+}
+
+int32_t Stg_TakePlayerShotHits() {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage ? stage->GetStageInformation()->TakePlayerShotHits() : 0;
+}
+
+void Stg_SetPaused(const int32_t paused) { StgHarness::instance().setPaused(paused != 0); }
+
+void Stg_SetSlowSkip(const int32_t skip) { StgHarness::instance().setSlowSkip(skip != 0); }
+
+int32_t Stg_GetCurrentFps() { return static_cast<int32_t>(std::lround(FpsController::instance().currentWorkFps())); }
+
+int32_t Stg_GetCurrentRenderFps() { return static_cast<int32_t>(std::lround(FpsController::instance().currentRenderFps())); }
+
+int32_t Stg_IsFastMode() { return FpsController::instance().isFastMode(); }
+
+int32_t Stg_GetStageFrame() {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage ? static_cast<int32_t>(stage->GetStageInformation()->GetCurrentFrame()) : 0;
+}
+
+int32_t Stg_GetPaused() { return StgHarness::instance().isPaused() ? 1 : 0; }
+
+int32_t Stg_Shot_GetHitCount(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return 0;
+  const auto shot = std::dynamic_pointer_cast<StgShotObject>(stage->GetMainObjectManager()->GetObject(handle));
+  return shot ? shot->GetHitCount() : 0;
+}
+
+int32_t Stg_Shot_GetImageId(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return 0;
+  const auto shot = std::dynamic_pointer_cast<StgShotObject>(stage->GetMainObjectManager()->GetObject(handle));
+  return shot ? shot->GetShotDataID() : 0;
+}
+
+namespace {
+StgShotObject *getStgShot(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage ? dynamic_cast<StgShotObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
+}
+} // namespace
+
+void Stg_Shot_SetIntersectionCircle(
+  const int32_t handle, const float offsetX, const float offsetY, const float radius, const int32_t add
+) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetOverrideCircle(offsetX, offsetY, radius, add != 0);
+}
+
+void Stg_Shot_SetSpellResist(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetSpellResist(enable != 0);
+}
+
+void Stg_Shot_SetEraseShot(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetEraseShot(enable != 0);
+}
+
+void Stg_Shot_SetAutoDelete(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetAutoDelete(enable != 0);
+}
+
+void Stg_Shot_SetDamage(const int32_t handle, const double damage) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetDamage(damage);
+}
+
+void Stg_Shot_SetPenetration(const int32_t handle, const double life) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetLife(life);
+}
+
+double Stg_Shot_GetDamage(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot ? shot->GetDamage() : 0.0;
+}
+
+double Stg_Shot_GetPenetration(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot ? shot->GetLife() : 0.0;
+}
+
+int32_t Stg_Shot_IsSpellResist(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot && shot->IsSpellResist();
+}
+
+int32_t Stg_Shot_GetIntersectionEnable(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot && shot->IsIntersectionEnable();
+}
+
+void Stg_Shot_SetDelay(const int32_t handle, const int32_t frames) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetDelay(frames);
+}
+
+int32_t Stg_Shot_GetDelay(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot ? shot->GetDelay() : 0;
+}
+
+void Stg_Shot_SetGraphic(const int32_t handle, const int32_t shotDataId) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetShotDataID(shotDataId);
+}
+
+void Stg_Shot_SetOwnerType(const int32_t handle, const int32_t owner) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetOwnerType(owner);
+}
+
+void Stg_Shot_FadeDelete(const int32_t handle) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetFadeDelete();
+}
+
+void Stg_Shot_ToItem(const int32_t handle) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->ConvertToItem();
+}
+
+void Stg_Shot_SetFrameDeleteType(const int32_t handle, const int32_t effect) {
+  StgShotObject *shot = getStgShot(handle);
+  if (!shot) return;
+  // The same translation as Stg_DeleteShotInCircle: scripts number the effects 0 / 1 / 2, the manager has its own constants
+  int to = StgShotManager::TO_TYPE_IMMEDIATE;
+  if (effect == 1) to = StgShotManager::TO_TYPE_FADE;
+  else if (effect == 2) to = StgShotManager::TO_TYPE_ITEM;
+  shot->SetAutoDeleteType(to);
+}
+
+void Stg_Shot_SetSpellFactor(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetSpellFactor(enable != 0);
+}
+
+void Stg_Shot_SetItemChange(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetItemChangeEnable(enable != 0);
+}
+
+void Stg_Shot_SetPositionRounding(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetPositionRounding(enable != 0);
+}
+
+void Stg_Shot_SetAngleRounding(const int32_t handle, const double degrees) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetAngleRounding(Math::DegreeToRadian(degrees));
+}
+
+void Stg_Shot_SetPenetrateShotEnable(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetPenetrateShotEnable(enable != 0);
+}
+
+void Stg_Shot_SetFixedAngle(const int32_t handle, const int32_t enable) {
+  if (auto *shot = dynamic_cast<StgNormalShotObject *>(getStgShot(handle))) shot->SetFixedAngle(enable != 0);
+}
+
+void Stg_Shot_SetSpinAngularVelocity(const int32_t handle, const double degreesPerFrame) {
+  if (auto *shot = dynamic_cast<StgNormalShotObject *>(getStgShot(handle))) {
+    shot->SetGraphicAngularVelocity(Math::DegreeToRadian(degreesPerFrame));
+  }
+}
+
+void Stg_Shot_SetHitboxScale(const int32_t handle, const float x, const float y) {
+  if (StgShotObject *shot = getStgShot(handle)) {
+    shot->SetHitboxScaleX(x);
+    shot->SetHitboxScaleY(y);
+  }
+}
+
+void Stg_Shot_SetGrazeInvalidFrame(const int32_t handle, const int32_t frames) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetGrazeInvalidFrame(frames);
+}
+
+void Stg_Shot_SetGrazeFrame(const int32_t handle, const int32_t frames) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetGrazeFrame(frames);
+}
+
+int32_t Stg_Shot_IsValidGraze(const int32_t handle) {
+  StgShotObject *shot = getStgShot(handle);
+  return shot && shot->IsValidGraze();
+}
+
+void Stg_Shot_SetEnemyIntersectionInvalidFrame(const int32_t handle, const int32_t frames) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetEnemyIntersectionInvalidFrame(static_cast<uint32_t>(std::max(frames, 0)));
+}
+
+void Stg_Shot_SetDelayMotionEnable(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetEnableDelayMotion(enable != 0);
+}
+
+void Stg_Shot_SetDelayAngularVelocity(const int32_t handle, const double degreesPerFrame) {
+  if (StgShotObject *shot = getStgShot(handle)) {
+    shot->SetDelayAngularVelocity(static_cast<float>(Math::DegreeToRadian(degreesPerFrame)));
+  }
+}
+
+void Stg_Shot_SetDelayGraphic(const int32_t handle, const int32_t shotDataId) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetShotDataDelayID(shotDataId);
+}
+
+void Stg_Shot_SetDelayBlend(const int32_t handle, const int32_t blendMode) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->SetDelayBlendType(static_cast<BlendMode>(blendMode));
+}
+
+void Stg_Shot_SetDelayScale(const int32_t handle, const float endValue, const float startValue, const float rate) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->GetDelayParameter()->scale = vec3{endValue, startValue, rate};
+}
+
+void Stg_Shot_SetDelayAlpha(const int32_t handle, const float endValue, const float startValue, const float rate) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->GetDelayParameter()->alpha = vec3{endValue, startValue, rate};
+}
+
+void Stg_Shot_SetDelayMode(const int32_t handle, const int32_t mode, const int32_t scaleEasing, const int32_t alphaEasing) {
+  StgShotObject *shot = getStgShot(handle);
+  if (!shot) return;
+  StgShotObject::DelayParameter *delay = shot->GetDelayParameter();
+  delay->type = static_cast<uint8_t>(mode);
+  // As in ph3sx, a delay animation runs its easing backwards: asking for Accelerate gives Decelerate and the other way round
+  const auto pick = [](const int32_t easing) {
+    if (easing == static_cast<int32_t>(Math::Lerp::Type::Accelerate)) return Math::Lerp::GetFunc<float, float>(Math::Lerp::Type::Decelerate);
+    if (easing == static_cast<int32_t>(Math::Lerp::Type::Decelerate)) return Math::Lerp::GetFunc<float, float>(Math::Lerp::Type::Accelerate);
+    return Math::Lerp::GetFunc<float, float>(static_cast<Math::Lerp::Type>(easing));
+  };
+  delay->scaleLerpFunc = pick(scaleEasing);
+  delay->alphaLerpFunc = pick(alphaEasing);
+}
+
+void Stg_Shot_SetDelayColor(const int32_t handle, const uint32_t argb) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->GetDelayParameter()->colorRep = argb;
+}
+
+void Stg_Shot_SetDelayColoring(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->GetDelayParameter()->colorMix = enable != 0;
+}
+
+void Stg_Shot_SetDelayScaling(const int32_t handle, const int32_t enable) {
+  if (StgShotObject *shot = getStgShot(handle)) shot->GetDelayParameter()->scaleMix = enable != 0;
+}
+
+void Stg_Player_SetClip(const int32_t handle, const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetClip(irect::fromLTRB(left, top, right, bottom));
+}
+
+void Stg_Player_SetRebirthLossFrame(const int32_t handle, const int32_t frame) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetRebirthLossFrame(frame);
+}
+
+void Stg_Laser_Configure(const int32_t handle, const int32_t length, const int32_t renderWidth, const int32_t hitWidth, const double angleDegrees) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return;
+  auto *laser = dynamic_cast<StgLaserObject *>(stage->GetMainObjectManager()->GetObject(handle).get());
+  if (!laser) return;
+  laser->SetLength(length);
+  laser->SetRenderWidth(renderWidth);
+  laser->SetIntersectionWidth(hitWidth);
+  laser->SetInvalidLength(0, 0);
+  if (auto *straight = dynamic_cast<StgStraightLaserObject *>(laser)) straight->SetLaserAngle(Math::DegreeToRadian(angleDegrees));
+}
+
+namespace {
+StgIntersectionObject *getIntersectionObject(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage ? dynamic_cast<StgIntersectionObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
+}
+} // namespace
+
+int32_t Stg_Col_IsIntersected(const int32_t handle) {
+  StgIntersectionObject *obj = getIntersectionObject(handle);
+  return obj && obj->IsIntersected();
+}
+
+int32_t Stg_Col_GetIntersectedCount(const int32_t handle) {
+  StgIntersectionObject *obj = getIntersectionObject(handle);
+  return obj ? static_cast<int32_t>(obj->GetIntersectedCount()) : 0;
+}
+
+int32_t Stg_Col_GetIntersectedEnemies(const int32_t handle, int32_t *out, const int32_t max) {
+  StgIntersectionObject *obj = getIntersectionObject(handle);
+  if (!obj || !out || max <= 0) return 0;
+  int32_t n = 0;
+  for (const std::weak_ptr<StgIntersectionObject> &weak : obj->GetIntersectedIdList()) {
+    const std::shared_ptr<StgIntersectionObject> other = weak.lock();
+    if (!other || n >= max) continue;
+    if (auto *enemy = dynamic_cast<StgEnemyObject *>(other.get())) out[n++] = enemy->GetObjectID();
+  }
+  return n;
+}
+
+int32_t Stg_Col_GetIntersectedShots(const int32_t handle, const int32_t owner, int32_t *out, const int32_t max) {
+  StgIntersectionObject *obj = getIntersectionObject(handle);
+  if (!obj || !out || max <= 0) return 0;
+  const int typeOwner = owner == 0 ? StgShotObject::OWNER_PLAYER : StgShotObject::OWNER_ENEMY;
+  int32_t n = 0;
+  for (const std::weak_ptr<StgIntersectionObject> &weak : obj->GetIntersectedIdList()) {
+    const std::shared_ptr<StgIntersectionObject> other = weak.lock();
+    if (!other || n >= max) continue;
+    if (auto *shot = dynamic_cast<StgShotObject *>(other.get())) {
+      if (shot->GetOwnerType() == typeOwner) out[n++] = shot->GetObjectID();
+    }
+  }
+  return n;
+}
+
+int32_t Stg_Col_AreIntersecting(const int32_t handleA, const int32_t handleB, const int32_t all) {
+  StgIntersectionObject *a = getIntersectionObject(handleA);
+  StgIntersectionObject *b = getIntersectionObject(handleB);
+  if (!a || !b) return 0;
+
+  // Only the hit areas that are switched on count. Shots say what theirs are; an object that does not (an enemy, the player) is
+  // taken to have the areas it registered: for an enemy the one player shots hit this frame, and the circles that follow the object.
+  using Targets = Vec<Rc<StgIntersectionTarget>>;
+  const auto active = [](StgIntersectionObject *obj) {
+    Targets targets;
+    for (const auto &[enabled, target] : obj->GetIntersectionTargetList()) {
+      if (enabled && target) targets.push_back(target);
+    }
+    if (targets.empty()) {
+      if (auto *enemy = dynamic_cast<StgEnemyObject *>(obj)) {
+        for (const auto &weak : *enemy->GetIntersectionListShot()) {
+          if (auto target = weak.lock()) targets.push_back(target);
+        }
+      }
+      for (size_t i = 0; i < obj->GetIntersectionRelativeTargetCount(); ++i) {
+        if (auto target = obj->GetIntersectionRelativeTarget(i)) targets.push_back(target);
+      }
+    }
+    return targets;
+  };
+  const Targets targetsA = active(a);
+  const Targets targetsB = active(b);
+
+  if (!all) {
+    for (const Rc<StgIntersectionTarget> &ta : targetsA) {
+      for (const Rc<StgIntersectionTarget> &tb : targetsB) {
+        if (StgIntersectionManager::IsIntersected(ta.get(), tb.get())) return 1;
+      }
+    }
+    return 0;
+  }
+
+  // Every hit area of both has to touch at least one of the other's
+  Vec<bool> hitA(targetsA.size(), false), hitB(targetsB.size(), false);
+  for (size_t i = 0; i < targetsA.size(); ++i) {
+    for (size_t j = 0; j < targetsB.size(); ++j) {
+      if (StgIntersectionManager::IsIntersected(targetsA[i].get(), targetsB[j].get())) hitA[i] = hitB[j] = true;
+    }
+  }
+  return std::ranges::all_of(hitA, [](const bool hit) { return hit; }) && std::ranges::all_of(hitB, [](const bool hit) { return hit; });
+}
+
+namespace {
+StgCurveLaserObject *getCurveLaser(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  return stage ? dynamic_cast<StgCurveLaserObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
+}
+
+StgCurveLaserObject::LaserNode *getCurveNode(const int32_t handle, const int32_t index) {
+  StgCurveLaserObject *laser = getCurveLaser(handle);
+  return laser && index >= 0 ? laser->GetNodeAt(static_cast<size_t>(index)) : nullptr;
+}
+
+// The offset of a node's two corners from its point: perpendicular to the heading
+void setNodeHeading(StgCurveLaserObject::LaserNode *node, const double heading) {
+  const double angle = Math::DegreeToRadian(heading);
+  const vec2 offset{-std::sin(angle), std::cos(angle)};
+  node->vertOff[0] = offset;
+  node->vertOff[1] = -offset;
+}
+} // namespace
+
+int32_t Stg_CrLaser_GetNodeCount(const int32_t handle) {
+  const StgCurveLaserObject *laser = getCurveLaser(handle);
+  return laser ? static_cast<int32_t>(laser->GetNodeCount()) : 0;
+}
+
+int32_t Stg_CrLaser_GetNode(const int32_t handle, const int32_t index, double *out) {
+  const StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index);
+  if (!node || !out) return 0;
+  out[0] = node->pos.x;
+  out[1] = node->pos.y;
+  // (the corner offset is the heading turned a quarter, see setNodeHeading)
+  out[2] = Math::RadianToDegree(std::atan2(node->vertOff[0].y, node->vertOff[0].x)) - 90.0;
+  out[3] = node->widthMul;
+  out[4] = node->color;
+  return 1;
+}
+
+void Stg_CrLaser_SetNode(
+  const int32_t handle, const int32_t index, const float x, const float y, const double heading, const uint32_t color,
+  const float widthFactor
+) {
+  StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index);
+  if (!node) return;
+  node->pos = vec2{x, y};
+  setNodeHeading(node, heading);
+  node->color = color;
+  node->widthMul = widthFactor;
+}
+
+void Stg_CrLaser_SetNodePosition(const int32_t handle, const int32_t index, const float x, const float y) {
+  if (StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index)) node->pos = vec2{x, y};
+}
+
+void Stg_CrLaser_SetNodeAngle(const int32_t handle, const int32_t index, const double heading) {
+  if (StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index)) setNodeHeading(node, heading);
+}
+
+void Stg_CrLaser_SetNodeWidthFactor(const int32_t handle, const int32_t index, const float widthFactor) {
+  if (StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index)) node->widthMul = widthFactor;
+}
+
+void Stg_CrLaser_SetNodeColor(const int32_t handle, const int32_t index, const uint32_t color) {
+  if (StgCurveLaserObject::LaserNode *node = getCurveNode(handle, index)) node->color = color;
+}
+
+void Stg_CrLaser_AddNode(
+  const int32_t handle, const float x, const float y, const double heading, const uint32_t color, const float widthFactor
+) {
+  StgCurveLaserObject *laser = getCurveLaser(handle);
+  if (!laser) return;
+  const double angle = Math::DegreeToRadian(heading);
+  laser->PushNode(laser->CreateNode(
+    vec2{x, y}, vec2{static_cast<float>(-std::sin(angle)), static_cast<float>(std::cos(angle))}, widthFactor, color
+  ));
+}
+
+void Stg_CrLaser_SetTipDecrement(const int32_t handle, const float decrement) {
+  if (StgCurveLaserObject *laser = getCurveLaser(handle)) laser->SetTipDecrement(decrement);
+}
+
+void Stg_CrLaser_SetTipCapping(const int32_t handle, const int32_t enable) {
+  if (StgCurveLaserObject *laser = getCurveLaser(handle)) laser->SetTipCapping(enable != 0);
+}
+
+void Stg_Player_SetSpeed(const int32_t handle, const double fast, const double slow) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) {
+    player->SetFastSpeed(fast);
+    player->SetSlowSpeed(slow);
+  }
+}
+
+void Stg_Player_SetForbidShot(const int32_t handle, const int32_t forbid) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetForbidShot(forbid != 0);
+}
+
+void Stg_Player_SetForbidSpell(const int32_t handle, const int32_t forbid) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetForbidSpell(forbid != 0);
+}
+
+int32_t Stg_Player_IsPermitShot(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player && player->IsPermitShot();
+}
+
+int32_t Stg_Player_IsPermitSpell(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player && player->IsPermitSpell();
+}
+
+int32_t Stg_Player_IsWaitLastSpell(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player && player->IsWaitLastSpell();
+}
+
+int32_t Stg_Player_IsSpellActive(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  if (!player) return 0;
+  const auto spell = player->GetSpellManageObject();
+  return spell && !spell->IsDeleted();
+}
+
+void Stg_Player_SetItemScope(const int32_t handle, const double radius) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetItemIntersectionRadius(radius);
+}
+
+void Stg_Player_SetInvincibleGraze(const int32_t handle, const int32_t enable) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetEnableInvincibleGraze(enable != 0);
+}
+
+void Stg_Player_SetEraseShotOnHit(const int32_t handle, const int32_t enable) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetDeleteShotOnHit(enable != 0);
+}
+
+void Stg_Player_SetStateEndEnable(const int32_t handle, const int32_t enable) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetEnableStateEnd(enable != 0);
+}
+
+void Stg_Player_SetShootdownEventEnable(const int32_t handle, const int32_t enable) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetEnableShootdownEvent(enable != 0);
+}
+
+void Stg_Player_SetRebirthPosition(const int32_t handle, const double x, const double y) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetRebirthPosition(x, y);
+}
+
+void Stg_Player_Kill(const int32_t handle) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->KillSelf(ID_INVALID);
+}
+
+void Stg_Player_SetDownStateFrame(const int32_t handle, const int32_t frames) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetDownStateFrame(frames);
+}
+
+int32_t Stg_Player_GetItemCollectY(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player ? player->GetAutoItemCollectY() : -1;
+}
+
+double Stg_Player_GetSpeed(const int32_t handle, const int32_t slow) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  if (!player) return 0.0;
+  return slow ? player->GetSlowSpeed() : player->GetFastSpeed();
+}
+
+int32_t Stg_Player_GetClip(const int32_t handle, const int32_t side) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  if (!player) return 0;
+  const irect *clip = player->GetClip();
+  switch (side) {
+  case 0: return clip->left();
+  case 1: return clip->top();
+  case 2: return clip->right();
+  default: return clip->bottom();
+  }
+}
+
+void Stg_CollectItemsAll() {
+  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->CollectItemsAll();
+}
+
+void Stg_CollectItemsInCircle(const float x, const float y, const float radius) {
+  if (StgStageController *stage = StgHarness::instance().stage()) {
+    stage->GetItemManager()->CollectItemsInCircle(DxCircle(x, y, radius));
+  }
+}
+
+void Stg_CancelCollectItems() {
+  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->CancelCollectItems();
+}
+
+void Stg_SetItemAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
+  if (StgStageController *stage = StgHarness::instance().stage()) {
+    stage->GetItemManager()->SetItemDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
+  }
+}
+
+void Stg_SetEnemyAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
+  if (StgStageController *stage = StgHarness::instance().stage()) {
+    stage->GetEnemyManager()->SetEnemyDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
+  }
+}
+
+namespace {
+int32_t copyIds(const Vec<int> &ids, int32_t *out, const int32_t max) {
+  const int32_t n = std::min<int32_t>(max, static_cast<int32_t>(ids.size()));
+  for (int32_t i = 0; i < n; ++i) out[i] = ids[i];
+  return n;
+}
+} // namespace
+
+int32_t Stg_GetAllEnemyId(int32_t *out, const int32_t max) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || max <= 0) return 0;
+  Vec<int> ids;
+  for (const Rc<StgEnemyObject> &enemy : stage->GetEnemyManager()->GetEnemyList()) {
+    if (!enemy->IsDeleted()) ids.push_back(enemy->GetObjectID());
+  }
+  return copyIds(ids, out, max);
+}
+
+int32_t Stg_GetAllShotId(const int32_t owner, int32_t *out, const int32_t max) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || max <= 0) return 0;
+  const int typeOwner = owner == 0 ? StgShotObject::OWNER_PLAYER : owner == 1 ? StgShotObject::OWNER_ENEMY : StgShotObject::OWNER_NULL;
+  return copyIds(stage->GetShotManager()->GetShotIdInCircle(typeOwner, 0, 0, std::nullopt), out, max);
+}
+
+int32_t Stg_GetAllItemId(int32_t *out, const int32_t max) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || max <= 0) return 0;
+  return copyIds(stage->GetItemManager()->GetItemIdInCircle(0, 0, std::nullopt, std::nullopt), out, max);
+}
+
+int32_t Stg_GetItemIdInCircle(
+  const float x, const float y, const float radius, const int32_t itemType, const int32_t hasType, int32_t *out, const int32_t max
+) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage || !out || max <= 0) return 0;
+  std::optional<ItemType> type;
+  if (hasType) type = static_cast<ItemType>(itemType);
+  return copyIds(stage->GetItemManager()->GetItemIdInCircle(static_cast<int>(x), static_cast<int>(y), static_cast<int>(radius), type), out, max);
+}
+
+void Stg_Enemy_SetDeleteFrame(const int32_t handle, const int32_t frames) {
+  if (auto *enemy = dynamic_cast<StgEnemyObject *>(getStgObject(handle))) enemy->SetAutoDeleteFrame(frames);
+}
+
+void Stg_Enemy_SetMaximumDamage(const int32_t handle, const double damage) {
+  if (auto *enemy = dynamic_cast<StgEnemyObject *>(getStgObject(handle))) enemy->SetMaximumDamage(damage);
+}
+
+void Stg_Enemy_AddLifeEx(const int32_t handle, const double delta) {
+  if (auto *enemy = dynamic_cast<StgEnemyObject *>(getStgObject(handle))) enemy->AddLife2(delta);
+}
+
+void Stg_Enemy_SetDamageRateByShotData(const int32_t handle, const int32_t shotDataId, const double rate) {
+  if (auto *enemy = dynamic_cast<StgEnemyObject *>(getStgObject(handle))) enemy->SetShotDamageRateByShotDataID(shotDataId, rate);
+}
+
+void Stg_Enemy_SetIntersectionPositionFetching(const int32_t handle, const int32_t enable) {
+  if (auto *enemy = dynamic_cast<StgEnemyObject *>(getStgObject(handle))) enemy->SetEnableGetIntersectionPosition(enable != 0);
+}
+
+void Stg_Player_ClearIntersection(const int32_t handle) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->ClearIntersectionRelativeTarget();
+}
+
+void Stg_Player_SetRebirthFrame(const int32_t handle, const int32_t frame) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetRebirthFrame(frame);
+}
+
+void Stg_Player_SetItemCollectY(const int32_t handle, const int32_t y) {
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->SetAutoItemCollectY(y);
+}
 
 void Stg_Player_SetInvincibilityFrame(const int32_t handle, const int32_t frame) {
   if (StgPlayerObject *player = getStgPlayer(handle)) player->SetInvincibilityFrame(frame);
@@ -439,6 +1161,47 @@ int32_t Stg_CreateItemA1(const int32_t itemType, const float x, const float y, c
   obj->SetToPosition(Math::DVec2{static_cast<double>(x), static_cast<double>(y) - 128});
 
   return id;
+}
+
+int32_t Stg_CreateItemU2(
+  const int32_t imageId, const float x, const float y, const float destX, const float destY, const int64_t score
+) {
+  const int32_t id = Stg_CreateItemU1(imageId, x, y, score);
+  if (id < 0) return id;
+
+  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(StgHarness::instance().stage()->GetMainObjectManager()->GetObject(id)))
+    obj->SetToPosition(Math::DVec2{static_cast<double>(destX), static_cast<double>(destY)});
+  return id;
+}
+
+void Stg_SetDefaultBonusItemEnable(const int32_t enable) {
+  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->useDefaultBonusItem = enable != 0;
+}
+
+static StgItemObject *getStgItem(const int32_t handle) {
+  StgStageController *stage = StgHarness::instance().stage();
+  if (!stage) return nullptr;
+  return dynamic_cast<StgItemObject *>(stage->GetMainObjectManager()->GetObject(handle).get());
+}
+
+void Stg_Item_SetRenderScoreEnable(const int32_t handle, const int32_t enable) {
+  if (StgItemObject *item = getStgItem(handle)) item->useDefaultScoreText = enable != 0;
+}
+
+void Stg_Item_SetScale(const int32_t handle, const float scale) {
+  if (StgItemObject *item = getStgItem(handle)) item->SetScale(vec3{scale, scale, 1.f});
+}
+
+void Stg_Item_SetAngleZ(const int32_t handle, const float degrees) {
+  if (StgItemObject *item = getStgItem(handle)) {
+    vec3 angle = item->GetAngle();
+    angle.z = glm::radians(degrees);
+    item->SetAngle(angle);
+  }
+}
+
+void Stg_Item_MoveToPlayer(const int32_t handle) {
+  if (StgItemObject *item = getStgItem(handle)) item->SetMoveType(StgMovePattern_Item::ItemMoveType::ToPlayer);
 }
 
 int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, const int64_t score) {
@@ -484,12 +1247,60 @@ int32_t Stg_CreateItemScore(const int64_t score, const float x, const float y) {
   return id;
 }
 
+namespace {
+// What ph3sx's ObjMove_Set* functions do: the value goes into the pattern the object moves by, and a pattern of another kind is
+// turned into the kind that has it (AddPattern with no delay activates the new one from the old one, so the motion carries over).
+StgMovePattern_Angle *angleOf(StgMoveObject *obj) {
+  if (auto *pattern = dynamic_cast<StgMovePattern_Angle *>(obj->GetPattern())) return pattern;
+  obj->AddPattern(0, std::make_unique<StgMovePattern_Angle>(obj));
+  return dynamic_cast<StgMovePattern_Angle *>(obj->GetPattern());
+}
+
+// The vector (x, y) with the length `length`, along its own direction or, when it has none, along `heading`.
+void resizeVector(double &x, double &y, const double length, const double heading) {
+  const double current = std::hypot(x, y);
+  if (current > 0) {
+    x *= length / current;
+    y *= length / current;
+  } else {
+    x = length * std::cos(heading);
+    y = length * std::sin(heading);
+  }
+}
+
+// Sets the velocity (vx, vy) of a pattern of the XY kinds, turning it back by the angle offset of an XY_Angle pattern.
+void setVelocityXY(StgMovePattern_XY *pattern, const double vx, const double vy) {
+  if (auto *withAngle = dynamic_cast<StgMovePattern_XY_Angle *>(pattern)) {
+    withAngle->SetSpeedXY(vx, vy);
+  } else {
+    pattern->SetSpeedX(vx);
+    pattern->SetSpeedY(vy);
+  }
+}
+} // namespace
+
 void Stg_Object_SetSpeed(const int32_t handle, const double speed) {
-  if (StgMoveObject *obj = getStgMoveObject(handle)) obj->SetSpeed(speed);
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *xy = dynamic_cast<StgMovePattern_XY *>(obj->GetPattern())) {
+    double vx = xy->GetSpeedX(), vy = xy->GetSpeedY();
+    resizeVector(vx, vy, speed, xy->GetDirectionAngle());
+    setVelocityXY(xy, vx, vy);
+    return;
+  }
+  angleOf(obj)->speed = speed;
 }
 
 void Stg_Object_SetDirectionAngle(const int32_t handle, const double angleDegrees) {
-  if (StgMoveObject *obj = getStgMoveObject(handle)) obj->SetDirectionAngle(Math::DegreeToRadian(angleDegrees));
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  const double angle = Math::DegreeToRadian(angleDegrees);
+  if (auto *xy = dynamic_cast<StgMovePattern_XY *>(obj->GetPattern())) {
+    const double speed = xy->GetSpeed();
+    setVelocityXY(xy, std::cos(angle) * speed, std::sin(angle) * speed);
+    return;
+  }
+  angleOf(obj)->SetDirectionAngle(angle);
 }
 
 double Stg_Object_GetSpeed(const int32_t handle) {
@@ -601,7 +1412,7 @@ int32_t Stg_Replay_IsExhausted() { return Input::instance().replayExhausted() ? 
 
 void Stg_ResetStage() {
   ScriptObjectRegistry::instance().clear();
-  Dnh_ClearSubLayerVisibility();
+  Dnh_ClearRenderPriorityVisibility();
   Dnh_ResetCameraAndFog();
   AudioManager::instance().stopAll();
   SoundRegistry::instance().clear();
@@ -682,6 +1493,216 @@ void Stg_Move_AddPattern(
   if (relativeHandle >= 0) pattern->SetRelativeObject(relativeHandle);
 
   obj->AddPattern(frame, MOVE(pattern));
+}
+
+void Stg_Move_SetAcceleration(const int32_t handle, const double acceleration) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *xy = dynamic_cast<StgMovePattern_XY *>(obj->GetPattern())) {
+    resizeVector(xy->accelerationX, xy->accelerationY, acceleration, xy->GetDirectionAngle());
+    return;
+  }
+  angleOf(obj)->acceleration = acceleration;
+}
+
+void Stg_Move_SetMaxSpeed(const int32_t handle, const double maxSpeed) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *xy = dynamic_cast<StgMovePattern_XY *>(obj->GetPattern())) {
+    resizeVector(xy->maxSpeedX, xy->maxSpeedY, maxSpeed, xy->GetDirectionAngle());
+    return;
+  }
+  angleOf(obj)->maxSpeed = maxSpeed;
+}
+
+void Stg_Move_SetAngularVelocity(const int32_t handle, const double degrees) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *withAngle = dynamic_cast<StgMovePattern_XY_Angle *>(obj->GetPattern())) {
+    withAngle->angOffsetVelocity = Math::DegreeToRadian(degrees);
+    return;
+  }
+  angleOf(obj)->angularVelocity = Math::DegreeToRadian(degrees);
+}
+
+void Stg_Move_SetAngularAcceleration(const int32_t handle, const double degrees) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *withAngle = dynamic_cast<StgMovePattern_XY_Angle *>(obj->GetPattern())) {
+    withAngle->angOffsetAcceleration = Math::DegreeToRadian(degrees);
+    return;
+  }
+  angleOf(obj)->angularAcceleration = Math::DegreeToRadian(degrees);
+}
+
+void Stg_Move_SetAngularMaxVelocity(const int32_t handle, const double degrees) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  if (auto *withAngle = dynamic_cast<StgMovePattern_XY_Angle *>(obj->GetPattern())) {
+    withAngle->angOffsetMaxVelocity = Math::DegreeToRadian(degrees);
+    return;
+  }
+  angleOf(obj)->angularMaxVelocity = Math::DegreeToRadian(degrees);
+}
+
+namespace {
+// ObjMove_SetSpeedX / SetSpeedY / SetSpeedXY: the new velocity along the axes (vx / vy set; the other one stays) on whatever pattern
+// the object moves by. An angle pattern takes the velocity as a speed and a heading, a pattern with no kind that holds axis velocities
+// is replaced by a fresh XY pattern.
+void setAxisSpeed(StgMoveObject *obj, const std::optional<double> speedX, const std::optional<double> speedY) {
+  StgMovePattern *pattern = obj->GetPattern();
+  if (auto *angle = dynamic_cast<StgMovePattern_Angle *>(pattern)) {
+    const double vx = speedX ? *speedX : angle->GetSpeedX();
+    const double vy = speedY ? *speedY : angle->GetSpeedY();
+    angle->SetDirectionAngle(std::atan2(vy, vx));
+    angle->speed = std::hypot(vx, vy);
+  } else if (auto *xy = dynamic_cast<StgMovePattern_XY *>(pattern)) {
+    setVelocityXY(xy, speedX ? *speedX : xy->GetSpeedX(), speedY ? *speedY : xy->GetSpeedY());
+  } else {
+    if (speedX) obj->SetSpeedX(*speedX);
+    if (speedY) obj->SetSpeedY(*speedY);
+  }
+}
+} // namespace
+
+void Stg_Move_SetSpeedX(const int32_t handle, const double speedX) {
+  if (StgMoveObject *obj = getStgMoveObject(handle)) setAxisSpeed(obj, speedX, std::nullopt);
+}
+
+void Stg_Move_SetSpeedY(const int32_t handle, const double speedY) {
+  if (StgMoveObject *obj = getStgMoveObject(handle)) setAxisSpeed(obj, std::nullopt, speedY);
+}
+
+void Stg_Move_SetSpeedXY(const int32_t handle, const double speedX, const double speedY) {
+  if (StgMoveObject *obj = getStgMoveObject(handle)) setAxisSpeed(obj, speedX, speedY);
+}
+
+double Stg_Move_GetSpeedX(const int32_t handle) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  return obj && obj->GetPattern() ? obj->GetPattern()->GetSpeedX() : 0.0;
+}
+
+double Stg_Move_GetSpeedY(const int32_t handle) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  return obj && obj->GetPattern() ? obj->GetPattern()->GetSpeedY() : 0.0;
+}
+
+void Stg_Move_SetDestAtSpeed(const int32_t handle, const double x, const double y, const double speed) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  auto pattern = std::make_unique<StgMovePattern_Line_Speed>(obj);
+  pattern->SetAtSpeed(x, y, speed);
+  obj->SetPattern(MOVE(pattern));
+}
+
+void Stg_Move_SetDestAtWeight(const int32_t handle, const double x, const double y, const double weight, const double maxSpeed) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  auto pattern = std::make_unique<StgMovePattern_Line_Weight>(obj);
+  pattern->SetAtWeight(x, y, weight, maxSpeed);
+  obj->SetPattern(MOVE(pattern));
+}
+
+void Stg_Move_AddPatternXY(
+  const int32_t handle, const int32_t frame, const int32_t reset, const double speedX, const double speedY, const double accelX,
+  const double accelY, const double maxX, const double maxY, const int32_t shotDataId
+) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+
+  auto pattern = std::make_unique<StgMovePattern_XY>(obj);
+  if (reset) pattern->AddCommand(StgMovePattern_XY::SET_ZERO, 0);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_S_Y, speedY);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_A_X, accelX);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_A_Y, accelY);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_M_X, maxX);
+  pattern->AddCommandChecked(StgMovePattern_XY::SET_M_Y, maxY);
+  if (shotDataId != static_cast<int32_t>(StgMovePattern::NO_CHANGE)) pattern->shotDataId = shotDataId;
+  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
+}
+
+void Stg_Move_AddPatternXYAngle(
+  const int32_t handle, const int32_t frame, const int32_t reset, const double speedX, const double speedY, const double accelX,
+  const double accelY, const double maxX, const double maxY, const double angleOffset, const double angularVelocity,
+  const double angularAccel, const double angularMax, const int32_t shotDataId
+) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+
+  auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
+  if (reset) pattern->AddCommand(StgMovePattern_XY_Angle::SET_ZERO, 0);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_A_X, accelX);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_A_Y, accelY);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_M_X, maxX);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_M_Y, maxY);
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_ANGLE, angleOffset, Math::DegreeToRadian(angleOffset));
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGVEL, angularVelocity, Math::DegreeToRadian(angularVelocity));
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGACC, angularAccel, Math::DegreeToRadian(angularAccel));
+  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGMAX, angularMax, Math::DegreeToRadian(angularMax));
+  if (shotDataId != static_cast<int32_t>(StgMovePattern::NO_CHANGE)) pattern->shotDataId = shotDataId;
+  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
+}
+
+void Stg_Move_AddPatternLineSpeed(const int32_t handle, const int32_t frame, const double x, const double y, const double speed) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  auto pattern = std::make_unique<StgMovePattern_Line_Speed>(obj);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_SP, speed);
+  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
+}
+
+void Stg_Move_AddPatternLineFrame(
+  const int32_t handle, const int32_t frame, const double x, const double y, const int32_t frames, const int32_t lerpType
+) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  auto pattern = std::make_unique<StgMovePattern_Line_Frame>(obj);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
+  pattern->AddCommand(StgMovePattern_Line::SET_FR, frames);
+  pattern->AddCommand(StgMovePattern_Line::SET_LP, std::max(0, lerpType));
+  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
+}
+
+void Stg_Move_AddPatternLineWeight(
+  const int32_t handle, const int32_t frame, const double x, const double y, const double weight, const double maxSpeed
+) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  if (!obj) return;
+  auto pattern = std::make_unique<StgMovePattern_Line_Weight>(obj);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_WG, weight);
+  pattern->AddCommandChecked(StgMovePattern_Line::SET_MS, maxSpeed);
+  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
+}
+
+int32_t Stg_Move_GetMoveFrame(const int32_t handle) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  return obj ? obj->GetMoveFrame() : 0;
+}
+
+int32_t Stg_Move_GetMovementType(const int32_t handle) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  return obj && obj->GetPattern() ? static_cast<int32_t>(obj->GetPattern()->GetType()) : 0;
+}
+
+void Stg_Move_SetProcessMovement(const int32_t handle, const int32_t enable) {
+  if (StgMoveObject *obj = getStgMoveObject(handle)) obj->enableMovement = enable != 0;
+}
+
+int32_t Stg_Move_GetProcessMovement(const int32_t handle) {
+  StgMoveObject *obj = getStgMoveObject(handle);
+  return obj ? obj->enableMovement : 1;
+}
+
+void Stg_Move_Cancel(const int32_t handle) {
+  if (StgMoveObject *obj = getStgMoveObject(handle)) obj->SetPattern(nullptr);
 }
 
 namespace {

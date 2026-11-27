@@ -177,6 +177,18 @@ vec2 Graphics::frameFromMouse(const vec2 mouse) const {
   return vec2{static_cast<float>(frame.x), static_cast<float>(frame.y)};
 }
 
+glm::ivec2 Graphics::monitorSize() const {
+  if (!mWindow) return {};
+  SDL_Rect bounds{};
+  const SDL_DisplayID display = SDL_GetDisplayForWindow(mWindow->window().get());
+  if (display == 0 || !SDL_GetDisplayBounds(display, &bounds)) return {};
+  return {bounds.w, bounds.h};
+}
+
+void Graphics::windowTitle(const String &title) {
+  if (mWindow) SDL_SetWindowTitle(mWindow->window().get(), title.c_str());
+}
+
 vec2 Graphics::stageFromMouse(const vec2 mouse) const {
   const vec2 frame = frameFromMouse(mouse);
 

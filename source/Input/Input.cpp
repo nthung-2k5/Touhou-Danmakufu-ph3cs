@@ -323,7 +323,7 @@ void Input::clearKeyState() {
 
 KeyState Input::getVirtualKeyState(const VirtualKey id) {
   if (mReplayMode != ReplayMode::Off) {
-    if (const int slot = replaySlot(id); slot >= 0) return static_cast<KeyState>((mReplayCurrent >> (slot * 2)) & 3u);
+    if (const int slot = slotOf(id); slot >= 0) return static_cast<KeyState>((mReplayCurrent >> (slot * 2)) & 3u);
   }
 
   const Rc<InputMapping> key = getVirtualKey(id);
@@ -345,6 +345,18 @@ int Input::replaySlot(const VirtualKey id) {
   }
 }
 
+int Input::slotOf(const VirtualKey id) const {
+  if (const int slot = replaySlot(id); slot >= 0) return slot;
+  const auto found = ranges::find(mExtraReplayKeys, id);
+  return found == mExtraReplayKeys.end() ? -1 : 9 + static_cast<int>(found - mExtraReplayKeys.begin());
+}
+
+bool Input::addReplayTargetKey(const VirtualKey id) {
+  if (id == VirtualKey::KEY_INVALID || slotOf(id) >= 0 || mExtraReplayKeys.size() >= MAX_EXTRA_REPLAY_KEYS) return false;
+  mExtraReplayKeys.push_back(id);
+  return true;
+}
+
 uint32_t Input::packReplayKeys() {
   static constexpr VirtualKey KEYS[] = {
     VirtualKey::KEY_LEFT,  VirtualKey::KEY_RIGHT,    VirtualKey::KEY_UP,    VirtualKey::KEY_DOWN, VirtualKey::KEY_SHOT,
@@ -356,6 +368,10 @@ uint32_t Input::packReplayKeys() {
     const Rc<InputMapping> key = getVirtualKey(id);
     const auto state = static_cast<uint32_t>(key ? key->state : KeyState::KEY_FREE);
     packed |= state << (replaySlot(id) * 2);
+  }
+  for (const auto [index, id] : mExtraReplayKeys | views::enumerate) {
+    const Rc<InputMapping> key = getVirtualKey(id);
+    packed |= static_cast<uint32_t>(key ? key->state : KeyState::KEY_FREE) << ((9 + index) * 2);
   }
   return packed;
 }

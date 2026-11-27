@@ -44,6 +44,7 @@ void RenderObject::recordIndexed(
   PipelineCache &cache = PipelineCache::instance();
 
   state.useProgram(shader->handle());
+  shader->applyUniforms();
   state.apply(blendMode, cullMode, depthTest, depthWrite, ctx.hasDepthTarget);
 
   const GLuint vao = cache.vertexArray(vertexFormat);
@@ -71,7 +72,7 @@ void RenderObject::recordIndexed(
   };
 
   const bool is3DFamily = vertexFormat == VertexFormat::Vertex3D || vertexFormat == VertexFormat::Vertex3DInstanced;
-  const CameraData &camera = is3DFamily ? ctx.camera3D : ctx.camera2D;
+  const CameraData &camera = is3DFamily && !useScreenCamera ? ctx.camera3D : ctx.camera2D;
 
   UniformStream &uniforms = UniformStream::instance();
   uniforms.push(UniformStream::CAMERA, camera);

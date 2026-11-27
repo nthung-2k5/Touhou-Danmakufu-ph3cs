@@ -210,6 +210,7 @@ public:
 
 protected:
   int frame_;
+  bool toPlayerStarted_ = false; // the flight to the player begins at its own speed, whatever the item was doing before
 
   double speed_;
   double angDirection_;

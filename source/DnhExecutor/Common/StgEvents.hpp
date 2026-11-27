@@ -6,7 +6,7 @@
 //	up ... The gameplay code pushes plain records here while it runs; the managed host drains the queue once per frame
 //	(Stg_DrainEvents, Scripting/Interop/StgInterop.hpp) and turns them into calls on the running script and player.
 //
-//	The layout is part of the interop contract: managed/Danmakufu.Host/StgEvent.cs mirrors it field for field.
+//	The layout is part of the interop contract: the Luau bindings read it field for field (tools/gen_bindings.py, StgEvent).
 //****************************************************************************
 enum class StgEventType : uint16_t {
   // An enemy shot was removed. a = shot data id; x/y = where it was.
@@ -15,13 +15,13 @@ enum class StgEventType : uint16_t {
   ShotDeleteToItem,
 
   // A shot of the player ended (it hit something, or ran out of life). objectId = the shot, a = shot data id,
-  // b = the object it hit (-1 when none); x/y = where it was.
+  // b = the object it hit (-1 when none), hitType = that object's TypeObject; x/y = where it was.
   PlayerShotDeleted,
 
   // The player grazed a shot. objectId = the shot; x/y = where it was.
   Graze,
 
-  // The player was hit by an object (b = its id; -1 when unknown).
+  // The player was hit by an object (b = its id, -1 when unknown; hitType = its TypeObject).
   PlayerHit,
   PlayerShootdown,
   PlayerRebirth,
@@ -37,7 +37,9 @@ enum class StgEventType : uint16_t {
 
 struct StgEvent {
   StgEventType type{};
-  uint16_t reserved{0};
+  // The TypeObject of the object b, where b is one (0 otherwise). Recorded with the event: that object may be gone by the time
+  // the script hears of it.
+  uint16_t hitType{0};
   int32_t objectId{-1};
   int32_t a{0};
   int32_t b{0};
@@ -45,7 +47,7 @@ struct StgEvent {
   float y{0.f};
   float value{0.f};
 };
-static_assert(sizeof(StgEvent) == 28, "StgEvent is mirrored by managed/Danmakufu.Host/StgEvent.cs");
+static_assert(sizeof(StgEvent) == 28, "StgEvent is read field by field by the generated script bindings");
 
 class StgEventQueue {
   // A script that never drains the queue must not grow it without bound

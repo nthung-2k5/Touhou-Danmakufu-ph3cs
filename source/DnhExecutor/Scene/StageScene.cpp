@@ -1,3 +1,5 @@
+#include <chrono>
+#include <cstdlib>
 #include "StageScene.hpp"
 
 #include "Audio/Audio.hpp"
@@ -163,9 +165,23 @@ void StageScene::update() {
   // its menu reads the real arrows
   MouseSteering::instance().update(); // (presses the player's keys for the mouse, before a recording takes them)
   Input::instance().replayAdvance(!StgHarness::instance().isPaused());
+  static const double profileMs = [] {
+    const char *value = std::getenv("DNH_PROFILE_FRAMES");
+    return value ? std::atof(value) : 0.0;
+  }();
+  using Clock = std::chrono::steady_clock;
+  const auto p0 = Clock::now();
   host.tick();
+  const auto p1 = Clock::now();
   ScriptObjectRegistry::instance().renderAll();
+  const auto p2 = Clock::now();
   StgHarness::instance().tick();
+  const auto p3 = Clock::now();
+  if (profileMs > 0.0) {
+    const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+    if (ms(p0, p3) > profileMs)
+      DNH_LOG_INFO("Slow stage update {:.1f} ms: tick {:.1f}, renderAll {:.1f}, harness {:.1f}", ms(p0, p3), ms(p0, p1), ms(p1, p2), ms(p2, p3));
+  }
 
   ++mFrame;
   if (mHandle == 0 || !host.isScriptRunning(mHandle)) {

@@ -80,7 +80,9 @@ void StgItemManager::Work() {
         float dy = py - obj->position[1];
         int radius = dx * dx + dy * dy;
 
-        if (obj->isIntersectEnable && radius <= obj->itemIntersectRadius) {
+        // The player picks an item up within its own item radius (24 pixels by default, ph3's GetItemIntersectionRadius), or within the
+        // item's, whichever is larger
+        if (obj->isIntersectEnable && (radius <= obj->itemIntersectRadius || radius <= playerRadiusSq)) {
           obj->Intersect(nullptr, nullptr);
         } else {
           int flags = obj->moveToPlayerFlags;
@@ -583,6 +585,9 @@ StgItemObject::StgItemObject(StgStageController *stageController)
   pattern_.reset(new StgMovePattern_Item(this));
   color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
 
+  // Like a shot: no blend type of its own, so a user item draws with the `render=` of its ItemData until a script sets one.
+  SetBlendType(BlendMode::NONE);
+
   SetRenderLayer(RenderLayer::World);
   SetRenderSubLayer(stageController_->GetStageInformation()->GetItemObjectSubLayer());
 }
@@ -802,7 +807,16 @@ StgMovePattern_Item::ItemMoveType StgItemObject::GetMoveType() {
 }
 
 void StgItemObject::SetMoveType(StgMovePattern_Item::ItemMoveType type) {
-  if (auto pattern = dynamic_cast<StgMovePattern_Item *>(pattern_.get())) pattern->itemMoveType = type;
+  if (auto pattern = dynamic_cast<StgMovePattern_Item *>(pattern_.get())) {
+    pattern->itemMoveType = type;
+    return;
+  }
+
+  // The item moves by some other pattern now (a script gave it one): the defined pattern replaces it, as ObjItem_SetDefinedMovePatternA1
+  // does in ph3 - otherwise an item whose script set its own fall could never be sent to the player
+  auto pattern = new StgMovePattern_Item(this);
+  pattern->itemMoveType = type;
+  pattern_.reset(pattern);
 }
 
 void StgItemObject::NotifyItemCollectEvent(CollectType type, uint64_t eventParam) {
@@ -1108,7 +1122,9 @@ void StgMovePattern_Item::Move() {
   double py = target_->position[1];
 
   if (itemMoveType == ItemMoveType::ToPlayer || (itemObject->isDefaultCollectionMove && itemObject->isMovingToPlayer)) {
-    speed_ = (frame_ == 0) ? 6 : speed_ + 0.075;
+    // An item that was already falling (or flying to a position) must not carry that speed into the flight to the player
+    speed_ = (frame_ == 0 || !toPlayerStarted_) ? 6 : speed_ + 0.075;
+    toPlayerStarted_ = true;
 
     if (auto objPlayer = stageController->GetPlayerObject()) {
       double angle = atan2(objPlayer->GetY() - py, objPlayer->GetX() - px);

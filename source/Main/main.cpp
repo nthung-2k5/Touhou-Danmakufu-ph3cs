@@ -25,7 +25,7 @@ SDL::AppResult Application::Init() {
 }
 
 SDL::AppResult Application::Iterate() {
-  if (!isActive()) {
+  if (!isActive() && !runUnfocused()) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     return SDL::APP_CONTINUE;
   }

@@ -13,7 +13,7 @@
 // Covers shots and lasers, the one player object, built-in and custom-graphic items, enemies
 // (movement/life/collision only - attack patterns and death handling are left to the script,
 // as in original Danmakufu), and the stage's event queue. Boss scenes live in managed code
-// (managed/Danmakufu.Host/BossScene.cs).
+// (script/stdlib/bossscene.lua).
 //****************************************************************************
 
 // Loads a shot-data sheet (the classic #UserShotData format of LoadEnemyShotData/
@@ -93,6 +93,21 @@ DNH_INTEROP_API void Stg_DeleteShotInCircle(
 // (dynamic_cast to DxScriptPrimitiveObject), just resolved through the stage's StgObjectManager
 // instead of ScriptObjectRegistry.
 DNH_INTEROP_API void Stg_Object_SetTexture(int32_t handle, const char *pathUtf8);
+// How a stage object is drawn, the counterparts of Dnh_Object_SetAlpha/SetColor/SetVisible/SetBlendMode for the objects of the
+// stage (enemies, shots, items, the player), which the Dnh_Object_* functions cannot reach: they live in the stage's own object
+// manager, not in the script object registry.
+DNH_INTEROP_API void Stg_Object_SetAlpha(int32_t handle, int32_t alpha);
+DNH_INTEROP_API void Stg_Object_SetColor(int32_t handle, int32_t r, int32_t g, int32_t b);
+DNH_INTEROP_API void Stg_Object_SetVisible(int32_t handle, int32_t visible);
+DNH_INTEROP_API void Stg_Object_SetScale(int32_t handle, float x, float y);
+DNH_INTEROP_API void Stg_Object_SetAngleZ(int32_t handle, float degrees);
+// ObjShot_SetIntersectionEnable: whether a shot can hit anything (a shot that fades in is harmless until it is solid).
+DNH_INTEROP_API void Stg_Shot_SetIntersectionEnable(int32_t handle, int32_t enable);
+// ObjShot_SetDeleteFrame: the shot is deleted once this many frames have passed (after its delay).
+DNH_INTEROP_API void Stg_Shot_SetDeleteFrame(int32_t handle, int32_t frame);
+// ObjStLaser_SetSource: whether a straight laser draws the round bullet at its start (on by default).
+DNH_INTEROP_API void Stg_Laser_SetSourceEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Object_SetBlendMode(int32_t handle, int32_t mode); // danmakufu::BlendMode
 
 // --- Player (ObjPlayer) ---
 // Creates the stage's one player object (StgObjectManager::CreatePlayerObject()) -
@@ -125,8 +140,27 @@ DNH_INTEROP_API void Stg_Spell_SetIntersectionCircle(int32_t handle, float x, fl
 // The enemy hit position closest to (x, y) (GetEnemyIntersectionPosition): 1 and out2 = x, y, or 0 if there is none.
 DNH_INTEROP_API int32_t Stg_GetEnemyIntersectionPosition(float x, float y, float *out2);
 
+// GetShotIdInCircleA1/A2: the handles of the shots of an owner (0 player, 1 enemy, 2 both - ShotOwner) inside a circle; returns how
+// many were written to out (at most max).
+DNH_INTEROP_API int32_t Stg_GetShotIdInCircle(int32_t owner, float x, float y, float radius, int32_t *out, int32_t max);
+
+// GetEnemyIntersectionPosition(x, y, count): up to `count` enemy hit areas, nearest first, as x, y pairs in out (2 * count floats);
+// returns how many were found.
+DNH_INTEROP_API int32_t Stg_GetEnemyIntersectionPositions(float x, float y, int32_t count, float *out);
+
 // Shifts everything drawn inside the stage frame by (x, y) pixels (the bomb screen shake); 0, 0 undoes it.
 DNH_INTEROP_API void Stg_SetWorldShake(float x, float y);
+
+// The world-layer render priorities of new enemy/player shots and new items (defaults 50 and 40); the player has 30, enemies 40
+// (SetShotRenderPriority / SetItemRenderPriority). Affects what is created afterwards.
+DNH_INTEROP_API void Stg_SetShotRenderPriorities(int32_t shot, int32_t item);
+
+// SetShotAutoDeleteClip: how far outside the playfield a shot may go before it is deleted (the default is 64 on every side).
+DNH_INTEROP_API void Stg_SetShotAutoDeleteClip(int32_t left, int32_t top, int32_t right, int32_t bottom);
+// How many player shots touched an enemy since the last call (the count of ObjCol_IsIntersected over the player's shots).
+DNH_INTEROP_API int32_t Stg_TakePlayerShotHits();
+DNH_INTEROP_API void Stg_SetPaused(int32_t paused);
+DNH_INTEROP_API int32_t Stg_GetPaused();
 DNH_INTEROP_API int32_t Stg_Player_GetState(int32_t handle); // StgPlayerObject::STATE_NORMAL/HIT/DOWN/END
 DNH_INTEROP_API void Stg_Player_SetInvincibilityFrame(int32_t handle, int32_t frame);
 
@@ -153,6 +187,24 @@ DNH_INTEROP_API int32_t Stg_CreateItemA1(int32_t itemType, float x, float y, int
 // Stg_LoadItemData, same relationship shots have to Stg_LoadEnemyShotData/idShot.
 DNH_INTEROP_API int32_t Stg_CreateItemU1(int32_t imageId, float x, float y, int64_t score);
 
+// CreateItemU2: a custom item that first moves to (destX, destY) and then falls.
+DNH_INTEROP_API int32_t Stg_CreateItemU2(
+  int32_t imageId, float x, float y, float destX, float destY, int64_t score
+);
+
+// ObjItem_SetRenderScoreEnable: whether collecting the item shows its score as a floating number (on by default; a score of 0
+// shows "0").
+DNH_INTEROP_API void Stg_Item_SetRenderScoreEnable(int32_t handle, int32_t enable);
+
+// SetDefaultBonusItemEnable: whether a shot that is cleared into an item makes the engine's own bonus item (off: the script
+// makes its own on the shot-deleted event).
+DNH_INTEROP_API void Stg_SetDefaultBonusItemEnable(int32_t enable);
+
+// An item's drawing: uniform scale, spin (degrees, around its own centre), and ITEM_MOVE_TOPLAYER.
+DNH_INTEROP_API void Stg_Item_SetScale(int32_t handle, float scale);
+DNH_INTEROP_API void Stg_Item_SetAngleZ(int32_t handle, float degrees);
+DNH_INTEROP_API void Stg_Item_MoveToPlayer(int32_t handle);
+
 // A floating score popup (StgItemObject_ScoreText) - not collectible, fades and deletes itself
 // after 30 frames (matches StgItemObject_ScoreText::Work(), Common/StgItem.cpp).
 DNH_INTEROP_API int32_t Stg_CreateItemScore(int64_t score, float x, float y);
@@ -160,6 +212,9 @@ DNH_INTEROP_API int32_t Stg_CreateItemScore(int64_t score, float x, float y);
 // --- Generic movement (any StgMoveObject handle - shots/items/enemies; Player drives its own
 // movement from keyboard input instead, see StgHarness::tick()) ---
 // angleDegrees matches the old script API's own convention (0 = +X, increasing clockwise).
+// Obj_GetType (a TypeObject: see Enums.ObjectType) and Obj_GetExistFrame (the frames the object has lived) of a stage object.
+DNH_INTEROP_API int32_t Stg_Object_GetType(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Object_GetExistFrame(int32_t handle);
 DNH_INTEROP_API void Stg_Object_SetSpeed(int32_t handle, double speed);
 DNH_INTEROP_API void Stg_Object_SetDirectionAngle(int32_t handle, double angleDegrees);
 DNH_INTEROP_API double Stg_Object_GetSpeed(int32_t handle);
@@ -226,6 +281,49 @@ DNH_INTEROP_API void Stg_Move_AddPattern(
   double angularAccel, double angularMax, int32_t shotDataId, int32_t relativeHandle
 );
 
+// ObjMove_SetAcceleration / SetMaxSpeed / SetAngularVelocity / SetAngularAcceleration / SetAngularMaxVelocity: change the pattern the
+// object moves by now (a different kind of movement is turned into the kind that has the value, keeping the motion). The angular ones
+// take degrees.
+DNH_INTEROP_API void Stg_Move_SetAcceleration(int32_t handle, double acceleration);
+DNH_INTEROP_API void Stg_Move_SetMaxSpeed(int32_t handle, double maxSpeed);
+DNH_INTEROP_API void Stg_Move_SetAngularVelocity(int32_t handle, double degrees);
+DNH_INTEROP_API void Stg_Move_SetAngularAcceleration(int32_t handle, double degrees);
+DNH_INTEROP_API void Stg_Move_SetAngularMaxVelocity(int32_t handle, double degrees);
+// ObjMove_SetSpeedX / SetSpeedY / SetSpeedXY and GetSpeedX / GetSpeedY: the velocity along the axes.
+DNH_INTEROP_API void Stg_Move_SetSpeedX(int32_t handle, double speedX);
+DNH_INTEROP_API void Stg_Move_SetSpeedY(int32_t handle, double speedY);
+DNH_INTEROP_API void Stg_Move_SetSpeedXY(int32_t handle, double speedX, double speedY);
+DNH_INTEROP_API double Stg_Move_GetSpeedX(int32_t handle);
+DNH_INTEROP_API double Stg_Move_GetSpeedY(int32_t handle);
+// ObjMove_SetDestAtSpeed (go to (x, y) at this speed) and SetDestAtWeight (go to (x, y), slowing down as it gets there: `weight` is
+// how quickly, `maxSpeed` the top speed).
+DNH_INTEROP_API void Stg_Move_SetDestAtSpeed(int32_t handle, double x, double y, double speed);
+DNH_INTEROP_API void Stg_Move_SetDestAtWeight(int32_t handle, double x, double y, double weight, double maxSpeed);
+// ObjMove_AddPatternB1..B3: after `frame` frames move by axis velocities. `reset` zeroes the acceleration, the cap and the angle offset
+// first (B1 does). Pass StgMovePattern::NO_CHANGE (-0x1000000) for what should stay as it is. A cap of 0 caps at once: use
+// StgMovePattern::UNCAPPED (0x1000000) for no cap.
+DNH_INTEROP_API void Stg_Move_AddPatternXY(
+  int32_t handle, int32_t frame, int32_t reset, double speedX, double speedY, double accelX, double accelY, double maxX,
+  double maxY, int32_t shotDataId
+);
+// ObjMove_AddPatternC1..C4: the same with the whole velocity turned by an angle offset (degrees) that can itself turn.
+DNH_INTEROP_API void Stg_Move_AddPatternXYAngle(
+  int32_t handle, int32_t frame, int32_t reset, double speedX, double speedY, double accelX, double accelY, double maxX,
+  double maxY, double angleOffset, double angularVelocity, double angularAccel, double angularMax, int32_t shotDataId
+);
+// ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y) at a speed, in a number of frames (with an easing, an Enums.LerpType) or
+// by weight.
+DNH_INTEROP_API void Stg_Move_AddPatternLineSpeed(int32_t handle, int32_t frame, double x, double y, double speed);
+DNH_INTEROP_API void Stg_Move_AddPatternLineFrame(int32_t handle, int32_t frame, double x, double y, int32_t frames, int32_t lerpType);
+DNH_INTEROP_API void Stg_Move_AddPatternLineWeight(int32_t handle, int32_t frame, double x, double y, double weight, double maxSpeed);
+// ObjMove_GetMoveFrame, GetMovementType (a MovePatternType: 0 none, 1 angle, 2 XY, 3 XY with angle, 4 line, 5 item, -1 other),
+// SetProcessMovement / GetProcessMovement (false: the object does not move by itself at all) and CancelMovement (no pattern).
+DNH_INTEROP_API int32_t Stg_Move_GetMoveFrame(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Move_GetMovementType(int32_t handle);
+DNH_INTEROP_API void Stg_Move_SetProcessMovement(int32_t handle, int32_t enable);
+DNH_INTEROP_API int32_t Stg_Move_GetProcessMovement(int32_t handle);
+DNH_INTEROP_API void Stg_Move_Cancel(int32_t handle);
+
 // ObjEnemy_SetIntersectionCircleToShot / ToPlayer - absolute coordinates, valid for THIS frame only (call every
 // frame like the original); toShot is what player shots hit, toPlayer is the body-contact area.
 DNH_INTEROP_API void Stg_Enemy_SetIntersectionCircleToShot(int32_t handle, float x, float y, float radius);
@@ -247,6 +345,181 @@ DNH_INTEROP_API void Stg_Info_AddPoint(int64_t delta);
 DNH_INTEROP_API void Stg_Player_AddIntersectionCircle(
   int32_t handle, float offsetX, float offsetY, float hitRadius, float grazeRadius
 );
+
+// ObjPlayer_ClearIntersection: removes the hit and graze circles, ready for new ones.
+DNH_INTEROP_API void Stg_Player_ClearIntersection(int32_t handle);
+
+// SetPlayerRebirthFrame: how many frames the deathbomb window lasts after a hit.
+DNH_INTEROP_API void Stg_Player_SetRebirthFrame(int32_t handle, int32_t frame);
+
+// SetPlayerAutoItemCollectY: items fly to the player while it is at or above this height (a very low value switches it off).
+DNH_INTEROP_API void Stg_Player_SetItemCollectY(int32_t handle, int32_t y);
+
+// ObjCol_IsIntersected for a player shot: how many frames it has touched an enemy so far (compare with the last answer).
+// A frame a slowed stage skips (StartSlow): the stage does not advance, but the player's input is still read, unlike a pause.
+DNH_INTEROP_API void Stg_SetSlowSkip(int32_t skip);
+
+// GetCurrentFps: the frames per second the game is really running at (rounded).
+DNH_INTEROP_API int32_t Stg_GetCurrentFps();
+// GetCurrentRenderFps: the frames per second drawn (rounded); IsEngineFastMode: the fast-forward key is held.
+DNH_INTEROP_API int32_t Stg_GetCurrentRenderFps();
+DNH_INTEROP_API int32_t Stg_IsFastMode();
+// GetStageTimeF: the frames the stage has run (one per update, whatever the speed of the game).
+DNH_INTEROP_API int32_t Stg_GetStageFrame();
+
+DNH_INTEROP_API int32_t Stg_Shot_GetHitCount(int32_t handle);
+
+// ObjShot_GetImageID: the shot-data id (the graphic) the shot was made with; 0 when it is not a shot.
+DNH_INTEROP_API int32_t Stg_Shot_GetImageId(int32_t handle);
+
+// ObjShot_SetIntersectionCircleA1 / A2 for a shot: its own hit circle (offset and radius) instead of the one of its graphic.
+DNH_INTEROP_API void Stg_Shot_SetIntersectionCircle(int32_t handle, float offsetX, float offsetY, float radius, int32_t add);
+// ObjShot_SetSpellResist, SetEraseShot (it clears enemy shots it touches), SetAutoDelete (it leaves with the playfield), SetDamage
+// and the penetration (life: how many hits it survives).
+DNH_INTEROP_API void Stg_Shot_SetSpellResist(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetEraseShot(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetAutoDelete(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetDamage(int32_t handle, double damage);
+DNH_INTEROP_API void Stg_Shot_SetPenetration(int32_t handle, double life);
+
+// ObjShot_GetPenetration / IsSpellResist / GetIntersectionEnable: what the setters above and Stg_Shot_SetIntersectionEnable put there.
+DNH_INTEROP_API double Stg_Shot_GetDamage(int32_t handle);
+DNH_INTEROP_API double Stg_Shot_GetPenetration(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Shot_IsSpellResist(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Shot_GetIntersectionEnable(int32_t handle);
+
+// ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt.
+DNH_INTEROP_API void Stg_Shot_SetDelay(int32_t handle, int32_t frames);
+DNH_INTEROP_API int32_t Stg_Shot_GetDelay(int32_t handle);
+// ObjShot_SetGraphic (the shot-data id) and SetOwnerType (0 the player, 1 the enemy).
+DNH_INTEROP_API void Stg_Shot_SetGraphic(int32_t handle, int32_t shotDataId);
+DNH_INTEROP_API void Stg_Shot_SetOwnerType(int32_t handle, int32_t owner);
+// ObjShot_FadeDelete (starts the fade-out), ToItem (turns the shot into an item), SetFrameDeleteType (what the delete frame does:
+// 0 deletes at once, 1 fades, 2 turns into an item).
+DNH_INTEROP_API void Stg_Shot_FadeDelete(int32_t handle);
+DNH_INTEROP_API void Stg_Shot_ToItem(int32_t handle);
+DNH_INTEROP_API void Stg_Shot_SetFrameDeleteType(int32_t handle, int32_t effect);
+// ObjShot_SetSpellFactor, SetItemChange (whether clearing the shot may leave an item), SetPositionRounding (draw at whole pixels),
+// SetAngleRounding (draw angles in steps of this many degrees; 0 = off), SetPenetrateShotEnable (a player shot also loses life
+// against enemy shots), SetFixedAngle (the picture does not turn with the heading) and SetSpinAngularVelocity (the picture turns
+// by this many degrees a frame).
+DNH_INTEROP_API void Stg_Shot_SetSpellFactor(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetItemChange(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetPositionRounding(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetAngleRounding(int32_t handle, double degrees);
+DNH_INTEROP_API void Stg_Shot_SetPenetrateShotEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetFixedAngle(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetSpinAngularVelocity(int32_t handle, double degreesPerFrame);
+// ObjShot_SetIntersectionScaleX / Y / XY: stretches the hit circles of the shot.
+DNH_INTEROP_API void Stg_Shot_SetHitboxScale(int32_t handle, float x, float y);
+// ObjShot_SetGrazeInvalidFrame (frames the shot cannot be grazed again after a graze), SetGrazeFrame (frames left before it can
+// be grazed), IsValidGraze and SetEnemyIntersectionInvalidFrame (frames an enemy it hit cannot be hit again).
+DNH_INTEROP_API void Stg_Shot_SetGrazeInvalidFrame(int32_t handle, int32_t frames);
+DNH_INTEROP_API void Stg_Shot_SetGrazeFrame(int32_t handle, int32_t frames);
+DNH_INTEROP_API int32_t Stg_Shot_IsValidGraze(int32_t handle);
+DNH_INTEROP_API void Stg_Shot_SetEnemyIntersectionInvalidFrame(int32_t handle, int32_t frames);
+// The spawn animation: ObjShot_SetDelayMotionEnable (the shot already moves during it), SetDelayAngularVelocity (degrees a frame),
+// SetDelayGraphic (shot-data id), SetDelayBlendType, SetDelayScaleParameter and SetDelayAlphaParameter (end, start and rate),
+// SetDelayMode (the style, then the easing of the scale and of the alpha), SetDelayColor (an ARGB colour), SetDelayColoringEnable
+// and SetDelayScalingEnable.
+DNH_INTEROP_API void Stg_Shot_SetDelayMotionEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetDelayAngularVelocity(int32_t handle, double degreesPerFrame);
+DNH_INTEROP_API void Stg_Shot_SetDelayGraphic(int32_t handle, int32_t shotDataId);
+DNH_INTEROP_API void Stg_Shot_SetDelayBlend(int32_t handle, int32_t blendMode);
+DNH_INTEROP_API void Stg_Shot_SetDelayScale(int32_t handle, float endValue, float startValue, float rate);
+DNH_INTEROP_API void Stg_Shot_SetDelayAlpha(int32_t handle, float endValue, float startValue, float rate);
+DNH_INTEROP_API void Stg_Shot_SetDelayMode(int32_t handle, int32_t mode, int32_t scaleEasing, int32_t alphaEasing);
+DNH_INTEROP_API void Stg_Shot_SetDelayColor(int32_t handle, uint32_t argb);
+DNH_INTEROP_API void Stg_Shot_SetDelayColoring(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Shot_SetDelayScaling(int32_t handle, int32_t enable);
+
+// SetPlayerClip: the rectangle the player stays in; SetPlayerRebirthLossFrame: frames of the deathbomb window lost for every hit.
+DNH_INTEROP_API void Stg_Player_SetClip(int32_t handle, int32_t left, int32_t top, int32_t right, int32_t bottom);
+DNH_INTEROP_API void Stg_Player_SetRebirthLossFrame(int32_t handle, int32_t frame);
+
+// ObjLaser_SetLength / SetRenderWidth / SetIntersectionWidth / SetInvalidLength(0, 0) and ObjStLaser_SetAngle for a laser shot.
+DNH_INTEROP_API void Stg_Laser_Configure(int32_t handle, int32_t length, int32_t renderWidth, int32_t hitWidth, double angleDegrees);
+
+// ObjCol_IsIntersected / GetIntersectedCount: whether (and how many times) the object was touched last frame. The object is a shot, an
+// enemy, the player or a bomb.
+DNH_INTEROP_API int32_t Stg_Col_IsIntersected(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Col_GetIntersectedCount(int32_t handle);
+// ObjCol_GetListOfIntersectedEnemyID / GetListOfIntersectedShotID (the shots of `owner`: 0 the player's, 1 the enemy's): what touched the
+// object last frame; each returns how many were written to out (at most max).
+DNH_INTEROP_API int32_t Stg_Col_GetIntersectedEnemies(int32_t handle, int32_t *out, int32_t max);
+DNH_INTEROP_API int32_t Stg_Col_GetIntersectedShots(int32_t handle, int32_t owner, int32_t *out, int32_t max);
+// IsIntersected_Obj_Obj (touching anywhere) and IsIntersected_Obj_Obj_All (`all` is not 0: every hit area of both takes part): whether
+// the hit areas of two objects overlap right now.
+DNH_INTEROP_API int32_t Stg_Col_AreIntersecting(int32_t handleA, int32_t handleB, int32_t all);
+
+// ObjCrLaser_*: the nodes of a curve laser, by their place from the head (0 = the newest). The nodes change every frame, so an index
+// is good for the frame it was looked up in. A node is a point (x, y), the heading the laser had there (degrees), a width factor and
+// an ARGB colour. GetNode fills out with x, y, heading, width factor and colour and returns 1, or 0 when there is no such node.
+DNH_INTEROP_API int32_t Stg_CrLaser_GetNodeCount(int32_t handle);
+DNH_INTEROP_API int32_t Stg_CrLaser_GetNode(int32_t handle, int32_t index, double *out);
+DNH_INTEROP_API void Stg_CrLaser_SetNode(int32_t handle, int32_t index, float x, float y, double heading, uint32_t color, float widthFactor);
+DNH_INTEROP_API void Stg_CrLaser_SetNodePosition(int32_t handle, int32_t index, float x, float y);
+DNH_INTEROP_API void Stg_CrLaser_SetNodeAngle(int32_t handle, int32_t index, double heading);
+DNH_INTEROP_API void Stg_CrLaser_SetNodeWidthFactor(int32_t handle, int32_t index, float widthFactor);
+DNH_INTEROP_API void Stg_CrLaser_SetNodeColor(int32_t handle, int32_t index, uint32_t color);
+// ObjCrLaser_AddNode: a new head node. SetTipDecrement (how much of the tail's width is shaved off) and SetTipCapping.
+DNH_INTEROP_API void Stg_CrLaser_AddNode(int32_t handle, float x, float y, double heading, uint32_t color, float widthFactor);
+DNH_INTEROP_API void Stg_CrLaser_SetTipDecrement(int32_t handle, float decrement);
+DNH_INTEROP_API void Stg_CrLaser_SetTipCapping(int32_t handle, int32_t enable);
+
+// SetPlayerSpeed: the walking speed and the speed while the slow key is held.
+DNH_INTEROP_API void Stg_Player_SetSpeed(int32_t handle, double fast, double slow);
+
+// SetForbidPlayerShot / SetForbidPlayerSpell, and whether the player may shoot or bomb right now (IsPermitPlayerShot / Spell: not
+// forbidden and alive), IsPlayerLastSpellWait (the player is out of lives and a last bomb may still save them) and IsPlayerSpellActive.
+DNH_INTEROP_API void Stg_Player_SetForbidShot(int32_t handle, int32_t forbid);
+DNH_INTEROP_API void Stg_Player_SetForbidSpell(int32_t handle, int32_t forbid);
+DNH_INTEROP_API int32_t Stg_Player_IsPermitShot(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Player_IsPermitSpell(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Player_IsWaitLastSpell(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Player_IsSpellActive(int32_t handle);
+// SetPlayerItemScope (the radius within which the player picks items up), SetPlayerInvincibleGraze (grazing while invincible),
+// SetPlayerIntersectionEraseShot (a hit clears the shot that did it), SetPlayerStateEndEnable (the player may reach the End state)
+// and SetPlayerShootdownEventEnable (a hit sends the shoot-down event).
+DNH_INTEROP_API void Stg_Player_SetItemScope(int32_t handle, double radius);
+DNH_INTEROP_API void Stg_Player_SetInvincibleGraze(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Player_SetEraseShotOnHit(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Player_SetStateEndEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_Player_SetShootdownEventEnable(int32_t handle, int32_t enable);
+// SetPlayerRebirthPosition (where the player comes back), KillPlayer (a hit by nothing) and SetPlayerDownStateFrame (the frames the
+// player stays down after a hit).
+DNH_INTEROP_API void Stg_Player_SetRebirthPosition(int32_t handle, double x, double y);
+DNH_INTEROP_API void Stg_Player_Kill(int32_t handle);
+DNH_INTEROP_API void Stg_Player_SetDownStateFrame(int32_t handle, int32_t frames);
+// GetPlayerAutoItemCollectLine, GetPlayerSpeed (slow = 0 the walking speed, 1 the slow one) and GetPlayerClip (side 0 left, 1 top, 2 right,
+// 3 bottom).
+DNH_INTEROP_API int32_t Stg_Player_GetItemCollectY(int32_t handle);
+DNH_INTEROP_API double Stg_Player_GetSpeed(int32_t handle, int32_t slow);
+DNH_INTEROP_API int32_t Stg_Player_GetClip(int32_t handle, int32_t side);
+
+// CollectAllItems / CollectItemsInCircle / CancelCollectItems: send the items to the player, or stop the ones on their way.
+DNH_INTEROP_API void Stg_CollectItemsAll();
+DNH_INTEROP_API void Stg_CollectItemsInCircle(float x, float y, float radius);
+DNH_INTEROP_API void Stg_CancelCollectItems();
+// SetItemAutoDeleteClip / SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an item or an enemy may go before
+// it is deleted.
+DNH_INTEROP_API void Stg_SetItemAutoDeleteClip(int32_t left, int32_t top, int32_t right, int32_t bottom);
+DNH_INTEROP_API void Stg_SetEnemyAutoDeleteClip(int32_t left, int32_t top, int32_t right, int32_t bottom);
+// GetAllEnemyID / GetAllShotID / GetAllItemID / GetItemIdInCircleA1+A2: the handles that are alive (a shot's owner as in
+// Stg_GetShotIdInCircle; an item's type only when hasType is not 0); each returns how many were written to out (at most max).
+DNH_INTEROP_API int32_t Stg_GetAllEnemyId(int32_t *out, int32_t max);
+DNH_INTEROP_API int32_t Stg_GetAllShotId(int32_t owner, int32_t *out, int32_t max);
+DNH_INTEROP_API int32_t Stg_GetAllItemId(int32_t *out, int32_t max);
+DNH_INTEROP_API int32_t Stg_GetItemIdInCircle(float x, float y, float radius, int32_t itemType, int32_t hasType, int32_t *out, int32_t max);
+
+// ObjEnemy_SetDeleteFrame (the enemy is deleted after this many frames), SetMaximumDamage (the most life a frame can take),
+// AddLifeEx (AddLife that respects it), SetDamageRateByShotDataID (the damage rate of the shots drawn with one graphic) and
+// SetEnableIntersectionPositionFetching (whether the enemy's hit areas are found by GetEnemyIntersectionPosition).
+DNH_INTEROP_API void Stg_Enemy_SetDeleteFrame(int32_t handle, int32_t frames);
+DNH_INTEROP_API void Stg_Enemy_SetMaximumDamage(int32_t handle, double damage);
+DNH_INTEROP_API void Stg_Enemy_AddLifeEx(int32_t handle, double delta);
+DNH_INTEROP_API void Stg_Enemy_SetDamageRateByShotData(int32_t handle, int32_t shotDataId, double rate);
+DNH_INTEROP_API void Stg_Enemy_SetIntersectionPositionFetching(int32_t handle, int32_t enable);
 
 // CreatePlayerShotA1: a player-owned shot with damage and life (penetration) - uses the sheet from Stg_LoadPlayerShotData.
 DNH_INTEROP_API int32_t Stg_CreatePlayerShotA1(

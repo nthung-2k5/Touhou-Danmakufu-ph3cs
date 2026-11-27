@@ -53,14 +53,19 @@ class FrameRenderer final : public Singleton<FrameRenderer> {
   };
   Vec<TexturePass> mTexturePasses;
   bool mCaptureRequested{false};
+  bool mTransitionRequested{false};
   bool mUseBackdrop{false};
   Rc<Texture> mBackdrop; // created on first capture
+  Rc<Texture> mTransition; // likewise
+  Rc<Texture> mLastFrame;  // the picture of the frame before, always (what captureTransition keeps)
 
   void runTexturePasses();
 
   // Draws sub-layers [subMin, subMax] of `layer` into whatever framebuffer is bound (`target` supplies the size
   // and depth info). Hidden sub-layers are skipped unless `ignoreVisibility`.
-  void drawSublayers(RenderLayer layer, const Texture &target, size_t subMin, size_t subMax, bool ignoreVisibility);
+  void drawSublayers(
+    RenderLayer layer, const Texture &target, size_t subMin, size_t subMax, bool ignoreVisibility, bool useScreenCamera = false
+  );
 
   void drawLayer(RenderLayer layer, const Rc<Texture> &accumulator);
   void compositeLayer(RenderLayer layer, const Rc<Texture> &accumulator);
@@ -80,6 +85,16 @@ public:
   // first. World content is laid out as on screen, i.e. inside the STG frame rectangle of the target.
   // Freezes this frame's finished picture (all three layers composited, before it is presented) into a private texture...
   void captureBackdrop() { mCaptureRequested = true; }
+
+  // Keeps what is on screen when the next frame starts (the last frame drawn) in the transition render target, for a script to
+  // fade out over the scene that follows (the old RenderSceneToTransitionTexture).
+  void captureTransition() { mTransitionRequested = true; }
+
+  // What scripts call the texture that holds it (a sprite takes it like any texture name).
+  static constexpr const char *TRANSITION_TARGET = "__SCENE_TRANSITION__";
+
+  // The last world sub-layer the script's 2D camera works on (GetCameraFocusPermitPriorityI): what is drawn above it is not moved.
+  static constexpr size_t CAMERA_FOCUS_PERMIT_SUBLAYER = 69;
 
   // ... which, once enabled, the background layer starts every frame from (instead of transparent): the stage's last
   // frame behind the end scene. It is copied into the layer, not drawn, so the layer's own objects go on top as usual.

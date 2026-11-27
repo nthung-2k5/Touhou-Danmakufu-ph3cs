@@ -1,6 +1,7 @@
 #include "FrameRenderer.hpp"
 
 #include "Camera.hpp"
+#include "Core/Log.hpp"
 #include "GLState.hpp"
 #include "Graphics.hpp"
 #include "RenderObject.hpp"
@@ -50,6 +51,12 @@ void blit(const Texture &from, const Texture &to) {
 void FrameRenderer::initialize() {
   FrameRenderer &inst = instance();
   inst.mLayers.allocateTargets(Graphics::instance().renderSize());
+
+  // The pictures the transition effect keeps (see captureTransition). Made now, not in the middle of a frame: creating a render target
+  // there leaves the GL state the display pass relies on changed.
+  const uvec2 size = Graphics::instance().renderSize();
+  inst.mLastFrame = TextureManager::instance().createRenderTarget("__LAST_FRAME__", size.x, size.y, false);
+  inst.mTransition = TextureManager::instance().createRenderTarget(TRANSITION_TARGET, size.x, size.y, false);
 }
 
 void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumulator) {
@@ -102,13 +109,14 @@ void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumu
     glClearNamedFramebufferfv(drawFbo, GL_DEPTH, 0, &farDepth);
   }
 
-  drawSublayers(layer, *target, 0, SIZE_MAX, false);
+  drawSublayers(layer, *target, 0, SIZE_MAX, false, isWorld);
 
   if (multisampled) target->resolve();
 }
 
 void FrameRenderer::drawSublayers(
-  const RenderLayer layer, const Texture &target, const size_t subMin, const size_t subMax, const bool ignoreVisibility
+  const RenderLayer layer, const Texture &target, const size_t subMin, const size_t subMax, const bool ignoreVisibility,
+  const bool useScreenCamera
 ) {
   const bool isWorld = layer == RenderLayer::World;
   const bool hasDepth = isWorld && target.hasDepth();
@@ -124,6 +132,9 @@ void FrameRenderer::drawSublayers(
 
   const CameraData ortho = orthoCameraData(isWorld ? graphics.worldViewportMatrix() : graphics.viewportMatrix());
   const CameraData world = graphics.camera()->uniform();
+  // The script's 2D camera (Set2DCameraFocusX ...) moves, turns and scales what is drawn in the stage frame, up to the camera-focus-
+  // permit sub-layer; what is drawn above it (the HUD) stays where it is. Its matrix works on the frame's own coordinates.
+  const CameraData screenCamera = orthoCameraData(graphics.worldViewportMatrix() * graphics.camera2D()->cameraMatrix());
 
   auto &subs = mLayers.sublayers(layer);
   for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
@@ -131,7 +142,7 @@ void FrameRenderer::drawSublayers(
     if ((!visible && !ignoreVisibility) || queue.empty()) continue;
 
     const RenderContext ctx{
-      .camera2D = ortho, // World's 2D content still uses the flat screen camera;
+      .camera2D = useScreenCamera && isWorld && i <= CAMERA_FOCUS_PERMIT_SUBLAYER ? screenCamera : ortho,
       .camera3D = isWorld ? world : ortho, // only 3D content picks up `world`.
       .fog = graphics.fogState(),
       .light = graphics.lightState(),
@@ -329,19 +340,34 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
   graphics.camera()->updateWorldViewMatrix(); // (the camera setters do not flag a change, and it is cheap)
   if (graphics.camera()->isProjectionMatrixChanged()) graphics.camera()->updateProjectionMatrix();
   graphics.camera()->updateViewProjectionMatrix();
+  // The 2D camera's clip is the stage frame, in the frame's own coordinates
+  {
+    const irect frame = graphics.worldViewportRect();
+    graphics.camera2D()->clip(irect{0, 0, frame.width(), frame.height()});
+  }
   graphics.camera2D()->updateMatrix();
 
   UniformStream::instance().beginFrame();
 
+  const Rc<Texture> accumulator = graphics.primaryRenderTarget();
+
   // Render-to-texture requests first: the layers below may sample the results.
   runTexturePasses();
-
-  const Rc<Texture> accumulator = graphics.primaryRenderTarget();
 
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
     drawLayer(layer, accumulator);
     compositeLayer(layer, accumulator);
   }
+
+  // The transition picture is the frame before this one: copy it out of the rolling copy of the last frame before that is
+  // replaced by this one. (A copy at the start of the frame, from the accumulator, finds the target unwritable.)
+  if (mTransitionRequested) {
+    mTransitionRequested = false;
+    if (mTransition && mTransition->state() == AssetState::Ready && mLastFrame && mLastFrame->state() == AssetState::Ready) {
+      blit(*mLastFrame, *mTransition);
+    }
+  }
+  if (mLastFrame && mLastFrame->state() == AssetState::Ready) blit(*accumulator, *mLastFrame);
 
   if (mCaptureRequested) {
     mCaptureRequested = false;

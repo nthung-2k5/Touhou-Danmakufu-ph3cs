@@ -9,6 +9,6 @@ void StgHarness::initialize() {
 void StgHarness::tick() {
   if (!mStage) return;
 
-  mStage->Work();
+  if (!mPaused && !mSlowSkip) mStage->Work();
   mStage->CollectRenderObjects();
 }

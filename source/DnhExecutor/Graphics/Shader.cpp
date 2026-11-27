@@ -1,5 +1,7 @@
 #include "Shader.hpp"
 
+#include "Core/Log.hpp"
+
 #include "Assets/AssetRegistry.hpp"
 #include "shaders/Builtin.hpp"
 
@@ -56,6 +58,50 @@ Option<gl::Shader> compileStage(const GLenum type, const String &programName, co
   return None;
 }
 } // namespace
+
+void Program::setFloats(const String &name, const Span<const float> values) {
+  UniformValue &value = mUniforms[name];
+  value.floats.assign(values.begin(), values.end());
+  value.texture = nullptr;
+}
+
+void Program::setTexture(const String &name, Rc<Texture> texture) {
+  UniformValue &value = mUniforms[name];
+  value.floats.clear();
+  value.texture = MOVE(texture);
+}
+
+void Program::applyUniforms() {
+  if (mUniforms.empty()) return;
+
+  GLuint nextUnit = 1;
+  for (const auto &[name, value] : mUniforms) {
+    auto found = mLocations.find(name);
+    if (found == mLocations.end()) found = mLocations.emplace(name, glGetUniformLocation(handle(), name.c_str())).first;
+    const GLint location = found->second;
+
+    if (value.texture) {
+      const GLuint unit = nextUnit++;
+      if (location < 0 || value.texture->state() != AssetState::Ready) continue;
+      glBindTextureUnit(unit, value.texture->handle());
+      glBindSampler(unit, 0);
+      glProgramUniform1i(handle(), location, static_cast<GLint>(unit));
+      continue;
+    }
+
+    if (location < 0) continue;
+    const GLfloat *data = value.floats.data();
+    switch (value.floats.size()) {
+    case 1: glProgramUniform1fv(handle(), location, 1, data); break;
+    case 2: glProgramUniform2fv(handle(), location, 1, data); break;
+    case 3: glProgramUniform3fv(handle(), location, 1, data); break;
+    case 4: glProgramUniform4fv(handle(), location, 1, data); break;
+    case 9: glProgramUniformMatrix3fv(handle(), location, 1, GL_FALSE, data); break;
+    case 16: glProgramUniformMatrix4fv(handle(), location, 1, GL_FALSE, data); break;
+    default: break; // (a size no uniform type has: ignored)
+    }
+  }
+}
 
 u64 Program::nextId() {
   static std::atomic<u64> counter{1};

@@ -83,6 +83,9 @@ public:
   void SetRenderSubLayer(u16 subLayer) { subLayer_ = subLayer; }
 
   uint32_t GetExistFrame() { return frameExist_; }
+
+  // One more frame lived (the stage's object manager counts through WorkObject(); the registry of script objects through here)
+  void AdvanceExistFrame() { ++frameExist_; }
 };
 
 //****************************************************************************
@@ -455,6 +458,7 @@ public:
   // point history directly on this wrapper, not on the owned MeshPrimitive3D (which has no
   // concept of a trajectory, just raw vertex/index buffers).
   void SetInitialLine(const vec3 &pos1, const vec3 &pos2);
+  [[nodiscard]] size_t GetPointCount() const { return points_.size(); }
   void SetAlphaVariation(float variation);
   void SetComplementCount(int count);
 
@@ -555,6 +559,8 @@ public:
 
   void SetMesh(Rc<Mesh> mesh);
 
+  void SetCoordinate2D(const bool b) { bCoordinate2D_ = b; }
+
   Rc<Mesh> GetMesh() { return mesh_; }
 
   int GetAnimeFrame() { return time_; }
@@ -623,13 +629,19 @@ public:
   String GetText() { return String(text_.text()); }
 
   Vec<size_t> GetTextCountCU();
+
+  // ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about (a fixed one, or the middle of the text).
+  void SetTransCenter(const vec2 &center) { center_ = center; }
+  void SetAutoTransCenter(const bool enable) { bAutoCenter_ = enable; }
   int32_t GetTotalWidth();
   int32_t GetTotalHeight();
 
-  void SetFontType(const String &type) {
-    // No GDI typeface-name lookup anymore - the new SDL_ttf-based Text loads fonts from files
-    // (TextRenderer::addFontFromFile) rather than resolving an installed font by face name.
-    // Documented no-op.
+  // ObjText_SetFontType: the font family by name ("Arial", "MS Gothic", "Yu Mincho"...), looked up among the installed fonts (the regular
+  // face of the family; bold and italic are the style flags). False, with the font left as it was, if no installed font has that name.
+  bool SetFontType(const String &type) {
+    if (!text_.fontFace(type)) return false;
+    change_ = CHANGE_ALL;
+    return true;
   }
 
   void SetFontSize(int32_t size) {
@@ -793,10 +805,17 @@ protected:
   static constexpr size_t LAYER_COUNT = static_cast<size_t>(RenderLayer::Count);
   Array<Vec<RenderList>, LAYER_COUNT> listObjRender_;
 
-  void _SetObjectID(DxScriptObjectBase *obj, int index) {
-    obj->idObject_ = index;
-    obj->manager_ = this;
-  }
+  // An object ID is a slot of obj_ in the low bits and, above them, how many times that slot had been used before. Slots are
+  // recycled, IDs are not: scripts keep IDs for as long as they like, and an old one must never come to mean a newer object.
+  static constexpr int SLOT_BITS = 17; // 131072 slots, the most SetMaxObject allows
+  static constexpr int SLOT_MASK = (1 << SLOT_BITS) - 1;
+  static constexpr int GENERATION_MASK = (1 << (31 - SLOT_BITS)) - 1; // IDs stay positive; a slot wraps after 16384 uses
+
+  // Where a new manager starts counting: past everything earlier ones handed out, so that an ID kept over a stage reset
+  // does not mean an object of the next stage. (0 for the first, whose first objects have ID == slot.)
+  static inline int nextFirstGeneration_ = 0;
+
+  Vec<u16> generation_; // per slot: the count its current (or, when free, its next) object carries
 
   void _DeleteObject(int id);
 
@@ -815,7 +834,10 @@ public:
   void ActivateObject(int id, bool bActivate);
   void ActivateObject(Rc<DxScriptObjectBase> obj, bool bActivate);
 
-  Rc<DxScriptObjectBase> GetObject(int id) { return ((id < 0 || id >= obj_.size()) ? nullptr : obj_[id]); }
+  Rc<DxScriptObjectBase> GetObject(int id) {
+    const DxScriptObjectBase *obj = GetObjectPointer(id);
+    return obj ? obj_[id & SLOT_MASK] : nullptr;
+  }
 
   Vec<int> GetValidObjectIdentifier();
 

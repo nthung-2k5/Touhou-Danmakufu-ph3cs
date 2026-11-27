@@ -99,6 +99,12 @@ public:
   // One packed word per frame (2 bits of KeyState per replay key).
   const Vec<uint32_t> &replayFrames() const { return mReplayFrames; }
 
+  // AddReplayTargetVirtualKey: records (and plays back) another key besides the nine of a stage. The slots are taken in the order the
+  // keys are added, so a replay plays back only for scripts that add the same keys in the same order. There is room for 7; false
+  // if the key is already recorded (one of the nine counts), is invalid, or the slots are used up.
+  static constexpr size_t MAX_EXTRA_REPLAY_KEYS = 7;
+  bool addReplayTargetKey(VirtualKey id);
+
   // True once a played recording has no frames left.
   bool replayExhausted() const { return mReplayMode == ReplayMode::Play && mReplayPosition >= mReplayFrames.size(); }
 
@@ -110,7 +116,9 @@ private:
   uint32_t mSyntheticHeld{0}; // applySyntheticKeys() of the frame before
   Array<KeyState, 32> mRealKeyState{}; // by replay slot: the keyboard's say, before applySyntheticKeys()
 
-  static int replaySlot(VirtualKey id);
+  static int replaySlot(VirtualKey id);       // the nine keys of a stage: slots 0 to 8, -1 for any other
+  Vec<VirtualKey> mExtraReplayKeys;           // slots 9 and on, in the order they were added
+  int slotOf(VirtualKey id) const;            // either kind of slot, -1 for a key that is not recorded
   uint32_t packReplayKeys();
 
 public:

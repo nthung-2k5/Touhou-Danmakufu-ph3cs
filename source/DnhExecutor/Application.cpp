@@ -36,6 +36,10 @@
 
 using namespace danmakufu;
 
+namespace {
+bool sReplayTest = false; // --replay-test: runs fast whatever keys are held
+}
+
 static MainWindow *window;
 static Box<ImGuiLogWindow> logWindow;
 static Rc<ImGuiLogWindow::EventLogPanel> eventLogSink;
@@ -116,6 +120,8 @@ bool Application::initialize() {
   FpsController::initialize(config);
   FpsController::instance().fastModeRate(static_cast<size_t>(config.fastModeSpeed) * 60U);
   if (replayTest) FpsController::instance().isFastMode(true);
+  sReplayTest = replayTest.has_value();
+  runUnfocused(config.enableUnfocusedProcessing);
 
   if (config.windowTitle.empty()) {
     config.windowTitle = "東方弾幕風 ph3cs " DNH_VERSION;
@@ -179,6 +185,16 @@ bool Application::initialize() {
 bool Application::loop() {
   // The game logic runs at a fixed rate (60 per second by default, however fast the display or the machine is) - every other
   // iteration of this loop has nothing to do but wait for the next logic frame.
+  // The fast-forward key (Left Ctrl, or the one SetSkipModeKey chose) runs the game at the skip rate while it is held. (A replay test
+  // always runs fast.)
+  {
+    FpsController &fps = FpsController::instance();
+    if (!sReplayTest) {
+      const KeyState key = Input::instance().getKeyState(fps.fastModeKey());
+      fps.isFastMode(key == KeyState::KEY_PUSH || key == KeyState::KEY_HOLD);
+    }
+  }
+
   const auto [renderFrame, updateFrame] = FpsController::instance().advance();
   if (!updateFrame) {
     if (logWindow) logWindow->loop();
@@ -186,15 +202,31 @@ bool Application::loop() {
     return true;
   }
 
+  // DNH_PROFILE_FRAMES=<ms> in the environment: say where the time of a frame that takes longer than that went
+  static const double profileMs = [] {
+    const char *value = std::getenv("DNH_PROFILE_FRAMES");
+    return value ? std::atof(value) : 0.0;
+  }();
+  using Clock = std::chrono::steady_clock;
+  const auto t0 = Clock::now();
+
   Input::instance().update();
   AssetRegistry::instance().update();
+  const auto t1 = Clock::now();
 
   // The active scene (title -> script select -> stage) does its logic and enqueues everything to draw;
   // the stage scene also ticks the scripts and the STG harness. Must happen before window->loop(),
   // because FrameRenderer::render() is the only place a render pass may open.
   SceneManager::instance().update();
+  const auto t2 = Clock::now();
 
   const bool running = window->loop();
+  const auto t3 = Clock::now();
+  if (profileMs > 0.0) {
+    const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+    if (ms(t0, t3) > profileMs)
+      DNH_LOG_INFO("Slow frame {:.1f} ms: assets {:.1f}, scripts {:.1f}, render {:.1f}", ms(t0, t3), ms(t0, t1), ms(t1, t2), ms(t2, t3));
+  }
 
   if (logWindow) {
     if (const auto info = logWindow->infoPanel()) {

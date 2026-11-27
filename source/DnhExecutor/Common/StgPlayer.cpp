@@ -239,7 +239,7 @@ void StgPlayerObject::KillSelf(int hitObj) {
     state_ = STATE_HIT;
     frameState_ = infoPlayer_->frameRebirth_;
 
-    _PushEvent(StgEventType::PlayerHit, ID_INVALID, 0, hitObj);
+    _PushEvent(StgEventType::PlayerHit, ID_INVALID, 0, hitObj, stageController_->GetEventObjectType(hitObj));
   }
 }
 
@@ -264,9 +264,12 @@ void StgPlayerObject::SendGrazeEvent() {
   listGrazedShot_.clear();
 }
 
-void StgPlayerObject::_PushEvent(const StgEventType type, const int objectId, const int a, const int b) {
+void StgPlayerObject::_PushEvent(
+  const StgEventType type, const int objectId, const int a, const int b, const uint16_t hitType
+) {
   stageController_->GetEvents().push(StgEvent{
     .type = type,
+    .hitType = hitType,
     .objectId = objectId,
     .a = a,
     .b = b,

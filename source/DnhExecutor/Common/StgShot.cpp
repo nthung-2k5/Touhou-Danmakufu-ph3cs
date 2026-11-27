@@ -703,6 +703,7 @@ void StgShotObject::_RequestPlayerDeleteEvent(int hitObjectID) {
 
   stageController_->GetEvents().push(StgEvent{
     .type = StgEventType::PlayerShotDeleted,
+    .hitType = stageController_->GetEventObjectType(hitObjectID),
     .objectId = idObject_,
     .a = GetShotDataID(),
     .b = hitObjectID,
@@ -836,11 +837,15 @@ void StgShotObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionT
     break;
   }
   case StgIntersectionTarget::TYPE_ENEMY: {
-    if (!bSpellResist_) {
-      // Register intersection only if the enemy is off hit cooldown
-      if (!CheckEnemyHitCooldownExists(
-              std::weak_ptr<StgEnemyObject>(std::dynamic_pointer_cast<StgEnemyObject>(obj.lock()))))
-        --life_;
+    stageController_->GetStageInformation()->AddPlayerShotHit();
+    ++hitCount_;
+    // A shot that resists spells (SetSpellResist) still spends its penetration on an enemy: only bombs cannot clear it. A shot does not
+    // spend any on an enemy it has a hit cooldown with.
+    if (!CheckEnemyHitCooldownExists(
+            std::weak_ptr<StgEnemyObject>(std::dynamic_pointer_cast<StgEnemyObject>(obj.lock())))) {
+      const bool alive = life_ > 0;
+      --life_;
+      if (alive && life_ <= 0 && typeOwner_ == OWNER_PLAYER && !overrideCircles_.empty()) staleHit_ = true;
     }
     break;
   }
@@ -1317,7 +1322,7 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   float intersectionScale = (hitboxScale_.x + hitboxScale_.y) / 2.0f;
   if (abs(intersectionScale) < 0.01f) return false;
 
-  auto &listCircle = shotData->GetIntersectionCircleList();
+  const Vec<DxCircle> &listCircle = !overrideCircles_.empty() ? overrideCircles_ : shotData->GetIntersectionCircleList();
   if (listIntersectionTarget_.size() < listCircle.size())
     listIntersectionTarget_.resize(listCircle.size(), CreateEmptyIntersection());
   for (auto &i : listIntersectionTarget_)
@@ -1338,8 +1343,13 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     pPair->first = true;
 
     if (pSrcCircle->GetX() != 0 || pSrcCircle->GetY() != 0) {
+      // the script's own circles (ObjShot_SetIntersectionCircleA1/A2) are plain offsets in the stage; only the graphic's turn with the shot
       float px = pSrcCircle->GetX() * move_.x + pSrcCircle->GetY() * move_.y;
       float py = pSrcCircle->GetX() * move_.y - pSrcCircle->GetY() * move_.x;
+      if (!overrideCircles_.empty()) {
+        px = pSrcCircle->GetX();
+        py = pSrcCircle->GetY();
+      }
       pDstCircle->SetX(position[0] + px * intersectionScale);
       pDstCircle->SetY(position[1] + py * intersectionScale);
     } else {
@@ -1358,7 +1368,8 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
 }
 
 void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY,
-                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend) {
+                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend, int slot) {
+  Box<danmakufu::Sprite2D> &renderSprite_ = slot <= 0 ? this->renderSprite_ : renderSpriteExtra_[std::min(slot, 2) - 1];
   if (shotFrame == nullptr) return;
   StgShotManager *shotManager = stageController_->GetShotManager();
 
@@ -1531,11 +1542,13 @@ void StgLaserObject::Clone(DxScriptObjectBase *_src) {
   itemDistance_ = src->itemDistance_;
 }
 
+// (A laser whose render width is under four has an intersection width of 0 - width / 4 in whole numbers - and, as in the original
+// engine, still hurts: it is a line. Only a laser with no width set at all, -1, has no hit.)
 void StgLaserObject::_AddIntersectionRelativeTarget() {
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
   if ((IsDeleted() || (delay_.time > 0 && !bEnableMotionDelay_) || frameFadeDelete_ >= 0) ||
-      (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ <= 0)
+      (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ < 0)
     return;
 
   StgShotData *shotData = _GetShotData();
@@ -1553,7 +1566,7 @@ void StgLaserObject::_AddIntersectionRelativeTarget() {
 
 StgIntersectionObject::IntersectionListType StgLaserObject::GetIntersectionTargetList() {
   if ((IsDeleted() || (delay_.time > 0 && !bEnableMotionDelay_) || frameFadeDelete_ >= 0) ||
-      (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ <= 0)
+      (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ < 0)
     return IntersectionListType();
 
   StgShotData *shotData = _GetShotData();
@@ -1858,6 +1871,34 @@ void StgStraightLaserObject::_DeleteInAutoClip() {
 bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   if (scaleX_ < 1 && typeOwner_ != OWNER_PLAYER) return false;
 
+  // A script that gave the laser circles of its own (ObjShot_SetIntersectionCircleA2) has the laser hit through those, one hit for
+  // each circle that touches (the player's beams use this to hurt many times a frame), and not through its line
+  if (!overrideCircles_.empty()) {
+    if (listIntersectionTarget_.size() < overrideCircles_.size())
+      listIntersectionTarget_.resize(overrideCircles_.size(), CreateEmptyIntersection());
+    for (auto &i : listIntersectionTarget_)
+      i.first = false;
+    for (size_t i = 0; i < overrideCircles_.size(); ++i) {
+      IntersectionPairType *pPair = &listIntersectionTarget_[i];
+      auto *pTarget = dynamic_cast<StgIntersectionTarget_Circle *>(pPair->second.get());
+      if (pTarget == nullptr) {
+        pTarget = new StgIntersectionTarget_Circle();
+        pPair->second.reset(pTarget);
+      }
+      const DxCircle &src = overrideCircles_[i];
+      if (src.GetR() <= 0) continue;
+      pPair->first = true;
+      pTarget->GetCircle().SetX(position[0] + src.GetX());
+      pTarget->GetCircle().SetY(position[1] + src.GetY());
+      pTarget->GetCircle().SetR(src.GetR());
+      pTarget->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
+                                                        : StgIntersectionTarget::TYPE_ENEMY_SHOT);
+      pTarget->SetObject(pOwnReference_);
+      pTarget->SetIntersectionSpace();
+    }
+    return true;
+  }
+
   float length = length_ * hitboxScale_.y;
   if (abs(hitboxScale_.x) < 0.01f || abs(length) < 0.01f) return false;
 
@@ -1874,7 +1915,9 @@ bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *sho
   {
     IntersectionPairType *pPair = &listIntersectionTarget_[0];
 
-    StgIntersectionTarget_Line *pTarget = (StgIntersectionTarget_Line *)(pPair->second.get());
+    for (size_t k = 1; k < listIntersectionTarget_.size(); ++k)
+      listIntersectionTarget_[k].first = false;
+    StgIntersectionTarget_Line *pTarget = dynamic_cast<StgIntersectionTarget_Line *>(pPair->second.get());
     if (pTarget == nullptr) {
       pTarget = new StgIntersectionTarget_Line();
       pPair->second.reset(pTarget);
@@ -1950,7 +1993,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
 
       const float delaySizeBase = widthRender_ * 4 / 3.0f;
 
-      auto _AddDelay = [&](vec2 delayPos, int delayID, float delaySize) {
+      auto _AddDelay = [&](vec2 delayPos, int delayID, float delaySize, int slot) {
         if (bRoundingPosition_) {
           delayPos.x = roundf(delayPos.x);
           delayPos.y = roundf(delayPos.y);
@@ -1966,17 +2009,17 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
           float rScaleY = delaySize / delayFrame->GetDestRect()->height();
 
           _DefaultShotRender(delayData, delayFrame, delayPos.x, delayPos.y, atan2f(rAngle.y, rAngle.x), rScaleX,
-                             rScaleY, rColor, targetBlend);
+                             rScaleY, rColor, targetBlend, slot);
         }
       };
 
       if (bUseSouce_) {
         vec2 delayPos(position_);
-        _AddDelay(delayPos, delay_.id, delaySize_.x);
+        _AddDelay(delayPos, delay_.id, delaySize_.x, 1);
       }
       if (bUseEnd_) {
         vec2 delayPos(position_.x + length_ * cosf(angLaser_), position_.y + length_ * sinf(angLaser_));
-        _AddDelay(delayPos, idImageEnd_, delaySize_.y);
+        _AddDelay(delayPos, idImageEnd_, delaySize_.y, 2);
       }
     }
   }
@@ -2085,12 +2128,20 @@ StgCurveLaserObject::LaserNode StgCurveLaserObject::CreateNode(const vec2 &pos, 
 bool StgCurveLaserObject::GetNode(size_t indexNode, std::list<LaserNode>::iterator &res) {
   // Search from whichever end is closer to the target node index
   size_t listSizeMax = listPosition_.size();
-  if (indexNode >= listSizeMax) res = listPosition_.end();
+  if (indexNode >= listSizeMax) {
+    res = listPosition_.end();
+    return false;
+  }
   if (indexNode < listSizeMax / 2U)
     res = std::next(listPosition_.begin(), indexNode);
   else
     res = std::next(listPosition_.rbegin(), listSizeMax - indexNode).base();
   return res != listPosition_.end();
+}
+
+StgCurveLaserObject::LaserNode *StgCurveLaserObject::GetNodeAt(size_t index) {
+  std::list<LaserNode>::iterator node;
+  return GetNode(index, node) ? &*node : nullptr;
 }
 
 void StgCurveLaserObject::GetNodePointerList(Vec<LaserNode *> *listRes) {

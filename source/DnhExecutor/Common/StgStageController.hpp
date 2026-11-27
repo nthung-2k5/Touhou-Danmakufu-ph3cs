@@ -55,6 +55,9 @@ public:
 
   StgEventQueue &GetEvents() { return events_; }
 
+  // The TypeObject of an object an event is about, for StgEvent::hitType; 0 if there is no such object.
+  uint16_t GetEventObjectType(int idObject);
+
   Rc<DxScriptObjectBase> GetMainRenderObject(int idObject) { return objectManagerMain_->GetObject(idObject); }
 
   Rc<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
@@ -78,6 +81,7 @@ private:
   int64_t score_;
   int64_t graze_;
   int64_t point_;
+  int playerShotHits_ = 0; // player shots that touched an enemy since the script last asked (ObjCol_IsIntersected, counted)
 
   uint64_t timeStart_;
 
@@ -112,6 +116,15 @@ public:
   void SetScore(int64_t score) { score_ = score; }
 
   void AddScore(int64_t inc) { score_ += inc; }
+
+  void AddPlayerShotHit() { ++playerShotHits_; }
+
+  // The number of player shots that touched an enemy since the last call, which starts the count again.
+  int TakePlayerShotHits() {
+    const int hits = playerShotHits_;
+    playerShotHits_ = 0;
+    return hits;
+  }
 
   int64_t GetGraze() { return graze_; }
 

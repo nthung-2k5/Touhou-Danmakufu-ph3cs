@@ -339,6 +339,9 @@ protected:
   // except StgCurveLaserObject, which also owns a separate strip mesh (renderStrip_ on that
   // subclass) for its accumulated-node body.
   Box<danmakufu::Sprite2D> renderSprite_;
+  // The frame renderer keeps a reference to what is enqueued, so a laser that draws its body and its source and end sprites in the same
+  // frame needs one sprite for each
+  Box<danmakufu::Sprite2D> renderSpriteExtra_[2];
 
 private:
   struct _WeakPtrHasher {
@@ -365,6 +368,9 @@ public:
   bool bEraseShot_;
   bool bSpellFactor_;
   bool bSpellResist_;
+  int hitCount_ = 0; // how many frames this shot touched an enemy
+  bool staleHit_ = false; // see ConsumeStaleHit()
+  Vec<DxCircle> overrideCircles_; // ObjShot_SetIntersectionCircleA1/A2: circles of the script's own instead of the graphic's
   int frameAutoDelete_;
   int typeAutoDelete_;
 
@@ -402,7 +408,7 @@ protected:
   // position/angle/scale directly (Transform::toMatrix() builds the equivalent matrix itself).
   inline void _DefaultShotRender(
     StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
-    float scaleY, D3DCOLOR color, BlendMode blend
+    float scaleY, D3DCOLOR color, BlendMode blend, int slot = 0
   );
 
 protected:
@@ -536,6 +542,22 @@ public:
   void SetSpellFactor(bool bSpell) { bSpellFactor_ = bSpell; }
 
   bool IsSpellResist() { return bSpellResist_; }
+
+  int GetHitCount() const { return hitCount_; }
+  // Danmakufu ph3 hurts an enemy once more with a player shot that spent its last life on it, when the shot's hit circle is the
+  // script's own (ObjShot_SetIntersectionCircleA1, which scripts call every frame): the circle registered at the start of the next
+  // frame is still tested, and the enemy still finds the shot, although the shot is deleted during that frame's update. True once,
+  // for the enemy's damage of that hit.
+  bool ConsumeStaleHit() {
+    const bool pending = staleHit_;
+    staleHit_ = false;
+    return pending;
+  }
+
+  void SetOverrideCircle(const float x, const float y, const float radius, const bool add) {
+    if (!add) overrideCircles_.clear();
+    overrideCircles_.push_back(DxCircle(x, y, radius));
+  }
 
   void SetSpellResist(bool bSpell) { bSpellResist_ = bSpell; }
 
@@ -797,6 +819,9 @@ public:
   LaserNode CreateNode(const vec2 &pos, const vec2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
   bool GetNode(size_t indexNode, std::list<LaserNode>::iterator &res);
   void GetNodePointerList(Vec<LaserNode *> *listRes);
+  [[nodiscard]] size_t GetNodeCount() const { return listPosition_.size(); }
+  // The node `index` places from the head (0 = the newest); nullptr when there is no such node.
+  LaserNode *GetNodeAt(size_t index);
   std::list<LaserNode>::iterator PushNode(const LaserNode &node);
 };
 

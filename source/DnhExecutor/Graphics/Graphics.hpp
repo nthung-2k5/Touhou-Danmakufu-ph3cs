@@ -210,6 +210,12 @@ public:
   // GetMouseX / GetMouseY. Outside the picture (in the letterbox, or off the window) it is outside 0..width/height.
   [[nodiscard]] vec2 frameFromMouse(vec2 mouse) const;
 
+  // The size of the monitor the window is on, in pixels (GetMonitorWidth / GetMonitorHeight); 0, 0 if it cannot be told.
+  [[nodiscard]] glm::ivec2 monitorSize() const;
+
+  // The text on the window's title bar (SetWindowTitle).
+  void windowTitle(const String &title);
+
   // Keeps the cursor inside the window (and hides it, if `hide`); false gives both back. Only while the window has the focus.
   void captureMouse(bool capture, bool hide);
 

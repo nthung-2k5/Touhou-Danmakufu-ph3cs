@@ -85,7 +85,11 @@ public:
   void perspectiveClip(const float near, const float far) {
     mNearClip = std::max(near, 1.0f);
     mFarClip = std::max(far, 1.0f);
+    mProjectionMatrixChanged = true;
   }
+
+  // Where the camera is now: the focus in LOOKAT mode, otherwise on the sphere of `radius` round the focus.
+  [[nodiscard]] vec3 eyePosition() const;
 
   GETTER(nearClip, mNearClip)
   GETTER(farClip, mFarClip)
@@ -169,5 +173,8 @@ public:
   void updateMatrix();
 
   const mat4 &matrix() const { return mEnabled ? mCameraMatrix : mIdentityMatrix; }
+
+  // The camera's own matrix whether or not it is "enabled" (what the stage's world pass applies; identity while nothing was changed)
+  const mat4 &cameraMatrix() const { return mCameraMatrix; }
 };
 } // namespace danmakufu

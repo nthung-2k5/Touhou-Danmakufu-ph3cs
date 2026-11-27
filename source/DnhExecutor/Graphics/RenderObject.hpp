@@ -82,6 +82,7 @@ public:
   CullMode cullMode{CullMode::NONE};
   bool depthTest{false};
   bool depthWrite{false};
+  bool useScreenCamera{false}; // a 3D mesh drawn with the flat screen camera (ObjMesh_SetCoordinate2D): y runs down, units are pixels
   bool invertRGB{false}; // BlendMode::ALPHA_INV's RGB inversion, applied in the pixel shader
 
   TextureFilter minFilter{TextureFilter::Linear};
@@ -110,6 +111,7 @@ public:
     depthTest = src->depthTest;
     depthWrite = src->depthWrite;
     invertRGB = src->invertRGB;
+    useScreenCamera = src->useScreenCamera;
     minFilter = src->minFilter;
     magFilter = src->magFilter;
     mipFilter = src->mipFilter;

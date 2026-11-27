@@ -6,12 +6,12 @@
 namespace danmakufu {
 //****************************************************************************
 // ScriptObjectRegistry
-//	Handle table for DxScriptRenderObject instances driven directly by the .NET scripting host.
+//	Handle table for DxScriptRenderObject instances driven directly by the scripts.
 //	DxScriptRenderObject::Render()/SetRenderState() don't touch manager_/idObject_ internally,
 //	so objects can be driven from here without going through a DxScriptObjectManager.
 //
 //	Objects registered here are rendered automatically once per frame (renderAll(), called from
-//	Application::loop() right after DotNetHost::tick()) rather than requiring an explicit
+//	Application::loop() right after ScriptHost::tick()) rather than requiring an explicit
 //	script-side render call - like real Danmakufu, where objects draw themselves once created
 //	and positioned. They are enqueued during the collect pass, before FrameRenderer::render()
 //	opens its render pass.
@@ -24,6 +24,12 @@ class ScriptObjectRegistry final : public Singleton<ScriptObjectRegistry> {
   // to another object, which requires shared ownership here.
   HashMap<int32_t, Rc<DxScriptRenderObject>> mObjects;
   int32_t mNextHandle = 1;
+
+  // The handles in the order the objects were made. Objects of one layer and render priority are drawn in the order they
+  // are enqueued, which has to be creation order (as in the original, where equal render priorities draw in the order
+  // the objects were created); the hash map above iterates in no useful order. Handles of removed objects are dropped
+  // from here the next time renderAll() walks it.
+  Vec<int32_t> mOrder;
 
 public:
   int32_t add(Rc<DxScriptRenderObject> obj);
@@ -41,7 +47,10 @@ public:
   // time (after main() returns, in unspecified order relative to Graphics's own static), releasing
   // those buffers that late can run after the device is already gone and crash. Called explicitly
   // from Application::finalize(), same pattern as AssetRegistry::shutdown().
-  void clear() { mObjects.clear(); }
+  void clear() {
+    mObjects.clear();
+    mOrder.clear();
+  }
 };
 } // namespace danmakufu
 
@@ -78,7 +87,7 @@ DNH_INTEROP_API void Dnh_Object_SetZWrite(int32_t handle, int32_t enable);
 DNH_INTEROP_API void Dnh_Object_SetZTest(int32_t handle, int32_t enable);
 // cullMode: 0=None, 1=Clockwise, 2=CounterClockwise (danmakufu::CullMode, Graphics/RenderState.hpp).
 DNH_INTEROP_API void Dnh_Object_SetCullingMode(int32_t handle, int32_t cullMode);
-DNH_INTEROP_API void Dnh_Object_SetRenderLayer(int32_t handle, int32_t layer, int32_t subLayer);
+DNH_INTEROP_API void Dnh_Object_SetRenderLayer(int32_t handle, int32_t layer, int32_t renderPriority);
 DNH_INTEROP_API void Dnh_Object_SetVisible(int32_t handle, int32_t visible);
 // ObjRender_SetRelativeObject equivalent - relativeHandle's current world transform is composed
 // under handle's own each frame (see DxScriptRenderObject::SetRenderState(), Objects/DxObject.cpp).
@@ -97,9 +106,88 @@ DNH_INTEROP_API void Dnh_Object_ResetRelativeObject(int32_t handle);
 DNH_INTEROP_API void Dnh_Object_SetShader(int32_t handle, const char *pathUtf8);
 DNH_INTEROP_API void Dnh_Object_ResetShader(int32_t handle);
 
+// --- Shader programs of the script's own (ObjShader_*) ---
+// A program is a GLSL file following the contract at the top of Graphics/shaders/sprite2d.glsl (or "builtin:<name>"). Dnh_Shader_Load keeps it
+// alive for the script (1 = ready to use); the values below are the program's, so every object drawn with it sees them. A name the shader
+// does not declare is ignored.
+DNH_INTEROP_API int32_t Dnh_Shader_Load(const char *pathUtf8);
+DNH_INTEROP_API void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *values, int32_t count);
+DNH_INTEROP_API void Dnh_Shader_SetTexture(const char *pathUtf8, const char *name, const char *texturePathUtf8);
+// Lets go of every program Dnh_Shader_Load kept (the end of a stage).
+DNH_INTEROP_API void Dnh_ClearShaders();
+
 // --- Tier 2: DxScriptPrimitiveObject-generic (Sprite2D/3D, Primitive2D/3D, SpriteList2D,
 // ParticleList2D/3D, Trajectory3D - not Mesh or Text) ---
 DNH_INTEROP_API void Dnh_Object_SetTexture(int32_t handle, const char *pathUtf8);
+// LoadTextureInLoadThread: loads a texture file now and keeps it alive until it is unloaded, so sprites that use it later find it in the cache.
+DNH_INTEROP_API int32_t Dnh_Texture_Preload(const char *pathUtf8);
+// Loads a model now (on this thread) and keeps it, so that the sprite that asks for it later does not stall the frame.
+DNH_INTEROP_API int32_t Dnh_Mesh_Preload(const char *pathUtf8);
+// Like Dnh_Texture_Preload, but the picture is decoded on a worker thread and uploaded to the GPU a little each frame, so the game keeps drawing meanwhile.
+// Returns 1 if the load began (or the file was already loaded or on its way), 0 if the file does not exist.
+DNH_INTEROP_API int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8);
+// How many pictures started by Dnh_Texture_PreloadAsync are not ready yet (a picture that failed to load counts as done).
+DNH_INTEROP_API int32_t Dnh_Texture_PreloadPending();
+// Lets go of a texture kept by Dnh_Texture_Preload (it is freed once no sprite uses it).
+DNH_INTEROP_API void Dnh_Texture_Unload(const char *pathUtf8);
+// RenderSceneToTransitionTexture: keeps the picture that is on screen now (the last frame drawn) in the texture named
+// "__SCENE_TRANSITION__" (FrameRenderer::TRANSITION_TARGET), to be faded out over the next scene. Objects made before the next frame is
+// drawn are not part of it.
+DNH_INTEROP_API void Dnh_Graphics_CaptureTransition();
+
+// GetScreenWidth / GetScreenHeight: the size of the picture the game draws (its render area). GetWindowedWidth / GetWindowedHeight:
+// the size of the window. IsFullscreenMode, IsWindowFocused.
+DNH_INTEROP_API int32_t Dnh_Graphics_GetRenderWidth();
+DNH_INTEROP_API int32_t Dnh_Graphics_GetRenderHeight();
+DNH_INTEROP_API int32_t Dnh_Graphics_GetWindowWidth();
+DNH_INTEROP_API int32_t Dnh_Graphics_GetWindowHeight();
+DNH_INTEROP_API int32_t Dnh_Graphics_IsFullscreen();
+DNH_INTEROP_API int32_t Dnh_Graphics_IsWindowFocused();
+// GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, since 1970. Not the same on every run: never feed it into what a replay
+// has to repeat.
+DNH_INTEROP_API int64_t Dnh_System_GetTimeMilliseconds();
+DNH_INTEROP_API int64_t Dnh_System_GetTimeNanoseconds();
+
+// GetMonitorWidth / GetMonitorHeight: the size of the monitor the window is on, in pixels (fills `out` with 2 numbers; 0, 0 if unknown).
+DNH_INTEROP_API int32_t Dnh_Graphics_GetMonitorSize(int32_t *out);
+// SetWindowTitle: the text on the window's title bar. SetEnableUnfocusedProcessing: keep running (1) or wait (0) while another window
+// has the focus.
+DNH_INTEROP_API void Dnh_Window_SetTitle(const char *titleUtf8);
+DNH_INTEROP_API void Dnh_System_SetUnfocusedProcessing(int32_t enable);
+
+// ---- input ----
+// GetKeyState: the state (0 free, 1 push, 2 pull, 3 hold) of a keyboard key, by scancode (the USB HID usage: A is 4, Space 44, Left Ctrl
+// 224 ...). What the keyboard says, not what a replay has recorded. GetMouseState: the same for a mouse button (0 left, 1 right, 2
+// middle, 3 and 4 the side buttons).
+DNH_INTEROP_API int32_t Dnh_Input_GetKeyState(int32_t scancode);
+DNH_INTEROP_API int32_t Dnh_Input_GetMouseState(int32_t button);
+// GetMouseX / GetMouseY: where the mouse is in the picture the game draws (the render area, y down; outside 0..width/height when it is
+// over the letterbox or off the window). GetMouseMoveZ: the wheel's movement this frame.
+DNH_INTEROP_API float Dnh_Input_GetMouseX();
+DNH_INTEROP_API float Dnh_Input_GetMouseY();
+DNH_INTEROP_API float Dnh_Input_GetMouseMoveZ();
+// SetVirtualKeyState: makes a virtual key read as in that state (0 to 3) for the rest of this frame (what the keyboard says replaces it
+// at the next frame). GetVirtualKeyMapping: fills `out` with 2 numbers, the scancode and the gamepad button the key is bound to (-1 for
+// none, or for a key that does not exist). AddVirtualKey: binds a virtual key (a new one, or one of the engine's to rebind it) to a
+// scancode and a gamepad button (-1 for none). AddReplayTargetVirtualKey: the key is recorded in replays and played back from them (1,
+// or 0 if it already is, or all 7 places are taken). SetSkipModeKey: the key that runs the game fast while held (0: none).
+DNH_INTEROP_API void Dnh_Input_SetVirtualKeyState(int32_t key, int32_t state);
+DNH_INTEROP_API int32_t Dnh_Input_GetVirtualKeyMapping(int32_t key, int32_t *out);
+DNH_INTEROP_API void Dnh_Input_AddVirtualKey(int32_t key, int32_t scancode, int32_t padButton);
+DNH_INTEROP_API int32_t Dnh_Input_AddReplayTargetVirtualKey(int32_t key);
+DNH_INTEROP_API void Dnh_Input_SetSkipModeKey(int32_t scancode);
+
+// ObjRender_SetTextureFilterMin / Mag / Mip / SetTextureFilter: how a picture is sampled when it is shrunk (min), enlarged (mag) and
+// between its mip levels (mip). 0 none, 1 point, 2 linear, 3 anisotropic.
+DNH_INTEROP_API void Dnh_Object_SetTextureFilter(int32_t handle, int32_t minFilter, int32_t magFilter, int32_t mipFilter);
+// Obj_GetType (a TypeObject: see Enums.ObjectType) and Obj_GetExistFrame (the frames the object has lived) of a drawn object.
+DNH_INTEROP_API int32_t Dnh_Object_GetType(int32_t handle);
+DNH_INTEROP_API int32_t Dnh_Object_GetExistFrame(int32_t handle);
+// ObjRender_SetPermitCamera for a 2D primitive or sprite: whether the 2D camera moves it.
+DNH_INTEROP_API void Dnh_Primitive2D_SetPermitCamera(int32_t handle, int32_t permit);
+// ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: fills out with x, y, z, alpha, red, green, blue; returns 1, or 0 when the
+// vertex does not exist.
+DNH_INTEROP_API int32_t Dnh_Primitive_GetVertex(int32_t handle, int32_t index, double *out);
 
 // --- Tier 3: Sprite2D (ObjSprite2D) ---
 DNH_INTEROP_API int32_t Dnh_Sprite2D_Create();
@@ -140,21 +228,23 @@ DNH_INTEROP_API void Dnh_SpriteList2D_AddVertex(int32_t handle);
 DNH_INTEROP_API void Dnh_SpriteList2D_CloseVertex(int32_t handle);
 // ObjSpriteList2D_ClearVertexCount: drops every baked quad (call each frame before re-adding them).
 DNH_INTEROP_API void Dnh_SpriteList2D_ClearVertexCount(int32_t handle);
+// ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in.
+DNH_INTEROP_API void Dnh_SpriteList2D_SetAutoClearVertexCount(int32_t handle, int32_t enable);
 
 //****************************************************************************
-// Render-to-texture and hidden sub-layers (the old RenderToTextureA1/B1, SetInvalidRenderPriorityA1)
+// Render-to-texture and hidden render priorities (the old RenderToTextureA1/B1, SetInvalidRenderPriorityA1)
 //****************************************************************************
-// Render sub-layers [subMin, subMax] of `layer` (0 background, 1 world, 2 stage; hidden sub-layers included) into the
+// Render priorities [priorityMin, priorityMax] of `layer` (0 background, 1 world, 2 stage; hidden ones included) into the
 // render-target texture `target` (e.g. "__RESERVED_RENDER_TARGET__0") at the end of this frame's scripts. clear != 0
 // empties the target first. World content lands inside the STG frame rectangle of the texture, as on screen.
-DNH_INTEROP_API void Dnh_RenderToTexture(const char *target, int32_t layer, int32_t subMin, int32_t subMax, int32_t clear);
+DNH_INTEROP_API void Dnh_RenderToTexture(const char *target, int32_t layer, int32_t priorityMin, int32_t priorityMax, int32_t clear);
 
 // Draws one object (screen coordinates, even if it is hidden) into the texture.
 DNH_INTEROP_API void Dnh_RenderObjectToTexture(const char *target, int32_t objectHandle, int32_t clear);
 
-// Hide / show sub-layers [subMin, subMax] of a layer on screen (their objects still feed render-to-texture).
-DNH_INTEROP_API void Dnh_SetSubLayerVisible(int32_t layer, int32_t subMin, int32_t subMax, int32_t visible);
-DNH_INTEROP_API void Dnh_ClearSubLayerVisibility(); // everything visible again
+// Hide / show render priorities [priorityMin, priorityMax] of a layer on screen (their objects still feed render-to-texture).
+DNH_INTEROP_API void Dnh_SetRenderPriorityVisible(int32_t layer, int32_t priorityMin, int32_t priorityMax, int32_t visible);
+DNH_INTEROP_API void Dnh_ClearRenderPriorityVisibility(); // everything visible again
 
 // The 3D camera (SetCameraFocusX/Y/Z, SetCameraRadius, SetCameraElevationAngle, SetCameraAzimuthAngle; angles in degrees) and
 // the fog (SetFogParam / SetFogEnable). 3D objects in the World layer are drawn through this camera.
@@ -162,6 +252,30 @@ DNH_INTEROP_API void Dnh_Camera_Set(
   float focusX, float focusY, float focusZ, float radius, float elevationDegrees, float azimuthDegrees
 );
 DNH_INTEROP_API void Dnh_Fog_Set(int32_t enable, float start, float end, int32_t red, int32_t green, int32_t blue);
+// SetCameraYaw / SetCameraPitch / SetCameraRoll (degrees: they turn the camera on the spot), SetCameraMode (0 orbit round the focus, 1
+// look from the focus at a point) and SetCameraPosLookAt (that point), SetCameraPerspectiveClip (the near and far planes).
+DNH_INTEROP_API void Dnh_Camera_SetYaw(float degrees);
+DNH_INTEROP_API void Dnh_Camera_SetPitch(float degrees);
+DNH_INTEROP_API void Dnh_Camera_SetRoll(float degrees);
+DNH_INTEROP_API void Dnh_Camera_SetMode(int32_t mode);
+DNH_INTEROP_API void Dnh_Camera_SetLookAt(float x, float y, float z);
+DNH_INTEROP_API void Dnh_Camera_SetPerspectiveClip(float nearPlane, float farPlane);
+// GetCameraX/Y/Z (where the camera is), GetCameraYaw/Pitch/Roll (degrees) and the matrices (which: 0 view, 1 projection, 2 view *
+// projection; 16 numbers: the engine's matrices are left-handed with a 0..1 depth, so their memory is the same as Direct3D's). Each
+// fills `out` and returns 1.
+DNH_INTEROP_API int32_t Dnh_Camera_GetPosition(float *out);
+DNH_INTEROP_API int32_t Dnh_Camera_GetAngles(float *out);
+DNH_INTEROP_API int32_t Dnh_Camera_GetMatrix(int32_t which, float *out);
+
+// The 2D camera (Set2DCameraFocusX/Y, Set2DCameraAngleZ, Set2DCameraRatio/X/Y, Reset2DCamera): it looks at a point of the stage frame
+// (the frame's own coordinates; the middle of it to begin with), turns by an angle (degrees) and scales by a ratio, and moves
+// everything drawn in the frame up to the camera-focus-permit render priority (69). Get fills out with the focus x and y, the angle and the
+// ratio on x and on y, and returns 1. Reset puts it back in the middle, not turned, at ratio 1.
+DNH_INTEROP_API void Dnh_Camera2D_Set(float focusX, float focusY, float angleDegrees, float ratioX, float ratioY);
+DNH_INTEROP_API int32_t Dnh_Camera2D_Get(float *out);
+DNH_INTEROP_API void Dnh_Camera2D_Reset();
+// The matrix the 2D camera makes now (16 numbers, Direct3D's layout, as for the 3D camera).
+DNH_INTEROP_API int32_t Dnh_Camera2D_GetMatrix(float *out);
 
 // Camera and fog back to what a stage starts with.
 DNH_INTEROP_API void Dnh_ResetCameraAndFog();
@@ -191,6 +305,8 @@ DNH_INTEROP_API void Dnh_ParticleList_AddInstance(
 // --- Tier 3: Mesh (ObjMesh) ---
 DNH_INTEROP_API int32_t Dnh_Mesh_Create();
 DNH_INTEROP_API int32_t Dnh_Mesh_Load(int32_t handle, const char *pathUtf8); // returns 1/0
+// ObjMesh_SetCoordinate2D: the mesh is placed in screen (frame) coordinates like a sprite - pixels, y down - instead of in the 3D world.
+DNH_INTEROP_API void Dnh_Mesh_SetCoordinate2D(int32_t handle, int32_t enable);
 
 // --- Tier 3: Trajectory3D (ObjTrajectory3D) ---
 DNH_INTEROP_API int32_t Dnh_Trajectory3D_Create();
@@ -198,12 +314,22 @@ DNH_INTEROP_API void Dnh_Trajectory3D_SetInitialLine(
   int32_t handle, float x1, float y1, float z1, float x2, float y2, float z2
 );
 DNH_INTEROP_API void Dnh_Trajectory3D_SetAlphaVariation(int32_t handle, float variation);
+// How many points the ribbon has recorded (the initial line's two, and one for every frame the object has lived).
+DNH_INTEROP_API int32_t Dnh_Trajectory3D_GetPointCount(int32_t handle);
 DNH_INTEROP_API void Dnh_Trajectory3D_SetComplementCount(int32_t handle, int32_t count);
 
 // --- Tier 3: Text (ObjText) ---
 DNH_INTEROP_API int32_t Dnh_Text_Create();
 DNH_INTEROP_API void Dnh_Text_SetText(int32_t handle, const char *textUtf8);
 DNH_INTEROP_API void Dnh_Text_SetFontSize(int32_t handle, int32_t size);
+// ObjText_SetFontType: the font family by name, among the installed fonts. 1 if it was found and is in use now, 0 if not (the font stays as it was).
+DNH_INTEROP_API int32_t Dnh_Text_SetFontFamily(int32_t handle, const char *familyUtf8);
+
+// A script host's messages, into the engine log. level: 0 information, 1 warning, 2 error. Safe from any thread.
+DNH_INTEROP_API void Dnh_Script_Log(int32_t level, const char *messageUtf8);
+// Puts a script error on the screen for a while (ScriptErrorOverlay): what failed, why and where, in a few lines. The same
+// text again counts up. Safe from any thread.
+DNH_INTEROP_API void Dnh_Script_ShowError(const char *textUtf8);
 DNH_INTEROP_API void Dnh_Text_SetFontBold(int32_t handle, int32_t bold);
 DNH_INTEROP_API void Dnh_Text_SetFontItalic(int32_t handle, int32_t italic);
 DNH_INTEROP_API void Dnh_Text_SetFontUnderline(int32_t handle, int32_t underline);
@@ -222,5 +348,11 @@ DNH_INTEROP_API void Dnh_Text_SetVerticalAlignment(int32_t handle, int32_t align
 DNH_INTEROP_API void Dnh_Text_SetPermitCamera(int32_t handle, int32_t permit);
 DNH_INTEROP_API void Dnh_Text_SetSyntacticAnalysis(int32_t handle, int32_t enable);
 DNH_INTEROP_API void Dnh_Text_SetVertexColor(int32_t handle, int32_t r, int32_t g, int32_t b, int32_t a);
+// ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about (the middle of the text when auto).
+DNH_INTEROP_API void Dnh_Text_SetTransCenter(int32_t handle, float x, float y);
+DNH_INTEROP_API void Dnh_Text_SetAutoTransCenter(int32_t handle, int32_t enable);
+// ObjText_GetTextLengthCU / CUL: how many lines the laid-out text has, and how many glyphs (code units) each has.
+DNH_INTEROP_API int32_t Dnh_Text_GetLineCount(int32_t handle);
+DNH_INTEROP_API int32_t Dnh_Text_GetLineLength(int32_t handle, int32_t line);
 DNH_INTEROP_API int32_t Dnh_Text_GetTotalWidth(int32_t handle);
 DNH_INTEROP_API int32_t Dnh_Text_GetTotalHeight(int32_t handle);

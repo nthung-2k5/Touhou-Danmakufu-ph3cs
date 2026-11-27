@@ -9,6 +9,7 @@ namespace danmakufu {
 class Application final : public SDL::AppInterface {
   bool mRunning{true};
   bool mActive{true};
+  static inline bool sRunUnfocused{false};
   std::vector<std::string> mArgs; // argv[1..]
 
 protected:
@@ -39,6 +40,12 @@ public:
   bool isActive() const { return this->mActive; }
 
   void isActive(const bool active) { this->mActive = active; }
+
+  // Whether the game keeps running while another window has the focus (it waits otherwise): th_dnh.def's window.unfocusedProcessing,
+  // and SetEnableUnfocusedProcessing from a script. One setting for the process, so scripts can reach it without the application.
+  static bool runUnfocused() { return sRunUnfocused; }
+
+  static void runUnfocused(const bool run) { sRunUnfocused = run; }
 
   bool isRunning() const { return mRunning; }
 

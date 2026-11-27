@@ -73,6 +73,10 @@ protected:
 
   bool bEnableGetIntersectionPositionFetch_;
 
+  // A new enemy has no picture yet, and its placeholder sprite must not show for a frame: it starts fully transparent and becomes
+  // opaque when the script gives it a texture, unless the script set an alpha of its own first.
+  bool bPlaceholderAlpha_ = true;
+
   Vec<std::weak_ptr<StgIntersectionTarget>> ptrIntersectionToShot_;
   Vec<std::weak_ptr<StgIntersectionTarget>> ptrIntersectionToPlayer_;
 
@@ -91,6 +95,17 @@ public:
 
   virtual void Work();
   virtual void Activate();
+
+  virtual void SetAlpha(int alpha) {
+    bPlaceholderAlpha_ = false;
+    DxScriptSpriteObject2D::SetAlpha(alpha);
+  }
+  // The script gave the enemy a texture: the placeholder's transparency ends
+  void OnTextureSet() {
+    if (!bPlaceholderAlpha_) return;
+    bPlaceholderAlpha_ = false;
+    DxScriptSpriteObject2D::SetAlpha(255);
+  }
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
 
   virtual void ClearEnemyObject() { ClearIntersectionRelativeTarget(); }

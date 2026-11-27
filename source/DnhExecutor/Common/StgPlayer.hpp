@@ -114,7 +114,7 @@ public:
 
 private:
   // Queues an event at the player's position (see StgEvents.hpp).
-  void _PushEvent(StgEventType type, int objectId = ID_INVALID, int a = 0, int b = 0);
+  void _PushEvent(StgEventType type, int objectId = ID_INVALID, int a = 0, int b = 0, uint16_t hitType = 0);
 
 public:
 

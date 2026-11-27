@@ -153,7 +153,11 @@ void StgMovePattern::_RegisterShotDataID() {
 //****************************************************************************
 StgMovePattern_Angle::StgMovePattern_Angle(StgMoveObject *target)
     : StgMovePattern(target), speed(0), acceleration(0), maxSpeed(0), angularVelocity(0), angularAcceleration(0),
-      angularMaxVelocity(0) {}
+      angularMaxVelocity(0) {
+  // Heading 0 until a direction is given, as in ph3sx: an object that was only given a speed moves along +x
+  c_ = 1;
+  s_ = 0;
+}
 
 void StgMovePattern_Angle::Move() {
   double angle = direction_;
@@ -364,11 +368,13 @@ void StgMovePattern_XY::Activate(StgMovePattern *_src) {
     } else if (_src->GetType() == MovePatternType::Angle) {
       auto src = dynamic_cast<StgMovePattern_Angle *>(_src);
 
-      c_ = src->c_;
-      s_ = src->s_;
+      // The speed along each axis; the acceleration and the cap lie along the same heading (the unit vector, which
+      // is also right when the speed is 0)
+      c_ = src->GetSpeedX();
+      s_ = src->GetSpeedY();
 
-      double cNorm = c_ / src->speed;
-      double sNorm = s_ / src->speed;
+      double cNorm = src->c_;
+      double sNorm = src->s_;
       accelerationX = cNorm * src->acceleration;
       accelerationY = sNorm * src->acceleration;
       maxSpeedX = cNorm * src->maxSpeed;
@@ -506,11 +512,13 @@ void StgMovePattern_XY_Angle::Activate(StgMovePattern *_src) {
     } else if (_src->GetType() == MovePatternType::Angle) {
       auto src = dynamic_cast<StgMovePattern_Angle *>(_src);
 
-      c_ = src->c_;
-      s_ = src->s_;
+      // The speed along each axis; the acceleration and the cap lie along the same heading (the unit vector, which
+      // is also right when the speed is 0)
+      c_ = src->GetSpeedX();
+      s_ = src->GetSpeedY();
 
-      double cNorm = c_ / src->speed;
-      double sNorm = s_ / src->speed;
+      double cNorm = src->c_;
+      double sNorm = src->s_;
       accelerationX = cNorm * src->acceleration;
       accelerationY = sNorm * src->acceleration;
       maxSpeedX = cNorm * src->maxSpeed;

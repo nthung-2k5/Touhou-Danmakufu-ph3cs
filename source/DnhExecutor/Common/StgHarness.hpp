@@ -14,6 +14,8 @@ class StgHarness final : public Singleton<StgHarness> {
   StgHarness() = default;
 
   Box<StgStageController> mStage;
+  bool mPaused = false;
+  bool mSlowSkip = false;
 
 public:
   // Idempotent - a second call is a no-op.
@@ -22,11 +24,21 @@ public:
   // Must run before Graphics::instance()'s GPU device is torn down: the stage's managers hold render objects that
   // own GPU buffers, and this singleton is destroyed at static-destruction time, in unspecified order relative to
   // Graphics. Application::finalize() (and StageScene's teardown) call it while the device is still alive.
-  void shutdown() { mStage.reset(); }
+  void shutdown() {
+    mStage.reset();
+    mPaused = false;
+    mSlowSkip = false;
+  }
 
   // One frame: StgStageController::Work(), then the collect pass that enqueues everything into FrameRenderer for the
   // caller's later FrameRenderer::render() to draw.
   void tick();
+
+  // PauseStageScene: while paused the stage does not advance (no movement, no collisions, no shot or item timers) but is
+  // still collected for drawing, so what is on the screen stays on it.
+  void setPaused(const bool paused) { mPaused = paused; }
+  [[nodiscard]] bool isPaused() const { return mPaused; }
+  void setSlowSkip(const bool skip) { mSlowSkip = skip; }
 
   StgStageController *stage() { return mStage.get(); }
 

@@ -1,12 +1,38 @@
 #include "DxScriptInterop.hpp"
 
 #include "../../Graphics/Camera.hpp"
+#include "../../Graphics/Graphics.hpp"
+#include <cstring>
+#include <glm/gtc/type_ptr.hpp>
+#include <chrono>
 #include "../../Graphics/FrameRenderer.hpp"
 #include "../../Graphics/Mesh.hpp"
 #include "../../Graphics/Shader.hpp"
 #include "../../Graphics/Texture.hpp"
+#include "../../Utility/FpsController.hpp"
+#include "Configuration/DnhConfiguration.hpp"
+#include "Input/Input.hpp"
+#include "Main/Application.hpp"
+#include "../../Scene/ScriptErrorOverlay.hpp"
+#include "Core/Log.hpp"
 
 using namespace danmakufu;
+
+void Dnh_Script_Log(const int32_t level, const char *messageUtf8) {
+  if (!messageUtf8) return;
+  const String message{messageUtf8};
+  if (level >= 2) {
+    DNH_LOG_ERROR("[script] {}", message);
+  } else if (level == 1) {
+    DNH_LOG_WARNING("[script] {}", message);
+  } else {
+    DNH_LOG_INFO("[script] {}", message);
+  }
+}
+
+void Dnh_Script_ShowError(const char *textUtf8) {
+  if (textUtf8) ScriptErrorOverlay::instance().report(textUtf8);
+}
 
 //****************************************************************************
 // ScriptObjectRegistry
@@ -14,6 +40,7 @@ using namespace danmakufu;
 int32_t ScriptObjectRegistry::add(Rc<DxScriptRenderObject> obj) {
   const int32_t handle = mNextHandle++;
   mObjects.emplace(handle, MOVE(obj));
+  mOrder.push_back(handle);
   return handle;
 }
 
@@ -30,9 +57,21 @@ Weak<DxScriptRenderObject> ScriptObjectRegistry::getWeak(const int32_t handle) {
 }
 
 void ScriptObjectRegistry::renderAll() {
-  for (auto &[handle, obj] : mObjects) {
-    if (obj) obj->Render();
+  // Creation order, dropping the handles of objects that are gone (an index loop: Render() must not invalidate it). Once per update,
+  // so the object also does its own work for the frame (a trajectory records where it is) and counts the frame it lived.
+  size_t kept = 0;
+  for (size_t i = 0; i < mOrder.size(); ++i) {
+    const int32_t handle = mOrder[i];
+    const auto itr = mObjects.find(handle);
+    if (itr == mObjects.end()) continue;
+    mOrder[kept++] = handle;
+    if (itr->second) {
+      itr->second->Work();
+      itr->second->AdvanceExistFrame();
+      itr->second->Render();
+    }
   }
+  mOrder.resize(kept);
 }
 
 //****************************************************************************
@@ -155,14 +194,54 @@ void Dnh_Object_SetZTest(const int32_t handle, const int32_t enable) {
   if (DxScriptRenderObject *obj = getObject(handle)) obj->SetZTest(enable != 0);
 }
 
+void Dnh_Object_SetTextureFilter(const int32_t handle, const int32_t minFilter, const int32_t magFilter, const int32_t mipFilter) {
+  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  if (!obj) return;
+  RenderObject *render = obj->GetOwnedRenderObject();
+  if (!render) return;
+  const auto filter = [](const int32_t value) { return static_cast<TextureFilter>(std::clamp(value, 0, 3)); };
+  render->minFilter = filter(minFilter);
+  render->magFilter = filter(magFilter);
+  render->mipFilter = filter(mipFilter);
+}
+
+int32_t Dnh_Object_GetType(const int32_t handle) {
+  const DxScriptRenderObject *obj = getObject(handle);
+  return obj ? static_cast<int32_t>(const_cast<DxScriptRenderObject *>(obj)->GetObjectType()) : static_cast<int32_t>(TypeObject::Invalid);
+}
+
+int32_t Dnh_Object_GetExistFrame(const int32_t handle) {
+  DxScriptRenderObject *obj = getObject(handle);
+  return obj ? static_cast<int32_t>(obj->GetExistFrame()) : 0;
+}
+
+void Dnh_Primitive2D_SetPermitCamera(const int32_t handle, const int32_t permit) {
+  if (auto *obj = dynamic_cast<DxScriptPrimitiveObject2D *>(getObject(handle))) obj->SetPermitCamera(permit != 0);
+}
+
+int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, double *out) {
+  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  if (!obj || !out || index < 0 || !obj->IsValidVertexIndex(static_cast<size_t>(index))) return 0;
+  const vec3 position = obj->GetVertexPosition(static_cast<size_t>(index));
+  const D3DCOLOR color = obj->GetVertexColor(static_cast<size_t>(index));
+  out[0] = position.x;
+  out[1] = position.y;
+  out[2] = position.z;
+  out[3] = (color >> 24) & 0xFF;
+  out[4] = (color >> 16) & 0xFF;
+  out[5] = (color >> 8) & 0xFF;
+  out[6] = color & 0xFF;
+  return 1;
+}
+
 void Dnh_Object_SetCullingMode(const int32_t handle, const int32_t cullMode) {
   if (DxScriptRenderObject *obj = getObject(handle)) obj->SetCullingMode(toD3DCull(cullMode));
 }
 
-void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const int32_t subLayer) {
+void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const int32_t renderPriority) {
   if (DxScriptRenderObject *obj = getObject(handle)) {
     obj->SetRenderLayer(static_cast<RenderLayer>(layer));
-    obj->SetRenderSubLayer(static_cast<u16>(subLayer));
+    obj->SetRenderSubLayer(static_cast<u16>(renderPriority));
   }
 }
 
@@ -197,9 +276,66 @@ void Dnh_Object_ResetShader(const int32_t handle) {
   if (DxScriptRenderObject *obj = getObject(handle)) obj->SetShader(nullptr);
 }
 
+namespace {
+// Programs kept alive for the script by Dnh_Shader_Load (the cache itself holds only weak references)
+Dictionary<Rc<Program>> &loadedShaders() {
+  static Dictionary<Rc<Program>> shaders;
+  return shaders;
+}
+
+Rc<Program> findShader(const char *pathUtf8) {
+  if (!pathUtf8) return nullptr;
+  const auto it = loadedShaders().find(pathUtf8);
+  return it == loadedShaders().end() ? nullptr : it->second;
+}
+} // namespace
+
+int32_t Dnh_Shader_Load(const char *pathUtf8) {
+  if (!pathUtf8) return 0;
+
+  constexpr std::string_view builtinPrefix = "builtin:";
+  const std::string_view path{pathUtf8};
+  const Rc<Program> shader = path.starts_with(builtinPrefix)
+                               ? ShaderManager::instance().builtin(String{path.substr(builtinPrefix.size())})
+                               : ShaderManager::instance().createFromFile(pathUtf8);
+  if (!shader || shader->state() == AssetState::Error) return 0;
+
+  loadedShaders()[pathUtf8] = shader;
+  return 1;
+}
+
+void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *values, const int32_t count) {
+  const Rc<Program> shader = findShader(pathUtf8);
+  if (!shader || !name || !values || count <= 0) return;
+  shader->setFloats(name, Span<const float>{values, static_cast<size_t>(count)});
+}
+
+void Dnh_Shader_SetTexture(const char *pathUtf8, const char *name, const char *texturePathUtf8) {
+  const Rc<Program> shader = findShader(pathUtf8);
+  if (!shader || !name || !texturePathUtf8) return;
+
+  // Names starting with "__" are render-target textures (the reserved targets), not files.
+  const bool isRenderTarget = std::string_view{texturePathUtf8}.starts_with("__");
+  const Rc<Texture> texture = isRenderTarget ? TextureManager::instance().createRenderTarget(texturePathUtf8)
+                                             : TextureManager::instance().createFromFile(texturePathUtf8, true);
+  if (texture && texture->state() != AssetState::Error) shader->setTexture(name, texture);
+}
+
+void Dnh_ClearShaders() { loadedShaders().clear(); }
+
 //****************************************************************************
 // Tier 2: DxScriptPrimitiveObject-generic
 //****************************************************************************
+namespace {
+// Textures kept alive by Dnh_Texture_Preload and by every picture a sprite has asked for (the cache itself only holds weak references,
+// so a picture whose sprites are all gone would be read from the disk and decoded again the next time one is made)
+Dictionary<Rc<Texture>> &preloadedTextures();
+Dictionary<Rc<Mesh>> &pinnedMeshes() {
+  static Dictionary<Rc<Mesh>> meshes;
+  return meshes;
+}
+} // namespace
+
 void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
   DxScriptPrimitiveObject *obj = getPrimitive(handle);
   if (!obj || !pathUtf8) return;
@@ -208,7 +344,170 @@ void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
   const bool isRenderTarget = std::string_view{pathUtf8}.starts_with("__");
   const Rc<Texture> texture = isRenderTarget ? TextureManager::instance().createRenderTarget(pathUtf8)
                                              : TextureManager::instance().createFromFile(pathUtf8, true);
-  if (texture && texture->state() != AssetState::Error) obj->SetTexture(texture);
+  if (texture && texture->state() != AssetState::Error) {
+    obj->SetTexture(texture);
+    if (!isRenderTarget) preloadedTextures().try_emplace(String{pathUtf8}, texture);
+  }
+}
+
+void Dnh_Graphics_CaptureTransition() { FrameRenderer::instance().captureTransition(); }
+
+int32_t Dnh_Graphics_GetRenderWidth() { return static_cast<int32_t>(Graphics::instance().renderWidth()); }
+
+int32_t Dnh_Graphics_GetRenderHeight() { return static_cast<int32_t>(Graphics::instance().renderHeight()); }
+
+int32_t Dnh_Graphics_GetWindowWidth() { return static_cast<int32_t>(Graphics::instance().windowWidth()); }
+
+int32_t Dnh_Graphics_GetWindowHeight() { return static_cast<int32_t>(Graphics::instance().windowHeight()); }
+
+int32_t Dnh_Graphics_IsFullscreen() { return Graphics::instance().screenMode() != ScreenMode::WINDOWED; }
+
+int32_t Dnh_Graphics_IsWindowFocused() { return Graphics::instance().windowHasFocus(); }
+
+int32_t Dnh_Graphics_GetMonitorSize(int32_t *out) {
+  if (!out) return 0;
+  const glm::ivec2 size = Graphics::instance().monitorSize();
+  out[0] = size.x;
+  out[1] = size.y;
+  return 1;
+}
+
+void Dnh_Window_SetTitle(const char *titleUtf8) {
+  if (titleUtf8) Graphics::instance().windowTitle(titleUtf8);
+}
+
+void Dnh_System_SetUnfocusedProcessing(const int32_t enable) { Application::runUnfocused(enable != 0); }
+
+namespace {
+// A scancode the keyboard has, or 0 (SDL_SCANCODE_UNKNOWN, which nothing presses)
+SDL::ScancodeRaw validScancode(const int32_t scancode) {
+  return static_cast<SDL::ScancodeRaw>(scancode > 0 && scancode < SDL::SCANCODE_COUNT ? scancode : 0);
+}
+
+bool isKeyState(const int32_t state) { return state >= 0 && state <= 3; }
+} // namespace
+
+int32_t Dnh_Input_GetKeyState(const int32_t scancode) {
+  return static_cast<int32_t>(Input::instance().getKeyState(validScancode(scancode)));
+}
+
+int32_t Dnh_Input_GetMouseState(const int32_t button) {
+  if (button < 0 || button >= MOUSE_BUTTON_COUNT) return 0;
+  return static_cast<int32_t>(Input::instance().getMouseState(static_cast<MouseButton>(button)));
+}
+
+float Dnh_Input_GetMouseX() { return Graphics::instance().frameFromMouse(Input::instance().getMousePosition()).x; }
+
+float Dnh_Input_GetMouseY() { return Graphics::instance().frameFromMouse(Input::instance().getMousePosition()).y; }
+
+float Dnh_Input_GetMouseMoveZ() { return Input::instance().getMouseMoveZ(); }
+
+void Dnh_Input_SetVirtualKeyState(const int32_t key, const int32_t state) {
+  if (!isKeyState(state)) return;
+  if (const Rc<InputMapping> mapping = Input::instance().getVirtualKey(static_cast<VirtualKey>(key))) {
+    mapping->state = static_cast<KeyState>(state);
+  }
+}
+
+int32_t Dnh_Input_GetVirtualKeyMapping(const int32_t key, int32_t *out) {
+  if (!out) return 0;
+  out[0] = -1;
+  out[1] = -1;
+  if (const Rc<InputMapping> mapping = Input::instance().getVirtualKey(static_cast<VirtualKey>(key))) {
+    out[0] = mapping->scancode > 0 ? static_cast<int32_t>(mapping->scancode) : -1;
+    out[1] = mapping->gamepadButton >= 0 ? static_cast<int32_t>(mapping->gamepadButton) : -1;
+  }
+  return 1;
+}
+
+void Dnh_Input_AddVirtualKey(const int32_t key, const int32_t scancode, const int32_t padButton) {
+  if (key < 0 || key > std::numeric_limits<int16_t>::max()) return;
+  const bool validPad = padButton >= 0 && padButton < SDL::GAMEPAD_BUTTON_COUNT;
+  Input::instance().addKeyMap(
+    static_cast<VirtualKey>(key),
+    std::make_shared<InputMapping>(
+      validScancode(scancode), DnhConfiguration::instance().gamepadIndex,
+      static_cast<SDL_GamepadButton>(validPad ? padButton : -1)
+    )
+  );
+}
+
+int32_t Dnh_Input_AddReplayTargetVirtualKey(const int32_t key) {
+  if (key < 0 || key > std::numeric_limits<int16_t>::max()) return 0;
+  return Input::instance().addReplayTargetKey(static_cast<VirtualKey>(key)) ? 1 : 0;
+}
+
+void Dnh_Input_SetSkipModeKey(const int32_t scancode) { FpsController::instance().fastModeKey(validScancode(scancode)); }
+
+int64_t Dnh_System_GetTimeMilliseconds() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+int64_t Dnh_System_GetTimeNanoseconds() {
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+namespace {
+// Textures kept alive by Dnh_Texture_Preload (the cache itself only holds weak references)
+Dictionary<Rc<Texture>> &preloadedTextures() {
+  static Dictionary<Rc<Texture>> textures;
+  return textures;
+}
+} // namespace
+
+int32_t Dnh_Texture_Preload(const char *pathUtf8) {
+  if (!pathUtf8) return 0;
+  const Rc<Texture> texture = TextureManager::instance().createFromFile(pathUtf8, true);
+  if (!texture || texture->state() == AssetState::Error) return 0;
+  preloadedTextures().insert_or_assign(String{pathUtf8}, texture);
+  return 1;
+}
+
+namespace {
+// Pictures Dnh_Texture_PreloadAsync has started and not seen finish yet (the same Rc also goes into preloadedTextures once it is ready)
+Vec<std::pair<String, Rc<Texture>>> &preloadsInFlight() {
+  static Vec<std::pair<String, Rc<Texture>>> textures;
+  return textures;
+}
+} // namespace
+
+int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8) {
+  if (!pathUtf8) return 0;
+  const String path{pathUtf8};
+  if (preloadedTextures().contains(path)) return 1;
+  for (const auto &[flyingPath, flying] : preloadsInFlight()) {
+    if (flyingPath == path) return 1; // listed twice: the first request is still on its way
+  }
+  const Rc<Texture> texture = TextureManager::instance().createFromFileAsync(path, true);
+  if (!texture) return 0; // the file does not exist (already logged)
+  if (texture->state() == AssetState::Ready) {
+    preloadedTextures().insert_or_assign(path, texture);
+  } else {
+    preloadsInFlight().emplace_back(path, texture);
+  }
+  return 1;
+}
+
+int32_t Dnh_Texture_PreloadPending() {
+  auto &flying = preloadsInFlight();
+  int32_t pending = 0;
+  for (auto it = flying.begin(); it != flying.end();) {
+    const AssetState state = it->second->state();
+    if (state == AssetState::Ready) {
+      preloadedTextures().insert_or_assign(it->first, it->second);
+      it = flying.erase(it);
+    } else if (state == AssetState::Error) {
+      it = flying.erase(it);
+    } else {
+      ++pending;
+      ++it;
+    }
+  }
+  return pending;
+}
+
+void Dnh_Texture_Unload(const char *pathUtf8) {
+  if (pathUtf8) preloadedTextures().erase(String{pathUtf8});
 }
 
 //****************************************************************************
@@ -354,6 +653,12 @@ void Dnh_SpriteList2D_CloseVertex(const int32_t handle) {
   if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) obj->CloseVertex();
 }
 
+void Dnh_SpriteList2D_SetAutoClearVertexCount(const int32_t handle, const int32_t enable) {
+  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
+    if (SpriteList2D *list = obj->GetSpritePointer()) list->autoClearVertex(enable != 0);
+  }
+}
+
 void Dnh_SpriteList2D_ClearVertexCount(const int32_t handle) {
   if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) obj->ClearVertexCount();
 }
@@ -444,14 +749,30 @@ int32_t Dnh_Mesh_Create() {
   return ScriptObjectRegistry::instance().add(MOVE(obj));
 }
 
+void Dnh_Mesh_SetCoordinate2D(const int32_t handle, const int32_t enable) {
+  if (DxScriptMeshObject *obj = getMesh(handle)) obj->SetCoordinate2D(enable != 0);
+}
+
 int32_t Dnh_Mesh_Load(const int32_t handle, const char *pathUtf8) {
   DxScriptMeshObject *obj = getMesh(handle);
   if (!obj || !pathUtf8) return 0;
 
   const Rc<Mesh> mesh = MeshManager::instance().createFromFile(pathUtf8);
   const bool ok = mesh && mesh->state() != AssetState::Error;
-  if (ok) obj->SetMesh(mesh);
+  if (ok) {
+    obj->SetMesh(mesh);
+    pinnedMeshes().try_emplace(String{pathUtf8}, mesh);
+  }
   return ok ? 1 : 0;
+}
+
+int32_t Dnh_Mesh_Preload(const char *pathUtf8) {
+  if (!pathUtf8) return 0;
+  if (pinnedMeshes().contains(pathUtf8)) return 1;
+  const Rc<Mesh> mesh = MeshManager::instance().createFromFile(pathUtf8);
+  if (!mesh || mesh->state() == AssetState::Error) return 0;
+  pinnedMeshes().try_emplace(String{pathUtf8}, mesh);
+  return 1;
 }
 
 //****************************************************************************
@@ -469,6 +790,11 @@ void Dnh_Trajectory3D_SetInitialLine(
   if (DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle)) {
     obj->SetInitialLine(vec3(x1, y1, z1), vec3(x2, y2, z2));
   }
+}
+
+int32_t Dnh_Trajectory3D_GetPointCount(const int32_t handle) {
+  DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle);
+  return obj ? static_cast<int32_t>(obj->GetPointCount()) : 0;
 }
 
 void Dnh_Trajectory3D_SetAlphaVariation(const int32_t handle, const float variation) {
@@ -493,6 +819,12 @@ void Dnh_Text_SetText(const int32_t handle, const char *textUtf8) {
 
 void Dnh_Text_SetFontSize(const int32_t handle, const int32_t size) {
   if (DxScriptTextObject *obj = getText(handle)) obj->SetFontSize(size);
+}
+
+int32_t Dnh_Text_SetFontFamily(const int32_t handle, const char *familyUtf8) {
+  DxScriptTextObject *obj = getText(handle);
+  if (!obj || !familyUtf8) return 0;
+  return obj->SetFontType(String{familyUtf8}) ? 1 : 0;
 }
 
 void Dnh_Text_SetFontBold(const int32_t handle, const int32_t bold) {
@@ -559,6 +891,26 @@ void Dnh_Text_SetVerticalAlignment(const int32_t handle, const int32_t alignment
   if (DxScriptTextObject *obj = getText(handle)) obj->SetVerticalAlignment(static_cast<TextAlignment>(alignment));
 }
 
+void Dnh_Text_SetTransCenter(const int32_t handle, const float x, const float y) {
+  if (DxScriptTextObject *obj = getText(handle)) obj->SetTransCenter(vec2{x, y});
+}
+
+void Dnh_Text_SetAutoTransCenter(const int32_t handle, const int32_t enable) {
+  if (DxScriptTextObject *obj = getText(handle)) obj->SetAutoTransCenter(enable != 0);
+}
+
+int32_t Dnh_Text_GetLineCount(const int32_t handle) {
+  DxScriptTextObject *obj = getText(handle);
+  return obj ? static_cast<int32_t>(obj->GetTextCountCU().size()) : 0;
+}
+
+int32_t Dnh_Text_GetLineLength(const int32_t handle, const int32_t line) {
+  DxScriptTextObject *obj = getText(handle);
+  if (!obj || line < 0) return 0;
+  const Vec<size_t> counts = obj->GetTextCountCU();
+  return static_cast<size_t>(line) < counts.size() ? static_cast<int32_t>(counts[static_cast<size_t>(line)]) : 0;
+}
+
 void Dnh_Text_SetPermitCamera(const int32_t handle, const int32_t permit) {
   if (DxScriptTextObject *obj = getText(handle)) obj->SetPermitCamera(permit != 0);
 }
@@ -586,10 +938,10 @@ int32_t Dnh_Text_GetTotalHeight(const int32_t handle) {
 }
 
 //****************************************************************************
-// Render-to-texture and hidden sub-layers
+// Render-to-texture and hidden render priorities
 //****************************************************************************
 void Dnh_RenderToTexture(
-  const char *target, const int32_t layer, const int32_t subMin, const int32_t subMax, const int32_t clear
+  const char *target, const int32_t layer, const int32_t priorityMin, const int32_t priorityMax, const int32_t clear
 ) {
   if (!target) return;
 
@@ -597,8 +949,8 @@ void Dnh_RenderToTexture(
   if (!texture || texture->state() != AssetState::Ready) return;
 
   FrameRenderer::instance().requestTexturePass(
-    texture, static_cast<RenderLayer>(std::clamp(layer, 0, 2)), static_cast<size_t>(std::max(0, subMin)),
-    static_cast<size_t>(std::max(0, subMax)), clear != 0
+    texture, static_cast<RenderLayer>(std::clamp(layer, 0, 2)), static_cast<size_t>(std::max(0, priorityMin)),
+    static_cast<size_t>(std::max(0, priorityMax)), clear != 0
   );
 }
 
@@ -612,16 +964,16 @@ void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, c
   FrameRenderer::instance().requestObjectPass(texture, obj->GetOwnedRenderObject(), clear != 0);
 }
 
-void Dnh_SetSubLayerVisible(const int32_t layer, const int32_t subMin, const int32_t subMax, const int32_t visible) {
+void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin, const int32_t priorityMax, const int32_t visible) {
   RenderLayerStack &layers = FrameRenderer::instance().layers();
   const auto renderLayer = static_cast<RenderLayer>(std::clamp(layer, 0, 2));
 
-  for (int32_t i = std::max(0, subMin); i <= subMax && i < 4096; ++i) {
+  for (int32_t i = std::max(0, priorityMin); i <= priorityMax && i < 4096; ++i) {
     layers.subLayer(renderLayer, static_cast<size_t>(i)).visible = visible != 0;
   }
 }
 
-void Dnh_ClearSubLayerVisibility() {
+void Dnh_ClearRenderPriorityVisibility() {
   RenderLayerStack &layers = FrameRenderer::instance().layers();
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
     for (SubLayer &sub : layers.sublayers(layer)) sub.visible = true;
@@ -652,6 +1004,87 @@ void Dnh_Camera_Set(
   camera->azimuth(Math::Rad{Math::Deg{azimuthDegrees}});
 }
 
+void Dnh_Camera_SetYaw(const float degrees) { Graphics::instance().camera()->yaw(Math::Rad{Math::Deg{degrees}}); }
+
+void Dnh_Camera_SetPitch(const float degrees) { Graphics::instance().camera()->pitch(Math::Rad{Math::Deg{degrees}}); }
+
+void Dnh_Camera_SetRoll(const float degrees) { Graphics::instance().camera()->roll(Math::Rad{Math::Deg{degrees}}); }
+
+void Dnh_Camera_SetMode(const int32_t mode) {
+  Graphics::instance().camera()->cameraMode(mode == 1 ? WorldCamera::Mode::LOOKAT : WorldCamera::Mode::NORMAL);
+}
+
+void Dnh_Camera_SetLookAt(const float x, const float y, const float z) {
+  Graphics::instance().camera()->lookAtVector(vec3{x, y, z});
+}
+
+void Dnh_Camera_SetPerspectiveClip(const float nearPlane, const float farPlane) {
+  Graphics::instance().camera()->perspectiveClip(nearPlane, farPlane);
+}
+
+int32_t Dnh_Camera_GetPosition(float *out) {
+  if (!out) return 0;
+  const vec3 eye = Graphics::instance().camera()->eyePosition();
+  out[0] = eye.x;
+  out[1] = eye.y;
+  out[2] = eye.z;
+  return 1;
+}
+
+int32_t Dnh_Camera_GetAngles(float *out) {
+  if (!out) return 0;
+  WorldCamera *camera = Graphics::instance().camera().get();
+  out[0] = *Math::Deg{camera->yaw()};
+  out[1] = *Math::Deg{camera->pitch()};
+  out[2] = *Math::Deg{camera->roll()};
+  return 1;
+}
+
+int32_t Dnh_Camera_GetMatrix(const int32_t which, float *out) {
+  if (!out) return 0;
+  WorldCamera *camera = Graphics::instance().camera().get();
+  // The camera updates its matrices when a frame is drawn; the script wants what its last setter means now
+  const mat4 view = camera->lookAtMatrix();
+  camera->updateProjectionMatrix();
+  const mat4 projection = camera->projectionMatrix();
+  const mat4 result = which == 0 ? view : which == 1 ? projection : projection * view;
+  std::memcpy(out, glm::value_ptr(result), 16 * sizeof(float));
+  return 1;
+}
+
+void Dnh_Camera2D_Set(const float focusX, const float focusY, const float angleDegrees, const float ratioX, const float ratioY) {
+  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  camera->focusPosition(focusX, focusY);
+  camera->rotation(Math::Rad{Math::Deg{angleDegrees}});
+  camera->ratioX(ratioX);
+  camera->ratioY(ratioY);
+}
+
+int32_t Dnh_Camera2D_Get(float *out) {
+  if (!out) return 0;
+  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  const vec2 focus = camera->focusPosition();
+  out[0] = focus.x;
+  out[1] = focus.y;
+  out[2] = *Math::Deg{camera->rotation()};
+  out[3] = camera->ratioX();
+  out[4] = camera->ratioY();
+  return 1;
+}
+
+void Dnh_Camera2D_Reset() { Graphics::instance().camera2D()->reset(); }
+
+int32_t Dnh_Camera2D_GetMatrix(float *out) {
+  if (!out) return 0;
+  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  // (the clip is the stage frame, as the renderer sets it every frame)
+  const irect frame = Graphics::instance().worldViewportRect();
+  camera->clip(irect{0, 0, frame.width(), frame.height()});
+  camera->updateMatrix();
+  std::memcpy(out, glm::value_ptr(camera->cameraMatrix()), 16 * sizeof(float));
+  return 1;
+}
+
 void Dnh_Fog_Set(
   const int32_t enable, const float start, const float end, const int32_t red, const int32_t green, const int32_t blue
 ) {
@@ -663,6 +1096,7 @@ void Dnh_Fog_Set(
 }
 
 void Dnh_ResetCameraAndFog() {
+  Graphics::instance().camera2D()->resetAll();
   WorldCamera *camera = Graphics::instance().camera().get();
   camera->reset();
   camera->focusPosition(vec3{0.f});

@@ -34,11 +34,28 @@ public:
   // Stable per-instance identity (e.g. for sorting draws by program).
   u64 id() const { return mId; }
 
+  // ---- values a script gives a user-authored shader (the old ObjShader_SetFloat / SetFloatArray / SetTexture) ----
+  // They belong to the program, so every object drawn with it sees them. A name the shader does not declare is ignored. Declare them
+  // in the GLSL source as plain `uniform float name;` / `uniform vec2 name;` ... / `uniform sampler2D name;`; a texture goes to a
+  // texture unit from 1 up (unit 0 is the object's own texture).
+  void setFloats(const String &name, Span<const float> values);
+  void setTexture(const String &name, Rc<Texture> texture);
+
+  // Sends the values to the program: call it with the program in use, before the draw.
+  void applyUniforms();
+
 private:
   friend class Loader;
 
+  struct UniformValue {
+    Vec<float> floats; // empty for a texture
+    Rc<Texture> texture;
+  };
+
   gl::Program mProgram;
   u64 mId{nextId()};
+  Dictionary<UniformValue> mUniforms;
+  Dictionary<GLint> mLocations; // glGetUniformLocation results (-1: not in the program)
 
   static u64 nextId();
 };

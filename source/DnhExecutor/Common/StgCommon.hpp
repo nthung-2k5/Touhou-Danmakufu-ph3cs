@@ -245,7 +245,7 @@ public:
 
   virtual void SetSpeedXY(double x, double y) {
     SetSpeedX(x);
-    SetSpeedY(x);
+    SetSpeedY(y);
   }
 
   static double GetDirectionSignRelative(double baseAngle, double sx, double sy);

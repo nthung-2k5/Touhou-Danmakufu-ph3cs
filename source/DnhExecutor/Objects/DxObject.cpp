@@ -23,7 +23,7 @@ DxScriptObjectBase::DxScriptObjectBase() {
   bActive_ = false;
   bVisible_ = true;
   layer_ = RenderLayer::World;
-  subLayer_ = 0;
+  subLayer_ = 50; // the original default render priority, 0.5
 
   frameExist_ = 0;
 }
@@ -173,6 +173,9 @@ void DxScriptRenderObject::SetRenderState() {
 void DxScriptRenderObject::Render() {
   if (!mRenderObject) return;
   SetRenderState();
+  // What the script set with Obj_SetVisible: a hidden object is not drawn to the screen (a render-to-texture pass that names
+  // it draws it all the same, see FrameRenderer::runTexturePasses)
+  mRenderObject->visible = bVisible_;
   mRenderObject->layer = layer_;
   mRenderObject->subLayer = subLayer_;
   FrameRenderer::instance().layers().enqueue(*mRenderObject);
@@ -810,6 +813,7 @@ void DxScriptMeshObject::Render() {
 
   for (MeshInstance &inst : instances_) {
     if (!inst.renderMesh) continue;
+    inst.renderMesh->visible = bVisible_;
     inst.renderMesh->layer = layer_;
     inst.renderMesh->subLayer = subLayer_;
     FrameRenderer::instance().layers().enqueue(*inst.renderMesh);
@@ -840,6 +844,7 @@ void DxScriptMeshObject::SetRenderState() {
     obj.transform.scale = vec3(scale_.x, scale_.y, scale_.z);
     obj.transform.relativeMatrix = relativeMatrixCache_;
     obj.transform.disableMatrixTransform = !bEnableMatrix_;
+    obj.useScreenCamera = bCoordinate2D_;
 
     obj.color = color;
     obj.material.texture = inst.texture;
@@ -1063,11 +1068,13 @@ bool DxScriptObjectManager::SetMaxObject(size_t size) {
   for (size_t iObj = obj_.size(); iObj < size; ++iObj)
     listUnusedIndex_.push_back(iObj);
   obj_.resize(size, nullptr);
+  generation_.resize(size, static_cast<u16>(nextFirstGeneration_));
   return true;
 }
 
 int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate) {
   int res = ID_INVALID;
+  int slot = ID_INVALID;
 
   auto ExpandContainerCapacity = [&]() -> bool {
     size_t oldSize = obj_.size();
@@ -1084,12 +1091,15 @@ int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate)
       if (listUnusedIndex_.size() == 0U) {
         if (!ExpandContainerCapacity()) break;
       }
-      res = listUnusedIndex_.front();
+      slot = listUnusedIndex_.front();
       listUnusedIndex_.pop_front();
-    } while (obj_[res]);
+    } while (obj_[slot]);
 
-    if (res != ID_INVALID) {
-      obj_[res] = obj;
+    if (slot != ID_INVALID && !obj_[slot]) {
+      const int generation = generation_[slot];
+      nextFirstGeneration_ = std::max(nextFirstGeneration_, (generation + 1) & GENERATION_MASK);
+      res = (generation << SLOT_BITS) | slot;
+      obj_[slot] = obj;
 
       if (bActivate) {
         obj->bActive_ = true;
@@ -1132,28 +1142,30 @@ Vec<int> DxScriptObjectManager::GetValidObjectIdentifier() {
 }
 
 DxScriptObjectBase *DxScriptObjectManager::GetObjectPointer(int id) {
-  if (id < 0 || id >= obj_.size()) return nullptr;
-  return obj_[id].get();
+  if (id < 0) return nullptr;
+  const size_t slot = id & SLOT_MASK;
+  if (slot >= obj_.size()) return nullptr;
+
+  // The ID must be the occupant's own: an older one of the same slot finds nothing
+  DxScriptObjectBase *obj = obj_[slot].get();
+  return obj && obj->idObject_ == id ? obj : nullptr;
 }
 
 void DxScriptObjectManager::_DeleteObject(int id) {
-  if (id < 0 || id >= obj_.size()) return;
-
-  Rc<DxScriptObjectBase> pObj = obj_[id];
+  Rc<DxScriptObjectBase> pObj = GetObject(id);
   if (pObj == nullptr) return;
 
+  const int slot = id & SLOT_MASK;
   pObj->bDelete_ = true;
-  if (pObj->manager_) pObj->manager_->listUnusedIndex_.push_back(id);
+  generation_[slot] = static_cast<u16>((generation_[slot] + 1) & GENERATION_MASK);
+  listUnusedIndex_.push_back(slot);
 
-  obj_[id] = nullptr;
+  obj_[slot] = nullptr;
   pObj->idObject_ = ID_INVALID;
 }
 
 // DeleteObject marks object for actual deletion at the start of the next frame
-void DxScriptObjectManager::DeleteObject(int id) {
-  if (id < 0 || id >= obj_.size()) return;
-  DeleteObject(obj_[id].get());
-}
+void DxScriptObjectManager::DeleteObject(int id) { DeleteObject(GetObjectPointer(id)); }
 
 void DxScriptObjectManager::DeleteObject(Rc<DxScriptObjectBase> obj) { DeleteObject(obj.get()); }
 
@@ -1165,6 +1177,9 @@ void DxScriptObjectManager::DeleteObject(DxScriptObjectBase *obj) {
 }
 
 void DxScriptObjectManager::ClearObject() {
+  for (size_t slot = 0; slot < obj_.size(); ++slot) {
+    if (obj_[slot]) generation_[slot] = static_cast<u16>((generation_[slot] + 1) & GENERATION_MASK);
+  }
   std::fill(obj_.begin(), obj_.end(), nullptr);
   listActiveObject_.clear();
 

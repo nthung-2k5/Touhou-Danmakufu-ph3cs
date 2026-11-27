@@ -53,6 +53,8 @@ StgEnemyObject::StgEnemyObject(StgStageController *stageController) : StgMoveObj
   SetRenderLayer(RenderLayer::World);
   SetRenderSubLayer(40);
 
+  DxScriptSpriteObject2D::SetAlpha(0); // the placeholder sprite, until a texture comes
+
   life_ = 0;
   lifePrev_ = 0;
   rateDamageShot_ = 1;
@@ -160,6 +162,7 @@ void StgEnemyObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersection
           if (!shot->CheckEnemyHitCooldownExists(self)) {
             damage = shot->GetDamage() * (shot->IsSpellFactor() ? rateDamageSpell_ : rateDamageShot_) *
                      GetShotDamageRateByShotDataID(shot->GetShotDataID());
+            if (shot->ConsumeStaleHit()) damage *= 2; // the shot's last life: ph3 lets it hurt once more (see ConsumeStaleHit)
             ++intersectedPlayerShotCount_;
 
             uint32_t frame = shot->GetEnemyIntersectionInvalidFrame();
