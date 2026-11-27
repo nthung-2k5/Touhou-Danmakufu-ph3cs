@@ -38,7 +38,7 @@ layout(location = 7) in vec4 a_InstAngleEx; // xyz = angle,    w = user data z
 layout(location = 0) out vec4 v_Color;
 layout(location = 1) out vec2 v_UV;
 
-// Z then Y then X, matching Transform::toMatrix() on the CPU. (mat3 constructors take columns.)
+// Z (roll) first, then X, then Y, matching Transform::toMatrix() on the CPU. (mat3 constructors take columns.)
 mat3 eulerToMatrix(vec3 angle) {
   float sx = sin(angle.x), cx = cos(angle.x);
   float sy = sin(angle.y), cy = cos(angle.y);
@@ -48,7 +48,7 @@ mat3 eulerToMatrix(vec3 angle) {
   mat3 ry = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
   mat3 rz = mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0);
 
-  return rz * ry * rx;
+  return ry * rx * rz;
 }
 
 void main() {

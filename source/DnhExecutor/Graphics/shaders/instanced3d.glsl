@@ -64,7 +64,7 @@ mat3 eulerToMatrix(vec3 angle) {
   mat3 ry = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
   mat3 rz = mat3(cz, sz, 0.0, -sz, cz, 0.0, 0.0, 0.0, 1.0);
 
-  return rz * ry * rx;
+  return ry * rx * rz;
 }
 
 void main() {
@@ -79,7 +79,7 @@ void main() {
   v_UV = a_UV;
   v_Normal = normalize(rotation * a_Normal);
   v_WorldPos = worldPos;
-  v_ViewDist = length(viewPos.xyz);
+  v_ViewDist = abs(viewPos.z); // depth along the view axis, as Direct3D fog measures it (not the distance to the eye)
 }
 #endif
 
@@ -105,12 +105,16 @@ void main() {
     albedo.rgb = 1.0 - albedo.rgb;
   }
 
+  // Danmakufu's alpha test (D3DCMP_GREATER against 0): a fully transparent pixel is not drawn at all, so it cannot write depth
+  // and hide what lies behind it (the model of a ridge whose picture is mostly transparent, say).
+  if (albedo.a < 0.5 / 255.0) discard;
+
   vec3 normal = normalize(v_Normal);
   vec3 viewDir = normalize(g_ViewPosition - v_WorldPos);
 
   vec3 lit;
   if (g_LightEnable == 0) {
-    lit = albedo.rgb * g_LightAmbient.rgb;
+    lit = albedo.rgb; // lighting off: the colour as it is (Direct3D), not dimmed by the ambient light
   } else {
     vec3 lightDir = normalize(-g_LightDirection);
     vec3 ambient = g_LightAmbient.rgb;

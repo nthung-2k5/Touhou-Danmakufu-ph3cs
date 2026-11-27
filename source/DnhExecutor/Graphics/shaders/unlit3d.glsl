@@ -58,7 +58,7 @@ void main() {
   v_UV = a_UV;
   v_Normal = normalize(mat3(g_Model) * a_Normal);
   v_WorldPos = worldPos.xyz;
-  v_ViewDist = length(viewPos.xyz);
+  v_ViewDist = abs(viewPos.z); // depth along the view axis, as Direct3D fog measures it (not the distance to the eye)
 }
 #endif
 
@@ -83,6 +83,10 @@ void main() {
   if ((g_Flags & OBJECT_FLAG_INVERT_RGB) != 0u) {
     albedo.rgb = 1.0 - albedo.rgb;
   }
+
+  // Danmakufu's alpha test (D3DCMP_GREATER against 0): a fully transparent pixel is not drawn at all, so it cannot write depth
+  // and hide what lies behind it (the model of a ridge whose picture is mostly transparent, say).
+  if (albedo.a < 0.5 / 255.0) discard;
 
   vec3 lit = albedo.rgb;
 

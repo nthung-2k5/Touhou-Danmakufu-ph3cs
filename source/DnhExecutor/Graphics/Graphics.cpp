@@ -112,14 +112,21 @@ void Graphics::cullingMode(const CullMode mode) { mPreviousCullMode = mode; }
 
 void Graphics::depthTesting(const bool enable) { mPreviousDepthTest = enable; }
 
+namespace {
+constexpr float DEPTH_RANGE_2D = 2048.f;
+}
+
 void Graphics::depthWriting(const bool enable) { mPreviousDepthWrite = enable; }
 
 void Graphics::blendMode(const BlendMode mode) { mPreviousBlendMode = mode; }
 
 void Graphics::viewport(const int x, const int y, const int width, const int height) {
   mViewportRect = irect{x, y, width, height};
+  // The depth range is wide on purpose: a 2D object turned about its x or y axis (ObjRender_SetAngleXYZ) puts its corners at
+  // +-sin(angle) * half its size in z, and the default [-1, 1] range would clip all of it but a sliver along the axis.
   mViewportMatrix = glm::ortho(
-    static_cast<float>(x), static_cast<float>(x + width), static_cast<float>(y + height), static_cast<float>(y)
+    static_cast<float>(x), static_cast<float>(x + width), static_cast<float>(y + height), static_cast<float>(y),
+    -DEPTH_RANGE_2D, DEPTH_RANGE_2D
   );
 }
 
@@ -142,7 +149,8 @@ void Graphics::updateWorldMatrix() {
   // frame-local coordinates: (0,0) is the frame's top-left corner
   // (a window onto frame-local space that is moved by -shake shows the content moved by +shake)
   const float w = static_cast<float>(mWorldViewportRect.width()), h = static_cast<float>(mWorldViewportRect.height());
-  mWorldViewportMatrix = glm::ortho(-mWorldShake.x, w - mWorldShake.x, h - mWorldShake.y, -mWorldShake.y);
+  mWorldViewportMatrix =
+    glm::ortho(-mWorldShake.x, w - mWorldShake.x, h - mWorldShake.y, -mWorldShake.y, -DEPTH_RANGE_2D, DEPTH_RANGE_2D);
 }
 
 vec2 Graphics::mousePosition() const {

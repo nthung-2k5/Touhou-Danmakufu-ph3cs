@@ -20,7 +20,7 @@ class DxScriptRenderObject;
 //****************************************************************************
 struct Transform {
   vec3 position{0.f};
-  vec3 angle{0.f}; // radians, applied Z then Y then X (matches the instancing shaders' order)
+  vec3 angle{0.f}; // radians, applied Z (roll), then X (pitch), then Y (yaw) - the instancing shaders do the same
   vec3 scale{1.f};
   Rc<mat4> relativeMatrix; // parent transform, e.g. ObjRender_SetRelativeObject
   bool disableMatrixTransform{false};
@@ -121,6 +121,9 @@ public:
   }
 
   virtual void calculateWeightCenter() {}
+
+  // The matrix the object is drawn with (Sprite3D billboards bake the rest into their vertices)
+  virtual mat4 modelMatrix() const { return transform.toMatrix(); }
 
   void setParentReference(DxScriptRenderObject *obj) { mParent = obj; }
 
@@ -295,6 +298,7 @@ class Sprite3D final : public RenderObject {
 
 public:
   Sprite3D();
+  mat4 modelMatrix() const override;
 
   void record(const RenderContext &ctx) override;
   void copy(const RenderObject *src) override;

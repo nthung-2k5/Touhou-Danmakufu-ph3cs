@@ -316,9 +316,9 @@ void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
 
   const vec2 pivot = mAutoCenter ? mCenter : vec2{0.f};
   mat4 mat = glm::translate(mat4{1.f}, vec3(mPosition, 0.f));
-  mat = glm::rotate(mat, mAngle.z, vec3{0, 0, 1});
   mat = glm::rotate(mat, mAngle.y, vec3{0, 1, 0});
   mat = glm::rotate(mat, mAngle.x, vec3{1, 0, 0});
+  mat = glm::rotate(mat, mAngle.z, vec3{0, 0, 1});
   mat = glm::scale(mat, mScale);
   mat = glm::translate(mat, vec3(-pivot, 0.f));
   *mGroupMatrix = mat;

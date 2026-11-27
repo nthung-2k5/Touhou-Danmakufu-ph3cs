@@ -12,9 +12,11 @@ using namespace danmakufu;
 //*******************************************************************
 mat4 Transform::toMatrix() const {
   mat4 mat = glm::translate(mat4{1.f}, position);
-  mat = glm::rotate(mat, angle.z, vec3{0, 0, 1});
+  // Roll (Z) first, then pitch (X), then yaw (Y): D3DXMatrixRotationYawPitchRoll, the order of the original engine. So a flat
+  // floor made with angleX = -90 turns in place with angleZ.
   mat = glm::rotate(mat, angle.y, vec3{0, 1, 0});
   mat = glm::rotate(mat, angle.x, vec3{1, 0, 0});
+  mat = glm::rotate(mat, angle.z, vec3{0, 0, 1});
   mat = glm::scale(mat, scale);
 
   if (relativeMatrix && !disableMatrixTransform) {
@@ -62,7 +64,7 @@ void RenderObject::recordIndexed(
   const vec4 colorVec = static_cast<vec4>(color4{color});
 
   const ObjectData objectData{
-    .modelMatrix = transform.toMatrix(),
+    .modelMatrix = modelMatrix(),
     .color = colorVec,
     .time = ctx.time,
     .flags = (hasTexture ? OBJECT_FLAG_HAS_TEXTURE : 0u) | (invertRGB ? OBJECT_FLAG_INVERT_RGB : 0u),
@@ -174,36 +176,65 @@ void Sprite3D::rebuildVertices() {
   const vec2 uvMin = vec2{mSourceRect.x(), mSourceRect.y()} / texSize;
   const vec2 uvMax = vec2{mSourceRect.x() + mSourceRect.width(), mSourceRect.y() + mSourceRect.height()} / texSize;
 
+  // A source rectangle that reaches past the texture (a scrolling plane of water) wants it repeated, like D3D's default
+  textureWrap = uvMin.x < -0.0001f || uvMin.y < -0.0001f || uvMax.x > 1.0001f || uvMax.y > 1.0001f;
+
   // Non-billboard: a flat quad on the local XY plane, facing +Z, transformed by the object's
   // model matrix like any other 3D primitive.
   vec3 right{1, 0, 0};
   vec3 up{0, 1, 0};
   vec3 normal{0, 0, 1};
 
-  // Billboard: the quad's basis is built from the world camera's basis vectors (the rows of
-  // its transposed view matrix) so it always faces the camera, then baked directly into the
-  // vertex positions - the model matrix (position/rotation/scale) still applies on top, so
-  // billboard rotation is layered under the object's own transform rather than replacing it.
+  // Billboard, as in Danmakufu ph3 (Sprite3D::_CreateWorldTransformMaxtrix: scale, then the object's angles, then the camera's own
+  // rotation, then the position): the quad is scaled and turned by its angles in its own plane first, and only then laid to face the
+  // camera. So an angle of 180 about Y mirrors the picture and one about Z spins it on the screen, but neither turns it away.
+  // All of that is baked into the vertices here; modelMatrix() leaves only the position for billboards.
+  mat3 turn{1.f};
+  vec3 scaleV{1.f};
   if (mBillboard) {
     const mat4 &viewT = Graphics::instance().camera()->viewTransposedMatrix();
     right = vec3{viewT[0]};
     up = vec3{viewT[1]};
     normal = vec3{viewT[2]};
+    mat4 r{1.f};
+    r = glm::rotate(r, transform.angle.y, vec3{0, 1, 0});
+    r = glm::rotate(r, transform.angle.x, vec3{1, 0, 0});
+    r = glm::rotate(r, transform.angle.z, vec3{0, 0, 1});
+    turn = mat3{r};
+    scaleV = transform.scale;
   }
+  const auto place = [&](const vec3 &local) {
+    if (!mBillboard) return right * local.x + up * local.y;
+    const vec3 t = turn * (local * scaleV);
+    return right * t.x + up * t.y + normal * t.z;
+  };
+  if (mBillboard) normal = place(vec3{0, 0, 1}) - place(vec3{0, 0, 0});
 
+  // As in Danmakufu ph3 (Sprite3D::SetDestinationRect): the destination rectangle's coordinates are the quad's own, so its `top`
+  // is the y of the corner that shows the picture's top row. With y pointing up in the world a centred rectangle ({-h/2, ..})
+  // therefore lays the picture upside down, and scripts (stage 1's tilted planes, for one) are drawn for that.
   const vec2 halfSize = vec2{mDestinationRect.width(), mDestinationRect.height()} / 2.f;
   const vec2 center = mDestinationRect.center();
-  const vec3 originOffset = right * center.x - up * center.y;
 
-  const vec3 tl = originOffset + right * -halfSize.x + up * halfSize.y;
-  const vec3 tr = originOffset + right * halfSize.x + up * halfSize.y;
-  const vec3 bl = originOffset + right * -halfSize.x + up * -halfSize.y;
-  const vec3 br = originOffset + right * halfSize.x + up * -halfSize.y;
+  const vec3 tl = place(vec3{center.x - halfSize.x, center.y - halfSize.y, 0});
+  const vec3 tr = place(vec3{center.x + halfSize.x, center.y - halfSize.y, 0});
+  const vec3 bl = place(vec3{center.x - halfSize.x, center.y + halfSize.y, 0});
+  const vec3 br = place(vec3{center.x + halfSize.x, center.y + halfSize.y, 0});
 
   mVertices[0] = {.position = tl, .color = u8color4{255, 255, 255, 255}, .texCoord = {uvMin.x, uvMin.y}, .normal = normal};
   mVertices[1] = {.position = tr, .color = u8color4{255, 255, 255, 255}, .texCoord = {uvMax.x, uvMin.y}, .normal = normal};
   mVertices[2] = {.position = bl, .color = u8color4{255, 255, 255, 255}, .texCoord = {uvMin.x, uvMax.y}, .normal = normal};
   mVertices[3] = {.position = br, .color = u8color4{255, 255, 255, 255}, .texCoord = {uvMax.x, uvMax.y}, .normal = normal};
+}
+
+mat4 Sprite3D::modelMatrix() const {
+  if (!mBillboard) return transform.toMatrix();
+  // (the angles and the scale are already in the vertices; a parent object only moves the position, as in the original)
+  vec3 position = transform.position;
+  if (transform.relativeMatrix && !transform.disableMatrixTransform) {
+    position += vec3{*transform.relativeMatrix * vec4{0, 0, 0, 1}};
+  }
+  return glm::translate(mat4{1.f}, position);
 }
 
 void Sprite3D::record(const RenderContext &ctx) {
@@ -443,7 +474,11 @@ void ParticleList2D::uploadIfDirty() {
 }
 
 void ParticleList2D::record(const RenderContext &ctx) {
-  if (!visible || mInstances.empty()) return;
+  if (!visible || mInstances.empty()) {
+    // The instances are what the script added since the last frame: not drawn, they are not kept for the next one either
+    clearInstances();
+    return;
+  }
 
   uploadIfDirty();
 
@@ -457,6 +492,9 @@ void ParticleList2D::record(const RenderContext &ctx) {
     mInstanceBuffer.get(),
     static_cast<u32>(mInstances.size())
   );
+
+  // The script submits its instances anew every frame (the old ObjParticleList_AddInstance): this frame's are drawn, so forget them
+  clearInstances();
 }
 
 void ParticleList2D::copy(const RenderObject *src) {
@@ -563,7 +601,11 @@ void ParticleList3D::uploadIfDirty() {
 }
 
 void ParticleList3D::record(const RenderContext &ctx) {
-  if (!visible || mInstances.empty()) return;
+  if (!visible || mInstances.empty()) {
+    // The instances are what the script added since the last frame: not drawn, they are not kept for the next one either
+    clearInstances();
+    return;
+  }
 
   uploadIfDirty();
 
@@ -577,6 +619,9 @@ void ParticleList3D::record(const RenderContext &ctx) {
     mInstanceBuffer.get(),
     static_cast<u32>(mInstances.size())
   );
+
+  // The script submits its instances anew every frame (the old ObjParticleList_AddInstance): this frame's are drawn, so forget them
+  clearInstances();
 }
 
 void ParticleList3D::copy(const RenderObject *src) {
