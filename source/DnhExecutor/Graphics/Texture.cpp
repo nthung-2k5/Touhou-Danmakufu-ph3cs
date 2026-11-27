@@ -27,7 +27,13 @@ usize Texture::resourceSize() const {
 //****************************************************************************
 // Texture
 //****************************************************************************
+Mutex &danmakufu::imageLibraryMutex() {
+  static Mutex mutex;
+  return mutex;
+}
+
 bool Texture::Loader::loadInBackground() {
+  Lock decodeLock(imageLibraryMutex()); // (see Texture.hpp)
   const Box<SDL_Surface, decltype(&SDL_DestroySurface)> surface{
     IMG_Load_IO(mStream->baseStream(), false),
     SDL_DestroySurface,
@@ -208,6 +214,20 @@ Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMip
   Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);
   assert(!tex || tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
   return tex;
+}
+
+Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
+  // The image library sets a format's decoder up the first time that format is read, and that set-up is not meant to be raced
+  // by several threads: the first file of each format is decoded here, on the calling thread, and only then are workers used.
+  static Mutex warmedMutex;
+  static HashSet<String> warmedFormats;
+  String extension = std::filesystem::path{path}.extension().string();
+  ranges::transform(extension, extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  {
+    Lock lock(warmedMutex);
+    if (warmedFormats.insert(extension).second) return createFromFile(path, genMipmap);
+  }
+  return getOrCreateFromFileAsync<Texture::Loader>(path, genMipmap);
 }
 
 Rc<Texture>

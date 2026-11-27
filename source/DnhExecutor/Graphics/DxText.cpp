@@ -6,6 +6,7 @@
 #include "Core/Log.hpp"
 #include "FrameRenderer.hpp"
 #include "RenderObject.hpp"
+#include "Texture.hpp"
 #include "Utility/MarkupParser.hpp"
 #include "Utility/System.hpp"
 
@@ -689,6 +690,7 @@ bool TextRenderer::addFontFromFile(const Str path) {
     throw Exception::fileNotFound(path);
   }
 
+  Lock libraryLock(imageLibraryMutex());
   auto font = std::make_shared<SDL::Font>(stream->baseStream(), 16);
   if (font) {
     Lock lock(mLock);
@@ -717,6 +719,7 @@ Text::Text() {
   // Japanese ones first, rather than failing to build text.
   Rc<SDL::Font> font;
   try {
+    Lock libraryLock(imageLibraryMutex());
     font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20);
   } catch (...) {
     for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP",
@@ -724,6 +727,7 @@ Text::Text() {
       const auto path = System::getSystemFontFilePath(face);
       if (!path) continue;
       try {
+        Lock libraryLock(imageLibraryMutex());
         font = std::make_shared<SDL::Font>(path->string(), 20);
         break;
       } catch (...) {
@@ -742,6 +746,7 @@ bool Text::fontFace(const String &faceName) {
 
   try {
     const float size = mFont.mSDLFont->GetSize();
+    Lock libraryLock(imageLibraryMutex());
     auto font = std::make_shared<SDL::Font>(path->string(), size);
     font->SetStyle(mBaseStyle);
     mFont.mSDLFont = MOVE(font);

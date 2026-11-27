@@ -4,7 +4,10 @@
 #include "Core/Path.hpp"
 #include "File/FileManager.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <taskflow/taskflow.hpp>
+#include <thread>
 
 namespace danmakufu {
 class FileManager;
@@ -57,6 +60,7 @@ class AssetManager : public IAssetManager {
   // --- The cache ---
   mutable Dictionary<Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
   HashSet<String> mInFlight;          // keys currently being loaded (sync or async)
+  HashSet<String> mAsyncInFlight;     // the subset of mInFlight that a worker thread is decoding (or that waits to be finalized)
   mutable Mutex mCacheMutex;          // protects mCache and mInFlight together
 
   // Must be called with mCacheMutex held. Returns a live, non-Error asset on a genuine
@@ -103,6 +107,37 @@ class AssetManager : public IAssetManager {
     void release() { mArmed = false; }
   };
 
+  // Main thread only: pumps finished background loads (finalizing them on this thread) until `key` is no longer being loaded
+  // asynchronously, so that a synchronous request for an asset that is being preloaded just waits for it.
+  void waitForAsync(const String &key) {
+    for (;;) {
+      {
+        Lock lock(mCacheMutex);
+        if (!mAsyncInFlight.contains(key)) return;
+      }
+      // only the asset that is waited for is finalized: finalizing everything that has finished decoding would be a GPU upload of the
+      // whole batch on this frame
+      Box<AssetLoader<T>> mine;
+      {
+        Lock lock(mQueueMutex);
+        const auto it = std::ranges::find_if(mPendingFinalization, [&](const Box<AssetLoader<T>> &l) { return l && l->name() == key; });
+        if (it != mPendingFinalization.end()) {
+          mine = MOVE(*it);
+          mPendingFinalization.erase(it);
+        }
+      }
+      if (mine) {
+        const bool ok = mine->finalize();
+        Lock lock(mCacheMutex);
+        mInFlight.erase(key);
+        mAsyncInFlight.erase(key);
+        if (ok) mCache.insert_or_assign(key, mine->asAsset());
+        return;
+      }
+      std::this_thread::sleep_for(std::chrono::microseconds(200)); // still being decoded by a worker
+    }
+  }
+
 protected:
   AssetManager(Str typeName, tf::Executor &executor) : mTypeName{typeName}, mExecutor{executor} {}
 
@@ -114,20 +149,32 @@ protected:
   template <class L, class... Args>
     requires std::derived_from<L, AssetLoader<T>>
   Rc<T> getOrCreate(String key, Args &&...args) {
-    {
-      Lock lock(mCacheMutex);
-      if (Rc<T> hit = lookupLocked(key)) return hit;
-      if (!mInFlight.insert(key).second) {
-        DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
-        return nullptr;
+    for (;;) {
+      bool waitForWorker = false;
+      {
+        Lock lock(mCacheMutex);
+        if (Rc<T> hit = lookupLocked(key)) return hit;
+        if (mAsyncInFlight.contains(key)) {
+          waitForWorker = true; // a preload of this very asset is under way: let it finish instead of loading it twice
+        } else if (!mInFlight.insert(key).second) {
+          DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
+          return nullptr;
+        } else {
+          break;
+        }
       }
+      if (waitForWorker) waitForAsync(key);
     }
     InFlightGuard guard{*this, key}; // erases the mInFlight reservation even if L throws
 
     // --- unlocked: file IO, decode, GPU upload happen here ---
+    const auto loadStarted = std::chrono::steady_clock::now();
     Rc<T> asset = std::make_shared<T>(key);
     L loader(asset, std::forward<Args>(args)...);
     const bool ok = loader.load() && loader.finalize();
+    // A load on the calling thread stalls the frame: say so when it is long enough to be seen
+    const double loadMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - loadStarted).count();
+    if (loadMs >= 2.0) DNH_LOG_INFO("Synchronous {} load took {:.1f} ms: [{}]", mTypeName, loadMs, key);
 
     Lock lock(mCacheMutex);
     guard.release();
@@ -192,10 +239,12 @@ protected:
     {
       Lock lock(mCacheMutex);
       if (Rc<T> hit = lookupLocked(key)) return hit;
+      if (mAsyncInFlight.contains(key)) return nullptr; // already being preloaded: nothing more to do
       if (!mInFlight.insert(key).second) {
         DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
         return nullptr;
       }
+      mAsyncInFlight.insert(key);
     }
 
     Rc<T> asset = std::make_shared<T>(key);
@@ -225,6 +274,7 @@ protected:
       // so the mInFlight reservation must be released here instead.
       Lock lock(mCacheMutex);
       mInFlight.erase(key);
+      mAsyncInFlight.erase(key);
     });
 
     return asset;
@@ -312,14 +362,26 @@ public:
     std::erase_if(mCache, [](const auto &kv) { return kv.second.expired(); });
   }
 
-  void update() override {
+  enum class DrainMode { Budgeted, Everything };
+
+  // Finalizing is a GPU upload: with a lot of preloads finishing at once, doing them all in one frame would freeze the screen,
+  // so a frame finalizes for about this long (and always at least one).
+  static constexpr auto kFinalizeBudget = std::chrono::microseconds(3000);
+
+  void update() override { update(DrainMode::Budgeted); }
+
+  void update(const DrainMode mode) {
     Vec<Box<AssetLoader<T>>> pending;
     {
       Lock lock(mQueueMutex);
       pending.swap(mPendingFinalization);
     }
 
-    for (Box<AssetLoader<T>> &loader : pending) {
+    const auto started = std::chrono::steady_clock::now();
+    usize done = 0;
+    for (; done < pending.size(); ++done) {
+      if (done > 0 && mode == DrainMode::Budgeted && std::chrono::steady_clock::now() - started >= kFinalizeBudget) break;
+      Box<AssetLoader<T>> &loader = pending[done];
       if (!loader) continue;
 
       const String key = loader->name();
@@ -327,7 +389,17 @@ public:
 
       Lock lock(mCacheMutex);
       mInFlight.erase(key);
+      mAsyncInFlight.erase(key);
       if (ok) mCache.insert_or_assign(key, loader->asAsset());
+    }
+
+    if (done < pending.size()) {
+      // out of budget: what is left goes back at the front of the queue, for the next frame
+      Lock lock(mQueueMutex);
+      mPendingFinalization.insert(
+        mPendingFinalization.begin(), std::make_move_iterator(pending.begin() + static_cast<ptrdiff_t>(done)),
+        std::make_move_iterator(pending.end())
+      );
     }
 
     prune();

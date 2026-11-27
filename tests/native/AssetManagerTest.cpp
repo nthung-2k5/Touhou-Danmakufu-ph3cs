@@ -199,3 +199,27 @@ TEST_CASE("asset manager: many concurrent async loads (#8)") {
   for (const Rc<TestAsset> &a : assets) CHECK(a->state() == AssetState::Ready);
   CHECK(mgr.cachedCount() == static_cast<usize>(kCount));
 }
+
+TEST_CASE("asset manager: a synchronous request for an asset being preloaded waits for it instead of failing") {
+  tf::Executor executor;
+  TestManager mgr{executor};
+  const Rc<TestAsset> preloading = mgr.createAsync("preload_then_sync");
+  REQUIRE(preloading);
+  const Rc<TestAsset> direct = mgr.create("preload_then_sync"); // pumps update() until the worker's result is finalized
+  REQUIRE(direct);
+  CHECK(direct == preloading);
+  CHECK(direct->state() == AssetState::Ready);
+}
+
+TEST_CASE("asset manager: finalization is spread over frames but everything finishes") {
+  tf::Executor executor;
+  TestManager mgr{executor};
+  Vec<Rc<TestAsset>> assets;
+  for (int i = 0; i < 200; ++i) assets.push_back(mgr.createAsync(std::format("spread_{}", i)));
+  for (int frame = 0; frame < 2000; ++frame) {
+    mgr.update();
+    if (std::ranges::all_of(assets, [](const Rc<TestAsset> &a) { return a->isFinished(); })) break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  for (const Rc<TestAsset> &a : assets) CHECK(a->state() == AssetState::Ready);
+}

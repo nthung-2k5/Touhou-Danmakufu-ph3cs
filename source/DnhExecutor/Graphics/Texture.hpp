@@ -9,6 +9,10 @@
 namespace danmakufu {
 class AssetRegistry;
 
+// Taken around every use of the image and font libraries (SDL_image decoding, SDL_ttf font opening): they share code underneath and
+// do not stand being entered by several threads at once, and the texture preloading runs them on worker threads.
+Mutex &imageLibraryMutex();
+
 enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
 //****************************************************************************
@@ -173,6 +177,10 @@ public:
 
   // --- Creation Methods ---
   Rc<Texture> createFromFile(const String &path, bool genMipmap);
+  // Starts decoding the file on a worker thread and returns at once with a texture still in the Loading state (nullptr if the file
+  // is missing, or if the same file is already being preloaded). The GPU upload happens on the main thread, a little each frame, in
+  // update(); a createFromFile() of the same path meanwhile waits for it.
+  Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
   Rc<Texture>
   createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U, bool includeDepth = true, u32 samples = 0U);
   Rc<Texture> createFromPixels(const String &name, u32 width, u32 height, Vec<u8> pixels);
