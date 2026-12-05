@@ -104,6 +104,38 @@ if(TARGET DnhExecutor)
     SKIP_REGULAR_EXPRESSION "SKIP:"
   )
 
+  # Collision through the real executor, which the unit tests of the shapes cannot reach: collision_shapes checks that the
+  # engine hits with rectangles and capsules where it should (tests/collision/ShapeCheck.lua prints PASS or FAIL for each
+  # behaviour), and collision_hits compares what touched what, in order, with a committed report (CollisionMix.lua: lasers,
+  # erasing shots, bombs and every shape at once, which the ExRumia replay does not use).
+  set(DNH_COLLISION_TESTS "${CMAKE_CURRENT_SOURCE_DIR}/collision")
+  set(DNH_COLLISION_ARGUMENTS
+    "-DEXE=$<TARGET_FILE:DnhExecutor>"
+    "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+    "-DSOURCE=${DNH_COLLISION_TESTS}"
+    "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+  )
+  add_test(
+    NAME collision_shapes
+    COMMAND "${CMAKE_COMMAND}" ${DNH_COLLISION_ARGUMENTS}
+      -DNAME=collision_shapes -DSTAGE=ShapeCheck.lua -DMAX_FRAMES=1500
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/collision_shapes.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  add_test(
+    NAME collision_hits
+    COMMAND "${CMAKE_COMMAND}" ${DNH_COLLISION_ARGUMENTS}
+      -DNAME=collision_hits -DSTAGE=CollisionMix.lua -DMAX_FRAMES=1783
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/collision_hits.report.json"
+      "-DEXPECTED=${DNH_COLLISION_TESTS}/collision_hits.expected.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  set_tests_properties(collision_shapes collision_hits PROPERTIES
+    LABELS gpu
+    TIMEOUT 600
+    SKIP_REGULAR_EXPRESSION "SKIP:"
+  )
+
   # The same stage in C#, on the .NET backend (option DNH_ENABLE_DOTNET): it must reproduce the very same report.
   if(DNH_ENABLE_DOTNET)
     add_test(

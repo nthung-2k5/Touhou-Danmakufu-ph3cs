@@ -1,0 +1,39 @@
+#UserShotData
+
+shot_image = "./knife.png"
+
+// only a capsule, from the centre toward the tip (y is the top of the graphic)
+ShotData{
+	id = 900
+	rect = (0, 0, 32, 48)
+	render = ALPHA
+	collision_capsule = (3, 0, 0, 0, 18)
+}
+// only a small square on the graphic's right, where the yellow mark is
+ShotData{
+	id = 901
+	rect = (0, 0, 32, 48)
+	render = ALPHA
+	collision_rect = (6, 6, 13, 0)
+}
+// a circle in the middle and a bar across the bottom of the handle
+ShotData{
+	id = 902
+	rect = (0, 0, 32, 48)
+	render = ALPHA
+	collision = (4)
+	collision_rect = (20, 4, 0, -16)
+}
+// a rounded rectangle turned 45 degrees toward the top right
+ShotData{
+	id = 903
+	rect = (0, 0, 32, 48)
+	render = ALPHA
+	collision_rect = (24, 8, 10, 10, 45, 4)
+}
+// no hit area given: the default circle (32 / 3 - 3)
+ShotData{
+	id = 904
+	rect = (0, 0, 32, 48)
+	render = ALPHA
+}
