@@ -1,4 +1,39 @@
-# Third-party libraries fetched with CPM (the rest still come from vcpkg - see vcpkg.json).
+# Third-party libraries. The vcpkg packages (vcpkg.json) are found here, once, for every target; the rest are fetched
+# with CPM.
+
+# --- vcpkg ---------------------------------------------------------------------------------
+
+find_package(SDL3 CONFIG REQUIRED)
+find_package(SDL3_image CONFIG REQUIRED)
+find_package(SDL3_mixer CONFIG REQUIRED)
+find_package(SDL3_ttf CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
+find_package(zstd CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
+find_package(unofficial-luau CONFIG REQUIRED)
+find_package(unofficial-sodium CONFIG REQUIRED)
+find_package(cpuid CONFIG REQUIRED)
+find_package(assimp CONFIG REQUIRED)
+
+# Static triplets (x64-mingw-static, x64-linux) name these targets with a -static suffix, shared ones (x64-windows) without.
+if (TARGET SDL3_image::SDL3_image-static)
+    set(DNH_SDL3_IMAGE_TARGET SDL3_image::SDL3_image-static)
+else ()
+    set(DNH_SDL3_IMAGE_TARGET SDL3_image::SDL3_image)
+endif ()
+if (TARGET SDL3_mixer::SDL3_mixer-static)
+    set(DNH_SDL3_MIXER_TARGET SDL3_mixer::SDL3_mixer-static)
+else ()
+    set(DNH_SDL3_MIXER_TARGET SDL3_mixer::SDL3_mixer)
+endif ()
+
+# SDL3pp (external/SDL3pp), the header-only C++ wrapper of SDL3.
+add_library(SDL3pp INTERFACE)
+target_include_directories(SDL3pp SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/external")
+target_link_libraries(SDL3pp INTERFACE SDL3::SDL3)
+
+# --- CPM -----------------------------------------------------------------------------------
+#
 # Versions match what vcpkg.json used to pin. Every package is EXCLUDE_FROM_ALL so only the
 # targets we actually link get built (no tests/examples/tools), and static so nothing extra
 # has to be shipped beside the executable.

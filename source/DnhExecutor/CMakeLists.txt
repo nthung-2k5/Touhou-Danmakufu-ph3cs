@@ -1,5 +1,3 @@
-find_package(unofficial-luau CONFIG REQUIRED) # the Luau headers the generated bindings use
-
 # Embeds Graphics/shaders/*.glsl into a generated header (danmakufu::BuiltinShaders::<name>)
 # that Graphics/Shader.cpp includes to compile the built-in shaders at startup. Re-runs
 # whenever a .glsl file changes.
@@ -133,22 +131,6 @@ target_include_directories(DnhExecutor PRIVATE
     # gap: the plain "generated" dir above never covered this on its own.
     "${CMAKE_CURRENT_BINARY_DIR}/generated/Graphics"
 )
-
-find_package(cpuid CONFIG REQUIRED)
-find_package(SDL3_image CONFIG REQUIRED)
-if(TARGET SDL3_image::SDL3_image-static)
-  set(DNH_SDL3_IMAGE_TARGET SDL3_image::SDL3_image-static)
-else()
-  set(DNH_SDL3_IMAGE_TARGET SDL3_image::SDL3_image) # shared-library triplets (e.g. x64-windows)
-endif()
-find_package(SDL3_mixer CONFIG REQUIRED)
-if(TARGET SDL3_mixer::SDL3_mixer-static)
-  set(DNH_SDL3_MIXER_TARGET SDL3_mixer::SDL3_mixer-static)
-else()
-  set(DNH_SDL3_MIXER_TARGET SDL3_mixer::SDL3_mixer) # shared-library triplets (e.g. x64-windows)
-endif()
-find_package(SDL3_ttf CONFIG REQUIRED)
-find_package(assimp CONFIG REQUIRED)
 
 target_link_libraries(DnhExecutor PRIVATE
     DnhMain
