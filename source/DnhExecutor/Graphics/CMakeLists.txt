@@ -28,8 +28,6 @@ target_sources(DnhExecutor
     SystemPanel.hpp
     Texture.cpp
     Texture.hpp
-    TransitionEffect.cpp
-    TransitionEffect.hpp
     Types.hpp
     UBO.hpp
     Vertex.hpp

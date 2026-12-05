@@ -274,18 +274,6 @@ __pycache__/
 !/bin_th_dnh/license.txt
 !/bin_th_dnh/readme.txt
 
-# External Libraries
-/source/ext/*
-!/source/ext/.Information.txt
-!/source/ext/get-dependencies.py
-
-# External Libraries (Compiled .lib)
-/library/*
-!/library/.Information.txt
-
-# Steam API (Remove once the Steam integration is ready)
-/source/Steam/*
-
 # CMake build directories
 /build/
 
@@ -300,11 +288,6 @@ CTestTestfile.cmake
 
 # CMake presets user overrides
 CMakeUserPresets.json
-
-# code
-/source/GcLib/gstd/ArchiveEncryption.hpp
-
-# .NET build output
 
 # CMake out-of-source build trees (CLion, presets)
 /cmake-build-*/

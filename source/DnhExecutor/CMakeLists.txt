@@ -80,10 +80,6 @@ add_executable(DnhExecutor
     Objects/DxUtilityIntersection.cpp
     Objects/Shapes.hpp
 
-    Objects/gstd/Task.cpp
-    Objects/gstd/Task.hpp
-
-
     Common/StgCollisionDebug.cpp
     Common/StgCollisionDebug.hpp
     Common/StgCommon.cpp
@@ -130,7 +126,6 @@ endif()
 
 target_include_directories(DnhExecutor PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    Binding/include
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
     # Graphics/Shader.cpp does #include "shaders/Builtin.hpp" (relative to itself, i.e. as
     # if from Graphics/) but the generated header lives under generated/Graphics/shaders/,
@@ -140,7 +135,6 @@ target_include_directories(DnhExecutor PRIVATE
 )
 
 find_package(cpuid CONFIG REQUIRED)
-#find_package(PhysFS REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
 if(TARGET SDL3_image::SDL3_image-static)
   set(DNH_SDL3_IMAGE_TARGET SDL3_image::SDL3_image-static)
@@ -156,8 +150,6 @@ endif()
 find_package(SDL3_ttf CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 
-target_include_directories(DnhExecutor PRIVATE ${PHYSFS_INCLUDE_DIR})
-
 target_link_libraries(DnhExecutor PRIVATE
     DnhMain
     DnhInput
@@ -170,7 +162,6 @@ target_link_libraries(DnhExecutor PRIVATE
 
     cpuid::cpuid
     lfreist-hwinfo::hwinfo
-    #    ${PHYSFS_LIBRARY}
     glm::glm-header-only
     ${DNH_SDL3_IMAGE_TARGET}
     ${DNH_SDL3_MIXER_TARGET}

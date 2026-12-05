@@ -20,7 +20,7 @@ target_sources(DnhCore PUBLIC
 find_package(SDL3 CONFIG REQUIRED)
 
 target_precompile_headers(DnhCore PUBLIC include/Core/Std.hpp <SDL3pp/SDL3pp.h>)
-target_include_directories(DnhCore PUBLIC include PRIVATE include/Core include/Core/external)
+target_include_directories(DnhCore PUBLIC include PRIVATE include/Core)
 
 target_link_libraries(DnhCore PUBLIC quill::quill SDL3::SDL3 glm::glm-header-only)
 # glm/gtx/* (euler_angles, etc.) are opt-in experimental headers.
