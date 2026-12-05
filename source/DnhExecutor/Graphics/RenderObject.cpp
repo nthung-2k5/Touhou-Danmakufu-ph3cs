@@ -14,9 +14,10 @@ mat4 Transform::toMatrix() const {
   mat4 mat = glm::translate(mat4{1.f}, position);
   // Roll (Z) first, then pitch (X), then yaw (Y): D3DXMatrixRotationYawPitchRoll, the order of the original engine. So a flat
   // floor made with angleX = -90 turns in place with angleZ.
-  mat = glm::rotate(mat, angle.y, vec3{0, 1, 0});
-  mat = glm::rotate(mat, angle.x, vec3{1, 0, 0});
-  mat = glm::rotate(mat, angle.z, vec3{0, 0, 1});
+  // (each turn is only worked out when there is one: most objects, every shot among them, turn about z at most)
+  if (angle.y != 0.f) mat = glm::rotate(mat, angle.y, vec3{0, 1, 0});
+  if (angle.x != 0.f) mat = glm::rotate(mat, angle.x, vec3{1, 0, 0});
+  if (angle.z != 0.f) mat = glm::rotate(mat, angle.z, vec3{0, 0, 1});
   mat = glm::scale(mat, scale);
 
   if (relativeMatrix && !disableMatrixTransform) {
@@ -36,8 +37,9 @@ void RenderObject::recordIndexed(
 ) {
   if (indexCount == 0 || instanceCount == 0) return;
 
-  const Rc<Program> shader = ctx.shaderOverride ? ctx.shaderOverride
-                                                : (material.shader ? material.shader : defaultShader());
+  // (a reference: this runs for every draw call, and copying the pointer costs atomic reference counting)
+  const Rc<Program> &shader = ctx.shaderOverride ? ctx.shaderOverride
+                                                 : (material.shader ? material.shader : defaultShader());
   if (!shader || shader->state() != AssetState::Ready) return;
 
   GLState &state = GLState::instance();

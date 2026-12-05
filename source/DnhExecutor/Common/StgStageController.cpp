@@ -84,8 +84,8 @@ void StgStageController::Work() {
 // which enqueues into FrameRenderer. The STG-frame camera focus/clip is pushed into Graphics::camera2D() separately,
 // by StgStageInformation::SetStgFrameRect().
 void StgStageController::CollectRenderObjects() {
+  objectManagerMain_->PrepareRenderObject(); // sorts the objects into every layer's lists at once
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
-    objectManagerMain_->PrepareRenderObject();
     Vec<DxScriptObjectManager::RenderList> *renderLists = objectManagerMain_->GetRenderObjectListPointer(layer);
 
     const bool isWorldLayer = layer == RenderLayer::World;
@@ -110,9 +110,8 @@ void StgStageController::CollectRenderObjects() {
         intersectionManager_->RenderVisualizer();
       }
     }
-
-    objectManagerMain_->ClearRenderObject();
   }
+  objectManagerMain_->ClearRenderObject();
 }
 
 //*******************************************************************

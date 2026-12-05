@@ -180,6 +180,10 @@ ShaderManager::ShaderManager(tf::Executor &executor) : AssetManager{"Shader", ex
 
     mBuiltins.insert_or_assign(nameStr, program);
   }
+  mSprite2d = builtin("sprite2d");
+  mSprite3d = builtin("sprite3d");
+  mInstanced2d = builtin("instanced2d");
+  mInstanced3d = builtin("instanced3d");
 
   mInfoPanel = std::make_shared<AssetInfoPanel<Program>>("Shader", *this, infoColumns());
 }

@@ -131,7 +131,7 @@ public:
 
 protected:
   // The built-in shader to fall back to when material.shader is unset.
-  virtual Rc<Program> defaultShader() const = 0;
+  virtual const Rc<Program> &defaultShader() const = 0;
 
   // Shared draw-call plumbing used by every subclass: applies this object's blend/cull/depth
   // state, binds program/VAO/buffers/sampler/texture, writes CameraData+ObjectData (and
@@ -240,8 +240,9 @@ public:
   }
 
 protected:
-  Rc<Program> defaultShader() const override {
-    return ShaderManager::instance().builtin(is3D ? "sprite3d" : "sprite2d");
+  const Rc<Program> &defaultShader() const override {
+    const ShaderManager &shaders = ShaderManager::instance();
+    return is3D ? shaders.sprite3d() : shaders.sprite2d();
   }
 };
 
@@ -277,7 +278,7 @@ public:
   void destinationCenter();
 
 protected:
-  Rc<Program> defaultShader() const override { return ShaderManager::instance().builtin("sprite2d"); }
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite2d(); }
 };
 
 //****************************************************************************
@@ -312,7 +313,7 @@ public:
   PROPERTY(billboardMode, mBillboard)
 
 protected:
-  Rc<Program> defaultShader() const override { return ShaderManager::instance().builtin("sprite3d"); }
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite3d(); }
 };
 
 //****************************************************************************
@@ -364,7 +365,7 @@ public:
   void autoClearVertex(const bool clear) { mAutoClear = clear; }
 
 protected:
-  Rc<Program> defaultShader() const override { return ShaderManager::instance().builtin("sprite2d"); }
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite2d(); }
 };
 
 //****************************************************************************
@@ -407,7 +408,7 @@ public:
   }
 
 protected:
-  Rc<Program> defaultShader() const override { return ShaderManager::instance().builtin("instanced2d"); }
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().instanced2d(); }
 };
 
 class ParticleList3D final : public RenderObject {
@@ -445,6 +446,6 @@ public:
   InstanceData *instance(const size_t index) { return index < mInstances.size() ? &mInstances[index] : nullptr; }
 
 protected:
-  Rc<Program> defaultShader() const override { return ShaderManager::instance().builtin("instanced3d"); }
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().instanced3d(); }
 };
 } // namespace danmakufu

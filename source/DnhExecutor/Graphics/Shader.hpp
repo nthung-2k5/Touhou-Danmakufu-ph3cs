@@ -109,6 +109,18 @@ public:
   // (e.g. "sprite2d", "instanced3d", "display").
   Rc<Program> builtin(const String &name) const;
 
+  // The built-in shaders objects draw with when given none of their own: asked for by every draw call, so these are neither
+  // looked up by name nor copied
+  const Rc<Program> &sprite2d() const { return mSprite2d; }
+  const Rc<Program> &sprite3d() const { return mSprite3d; }
+  const Rc<Program> &instanced2d() const { return mInstanced2d; }
+  const Rc<Program> &instanced3d() const { return mInstanced3d; }
+
+private:
+  Rc<Program> mSprite2d, mSprite3d, mInstanced2d, mInstanced3d;
+
+public:
+
   Rc<AssetInfoPanel<Program>> infoPanel() const { return mInfoPanel; }
 };
 } // namespace danmakufu

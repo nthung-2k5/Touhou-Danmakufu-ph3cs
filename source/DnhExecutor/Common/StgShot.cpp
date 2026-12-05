@@ -1471,11 +1471,11 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
   float scaleX = 1.0f;
   float scaleY = 1.0f;
   D3DCOLOR color;
-  float angleZ = atan2f(move_.y, move_.x);
 
+  // This runs for every shot once per blend mode, and only one of those draws it: what only drawing needs is worked out here
   auto _Render = [&](StgShotData *pData, StgShotDataFrame *pFrame) {
     if (pData == nullptr || pFrame == nullptr) return;
-    _DefaultShotRender(pData, pFrame, sposx, sposy, angleZ, scaleX, scaleY, color, targetBlend);
+    _DefaultShotRender(pData, pFrame, sposx, sposy, atan2f(move_.y, move_.x), scaleX, scaleY, color, targetBlend);
   };
 
   if (delay_.time > 0) {
