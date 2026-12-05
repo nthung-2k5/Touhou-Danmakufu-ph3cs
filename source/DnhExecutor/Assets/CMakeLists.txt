@@ -1,4 +1,4 @@
-target_sources(DnhExecutor
+target_sources(DnhEngine
     PRIVATE
     AssetRegistry.cpp
 

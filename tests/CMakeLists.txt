@@ -15,17 +15,12 @@ add_library(doctest INTERFACE)
 target_include_directories(doctest SYSTEM INTERFACE "${doctest_SOURCE_DIR}")
 add_library(doctest::doctest ALIAS doctest)
 
-# The Luau headers: the stdlib tests fake the engine's `native` table with Luau C functions.
-find_package(unofficial-luau CONFIG REQUIRED)
-
 add_executable(DnhTests
     native/main.cpp
     native/ArchiveTest.cpp
     native/AssetManagerTest.cpp
     native/BinaryIOTest.cpp
     native/CollisionTest.cpp
-    # The shape tests are pure geometry, so the one file is built here too
-    "${CMAKE_SOURCE_DIR}/source/DnhExecutor/Objects/DxUtilityIntersection.cpp"
     native/CommonDataTest.cpp
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
@@ -52,15 +47,11 @@ target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURREN
 # The bundled Luau library, for the tests of its pure-Luau modules.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/luau/script/stdlib")
 
-target_include_directories(DnhTests PRIVATE
-    native
-    # Assets/AssetManager.hpp includes "File/FileManager.hpp" relative to DnhExecutor's root; the
-    # test never calls FileManager, so none of DnhExecutor's .cpp files are linked in.
-    "${CMAKE_SOURCE_DIR}/source/DnhExecutor"
-)
+target_include_directories(DnhTests PRIVATE native)
 
 target_link_libraries(DnhTests PRIVATE
     doctest::doctest
+    DnhEngine # only what the tests use is linked from it
     DnhCore
     DnhArchive::Reader
     DnhArchive::Writer
@@ -171,7 +162,6 @@ add_test(
 # The editor support for Luau scripts (luau/types): definition files for the engine's globals and typed stubs of the standard library.
 # LuauTypesCheck type-checks scripts against them the way luau-lsp does, so the declarations cannot drift from the real library:
 # the sample scripts of the game folder must check cleanly (nonstrict, as a script written without annotations would).
-find_package(unofficial-luau CONFIG REQUIRED)
 add_executable(LuauTypesCheck "${CMAKE_SOURCE_DIR}/tools/luau_check/LuauCheck.cpp")
 set_target_properties(LuauTypesCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 if(MINGW)

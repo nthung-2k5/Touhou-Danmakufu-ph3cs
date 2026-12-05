@@ -89,6 +89,8 @@ ctest --test-dir build/mingw          # native unit tests, plus the replay regre
 ctest --test-dir build/mingw -LE gpu   # without anything that needs a GL context (what CI runs)
 ```
 
+`DnhTests` (doctest, `tests/native`) links the engine library `DnhEngine`, which is all of `source/DnhExecutor` but the application loop (`Application.cpp`, the only file the executable adds), so a unit test can use any engine class that does not need a window or a GL context.
+
 `replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <lua file>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the scripts and assets are not under `bin_th_dnh/script/`. `luau_types` type-checks the bundled scripts against `luau/types` (the definitions an editor uses); `interop_bindings` checks that the generated script bindings match the C++ headers. Run it from a normal terminal, not a git-bash session, so the window can open.
 
 ## Original ph3sx README:

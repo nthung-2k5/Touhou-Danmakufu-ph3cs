@@ -16,8 +16,8 @@ add_custom_command(
     COMMENT "Embedding built-in GLSL shaders into Builtin.hpp"
 )
 
-add_executable(DnhExecutor
-    Application.cpp
+# The engine: everything of the executor but its application loop, as a library the executable and the tests link.
+add_library(DnhEngine STATIC
     MainWindow.cpp
 
     File/FileManager.cpp
@@ -101,7 +101,6 @@ add_executable(DnhExecutor
     Common/StgStageController.cpp
     Common/StgStageController.hpp
 
-    resource.h
     MainWindow.hpp
 
     File/FileManager.hpp
@@ -112,18 +111,10 @@ add_subdirectory(Audio)
 add_subdirectory(Graphics)
 add_subdirectory(Utility)
 
-set_target_properties(DnhExecutor PROPERTIES
-    OUTPUT_NAME ${DNH_EXECUTOR_NAME}
-)
-
-# Resource file (version info, icon, manifest). It's a Visual Studio UTF-16 .rc that GNU windres
-# can't read, so only MSVC builds embed it.
-if(MSVC)
-  target_sources(DnhExecutor PRIVATE DnhExecuter.rc)
-endif()
-
-target_include_directories(DnhExecutor PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(DnhEngine
+  # the engine's headers include each other from its root ("Graphics/Graphics.hpp"), and so do the executable and the tests
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+  PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
     # Graphics/Shader.cpp does #include "shaders/Builtin.hpp" (relative to itself, i.e. as
     # if from Graphics/) but the generated header lives under generated/Graphics/shaders/,
@@ -132,8 +123,10 @@ target_include_directories(DnhExecutor PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/generated/Graphics"
 )
 
-target_link_libraries(DnhExecutor PRIVATE
-    DnhMain
+target_link_libraries(DnhEngine PUBLIC
+    # MainWindow and Graphics use the inline members of the application class (Main/Application.hpp), but its entry point
+    # (main.cpp) belongs in the executable only
+    $<COMPILE_ONLY:DnhMain>
     DnhInput
     DnhConfiguration
     DnhArchive::Reader
@@ -152,6 +145,24 @@ target_link_libraries(DnhExecutor PRIVATE
     ctre::ctre
     assimp::assimp
 )
+
+# The executable: the entry point (DnhMain), the application loop and the Windows resources, over the engine.
+add_executable(DnhExecutor
+    Application.cpp
+    resource.h
+)
+
+set_target_properties(DnhExecutor PROPERTIES
+    OUTPUT_NAME ${DNH_EXECUTOR_NAME}
+)
+
+# Resource file (version info, icon, manifest). It's a Visual Studio UTF-16 .rc that GNU windres
+# can't read, so only MSVC builds embed it.
+if(MSVC)
+  target_sources(DnhExecutor PRIVATE DnhExecuter.rc)
+endif()
+
+target_link_libraries(DnhExecutor PRIVATE DnhMain DnhEngine)
 
 # The Luau side of the game folder: the standard library (script/stdlib) and the bundled scripts (ExRumia, the default player),
 # kept in luau/script and copied next to the executable on every build so an edited script is what the next run loads.
@@ -174,14 +185,14 @@ add_dependencies(DnhExecutor luau_scripts)
 if(DNH_ENABLE_DOTNET)
   add_subdirectory("${CMAKE_SOURCE_DIR}/external/Coral" "${CMAKE_BINARY_DIR}/external/Coral")
 
-  target_sources(DnhExecutor PRIVATE
+  target_sources(DnhEngine PRIVATE
       Scripting/DotNet/DotNetBackend.cpp
       Scripting/DotNet/DotNetBackend.hpp
       Scripting/DotNet/DotNetBindings.g.cpp
       Scripting/DotNet/DotNetBindings.hpp
   )
-  target_compile_definitions(DnhExecutor PRIVATE DNH_WITH_DOTNET=1)
-  target_link_libraries(DnhExecutor PRIVATE Coral.Native)
+  target_compile_definitions(DnhEngine PRIVATE DNH_WITH_DOTNET=1)
+  target_link_libraries(DnhEngine PRIVATE Coral.Native)
 
   # `dotnet build` of Coral.Managed, the script host and the sample scripts, one after the other: the script projects build
   # Danmakufu.Host into its own obj folder, which two builds running at once would fight over.
