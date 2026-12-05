@@ -45,19 +45,14 @@ jobs:
           "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure
-        shell: pwsh
-        run: >
-          cmake -S . -B build/ci -G Ninja
-          -DCMAKE_BUILD_TYPE=Debug
-          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-mingw-static
+        run: cmake --preset mingw-debug
 
       - name: Build
-        run: cmake --build build/ci --parallel
+        run: cmake --build --preset mingw-debug --parallel
 
       # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
       - name: Native tests
-        run: ctest --test-dir build/ci -LE gpu --output-on-failure
+        run: ctest --preset mingw-debug
 
   linux-gcc:
     runs-on: ubuntu-24.04
