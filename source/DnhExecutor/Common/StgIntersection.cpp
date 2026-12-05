@@ -10,6 +10,7 @@
 #include "Graphics/RenderObject.hpp"
 
 #include <chrono>
+#include <unordered_set>
 
 //*******************************************************************
 // StgIntersectionManager
@@ -130,9 +131,11 @@ void StgIntersectionManager::SnapshotHitboxes() {
   for (const auto &space : listSpace_)
     space->AppendTargets(targets);
 
-  // a target in two lists is drawn once
-  std::ranges::sort(targets);
-  targets.erase(std::ranges::unique(targets).begin(), targets.end());
+  // a target in two lists is drawn once, and shapes of one colour stay in the order the lists hold them: sorted by address
+  // instead, where they overlap would round differently on every run (and could from one frame to the next)
+  std::unordered_set<StgIntersectionTarget *> seen;
+  seen.reserve(targets.size());
+  std::erase_if(targets, [&seen](StgIntersectionTarget *target) { return !seen.insert(target).second; });
   std::ranges::stable_sort(targets, {}, [](StgIntersectionTarget *target) { return hitboxStyle(target).order; });
 
   hitboxes_.reserve(targets.size());
