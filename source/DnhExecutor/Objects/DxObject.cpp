@@ -1243,10 +1243,13 @@ void DxScriptObjectManager::CleanupObject() {
 }
 
 void DxScriptObjectManager::RenderList::Add(Rc<DxScriptObjectBase> &ptr) {
-  if (size >= list.size())
-    list.push_back(ptr);
+  // The slots are kept from frame to frame; `size` counts those in use, whether this one is reused or new. (Counting only
+  // the reused ones lost objects on every frame a list grew.)
+  if (size < list.size())
+    list[size] = ptr;
   else
-    list[size++] = ptr;
+    list.push_back(ptr);
+  ++size;
 }
 
 void DxScriptObjectManager::RenderList::Clear() {
