@@ -219,7 +219,7 @@ if(DNH_ENABLE_DOTNET)
   add_custom_target(dotnet_host
     COMMAND "${DOTNET_EXECUTABLE}" build "${CORAL_MANAGED_PROJECT}" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
     COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
-    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/samples/HelloSprite/HelloSprite.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSprite/HelloSprite.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/hello_cs" --nologo -v q
     # the default player and the ExRumia sample stage (next to their pictures, which the Luau copy of those folders provides)
     COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Scripts/DefaultPlayer/DefaultPlayer.csproj" -c ${DNH_DOTNET_CONFIG}

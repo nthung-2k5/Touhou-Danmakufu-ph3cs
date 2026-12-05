@@ -195,7 +195,7 @@ public sealed class Hello : DanmakufuScript
 ```
 
 A script project references `Danmakufu.Host` without copying it (`<Private>false</Private>`, `<ExcludeAssets>runtime</ExcludeAssets>`):
-see `managed/samples/HelloSprite/HelloSprite.csproj`, or start from the project template above.
+see `managed/Samples/HelloSprite/HelloSprite.csproj`, or start from the project template above.
 
 `[Script(...)]` is read from the assembly's metadata without loading it, which is how the script list is built. `Stage` defaults to
 `true`: the engine then runs the script as a stage, with the default player, the HUD and a key recording around it (which is what
