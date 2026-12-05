@@ -1020,11 +1020,11 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `autoDelete` | `boolean` | The shot is removed once it leaves the playfield (write-only). |
 | `damage` | `number` |  |
 | `penetration` | `number` | How many hits the shot survives. |
-| `setHitCircle` | `(self: Shot, radius: number, offsetX: number?, offsetY: number?) -> ()` | The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries. |
+| `setHitCircle` | `(self: Shot, radius: number, offsetX: number?, offsetY: number?) -> ()` | The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries. Loose and curved lasers ignore all the setHit and addHit methods. |
 | `addHitCircle` | `(self: Shot, radius: number, offsetX: number, offsetY: number) -> ()` | One more hit circle besides the shot's own; setHitCircle replaces them all. |
-| `setHitRect` | `(self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> ()` | The shot's own hit rectangle, in stage offsets from it; width runs along angle (degrees). Replaces its other hit areas. |
+| `setHitRect` | `(self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> ()` | The shot's own hit rectangle, in stage offsets from it; width runs along angle (degrees). Replaces its other hit areas. Not used by loose and curved lasers. |
 | `addHitRect` | `(self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> ()` | One more hit rectangle besides the shot's own. |
-| `setHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. |
+| `setHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. Not used by loose and curved lasers. |
 | `addHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | One more hit capsule besides the shot's own. |
 | `configureLaser` | `(self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> ()` | For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading. |
 | `delay` | `number` | ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt. |

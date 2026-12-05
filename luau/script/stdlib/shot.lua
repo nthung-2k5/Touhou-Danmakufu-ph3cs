@@ -89,7 +89,8 @@ function Shot.createCurveLaser(x, y, speed, angle, length, width, shotDataId, de
 end
 
 -- ObjShot_SetIntersectionCircleA1/A2: the shot's own hit circle (offset from its centre and radius) instead of the one its
--- graphic carries.
+-- graphic carries. Only normal shots and straight lasers use a script's own hit areas (these circles and the rectangles and
+-- capsules below): loose and curved lasers ignore them and keep hitting along their path.
 function Shot:setHitCircle(radius, offsetX, offsetY)
   native.Stg_Shot_SetIntersectionCircle(self.handle, offsetX or 0, offsetY or 0, radius, 0)
 end

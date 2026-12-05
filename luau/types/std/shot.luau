@@ -47,15 +47,15 @@ export type Shot = StgObject.StgObject & {
   damage: number,
   --- How many hits the shot survives.
   penetration: number,
-  --- The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries.
+  --- The shot's own hit circle (offset from its centre and radius) instead of the one its graphic carries. Loose and curved lasers ignore all the setHit and addHit methods.
   setHitCircle: (self: Shot, radius: number, offsetX: number?, offsetY: number?) -> (),
   --- One more hit circle besides the shot's own; setHitCircle replaces them all.
   addHitCircle: (self: Shot, radius: number, offsetX: number, offsetY: number) -> (),
-  --- The shot's own hit rectangle, in stage offsets from it; width runs along angle (degrees). Replaces its other hit areas.
+  --- The shot's own hit rectangle, in stage offsets from it; width runs along angle (degrees). Replaces its other hit areas. Not used by loose and curved lasers.
   setHitRect: (self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> (),
   --- One more hit rectangle besides the shot's own.
   addHitRect: (self: Shot, width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?) -> (),
-  --- The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas.
+  --- The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. Not used by loose and curved lasers.
   setHitCapsule: (self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> (),
   --- One more hit capsule besides the shot's own.
   addHitCapsule: (self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> (),
