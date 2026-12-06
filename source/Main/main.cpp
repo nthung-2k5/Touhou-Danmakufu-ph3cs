@@ -1,6 +1,8 @@
 #include "Application.hpp"
 
+#include <chrono>
 #include <iostream>
+#include <thread>
 
 #define SDL3PP_MAIN_USE_CLASS_CALLBACKS
 #include <SDL3pp/SDL3pp_main.h>

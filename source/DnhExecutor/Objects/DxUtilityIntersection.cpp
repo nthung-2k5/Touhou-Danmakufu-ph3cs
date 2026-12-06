@@ -2,6 +2,7 @@
 #include "DxIntersect.hpp"
 
 #include <cfloat>
+#include <cmath>
 #include <limits>
 #include <numbers>
 
@@ -12,7 +13,7 @@ using namespace danmakufu;
 //*******************************************************************
 Vec<DxPoint> DxIntersect::_Polygon_From_LineW(const DxWidthLine *line) {
   Vec<DxPoint> verts;
-  if (abs(line->GetWidth()) <= 1.0f) {
+  if (std::abs(line->GetWidth()) <= 1.0f) {
     verts.resize(2);
     verts[0] = DxPoint(line->GetX1(), line->GetY1());
     verts[1] = DxPoint(line->GetX2(), line->GetY2());
@@ -38,7 +39,7 @@ size_t DxIntersect::SplitWidthLine(DxLine *dest, const DxWidthLine *pSrcLine, fl
 
   float width = pSrcLine->GetWidth() * mulWidth;
 
-  if (abs(width) <= 1.0f) {
+  if (std::abs(width) <= 1.0f) {
     if (!bForceDouble) {
       dest[0] = *(dynamic_cast<const DxLine *>(pSrcLine));
       return 1U;
@@ -126,11 +127,11 @@ bool DxIntersect::Point_Line(const DxPoint *pos, const DxLine *line) {
   float dp_1 = (dx * dcy - dy * dcx) * i_dd;
   float dp_2 = (dx * dcx + dy * dcy) * i_dd;
 
-  return (dp_2 >= 0) && (dp_2 <= dd) && (abs(dp_1) <= MARGIN);
+  return (dp_2 >= 0) && (dp_2 <= dd) && (std::abs(dp_1) <= MARGIN);
 }
 
 bool DxIntersect::Point_LineW(const DxPoint *pos, const DxWidthLine *line) {
-  if (abs(line->GetWidth()) <= 1.0f) {
+  if (std::abs(line->GetWidth()) <= 1.0f) {
     return Point_Line(pos, dynamic_cast<const DxLine *>(line));
   }
   Vec<DxPoint> verts = _Polygon_From_LineW(line);
@@ -260,7 +261,7 @@ bool DxIntersect::Circle_Ellipse(const DxCircle *circle, const DxEllipse *ellips
   float dd = sqrtf(dx2 + dy2);
 
   // Eccentricity is negligible, just use a circle-circle intersection
-  if (abs(ea - eb) < 0.1) return dd <= (cr + ea);
+  if (std::abs(ea - eb) < 0.1) return dd <= (cr + ea);
 
   float th_c = dx / dd;
   float th_s = dy / dd;
@@ -326,8 +327,8 @@ bool DxIntersect::Circle_LineW(const DxCircle *circle, const DxWidthLine *line) 
   float rcos = dx / line_h;
   float rsin = dy / line_h;
 
-  float cross_x = abs(rcos * (cen_y - cy) - rsin * (cen_x - cx)) * 2.0f;
-  float cross_y = abs(rsin * (cen_y - cy) + rcos * (cen_x - cx)) * 2.0f;
+  float cross_x = std::abs(rcos * (cen_y - cy) - rsin * (cen_x - cx)) * 2.0f;
+  float cross_y = std::abs(rsin * (cen_y - cy) + rcos * (cen_x - cx)) * 2.0f;
 
   bool intersect_w = cross_x <= lw;
   bool intersect_h = cross_y <= line_h;
@@ -519,8 +520,8 @@ bool DxIntersect::LineW_Line(const DxWidthLine *line1, const DxLine *line2) {
 bool DxIntersect::LineW_LineW(const DxWidthLine *line1, const DxWidthLine *line2) {
   float wd1 = line1->GetWidth();
   float wd2 = line2->GetWidth();
-  bool bValid1 = abs(wd1) > 1.0f;
-  bool bValid2 = abs(wd2) > 1.0f;
+  bool bValid1 = std::abs(wd1) > 1.0f;
+  bool bValid2 = std::abs(wd2) > 1.0f;
   if (bValid1 && bValid2) {
     Vec<DxPoint> verts1 = _Polygon_From_LineW(line1);
     Vec<DxPoint> verts2 = _Polygon_From_LineW(line2);

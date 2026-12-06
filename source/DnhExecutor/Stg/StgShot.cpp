@@ -497,7 +497,7 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
       float r = 0;
       if (data.shotData->listFrame_.size() > 0) {
         irect &rect = data.shotData->listFrame_[0].rcSrc_;
-        r = std::min(abs(rect.width()), abs(rect.height())) / 3.0f - 3.0f;
+        r = std::min(std::abs(rect.width()), std::abs(rect.height())) / 3.0f - 3.0f;
       }
       data.shotData->listCol_.push_back(DxCircle(0, 0, r));
     }
@@ -1352,7 +1352,7 @@ StgIntersectionObject::IntersectionListType StgNormalShotObject::GetIntersection
 
 bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   float intersectionScale = (hitboxScale_.x + hitboxScale_.y) / 2.0f;
-  if (abs(intersectionScale) < 0.01f) return false;
+  if (std::abs(intersectionScale) < 0.01f) return false;
 
   // the script's own shapes (ObjShot_SetIntersectionCircleA1/A2 and the rectangles and capsules) are plain offsets in the
   // stage; only the graphic's turn with the shot
@@ -1527,7 +1527,7 @@ void StgNormalShotObject::SetShotDataID(int id) {
   bool bPreserveSpin = id < 0; // If id is negative, preserve angle and spin
 
   StgShotData *oldData = _GetShotData();
-  StgShotObject::SetShotDataID(abs(id));
+  StgShotObject::SetShotDataID(std::abs(id));
 
   StgShotData *shotData = _GetShotData();
   if (shotData != nullptr && oldData != shotData) {
@@ -1744,7 +1744,7 @@ bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     _SetOwnShapeTargets();
     return true;
   }
-  if (abs(hitboxScale_.x) < 0.01f) return false;
+  if (std::abs(hitboxScale_.x) < 0.01f) return false;
 
   float invLengthS = (1.0f - (1.0f - invalidLengthStart_) * hitboxScale_.y) * 0.5f;
   float invLengthE = (1.0f - (1.0f - invalidLengthEnd_) * hitboxScale_.y) * 0.5f;
@@ -1957,7 +1957,7 @@ bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *sho
   }
 
   float length = length_ * hitboxScale_.y;
-  if (abs(hitboxScale_.x) < 0.01f || abs(length) < 0.01f) return false;
+  if (std::abs(hitboxScale_.x) < 0.01f || std::abs(length) < 0.01f) return false;
 
   double posXE = position[0] + length * move_.x;
   double posYE = position[1] + length * move_.y;
@@ -2009,7 +2009,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
 
       vec2 rAngle(move_.y, -move_.x);
 
-      float _renderWd = std::max<float>(abs(widthRender_) * scaleX_, 2.0f) * scale_.x;
+      float _renderWd = std::max<float>(std::abs(widthRender_) * scaleX_, 2.0f) * scale_.x;
       float _renderLn = length_ * scale_.y;
 
       // Render from the laser center
@@ -2237,7 +2237,7 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     _SetOwnShapeTargets();
     return true;
   }
-  if (abs(hitboxScale_.x) < 0.01f || abs(hitboxScale_.y) < 0.01f) return false;
+  if (std::abs(hitboxScale_.x) < 0.01f || std::abs(hitboxScale_.y) < 0.01f) return false;
 
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
@@ -2720,7 +2720,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
               ss = speedBase_ + (speedArgument_ - speedBase_) * (tmp / (stk_cen - 1));
             }
           } else {
-            double tmp = abs((double)iStack - stk_cen);
+            double tmp = std::abs((double)iStack - stk_cen);
             ss = speedBase_ + (speedArgument_ - speedBase_) * (tmp / std::max<size_t>(1U, stk_cen - 1));
           }
         }
