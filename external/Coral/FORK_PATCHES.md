@@ -102,8 +102,11 @@ context uses, is then loaded once, and every context sees the same types.
 
 ## MinGW-w64 and .NET 11 (Touhou-Danmakufu-ph3cs, 2026-11-22)
 
-Vendored here for the .NET scripting backend (source/DnhExecutor/Scripting/DotNet). Only `Coral.Native` and `Coral.Managed`
-are kept; tests, examples and the Premake files are not. Four changes, so that Coral builds with the MinGW-w64 toolchain
+Vendored here for the .NET scripting backend (source/DnhExecutor/Scripting/DotNet), from upstream commit `31a0a1b1b4`
+(2026-12-04, "Restore FPUGuard default constructor on non-x86 targets"; first vendored from `320c90de59`). Only `Coral.Native`
+and `Coral.Managed` are kept; tests, examples and the Premake files are not. To update, copy those two folders from the new
+upstream commit and carry over the changes of the two sections below (seven files: the four named here, and `Assembly.hpp`,
+`Assembly.cpp`, `CoralManagedFunctions.hpp` for the symbols). Four changes, so that Coral builds with the MinGW-w64 toolchain
 this project uses and runs scripts that target net11.0:
 
 - `Coral.Native/Source/Coral/HostInstance.cpp`: `<ShlObj_core.h>` becomes `<shlobj.h>` (mingw-w64 has no `ShlObj_core.h`).
