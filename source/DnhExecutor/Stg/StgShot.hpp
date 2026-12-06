@@ -798,10 +798,33 @@ public:
     float widthMul = 1.0f;
   };
 
+  // The nodes, the newest first (index 0), in one ring of storage: once the laser is at its full length a new node takes
+  // the oldest one's place, so moving allocates nothing and the nodes stay next to each other in memory.
+  class NodeRing {
+    Vec<LaserNode> slots_; // all of them hold nodes or are free; the ring's capacity
+    size_t head_ = 0;      // the newest node's slot
+    size_t count_ = 0;
+
+    [[nodiscard]] size_t _Slot(const size_t index) const {
+      const size_t slot = head_ + index;
+      return slot < slots_.size() ? slot : slot - slots_.size();
+    }
+
+  public:
+    [[nodiscard]] size_t size() const { return count_; }
+    [[nodiscard]] bool empty() const { return count_ == 0; }
+
+    LaserNode &operator[](const size_t index) { return slots_[_Slot(index)]; }
+    const LaserNode &operator[](const size_t index) const { return slots_[_Slot(index)]; }
+
+    // `node` becomes the newest; the oldest ones past `maxCount` are dropped (as the list's push_front + pop_back did)
+    void PushFront(const LaserNode &node, size_t maxCount);
+  };
+
   enum { MAP_NORMAL, MAP_CAPPED };
 
 protected:
-  std::list<LaserNode> listPosition_;
+  NodeRing listPosition_;
   // The body is a triangle strip (2 vertices a node) the shot manager's StripBatchPool draws, built directly in world space
   // each frame - see StgCurveLaserObject::Render. Its single-quad delay/spawn-flash effect goes through
   // StgShotObject::_DefaultShotRender like every other shot's quad.
@@ -834,12 +857,11 @@ public:
   void SetTipCapping(bool enable) { bCap_ = enable; }
 
   LaserNode CreateNode(const vec2 &pos, const vec2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
-  bool GetNode(size_t indexNode, std::list<LaserNode>::iterator &res);
-  void GetNodePointerList(Vec<LaserNode *> *listRes);
   [[nodiscard]] size_t GetNodeCount() const { return listPosition_.size(); }
   // The node `index` places from the head (0 = the newest); nullptr when there is no such node.
   LaserNode *GetNodeAt(size_t index);
-  std::list<LaserNode>::iterator PushNode(const LaserNode &node);
+  // `node` becomes the newest (index 0); the oldest ones past the laser's length are dropped
+  void PushNode(const LaserNode &node);
 };
 
 //*******************************************************************

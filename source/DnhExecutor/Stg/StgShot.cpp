@@ -2178,38 +2178,36 @@ StgCurveLaserObject::LaserNode StgCurveLaserObject::CreateNode(const vec2 &pos, 
   return node;
 }
 
-bool StgCurveLaserObject::GetNode(size_t indexNode, std::list<LaserNode>::iterator &res) {
-  // Search from whichever end is closer to the target node index
-  size_t listSizeMax = listPosition_.size();
-  if (indexNode >= listSizeMax) {
-    res = listPosition_.end();
-    return false;
+void StgCurveLaserObject::NodeRing::PushFront(const LaserNode &node, const size_t maxCount) {
+  if (maxCount == 0) {
+    count_ = 0;
+    return;
   }
-  if (indexNode < listSizeMax / 2U)
-    res = std::next(listPosition_.begin(), indexNode);
-  else
-    res = std::next(listPosition_.rbegin(), listSizeMax - indexNode).base();
-  return res != listPosition_.end();
+  // The oldest nodes are the last ones: dropping them is counting fewer
+  if (count_ >= maxCount) count_ = maxCount - 1;
+
+  if (count_ == slots_.size()) {
+    // Full below the length: a bigger ring, the nodes in order from its first slot
+    const size_t capacity = std::max(count_ + 1, std::min(maxCount, std::max<size_t>(8, slots_.size() * 2)));
+    Vec<LaserNode> slots(capacity);
+    for (size_t i = 0; i < count_; ++i)
+      slots[i] = (*this)[i];
+    slots_ = MOVE(slots);
+    head_ = 0;
+  }
+
+  head_ = head_ == 0 ? slots_.size() - 1 : head_ - 1;
+  slots_[head_] = node;
+  ++count_;
 }
 
 StgCurveLaserObject::LaserNode *StgCurveLaserObject::GetNodeAt(size_t index) {
-  std::list<LaserNode>::iterator node;
-  return GetNode(index, node) ? &*node : nullptr;
+  return index < listPosition_.size() ? &listPosition_[index] : nullptr;
 }
 
-void StgCurveLaserObject::GetNodePointerList(Vec<LaserNode *> *listRes) {
-  listRes->resize(listPosition_.size(), nullptr);
-  size_t i = 0;
-  for (LaserNode &iNode : listPosition_) {
-    (*listRes)[i++] = &iNode;
-  }
-}
-
-std::list<StgCurveLaserObject::LaserNode>::iterator StgCurveLaserObject::PushNode(const LaserNode &node) {
-  listPosition_.push_front(node);
-  while (listPosition_.size() > length_)
-    listPosition_.pop_back();
-  return listPosition_.begin();
+void StgCurveLaserObject::PushNode(const LaserNode &node) {
+  // (a negative length keeps every node, as the list's size_t comparison did)
+  listPosition_.PushFront(node, length_ < 0 ? SIZE_MAX : static_cast<size_t>(length_));
 }
 
 void StgCurveLaserObject::_DeleteInAutoClip() {
@@ -2221,13 +2219,14 @@ void StgCurveLaserObject::_DeleteInAutoClip() {
   irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   // Checks if the node is within the bounding rect
-  auto PredicateNodeInRect = [&](LaserNode &node) {
-    return rcDeleteClip.contains(ivec2{static_cast<int>(node.pos.x), static_cast<int>(node.pos.y)});
-  };
-  auto itrFind = std::find_if(listPosition_.begin(), listPosition_.end(), PredicateNodeInRect);
+  bool anyNodeInRect = false;
+  for (size_t i = 0; i < listPosition_.size() && !anyNodeInRect; ++i) {
+    const LaserNode &node = listPosition_[i];
+    anyNodeInRect = rcDeleteClip.contains(ivec2{static_cast<int>(node.pos.x), static_cast<int>(node.pos.y)});
+  }
 
   // Can't find any node within the bounding rect
-  if (itrFind == listPosition_.end()) {
+  if (!anyNodeInRect) {
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
   }
@@ -2258,8 +2257,7 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   int posInvalidE = (int)(countPos * iLengthE);
   float iWidth = widthIntersection_ * hitboxScale_.x;
 
-  auto itr = listPosition_.begin();
-  for (size_t iPos = 0; iPos < countIntersection; ++iPos, ++itr) {
+  for (size_t iPos = 0; iPos < countIntersection; ++iPos) {
     IntersectionPairType *pPair = &listIntersectionTarget_[iPos];
 
     if ((int)iPos < posInvalidS || (int)iPos > posInvalidE) {
@@ -2270,9 +2268,8 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     auto *pTarget = targetInSlot<StgIntersectionTarget_Line>(*pPair, StgIntersectionTarget::SHAPE_LINE);
     pPair->first = true;
 
-    auto itrNext = std::next(itr);
-    vec2 *nodeS = &itr->pos;
-    vec2 *nodeE = &itrNext->pos;
+    const vec2 *nodeS = &listPosition_[iPos].pos;
+    const vec2 *nodeE = &listPosition_[iPos + 1].pos;
 
     DxWidthLine *pDstLine = &pTarget->GetLine();
     *pDstLine = DxWidthLine(nodeS->x, nodeS->y, nodeE->x, nodeE->y, iWidth);
@@ -2368,13 +2365,12 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
           size_t iPos = 0;
           float remLen = rcMidPt;
 
-          auto tryCap = [&](auto itr) -> bool {
+          auto tryCap = [&](size_t node, size_t nodeNext) -> bool {
             if (i > halfPos) // Auto-fails if cap crosses the half-way point
               return false;
 
-            auto itrNext = std::next(itr);
-            vec2 *pos = &itr->pos;
-            vec2 *posNext = &itrNext->pos;
+            const vec2 *pos = &listPosition_[node].pos;
+            const vec2 *posNext = &listPosition_[nodeNext].pos;
             // vec2* off = &itr->vertOff[0];
             // float wid = std::max(hypotf(off->x, off->y) * 2, 1.0f);
             float incDist = hypotf(posNext->x - pos->x, posNext->y - pos->y) * incDistFactor;
@@ -2388,20 +2384,17 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
             return true;
           };
 
-          auto itrHead = listPosition_.begin();
-          auto itrTail = listPosition_.rbegin();
-          auto itrHeadEnd = listPosition_.rend();
-          auto itrTailEnd = listPosition_.end();
-
+          // From the head towards the tail, then from the tail towards the head (tryCap fails before it reaches the
+          // other end, so the node after the one it caps always exists)
           bCappable = true;
-          for (auto &itr = itrHead; bCappable && remLen > 0 && itr != itrTailEnd; ++itr, ++i, ++iPos)
-            bCappable = tryCap(itr);
+          for (size_t node = 0; bCappable && remLen > 0 && node < countPos; ++node, ++i, ++iPos)
+            bCappable = tryCap(node, node + 1);
 
           i = 0;
           iPos = countPos - 2; // Ends straight up do not work otherwise?
           remLen = rcMidPt;
-          for (auto &itr = itrTail; bCappable && remLen > 0 && itr != itrHeadEnd; ++itr, ++i, --iPos)
-            bCappable = tryCap(itr);
+          for (size_t fromTail = 0; bCappable && remLen > 0 && fromTail < countPos; ++fromTail, ++i, --iPos)
+            bCappable = tryCap(countPos - 1 - fromTail, countPos - 2 - fromTail);
         }
         if (!bCappable) // If capping fails (or is disabled), just use the regular increment
           std::fill(listRectIncrement_.begin(), listRectIncrement_.end(), rcInc);
@@ -2430,8 +2423,8 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       float inv_halfPos = 1.0f / halfPos, inv_halfPosDec = 1.0f / (halfPos - 1);
       float halfWidthRender = widthRender_ / 2.0f;
 
-      size_t iPos = 0U;
-      for (auto &node : listPosition_) {
+      for (size_t iPos = 0U; iPos < countPos; ++iPos) {
+        const LaserNode &node = listPosition_[iPos];
         float nodeAlpha = baseAlpha;
         if (iPos > halfPos)
           nodeAlpha = Math::Lerp::Linear(baseAlpha, tipAlpha, (iPos - halfPos + 1) * inv_halfPos);
@@ -2464,7 +2457,6 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
         }
 
         rectV += listRectIncrement_[iPos];
-        ++iPos;
       }
     }
   }
@@ -2485,12 +2477,9 @@ void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
     };
 
     float lengthAcc = 0.0;
-    for (auto itr = listPosition_.begin(); itr != listPosition_.end(); itr++) {
-      auto itrNext = std::next(itr);
-      if (itrNext == listPosition_.end()) break;
-
-      vec2 *pos = &itr->pos;
-      vec2 *posNext = &itrNext->pos;
+    for (size_t iPos = 0; iPos + 1 < listPosition_.size(); ++iPos) {
+      const vec2 *pos = &listPosition_[iPos].pos;
+      const vec2 *posNext = &listPosition_[iPos + 1].pos;
       float nodeDist = hypotf(posNext->x - pos->x, posNext->y - pos->y);
       lengthAcc += nodeDist;
 
