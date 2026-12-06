@@ -90,8 +90,6 @@ private:
 
   //-----------------------------------------------------------
 
-  Box<BufferManager> mBufferManager{nullptr};
-
   FogData mFogData{
     .color = {0, 0, 0, 0},
     .start = 0,

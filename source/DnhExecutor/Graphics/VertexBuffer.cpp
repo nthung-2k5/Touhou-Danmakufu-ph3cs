@@ -59,30 +59,6 @@ void GraphicsBuffer::grow(const size_t newSize) {
 }
 
 //****************************************************************************
-// BufferManager
-//****************************************************************************
-GraphicsBuffer *BufferManager::createBuffer(const String &name, BufferType type, BufferUsage usage, size_t size) {
-  auto buffer = std::make_unique<GraphicsBuffer>(name, type, usage, size);
-  auto *ptr = buffer.get();
-  mBuffers[name] = MOVE(buffer);
-  return ptr;
-}
-
-GraphicsBuffer *BufferManager::buffer(const String &name) {
-  if (const auto it = mBuffers.find(name); it != mBuffers.end()) {
-    return it->second.get();
-  }
-  return nullptr;
-}
-
-template <typename T> void BufferManager::updateBuffer(const String &name, Span<T> data, const size_t elementOffset) {
-  if (const auto it = mBuffers.find(name); it != mBuffers.end()) {
-    auto byteSpan = memory::asBytes(data);
-    it->second->update(byteSpan, elementOffset * sizeof(T));
-  }
-}
-
-//****************************************************************************
 // UniformStream
 //****************************************************************************
 UniformStream::~UniformStream() { shutdown(); }

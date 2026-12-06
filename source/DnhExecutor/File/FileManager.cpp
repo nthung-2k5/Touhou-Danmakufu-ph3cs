@@ -148,30 +148,3 @@ void FileManager::reset(const path_t &path, const bool updateDirectoryTree) {
     );
   }
 }
-
-const String SystemValueManager::RECORD_SYSTEM = "__RECORD_SYSTEM__";
-const String SystemValueManager::RECORD_SYSTEM_GLOBAL = "__RECORD_SYSTEM_GLOBAL__";
-
-SystemValueManager::SystemValueManager() {
-  mRecordMap[RECORD_SYSTEM] = std::make_unique<RecordBuffer>();
-  mRecordMap[RECORD_SYSTEM_GLOBAL] = std::make_unique<RecordBuffer>();
-}
-
-SystemValueManager::~SystemValueManager() = default;
-
-void SystemValueManager::clearRecordBuffer(const String &key) {
-  if (!exists(key)) return;
-  mRecordMap[key]->clear();
-}
-
-bool SystemValueManager::exists(const String &key) const { return mRecordMap.contains(key); }
-
-bool SystemValueManager::exists(const String &keyRecord, const String &keyValue) const {
-  const RecordBuffer *record = getRecordBuffer(keyRecord);
-  return record != nullptr && record->exists(keyValue);
-}
-
-const RecordBuffer *SystemValueManager::getRecordBuffer(const String &key) const {
-  if (const auto itr = mRecordMap.find(key); itr != mRecordMap.end()) return itr->second.get();
-  return nullptr;
-}

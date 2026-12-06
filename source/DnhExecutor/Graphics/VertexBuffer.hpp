@@ -75,20 +75,6 @@ public:
   GraphicsBuffer &buffer() { return mBuffer; }
 };
 
-class BufferManager final : Singleton<BufferManager> {
-  friend class Singleton;
-
-public:
-  GraphicsBuffer *createBuffer(const String &name, BufferType type, BufferUsage usage, size_t size);
-
-  template <typename T> void updateBuffer(const String &name, Span<T> data, size_t elementOffset = 0);
-
-  GraphicsBuffer *buffer(const String &name);
-
-private:
-  HashMap<String, Box<GraphicsBuffer>> mBuffers;
-};
-
 //****************************************************************************
 // UniformStream
 //	Replaces the old per-draw "push uniform data" model. One persistently-mapped UBO is split into

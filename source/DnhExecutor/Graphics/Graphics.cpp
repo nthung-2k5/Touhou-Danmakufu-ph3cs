@@ -39,8 +39,6 @@ bool Graphics::initialize(const MainWindow *window, const GraphicsConfig &config
   GLState::instance().initialize();
   UniformStream::instance().initialize();
 
-  inst.mBufferManager = std::make_unique<BufferManager>();
-
   inst.resetCamera();
   inst.resetDeviceState();
   inst.resetDisplaySettings();

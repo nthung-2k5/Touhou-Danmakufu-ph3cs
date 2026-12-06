@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Archive/ArchiveFile.hpp"
-#include "Configuration/RecordBuffer.hpp"
 
 #include "Core/Exception.hpp"
 #include "Core/Path.hpp"
@@ -42,27 +41,5 @@ public:
   bool directoryExists(Str path) const;
 
   Rc<Stream> getFileStream(Str path) const;
-};
-
-class SystemValueManager final : Singleton<SystemValueManager> {
-  friend class Singleton;
-
-public:
-  const static String RECORD_SYSTEM;
-  const static String RECORD_SYSTEM_GLOBAL;
-
-private:
-  SystemValueManager();
-  ~SystemValueManager() override;
-
-  BTreeMap<String, Box<RecordBuffer>> mRecordMap;
-
-public:
-  void clearRecordBuffer(const String &key);
-
-  bool exists(const String &key) const;
-  bool exists(const String &keyRecord, const String &keyValue) const;
-
-  const RecordBuffer *getRecordBuffer(const String &key) const;
 };
 } // namespace danmakufu
