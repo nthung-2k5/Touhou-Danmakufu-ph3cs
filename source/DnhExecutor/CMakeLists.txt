@@ -162,9 +162,26 @@ endif()
 
 target_link_libraries(DnhExecutor PRIVATE DnhMain DnhEngine)
 
-# The Luau side of the game folder: the standard library (script/stdlib) and the bundled scripts (ExRumia, the default player),
-# kept in luau/script and copied next to the executable on every build so an edited script is what the next run loads.
-add_custom_target(luau_scripts
+# The rest of the game folder, copied next to the executable on every build so an edited file is what the next run loads:
+#  - local assets that are not in the repository (the ph3sx files the bundled scripts use: script/default_system, the ExRumia
+#    and default player pictures), from DNH_GAME_ASSETS_DIR when that folder exists (configure again after creating it)
+#  - game/: the system pictures and scripts the engine itself loads (resource/), the license and the readme
+#  - the Luau side: the standard library (script/stdlib) and the bundled scripts (ExRumia, the default player) from luau/script
+# in that order, so the repository's files win over stale local copies.
+set(DNH_GAME_ASSETS_DIR "${CMAKE_SOURCE_DIR}/game-assets" CACHE PATH
+    "Local game files that are not in the repository, copied into the game folder on every build when the folder exists")
+set(DNH_COPY_GAME_ASSETS)
+if(IS_DIRECTORY "${DNH_GAME_ASSETS_DIR}")
+  set(DNH_COPY_GAME_ASSETS COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${DNH_GAME_ASSETS_DIR}" "$<TARGET_FILE_DIR:DnhExecutor>")
+else()
+  message(STATUS "No local game assets at ${DNH_GAME_ASSETS_DIR}: the bundled scripts will miss the ph3sx pictures, and the "
+    "replay and collision tests skip themselves")
+endif()
+add_custom_target(game_files
+  ${DNH_COPY_GAME_ASSETS}
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${CMAKE_SOURCE_DIR}/game" "$<TARGET_FILE_DIR:DnhExecutor>"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
     "${CMAKE_SOURCE_DIR}/luau/script" "$<TARGET_FILE_DIR:DnhExecutor>/script"
   # what an editor with luau-lsp needs for completion and type checking: the definitions (types/) and the settings that point at them
@@ -175,9 +192,9 @@ add_custom_target(luau_scripts
   # starter scripts to copy under script/ (see template/README.md)
   COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
     "${CMAKE_SOURCE_DIR}/luau/template" "$<TARGET_FILE_DIR:DnhExecutor>/template"
-  COMMENT "Copying the Luau scripts and their editor definitions"
+  COMMENT "Copying the game files, the Luau scripts and their editor definitions"
   VERBATIM)
-add_dependencies(DnhExecutor luau_scripts)
+add_dependencies(DnhExecutor game_files)
 
 # The .NET scripting backend (option DNH_ENABLE_DOTNET): Coral hosts the runtime, managed/Danmakufu.Host is the scripts' API.
 if(DNH_ENABLE_DOTNET)

@@ -5,7 +5,7 @@
 #              REPORT (where the run writes its report), MAX_FRAMES. Optional: PLAYER (player script file relative to
 #              WORKDIR) and PLAYER_TYPE; without them the stage runs with the default player script.
 #
-# The script files and their assets are copied under bin_th_dnh/script by the build (from luau/script); when they are missing the test
+# The script files and their assets are copied into the game folder's script/ by the build (from luau/script and game-assets/); when they are missing the test
 # prints "SKIP:" and CTest reports it as skipped (SKIP_REGULAR_EXPRESSION).
 
 foreach(required EXE WORKDIR SCRIPT TYPE REPLAY EXPECTED REPORT)

@@ -60,7 +60,9 @@ cmake -S . -B build/mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug \
 cmake --build build/mingw
 ```
 
-Executables land in `bin_th_dnh/`, and the build copies the Luau scripts (`luau/script`), the editor definitions (`luau/types`) and the starter template (`luau/template`) next to them. Assets the ph3sx scripts use (`script/default_system`, `resource/`) come from the ph3sx distribution and are not part of this repository.
+Each build tree has its own game folder, `<build tree>/bin` (`build/mingw-debug/bin` with the presets), so a Debug and a Release build never overwrite each other. The executables land there, and the build copies next to them the game files in `game/` (`resource/`, the readme and license), the Luau scripts (`luau/script`), the editor definitions (`luau/types`) and the starter template (`luau/template`).
+
+The assets the ph3sx scripts and the regression tests use (`script/default_system`, the ExRumia images, the default player's images and shot data) come from the ph3sx distribution and are not part of this repository. Put them in `game-assets/` at the top of the checkout (ignored by git; it mirrors the game folder, e.g. `game-assets/script/default_system/Default_ShotData.txt`) and every build copies them into its game folder. Point `-DDNH_GAME_ASSETS_DIR=<folder>` somewhere else to keep them outside the checkout. Nothing is copied back: settings and replays the game writes stay in that build's `bin/`.
 
 ### Linux
 
@@ -79,7 +81,7 @@ Things to know on Linux:
 - The renderer needs an **OpenGL 4.6 core** context. On WSLg the driver reports a lower version unless you set `MESA_GL_VERSION_OVERRIDE=4.6 MESA_GLSL_VERSION_OVERRIDE=460` (it then renders with Mesa's software rasteriser, llvmpipe, at a few frames per second). A machine with a real driver does not need the override.
 - File names are case sensitive there. Scripts written on Windows often get the case or the slashes of a path wrong, so the engine accepts `\` and finds a file whose name differs only by case, logging a warning each time.
 - The presets tell CMake to ignore the system zlib config in `/usr/lib64/cmake/ZLIB`: distribution zlib-ng packages ship one that clashes with vcpkg's zlib.
-- The ph3sx assets (`script/`, `resource/`) are not part of this repository; copy them next to the executable like on Windows.
+- The ph3sx assets (`script/`, `resource/`) are not part of this repository; put them in `game-assets/` like on Windows.
 - Hosted CI has a `linux-gcc` job, but it has never run on a hosted runner.
 
 ### Tests
@@ -91,7 +93,7 @@ ctest --test-dir build/mingw -LE gpu   # without anything that needs a GL contex
 
 `DnhTests` (doctest, `tests/native`) links the engine library `DnhEngine`, which is all of `source/DnhExecutor` but the application loop (`Application.cpp`, the only file the executable adds), so a unit test can use any engine class that does not need a window or a GL context.
 
-`replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <lua file>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the scripts and assets are not under `bin_th_dnh/script/`. `luau_types` type-checks the bundled scripts against `luau/types` (the definitions an editor uses); `interop_bindings` checks that the generated script bindings match the C++ headers. Run it from a normal terminal, not a git-bash session, so the window can open.
+`replay_regression` plays `tests/replays/exrumia_synthetic.rpy` back through the real executor (`th_dnh_ph3sx --replay-test <rpy> --script <lua file>`) and compares the trace it writes with `tests/replays/exrumia_synthetic.expected.json`. A stage is deterministic given its seed and keys, so any change to gameplay shows up as a different hash. It skips itself when the assets are not in the game folder (see `game-assets/` above). `luau_types` type-checks the bundled scripts against `luau/types` (the definitions an editor uses); `interop_bindings` checks that the generated script bindings match the C++ headers. Run it from a normal terminal, not a git-bash session, so the window can open.
 
 ## Original ph3sx README:
 

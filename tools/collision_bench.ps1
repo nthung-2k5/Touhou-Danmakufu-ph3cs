@@ -5,19 +5,20 @@
   Each scenario runs the stress stage as a replay test (as fast as the machine allows, vsync off) with --collision-stats and
   prints the median times. Use a Release build: a Debug build's numbers say nothing about the game.
 .EXAMPLE
-  cmake --preset mingw-release -DDNH_EXECUTOR_NAME=th_dnh_ph3sx_release   # a name of its own: every build writes to bin_th_dnh
-  cmake --build build/mingw-release --target DnhExecutor
-  pwsh tools/collision_bench.ps1
+  cmake --preset mingw-release
+  cmake --build --preset mingw-release --target DnhExecutor
+  pwsh tools/collision_bench.ps1                       # -Game <build tree>/bin for another build
 #>
 param(
-  [string]$Exe = "th_dnh_ph3sx_release.exe",
+  [string]$Game = "",
+  [string]$Exe = "th_dnh_ph3sx.exe",
   [int]$Frames = 660,
   [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) "dnh-collision-bench")
 )
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path $PSScriptRoot -Parent
-$game = Join-Path $root "bin_th_dnh"
+$game = if ($Game) { $Game } else { Join-Path $root "build/mingw-release/bin" }
 $exePath = Join-Path $game $Exe
 if (-not (Test-Path $exePath)) { throw "No executable at $exePath (see the example in this script's help)" }
 

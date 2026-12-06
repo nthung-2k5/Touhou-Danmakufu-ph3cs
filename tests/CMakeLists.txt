@@ -63,7 +63,7 @@ target_link_libraries(DnhTests PRIVATE
 )
 target_compile_features(DnhTests PRIVATE cxx_std_23)
 
-# Built into the build tree rather than bin_th_dnh/ so test runs never touch the game's working
+# Built into <build tree>/tests rather than the game folder (<build tree>/bin) so test runs never touch the game's working
 # directory (config.dat, replays, ...).
 set_target_properties(DnhTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
 

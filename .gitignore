@@ -266,11 +266,10 @@ __pycache__/
 # Code Backups
 /.bk/
 
-# Compiled Binaries & Script Files
-/bin_th_dnh/*
-!/bin_th_dnh/resource/
-!/bin_th_dnh/license.txt
-!/bin_th_dnh/readme.txt
+# The game folder the build used to write into (now <build tree>/bin), and local game files that are not in the
+# repository, which every build copies into its game folder (DNH_GAME_ASSETS_DIR)
+/bin_th_dnh/
+/game-assets/
 
 # CMake build directories
 /build/
