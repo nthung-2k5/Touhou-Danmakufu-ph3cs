@@ -267,9 +267,7 @@ __pycache__/
 /.bk/
 
 # Compiled Binaries & Script Files
-/bin_ext/*
 /bin_th_dnh/*
-!/bin_ext/FileArchiver_readme.txt
 !/bin_th_dnh/resource/
 !/bin_th_dnh/license.txt
 !/bin_th_dnh/readme.txt
