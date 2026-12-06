@@ -44,9 +44,9 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-${{ github.run_id }}
           restore-keys: |
-            deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-
+            deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-
             deps-windows-mingw-
 
       - name: Install vcpkg
@@ -71,7 +71,7 @@ jobs:
           key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build --preset mingw-debug --parallel
+        run: cmake --build --preset mingw-debug --parallel -- -k 0
 
       - name: Native tests
         run: ctest --preset mingw-debug
@@ -100,9 +100,9 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          key: deps-windows-msvc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
           restore-keys: |
-            deps-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-windows-msvc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
             deps-windows-msvc-
 
       - name: Install vcpkg
@@ -125,7 +125,7 @@ jobs:
           key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build --preset msvc-debug --parallel
+        run: cmake --build --preset msvc-debug --parallel -- -k 0
 
       - name: Native tests
         run: ctest --preset msvc-debug
@@ -144,7 +144,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++-14 ninja-build cmake pkg-config autoconf automake libtool nasm bison flex \
+            g++-14 ninja-build cmake pkg-config autoconf autoconf-archive automake libtool nasm bison flex \
             libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
             libxtst-dev libxrender-dev libxinerama-dev libwayland-dev libxkbcommon-dev wayland-protocols \
             libegl1-mesa-dev libgl-dev libgbm-dev libdrm-dev libdecor-0-dev libibus-1.0-dev libasound2-dev \
@@ -159,9 +159,9 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
           restore-keys: |
-            deps-linux-gcc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
             deps-linux-gcc-
 
       - name: Install vcpkg
@@ -183,7 +183,7 @@ jobs:
           key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build --preset linux-debug --parallel
+        run: cmake --build --preset linux-debug --parallel -- -k 0
 
       - name: Native tests
         run: ctest --preset linux-debug
@@ -211,9 +211,9 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-macos-clang-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          key: deps-macos-clang-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
           restore-keys: |
-            deps-macos-clang-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-macos-clang-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
             deps-macos-clang-
 
       - name: Install vcpkg
@@ -237,7 +237,7 @@ jobs:
           key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build
-        run: cmake --build --preset macos-debug --parallel
+        run: cmake --build --preset macos-debug --parallel -- -k 0
 
       - name: Native tests
         run: ctest --preset macos-debug

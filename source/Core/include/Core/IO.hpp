@@ -1,4 +1,7 @@
 #pragma once
+#include <bit>
+#include <concepts>
+
 #include "Memory.hpp"
 #include "Stream.hpp"
 

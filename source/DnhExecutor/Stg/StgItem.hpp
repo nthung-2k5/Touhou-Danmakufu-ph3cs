@@ -141,6 +141,30 @@ public:
   bool AddItemDataList(const String &path, bool bReload);
 };
 
+// One frame of an item graphic, complete before StgItemData keeps a list of them
+struct StgItemDataFrame {
+  StgItemDataList *listItemData_;
+
+  // See StgShotDataFrame's equivalent comment - only holds the frame's texture now.
+  StgShotVertexBufferContainer *pVertexBuffer_;
+
+  irect rcSrc_;
+  rect rcDst_;
+
+  size_t frame_;
+
+public:
+  StgItemDataFrame();
+
+  irect *GetSourceRect() { return &rcSrc_; }
+
+  rect *GetDestRect() { return &rcDst_; }
+
+  StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
+
+  static rect LoadDestRect(irect *src);
+};
+
 //*******************************************************************
 // StgItemData
 //*******************************************************************
@@ -173,29 +197,6 @@ public:
   StgItemDataFrame *GetFrame(size_t frame);
 
   size_t GetFrameCount() const { return listFrame_.size(); }
-};
-
-struct StgItemDataFrame {
-  StgItemDataList *listItemData_;
-
-  // See StgShotDataFrame's equivalent comment - only holds the frame's texture now.
-  StgShotVertexBufferContainer *pVertexBuffer_;
-
-  irect rcSrc_;
-  rect rcDst_;
-
-  size_t frame_;
-
-public:
-  StgItemDataFrame();
-
-  irect *GetSourceRect() { return &rcSrc_; }
-
-  rect *GetDestRect() { return &rcDst_; }
-
-  StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
-
-  static rect LoadDestRect(irect *src);
 };
 
 //*******************************************************************

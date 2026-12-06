@@ -78,7 +78,7 @@ void ImGuiLogWindow::setImGuiStyle(const float scale) {
   style.Colors[ImGuiCol_ButtonHovered] = lightBlue;
   style.Colors[ImGuiCol_ButtonActive] = darkBlue;
 
-  style.Colors[ImGuiCol_TabActive] = ImVec4(0.70f, 0.70f, 1.00f, 1.00f);
+  style.Colors[ImGuiCol_TabSelected] = ImVec4(0.70f, 0.70f, 1.00f, 1.00f);
   style.Colors[ImGuiCol_TabHovered] = lightBlue;
 
   style.Colors[ImGuiCol_ScrollbarGrabHovered] = lightBlue;

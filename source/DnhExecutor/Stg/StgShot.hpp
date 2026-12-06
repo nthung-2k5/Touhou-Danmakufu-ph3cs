@@ -146,6 +146,32 @@ public:
   bool AddShotDataList(const String &path, bool bReload);
 };
 
+// One frame of a shot graphic, complete before StgShotData keeps a list of them
+struct StgShotDataFrame {
+  StgShotDataList *listShotData_;
+
+  // Only holds the frame's texture now - the old baked-per-frame D3D9 vertex buffer
+  // (VERTEX_TLX quads in a shared VertexBuffer, indexed by vertexOffset_) is gone; Sprite2D/
+  // MeshPrimitive2D build their own vertices from rcSrc_/rcDst_ at record() time instead.
+  StgShotVertexBufferContainer *pVertexBuffer_;
+
+  irect rcSrc_;
+  rect rcDst_;
+
+  size_t frame_;
+
+public:
+  StgShotDataFrame();
+
+  irect *GetSourceRect() { return &rcSrc_; }
+
+  rect *GetDestRect() { return &rcDst_; }
+
+  StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
+
+  static rect LoadDestRect(irect *src);
+};
+
 //*******************************************************************
 // StgShotData
 //*******************************************************************
@@ -204,31 +230,6 @@ public:
   bool IsFixedAngle() { return bFixedAngle_; }
 };
 
-struct StgShotDataFrame {
-  StgShotDataList *listShotData_;
-
-  // Only holds the frame's texture now - the old baked-per-frame D3D9 vertex buffer
-  // (VERTEX_TLX quads in a shared VertexBuffer, indexed by vertexOffset_) is gone; Sprite2D/
-  // MeshPrimitive2D build their own vertices from rcSrc_/rcDst_ at record() time instead.
-  StgShotVertexBufferContainer *pVertexBuffer_;
-
-  irect rcSrc_;
-  rect rcDst_;
-
-  size_t frame_;
-
-public:
-  StgShotDataFrame();
-
-  irect *GetSourceRect() { return &rcSrc_; }
-
-  rect *GetDestRect() { return &rcDst_; }
-
-  StgShotVertexBufferContainer *GetVertexBufferContainer() { return pVertexBuffer_; }
-
-  static rect LoadDestRect(irect *src);
-};
-
 //*******************************************************************
 // StgShotVertexBufferContainer
 //	Formerly a baked D3D9 vertex-buffer pool (up to MAX_DATA=2048 quads per buffer); now just
@@ -250,11 +251,32 @@ public:
   const Rc<Texture> &GetTexture() const { return texture_; }
 };
 
+// One step of a shot's transform list (ObjShot_SetTransform...), complete before StgShotObject keeps a list of them
+struct StgShotPatternTransform {
+  enum : uint8_t {
+    TRANSFORM_WAIT,
+    TRANSFORM_ADD_SPEED_ANGLE,
+    TRANSFORM_ANGULAR_MOVE,
+    TRANSFORM_N_DECEL_CHANGE,
+    TRANSFORM_GRAPHIC_CHANGE,
+    TRANSFORM_BLEND_CHANGE,
+    TRANSFORM_TO_SPEED_ANGLE,
+    TRANSFORM_ADDPATTERN_A1,
+    TRANSFORM_ADDPATTERN_A2,
+    TRANSFORM_ADDPATTERN_B1,
+    TRANSFORM_ADDPATTERN_B2,
+    TRANSFORM_ADDPATTERN_C1,
+    TRANSFORM_ADDPATTERN_C2,
+    // TRANSFORM_,
+  };
+
+  uint8_t act = 0xff;
+  double param[8]{};
+};
+
 //*******************************************************************
 // StgShotObject
 //*******************************************************************
-struct StgShotPatternTransform;
-
 class StgShotObject : public DxScriptShaderObject, public StgMoveObject, public StgIntersectionObject {
 protected:
   using TypeDelete = StgShotManager::TypeDelete;
@@ -990,26 +1012,4 @@ public:
     laserWidth_ = width;
     laserLength_ = length;
   }
-};
-
-struct StgShotPatternTransform {
-  enum : uint8_t {
-    TRANSFORM_WAIT,
-    TRANSFORM_ADD_SPEED_ANGLE,
-    TRANSFORM_ANGULAR_MOVE,
-    TRANSFORM_N_DECEL_CHANGE,
-    TRANSFORM_GRAPHIC_CHANGE,
-    TRANSFORM_BLEND_CHANGE,
-    TRANSFORM_TO_SPEED_ANGLE,
-    TRANSFORM_ADDPATTERN_A1,
-    TRANSFORM_ADDPATTERN_A2,
-    TRANSFORM_ADDPATTERN_B1,
-    TRANSFORM_ADDPATTERN_B2,
-    TRANSFORM_ADDPATTERN_C1,
-    TRANSFORM_ADDPATTERN_C2,
-    // TRANSFORM_,
-  };
-
-  uint8_t act = 0xff;
-  double param[8]{};
 };

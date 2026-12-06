@@ -55,7 +55,7 @@ public:
 
   StgMovePattern *GetPattern() { return pattern_.get(); }
 
-  void SetPattern(Box<StgMovePattern> pattern) { pattern_ = MOVE(pattern); }
+  void SetPattern(Box<StgMovePattern> pattern);
 
   void AddPattern(uint32_t frameDelay, Box<StgMovePattern> pattern, bool mustSchedule = false);
 
@@ -136,6 +136,9 @@ public:
 
   virtual double GetSpeedY() const { return s_; }
 };
+
+// Defined here, where StgMovePattern is complete: replacing the pattern destroys the old one
+inline void StgMoveObject::SetPattern(Box<StgMovePattern> pattern) { pattern_ = MOVE(pattern); }
 
 class StgMovePattern_Angle;
 class StgMovePattern_XY;
