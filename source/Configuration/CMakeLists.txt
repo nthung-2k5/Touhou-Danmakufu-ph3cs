@@ -1,4 +1,4 @@
-add_library(DnhConfiguration OBJECT
+add_library(DnhConfiguration STATIC
     DnhConfiguration.cpp
     RecordBuffer.cpp
 )

@@ -1,4 +1,4 @@
-add_library(DnhInput OBJECT Input.cpp)
+add_library(DnhInput STATIC Input.cpp)
 
 target_include_directories(DnhInput PUBLIC include PRIVATE include/Input)
 

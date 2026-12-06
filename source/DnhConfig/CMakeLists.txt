@@ -9,7 +9,7 @@ set_target_properties(DnhConfig PROPERTIES
 
 target_link_libraries(DnhConfig PRIVATE
     DnhMain
-    DnhWindow
+    DnhWindowing
     DnhConfiguration
     DnhInput
 )

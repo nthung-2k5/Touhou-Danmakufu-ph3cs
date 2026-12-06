@@ -5,7 +5,7 @@ add_executable(FileArchiver WIN32
 
 target_link_libraries(FileArchiver PRIVATE
     DnhMain
-    DnhWindow
+    DnhWindowing
     DnhArchive::Writer
 )
 

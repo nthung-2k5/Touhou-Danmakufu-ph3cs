@@ -57,7 +57,7 @@ target_link_libraries(DnhTests PRIVATE
     DnhArchive::Writer
     DnhConfiguration
     DnhScriptCore
-    DnhLuau
+    DnhScriptLuau
     unofficial::luau::Luau.VM
     Taskflow::Taskflow
 )

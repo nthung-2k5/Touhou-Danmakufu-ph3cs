@@ -130,9 +130,9 @@ target_link_libraries(DnhEngine PUBLIC
     DnhInput
     DnhConfiguration
     DnhArchive::Reader
-    DnhWindow
+    DnhWindowing
     DnhScriptCore
-    DnhLuau
+    DnhScriptLuau
     unofficial::luau::Luau.VM
 
     cpuid::cpuid
