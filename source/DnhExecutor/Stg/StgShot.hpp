@@ -71,6 +71,10 @@ protected:
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
 
+  // What the shots draw this frame (see DrawQuad), reused from frame to frame: the first batchesUsed_ are in use
+  Vec<Box<danmakufu::QuadBatch2D>> batches_;
+  size_t batchesUsed_ = 0;
+
 public:
   StgShotManager(StgStageController *stageController);
   virtual ~StgShotManager();
@@ -78,6 +82,12 @@ public:
   void Work();
   void Render(u16 subLayer);
   void LoadRenderQueue();
+
+  // Draws one shot's quad (QuadBatch2D::placeQuad). It joins the batch drawn last in that sub-layer when nothing else was queued
+  // there since and the batch draws with the same texture, shader, blend mode and sampling; otherwise it starts a new batch. So the
+  // picture is the same as with one draw per shot, in the same order, with far fewer draws.
+  void DrawQuad(const Rc<Texture> &texture, const Rc<Program> &shader, BlendMode blend, RenderLayer layer, u16 subLayer,
+                bool textureWrap, const Array<danmakufu::Vertex2D, 4> &corners);
 
   void RegistIntersectionTarget();
 
@@ -240,7 +250,7 @@ public:
 
   void SetTexture(Rc<Texture> texture) { texture_ = texture; }
 
-  Rc<Texture> GetTexture() { return texture_; }
+  const Rc<Texture> &GetTexture() const { return texture_; }
 };
 
 //*******************************************************************
@@ -336,16 +346,6 @@ protected:
 
   Weak<Texture> renderTarget_;
 
-  // The owned SDL-GPU sprite this object enqueues each Render(blend) call that matches its
-  // resolved blend type - see _DefaultShotRender. Every StgShotObject concrete subclass draws
-  // at most one quad per frame through this (the delay/normal branches are mutually exclusive),
-  // except StgCurveLaserObject, which also owns a separate strip mesh (renderStrip_ on that
-  // subclass) for its accumulated-node body.
-  Box<danmakufu::Sprite2D> renderSprite_;
-  // The frame renderer keeps a reference to what is enqueued, so a laser that draws its body and its source and end sprites in the same
-  // frame needs one sprite for each
-  Box<danmakufu::Sprite2D> renderSpriteExtra_[2];
-
 private:
   struct _WeakPtrHasher {
     std::size_t operator()(const std::weak_ptr<StgEnemyObject> &k) const {
@@ -406,13 +406,11 @@ protected:
   void _RequestPlayerDeleteEvent(int hitObjectID);
   void _NotifyShotDeleted(TypeDelete type, double x, double y, bool bMakeItem = true);
 
-  // Configures renderSprite_ from shotFrame's sourceRect/destRect/texture and the given
-  // world-space placement, then enqueues it into FrameRenderer's collect pass. Replaces the old
-  // D3D9 immediate-draw version, which took a pre-built D3DXMATRIX; the new renderer wants
-  // position/angle/scale directly (Transform::toMatrix() builds the equivalent matrix itself).
+  // Draws shotFrame's picture (its source and destination rectangles, on its sheet's texture) at the given place, turn and scale,
+  // through the shot manager's batches (StgShotManager::DrawQuad). The curve laser's body is a mesh of its own instead.
   inline void _DefaultShotRender(
     StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
-    float scaleY, D3DCOLOR color, BlendMode blend, int slot = 0
+    float scaleY, D3DCOLOR color, BlendMode blend
   );
 
 protected:
@@ -806,8 +804,8 @@ protected:
   std::list<LaserNode> listPosition_;
   // The strip body (2 verts/node, TriangleStrip) - see StgCurveLaserObject::Render. Built
   // directly in world space each frame (no per-object transform is applied to it, matching the
-  // old code's baked-absolute vertex positions), separate from the inherited renderSprite_
-  // (StgShotObject), which still handles this laser's single-quad delay/spawn-flash effect.
+  // old code's baked-absolute vertex positions). Its single-quad delay/spawn-flash effect goes through
+  // StgShotObject::_DefaultShotRender like every other shot's quad.
   Box<danmakufu::MeshPrimitive2D> renderStrip_;
   Vec<float> listRectIncrement_;
 

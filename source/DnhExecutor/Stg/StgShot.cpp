@@ -96,6 +96,8 @@ void StgShotManager::Render(const u16 subLayer) {
 }
 
 void StgShotManager::LoadRenderQueue() {
+  batchesUsed_ = 0;
+
   for (size_t i = 0; i < listRenderQueuePlayer_.size(); ++i) {
     listRenderQueuePlayer_[i].count = 0;
     listRenderQueueEnemy_[i].count = 0;
@@ -112,6 +114,39 @@ void StgShotManager::LoadRenderQueue() {
       listShot.resize(listShot.size() * 2);
     listShot[count++] = obj.get();
   }
+}
+
+void StgShotManager::DrawQuad(const Rc<Texture> &texture, const Rc<Program> &shader, const BlendMode blend,
+                              const RenderLayer layer, const u16 subLayer, const bool textureWrap,
+                              const Array<Vertex2D, 4> &corners) {
+  const TextureFilter minFilter = DxMath::ToTextureFilter(filterMin_);
+  const TextureFilter magFilter = DxMath::ToTextureFilter(filterMag_);
+  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  const SubLayer &sub = layers.subLayer(layer, subLayer);
+
+  // Only the batch queued last in that sub-layer can take the quad: whatever was queued after it (a curve laser's body, another
+  // object) is drawn between the two
+  QuadBatch2D *batch = batchesUsed_ > 0 ? batches_[batchesUsed_ - 1].get() : nullptr;
+  const bool joins = batch && !sub.queue.empty() && sub.queue.back() == batch && !batch->full() &&
+                     batch->material.texture == texture && batch->material.shader == shader && batch->blendMode == blend &&
+                     batch->textureWrap == textureWrap && batch->minFilter == minFilter && batch->magFilter == magFilter;
+  if (!joins) {
+    if (batchesUsed_ == batches_.size()) batches_.push_back(std::make_unique<QuadBatch2D>());
+    batch = batches_[batchesUsed_++].get();
+    batch->clear();
+    batch->material.texture = texture;
+    batch->material.shader = shader;
+    batch->blendMode = blend;
+    batch->invertRGB = blend == BlendMode::ALPHA_INV;
+    batch->textureWrap = textureWrap;
+    batch->minFilter = minFilter;
+    batch->magFilter = magFilter;
+    batch->mipFilter = TextureFilter::None;
+    batch->layer = layer;
+    batch->subLayer = subLayer;
+    layers.enqueue(*batch);
+  }
+  batch->addQuad(corners);
 }
 
 void StgShotManager::RegistIntersectionTarget() {
@@ -1418,43 +1453,24 @@ void StgNormalShotObject::_SetBoxTargets(const Vec<DxRoundedBox> &boxes, const b
 }
 
 void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY,
-                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend, int slot) {
-  Box<danmakufu::Sprite2D> &renderSprite_ = slot <= 0 ? this->renderSprite_ : renderSpriteExtra_[std::min(slot, 2) - 1];
+                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend) {
   if (shotFrame == nullptr) return;
-  StgShotManager *shotManager = stageController_->GetShotManager();
-
-  if (!renderSprite_) {
-    renderSprite_ = std::make_unique<danmakufu::Sprite2D>();
-    renderSprite_->setParentReference(this);
-  }
 
   StgShotVertexBufferContainer *pVB = shotFrame->GetVertexBufferContainer();
+  static const Rc<Texture> noTexture;
+  const Rc<Texture> &texture = pVB ? pVB->GetTexture() : noTexture;
 
-  renderSprite_->sourceRect(shotFrame->rcSrc_);
-  renderSprite_->destinationRect(shotFrame->rcDst_);
-  renderSprite_->material.texture = pVB ? pVB->GetTexture() : nullptr;
-  renderSprite_->material.renderTarget = renderTarget_;
-  renderSprite_->material.shader = shader_;
+  // The matrix a Sprite2D with this transform is drawn with (Transform::toMatrix; a shot has no parent object)
+  Transform transform;
+  transform.position = vec3(posX, posY, position_.z);
+  transform.angle = vec3(0.f, 0.f, angleZ);
+  transform.scale = vec3(scaleX, scaleY, 1.f);
 
-  renderSprite_->transform.position = vec3(posX, posY, position_.z);
-  renderSprite_->transform.angle = vec3(0.f, 0.f, angleZ);
-  renderSprite_->transform.scale = vec3(scaleX, scaleY, 1.f);
-  renderSprite_->transform.disableMatrixTransform = !bEnableMatrix_;
-
-  renderSprite_->color = DxMath::ARGBToColor(color);
-  renderSprite_->blendMode = blend;
-  renderSprite_->invertRGB = (blend == BlendMode::ALPHA_INV);
-  renderSprite_->cullMode = CullMode::NONE;
-  renderSprite_->depthTest = false;
-  renderSprite_->depthWrite = false;
-  renderSprite_->minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin());
-  renderSprite_->magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag());
-  renderSprite_->mipFilter = TextureFilter::None;
-
-  renderSprite_->layer = layer_;
-  renderSprite_->subLayer = subLayer_;
-
-  FrameRenderer::instance().layers().enqueue(*renderSprite_);
+  bool textureWrap = false;
+  const Array<Vertex2D, 4> corners = QuadBatch2D::placeQuad(
+    texture.get(), shotFrame->rcSrc_, shotFrame->rcDst_, transform.toMatrix(), DxMath::ARGBToColor(color), textureWrap
+  );
+  stageController_->GetShotManager()->DrawQuad(texture, shader_, blend, layer_, subLayer_, textureWrap, corners);
 }
 
 void StgNormalShotObject::Render(BlendMode targetBlend) {
@@ -2054,7 +2070,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
 
       const float delaySizeBase = widthRender_ * 4 / 3.0f;
 
-      auto _AddDelay = [&](vec2 delayPos, int delayID, float delaySize, int slot) {
+      auto _AddDelay = [&](vec2 delayPos, int delayID, float delaySize) {
         if (bRoundingPosition_) {
           delayPos.x = roundf(delayPos.x);
           delayPos.y = roundf(delayPos.y);
@@ -2070,17 +2086,17 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
           float rScaleY = delaySize / delayFrame->GetDestRect()->height();
 
           _DefaultShotRender(delayData, delayFrame, delayPos.x, delayPos.y, atan2f(rAngle.y, rAngle.x), rScaleX,
-                             rScaleY, rColor, targetBlend, slot);
+                             rScaleY, rColor, targetBlend);
         }
       };
 
       if (bUseSouce_) {
         vec2 delayPos(position_);
-        _AddDelay(delayPos, delay_.id, delaySize_.x, 1);
+        _AddDelay(delayPos, delay_.id, delaySize_.x);
       }
       if (bUseEnd_) {
         vec2 delayPos(position_.x + length_ * cosf(angLaser_), position_.y + length_ * sinf(angLaser_));
-        _AddDelay(delayPos, idImageEnd_, delaySize_.y, 2);
+        _AddDelay(delayPos, idImageEnd_, delaySize_.y);
       }
     }
   }
