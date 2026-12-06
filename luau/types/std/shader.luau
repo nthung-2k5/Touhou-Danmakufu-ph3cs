@@ -3,8 +3,8 @@
 -- Graphics/shaders/sprite2d.glsl (one file, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`, no #version line). Values the script gives
 -- it are `uniform`s of the shader, by name. To change how a whole range of render priorities looks (the old SetShaderI) draw them into a texture
 -- (RenderTexture) and show it with a sprite that has the shader.
--- Shots, as in ph3, are drawn many to a draw call: a shot's place, turn, scale and colour are already in its vertices (a_Position, a_Color),
--- and g_Model is the identity and g_Color white.
+-- Shots and items with a picture of their own are drawn, as in ph3, many to a draw call: their place, turn, scale and colour are already
+-- in their vertices (a_Position, a_Color), and g_Model is the identity and g_Color white.
 --
 --     local shader = Shader.load(script.directory() .. "Wave.glsl")
 --     sprite:setShader(shader.path)

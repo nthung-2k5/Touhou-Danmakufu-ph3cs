@@ -163,14 +163,16 @@ Array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRenderOrd
 
 // Built-in items (1UP/Bomb/Power/Point/Bonus/ScoreText) all batch into the two shared
 // listSpriteItem_/listSpriteDigit_ SpriteList2Ds, drawn as exactly 2 enqueues regardless of how
-// many sub-layers items are actually spread across - unlike StgShotObject/StgItemObject_User's
-// per-object owned Sprite2D, a single shared SpriteList2D can't be safely rebuilt-then-enqueued
+// many sub-layers items are actually spread across - unlike the QuadBatchPool that shots and
+// StgItemObject_User draw through, a single shared SpriteList2D can't be safely rebuilt-then-enqueued
 // once per sub-layer within one frame (the collect pass enqueues a pointer, not a snapshot, so a
 // later sub-layer's rebuild would corrupt an earlier sub-layer's already-queued draw). So this
 // batch is built and enqueued exactly once per frame, here in LoadRenderQueue() (called once
 // before the per-sub-layer Render() walk begins), at the stage's configured item sub-layer -
 // matching the old code's behavior of these being drawn via 2 fixed, priority-independent calls.
 void StgItemManager::LoadRenderQueue() {
+  quadBatches_.reset();
+
   for (size_t i = 0; i < listRenderQueue_.size(); ++i) {
     listRenderQueue_[i].count = 0;
   }
@@ -1063,36 +1065,25 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
   StgShotVertexBufferContainer *pVB = targetFrame->GetVertexBufferContainer();
   if (pVB == nullptr) return;
 
-  if (!renderSprite_) {
-    renderSprite_ = std::make_unique<danmakufu::Sprite2D>();
-    renderSprite_->setParentReference(this);
-  }
+  // Drawn like the shots, many to a draw call (QuadBatchPool); built-in items are in the manager's two sprite lists instead
+  Transform transform;
+  transform.position = vec3(rPos.x, rPos.y, position_.z);
+  transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
+  transform.scale = vec3(rScale.x, rScale.y, 1.f);
 
-  renderSprite_->sourceRect(targetFrame->rcSrc_);
-  renderSprite_->destinationRect(targetFrame->rcDst_);
-  renderSprite_->material.texture = pVB->GetTexture();
-  renderSprite_->material.renderTarget = renderTarget_;
-  renderSprite_->material.shader = shader_;
-
-  renderSprite_->transform.position = vec3(rPos.x, rPos.y, position_.z);
-  renderSprite_->transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
-  renderSprite_->transform.scale = vec3(rScale.x, rScale.y, 1.f);
-  renderSprite_->transform.disableMatrixTransform = !bEnableMatrix_;
-
-  renderSprite_->color = DxMath::ARGBToColor(rColor);
-  renderSprite_->blendMode = targetBlend;
-  renderSprite_->invertRGB = (targetBlend == BlendMode::ALPHA_INV);
-  renderSprite_->cullMode = CullMode::NONE;
-  renderSprite_->depthTest = false;
-  renderSprite_->depthWrite = false;
-  renderSprite_->minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin());
-  renderSprite_->magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag());
-  renderSprite_->mipFilter = TextureFilter::None;
-
-  renderSprite_->layer = layer_;
-  renderSprite_->subLayer = subLayer_;
-
-  FrameRenderer::instance().layers().enqueue(*renderSprite_);
+  itemManager->GetQuadBatches().draw(FrameRenderer::instance().layers(), {
+    .texture = pVB->GetTexture(),
+    .shader = shader_,
+    .blend = targetBlend,
+    .minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
+    .magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
+    .layer = layer_,
+    .subLayer = subLayer_,
+    .sourceRect = targetFrame->rcSrc_,
+    .destinationRect = targetFrame->rcDst_,
+    .model = transform.toMatrix(),
+    .color = DxMath::ARGBToColor(rColor),
+  });
 }
 
 void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {

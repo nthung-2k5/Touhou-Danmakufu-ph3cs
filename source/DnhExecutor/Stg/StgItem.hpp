@@ -69,6 +69,9 @@ protected:
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
 
+  // What the items with a picture of their own draw (StgItemObject_User::Render)
+  danmakufu::QuadBatchPool quadBatches_;
+
   bool bAllItemToPlayer_;
   bool bCancelToPlayer_;
 
@@ -82,6 +85,8 @@ public:
   void Work();
   void Render(u16 subLayer);
   void LoadRenderQueue();
+
+  danmakufu::QuadBatchPool &GetQuadBatches() { return quadBatches_; }
 
   void AddItem(const Rc<StgItemObject> &obj) { listObj_.push_back(obj); }
 
@@ -380,12 +385,6 @@ class StgItemObject_User : public StgItemObject {
   // silently writing through a single global instead of a per-object member. Fixed as a genuine
   // pre-existing bug found while porting Render() onto the new renderer.
   Weak<Texture> renderTarget_;
-
-  // The owned SDL-GPU sprite this object enqueues each Render(blend) call that matches its
-  // resolved blend type - see StgItemObject_User::Render. Built-in item types (1UP/Bomb/Power/
-  // Point/Bonus/ScoreText) don't need this; they already batch into StgItemManager's
-  // listSpriteItem_/listSpriteDigit_ via RenderOnItemManager().
-  Box<danmakufu::Sprite2D> renderSprite_;
 
 protected:
   inline StgItemData *_GetItemData();
