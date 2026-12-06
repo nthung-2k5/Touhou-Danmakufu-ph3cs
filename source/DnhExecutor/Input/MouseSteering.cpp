@@ -4,7 +4,7 @@
 #include "Stg/StgPlayer.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Log.hpp"
-#include "Core/MouseSteering.hpp"
+#include "Core/Steering.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Input/Input.hpp"
 

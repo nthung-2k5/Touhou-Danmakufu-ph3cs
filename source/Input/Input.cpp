@@ -4,7 +4,7 @@
 
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
-#include "Core/MouseSteering.hpp"
+#include "Core/Steering.hpp"
 
 using namespace glm;
 

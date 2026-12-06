@@ -10,9 +10,9 @@ target_sources(DnhCore PUBLIC
     include/Core/Log.hpp
     include/Core/Math.hpp
     include/Core/Memory.hpp
-    include/Core/MouseSteering.hpp
     include/Core/Path.hpp
     include/Core/Std.hpp
+    include/Core/Steering.hpp
     include/Core/Stream.hpp
     include/Core/Thread.hpp
     include/Core/Types.hpp
