@@ -201,6 +201,8 @@ jobs:
       # Ninja, the autotools and assemblers some vcpkg ports build with, and Homebrew's LLVM: Xcode's libc++ has no
       # std::jthread, std::stop_token or views::enumerate yet. Only the project builds with that clang and links its libc++;
       # the vcpkg ports keep Xcode's clang (some of them, poly2tri for one, miss includes a newer libc++ no longer brings).
+      # The project links that libc++, not the system's, so the system's availability (float from_chars from macOS 26)
+      # does not apply: _LIBCPP_DISABLE_AVAILABILITY.
       - name: Install tools
         run: |
           brew install ninja autoconf automake autoconf-archive libtool pkg-config nasm llvm
@@ -229,7 +231,7 @@ jobs:
       - name: Configure
         run: |
           "$LLVM_ROOT/bin/clang++" --version
-          cmake --preset macos-debug             -DCMAKE_C_COMPILER="$LLVM_ROOT/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM_ROOT/bin/clang++"             -DCMAKE_EXE_LINKER_FLAGS="-L$LLVM_ROOT/lib/c++ -L$LLVM_ROOT/lib/unwind -lunwind -Wl,-rpath,$LLVM_ROOT/lib/c++"
+          cmake --preset macos-debug             -DCMAKE_C_COMPILER="$LLVM_ROOT/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM_ROOT/bin/clang++"             -DCMAKE_CXX_FLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"             -DCMAKE_EXE_LINKER_FLAGS="-L$LLVM_ROOT/lib/c++ -L$LLVM_ROOT/lib/unwind -lunwind -Wl,-rpath,$LLVM_ROOT/lib/c++"
 
       - name: Save dependency caches
         if: always() && steps.deps.outcome == 'success'
