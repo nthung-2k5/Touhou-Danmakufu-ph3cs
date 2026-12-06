@@ -22,6 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The C# scripting backend (DNH_ENABLE_DOTNET): Coral.Managed, the script host and the C# scripts build with the .NET 11
+      # SDK, and Coral.Native links nethost from its apphost pack.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -58,7 +64,7 @@ jobs:
         id: configure
         run: |
           g++ --version
-          cmake --preset mingw-debug
+          cmake --preset mingw-debug -DDNH_ENABLE_DOTNET=ON
 
       # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
       # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
@@ -94,11 +100,21 @@ jobs:
       - name: Native tests
         run: ctest --preset mingw-debug
 
+      # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+
   windows-msvc:
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+
+      # The C# scripting backend (DNH_ENABLE_DOTNET): Coral.Managed, the script host and the C# scripts build with the .NET 11
+      # SDK, and Coral.Native links nethost from its apphost pack.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
 
       - uses: actions/setup-python@v5
         with:
@@ -130,7 +146,7 @@ jobs:
 
       - name: Configure
         id: configure
-        run: cmake --preset msvc-debug
+        run: cmake --preset msvc-debug -DDNH_ENABLE_DOTNET=ON
 
       # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
       # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
@@ -166,6 +182,10 @@ jobs:
       - name: Native tests
         run: ctest --preset msvc-debug
 
+      # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+
   linux-gcc:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -174,6 +194,12 @@ jobs:
       CXX: g++-14
     steps:
       - uses: actions/checkout@v4
+
+      # The C# scripting backend (DNH_ENABLE_DOTNET): Coral.Managed, the script host and the C# scripts build with the .NET 11
+      # SDK, and Coral.Native links nethost from its apphost pack.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
 
       # What vcpkg's SDL3 and the other ports build against, plus the autotools some ports use.
       - name: Install system packages
@@ -206,7 +232,7 @@ jobs:
 
       - name: Configure
         id: configure
-        run: cmake --preset linux-debug
+        run: cmake --preset linux-debug -DDNH_ENABLE_DOTNET=ON
 
       # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
       # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
@@ -242,11 +268,21 @@ jobs:
       - name: Native tests
         run: ctest --preset linux-debug
 
+      # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+
   macos-clang:
     runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+
+      # The C# scripting backend (DNH_ENABLE_DOTNET): Coral.Managed, the script host and the C# scripts build with the .NET 11
+      # SDK, and Coral.Native links nethost from its apphost pack.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
 
       - uses: actions/setup-python@v5
         with:
@@ -284,7 +320,7 @@ jobs:
         id: configure
         run: |
           "$LLVM_ROOT/bin/clang++" --version
-          cmake --preset macos-debug             -DCMAKE_C_COMPILER="$LLVM_ROOT/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM_ROOT/bin/clang++"             -DCMAKE_CXX_FLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"             -DCMAKE_EXE_LINKER_FLAGS="-L$LLVM_ROOT/lib/c++ -L$LLVM_ROOT/lib/unwind -lunwind -Wl,-rpath,$LLVM_ROOT/lib/c++"
+          cmake --preset macos-debug -DDNH_ENABLE_DOTNET=ON -DCMAKE_C_COMPILER="$LLVM_ROOT/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM_ROOT/bin/clang++" -DCMAKE_CXX_FLAGS="-D_LIBCPP_DISABLE_AVAILABILITY" -DCMAKE_EXE_LINKER_FLAGS="-L$LLVM_ROOT/lib/c++ -L$LLVM_ROOT/lib/unwind -lunwind -Wl,-rpath,$LLVM_ROOT/lib/c++"
 
       # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
       # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
@@ -319,3 +355,7 @@ jobs:
 
       - name: Native tests
         run: ctest --preset macos-debug
+
+      # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
+      - name: Managed tests
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
