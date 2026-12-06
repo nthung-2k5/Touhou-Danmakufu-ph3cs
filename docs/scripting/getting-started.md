@@ -1,6 +1,9 @@
-# Getting started
+# Getting started with Luau
 
-Scripts are Luau source files in the game folder: no SDK to install, nothing to build. You need the engine's folder (the one that
+This page is for Luau scripts. A C# script starts from the `dotnet new` template instead: see
+[Your own script: the project template](dotnet.md#your-own-script-the-project-template).
+
+Luau scripts are source files in the game folder: no SDK to install, nothing to build. You need the engine's folder (the one that
 holds `th_dnh_ph3sx.exe`) and a text editor; VS Code with the *Luau Language Server* extension gives you completion and type checking
 (see [Editor support](luau.md#editor-support-completion-and-type-checking)).
 

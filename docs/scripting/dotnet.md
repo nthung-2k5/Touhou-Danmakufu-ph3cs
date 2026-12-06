@@ -1,8 +1,11 @@
 # Scripting in C# (.NET 11)
 
-C# scripts run beside Luau ones. They are precompiled `.dll` files: the script-select screen lists both kinds side by side, and a
-stage may use a player of its own kind only (a C# stage lists the C# players). This backend is **optional**: it is built only with
-the CMake option `DNH_ENABLE_DOTNET`, and needs the **.NET 11 SDK** to build and the **.NET 11 runtime** to run.
+C# is the engine's main scripting language; Luau scripts run beside C# ones. C# scripts are precompiled `.dll` files: the
+script-select screen lists both kinds side by side, and a stage may use a player of its own kind only (a C# stage lists the C#
+players). The C# backend is built with the CMake option `DNH_ENABLE_DOTNET` (off by default, so an engine built without it runs Luau
+scripts only), and needs the **.NET 11 SDK** to build and the **.NET 11 runtime** to run. CI builds it on Windows (MinGW and MSVC),
+Linux and macOS and runs the host's unit tests there; C# stages have been played, and the C# replay test run, on Windows (MinGW)
+only so far.
 
 ```
 cmake -S . -B build -DDNH_ENABLE_DOTNET=ON

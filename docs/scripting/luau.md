@@ -2,8 +2,7 @@
 
 Luau scripts are plain `.lua` (or `.luau`) files that the engine loads from source: no SDK, no build step. Edit a file while the
 game runs and the stage restarts by itself (the script, the modules it `require`s, and the bundled library are all watched).
-This is the only scripting language of the engine (the earlier C# scripting is gone; see the history of this repository if you
-need it). The [API reference](api-reference.md) lists the standard library; [porting from .dnh](porting-from-dnh.md) is the guide
+Luau is the engine's second scripting language, beside C# ([Scripting in C#](dotnet.md)), and the one that needs no SDK. The [API reference](api-reference.md) lists the standard library; [porting from .dnh](porting-from-dnh.md) is the guide
 for bringing over a script written in the original Danmakufu language.
 
 A worked example: `script/ExRumia/` (a boss stage and a package with title, replay and end screens) and
