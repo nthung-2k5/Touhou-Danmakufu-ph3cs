@@ -144,7 +144,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            g++-14 ninja-build cmake pkg-config autoconf autoconf-archive automake libtool nasm bison flex \
+            g++-14 ninja-build cmake pkg-config autoconf autoconf-archive automake libtool libltdl-dev nasm bison flex \
             libx11-dev libxft-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
             libxtst-dev libxrender-dev libxinerama-dev libwayland-dev libxkbcommon-dev wayland-protocols \
             libegl1-mesa-dev libgl-dev libgbm-dev libdrm-dev libdecor-0-dev libibus-1.0-dev libasound2-dev \
@@ -198,9 +198,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Ninja, plus the autotools and assemblers some vcpkg ports build with.
+      # Ninja, the autotools and assemblers some vcpkg ports build with, and Homebrew's LLVM: Xcode's libc++ has no
+      # std::jthread, std::stop_token or views::enumerate yet. Everything, the vcpkg ports too, builds with that clang and
+      # its libc++.
       - name: Install tools
-        run: brew install ninja autoconf automake autoconf-archive libtool pkg-config nasm
+        run: |
+          brew install ninja autoconf automake autoconf-archive libtool pkg-config nasm llvm
+          llvm="$(brew --prefix llvm)"
+          echo "CC=$llvm/bin/clang" >> "$GITHUB_ENV"
+          echo "CXX=$llvm/bin/clang++" >> "$GITHUB_ENV"
+          echo "LDFLAGS=-L$llvm/lib/c++ -L$llvm/lib/unwind -lunwind -Wl,-rpath,$llvm/lib/c++" >> "$GITHUB_ENV"
 
       # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
       # kept even when a later step fails.
