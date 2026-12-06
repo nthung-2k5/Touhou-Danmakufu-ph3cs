@@ -54,4 +54,9 @@ void danmakufu::gl::installDebugCallback() {
   glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_TRUE);
   // Pure notifications (buffer usage hints etc.) are chatty on NVIDIA and not actionable.
   glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
+  // NVIDIA's "Buffer object ... is being copied/moved from VIDEO memory to HOST memory": the driver moving a buffer
+  // the engine rewrites every frame (a shot batch's vertices, a primitive a script edits each frame) to where streamed
+  // data belongs, once per buffer. Medium severity, but the driver's own placement decision, not a fault.
+  constexpr GLuint bufferMovedToHost = 131186;
+  glDebugMessageControl(GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_PERFORMANCE, GL_DONT_CARE, 1, &bufferMovedToHost, GL_FALSE);
 }
