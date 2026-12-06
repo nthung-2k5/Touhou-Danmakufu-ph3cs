@@ -2,6 +2,8 @@
 
 #include "Core/Unicode.hpp"
 
+#include <charconv>
+
 using namespace danmakufu;
 
 namespace {

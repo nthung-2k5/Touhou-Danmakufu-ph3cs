@@ -7,6 +7,7 @@
 #include "Input/Input.hpp"
 #include "Scripting/ScriptHost.hpp"
 
+#include <charconv>
 #include <iostream>
 #include "Engine.hpp"
 

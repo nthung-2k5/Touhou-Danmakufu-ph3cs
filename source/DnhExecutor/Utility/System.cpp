@@ -13,20 +13,9 @@ const CpuInformation System::cpuInfo;
 //*******************************************************************
 // System
 //*******************************************************************
-// Vector compile checks
-#if !defined(_XM_X64_) && !defined(_XM_X86_)
-#if defined(_M_AMD64) || defined(_AMD64_) || defined(__x86_64__)
-#define _XM_X64_
-#elif defined(_M_IX86) || defined(_X86_) || defined(__i386__)
-#define _XM_X86_
-#endif
-#endif
-
-#if (!defined(_XM_X86_) && !defined(_XM_X64_))
-#error Compilation on vectorized mode requires x86 intrinsics
-#endif
-
+// An x86 CPU must have SSE up to SSE4.1, as the original engine required; other CPUs (arm64) have nothing to check
 void System::testSIMDSupport() {
+#if defined(_M_AMD64) || defined(_AMD64_) || defined(__x86_64__) || defined(_M_IX86) || defined(_X86_) || defined(__i386__)
   const bool hasSSE = cpuInfo.FlagSSE();
   const bool hasSSE2 = cpuInfo.FlagSSE2();
   const bool hasSSE3 = cpuInfo.FlagPNI();
@@ -40,6 +29,7 @@ void System::testSIMDSupport() {
     if (!hasSSE41) err += " SSE4.1";
     throw Exception(err);
   }
+#endif
 }
 
 //*******************************************************************
