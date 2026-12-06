@@ -2,7 +2,7 @@
 
 #include <type_traits>
 
-#include "Common/StgEvents.hpp"
+#include "Stg/StgEvents.hpp"
 
 #include <lua.h>
 #include <lualib.h>

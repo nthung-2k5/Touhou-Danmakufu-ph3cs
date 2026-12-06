@@ -2,16 +2,16 @@
 #include "Utility/FpsController.hpp"
 #include <cmath>
 #include "../../Audio/Audio.hpp"
-#include "../../Common/StgHarness.hpp"
+#include "../../Stg/StgHarness.hpp"
 #include "AudioInterop.hpp"
 #include "DxScriptInterop.hpp"
 
 #include "../../Graphics/Texture.hpp"
 #include "Input/Input.hpp"
-#include "../../Common/StgEnemy.hpp"
-#include "../../Common/StgItem.hpp"
-#include "../../Common/StgPlayer.hpp"
-#include "../../Common/StgShot.hpp"
+#include "../../Stg/StgEnemy.hpp"
+#include "../../Stg/StgItem.hpp"
+#include "../../Stg/StgPlayer.hpp"
+#include "../../Stg/StgShot.hpp"
 
 namespace {
 DxScriptRenderObject *getStgObject(const int32_t handle) {

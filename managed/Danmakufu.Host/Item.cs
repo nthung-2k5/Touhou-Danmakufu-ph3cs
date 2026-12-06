@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Mirrors danmakufu::ItemType (Common/StgItem.hpp) exactly - not a small, contiguous enum
+/// Mirrors danmakufu::ItemType (Stg/StgItem.hpp) exactly - not a small, contiguous enum
 /// (built-in types are negative offsets from -256*256), so these values are the native ones
 /// verbatim, not renumbered.
 /// </summary>
@@ -25,7 +25,7 @@ public enum ItemType
 }
 
 /// <summary>
-/// A pickup item, created and driven by the native stage (Common/StgHarness.hpp) -
+/// A pickup item, created and driven by the native stage (Stg/StgHarness.hpp) -
 /// like <see cref="Shot"/> and <see cref="Player"/>, a separate native handle space from
 /// <see cref="DanmakufuObject"/>. Movement (homing toward the player once collected, falling
 /// otherwise), rendering, and auto-delete-off-screen all happen natively once created.

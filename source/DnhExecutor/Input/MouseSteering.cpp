@@ -1,7 +1,7 @@
 #include "MouseSteering.hpp"
 
-#include "Common/StgHarness.hpp"
-#include "Common/StgPlayer.hpp"
+#include "Stg/StgHarness.hpp"
+#include "Stg/StgPlayer.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Log.hpp"
 #include "Core/MouseSteering.hpp"

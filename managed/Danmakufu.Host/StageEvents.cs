@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>What happened on the stage. Mirrors StgEventType (Common/StgEvents.hpp).</summary>
+/// <summary>What happened on the stage. Mirrors StgEventType (Stg/StgEvents.hpp).</summary>
 public enum StageEventKind : ushort
 {
     ShotDeleteImmediate = 1,
@@ -37,7 +37,7 @@ internal enum StageObjectKind : ushort
     Item,
 }
 
-/// <summary>One record of the native event queue. Mirrors StgEvent (Common/StgEvents.hpp) field for field.</summary>
+/// <summary>One record of the native event queue. Mirrors StgEvent (Stg/StgEvents.hpp) field for field.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct StgEvent
 {
@@ -165,7 +165,7 @@ public abstract class StageEventHandler
     }
 }
 
-/// <summary>The native stage's event queue (Common/StgEvents.hpp).</summary>
+/// <summary>The native stage's event queue (Stg/StgEvents.hpp).</summary>
 internal static partial class StageEvents
 {
     /// <summary>Moves up to <paramref name="buffer"/>.Length pending events (oldest first) into it; returns how many.</summary>

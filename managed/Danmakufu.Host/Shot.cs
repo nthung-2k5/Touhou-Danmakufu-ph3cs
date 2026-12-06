@@ -10,7 +10,7 @@ public enum ShotOwner
     Both = 2,
 }
 
-/// <summary>Mirrors StgShotManager::DEL_TYPE_* (Common/StgShot.hpp).</summary>
+/// <summary>Mirrors StgShotManager::DEL_TYPE_* (Stg/StgShot.hpp).</summary>
 public enum ShotDeleteType
 {
     All = 0,
@@ -18,7 +18,7 @@ public enum ShotDeleteType
     Child = 2,
 }
 
-/// <summary>Mirrors StgShotManager::TO_TYPE_* (Common/StgShot.hpp).</summary>
+/// <summary>Mirrors StgShotManager::TO_TYPE_* (Stg/StgShot.hpp).</summary>
 public enum ShotDeleteEffect
 {
     Immediate = 0,
@@ -27,7 +27,7 @@ public enum ShotDeleteEffect
 }
 
 /// <summary>
-/// A single STG bullet, created and driven by the native stage (Common/StgHarness.hpp) -
+/// A single STG bullet, created and driven by the native stage (Stg/StgHarness.hpp) -
 /// deliberately NOT a <see cref="DanmakufuObject"/>, since it lives in an entirely separate
 /// native handle space (the stage's own StgObjectManager/StgShotManager, not
 /// ScriptObjectRegistry/Scripting/Interop/DxScriptInterop.hpp). Movement (via the shot's

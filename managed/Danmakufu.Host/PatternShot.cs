@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors StgShotPatternGeneratorObject::PATTERN_TYPE_* (Common/StgShot.hpp) - the old <c>PATTERN_*</c> constants.</summary>
+/// <summary>Mirrors StgShotPatternGeneratorObject::PATTERN_TYPE_* (Stg/StgShot.hpp) - the old <c>PATTERN_*</c> constants.</summary>
 public enum PatternType
 {
     Fan = 0,

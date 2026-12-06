@@ -8,7 +8,7 @@
 #include "Utility/System.hpp"
 
 #include "Assets/AssetRegistry.hpp"
-#include "Common/StgHarness.hpp"
+#include "Stg/StgHarness.hpp"
 #include "Core/Log.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Graphics/DxText.hpp"
@@ -16,7 +16,7 @@
 #include "Graphics/Pipeline.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Scene/PackageLaunchScene.hpp"
-#include "Common/StgCollisionDebug.hpp"
+#include "Stg/StgCollisionDebug.hpp"
 #include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/TitleScene.hpp"

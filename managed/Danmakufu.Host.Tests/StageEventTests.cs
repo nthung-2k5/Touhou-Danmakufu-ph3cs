@@ -45,7 +45,7 @@ public class StageEventTests
     [Fact]
     public void The_record_matches_the_native_layout()
     {
-        // StgEvent in Common/StgEvents.hpp is 28 bytes: u16 type, u16 hitType, 3 x i32, 3 x f32
+        // StgEvent in Stg/StgEvents.hpp is 28 bytes: u16 type, u16 hitType, 3 x i32, 3 x f32
         Assert.Equal(28, Marshal.SizeOf<StgEvent>());
         Assert.Equal(0, (int)Marshal.OffsetOf<StgEvent>(nameof(StgEvent.Kind)));
         Assert.Equal(2, (int)Marshal.OffsetOf<StgEvent>(nameof(StgEvent.HitType)));

@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../../Common/StgHarness.hpp"
+#include "../../Stg/StgHarness.hpp"
 #include "DxScriptInterop.hpp"
 
 //****************************************************************************
 // C-ABI shim for STG gameplay objects - the shot/enemy/item/player family driven by StgHarness
-// (Common/StgHarness.hpp), NOT ScriptObjectRegistry (Scripting/Interop/DxScriptInterop.hpp) - a
+// (Stg/StgHarness.hpp), NOT ScriptObjectRegistry (Scripting/Interop/DxScriptInterop.hpp) - a
 // completely separate handle space, since these objects live in the stage's own StgObjectManager
 // and StgShotManager, not the generic render-object registry. Same three-tier shape and
 // DNH_INTEROP_API export convention as DxScriptInterop.hpp.
@@ -22,7 +22,7 @@
 DNH_INTEROP_API int32_t Stg_LoadEnemyShotData(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_LoadPlayerShotData(const char *pathUtf8);
 
-// ownerType: 0=Player, 1=Enemy (StgShotObject::OWNER_PLAYER/OWNER_ENEMY, Common/StgShot.hpp).
+// ownerType: 0=Player, 1=Enemy (StgShotObject::OWNER_PLAYER/OWNER_ENEMY, Stg/StgShot.hpp).
 // angle is degrees, matching the original script API (converted to radians internally).
 // Returns a handle into the stage's object space (StgObjectManager), or -1 if the shot cap (StgShotManager::SHOT_MAX) is hit or no
 // stage is active yet.
@@ -80,7 +80,7 @@ DNH_INTEROP_API void Stg_Object_SetY(int32_t handle, float y);
 // StgShotManager::SHOT_MAX without needing its own bookkeeping.
 DNH_INTEROP_API int32_t Stg_GetShotCountAll();
 
-// Bomb/bullet-cancel effect - mirrors StgShotManager::DeleteInCircle (Common/StgShot.hpp)
+// Bomb/bullet-cancel effect - mirrors StgShotManager::DeleteInCircle (Stg/StgShot.hpp)
 // exactly. typeDelete: 0=All,1=Shot(-only, keeps lasers),2=Child. typeTo: 0=Immediate,
 // 1=Fade,2=ConvertToItem. ownerType: 0=Player,1=Enemy,2=(both - StgShotObject::OWNER_NULL).
 // hasRadius=0 clears the whole delete-clip region (radius/cx/cy ignored), matching the native
@@ -186,7 +186,7 @@ DNH_INTEROP_API int32_t Stg_Input_GetVirtualKeyState(int32_t key);
 // hardcoded sprite sheet baked into StgItemManager, no data file required).
 DNH_INTEROP_API int32_t Stg_LoadItemData(const char *pathUtf8);
 
-// itemType matches danmakufu::ItemType's own encoding (Common/StgItem.hpp) - not a small,
+// itemType matches danmakufu::ItemType's own encoding (Stg/StgItem.hpp) - not a small,
 // contiguous enum (e.g. OneUp = -256*256), so the managed side mirrors the exact native values
 // rather than remapping them. As in the original, ItemType::Bonus/ScoreText both fall through
 // StgItemManager::CreateItem()'s switch to the StgItemObject_User branch instead of their own
@@ -216,7 +216,7 @@ DNH_INTEROP_API void Stg_Item_SetAngleZ(int32_t handle, float degrees);
 DNH_INTEROP_API void Stg_Item_MoveToPlayer(int32_t handle);
 
 // A floating score popup (StgItemObject_ScoreText) - not collectible, fades and deletes itself
-// after 30 frames (matches StgItemObject_ScoreText::Work(), Common/StgItem.cpp).
+// after 30 frames (matches StgItemObject_ScoreText::Work(), Stg/StgItem.cpp).
 DNH_INTEROP_API int32_t Stg_CreateItemScore(int64_t score, float x, float y);
 
 // --- Generic movement (any StgMoveObject handle - shots/items/enemies; Player drives its own

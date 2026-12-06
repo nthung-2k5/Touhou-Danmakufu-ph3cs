@@ -4,7 +4,7 @@
 
 #include "Audio/Audio.hpp"
 #include "Scripting/Interop/AudioInterop.hpp"
-#include "Common/StgHarness.hpp"
+#include "Stg/StgHarness.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"

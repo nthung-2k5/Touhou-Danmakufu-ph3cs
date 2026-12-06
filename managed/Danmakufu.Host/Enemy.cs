@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// An enemy, created and driven by the native stage (Common/StgHarness.hpp) - like
+/// An enemy, created and driven by the native stage (Stg/StgHarness.hpp) - like
 /// <see cref="Shot"/>/<see cref="Player"/>/<see cref="Item"/>, a separate native handle space
 /// from <see cref="DanmakufuObject"/>. Unlike shots/items, an enemy has no built-in behavior at
 /// all beyond life/damage bookkeeping and collision - movement, attack patterns, and death

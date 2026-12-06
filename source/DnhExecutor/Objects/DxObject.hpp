@@ -430,7 +430,7 @@ public:
 //	absolute positions, SetRenderState() is overridden to skip the generic position_/angle_/
 //	scale_/relativeMatrix transform sync entirely (it would double-apply on top of what's
 //	already baked into the points) - mirrors StgCurveLaserObject's identical precedent
-//	(Common/StgShot.cpp).
+//	(Stg/StgShot.cpp).
 //****************************************************************************
 class DxScriptTrajectoryObject3D : public DxScriptPrimitiveObject {
 protected:

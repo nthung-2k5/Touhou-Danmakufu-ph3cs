@@ -11,7 +11,7 @@ public enum KeyState
     Hold = 3,
 }
 
-/// <summary>Mirrors Core/Types.hpp's VirtualKey (the subset the stage maps - see StgStageController's constructor, Common/StgStageController.cpp).</summary>
+/// <summary>Mirrors Core/Types.hpp's VirtualKey (the subset the stage maps - see StgStageController's constructor, Stg/StgStageController.cpp).</summary>
 public enum VirtualKey
 {
     Left = 0,
@@ -34,7 +34,7 @@ public enum VirtualKey
     FirstPlayerKey = 512,
 }
 
-/// <summary>Mirrors StgPlayerObject::STATE_* (Common/StgPlayer.hpp).</summary>
+/// <summary>Mirrors StgPlayerObject::STATE_* (Stg/StgPlayer.hpp).</summary>
 public enum PlayerState
 {
     Normal = 0,
@@ -44,7 +44,7 @@ public enum PlayerState
 }
 
 /// <summary>
-/// The stage's one player object, created and driven by the native stage (Common/StgHarness.hpp) -
+/// The stage's one player object, created and driven by the native stage (Stg/StgHarness.hpp) -
 /// like <see cref="Shot"/>, deliberately NOT a <see cref="DanmakufuObject"/> (a separate native
 /// handle space: the stage's own StgObjectManager, not ScriptObjectRegistry). Movement (arrow keys + slow-move via <see cref="VirtualKey.SlowMove"/>)
 /// happens automatically every frame once created - StgPlayerObject reads keyboard state

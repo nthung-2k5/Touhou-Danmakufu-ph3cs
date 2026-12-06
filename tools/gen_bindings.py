@@ -613,7 +613,7 @@ def undeclared_definitions(declared: set[str]) -> list[str]:
         for match in DEFINITION.finditer(strip_comments(path.read_text(encoding="utf-8-sig"))):
             if match.group(1) not in declared:
                 found.append(f"{path.name}: {match.group(1)} is defined but not declared in a header")
-    # the exports of the other directories (Common/, Objects/ ... have none any more, but a new file might)
+    # the exports of the other directories (Stg/, Objects/ ... have none any more, but a new file might)
     for path in sorted((ROOT / "source").rglob("*.cpp")):
         if path.parent == HEADERS or path in (LUAU_OUTPUT, DOTNET_CPP_OUTPUT):  # (the generated bindings only call the exports)
             continue

@@ -113,7 +113,7 @@ public:
   virtual void RegistIntersectionTarget();
 
   // Was `SetX(double)`/`SetY(double)` with no `override` - same genuine pre-existing bug as
-  // StgPlayerObject's equivalent (see its class comment, Common/StgPlayer.hpp): a `double`
+  // StgPlayerObject's equivalent (see its class comment, Stg/StgPlayer.hpp): a `double`
   // parameter doesn't actually override the base DxScriptRenderObject::SetX/SetY (which take
   // `float`), so calling through a base pointer - as Scripting/Interop/StgInterop.cpp's generic
   // Stg_Object_SetX/SetY does - would silently desync position (movement) from position_

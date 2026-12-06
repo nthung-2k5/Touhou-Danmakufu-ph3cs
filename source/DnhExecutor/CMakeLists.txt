@@ -78,28 +78,28 @@ add_library(DnhEngine STATIC
     Objects/DxUtilityIntersection.cpp
     Objects/Shapes.hpp
 
-    Common/StgCollisionDebug.cpp
-    Common/StgCollisionDebug.hpp
-    Common/StgCommon.cpp
-    Common/StgCommon.hpp
-    Common/StgEnemy.cpp
-    Common/StgEnemy.hpp
-    Common/StgEvents.hpp
-    Common/StgHarness.cpp
-    Common/StgHarness.hpp
-    Common/StgIntersection.cpp
-    Common/StgIntersection.hpp
-    Common/StgItem.cpp
-    Common/StgItem.hpp
-    Common/StgObjectBase.hpp
-    Common/StgObjectManager.cpp
-    Common/StgObjectManager.hpp
-    Common/StgPlayer.cpp
-    Common/StgPlayer.hpp
-    Common/StgShot.cpp
-    Common/StgShot.hpp
-    Common/StgStageController.cpp
-    Common/StgStageController.hpp
+    Stg/StgCollisionDebug.cpp
+    Stg/StgCollisionDebug.hpp
+    Stg/StgCommon.cpp
+    Stg/StgCommon.hpp
+    Stg/StgEnemy.cpp
+    Stg/StgEnemy.hpp
+    Stg/StgEvents.hpp
+    Stg/StgHarness.cpp
+    Stg/StgHarness.hpp
+    Stg/StgIntersection.cpp
+    Stg/StgIntersection.hpp
+    Stg/StgItem.cpp
+    Stg/StgItem.hpp
+    Stg/StgObjectBase.hpp
+    Stg/StgObjectManager.cpp
+    Stg/StgObjectManager.hpp
+    Stg/StgPlayer.cpp
+    Stg/StgPlayer.hpp
+    Stg/StgShot.cpp
+    Stg/StgShot.hpp
+    Stg/StgStageController.cpp
+    Stg/StgStageController.hpp
 
     MainWindow.hpp
 
