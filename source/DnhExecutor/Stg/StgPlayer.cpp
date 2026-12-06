@@ -168,7 +168,7 @@ void StgPlayerObject::_Move() {
 
   SetSpeed(speed);
   if (sx != 0 && sy != 0) {
-    constexpr double diagFactor = 1.0 / GM_SQRT2;
+    constexpr double diagFactor = 1.0 / std::numbers::sqrt2;
     sx *= diagFactor;
     sy *= diagFactor;
     if (sx > 0)

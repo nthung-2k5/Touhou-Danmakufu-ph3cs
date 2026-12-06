@@ -87,12 +87,6 @@ NormalizedPath normalizePath(const String &srcPath) {
   return res;
 }
 
-bool equalsIgnoreCase(const Str a, const Str b) {
-  return ranges::equal(a, b, [](const unsigned char x, const unsigned char y) {
-    return std::tolower(x) == std::tolower(y);
-  });
-}
-
 String toUtf8String(const path_t &path) {
   const auto u8 = path.u8string();
   return String(reinterpret_cast<const char *>(u8.data()), u8.size());
@@ -681,26 +675,6 @@ String StringUtils::toLower(Str input) {
 }
 
 //*******************************************************************
-// LocalDateTime
-//*******************************************************************
-LocalDateTime LocalDateTime::now() {
-  SDL_Time ticks = 0;
-  SDL_DateTime dt{};
-  SDL_GetCurrentTime(&ticks);
-  SDL_TimeToDateTime(ticks, &dt, true);
-  return {
-    static_cast<uint16_t>(dt.year),
-    static_cast<uint16_t>(dt.month),
-    static_cast<uint16_t>(dt.day_of_week),
-    static_cast<uint16_t>(dt.day),
-    static_cast<uint16_t>(dt.hour),
-    static_cast<uint16_t>(dt.minute),
-    static_cast<uint16_t>(dt.second),
-    static_cast<uint16_t>(dt.nanosecond / 1'000'000),
-  };
-}
-
-//*******************************************************************
 // ErrorUtility
 //*******************************************************************
 String ErrorUtility::GetLastErrorMessage() { return GetLastErrorMessage(static_cast<uint32_t>(errno)); }
@@ -747,53 +721,18 @@ String PathProperty::GetFileDirectory(const String &path) {
   return String(drive) + String(dir);
 }
 
-String PathProperty::GetDirectoryName(const String &path) {
-  // Returns the name of the topmost directory.
-  String dir = GetFileDirectory(path);
-  dir = StringUtils::replace(dir, "\\", "/");
-  Vec<String> strs = StringUtils::split(dir, '/');
-  return strs[strs.size() - 1];
-}
-
 String PathProperty::GetFileName(const String &path) {
   const auto [drive, dir, name, ext] = splitPath(path);
   return String(name) + String(ext);
 }
 
-String PathProperty::GetDriveName(const String &path) { return String(splitPath(path).drive); }
-
-String PathProperty::GetFileNameWithoutExtension(const String &path) { return String(splitPath(path).name); }
-
 String PathProperty::GetFileExtension(const String &path) { return String(splitPath(path).ext); }
-
-const String &PathProperty::GetModuleName() {
-  static const String moduleName = toUtf8String(Path::getExecutablePath().stem());
-  return moduleName;
-}
 
 // The executable's directory, with a trailing separator.
 const String &PathProperty::GetModuleDirectory() {
   static const String moduleDir =
     toUtf8String(Path::getExecutableDirectory()) + static_cast<char>(path_t::preferred_separator);
   return moduleDir;
-}
-
-String PathProperty::GetDirectoryWithoutModuleDirectory(const String &path) {
-  String res = GetFileDirectory(path);
-  const String &dirModule = GetModuleDirectory();
-  if (res.find(dirModule) != String::npos) {
-    res = res.substr(dirModule.size());
-  }
-  return res;
-}
-
-String PathProperty::GetPathWithoutModuleDirectory(const String &path) {
-  const String &dirModule = GetModuleDirectory();
-  String res = GetUnique(path);
-  if (res.find(dirModule) != String::npos) {
-    res = res.substr(dirModule.size());
-  }
-  return res;
 }
 
 String PathProperty::ReduceModuleDirectory(const String &path, String rep) {
@@ -806,51 +745,7 @@ String PathProperty::ReduceModuleDirectory(const String &path, String rep) {
   return res;
 }
 
-// Relative path from the directory `from` to `to`, reduced to its directory part. Empty if the two
-// live under different roots (drives).
-String PathProperty::GetRelativeDirectory(const String &from, const String &to) {
-  const NormalizedPath f = normalizePath(from);
-  const NormalizedPath t = normalizePath(to);
-  if (!equalsIgnoreCase(f.root, t.root)) return {};
-
-  size_t common = 0;
-  while (common < f.segments.size() && common < t.segments.size() &&
-         equalsIgnoreCase(f.segments[common], t.segments[common])) {
-    ++common;
-  }
-
-  String rel;
-  for (size_t i = common; i < f.segments.size(); ++i) rel += "../";
-  for (size_t i = common; i < t.segments.size(); ++i) {
-    rel += t.segments[i];
-    if (i + 1 < t.segments.size()) rel += '/';
-  }
-  return GetFileDirectory(rel);
-}
-
-String PathProperty::ExtendRelativeToFull(const String &dir, String path) {
-  path = ReplaceYenToSlash(path);
-  if (path.size() >= 2) {
-    if (memcmp(&path[0], "./", 2U) == 0) {
-      path = path.substr(2);
-      path = dir + path;
-    }
-  }
-
-  const String drive = GetDriveName(path);
-  if (drive.size() == 0) {
-    path = GetModuleDirectory() + path;
-  }
-
-  return path;
-}
-
 String PathProperty::ReplaceYenToSlash(const String &path) { return StringUtils::replace(path, '\\', '/'); }
-
-String PathProperty::AppendSlash(const String &path) {
-  if (path.size() == 0 || path.back() == '/') return path;
-  return path + '/';
-}
 
 // Lexically normalized, with backslash separators (what shlwapi's PathCanonicalize produced).
 String PathProperty::Canonicalize(const String &srcPath) {
@@ -864,8 +759,6 @@ String PathProperty::Canonicalize(const String &srcPath) {
   if (n.trailingSlash) res += '/';
   return StringUtils::replace(res, '/', '\\');
 }
-
-String PathProperty::MakePreferred(const String &srcPath) { return StringUtils::replace(srcPath, "/", "\\"); }
 
 String PathProperty::GetUnique(const String &srcPath) {
   const String p = Canonicalize(srcPath);

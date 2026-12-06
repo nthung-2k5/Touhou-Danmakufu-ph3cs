@@ -1,20 +1,9 @@
 #pragma once
 
 class Path {
-  // static path_t getExecutableDirectoryImpl() {
-  //   const path_t path(SDL_GetBasePath());
-  //   return fs::canonical(path);
-  // }
-
   static path_t getExecutablePathImpl();
 
 public:
-  // static String GetFileDirectory(const String &path);
-  // static String GetDirectoryName(const String &path);
-
-  // static String GetFileNameWithoutExtension(const String &path);
-  // static String GetFileExtension(const String &path);
-
   // Returns the directory of the executable.
   static path_t getExecutableDirectory() {
     static path_t path(getExecutablePath().parent_path());
@@ -146,9 +135,6 @@ public:
 
     return res;
   }
-
-  // static String GetRelativeDirectory(const String &from, const String &to);
-  // static String ExtendRelativeToFull(const String &dir, String path);
 
   static path_t getCanonical(const path_t &srcPath) { return fs::weakly_canonical(srcPath); }
 

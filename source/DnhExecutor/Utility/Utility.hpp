@@ -8,93 +8,10 @@
 #include "Core/Types.hpp"
 #include "Core/VLArray.hpp"
 
-#include <any>
 #include <numbers>
 #include <utility>
 
 namespace danmakufu {
-//================================================================
-// ThreadUtility
-static void parallelFor(const size_t loopCount, auto &&func) {
-  const size_t coreCount = std::max<size_t>(std::thread::hardware_concurrency(), 1);
-
-  // Threshold check: avoids overhead for small tasks
-  if (coreCount <= 1 || loopCount < coreCount * 64) {
-    for (size_t i = 0; i < loopCount; ++i)
-      func(i);
-    return;
-  }
-
-  // Determine chunk size (rounding up)
-  const size_t chunkSize = (loopCount + coreCount - 1) / coreCount;
-  VLArray<std::future<void>> workers(coreCount);
-
-  for (size_t core = 0; core < coreCount; ++core) {
-    size_t start = core * chunkSize;
-    size_t end = std::min(start + chunkSize, loopCount);
-
-    if (start >= loopCount) break;
-
-    workers.at(core) = std::async(std::launch::async, [start, end, &func] {
-      for (size_t i = start; i < end; ++i) {
-        func(i);
-      }
-    });
-  }
-
-  // Futures will block on destruction, but calling get() is still
-  // best practice to rethrow exceptions caught in the thread.
-  for (auto &f : workers) {
-    f.get();
-  }
-}
-
-//================================================================
-// VersionUtility
-class VersionUtility {
-public:
-  VersionUtility() = delete; // Static-only class
-
-  static uint64_t extractMajor(const uint64_t target) { return target >> 40 & 0xfff; }
-
-  static uint64_t extractSubmajor(const uint64_t target) { return target >> 24 & 0xffff; }
-
-  static uint64_t extractMinor(const uint64_t target) { return target >> 8 & 0xffff; }
-
-  static uint64_t extractRevision(const uint64_t target) { return target & 0xff; }
-};
-
-//================================================================
-// AnyMap
-class AnyMap {
-  HashMap<String, std::any> mMap;
-
-public:
-  template <typename T> void value(const String &key, const T &value) { mMap[key] = std::any(value); }
-
-  template <typename T> Option<T> value(const String &key) const {
-    try {
-      if (const auto itr = mMap.find(key); itr != mMap.end()) {
-        return std::any_cast<T>(itr->second);
-      }
-    } catch (const std::bad_any_cast &) {
-    }
-    return None;
-  }
-
-  template <typename T> T *valuePointer(const String &key) const {
-    try {
-      if (const auto itr = mMap.find(key); itr != mMap.end()) {
-        return &std::any_cast<T>(itr->second);
-      }
-    } catch (const std::bad_any_cast &) {
-    }
-    return nullptr;
-  }
-
-  size_t count() const { return mMap.size(); }
-};
-
 //================================================================
 // Encoding
 class Encoding {
@@ -303,24 +220,6 @@ public:
 };
 
 //================================================================
-// LocalDateTime
-// Same 16-byte layout and field names as Win32's SYSTEMTIME: replay files store it verbatim
-// (ReplayInformation's "date" record), so it must stay binary-compatible.
-struct LocalDateTime {
-  uint16_t wYear{};
-  uint16_t wMonth{};
-  uint16_t wDayOfWeek{};
-  uint16_t wDay{};
-  uint16_t wHour{};
-  uint16_t wMinute{};
-  uint16_t wSecond{};
-  uint16_t wMilliseconds{};
-
-  static LocalDateTime now();
-};
-static_assert(sizeof(LocalDateTime) == 16);
-
-//================================================================
 // ErrorUtility
 class ErrorUtility {
 public:
@@ -347,67 +246,23 @@ public:
 };
 
 //================================================================
-// Math
-constexpr double GM_PI = std::numbers::pi;
-constexpr double GM_PI_X2 = GM_PI * 2.0;
-constexpr double GM_PI_X4 = GM_PI * 4.0;
-constexpr double GM_PI_2 = GM_PI / 2.0;
-constexpr double GM_PI_4 = GM_PI / 4.0;
-constexpr double GM_1_PI = 1.0 / GM_PI;
-constexpr double GM_2_PI = 2.0 / GM_PI;
-constexpr double GM_SQRTP = 1.772453850905516027298;
-constexpr double GM_1_SQRTP = 1.0 / GM_SQRTP;
-constexpr double GM_2_SQRTP = 2.0 / GM_SQRTP;
-constexpr double GM_SQRT2 = std::numbers::sqrt2;
-constexpr double GM_SQRT2_2 = GM_SQRT2 / 2.0;
-constexpr double GM_SQRT2_X2 = GM_SQRT2 * 2.0;
-constexpr double GM_E = std::numbers::e;
-constexpr double GM_LOG2E = std::numbers::log2e;   // log2(e)
-constexpr double GM_LOG10E = std::numbers::log10e; // log10(e)
-constexpr double GM_LN2 = std::numbers::ln2;       // ln(2)
-constexpr double GM_LN10 = std::numbers::ln10;     // ln(10)
-constexpr double GM_PHI = std::numbers::phi;       // Golden ratio
-constexpr double GM_1_PHI = 1.0 / GM_PHI;          // The other golden ratio
-
-//================================================================
 // PathProperty
 class PathProperty {
 public:
   static String GetFileDirectory(const String &path);
-  static String GetDirectoryName(const String &path);
   static String GetFileName(const String &path);
-  static String GetDriveName(const String &path);
-  static String GetFileNameWithoutExtension(const String &path);
   static String GetFileExtension(const String &path);
-
-  // Returns the path of the executable.
-  static const String &GetModuleName();
 
   // Returns the directory of the executable.
   static const String &GetModuleDirectory();
 
-  // Returns the directory of the path relative to the executable's directory.
-  static String GetDirectoryWithoutModuleDirectory(const String &path);
-
-  // Returns the the path relative to the executable's directory.
-  static String GetPathWithoutModuleDirectory(const String &path);
-
   // Replaces the executable's directory with the specified string
   static String ReduceModuleDirectory(const String &path, String rep = "../");
-
-  static String GetRelativeDirectory(const String &from, const String &to);
-  static String ExtendRelativeToFull(const String &dir, String path);
 
   // Replaces all the '\\' characters with '/'.
   static String ReplaceYenToSlash(const String &path);
 
-  // Appends a '/' at the back if one doesn't already exist.
-  static String AppendSlash(const String &path);
-
   static String Canonicalize(const String &srcPath);
-
-  // Replaces all the '/' characters with '\\' (at the very least).
-  static String MakePreferred(const String &srcPath);
 
   static String GetUnique(const String &srcPath);
 };

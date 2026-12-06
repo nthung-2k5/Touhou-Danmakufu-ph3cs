@@ -1033,7 +1033,7 @@ void StgShotObject::_ProcessTransformAct() {
           case 4: {
             auto rand = stageController_->GetStageInformation()->GetRandProvider();
 
-            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->getReal(0, GM_PI_X2));
+            pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, rand->getReal(0, (2.0 * std::numbers::pi)));
 
             break;
           }
@@ -2723,7 +2723,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
         ini_angle += atan2(objPlayer->GetY() - basePosY, objPlayer->GetX() - basePosX);
 
       for (size_t iWay = 0; iWay < shotWay_; ++iWay) {
-        double sa_b = ini_angle + (GM_PI_X2 / (double)shotWay_) * iWay;
+        double sa_b = ini_angle + ((2.0 * std::numbers::pi) / (double)shotWay_) * iWay;
 
         for (size_t iStack = 0; iStack < shotStack_; ++iStack) {
           double ss = speedBase_;
@@ -2760,7 +2760,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
         }
 
         for (size_t iWay = 0; iWay < shotWay_; ++iWay) {
-          double sa = ini_angle + (GM_PI_X2 / (double)shotWay_) * iWay;
+          double sa = ini_angle + ((2.0 * std::numbers::pi) / (double)shotWay_) * iWay;
           if (shotStack_ > 1) {
             sa += (double)((shotStack_ % 2 == 0) ? ((double)iStack - (stk_cen - 0.5)) : ((double)iStack - stk_cen)) *
                   angleArgument_;
@@ -2787,8 +2787,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
       double r_fac[2] = {cos(ini_angle), sin(ini_angle)};
 
       for (size_t iEdge = 0; iEdge < numEdges; ++iEdge) {
-        double from_ang = (GM_PI_X2 / numEdges) * (double)iEdge;
-        double to_ang = (GM_PI_X2 / numEdges) * (double)((int)iEdge + edgeSkip);
+        double from_ang = ((2.0 * std::numbers::pi) / numEdges) * (double)iEdge;
+        double to_ang = ((2.0 * std::numbers::pi) / numEdges) * (double)((int)iEdge + edgeSkip);
         double from_pos[2] = {cos(from_ang), sin(from_ang)};
         double to_pos[2] = {cos(to_ang), sin(to_ang)};
 
@@ -2820,7 +2820,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
       double r_eccentricity = speedArgument_ / speedBase_;
 
       for (size_t iWay = 0; iWay < shotWay_; ++iWay) {
-        double angle_cur = GM_PI_X2 / (double)shotWay_ * iWay + angleArgument_;
+        double angle_cur = (2.0 * std::numbers::pi) / (double)shotWay_ * iWay + angleArgument_;
 
         double rpos[2] = {1 * cos(angle_cur), r_eccentricity * sin(angle_cur)};
         Math::Rotate2D(rpos, el_pointing_angle, 0, 0);
@@ -2847,7 +2847,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
                                                            : randGenerator->getReal());
 
           double sa = ini_angle + ((typePattern_ == PATTERN_TYPE_SCATTER_SPEED)
-                                       ? (GM_PI_X2 / (double)shotWay_ * iWay) + angleArgument_ * iStack
+                                       ? ((2.0 * std::numbers::pi) / (double)shotWay_ * iWay) + angleArgument_ * iStack
                                        : randGenerator->getReal(-angleArgument_, angleArgument_));
 
           float sx = basePosX + fireRadiusOffset_ * cos(sa);
@@ -2902,11 +2902,11 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
       size_t numShotPerPetal = shotStack_;
       int petalSkip = std::round(Math::RadianToDegree(angleArgument_));
 
-      double petalGap = GM_PI_X2 / numPetal;
-      double angGap = (GM_PI_X2 / (numPetal * numShotPerPetal) * petalSkip);
+      double petalGap = (2.0 * std::numbers::pi) / numPetal;
+      double angGap = ((2.0 * std::numbers::pi) / (numPetal * numShotPerPetal) * petalSkip);
 
       for (size_t iStack = 0; iStack < numShotPerPetal; ++iStack) {
-        double ss = speedBase_ + (speedArgument_ - speedBase_) * sin(GM_PI / numShotPerPetal * iStack);
+        double ss = speedBase_ + (speedArgument_ - speedBase_) * sin(std::numbers::pi / numShotPerPetal * iStack);
 
         for (size_t iShot = 0; iShot < numPetal; ++iShot) {
           double sa = ini_angle + iShot * petalGap + iStack * angGap;
