@@ -9,7 +9,8 @@
         "CMAKE_CXX_STANDARD": "23",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON",
         "CMAKE_CXX_EXTENSIONS": "OFF",
-        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_PORTS": "${sourceDir}/vcpkg-ports"
       }
     },
     {
@@ -56,6 +57,18 @@
       "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows" }
     },
     {
+      "name": "msvc-debug",
+      "displayName": "Debug (MSVC, Ninja; run from a Visual Studio developer prompt)",
+      "inherits": "ninja",
+      "binaryDir": "${sourceDir}/build/msvc-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "cl",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
       "name": "linux",
       "hidden": true,
       "inherits": "ninja",
@@ -78,6 +91,17 @@
       "inherits": "linux",
       "binaryDir": "${sourceDir}/build/linux-release",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "Debug (macOS on Apple silicon, Ninja)",
+      "inherits": "ninja",
+      "binaryDir": "${sourceDir}/build/macos-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx"
+      }
     }
   ],
   "buildPresets": [
@@ -86,7 +110,9 @@
     { "name": "msvc-x64-debug", "configurePreset": "msvc-x64", "configuration": "Debug" },
     { "name": "msvc-x64-release", "configurePreset": "msvc-x64", "configuration": "Release" },
     { "name": "linux-debug", "configurePreset": "linux-debug" },
-    { "name": "linux-release", "configurePreset": "linux-release" }
+    { "name": "linux-release", "configurePreset": "linux-release" },
+    { "name": "msvc-debug", "configurePreset": "msvc-debug" },
+    { "name": "macos-debug", "configurePreset": "macos-debug" }
   ],
   "testPresets": [
     {
@@ -96,6 +122,8 @@
       "filter": { "exclude": { "label": "gpu" } }
     },
     { "name": "mingw-debug", "inherits": "base", "configurePreset": "mingw-debug" },
-    { "name": "linux-debug", "inherits": "base", "configurePreset": "linux-debug" }
+    { "name": "linux-debug", "inherits": "base", "configurePreset": "linux-debug" },
+    { "name": "msvc-debug", "inherits": "base", "configurePreset": "msvc-debug" },
+    { "name": "macos-debug", "inherits": "base", "configurePreset": "macos-debug" }
   ]
 }

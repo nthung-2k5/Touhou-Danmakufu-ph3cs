@@ -8,13 +8,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job: vcpkg (vcpkg.json pins a builtin-baseline, which needs a full clone for version resolution) with its binary
+# archives and CPM's sources cached between runs, the Debug preset of its platform, then the native tests. Tests labelled
+# "gpu" need an OpenGL context, which hosted runners don't have, so the test presets leave them out.
+env:
+  CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
+
 jobs:
   windows-mingw:
     runs-on: windows-2025
-    timeout-minutes: 90
-    env:
-      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
-      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -22,21 +26,29 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The same MinGW-w64 family the project is developed with (GCC with C++23 library support).
-      - uses: egor-tensin/setup-mingw@v2
-        with:
-          platform: x64
+      # The same MinGW-w64 family the project is developed with (GCC with C++23 library support), from Chocolatey's
+      # package of the niXman builds; its bin goes first on PATH, ahead of the image's older MinGW.
+      - name: Install MinGW-w64 and Ninja
+        shell: pwsh
+        run: |
+          choco upgrade mingw ninja -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "C:\ProgramData\mingw64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
+      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
+      # kept even when a later step fails.
       - name: Restore dependency caches
-        uses: actions/cache@v4
+        id: deps
+        uses: actions/cache/restore@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}
-          restore-keys: deps-windows-mingw-
+          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          restore-keys: |
+            deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-
+            deps-windows-mingw-
 
-      # vcpkg.json pins a builtin-baseline, which needs a full clone for version resolution.
       - name: Install vcpkg
         shell: pwsh
         run: |
@@ -45,21 +57,83 @@ jobs:
           "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure
-        run: cmake --preset mingw-debug
+        run: |
+          g++ --version
+          cmake --preset mingw-debug
+
+      - name: Save dependency caches
+        if: always() && steps.deps.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
       - name: Build
         run: cmake --build --preset mingw-debug --parallel
 
-      # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
       - name: Native tests
         run: ctest --preset mingw-debug
+
+  windows-msvc:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # cl, link and the Windows SDK on PATH for the Ninja generator.
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
+      # kept even when a later step fails.
+      - name: Restore dependency caches
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: deps-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          restore-keys: |
+            deps-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-windows-msvc-
+
+      - name: Install vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP/vcpkg"
+          & "$env:RUNNER_TEMP/vcpkg/bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure
+        run: cmake --preset msvc-debug
+
+      - name: Save dependency caches
+        if: always() && steps.deps.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build
+        run: cmake --build --preset msvc-debug --parallel
+
+      - name: Native tests
+        run: ctest --preset msvc-debug
 
   linux-gcc:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
-      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-archives,readwrite
       CC: gcc-14
       CXX: g++-14
     steps:
@@ -76,16 +150,20 @@ jobs:
             libegl1-mesa-dev libgl-dev libgbm-dev libdrm-dev libdecor-0-dev libibus-1.0-dev libasound2-dev \
             libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
 
+      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
+      # kept even when a later step fails.
       - name: Restore dependency caches
-        uses: actions/cache@v4
+        id: deps
+        uses: actions/cache/restore@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}
-          restore-keys: deps-linux-gcc-
+          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          restore-keys: |
+            deps-linux-gcc-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-linux-gcc-
 
-      # vcpkg.json pins a builtin-baseline, which needs a full clone for version resolution.
       - name: Install vcpkg
         run: |
           git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
@@ -95,9 +173,71 @@ jobs:
       - name: Configure
         run: cmake --preset linux-debug
 
+      - name: Save dependency caches
+        if: always() && steps.deps.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
       - name: Build
         run: cmake --build --preset linux-debug --parallel
 
-      # Tests labelled "gpu" need an OpenGL context, which hosted runners don't have.
       - name: Native tests
         run: ctest --preset linux-debug
+
+  macos-clang:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Ninja, plus the autotools and assemblers some vcpkg ports build with.
+      - name: Install tools
+        run: brew install ninja autoconf automake autoconf-archive libtool pkg-config nasm
+
+      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
+      # kept even when a later step fails.
+      - name: Restore dependency caches
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: deps-macos-clang-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-${{ github.run_id }}
+          restore-keys: |
+            deps-macos-clang-${{ hashFiles('vcpkg.json', 'vcpkg-ports/**', 'cmake/*.cmake') }}-
+            deps-macos-clang-
+
+      - name: Install vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          clang++ --version
+          cmake --preset macos-debug
+
+      - name: Save dependency caches
+        if: always() && steps.deps.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cpm-cache
+            .vcpkg-archives
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build
+        run: cmake --build --preset macos-debug --parallel
+
+      - name: Native tests
+        run: ctest --preset macos-debug
