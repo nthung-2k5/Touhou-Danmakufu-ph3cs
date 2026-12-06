@@ -483,7 +483,10 @@ public:
 
   void addGlyph(Rc<Sprite2D> sprite) { mSprites.push_back(MOVE(sprite)); }
 
-  void addRenderObject(const Rc<TextRenderObject> &obj) { mSprites.append_range(obj->mSprites); }
+  // (insert, not append_range: GCC 14's library, which the Linux build uses, does not have it yet)
+  void addRenderObject(const Rc<TextRenderObject> &obj) {
+    mSprites.insert(mSprites.end(), obj->mSprites.begin(), obj->mSprites.end());
+  }
 
   // Refreshes the shared group transform from position/scale/angle/pivot, then enqueues every
   // glyph sprite into FrameRenderer's collect pass for the given layer.
