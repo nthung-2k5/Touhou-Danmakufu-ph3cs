@@ -317,6 +317,52 @@ protected:
 };
 
 //****************************************************************************
+// QuadBatch2D
+//	Many placed quads drawn with one draw call, filled by the engine rather than
+//	by a script (StgShotManager: one quad per bullet). Each quad is a Sprite2D
+//	with its transform and colour already applied to the vertices, so the
+//	batch's own transform stays the identity and its colour white. Indices are
+//	16-bit, so a batch holds at most MAX_QUADS quads.
+//****************************************************************************
+class QuadBatch2D final : public RenderObject {
+  Vec<Vertex2D> mVertices;
+
+  Box<GraphicsBuffer> mVertexBuffer;
+  Box<GraphicsBuffer> mIndexBuffer;
+  size_t mIndexedQuads{0}; // how many quads the index buffer covers
+  bool mDirty{false};
+
+public:
+  static constexpr size_t MAX_QUADS = 65536 / 4;
+
+  // The four corners of what a Sprite2D with this source and destination rectangle, model matrix and colour draws, in the order
+  // Sprite2D uses (top-left, top-right, bottom-left, bottom-right). `textureWrap` is what Sprite2D would set: whether the source
+  // rectangle reaches past the texture.
+  static Array<Vertex2D, 4> placeQuad(
+    const Texture *texture, irect sourceRect, rect destinationRect, const mat4 &model, u8color4 color, bool &textureWrap
+  );
+
+  void clear() {
+    mVertices.clear();
+    mDirty = true;
+  }
+
+  size_t quadCount() const { return mVertices.size() / 4; }
+
+  bool full() const { return quadCount() >= MAX_QUADS; }
+
+  void addQuad(const Array<Vertex2D, 4> &corners) {
+    mVertices.insert(mVertices.end(), corners.begin(), corners.end());
+    mDirty = true;
+  }
+
+  void record(const RenderContext &ctx) override;
+
+protected:
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite2d(); }
+};
+
+//****************************************************************************
 // SpriteList2D
 //	Batch of 2D sprites sharing one draw call (ObjSpriteList2D). Pre-allocates
 //	GPU storage for `maxSprites` quads to avoid resizing VRAM mid-game.

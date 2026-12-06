@@ -5,6 +5,8 @@
 
 #include <glm/ext/matrix_transform.hpp>
 
+#include <cmath>
+
 using namespace danmakufu;
 
 //*******************************************************************
@@ -293,6 +295,81 @@ void Sprite3D::sourceDestRect(const rect r) {
   mSourceRect = irect{static_cast<ivec2>(r.position), static_cast<ivec2>(r.size)};
   mDestinationRect = r;
   mDirty = true;
+}
+
+//*******************************************************************
+// QuadBatch2D
+//*******************************************************************
+Array<Vertex2D, 4> QuadBatch2D::placeQuad(
+  const Texture *texture, const irect sourceRect, const rect destinationRect, const mat4 &model, const u8color4 color,
+  bool &textureWrap
+) {
+  // Sprite2D::rebuildVertices, then what sprite2d.glsl does with each vertex before the camera: g_Model * position, and the vertex
+  // colour times the object's colour (white vertices there, so the colour alone)
+  const vec2 texSize = texture ? vec2{texture->width(), texture->height()} : vec2{1.f, 1.f};
+
+  const vec2 uvMin = vec2{sourceRect.x(), sourceRect.y()} / texSize;
+  const vec2 uvMax = vec2{sourceRect.x() + sourceRect.width(), sourceRect.y() + sourceRect.height()} / texSize;
+
+  const vec2 posMin = destinationRect.top_left();
+  const vec2 posMax = destinationRect.bottom_right();
+
+  textureWrap = uvMin.x < -0.0001f || uvMin.y < -0.0001f || uvMax.x > 1.0001f || uvMax.y > 1.0001f;
+
+  // g_Model * vec4(x, y, 0, 1), rounded as the compiled shader rounds it: x times the first column fused with y times the second,
+  // then the translation added. With any other order a few pixels of a frame come out one step lighter or darker than when the GPU
+  // did this (checked on an NVIDIA GTX 1650; another GPU's compiler may differ in the last bit, which nobody can see).
+  const auto place = [&](const float x, const float y) {
+    vec3 r;
+    for (int i = 0; i < 3; ++i)
+      r[i] = std::fma(model[0][i], x, model[1][i] * y) + model[3][i];
+    return r;
+  };
+  return {
+    Vertex2D{.position = place(posMin.x, posMin.y), .color = color, .texCoord = {uvMin.x, uvMin.y}},
+    Vertex2D{.position = place(posMax.x, posMin.y), .color = color, .texCoord = {uvMax.x, uvMin.y}},
+    Vertex2D{.position = place(posMin.x, posMax.y), .color = color, .texCoord = {uvMin.x, uvMax.y}},
+    Vertex2D{.position = place(posMax.x, posMax.y), .color = color, .texCoord = {uvMax.x, uvMax.y}},
+  };
+}
+
+void QuadBatch2D::record(const RenderContext &ctx) {
+  if (!visible || mVertices.empty()) return;
+
+  // (a render-to-texture pass can draw the same batch again in the same frame: upload once)
+  if (mDirty) {
+    const auto vertexBytes = memory::asBytes(mVertices);
+    if (!mVertexBuffer) {
+      mVertexBuffer = std::make_unique<GraphicsBuffer>(
+        "QuadBatch2D.vbo", BufferType::Vertex, BufferUsage::Dynamic, vertexBytes.size()
+      );
+    }
+    mVertexBuffer->update(vertexBytes);
+    mDirty = false;
+  }
+
+  // The indices never change, only how many of them are drawn: write them for twice the quads when there are more than they cover
+  const size_t quads = quadCount();
+  if (quads > mIndexedQuads) {
+    mIndexedQuads = std::min(std::max(quads, mIndexedQuads * 2), MAX_QUADS);
+    Vec<u16> indices(mIndexedQuads * 6);
+    for (size_t q = 0; q < mIndexedQuads; ++q) {
+      const auto base = static_cast<u16>(q * 4);
+      const Array<u16, 6> quad{base, static_cast<u16>(base + 1), static_cast<u16>(base + 2),
+                               static_cast<u16>(base + 2), static_cast<u16>(base + 1), static_cast<u16>(base + 3)};
+      std::ranges::copy(quad, indices.begin() + static_cast<ptrdiff_t>(q * 6));
+    }
+    const auto indexBytes = memory::asBytes(indices);
+    // (a new buffer rather than update(): growing one copies its old contents, which are about to be replaced anyway)
+    mIndexBuffer = std::make_unique<GraphicsBuffer>(
+      "QuadBatch2D.ibo", BufferType::Index, BufferUsage::Static, indexBytes.size()
+    );
+    mIndexBuffer->update(indexBytes);
+  }
+
+  recordIndexed(
+    VertexFormat::Vertex2D, PrimitiveType::TriangleList, *mVertexBuffer, *mIndexBuffer, static_cast<u32>(quads * 6), ctx
+  );
 }
 
 //*******************************************************************
