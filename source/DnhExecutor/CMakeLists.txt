@@ -147,19 +147,17 @@ target_link_libraries(DnhEngine PUBLIC
 )
 
 # The executable: the entry point (DnhMain), the application loop and the Windows resources, over the engine.
-add_executable(DnhExecutor
-    Application.cpp
-    resource.h
-)
+add_executable(DnhExecutor Application.cpp)
 
 set_target_properties(DnhExecutor PROPERTIES
     OUTPUT_NAME ${DNH_EXECUTOR_NAME}
 )
 
-# Resource file (version info, icon, manifest). It's a Visual Studio UTF-16 .rc that GNU windres
-# can't read, so only MSVC builds embed it.
-if(MSVC)
-  target_sources(DnhExecutor PRIVATE DnhExecuter.rc)
+# The icon and version information, from DnhExecutor.rc.in with the project's version
+if(WIN32)
+  set(DNH_EXECUTOR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/th_dnh_sx.ico")
+  configure_file(DnhExecutor.rc.in "${CMAKE_CURRENT_BINARY_DIR}/generated/DnhExecutor.rc" @ONLY)
+  target_sources(DnhExecutor PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/DnhExecutor.rc")
 endif()
 
 target_link_libraries(DnhExecutor PRIVATE DnhMain DnhEngine)
