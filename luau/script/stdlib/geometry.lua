@@ -101,23 +101,33 @@ local function segmentEllipse(x1, y1, x2, y2, ex, ey, a, b)
   return false
 end
 
+-- Whether (px, py) lies on the segment from (x1, y1) to (x2, y2), a point when its ends are the same
+local function pointOnSegment(px, py, x1, y1, x2, y2)
+  if (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1) ~= 0 then return false end
+  return math.min(x1, x2) <= px and px <= math.max(x1, x2) and math.min(y1, y2) <= py and py <= math.max(y1, y2)
+end
+
+-- Where they meet is a1 + s * (a2 - a1) = b1 + t * (b2 - b1). s and t are fractions over the same denominator, and their
+-- numerators are compared with it instead of dividing first: a touch at an end (s or t exactly 0 or 1) would otherwise be lost
+-- to rounding now and then. For whole-number coordinates the test is exact.
 local function segmentSegment(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)
   local dx1, dy1 = ax2 - ax1, ay2 - ay1
   local dx2, dy2 = bx2 - bx1, by2 - by1
   local det = dx1 * dy2 - dx2 * dy1
   if det == 0 then
     -- parallel: they touch only if they lie on one line and their spans overlap
-    if (bx1 - ax1) * dy1 - (by1 - ay1) * dx1 ~= 0 then return false end
     local lengthSq = dx1 * dx1 + dy1 * dy1
-    if lengthSq == 0 then return ax1 == bx1 and ay1 == by1 or segmentCircle(bx1, by1, bx2, by2, ax1, ay1, 0) end
-    local t1 = ((bx1 - ax1) * dx1 + (by1 - ay1) * dy1) / lengthSq
-    local t2 = ((bx2 - ax1) * dx1 + (by2 - ay1) * dy1) / lengthSq
-    return math.max(t1, t2) >= 0 and math.min(t1, t2) <= 1
+    if lengthSq == 0 then return pointOnSegment(ax1, ay1, bx1, by1, bx2, by2) end
+    if (bx1 - ax1) * dy1 - (by1 - ay1) * dx1 ~= 0 then return false end
+    local n1 = (bx1 - ax1) * dx1 + (by1 - ay1) * dy1
+    local n2 = (bx2 - ax1) * dx1 + (by2 - ay1) * dy1
+    return math.max(n1, n2) >= 0 and math.min(n1, n2) <= lengthSq
   end
-  local ddx, ddy = (ax1 - bx1) / det, (ay1 - by1) / det
-  local s = dx1 * ddy - dy1 * ddx
-  local t = dx2 * ddy - dy2 * ddx
-  return s >= 0 and s <= 1 and t >= 0 and t <= 1
+  local wx, wy = ax1 - bx1, ay1 - by1
+  local s = dx2 * wy - dy2 * wx -- times det
+  local t = dx1 * wy - dy1 * wx
+  if det < 0 then det, s, t = -det, -s, -t end
+  return s >= 0 and s <= det and t >= 0 and t <= det
 end
 
 local function polygonSegment(v, x1, y1, x2, y2)

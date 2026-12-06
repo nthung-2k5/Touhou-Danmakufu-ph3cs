@@ -336,3 +336,53 @@ TEST_CASE("geometry: every pair of shapes, touching and apart") {
   )lua");
   CHECK_MESSAGE(log == Lines{"ok"}, join(log));
 }
+
+TEST_CASE("geometry: thin lines against an exact test, ends and points included") {
+  // Every pair of segments between points of a small grid (each a point too when its ends meet): crossings, shared ends,
+  // an end on the other segment, overlaps on one line, and misses. The reference decides by the signs of cross products, which
+  // are exact for these integers.
+  const Lines log = run(R"lua(
+    local G = require("@std/geometry")
+    local function orient(ax, ay, bx, by, cx, cy)
+      local v = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+      return if v > 0 then 1 elseif v < 0 then -1 else 0
+    end
+    -- p, on the line through a and b, within the segment's box
+    local function within(ax, ay, bx, by, px, py)
+      return math.min(ax, bx) <= px and px <= math.max(ax, bx) and math.min(ay, by) <= py and py <= math.max(ay, by)
+    end
+    local function touches(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)
+      local o1, o2 = orient(ax1, ay1, ax2, ay2, bx1, by1), orient(ax1, ay1, ax2, ay2, bx2, by2)
+      local o3, o4 = orient(bx1, by1, bx2, by2, ax1, ay1), orient(bx1, by1, bx2, by2, ax2, ay2)
+      if o1 ~= o2 and o3 ~= o4 then return true end
+      return (o1 == 0 and within(ax1, ay1, ax2, ay2, bx1, by1)) or (o2 == 0 and within(ax1, ay1, ax2, ay2, bx2, by2))
+        or (o3 == 0 and within(bx1, by1, bx2, by2, ax1, ay1)) or (o4 == 0 and within(bx1, by1, bx2, by2, ax2, ay2))
+    end
+
+    local values = { 0, 1, 3, 7 }
+    local points = {}
+    for _, x in ipairs(values) do for _, y in ipairs(values) do points[#points + 1] = { x, y } end end
+    local segments = {}
+    for _, p in ipairs(points) do for _, q in ipairs(points) do segments[#segments + 1] = { p[1], p[2], q[1], q[2] } end end
+
+    local pairsTested, misses, touching = 0, 0, 0
+    for _, a in ipairs(segments) do
+      for _, b in ipairs(segments) do
+        local want = touches(a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4])
+        local got = G.lineLine(a[1], a[2], a[3], a[4], 0, b[1], b[2], b[3], b[4], 0)
+        pairsTested += 1
+        if want then touching += 1 end
+        if got ~= want then
+          misses += 1
+          if misses <= 5 then
+            print(string.format("(%g,%g)-(%g,%g) and (%g,%g)-(%g,%g): got %s", a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4], tostring(got)))
+          end
+        end
+      end
+    end
+    check("pairs tested", pairsTested, 65536)
+    check("some touch and some do not", touching > 10000 and touching < 60000, true)
+    check("pairs decided wrongly", misses, 0)
+  )lua");
+  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
+}
