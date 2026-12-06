@@ -238,6 +238,53 @@ return {
     end), true)
     body:delete()
 
+    -- ---- what touched the player and a bomb is what touched them last frame, not everything since the stage began ----
+    local function lists(touched, shot)
+      for _, other in ipairs(touched) do
+        if other.handle == shot.handle then return true end
+      end
+      return false
+    end
+
+    for _ = 1, 300 do
+      if player.state == Enums.PlayerState.Normal then break end
+      yield()
+    end
+    player:setInvincibilityFrame(100000)
+    local toucher = still(0, 0, 90)
+    for _ = 1, 2 do
+      toucher.x, toucher.y = player.x, player.y
+      toucher:setHitCircle(4)
+      yield()
+    end
+    check("the player lists the shot touching it", lists(player:intersectedShots(Enums.ShotOwner.Enemy), toucher), true)
+    for _ = 1, 2 do
+      toucher.x, toucher.y = -50, -50 -- gone from the player, but still there
+      toucher:setHitCircle(4)
+      yield()
+    end
+    check("and drops it once it has moved away", lists(player:intersectedShots(Enums.ShotOwner.Enemy), toucher), false)
+    toucher:delete()
+
+    local area = SpellArea.create()
+    area.damage = 0
+    area.eraseShot = true -- (a bomb that does not erase is never tested against enemy shots)
+    local covered = still(205, 305, 90)
+    covered.spellResist = true -- so it outlives the bomb
+    for _ = 1, 2 do
+      area:setRect(200, 300, 20, 20)
+      yield()
+    end
+    check("a bomb lists the shot under it", lists(area:intersectedShots(Enums.ShotOwner.Enemy), covered), true)
+    covered.x, covered.y = -50, -50
+    for _ = 1, 2 do
+      area:setRect(200, 300, 20, 20)
+      yield()
+    end
+    check("and drops it once the shot has left", lists(area:intersectedShots(Enums.ShotOwner.Enemy), covered), false)
+    area:delete()
+    covered:delete()
+
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end
   end,

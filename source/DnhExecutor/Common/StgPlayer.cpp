@@ -75,8 +75,9 @@ void StgPlayerObject::_InitializeRebirth() {
 void StgPlayerObject::Work() {
   Input &input = Input::instance();
 
-  // Refresh player intersection
+  // Refresh player intersection: what touched it is this frame's only, as for enemies and shots
   ClearIntersected();
+  ClearIntersectedIdList();
 
   switch (state_) {
   case STATE_NORMAL: {
@@ -347,6 +348,9 @@ void StgPlayerSpellObject::Clone(DxScriptObjectBase *_src) {
 
 void StgPlayerSpellObject::Work() {
   if (IsDeleted()) return;
+  // what touched the area is this frame's only, as for the player, enemies and shots
+  ClearIntersected();
+  ClearIntersectedIdList();
   if (life_ <= 0) {
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
