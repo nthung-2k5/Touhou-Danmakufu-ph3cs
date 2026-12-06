@@ -2,7 +2,7 @@
 #include "Utility/FpsController.hpp"
 #include <cmath>
 #include "../../Audio/Audio.hpp"
-#include "../../Stg/StgHarness.hpp"
+#include "../ScriptWorld.hpp"
 #include "AudioInterop.hpp"
 #include "DxScriptInterop.hpp"
 
@@ -14,8 +14,11 @@
 #include "../../Stg/StgShot.hpp"
 
 namespace {
+// The stage the scripts play on (null before the first initialize).
+StgStageController *currentStage() { return ScriptWorld::instance().stage(); }
+
 DxScriptRenderObject *getStgObject(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return nullptr;
 
   return dynamic_cast<DxScriptRenderObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
@@ -36,7 +39,7 @@ StgPlayerObject *getStgPlayer(const int32_t handle) { return dynamic_cast<StgPla
 // its own dynamic_cast straight from the DxScriptObjectBase pointer, not chained through
 // getStgObject()'s DxScriptRenderObject*.
 StgMoveObject *getStgMoveObject(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return nullptr;
 
   return dynamic_cast<StgMoveObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
@@ -46,14 +49,14 @@ StgEnemyObject *getStgEnemy(const int32_t handle) { return dynamic_cast<StgEnemy
 } // namespace
 
 int32_t Stg_LoadEnemyShotData(const char *pathUtf8) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !pathUtf8) return 0;
 
   return stage->GetShotManager()->LoadEnemyShotData(pathUtf8) ? 1 : 0;
 }
 
 int32_t Stg_LoadPlayerShotData(const char *pathUtf8) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !pathUtf8) return 0;
 
   return stage->GetShotManager()->LoadPlayerShotData(pathUtf8) ? 1 : 0;
@@ -63,7 +66,7 @@ int32_t Stg_CreateShotA1(
   const float x, const float y, const float speed, const float angle, const int32_t idShot, const int32_t delay,
   const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -90,7 +93,7 @@ int32_t Stg_CreateShotA2(
   const float x, const float y, const float speed, const float angle, const float accel, const float maxSpeed,
   const float angularVelocity, const int32_t idShot, const int32_t delay, const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -123,7 +126,7 @@ int32_t Stg_CreateShotB1(
   const float x, const float y, const float speedX, const float speedY, const int32_t idShot, const int32_t delay,
   const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -153,7 +156,7 @@ int32_t Stg_CreateLooseLaserA1(
   const float x, const float y, const float speed, const float angle, const int32_t length, const int32_t width,
   const int32_t idShot, const int32_t delay, const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -182,7 +185,7 @@ int32_t Stg_CreateStraightLaserA1(
   const float x, const float y, const float angle, const int32_t length, const int32_t width,
   const int32_t deleteFrame, const int32_t idShot, const int32_t delay, const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -211,7 +214,7 @@ int32_t Stg_CreateCurveLaserA1(
   const float x, const float y, const float speed, const float angle, const int32_t length, const int32_t width,
   const int32_t idShot, const int32_t delay, const int32_t ownerType
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -237,7 +240,7 @@ int32_t Stg_CreateCurveLaserA1(
 }
 
 void Stg_Object_Delete(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (stage) stage->GetMainObjectManager()->DeleteObject(handle);
 }
 
@@ -260,7 +263,7 @@ void Stg_Object_SetY(const int32_t handle, const float y) {
 }
 
 int32_t Stg_GetShotCountAll() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? static_cast<int32_t>(stage->GetShotManager()->GetShotCountAll()) : 0;
 }
 
@@ -268,7 +271,7 @@ void Stg_DeleteShotInCircle(
   const int32_t typeDelete, const int32_t typeTo, const int32_t ownerType, const float cx, const float cy,
   const float radius, const int32_t hasRadius
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return;
 
   std::optional<int> radiusArg;
@@ -343,7 +346,7 @@ void Stg_Object_SetBlendMode(const int32_t handle, const int32_t mode) {
 }
 
 int32_t Stg_CreatePlayer() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? stage->GetMainObjectManager()->CreatePlayerObject() : -1;
 }
 
@@ -404,13 +407,13 @@ void Stg_Player_EndSpell(const int32_t handle) {
 
 namespace {
 Rc<StgPlayerSpellObject> getStgSpell(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? std::dynamic_pointer_cast<StgPlayerSpellObject>(stage->GetMainRenderObject(handle)) : nullptr;
 }
 } // namespace
 
 int32_t Stg_Spell_Create() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   Rc<StgPlayerSpellObject> obj(new StgPlayerSpellObject(stage));
@@ -443,7 +446,7 @@ Rc<StgIntersectionTarget_Box> boxTarget(const StgIntersectionTarget::Type type, 
 }
 
 void addSpellBox(const int32_t handle, const DxRoundedBox &box) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   auto spell = getStgSpell(handle);
   if (!stage || !spell) return;
   if (auto target = boxTarget(StgIntersectionTarget::TYPE_PLAYER_SPELL, spell, box))
@@ -462,7 +465,7 @@ void Stg_Spell_SetIntersectionCapsule(const int32_t handle, const float x1, cons
 }
 
 void Stg_Spell_SetIntersectionCircle(const int32_t handle, const float x, const float y, const float radius) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   auto spell = getStgSpell(handle);
   if (!stage || !spell) return;
 
@@ -474,7 +477,7 @@ void Stg_Spell_SetIntersectionCircle(const int32_t handle, const float x, const 
 }
 
 int32_t Stg_GetEnemyIntersectionPosition(const float x, const float y, float *out2) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out2) return 0;
 
   bool found = false;
@@ -497,7 +500,7 @@ int32_t Stg_GetEnemyIntersectionPosition(const float x, const float y, float *ou
 }
 
 int32_t Stg_GetShotIdInCircle(const int32_t owner, const float x, const float y, const float radius, int32_t *out, const int32_t max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || max <= 0) return 0;
 
   const int typeOwner = owner == 0 ? StgShotObject::OWNER_PLAYER : owner == 1 ? StgShotObject::OWNER_ENEMY : StgShotObject::OWNER_NULL;
@@ -508,7 +511,7 @@ int32_t Stg_GetShotIdInCircle(const int32_t owner, const float x, const float y,
 }
 
 int32_t Stg_GetEnemyIntersectionPositions(const float x, const float y, const int32_t count, float *out) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || count <= 0) return 0;
 
   Vec<std::pair<int64_t, std::pair<float, float>>> found;
@@ -533,24 +536,24 @@ int32_t Stg_GetEnemyIntersectionPositions(const float x, const float y, const in
 void Stg_SetWorldShake(const float x, const float y) { Graphics::instance().worldShake(vec2{x, y}); }
 
 void Stg_SetHitboxDisplay(const int32_t enable) {
-  if (StgStageController *stage = StgHarness::instance().stage()) {
+  if (StgStageController *stage = currentStage()) {
     stage->GetIntersectionManager()->SetEnableVisualizer(enable != 0);
   }
 }
 
 int32_t Stg_GetHitboxDisplay() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage && stage->GetIntersectionManager()->IsEnableVisualizer();
 }
 
 void Stg_SetShotAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return;
   stage->GetShotManager()->SetShotDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
 }
 
 void Stg_SetShotRenderPriorities(const int32_t shot, const int32_t item) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return;
 
   stage->GetStageInformation()->SetShotObjectSubLayer(static_cast<u16>(std::clamp(shot, 0, 127)));
@@ -558,13 +561,13 @@ void Stg_SetShotRenderPriorities(const int32_t shot, const int32_t item) {
 }
 
 int32_t Stg_TakePlayerShotHits() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? stage->GetStageInformation()->TakePlayerShotHits() : 0;
 }
 
-void Stg_SetPaused(const int32_t paused) { StgHarness::instance().setPaused(paused != 0); }
+void Stg_SetPaused(const int32_t paused) { ScriptWorld::instance().harness().setPaused(paused != 0); }
 
-void Stg_SetSlowSkip(const int32_t skip) { StgHarness::instance().setSlowSkip(skip != 0); }
+void Stg_SetSlowSkip(const int32_t skip) { ScriptWorld::instance().harness().setSlowSkip(skip != 0); }
 
 int32_t Stg_GetCurrentFps() { return static_cast<int32_t>(std::lround(FpsController::instance().currentWorkFps())); }
 
@@ -573,21 +576,21 @@ int32_t Stg_GetCurrentRenderFps() { return static_cast<int32_t>(std::lround(FpsC
 int32_t Stg_IsFastMode() { return FpsController::instance().isFastMode(); }
 
 int32_t Stg_GetStageFrame() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? static_cast<int32_t>(stage->GetStageInformation()->GetCurrentFrame()) : 0;
 }
 
-int32_t Stg_GetPaused() { return StgHarness::instance().isPaused() ? 1 : 0; }
+int32_t Stg_GetPaused() { return ScriptWorld::instance().harness().isPaused() ? 1 : 0; }
 
 int32_t Stg_Shot_GetHitCount(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return 0;
   const auto shot = std::dynamic_pointer_cast<StgShotObject>(stage->GetMainObjectManager()->GetObject(handle));
   return shot ? shot->GetHitCount() : 0;
 }
 
 int32_t Stg_Shot_GetImageId(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return 0;
   const auto shot = std::dynamic_pointer_cast<StgShotObject>(stage->GetMainObjectManager()->GetObject(handle));
   return shot ? shot->GetShotDataID() : 0;
@@ -595,7 +598,7 @@ int32_t Stg_Shot_GetImageId(const int32_t handle) {
 
 namespace {
 StgShotObject *getStgShot(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? dynamic_cast<StgShotObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
 }
 } // namespace
@@ -809,7 +812,7 @@ void Stg_Player_SetRebirthLossFrame(const int32_t handle, const int32_t frame) {
 }
 
 void Stg_Laser_Configure(const int32_t handle, const int32_t length, const int32_t renderWidth, const int32_t hitWidth, const double angleDegrees) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return;
   auto *laser = dynamic_cast<StgLaserObject *>(stage->GetMainObjectManager()->GetObject(handle).get());
   if (!laser) return;
@@ -822,7 +825,7 @@ void Stg_Laser_Configure(const int32_t handle, const int32_t length, const int32
 
 namespace {
 StgIntersectionObject *getIntersectionObject(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? dynamic_cast<StgIntersectionObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
 }
 } // namespace
@@ -913,7 +916,7 @@ int32_t Stg_Col_AreIntersecting(const int32_t handleA, const int32_t handleB, co
 
 namespace {
 StgCurveLaserObject *getCurveLaser(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? dynamic_cast<StgCurveLaserObject *>(stage->GetMainObjectManager()->GetObject(handle).get()) : nullptr;
 }
 
@@ -1088,27 +1091,27 @@ int32_t Stg_Player_GetClip(const int32_t handle, const int32_t side) {
 }
 
 void Stg_CollectItemsAll() {
-  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->CollectItemsAll();
+  if (StgStageController *stage = currentStage()) stage->GetItemManager()->CollectItemsAll();
 }
 
 void Stg_CollectItemsInCircle(const float x, const float y, const float radius) {
-  if (StgStageController *stage = StgHarness::instance().stage()) {
+  if (StgStageController *stage = currentStage()) {
     stage->GetItemManager()->CollectItemsInCircle(DxCircle(x, y, radius));
   }
 }
 
 void Stg_CancelCollectItems() {
-  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->CancelCollectItems();
+  if (StgStageController *stage = currentStage()) stage->GetItemManager()->CancelCollectItems();
 }
 
 void Stg_SetItemAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
-  if (StgStageController *stage = StgHarness::instance().stage()) {
+  if (StgStageController *stage = currentStage()) {
     stage->GetItemManager()->SetItemDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
   }
 }
 
 void Stg_SetEnemyAutoDeleteClip(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
-  if (StgStageController *stage = StgHarness::instance().stage()) {
+  if (StgStageController *stage = currentStage()) {
     stage->GetEnemyManager()->SetEnemyDeleteClip(irect::fromLTRB(-left, -top, right, bottom));
   }
 }
@@ -1122,7 +1125,7 @@ int32_t copyIds(const Vec<int> &ids, int32_t *out, const int32_t max) {
 } // namespace
 
 int32_t Stg_GetAllEnemyId(int32_t *out, const int32_t max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || max <= 0) return 0;
   Vec<int> ids;
   for (const Rc<StgEnemyObject> &enemy : stage->GetEnemyManager()->GetEnemyList()) {
@@ -1132,14 +1135,14 @@ int32_t Stg_GetAllEnemyId(int32_t *out, const int32_t max) {
 }
 
 int32_t Stg_GetAllShotId(const int32_t owner, int32_t *out, const int32_t max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || max <= 0) return 0;
   const int typeOwner = owner == 0 ? StgShotObject::OWNER_PLAYER : owner == 1 ? StgShotObject::OWNER_ENEMY : StgShotObject::OWNER_NULL;
   return copyIds(stage->GetShotManager()->GetShotIdInCircle(typeOwner, 0, 0, std::nullopt), out, max);
 }
 
 int32_t Stg_GetAllItemId(int32_t *out, const int32_t max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || max <= 0) return 0;
   return copyIds(stage->GetItemManager()->GetItemIdInCircle(0, 0, std::nullopt, std::nullopt), out, max);
 }
@@ -1147,7 +1150,7 @@ int32_t Stg_GetAllItemId(int32_t *out, const int32_t max) {
 int32_t Stg_GetItemIdInCircle(
   const float x, const float y, const float radius, const int32_t itemType, const int32_t hasType, int32_t *out, const int32_t max
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out || max <= 0) return 0;
   std::optional<ItemType> type;
   if (hasType) type = static_cast<ItemType>(itemType);
@@ -1195,14 +1198,14 @@ int32_t Stg_Input_GetVirtualKeyState(const int32_t key) {
 }
 
 int32_t Stg_LoadItemData(const char *pathUtf8) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !pathUtf8) return 0;
 
   return stage->GetItemManager()->LoadItemData(pathUtf8) ? 1 : 0;
 }
 
 int32_t Stg_CreateItemA1(const int32_t itemType, const float x, const float y, const int64_t score) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgItemManager *itemManager = stage->GetItemManager();
@@ -1228,17 +1231,17 @@ int32_t Stg_CreateItemU2(
   const int32_t id = Stg_CreateItemU1(imageId, x, y, score);
   if (id < 0) return id;
 
-  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(StgHarness::instance().stage()->GetMainObjectManager()->GetObject(id)))
+  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(currentStage()->GetMainObjectManager()->GetObject(id)))
     obj->SetToPosition(Math::DVec2{static_cast<double>(destX), static_cast<double>(destY)});
   return id;
 }
 
 void Stg_SetDefaultBonusItemEnable(const int32_t enable) {
-  if (StgStageController *stage = StgHarness::instance().stage()) stage->GetItemManager()->useDefaultBonusItem = enable != 0;
+  if (StgStageController *stage = currentStage()) stage->GetItemManager()->useDefaultBonusItem = enable != 0;
 }
 
 static StgItemObject *getStgItem(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return nullptr;
   return dynamic_cast<StgItemObject *>(stage->GetMainObjectManager()->GetObject(handle).get());
 }
@@ -1264,7 +1267,7 @@ void Stg_Item_MoveToPlayer(const int32_t handle) {
 }
 
 int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, const int64_t score) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgItemManager *itemManager = stage->GetItemManager();
@@ -1288,7 +1291,7 @@ int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, co
 }
 
 int32_t Stg_CreateItemScore(const int64_t score, const float x, const float y) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   StgItemManager *itemManager = stage->GetItemManager();
@@ -1368,7 +1371,7 @@ double Stg_Object_GetSpeed(const int32_t handle) {
 }
 
 int32_t Stg_CreateEnemy(const int32_t isBoss) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   Rc<StgEnemyObject> obj =
@@ -1439,12 +1442,12 @@ void Stg_Enemy_SetAutoDelete(const int32_t handle, const int32_t enable) {
 // Stage queries, movement patterns, enemy/player collision
 //****************************************************************************
 int32_t Stg_GetPlayerObjectID() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? stage->GetMainObjectManager()->GetPlayerObjectID() : -1;
 }
 
 void Stg_GetStgFrame(int32_t *out4) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !out4) return;
 
   const irect *rc = stage->GetStageInformation()->GetStgFrameRect();
@@ -1455,12 +1458,12 @@ void Stg_GetStgFrame(int32_t *out4) {
 }
 
 uint32_t Stg_Rand_GetSeed() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? stage->GetStageInformation()->GetRandProvider()->getSeed() : 0;
 }
 
 void Stg_Rand_SetSeed(const uint32_t seed) {
-  if (StgStageController *stage = StgHarness::instance().stage()) {
+  if (StgStageController *stage = currentStage()) {
     stage->GetStageInformation()->GetRandProvider()->initialize(seed);
   }
 }
@@ -1488,18 +1491,10 @@ int32_t Stg_Replay_CopyFrames(uint32_t *out, const int32_t capacity) {
 
 int32_t Stg_Replay_IsExhausted() { return Input::instance().replayExhausted() ? 1 : 0; }
 
-void Stg_ResetStage() {
-  ScriptObjectRegistry::instance().clear();
-  Dnh_ClearRenderPriorityVisibility();
-  Dnh_ResetCameraAndFog();
-  AudioManager::instance().stopAll();
-  SoundRegistry::instance().clear();
-  StgHarness::instance().shutdown();
-  StgHarness::instance().initialize();
-}
+void Stg_ResetStage() { ScriptWorld::instance().reset(); }
 
 void Stg_SetStgFrame(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (stage) stage->GetStageInformation()->SetStgFrameRect(irect::fromLTRB(left, top, right, bottom));
 }
 
@@ -1514,13 +1509,13 @@ double Stg_Object_GetDirectionAngle(const int32_t handle) {
 }
 
 double Stg_Rand(const double min, const double max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return min;
   return stage->GetStageInformation()->GetRandProvider()->getReal(min, max);
 }
 
 int32_t Stg_RandInt(const int32_t min, const int32_t max) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return min;
   return static_cast<int32_t>(
     stage->GetStageInformation()->GetRandProvider()->getReal(static_cast<double>(min), max + 0.9999999)
@@ -1785,7 +1780,7 @@ void Stg_Move_Cancel(const int32_t handle) {
 
 namespace {
 Rc<StgEnemyObject> getStgEnemyShared(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return nullptr;
   return std::dynamic_pointer_cast<StgEnemyObject>(stage->GetMainObjectManager()->GetObject(handle));
 }
@@ -1794,7 +1789,7 @@ Rc<StgEnemyObject> getStgEnemyShared(const int32_t handle) {
 namespace {
 // An enemy hit area for this frame: what player shots hit, or (toShot false) what hurts the player on contact
 void setEnemyBox(const int32_t handle, const DxRoundedBox &box, const bool toShot) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
   if (!stage || !obj) return;
   const auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj, box);
@@ -1830,7 +1825,7 @@ void Stg_Enemy_SetIntersectionCapsuleToPlayer(const int32_t handle, const float 
 }
 
 void Stg_Enemy_SetIntersectionCircleToShot(const int32_t handle, const float x, const float y, const float radius) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
   if (!stage || !obj) return;
 
@@ -1843,7 +1838,7 @@ void Stg_Enemy_SetIntersectionCircleToShot(const int32_t handle, const float x, 
 }
 
 void Stg_Enemy_SetIntersectionCircleToPlayer(const int32_t handle, const float x, const float y, const float radius) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
   if (!stage || !obj) return;
 
@@ -1862,7 +1857,7 @@ void Stg_Enemy_SetDamageRate(const int32_t handle, const double rateShot, const 
 void Stg_Player_AddIntersectionCircle(
   const int32_t handle, const float offsetX, const float offsetY, const float hitRadius, const float grazeRadius
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return;
   const Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(stage->GetMainObjectManager()->GetObject(handle));
   if (!obj) return;
@@ -1886,7 +1881,7 @@ int32_t Stg_CreatePlayerShotA1(
   const float x, const float y, const double speed, const double angle, const double damage, const double life,
   const int32_t idShot
 ) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !stage->GetPlayerObject()) return -1;
 
   StgShotManager *shotManager = stage->GetShotManager();
@@ -1915,7 +1910,7 @@ int32_t Stg_CreatePlayerShotA1(
 //****************************************************************************
 namespace {
 StgShotPatternGeneratorObject *getPatternShot(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return nullptr;
   return dynamic_cast<StgShotPatternGeneratorObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
 }
@@ -1929,7 +1924,7 @@ StgShotPatternTransform makeTransform(const int32_t type, const double *params, 
 } // namespace
 
 int32_t Stg_PatternShot_Create(const int32_t ownerType) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage) return -1;
 
   Rc<StgShotPatternGeneratorObject> obj(new StgShotPatternGeneratorObject(stage));
@@ -1938,7 +1933,7 @@ int32_t Stg_PatternShot_Create(const int32_t ownerType) {
 }
 
 int32_t Stg_PatternShot_Clone(const int32_t handle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   StgShotPatternGeneratorObject *src = getPatternShot(handle);
   if (!stage || !src) return -1;
 
@@ -1948,7 +1943,7 @@ int32_t Stg_PatternShot_Clone(const int32_t handle) {
 }
 
 void Stg_PatternShot_SetParent(const int32_t handle, const int32_t parentHandle) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   StgShotPatternGeneratorObject *obj = getPatternShot(handle);
   if (!stage || !obj) return;
 
@@ -2049,7 +2044,7 @@ void Stg_PatternShot_SetTransform(
 }
 
 int32_t Stg_PatternShot_Fire(const int32_t handle, int32_t *idsOut, const int32_t capacity) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   auto *obj = getPatternShot(handle);
   if (!stage || !obj) return 0;
 
@@ -2063,7 +2058,7 @@ int32_t Stg_PatternShot_Fire(const int32_t handle, int32_t *idsOut, const int32_
 
 namespace {
 Rc<StgStageInformation> stageInfo() {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   return stage ? stage->GetStageInformation() : nullptr;
 }
 } // namespace
@@ -2100,7 +2095,7 @@ void Stg_Info_AddPoint(const int64_t delta) {
 }
 
 int32_t Stg_DrainEvents(StgEvent *buffer, const int32_t capacity) {
-  StgStageController *stage = StgHarness::instance().stage();
+  StgStageController *stage = currentStage();
   if (!stage || !buffer || capacity <= 0) return 0;
   return static_cast<int32_t>(stage->GetEvents().drain(buffer, static_cast<size_t>(capacity)));
 }

@@ -1,4 +1,5 @@
 #include "DxScriptInterop.hpp"
+#include "../ScriptWorld.hpp"
 
 #include "../../Graphics/Camera.hpp"
 #include "../../Graphics/Graphics.hpp"
@@ -78,7 +79,7 @@ void ScriptObjectRegistry::renderAll() {
 // C-ABI shim - lookup helpers
 //****************************************************************************
 namespace {
-DxScriptRenderObject *getObject(const int32_t handle) { return ScriptObjectRegistry::instance().get(handle); }
+DxScriptRenderObject *getObject(const int32_t handle) { return ScriptWorld::instance().objects().get(handle); }
 
 DxScriptPrimitiveObject *getPrimitive(const int32_t handle) {
   return dynamic_cast<DxScriptPrimitiveObject *>(getObject(handle));
@@ -136,7 +137,7 @@ D3DCULL toD3DCull(const int32_t code) {
 //****************************************************************************
 // Tier 1: generic (any handle)
 //****************************************************************************
-void Dnh_Object_Delete(const int32_t handle) { ScriptObjectRegistry::instance().remove(handle); }
+void Dnh_Object_Delete(const int32_t handle) { ScriptWorld::instance().objects().remove(handle); }
 
 void Dnh_Object_SetPosition(const int32_t handle, const float x, const float y, const float z) {
   if (DxScriptRenderObject *obj = getObject(handle)) {
@@ -252,7 +253,7 @@ void Dnh_Object_SetVisible(const int32_t handle, const int32_t visible) {
 void Dnh_Object_SetRelativeObject(const int32_t handle, const int32_t relativeHandle) {
   DxScriptRenderObject *obj = getObject(handle);
   if (!obj) return;
-  obj->SetRelativeObject(ScriptObjectRegistry::instance().getWeak(relativeHandle));
+  obj->SetRelativeObject(ScriptWorld::instance().objects().getWeak(relativeHandle));
 }
 
 void Dnh_Object_ResetRelativeObject(const int32_t handle) {
@@ -515,7 +516,7 @@ void Dnh_Texture_Unload(const char *pathUtf8) {
 //****************************************************************************
 int32_t Dnh_Sprite2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject2D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -543,7 +544,7 @@ void Dnh_Sprite2D_SetDestCenter(const int32_t handle) {
 //****************************************************************************
 int32_t Dnh_Sprite3D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject3D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite3D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -579,12 +580,12 @@ void Dnh_Sprite3D_SetBillboard(const int32_t handle, const int32_t enable) {
 //****************************************************************************
 int32_t Dnh_Primitive2D_Create() {
   auto obj = std::make_shared<DxScriptPrimitiveObject2D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_Primitive3D_Create() {
   auto obj = std::make_shared<DxScriptPrimitiveObject3D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Primitive_SetPrimitiveType(const int32_t handle, const int32_t primitiveType) {
@@ -622,7 +623,7 @@ void Dnh_Primitive_SetVertexAlpha(const int32_t handle, const int32_t index, con
 //****************************************************************************
 int32_t Dnh_SpriteList2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteListObject2D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_SpriteList2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -668,12 +669,12 @@ void Dnh_SpriteList2D_ClearVertexCount(const int32_t handle) {
 //****************************************************************************
 int32_t Dnh_ParticleList2D_Create() {
   auto obj = std::make_shared<DxScriptParticleListObject2D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_ParticleList3D_Create() {
   auto obj = std::make_shared<DxScriptParticleListObject3D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_ParticleList_SetSourceRect(
@@ -746,7 +747,7 @@ void Dnh_ParticleList_AddInstance(
 //****************************************************************************
 int32_t Dnh_Mesh_Create() {
   auto obj = std::make_shared<DxScriptMeshObject>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Mesh_SetCoordinate2D(const int32_t handle, const int32_t enable) {
@@ -780,7 +781,7 @@ int32_t Dnh_Mesh_Preload(const char *pathUtf8) {
 //****************************************************************************
 int32_t Dnh_Trajectory3D_Create() {
   auto obj = std::make_shared<DxScriptTrajectoryObject3D>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Trajectory3D_SetInitialLine(
@@ -810,7 +811,7 @@ void Dnh_Trajectory3D_SetComplementCount(const int32_t handle, const int32_t cou
 //****************************************************************************
 int32_t Dnh_Text_Create() {
   auto obj = std::make_shared<DxScriptTextObject>();
-  return ScriptObjectRegistry::instance().add(MOVE(obj));
+  return ScriptWorld::instance().objects().add(MOVE(obj));
 }
 
 void Dnh_Text_SetText(const int32_t handle, const char *textUtf8) {

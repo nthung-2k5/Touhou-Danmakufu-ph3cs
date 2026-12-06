@@ -2,14 +2,18 @@
 
 #include "StgStageController.hpp"
 
+namespace danmakufu {
+class ScriptWorld;
+}
+
 //****************************************************************************
 // StgHarness
 //	Owns the one running stage and ticks it once per frame. Shots, enemies, items and the player are created and
 //	controlled by the managed scripts through the C-ABI stage interop (Scripting/Interop/StgInterop.hpp), which calls straight into
-//	the stage's managers; there is no script engine on the native side.
+//	the stage's managers; there is no script engine on the native side. Owned by danmakufu::ScriptWorld.
 //****************************************************************************
-class StgHarness final : public Singleton<StgHarness> {
-  friend class Singleton;
+class StgHarness final {
+  friend class danmakufu::ScriptWorld;
 
   StgHarness() = default;
 
@@ -21,9 +25,8 @@ public:
   // Idempotent - a second call is a no-op.
   void initialize();
 
-  // Must run before Graphics::instance()'s GPU device is torn down: the stage's managers hold render objects that
-  // own GPU buffers, and this singleton is destroyed at static-destruction time, in unspecified order relative to
-  // Graphics. Application::finalize() (and StageScene's teardown) call it while the device is still alive.
+  // Must run while the GL context is alive: the stage's managers hold render objects that own GPU buffers.
+  // ScriptWorld::reset() and ScriptWorld::shutdown() call it.
   void shutdown() {
     mStage.reset();
     mPaused = false;

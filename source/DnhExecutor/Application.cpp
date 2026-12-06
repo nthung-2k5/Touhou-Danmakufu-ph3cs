@@ -8,7 +8,7 @@
 #include "Utility/System.hpp"
 
 #include "Assets/AssetRegistry.hpp"
-#include "Stg/StgHarness.hpp"
+#include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Graphics/DxText.hpp"
@@ -163,7 +163,7 @@ bool Application::initialize() {
 
   // The stage the scripts play on: gameplay objects are created and controlled by the
   // scripts through Scripting/Interop/StgInterop.hpp.
-  StgHarness::instance().initialize();
+  ScriptWorld::instance().initialize();
 
   if (eventLogSink) createLogWindow();
 
@@ -248,21 +248,17 @@ bool Application::onEvent(const SDL::Event &ev) {
 
 bool Application::finalize() {
   DNH_LOG_INFO("Finalizing application.");
-  // Must run before the GPU device goes away - ~Texture/~Program/~GraphicsBuffer release GPU
-  // resources through it. Graphics::instance() (which owns the device) is a Singleton<T>,
-  // destroyed only at static-destruction time after main() returns in unspecified order relative
-  // to every other Singleton<T> - so every singleton that (transitively) owns GPU resources needs
-  // an explicit teardown here, inside main()'s own control flow, before that happens.
-  // ScriptObjectRegistry and StgHarness are such owners (a script-created Sprite2D's GraphicsBuffer released
-  // after the device was already gone crashed).
+  // Must run before the GL context goes away - ~Texture/~Program/~GraphicsBuffer release GL objects
+  // through it, and the singletons below are only destroyed at static-destruction time, after
+  // main() returns. So everything that (transitively) owns GL objects or audio tracks lets go
+  // here, in this order (a script-created Sprite2D's GraphicsBuffer released after the device was
+  // already gone crashed once).
   SceneManager::instance().shutdown(); // a running stage tears down its script/objects first
-  StgHarness::instance().shutdown();
-  ScriptObjectRegistry::instance().clear();
+  ScriptWorld::instance().shutdown();  // the stage, the scripts' render objects and sound players
   // The log window's asset tabs point at the managers, so it goes first; destroying its context
   // leaves none current, so hand the GL context back to the main window for the GL teardown below.
   logWindow.reset();
   eventLogSink.reset();
-  SoundRegistry::instance().clear(); // players/sources hold the audio manager's tracks
   window->makeCurrent();
   Graphics::instance().shutdown(); // text renderer, asset managers, render targets, pipeline cache, uniform stream
   delete window; // destroys the GL context - every GL object must be gone (or leaked) by now

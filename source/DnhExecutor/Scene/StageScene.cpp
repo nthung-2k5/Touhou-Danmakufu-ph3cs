@@ -4,7 +4,7 @@
 
 #include "Audio/Audio.hpp"
 #include "Scripting/Interop/AudioInterop.hpp"
-#include "Stg/StgHarness.hpp"
+#include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
@@ -87,14 +87,8 @@ void StageScene::teardown() {
   MouseSteering::instance().release(); // (the player is going: the cursor and the keys it held come back)
 
   // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player.
-  ScriptObjectRegistry::instance().clear();
-  Dnh_ClearRenderPriorityVisibility(); // render priorities a script hid for render-to-texture
-  Dnh_ClearShaders();            // the programs a script loaded
-  Dnh_ResetCameraAndFog();
-  AudioManager::instance().stopAll();
-  SoundRegistry::instance().clear();
-  StgHarness::instance().shutdown();
-  StgHarness::instance().initialize();
+  ScriptWorld::instance().reset();
+  Dnh_ClearShaders(); // the programs a script loaded
 }
 
 void StageScene::captureLastFrame() {
@@ -138,7 +132,7 @@ void StageScene::update() {
 
   if (mPhase == Phase::Ending) {
     host.tick();
-    ScriptObjectRegistry::instance().renderAll();
+    ScriptWorld::instance().objects().renderAll();
 
     if (!host.isScriptRunning(mEndHandle)) {
       if (sceneResult() == 2) {
@@ -164,7 +158,7 @@ void StageScene::update() {
   // replay recording / playback of the stage's keys (a no-op outside replays); a paused stage has no frames to record, but
   // its menu reads the real arrows
   MouseSteering::instance().update(); // (presses the player's keys for the mouse, before a recording takes them)
-  Input::instance().replayAdvance(!StgHarness::instance().isPaused());
+  Input::instance().replayAdvance(!ScriptWorld::instance().harness().isPaused());
   static const double profileMs = [] {
     const char *value = std::getenv("DNH_PROFILE_FRAMES");
     return value ? std::atof(value) : 0.0;
@@ -173,9 +167,9 @@ void StageScene::update() {
   const auto p0 = Clock::now();
   host.tick();
   const auto p1 = Clock::now();
-  ScriptObjectRegistry::instance().renderAll();
+  ScriptWorld::instance().objects().renderAll();
   const auto p2 = Clock::now();
-  StgHarness::instance().tick();
+  ScriptWorld::instance().harness().tick();
   const auto p3 = Clock::now();
   if (profileMs > 0.0) {
     const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };

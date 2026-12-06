@@ -1,6 +1,6 @@
 #include "ReplayTestScene.hpp"
 
-#include "Stg/StgHarness.hpp"
+#include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
@@ -88,8 +88,8 @@ void ReplayTestScene::update() {
 
   Input::instance().replayAdvance();
   host.tick();
-  ScriptObjectRegistry::instance().renderAll();
-  StgHarness::instance().tick();
+  ScriptWorld::instance().objects().renderAll();
+  ScriptWorld::instance().harness().tick();
 
   if (!host.isScriptRunning(mHandle)) {
     DNH_LOG_INFO("ReplayTestScene: finished");

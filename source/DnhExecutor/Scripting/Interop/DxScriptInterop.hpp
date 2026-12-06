@@ -4,6 +4,8 @@
 #include "Interop.hpp"
 
 namespace danmakufu {
+class ScriptWorld;
+
 //****************************************************************************
 // ScriptObjectRegistry
 //	Handle table for DxScriptRenderObject instances driven directly by the scripts.
@@ -11,13 +13,13 @@ namespace danmakufu {
 //	so objects can be driven from here without going through a DxScriptObjectManager.
 //
 //	Objects registered here are rendered automatically once per frame (renderAll(), called from
-//	Application::loop() right after ScriptHost::tick()) rather than requiring an explicit
+//	the running scene right after ScriptHost::tick()) rather than requiring an explicit
 //	script-side render call - like real Danmakufu, where objects draw themselves once created
 //	and positioned. They are enqueued during the collect pass, before FrameRenderer::render()
 //	opens its render pass.
 //****************************************************************************
-class ScriptObjectRegistry final : public Singleton<ScriptObjectRegistry> {
-  friend class Singleton;
+class ScriptObjectRegistry final {
+  friend class ScriptWorld; // the one owner: ScriptWorld::objects()
   ScriptObjectRegistry() = default;
 
   // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<DxScriptRenderObject>
@@ -41,12 +43,9 @@ public:
   Weak<DxScriptRenderObject> getWeak(int32_t handle);
   void renderAll();
 
-  // Must run before Graphics::instance()'s GPU device is torn down - a script-created object
-  // (e.g. DxScriptSpriteObject2D) owns a danmakufu::RenderObject which in turn owns GPU buffers
-  // (GraphicsBuffer). Since this registry is itself a Singleton<T> destroyed at static-destruction
-  // time (after main() returns, in unspecified order relative to Graphics's own static), releasing
-  // those buffers that late can run after the device is already gone and crash. Called explicitly
-  // from Application::finalize(), same pattern as AssetRegistry::shutdown().
+  // Must run while the GL context is alive - a script-created object (e.g. DxScriptSpriteObject2D)
+  // owns a danmakufu::RenderObject which in turn owns GPU buffers (GraphicsBuffer).
+  // ScriptWorld::reset() and ScriptWorld::shutdown() call it.
   void clear() {
     mObjects.clear();
     mOrder.clear();

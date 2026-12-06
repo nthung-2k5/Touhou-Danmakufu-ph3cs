@@ -1,6 +1,6 @@
 #include "MouseSteering.hpp"
 
-#include "Stg/StgHarness.hpp"
+#include "Scripting/ScriptWorld.hpp"
 #include "Stg/StgPlayer.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Log.hpp"
@@ -33,7 +33,7 @@ void MouseSteering::update() {
   Input &input = Input::instance();
   const MouseControl mode = DnhConfiguration::instance().mouseControl;
 
-  StgHarness &harness = StgHarness::instance();
+  StgHarness &harness = ScriptWorld::instance().harness();
   StgStageController *stage = harness.stage();
   const Rc<StgPlayerObject> player = stage ? stage->GetPlayerObject() : nullptr;
 

@@ -39,6 +39,8 @@ add_library(DnhEngine STATIC
     Scripting/Luau/LuauBindingSupport.hpp
     Scripting/ScriptHost.cpp
     Scripting/ScriptHost.hpp
+    Scripting/ScriptWorld.cpp
+    Scripting/ScriptWorld.hpp
     Scripting/Interop/AudioInterop.cpp
     Scripting/Interop/AudioInterop.hpp
     Scripting/Interop/DxScriptInterop.cpp

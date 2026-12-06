@@ -6,14 +6,16 @@
 // Sound for scripts (script/stdlib/sound.lua).
 
 namespace danmakufu {
+class ScriptWorld;
+
 //****************************************************************************
 // SoundRegistry
 //	Handle table for script-controlled AudioPlayers (int32 handles, -1 = failure) plus the sources a
 //	script preloaded and wants to keep cached. Fire-and-forget sounds (PlayBGM/PlaySE) never get a
 //	handle - AudioManager owns them until they finish.
 //****************************************************************************
-class SoundRegistry final : public Singleton<SoundRegistry> {
-  friend class Singleton;
+class SoundRegistry final {
+  friend class ScriptWorld; // the one owner: ScriptWorld::sounds()
   SoundRegistry() = default;
 
   HashMap<int32_t, Rc<AudioPlayer>> mPlayers;
@@ -29,7 +31,7 @@ public:
   void unload(const String &path);
 
   // Must run before AssetRegistry::shutdown() (players hold MIX_Tracks of the manager's mixer and
-  // sources hold MIX_Audio) - called from Application::finalize().
+  // sources hold MIX_Audio). ScriptWorld::reset() and ScriptWorld::shutdown() call it.
   void clear() {
     mPlayers.clear();
     mPreloaded.clear();
