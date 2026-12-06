@@ -1,6 +1,7 @@
 #include "Graphics.hpp"
 
 #include "Camera.hpp"
+#include "DxText.hpp"
 #include "FrameRenderer.hpp"
 #include "GLState.hpp"
 #include "MainWindow.hpp"
@@ -8,8 +9,10 @@
 #include "SystemPanel.hpp"
 #include "Texture.hpp"
 
+#include "Assets/AssetRegistry.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/DisplayScaling.hpp"
+#include "Core/Exception.hpp"
 #include "Core/Log.hpp"
 #include "Main/Application.hpp"
 
@@ -36,20 +39,51 @@ bool Graphics::initialize(const MainWindow *window, const GraphicsConfig &config
   // The GL context was created, made current and loaded by BaseWindow; put it into the
   // renderer's baseline state and start the per-frame uniform ring.
   gl::installDebugCallback();
-  GLState::instance().initialize();
-  UniformStream::instance().initialize();
+  inst.mGLState.initialize();
+  inst.mUniforms.initialize();
 
   inst.resetCamera();
   inst.resetDeviceState();
   inst.resetDisplaySettings();
 
-  // The primary render target isn't created here - AssetRegistry::initialize() (called
-  // right after this) constructs TextureManager, which builds it
-  // and assigns it via defaultBackBufferRenderTarget(). Nothing above touches
-  // mPrimaryRenderTarget.
+  // The asset managers: TextureManager builds the primary render target from the render size set above and hands it
+  // back through defaultBackBufferRenderTarget(). mAssets is set before initialize() runs, as a manager may look itself
+  // up while it is being made.
+  inst.mAssets = Box<AssetRegistry>(new AssetRegistry());
+  inst.mAssets->initialize();
+
+  inst.mTextRenderer = Box<TextRenderer>(new TextRenderer());
 
   DNH_LOG_DEBUG("Graphics: Initialized");
   return true;
+}
+
+void Graphics::shutdown() {
+  // Glyph textures first, then the asset managers (whose leak check counts what is still held outside them), then this
+  // object's own targets, then the GL plumbing every draw used.
+  mTextRenderer.reset();
+  if (mAssets) {
+    mAssets->shutdown();
+    mAssets.reset(); // destroys the managers in reverse construction order
+  }
+
+  mCurrentFramebuffer.reset();
+  mSecondaryRenderTarget.reset();
+  mPrimaryRenderTarget.reset();
+  resetDisplaySettings();
+
+  mPipelines.clear();
+  mUniforms.shutdown();
+}
+
+AssetRegistry &Graphics::assets() {
+  if (!mAssets) throw Exception("Graphics::assets() called before Graphics::initialize() (or after shutdown()).");
+  return *mAssets;
+}
+
+TextRenderer &Graphics::textRenderer() {
+  if (!mTextRenderer) throw Exception("Graphics::textRenderer() called before Graphics::initialize() (or after shutdown()).");
+  return *mTextRenderer;
 }
 
 void Graphics::resetCamera() {

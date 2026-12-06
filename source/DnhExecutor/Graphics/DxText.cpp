@@ -5,6 +5,7 @@
 #include "Camera.hpp"
 #include "Core/Log.hpp"
 #include "FrameRenderer.hpp"
+#include "Graphics.hpp"
 #include "RenderObject.hpp"
 #include "Texture.hpp"
 #include "Utility/MarkupParser.hpp"
@@ -338,16 +339,10 @@ void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
 // TextRenderer
 // テキスト描画エンジン
 //*******************************************************************
-void TextRenderer::initialize() {
-  // SDL_ttf must be initialised before any SDL::Font is opened (every Text opens its own).
+TextRenderer::TextRenderer() {
   if (TTF_WasInit() == 0 && !TTF_Init()) {
     DNH_LOG_ERROR("TextRenderer: TTF_Init failed. [{}]", SDL_GetError());
   }
-
-  Lock lock(instance().lock());
-  // No shared "current font" to prime anymore - each Text owns its own SDL::Font
-  // (see Text::Text()'s default GOTHIC font). Nothing to do here beyond touching the
-  // singleton so it constructs before first use.
 }
 
 namespace {
@@ -772,7 +767,7 @@ void Text::Copy(const Text &src) {
 }
 
 TextInfo Text::createTextInfo() {
-  TextRenderer &renderer = TextRenderer::instance();
+  TextRenderer &renderer = Graphics::instance().textRenderer();
 
   renderer.vertexColor(mVertexColor);
 
@@ -780,7 +775,7 @@ TextInfo Text::createTextInfo() {
 }
 
 Rc<TextRenderObject> Text::createRenderObject() {
-  TextRenderer &renderer = TextRenderer::instance();
+  TextRenderer &renderer = Graphics::instance().textRenderer();
 
   renderer.vertexColor(mVertexColor);
 
@@ -789,7 +784,7 @@ Rc<TextRenderObject> Text::createRenderObject() {
 }
 
 Rc<TextRenderObject> Text::createRenderObject(const TextInfo &textInfo) {
-  TextRenderer &renderer = TextRenderer::instance();
+  TextRenderer &renderer = Graphics::instance().textRenderer();
 
   renderer.vertexColor(mVertexColor);
   return renderer.createRenderObject(this, textInfo);

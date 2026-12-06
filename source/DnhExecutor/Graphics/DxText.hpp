@@ -500,10 +500,11 @@ public:
   PROPERTY(blendMode, mBlendMode)
 };
 
-class TextRenderer final : public Singleton<TextRenderer> {
-  friend Singleton;
+class TextRenderer final {
+  friend class Graphics; // the one owner: Graphics::textRenderer()
 
-  TextRenderer() = default;
+  // Starts SDL_ttf, which must be up before any SDL::Font is opened (every Text opens its own).
+  TextRenderer();
 
 protected:
   CharCache cache_;
@@ -531,8 +532,6 @@ protected:
 
 public:
   Mutex &lock() { return mLock; }
-
-  static void initialize();
 
   void clearCache() { cache_.clear(); }
 

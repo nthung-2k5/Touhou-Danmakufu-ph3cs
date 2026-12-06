@@ -1,6 +1,7 @@
 #include "RenderObject.hpp"
 
 #include "GLState.hpp"
+#include "Graphics.hpp"
 #include "Camera.hpp"
 
 #include <glm/ext/matrix_transform.hpp>
@@ -44,8 +45,8 @@ void RenderObject::recordIndexed(
                                                  : (material.shader ? material.shader : defaultShader());
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = GLState::instance();
-  PipelineCache &cache = PipelineCache::instance();
+  GLState &state = Graphics::instance().glState();
+  PipelineCache &cache = Graphics::instance().pipelines();
 
   state.useProgram(shader->handle());
   shader->applyUniforms();
@@ -78,7 +79,7 @@ void RenderObject::recordIndexed(
   const bool is3DFamily = vertexFormat == VertexFormat::Vertex3D || vertexFormat == VertexFormat::Vertex3DInstanced;
   const CameraData &camera = is3DFamily && !useScreenCamera ? ctx.camera3D : ctx.camera2D;
 
-  UniformStream &uniforms = UniformStream::instance();
+  UniformStream &uniforms = Graphics::instance().uniforms();
   uniforms.push(UniformStream::CAMERA, camera);
   uniforms.push(UniformStream::OBJECT, objectData);
 

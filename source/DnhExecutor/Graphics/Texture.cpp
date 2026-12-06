@@ -208,7 +208,7 @@ TextureManager::TextureManager(tf::Executor &executor) : AssetManager{"Texture",
   mInfoPanel = std::make_shared<AssetInfoPanel<Texture>>("Texture", *this, infoColumns());
 }
 
-TextureManager &TextureManager::instance() { return AssetRegistry::instance().textures(); }
+TextureManager &TextureManager::instance() { return Graphics::instance().assets().textures(); }
 
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
   Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);

@@ -13,7 +13,6 @@
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Graphics/DxText.hpp"
 #include "Graphics/FrameRenderer.hpp"
-#include "Graphics/Pipeline.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Scene/PackageLaunchScene.hpp"
 #include "Stg/StgCollisionDebug.hpp"
@@ -154,9 +153,7 @@ bool Application::initialize() {
   };
 
   Graphics::initialize(window, graphicsConfig);
-  AssetRegistry::initialize();
   FrameRenderer::initialize();
-  TextRenderer::initialize();
 
   Input::instance();
   applyInputBindings();
@@ -213,7 +210,7 @@ bool Application::loop() {
   const auto t0 = Clock::now();
 
   Input::instance().update();
-  AssetRegistry::instance().update();
+  Graphics::instance().assets().update();
   const auto t1 = Clock::now();
 
   // The active scene (title -> script select -> stage) does its logic and enqueues everything to draw;
@@ -267,9 +264,7 @@ bool Application::finalize() {
   eventLogSink.reset();
   SoundRegistry::instance().clear(); // players/sources hold the audio manager's tracks
   window->makeCurrent();
-  AssetRegistry::shutdown();
-  PipelineCache::instance().clear();
-  UniformStream::instance().shutdown();
+  Graphics::instance().shutdown(); // text renderer, asset managers, render targets, pipeline cache, uniform stream
   delete window; // destroys the GL context - every GL object must be gone (or leaked) by now
   DNH_LOG_INFO("Application finalized.");
   return true;

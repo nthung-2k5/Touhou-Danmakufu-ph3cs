@@ -9,7 +9,8 @@ namespace danmakufu {
 //****************************************************************************
 // AssetRegistry
 //	Owns every concrete AssetManager<T> (TextureManager, ShaderManager, MeshManager,
-//	AudioManager) plus the single tf::Executor they share, so construction order,
+//	AudioManager) plus the single tf::Executor they share, and is itself owned by Graphics
+//	(Graphics::assets()), which makes it in initialize() and tears it down in shutdown(), so construction order,
 //	per-frame pump order, and teardown order are all in exactly one place instead of
 //	four independent function-local-static singletons with unspecified relative lifetime.
 //
@@ -21,6 +22,8 @@ namespace danmakufu {
 //	TextureManager()/instance() ordering bug this replaces (see TextureManager's ctor).
 //****************************************************************************
 class AssetRegistry final {
+  friend class Graphics;
+
   tf::Executor mExecutor;
 
   Box<TextureManager> mTextures;
@@ -37,15 +40,15 @@ public:
   AssetRegistry &operator=(const AssetRegistry &) = delete;
 
   // Constructs every manager (Texture first) and builds Texture's primary/secondary/reserved
-  // render targets. Call once, on the GL-context thread, after Graphics::initialize() (which
-  // brings the GL state up and provides the render size
-  // TextureManager::initializeBackBuffers() reads) and before any asset is requested.
-  static void initialize();
+  // render targets. Graphics::initialize() calls it on the GL-context thread, once the GL state is
+  // up and the render size TextureManager::initializeBackBuffers() reads is known, and after
+  // Graphics::assets() already returns this object (a manager's constructor may look itself up).
+  void initialize();
 
-  // Destroys every manager in reverse construction order. Call before the window (and with it
+  // Drops every manager's cache. Graphics::shutdown() calls it before the window (and with it
   // the GL context) is destroyed - ~Texture/~Program delete GL objects, which needs a live
-  // context (gl::Handle silently skips deletion once none is current). Idempotent: a no-op if already shut down or never
-  // initialized.
+  // context (gl::Handle silently skips deletion once none is current) - and then destroys this
+  // object, which destroys the managers in reverse construction order.
   //
   // This only guarantees the managers themselves release what THEY own strongly (e.g.
   // ShaderManager::mBuiltins). Assets a consumer elsewhere still holds an Rc<T> to are not
@@ -53,9 +56,7 @@ public:
   // not, and cannot, reach into unrelated owners. cachedCount() across all four managers
   // is checked at the end of this call (debug builds log an error, not a crash) as a
   // trip-wire for that.
-  static void shutdown();
-
-  static AssetRegistry &instance();
+  void shutdown();
 
   // Drains every manager's completed background loads and prunes expired cache entries.
   // Call exactly once per frame, main thread only (see Application::loop()).

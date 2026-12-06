@@ -1,6 +1,7 @@
 #include "Audio.hpp"
 
 #include "Assets/AssetRegistry.hpp"
+#include "Graphics/Graphics.hpp"
 #include "Core/Path.hpp"
 
 #include "Core/Exception.hpp"
@@ -59,7 +60,7 @@ AudioManager::~AudioManager() {
   DNH_LOG_DEBUG("AudioManager: Finalized");
 }
 
-AudioManager &AudioManager::instance() { return AssetRegistry::instance().audio(); }
+AudioManager &AudioManager::instance() { return Graphics::instance().assets().audio(); }
 
 Rc<AudioSource> AudioManager::create(const String &path) {
   return getOrCreateFromFile<AudioSource::Loader>(path, mMixer);

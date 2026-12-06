@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GLState.hpp"
+#include "Pipeline.hpp"
 #include "RenderState.hpp"
 #include "UBO.hpp"
 #include "VertexBuffer.hpp"
@@ -8,6 +10,8 @@
 #include "Core/Types.hpp"
 
 namespace danmakufu {
+class AssetRegistry;
+class TextRenderer;
 class MainWindow;
 class WorldCamera;
 class ScreenCamera;
@@ -46,6 +50,14 @@ public:
   static float gCoordinatesMultiplier;
 
 private:
+  // Everything that holds GL objects. initialize() makes them in this order and shutdown() releases them in the reverse
+  // one, while the window's GL context is still alive - this object itself is static and outlives the context.
+  GLState mGLState;
+  PipelineCache mPipelines;
+  UniformStream mUniforms;
+  Box<AssetRegistry> mAssets;
+  Box<TextRenderer> mTextRenderer;
+
   const MainWindow *mWindow{nullptr};
   GraphicsConfig mConfig;
   Rc<SystemInfoPanel> mSystemPanel;
@@ -110,7 +122,22 @@ public:
   Graphics();
   ~Graphics() override;
 
+  // Brings up the GL state, the uniform stream, the asset managers (with the primary render target) and the text renderer.
   static bool initialize(const MainWindow *window, const GraphicsConfig &config);
+
+  // Releases every GL object this object owns, directly or through the asset managers. Call while the window's GL
+  // context is current, after everything else that holds a texture, shader or buffer has let go of it.
+  void shutdown();
+
+  GLState &glState() { return mGLState; }
+
+  PipelineCache &pipelines() { return mPipelines; }
+
+  UniformStream &uniforms() { return mUniforms; }
+
+  // Throw before initialize() and after shutdown().
+  AssetRegistry &assets();
+  TextRenderer &textRenderer();
 
   GETTER(screenMode, mScreenMode)
 

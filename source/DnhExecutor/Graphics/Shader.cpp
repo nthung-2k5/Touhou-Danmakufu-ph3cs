@@ -3,6 +3,7 @@
 #include "Core/Log.hpp"
 
 #include "Assets/AssetRegistry.hpp"
+#include "Graphics.hpp"
 #include "shaders/Builtin.hpp"
 
 #include "Core/Exception.hpp"
@@ -188,7 +189,7 @@ ShaderManager::ShaderManager(tf::Executor &executor) : AssetManager{"Shader", ex
   mInfoPanel = std::make_shared<AssetInfoPanel<Program>>("Shader", *this, infoColumns());
 }
 
-ShaderManager &ShaderManager::instance() { return AssetRegistry::instance().shaders(); }
+ShaderManager &ShaderManager::instance() { return Graphics::instance().assets().shaders(); }
 
 Rc<Program> ShaderManager::createFromFile(const String &path) {
   return getOrCreateFromFile<Program::Loader>(path);

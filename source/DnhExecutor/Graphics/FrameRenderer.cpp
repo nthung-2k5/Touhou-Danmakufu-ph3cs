@@ -84,7 +84,7 @@ void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumu
     );
   }
 
-  GLState &state = GLState::instance();
+  GLState &state = Graphics::instance().glState();
   state.bindFramebuffer(drawFbo);
   state.clipOriginUpperLeft(true);
 
@@ -172,7 +172,7 @@ void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *o
 void FrameRenderer::runTexturePasses() {
   if (mTexturePasses.empty()) return;
 
-  GLState &state = GLState::instance();
+  GLState &state = Graphics::instance().glState();
   Graphics &graphics = Graphics::instance();
 
   for (const TexturePass &pass : mTexturePasses) {
@@ -220,8 +220,8 @@ void FrameRenderer::runTexturePasses() {
 void FrameRenderer::drawFullscreen(
   const Program &program, const Texture &source, const ObjectData &objectData, const bool nearest
 ) const {
-  GLState &state = GLState::instance();
-  PipelineCache &cache = PipelineCache::instance();
+  GLState &state = Graphics::instance().glState();
+  PipelineCache &cache = Graphics::instance().pipelines();
 
   state.useProgram(program.handle());
   state.bindVertexArray(cache.vertexArray(VertexFormat::None)); // positions come from gl_VertexID
@@ -234,7 +234,7 @@ void FrameRenderer::drawFullscreen(
   }
   glBindSampler(0, cache.sampler(sampler));
 
-  UniformStream::instance().push(UniformStream::OBJECT, objectData);
+  Graphics::instance().uniforms().push(UniformStream::OBJECT, objectData);
 
   glDrawArrays(GL_TRIANGLES, 0, 3);
 }
@@ -252,7 +252,7 @@ void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &a
     return;
   }
 
-  GLState &state = GLState::instance();
+  GLState &state = Graphics::instance().glState();
   state.bindFramebuffer(accumulator->framebuffer());
   state.clipOriginUpperLeft(true);
   state.apply(BlendMode::NONE, CullMode::NONE, false, false, false);
@@ -278,7 +278,7 @@ void FrameRenderer::drawDisplay(const uvec2 windowSize) {
                                : ShaderManager::instance().builtin("display");
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = GLState::instance();
+  GLState &state = Graphics::instance().glState();
   // The window system shows the default framebuffer's row 0 at the bottom, so unlike every
   // offscreen pass this one uses GL's native lower-left origin (see GLState).
   state.bindFramebuffer(0);
@@ -311,7 +311,7 @@ void FrameRenderer::drawOverlay(const uvec2 windowSize) {
   const Rc<Program> shader = ShaderManager::instance().builtin("composite");
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = GLState::instance();
+  GLState &state = Graphics::instance().glState();
   state.bindFramebuffer(0);
   state.clipOriginUpperLeft(false);
   state.apply(BlendMode::ALPHA, CullMode::NONE, false, false, false);
@@ -347,7 +347,7 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
   }
   graphics.camera2D()->updateMatrix();
 
-  UniformStream::instance().beginFrame();
+  Graphics::instance().uniforms().beginFrame();
 
   const Rc<Texture> accumulator = graphics.primaryRenderTarget();
 
@@ -384,9 +384,9 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
 
   // Leave the context in the renderer's baseline (top-left origin, default framebuffer) so the
   // next frame - and anything else sharing the context - starts from a known state.
-  GLState::instance().clipOriginUpperLeft(true);
+  Graphics::instance().glState().clipOriginUpperLeft(true);
 
-  UniformStream::instance().endFrame();
+  Graphics::instance().uniforms().endFrame();
 
   mLayers.clear();
 }

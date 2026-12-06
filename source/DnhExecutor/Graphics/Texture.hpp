@@ -201,8 +201,8 @@ public:
 
   // Builds the primary/secondary/reserved render targets sized to Graphics::instance()'s
   // current render size and registers the primary/secondary ones with Graphics. Called
-  // once by AssetRegistry::initialize(), after Graphics::initialize() and after this
-  // manager's own construction (which only creates TARGET_TRANSITION - see the ctor).
+  // once by AssetRegistry::initialize() (from Graphics::initialize(), once the render size is
+  // set) after this manager's own construction (which only creates TARGET_TRANSITION - see the ctor).
   void initializeBackBuffers();
 };
 } // namespace danmakufu

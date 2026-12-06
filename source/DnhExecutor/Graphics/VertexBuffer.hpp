@@ -86,8 +86,8 @@ public:
 //	Identical consecutive pushes to the same binding (typically the camera) are skipped: the
 //	binding point still refers to the earlier, identical range.
 //****************************************************************************
-class UniformStream final : public Singleton<UniformStream> {
-  friend class Singleton;
+class UniformStream final {
+  friend class Graphics; // the one owner: Graphics::uniforms()
 
 public:
   // GLSL `layout(std140, binding = N)` points - keep in sync with Graphics/shaders/*.glsl.
@@ -123,7 +123,7 @@ private:
   void invalidateCache();
 
 public:
-  ~UniformStream() override;
+  ~UniformStream();
 
   // Call once after the GL context exists.
   void initialize();

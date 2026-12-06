@@ -33,8 +33,8 @@ namespace danmakufu {
 //  one sampler object per filter combination. Blend/cull/depth are applied per draw through
 //  GLState (see Graphics/GLState.hpp).
 //****************************************************************************
-class PipelineCache final : public Singleton<PipelineCache> {
-  friend class Singleton;
+class PipelineCache final {
+  friend class Graphics; // the one owner: Graphics::pipelines()
 
   struct FormatEntry {
     gl::VertexArray vao;
@@ -49,7 +49,7 @@ class PipelineCache final : public Singleton<PipelineCache> {
   FormatEntry &entry(VertexFormat format);
 
 public:
-  ~PipelineCache() override { clear(); }
+  ~PipelineCache() { clear(); }
 
   // The VAO describing `format`'s attribute layout (an empty VAO for VertexFormat::None, which
   // core profile still requires for glDrawArrays).

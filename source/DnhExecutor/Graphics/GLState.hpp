@@ -18,8 +18,8 @@ namespace danmakufu {
 //	the window system shows its row 0 at the *bottom*, so the final present passes flip to
 //	GL_LOWER_LEFT (see clipOriginUpperLeft()).
 //****************************************************************************
-class GLState final : public Singleton<GLState> {
-  friend class Singleton;
+class GLState final {
+  friend class Graphics; // the one owner: Graphics::glState()
 
   GLuint mProgram{0};
   GLuint mVertexArray{0};

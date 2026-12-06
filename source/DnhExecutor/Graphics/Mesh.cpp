@@ -2,6 +2,7 @@
 
 #include "../Utility/Utility.hpp"
 #include "Assets/AssetRegistry.hpp"
+#include "Graphics.hpp"
 #include "Core/Stream.hpp"
 #include "../File/FileManager.hpp"
 
@@ -264,7 +265,7 @@ Mesh::Loader::resolveMaterialTexture(const aiScene &scene, const aiMaterial &mat
 //****************************************************************************
 // MeshManager
 //****************************************************************************
-MeshManager &MeshManager::instance() { return AssetRegistry::instance().meshes(); }
+MeshManager &MeshManager::instance() { return Graphics::instance().assets().meshes(); }
 
 Rc<Mesh> MeshManager::createFromFile(const String &path) {
   // Assimp's ReadFileFromMemory hint wants the extension without the leading dot.
