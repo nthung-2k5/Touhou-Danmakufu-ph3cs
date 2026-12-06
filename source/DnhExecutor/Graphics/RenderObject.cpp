@@ -411,6 +411,87 @@ void QuadBatchPool::draw(RenderLayerStack &layers, const Sprite &sprite) {
 }
 
 //*******************************************************************
+// StripBatch2D
+//*******************************************************************
+Span<Vertex2D> StripBatch2D::addStrip(const size_t vertexCount) {
+  const size_t base = mVertices.size();
+  if (!mIndices.empty()) mIndices.push_back(RESTART);
+  for (size_t i = 0; i < vertexCount; ++i)
+    mIndices.push_back(static_cast<u16>(base + i));
+
+  mVertices.resize(base + vertexCount);
+  mDirty = true;
+  return Span<Vertex2D>{mVertices}.subspan(base, vertexCount);
+}
+
+void StripBatch2D::record(const RenderContext &ctx) {
+  if (!visible || mVertices.empty()) return;
+
+  // (a render-to-texture pass can draw the same batch again in the same frame: upload once)
+  if (mDirty) {
+    const auto vertexBytes = memory::asBytes(mVertices);
+    if (!mVertexBuffer) {
+      mVertexBuffer = std::make_unique<GraphicsBuffer>(
+        "StripBatch2D.vbo", BufferType::Vertex, BufferUsage::Dynamic, vertexBytes.size()
+      );
+    }
+    mVertexBuffer->update(vertexBytes);
+
+    const auto indexBytes = memory::asBytes(mIndices);
+    if (!mIndexBuffer) {
+      mIndexBuffer = std::make_unique<GraphicsBuffer>(
+        "StripBatch2D.ibo", BufferType::Index, BufferUsage::Dynamic, indexBytes.size()
+      );
+    }
+    mIndexBuffer->update(indexBytes);
+    mDirty = false;
+  }
+
+  // Only for this draw: another object's 16-bit indices may use 0xFFFF as an ordinary index
+  glEnable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+  recordIndexed(
+    VertexFormat::Vertex2D, PrimitiveType::TriangleStrip, *mVertexBuffer, *mIndexBuffer,
+    static_cast<u32>(mIndices.size()), ctx
+  );
+  glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+}
+
+//*******************************************************************
+// StripBatchPool
+//*******************************************************************
+Span<Vertex2D> StripBatchPool::draw(RenderLayerStack &layers, const Strip &strip, const size_t vertexCount) {
+  if (vertexCount == 0 || vertexCount > StripBatch2D::MAX_VERTICES) return {};
+
+  // Only the batch queued last in that sub-layer can take the strip: whatever was queued after it is drawn between the two
+  const SubLayer &sub = layers.subLayer(strip.layer, strip.subLayer);
+  StripBatch2D *batch = mUsed > 0 ? mBatches[mUsed - 1].get() : nullptr;
+  const bool joins = batch && !sub.queue.empty() && sub.queue.back() == batch && batch->fits(vertexCount) &&
+                     batch->material.texture == strip.texture && batch->material.shader == strip.shader &&
+                     batch->blendMode == strip.blend && batch->minFilter == strip.minFilter &&
+                     batch->magFilter == strip.magFilter && batch->color == strip.color;
+  if (!joins) {
+    if (mUsed == mBatches.size()) mBatches.push_back(std::make_unique<StripBatch2D>());
+    batch = mBatches[mUsed++].get();
+    batch->clear();
+    batch->material.texture = strip.texture;
+    batch->material.shader = strip.shader;
+    batch->color = strip.color;
+    batch->blendMode = strip.blend;
+    batch->invertRGB = strip.blend == BlendMode::ALPHA_INV;
+    batch->cullMode = CullMode::NONE;
+    batch->depthTest = false;
+    batch->depthWrite = false;
+    batch->minFilter = strip.minFilter;
+    batch->magFilter = strip.magFilter;
+    batch->mipFilter = TextureFilter::None;
+    batch->layer = strip.layer;
+    batch->subLayer = strip.subLayer;
+    layers.enqueue(*batch);
+  }
+  return batch->addStrip(vertexCount);
+}
+
+//*******************************************************************
 // SpriteList2D
 //*******************************************************************
 SpriteList2D::SpriteList2D(const size_t maxSprites) : mMaxSprites{maxSprites} {

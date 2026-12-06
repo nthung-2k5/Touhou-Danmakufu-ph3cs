@@ -73,6 +73,7 @@ protected:
 
   // What the shots draw (StgShotObject::_DefaultShotRender)
   danmakufu::QuadBatchPool quadBatches_;
+  danmakufu::StripBatchPool stripBatches_; // curve laser bodies
 
 public:
   StgShotManager(StgStageController *stageController);
@@ -83,6 +84,7 @@ public:
   void LoadRenderQueue();
 
   danmakufu::QuadBatchPool &GetQuadBatches() { return quadBatches_; }
+  danmakufu::StripBatchPool &GetStripBatches() { return stripBatches_; }
 
   void RegistIntersectionTarget();
 
@@ -800,11 +802,9 @@ public:
 
 protected:
   std::list<LaserNode> listPosition_;
-  // The strip body (2 verts/node, TriangleStrip) - see StgCurveLaserObject::Render. Built
-  // directly in world space each frame (no per-object transform is applied to it, matching the
-  // old code's baked-absolute vertex positions). Its single-quad delay/spawn-flash effect goes through
+  // The body is a triangle strip (2 vertices a node) the shot manager's StripBatchPool draws, built directly in world space
+  // each frame - see StgCurveLaserObject::Render. Its single-quad delay/spawn-flash effect goes through
   // StgShotObject::_DefaultShotRender like every other shot's quad.
-  Box<danmakufu::MeshPrimitive2D> renderStrip_;
   Vec<float> listRectIncrement_;
 
   float posXO_;

@@ -98,6 +98,7 @@ void StgShotManager::Render(const u16 subLayer) {
 
 void StgShotManager::LoadRenderQueue() {
   quadBatches_.reset();
+  stripBatches_.reset();
 
   for (size_t i = 0; i < listRenderQueuePlayer_.size(); ++i) {
     listRenderQueuePlayer_[i].count = 0;
@@ -2106,10 +2107,6 @@ StgCurveLaserObject::StgCurveLaserObject(StgStageController *stageController) : 
 
   bCap_ = false;
   posOrigin_ = vec2(0, 0);
-
-  renderStrip_ = std::make_unique<danmakufu::MeshPrimitive2D>();
-  renderStrip_->setParentReference(this);
-  renderStrip_->primitiveType(PrimitiveType::TriangleStrip);
 }
 
 void StgCurveLaserObject::Clone(DxScriptObjectBase *_src) {
@@ -2340,7 +2337,7 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       size_t countRect = countPos - 1U;
       size_t halfPos = countRect / 2U;
 
-      Rc<Texture> texture = shotFrame->GetVertexBufferContainer()->GetTexture();
+      const Rc<Texture> &texture = shotFrame->GetVertexBufferContainer()->GetTexture();
       vec2 texSizeInv = vec2(1.0f / texture->width(), 1.0f / texture->height());
 
       const irect *rcSrcOrg = shotFrame->GetSourceRect();
@@ -2410,14 +2407,25 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
           std::fill(listRectIncrement_.begin(), listRectIncrement_.end(), rcInc);
       }
 
-      if (!renderStrip_) {
-        renderStrip_ = std::make_unique<danmakufu::MeshPrimitive2D>();
-        renderStrip_->setParentReference(this);
-        renderStrip_->primitiveType(PrimitiveType::TriangleStrip);
-      }
-
-      size_t countVert = countPos * 2U;
-      renderStrip_->vertexCount(countVert);
+      // The vertices go straight into a batch of the shot manager: the strip each laser drew on its own, with the
+      // laser's colour as the batch's object colour
+      StgShotManager *shotManager = stageController_->GetShotManager();
+      const size_t countVert = countPos * 2U;
+      const Span<Vertex2D> vertices = shotManager->GetStripBatches().draw(
+        engine().frameRenderer().layers(),
+        {
+          .texture = texture,
+          .shader = shader_,
+          .blend = targetBlend,
+          .minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
+          .magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+          .color = DxMath::ARGBToColor(color_),
+          .layer = layer_,
+          .subLayer = subLayer_,
+        },
+        countVert
+      );
+      if (vertices.empty()) return;
 
       float inv_halfPos = 1.0f / halfPos, inv_halfPosDec = 1.0f / (halfPos - 1);
       float halfWidthRender = widthRender_ / 2.0f;
@@ -2443,8 +2451,7 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
         u8color4 vertColor = DxMath::ARGBToColor(thisColor);
 
         for (size_t iVert = 0U; iVert < 2U; ++iVert) {
-          Vertex2D *pv = renderStrip_->vertex(iPos * 2 + iVert);
-          if (!pv) continue;
+          Vertex2D *pv = &vertices[iPos * 2 + iVert];
 
           float u = (iVert == 0 ? rcSrcOrg->left() : rcSrcOrg->right()) * texSizeInv.x;
 
@@ -2459,31 +2466,6 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
         rectV += listRectIncrement_[iPos];
         ++iPos;
       }
-      renderStrip_->markDirty();
-
-      Vec<u16> indices(countVert);
-      for (size_t i = 0; i < countVert; ++i) indices[i] = static_cast<u16>(i);
-      renderStrip_->indices(indices);
-
-      renderStrip_->material.texture = texture;
-      renderStrip_->material.renderTarget = renderTarget_;
-      renderStrip_->material.shader = shader_;
-
-      renderStrip_->color = DxMath::ARGBToColor(color_);
-      renderStrip_->blendMode = targetBlend;
-      renderStrip_->invertRGB = (targetBlend == BlendMode::ALPHA_INV);
-      renderStrip_->cullMode = CullMode::NONE;
-      renderStrip_->depthTest = false;
-      renderStrip_->depthWrite = false;
-      StgShotManager *shotManager = stageController_->GetShotManager();
-      renderStrip_->minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin());
-      renderStrip_->magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag());
-      renderStrip_->mipFilter = TextureFilter::None;
-
-      renderStrip_->layer = layer_;
-      renderStrip_->subLayer = subLayer_;
-
-      engine().frameRenderer().layers().enqueue(*renderStrip_);
     }
   }
 }

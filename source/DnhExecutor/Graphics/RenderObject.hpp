@@ -397,6 +397,76 @@ public:
 };
 
 //****************************************************************************
+// StripBatch2D
+//	Many 2D triangle strips (a curve laser's body each) in one draw call: each strip's vertices in
+//	order, and a restart index between strips, so the triangles are the ones each strip would draw
+//	on its own, in the same order. The engine fills it, not a script; like a primitive object it
+//	repeats the texture past its edges.
+//****************************************************************************
+class StripBatch2D final : public RenderObject {
+  Vec<Vertex2D> mVertices;
+  Vec<u16> mIndices;
+
+  Box<GraphicsBuffer> mVertexBuffer;
+  Box<GraphicsBuffer> mIndexBuffer;
+  bool mDirty{false};
+
+public:
+  // GL_PRIMITIVE_RESTART_FIXED_INDEX's index for 16-bit indices: a batch holds the vertices below it
+  static constexpr u16 RESTART = 0xFFFF;
+  static constexpr size_t MAX_VERTICES = RESTART;
+
+  StripBatch2D() { textureWrap = true; }
+
+  void clear() {
+    mVertices.clear();
+    mIndices.clear();
+    mDirty = true;
+  }
+
+  bool fits(const size_t vertexCount) const { return mVertices.size() + vertexCount <= MAX_VERTICES; }
+
+  // Room for a strip of `vertexCount` vertices, for the caller to fill
+  Span<Vertex2D> addStrip(size_t vertexCount);
+
+  void record(const RenderContext &ctx) override;
+
+protected:
+  const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite2d(); }
+};
+
+//****************************************************************************
+// StripBatchPool
+//	Draws what would each be a triangle-strip MeshPrimitive2D of its own (a curve laser's body)
+//	through StripBatch2Ds it reuses from frame to frame, by QuadBatchPool's rule: a strip joins the
+//	batch queued last in its sub-layer when nothing else was queued there since and the batch draws
+//	with the same texture, shader, blend mode, sampling and colour; otherwise it starts a new batch.
+//****************************************************************************
+class StripBatchPool {
+  Vec<Box<StripBatch2D>> mBatches;
+  size_t mUsed{0}; // the first mUsed batches hold this frame's strips
+
+public:
+  struct Strip {
+    const Rc<Texture> &texture;
+    const Rc<Program> &shader; // null: the built-in one
+    BlendMode blend;
+    TextureFilter minFilter;
+    TextureFilter magFilter;
+    u8color4 color; // the shader's object colour (g_Color), the vertices' colours multiplied by it
+    RenderLayer layer;
+    u16 subLayer;
+  };
+
+  // Once a frame, before the first draw: the frame renderer let go of the last frame's batches when it drew them
+  void reset() { mUsed = 0; }
+
+  // Room for the strip's `vertexCount` vertices (in world space, as the strip would hold them), for the caller to fill;
+  // empty if a strip that long cannot be drawn (more than StripBatch2D::MAX_VERTICES vertices).
+  Span<Vertex2D> draw(RenderLayerStack &layers, const Strip &strip, size_t vertexCount);
+};
+
+//****************************************************************************
 // SpriteList2D
 //	Batch of 2D sprites sharing one draw call (ObjSpriteList2D). Pre-allocates
 //	GPU storage for `maxSprites` quads to avoid resizing VRAM mid-game.
