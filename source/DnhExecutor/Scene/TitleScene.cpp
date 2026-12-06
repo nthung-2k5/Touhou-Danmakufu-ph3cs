@@ -4,6 +4,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "ScriptSelectScene.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -31,12 +32,12 @@ Backdrop::Backdrop(const String &path) {
 void Backdrop::enqueue() {
   if (!mSprite || mTexture->state() != AssetState::Ready) return;
 
-  const Graphics &graphics = Graphics::instance();
+  const Graphics &graphics = engine().graphics();
   mSprite->sourceRect(irect{0, 0, static_cast<int>(mTexture->width()), static_cast<int>(mTexture->height())});
   mSprite->destinationRect(
     rect{0.f, 0.f, static_cast<float>(graphics.renderWidth()), static_cast<float>(graphics.renderHeight())}
   );
-  FrameRenderer::instance().layers().enqueue(*mSprite);
+  engine().frameRenderer().layers().enqueue(*mSprite);
 }
 
 //****************************************************************************
@@ -89,7 +90,7 @@ void TitleScene::update() {
     sceneMemory().filter = filter;
     // Directory mode reopens the last folder, every other mode starts at the root.
     if (filter != ScriptFilter::Directory) sceneMemory().directory = ScriptCatalog::ROOT;
-    SceneManager::instance().change<ScriptSelectScene>(filter, sceneMemory().directory);
+    engine().scenes().change<ScriptSelectScene>(filter, sceneMemory().directory);
     break;
   }
   case MenuCursor::Result::Cancel:

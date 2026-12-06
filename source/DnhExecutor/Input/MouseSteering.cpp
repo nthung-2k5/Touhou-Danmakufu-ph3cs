@@ -7,6 +7,7 @@
 #include "Core/Steering.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Input/Input.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -19,7 +20,7 @@ constexpr VirtualKey ARROWS[] = {VirtualKey::KEY_LEFT, VirtualKey::KEY_RIGHT, Vi
 void MouseSteering::capture(const bool wanted) {
   if (wanted == mCaptured) return;
   mCaptured = wanted;
-  Graphics::instance().captureMouse(wanted, true);
+  engine().graphics().captureMouse(wanted, true);
 }
 
 void MouseSteering::release() {
@@ -33,7 +34,7 @@ void MouseSteering::update() {
   Input &input = Input::instance();
   const MouseControl mode = DnhConfiguration::instance().mouseControl;
 
-  StgHarness &harness = ScriptWorld::instance().harness();
+  StgHarness &harness = engine().scriptWorld().harness();
   StgStageController *stage = harness.stage();
   const Rc<StgPlayerObject> player = stage ? stage->GetPlayerObject() : nullptr;
 
@@ -44,7 +45,7 @@ void MouseSteering::update() {
     return;
   }
 
-  Graphics &graphics = Graphics::instance();
+  Graphics &graphics = engine().graphics();
   const bool active = !harness.isPaused() && graphics.windowHasFocus() && input.replayMode() != Input::ReplayMode::Play;
 
   // The right button turns the mouse control off and on again (for the rest of the run): off, the cursor is the ordinary one,

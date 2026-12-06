@@ -10,11 +10,15 @@
 
 namespace danmakufu {
 // This file manager only handle assets in game, if you want to handle "external" ones, use the Stream API directly
-class FileManager final : public Singleton<FileManager> {
-  friend class Singleton;
+class FileManager final {
+  friend class Engine; // the one owner: engine().files()
 
   FileManager();
-  ~FileManager() override;
+
+public:
+  ~FileManager();
+
+private:
 
   mutable Mutex mMutex; // guards mDirectoryTree/mLoadedArchives/mArchives/mArchiveEntries -
                         // getFileStream() can be called off the main thread, not just from it

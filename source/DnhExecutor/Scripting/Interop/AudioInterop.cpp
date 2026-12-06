@@ -3,6 +3,7 @@
 
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -56,10 +57,10 @@ Rc<AudioSource> loadSource(const char *path) {
 }
 } // namespace
 
-DNH_INTEROP_API int32_t Dnh_Sound_Preload(const char *path) { return path && ScriptWorld::instance().sounds().preload(path); }
+DNH_INTEROP_API int32_t Dnh_Sound_Preload(const char *path) { return path && engine().scriptWorld().sounds().preload(path); }
 
 DNH_INTEROP_API void Dnh_Sound_Unload(const char *path) {
-  if (path) ScriptWorld::instance().sounds().unload(path);
+  if (path) engine().scriptWorld().sounds().unload(path);
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_Create(const char *path, const int32_t division) {
@@ -69,113 +70,113 @@ DNH_INTEROP_API int32_t Dnh_Sound_Create(const char *path, const int32_t divisio
   Rc<AudioPlayer> player = AudioManager::instance().createPlayer(source, toDivision(division));
   if (!player) return -1;
 
-  return ScriptWorld::instance().sounds().add(MOVE(player));
+  return engine().scriptWorld().sounds().add(MOVE(player));
 }
 
-DNH_INTEROP_API void Dnh_Sound_Delete(const int32_t handle) { ScriptWorld::instance().sounds().remove(handle); }
+DNH_INTEROP_API void Dnh_Sound_Delete(const int32_t handle) { engine().scriptWorld().sounds().remove(handle); }
 
 DNH_INTEROP_API void Dnh_Sound_Play(const int32_t handle) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->play();
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->play();
 }
 
 DNH_INTEROP_API void Dnh_Sound_Pause(const int32_t handle) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->pause();
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->pause();
 }
 
 DNH_INTEROP_API void Dnh_Sound_Stop(const int32_t handle, const int32_t fadeMs) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->stop(fadeMs);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->stop(fadeMs);
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_IsPlaying(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p && p->isPlaying();
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_IsPaused(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p && p->isPaused();
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetVolume(const int32_t handle, const float volume) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->volume(volume);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->volume(volume);
 }
 
 DNH_INTEROP_API float Dnh_Sound_GetVolume(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? p->volume() : 0.f;
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetPan(const int32_t handle, const float pan) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->pan(pan);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->pan(pan);
 }
 
 DNH_INTEROP_API float Dnh_Sound_GetPan(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? p->pan() : 0.f;
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetPitch(const int32_t handle, const float pitch) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->pitch(pitch);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->pitch(pitch);
 }
 
 DNH_INTEROP_API float Dnh_Sound_GetPitch(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? p->pitch() : 1.f;
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetLoop(const int32_t handle, const int32_t enable) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->loop(enable != 0);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->loop(enable != 0);
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_GetLoop(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p && p->loop();
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetLoopTimeSeconds(const int32_t handle, const float start, const float end) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->loopTime(start, end);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->loopTime(start, end);
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetLoopTimeSamples(const int32_t handle, const int64_t start, const int64_t end) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) {
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) {
     p->loopTime(static_cast<u64>(std::max<int64_t>(0, start)), static_cast<u64>(std::max<int64_t>(0, end)));
   }
 }
 
 DNH_INTEROP_API void Dnh_Sound_SeekSeconds(const int32_t handle, const float seconds) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->seek(seconds);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->seek(seconds);
 }
 
 DNH_INTEROP_API void Dnh_Sound_SeekSamples(const int32_t handle, const int64_t samples) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->seek(static_cast<usize>(std::max<int64_t>(0, samples)));
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->seek(static_cast<usize>(std::max<int64_t>(0, samples)));
 }
 
 DNH_INTEROP_API void Dnh_Sound_SetDivision(const int32_t handle, const int32_t division) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->division(toDivision(division));
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->division(toDivision(division));
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_GetDivision(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? static_cast<int32_t>(p->division()) : 0;
 }
 
 DNH_INTEROP_API void Dnh_Sound_Fade(const int32_t handle, const float ratePerSecond) {
-  if (AudioPlayer *p = ScriptWorld::instance().sounds().get(handle)) p->fade(ratePerSecond);
+  if (AudioPlayer *p = engine().scriptWorld().sounds().get(handle)) p->fade(ratePerSecond);
 }
 
 DNH_INTEROP_API float Dnh_Sound_GetPositionSeconds(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? p->playbackPositionSeconds() : 0.f;
 }
 
 DNH_INTEROP_API int64_t Dnh_Sound_GetPositionSamples(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? static_cast<int64_t>(p->playbackPosition()) : 0;
 }
 
 // Source info: format (AudioFileFormat), channels, sampleRate, bytesPerSample, lengthSamples, lengthSeconds.
 DNH_INTEROP_API int32_t Dnh_Sound_GetInfo(const int32_t handle, const int32_t what) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   if (!p) return 0;
 
   const AudioSource &src = *p->source();
@@ -194,12 +195,12 @@ DNH_INTEROP_API int32_t Dnh_Sound_GetInfo(const int32_t handle, const int32_t wh
 }
 
 DNH_INTEROP_API int64_t Dnh_Sound_GetLengthSamples(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? static_cast<int64_t>(p->source()->lengthSamples()) : 0;
 }
 
 DNH_INTEROP_API float Dnh_Sound_GetLengthSeconds(const int32_t handle) {
-  const AudioPlayer *p = ScriptWorld::instance().sounds().get(handle);
+  const AudioPlayer *p = engine().scriptWorld().sounds().get(handle);
   return p ? p->source()->length() : 0.f;
 }
 

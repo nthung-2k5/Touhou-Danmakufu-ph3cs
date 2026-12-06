@@ -2,6 +2,7 @@
 
 #include "RenderObject.hpp"
 #include "Texture.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -38,7 +39,7 @@ void RenderLayerStack::allocateTargets(const uvec2 size) {
     // Background/Stage skip the allocation entirely.
     const bool includeDepth = static_cast<RenderLayer>(i) == RenderLayer::World;
     mTargets[i] = TextureManager::instance().createRenderTarget(
-      String{NAMES[i]}, size.x, size.y, includeDepth, static_cast<u32>(std::max(0, Graphics::instance().graphicsConfig().multiSamples))
+      String{NAMES[i]}, size.x, size.y, includeDepth, static_cast<u32>(std::max(0, engine().graphics().graphicsConfig().multiSamples))
     );
   }
 }

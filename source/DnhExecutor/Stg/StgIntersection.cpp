@@ -11,13 +11,14 @@
 
 #include <chrono>
 #include <unordered_set>
+#include "Engine.hpp"
 
 //*******************************************************************
 // StgIntersectionManager
 //*******************************************************************
 StgIntersectionManager::StgIntersectionManager() {
-  int screenWidth = static_cast<int>(danmakufu::Graphics::instance().renderWidth());
-  int screenHeight = static_cast<int>(danmakufu::Graphics::instance().renderHeight());
+  int screenWidth = static_cast<int>(danmakufu::engine().graphics().renderWidth());
+  int screenHeight = static_cast<int>(danmakufu::engine().graphics().renderHeight());
 
   for (size_t iSpace = 0; iSpace < 3; iSpace++) {
     auto spaceRect = rect::fromLTRB(-100.f, -100.f, screenWidth + 100.f, screenHeight + 100.f);
@@ -184,7 +185,7 @@ void StgIntersectionManager::RenderVisualizer() {
     hitboxList_->addInstance(instance);
 
   hitboxList_->subLayer = visualizerRenderSubLayer_;
-  FrameRenderer::instance().layers().enqueue(*hitboxList_);
+  engine().frameRenderer().layers().enqueue(*hitboxList_);
 }
 
 void StgIntersectionManager::AddTarget(const Rc<StgIntersectionTarget> &target) {

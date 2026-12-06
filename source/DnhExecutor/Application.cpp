@@ -4,6 +4,7 @@
 #include "Core/Path.hpp"
 #include "File/FileManager.hpp"
 #include "Input/Input.hpp"
+#include "Engine.hpp"
 #include "MainWindow.hpp"
 #include "Utility/System.hpp"
 
@@ -41,6 +42,7 @@ bool sReplayTest = false; // --replay-test: runs fast whatever keys are held
 }
 
 static MainWindow *window;
+static Box<Engine> sEngine; // made once the window exists, destroyed before it
 static Box<ImGuiLogWindow> logWindow;
 static Rc<ImGuiLogWindow::EventLogPanel> eventLogSink;
 
@@ -115,12 +117,6 @@ bool Application::initialize() {
   Log::initialize(sinks);
   DNH_LOG_INFO("Initializing application.");
 
-  // Relative resource paths ("resource/img/...", "script/...") resolve against the executable's folder.
-  FileManager::instance().reset();
-
-  FpsController::initialize(config);
-  FpsController::instance().fastModeRate(static_cast<size_t>(config.fastModeSpeed) * 60U);
-  if (replayTest) FpsController::instance().isFastMode(true);
   sReplayTest = replayTest.has_value();
   runUnfocused(config.enableUnfocusedProcessing);
 
@@ -152,28 +148,25 @@ bool Application::initialize() {
     .vsync = config.useVSync,
   };
 
-  Graphics::initialize(window, graphicsConfig);
-  FrameRenderer::initialize();
-
   Input::instance();
   applyInputBindings();
 
-  // The scripting runtime (Luau). Failure is non-fatal (the select screen simply lists nothing).
-  ScriptHost::instance().initialize();
+  // Files, frame pacing, graphics and the asset managers, the frame renderer, the stage, the script runtimes, the scenes
+  sEngine = std::make_unique<Engine>(*window, graphicsConfig, config);
 
-  // The stage the scripts play on: gameplay objects are created and controlled by the
-  // scripts through Scripting/Interop/StgInterop.hpp.
-  ScriptWorld::instance().initialize();
+  FpsController &fps = engine().fps();
+  fps.fastModeRate(static_cast<size_t>(config.fastModeSpeed) * 60U);
+  if (replayTest) fps.isFastMode(true);
 
   if (eventLogSink) createLogWindow();
 
   if (replayTest) {
-    SceneManager::instance().change<ReplayTestScene>(*replayTest);
+    engine().scenes().change<ReplayTestScene>(*replayTest);
   } else if (isStandaloneGame()) {
     // A game folder: th_dnh.def names the package to run, so the title menu and the script select are skipped.
-    SceneManager::instance().change<PackageLaunchScene>();
+    engine().scenes().change<PackageLaunchScene>();
   } else {
-    SceneManager::instance().change<TitleScene>();
+    engine().scenes().change<TitleScene>();
   }
 
   DNH_LOG_INFO("Application initialized.");
@@ -187,14 +180,14 @@ bool Application::loop() {
   // The fast-forward key (Left Ctrl, or the one SetSkipModeKey chose) runs the game at the skip rate while it is held. (A replay test
   // always runs fast.)
   {
-    FpsController &fps = FpsController::instance();
+    FpsController &fps = engine().fps();
     if (!sReplayTest) {
       const KeyState key = Input::instance().getKeyState(fps.fastModeKey());
       fps.isFastMode(key == KeyState::KEY_PUSH || key == KeyState::KEY_HOLD);
     }
   }
 
-  const auto [renderFrame, updateFrame] = FpsController::instance().advance();
+  const auto [renderFrame, updateFrame] = engine().fps().advance();
   if (!updateFrame) {
     if (logWindow) logWindow->loop();
     SDL_DelayPrecise(1'000'000); // 1 ms
@@ -210,13 +203,13 @@ bool Application::loop() {
   const auto t0 = Clock::now();
 
   Input::instance().update();
-  Graphics::instance().assets().update();
+  engine().graphics().assets().update();
   const auto t1 = Clock::now();
 
   // The active scene (title -> script select -> stage) does its logic and enqueues everything to draw;
   // the stage scene also ticks the scripts and the STG harness. Must happen before window->loop(),
   // because FrameRenderer::render() is the only place a render pass may open.
-  SceneManager::instance().update();
+  engine().scenes().update();
   const auto t2 = Clock::now();
 
   const bool running = window->loop();
@@ -229,7 +222,7 @@ bool Application::loop() {
 
   if (logWindow) {
     if (const auto info = logWindow->infoPanel()) {
-      auto &fps = FpsController::instance();
+      auto &fps = engine().fps();
       info->info(0, "Update FPS", std::format("{:.1f}", fps.currentWorkFps()));
       info->info(1, "Render FPS", std::format("{:.1f}", fps.currentRenderFps()));
     }
@@ -248,19 +241,14 @@ bool Application::onEvent(const SDL::Event &ev) {
 
 bool Application::finalize() {
   DNH_LOG_INFO("Finalizing application.");
-  // Must run before the GL context goes away - ~Texture/~Program/~GraphicsBuffer release GL objects
-  // through it, and the singletons below are only destroyed at static-destruction time, after
-  // main() returns. So everything that (transitively) owns GL objects or audio tracks lets go
-  // here, in this order (a script-created Sprite2D's GraphicsBuffer released after the device was
-  // already gone crashed once).
-  SceneManager::instance().shutdown(); // a running stage tears down its script/objects first
-  ScriptWorld::instance().shutdown();  // the stage, the scripts' render objects and sound players
-  // The log window's asset tabs point at the managers, so it goes first; destroying its context
-  // leaves none current, so hand the GL context back to the main window for the GL teardown below.
+  // The log window's asset tabs point at the asset managers, so it goes before the engine; destroying its context
+  // leaves none current, so hand the GL context back to the main window for the engine's teardown.
   logWindow.reset();
   eventLogSink.reset();
   window->makeCurrent();
-  Graphics::instance().shutdown(); // text renderer, asset managers, render targets, pipeline cache, uniform stream
+  // In reverse order of how it was made: the scenes (a running stage tears its scripts down), the mouse steering, the
+  // script runtimes, what the scripts made, ..., graphics with the asset managers - all while the GL context is alive.
+  sEngine.reset();
   delete window; // destroys the GL context - every GL object must be gone (or leaked) by now
   DNH_LOG_INFO("Application finalized.");
   return true;

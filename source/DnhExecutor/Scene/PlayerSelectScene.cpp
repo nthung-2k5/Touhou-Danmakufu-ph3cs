@@ -6,6 +6,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "ScriptSelectScene.hpp"
 #include "StageScene.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -111,7 +112,7 @@ void PlayerSelectScene::update() {
                              return name == player.id || name == player.entry;
                            });
       // (and only those that run on the stage's own scripting runtime)
-      if (offered && ScriptHost::instance().sameRuntime(mScript.path, player.path)) mPlayers.push_back(player);
+      if (offered && engine().scriptHost().sameRuntime(mScript.path, player.path)) mPlayers.push_back(player);
     }
 
     mMenu.itemCount(static_cast<int>(mPlayers.size()));
@@ -126,11 +127,11 @@ void PlayerSelectScene::update() {
     if (mMenu.selected() >= 0) {
       const ScriptEntry &player = mPlayers[static_cast<size_t>(mMenu.selected())];
       sceneMemory().lastPlayerKey = player.key();
-      SceneManager::instance().change<StageScene>(mScript, player);
+      engine().scenes().change<StageScene>(mScript, player);
     }
     break;
   case MenuCursor::Result::Cancel:
-    SceneManager::instance().change<ScriptSelectScene>(
+    engine().scenes().change<ScriptSelectScene>(
       sceneMemory().filter, sceneMemory().directory, mScript.key(), true
     );
     break;
@@ -155,6 +156,6 @@ void PlayerSelectScene::update() {
     const auto w = static_cast<int>(mImage->width()), h = static_cast<int>(mImage->height());
     mImageSprite->sourceRect(irect{0, 0, w, h});
     mImageSprite->destinationRect(rect{0.f, 0.f, static_cast<float>(w), static_cast<float>(h)});
-    FrameRenderer::instance().layers().enqueue(*mImageSprite);
+    engine().frameRenderer().layers().enqueue(*mImageSprite);
   }
 }

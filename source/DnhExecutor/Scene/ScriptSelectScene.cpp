@@ -5,6 +5,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "PlayerSelectScene.hpp"
 #include "StageScene.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -181,9 +182,9 @@ void ScriptSelectScene::update() {
     switch (mPlayMenu.update()) {
     case MenuCursor::Result::Ok:
       if (entry.kind == ScriptKind::Package) {
-        SceneManager::instance().change<StageScene>(entry);
+        engine().scenes().change<StageScene>(entry);
       } else {
-        SceneManager::instance().change<PlayerSelectScene>(entry);
+        engine().scenes().change<PlayerSelectScene>(entry);
       }
       break;
     case MenuCursor::Result::Cancel:
@@ -200,7 +201,7 @@ void ScriptSelectScene::update() {
     sceneMemory().selectedKey = entry.key();
 
     if (entry.kind == ScriptKind::Directory) {
-      SceneManager::instance().change<ScriptSelectScene>(ScriptFilter::Directory, entry.folder, String{});
+      engine().scenes().change<ScriptSelectScene>(ScriptFilter::Directory, entry.folder, String{});
     } else {
       mPlayType = true;
       mPlayMenu.waitKeyFree();
@@ -213,11 +214,11 @@ void ScriptSelectScene::update() {
       const String left = mDirectory;
       const size_t cut = mDirectory.find_last_of('/', mDirectory.size() - 2);
       const String parent = mDirectory.substr(0, cut == String::npos ? 0 : cut + 1);
-      SceneManager::instance().change<ScriptSelectScene>(
+      engine().scenes().change<ScriptSelectScene>(
         ScriptFilter::Directory, parent.empty() ? String{ScriptCatalog::ROOT} : parent, left
       );
     } else {
-      SceneManager::instance().change<TitleScene>();
+      engine().scenes().change<TitleScene>();
     }
     break;
   }
@@ -253,6 +254,6 @@ void ScriptSelectScene::update() {
   if (mPreview && mPreview->state() == AssetState::Ready && mInfoPath) {
     mPreviewSprite->sourceRect(irect{0, 0, static_cast<int>(mPreview->width()), static_cast<int>(mPreview->height())});
     mPreviewSprite->destinationRect(rect{340.f, 250.f, 280.f, 210.f});
-    FrameRenderer::instance().layers().enqueue(*mPreviewSprite);
+    engine().frameRenderer().layers().enqueue(*mPreviewSprite);
   }
 }

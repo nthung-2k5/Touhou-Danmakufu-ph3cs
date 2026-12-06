@@ -6,6 +6,7 @@
 
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -60,7 +61,7 @@ AudioManager::~AudioManager() {
   DNH_LOG_DEBUG("AudioManager: Finalized");
 }
 
-AudioManager &AudioManager::instance() { return Graphics::instance().assets().audio(); }
+AudioManager &AudioManager::instance() { return engine().graphics().assets().audio(); }
 
 Rc<AudioSource> AudioManager::create(const String &path) {
   return getOrCreateFromFile<AudioSource::Loader>(path, mMixer);

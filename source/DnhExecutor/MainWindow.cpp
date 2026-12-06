@@ -5,6 +5,7 @@
 #include "Core/Log.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Utility/FpsController.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -73,8 +74,8 @@ bool MainWindow::loop() {
 
   // A minimized window reports 0x0 - nothing to present into.
   if (pixelWidth > 0 && pixelHeight > 0) {
-    const float deltaSeconds = 1.0f / static_cast<float>(std::max(1, FpsController::instance().fps()));
-    FrameRenderer::instance().render(
+    const float deltaSeconds = 1.0f / static_cast<float>(std::max(1, engine().fps().fps()));
+    engine().frameRenderer().render(
       uvec2{static_cast<u32>(pixelWidth), static_cast<u32>(pixelHeight)}, deltaSeconds
     );
   }

@@ -32,8 +32,8 @@ constexpr u16 FADE = 60;
 //	replacement from inside update(); the new scene appears immediately and a black quad fades out over
 //	10 frames on top (the original captured the last frame instead).
 //****************************************************************************
-class SceneManager final : public Singleton<SceneManager> {
-  friend class Singleton;
+class SceneManager final {
+  friend class Engine; // the one owner: engine().scenes()
   SceneManager();
 
   static constexpr int FADE_FRAMES = 10;
@@ -45,7 +45,8 @@ class SceneManager final : public Singleton<SceneManager> {
   Box<class FpsLabel> mFps;
 
 public:
-  ~SceneManager() override;
+  // Destroys the active scene first: it may still use the rest of the manager.
+  ~SceneManager();
 
   // Replaces the active scene at the start of the next update(); `factory` runs then.
   void change(std::function<Box<Scene>()> factory);
@@ -56,9 +57,6 @@ public:
 
   // Runs the active scene, the FPS counter and the fade overlay. Call once per frame.
   void update();
-
-  // Destroys the active scene (before the GL/asset teardown).
-  void shutdown();
 
   [[nodiscard]] bool hasScene() const { return mCurrent != nullptr; }
 };

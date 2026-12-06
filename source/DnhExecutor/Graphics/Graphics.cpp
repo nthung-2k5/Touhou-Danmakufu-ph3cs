@@ -17,6 +17,7 @@
 #include "Main/Application.hpp"
 
 #include <glm/ext/matrix_clip_space.hpp>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -24,17 +25,12 @@ float Graphics::gCoordinatesMultiplier = 1.0f;
 
 Graphics::Graphics() : mCamera{new WorldCamera(*this)}, mCamera2D{new ScreenCamera(*this)} {}
 
-Graphics::~Graphics() {
-  DNH_LOG_DEBUG("Graphics: Finalizing");
-  DNH_LOG_DEBUG("Graphics: Finalized.");
-}
-
-bool Graphics::initialize(const MainWindow *window, const GraphicsConfig &config) {
+void Graphics::initialize(const MainWindow &window, const GraphicsConfig &config) {
   DNH_LOG_DEBUG("Graphics: Initialize");
 
-  Graphics &inst = instance();
+  Graphics &inst = *this;
   inst.mConfig = config;
-  inst.mWindow = window;
+  inst.mWindow = &window;
 
   // The GL context was created, made current and loaded by BaseWindow; put it into the
   // renderer's baseline state and start the per-frame uniform ring.
@@ -55,10 +51,11 @@ bool Graphics::initialize(const MainWindow *window, const GraphicsConfig &config
   inst.mTextRenderer = Box<TextRenderer>(new TextRenderer());
 
   DNH_LOG_DEBUG("Graphics: Initialized");
-  return true;
 }
 
-void Graphics::shutdown() {
+Graphics::~Graphics() {
+  DNH_LOG_DEBUG("Graphics: Finalizing");
+
   // Glyph textures first, then the asset managers (whose leak check counts what is still held outside them), then this
   // object's own targets, then the GL plumbing every draw used.
   mTextRenderer.reset();
@@ -74,15 +71,17 @@ void Graphics::shutdown() {
 
   mPipelines.clear();
   mUniforms.shutdown();
+
+  DNH_LOG_DEBUG("Graphics: Finalized.");
 }
 
 AssetRegistry &Graphics::assets() {
-  if (!mAssets) throw Exception("Graphics::assets() called before Graphics::initialize() (or after shutdown()).");
+  if (!mAssets) throw Exception("Graphics::assets() called before Graphics::initialize().");
   return *mAssets;
 }
 
 TextRenderer &Graphics::textRenderer() {
-  if (!mTextRenderer) throw Exception("Graphics::textRenderer() called before Graphics::initialize() (or after shutdown()).");
+  if (!mTextRenderer) throw Exception("Graphics::textRenderer() called before Graphics::initialize().");
   return *mTextRenderer;
 }
 
@@ -204,7 +203,7 @@ vec2 Graphics::frameFromMouse(const vec2 mouse) const {
   };
 
   const glm::dvec2 frame = frameFromWindow(
-    FrameRenderer::instance().displayFit(), pixel, glm::ivec2{static_cast<int>(renderWidth()), static_cast<int>(renderHeight())}
+    engine().frameRenderer().displayFit(), pixel, glm::ivec2{static_cast<int>(renderWidth()), static_cast<int>(renderHeight())}
   );
   return vec2{static_cast<float>(frame.x), static_cast<float>(frame.y)};
 }

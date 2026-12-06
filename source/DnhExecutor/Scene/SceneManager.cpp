@@ -6,6 +6,7 @@
 #include "Label.hpp"
 #include "ScriptErrorOverlay.hpp"
 #include "Utility/FpsController.hpp"
+#include "Engine.hpp"
 
 namespace danmakufu {
 //****************************************************************************
@@ -26,13 +27,13 @@ public:
     if (++mFramesSinceRebuild >= 15) {
       mFramesSinceRebuild = 0;
 
-      String text = std::format("{:.2f}fps", FpsController::instance().currentRenderFps());
+      String text = std::format("{:.2f}fps", engine().fps().currentRenderFps());
       if (text != mShown || !mLabel) {
         mShown = std::move(text);
 
-        const auto width = static_cast<int>(Graphics::instance().renderWidth()) - 8;
+        const auto width = static_cast<int>(engine().graphics().renderWidth()) - 8;
         mLabel = std::make_unique<Label>(
-          mShown, vec2{0.f, static_cast<float>(Graphics::instance().renderHeight()) - 20.f},
+          mShown, vec2{0.f, static_cast<float>(engine().graphics().renderHeight()) - 20.f},
           LabelStyle{
             .size = 14.f,
             .top = {160, 160, 255, 255},
@@ -56,7 +57,10 @@ SceneManager::SceneManager() {
   mFps = std::make_unique<FpsLabel>();
 }
 
-SceneManager::~SceneManager() = default;
+SceneManager::~SceneManager() {
+  mPending = nullptr;
+  mCurrent.reset();
+}
 
 void SceneManager::change(std::function<Box<Scene>()> factory) { mPending = std::move(factory); }
 
@@ -73,24 +77,16 @@ void SceneManager::update() {
   if (mCurrent) mCurrent->update();
 
   mFps->update();
-  ScriptErrorOverlay::instance().update();
+  engine().errorOverlay().update();
 
   if (mFadeFrame < FADE_FRAMES) {
-    const Graphics &graphics = Graphics::instance();
+    const Graphics &graphics = engine().graphics();
     mFadeQuad->destinationRect(
       rect{0.f, 0.f, static_cast<float>(graphics.renderWidth()), static_cast<float>(graphics.renderHeight())}
     );
     mFadeQuad->color = u8color4(0, 0, 0, static_cast<u8>(255 * (FADE_FRAMES - mFadeFrame) / FADE_FRAMES));
-    FrameRenderer::instance().layers().enqueue(*mFadeQuad);
+    engine().frameRenderer().layers().enqueue(*mFadeQuad);
     ++mFadeFrame;
   }
-}
-
-void SceneManager::shutdown() {
-  mPending = nullptr;
-  mCurrent.reset();
-  ScriptErrorOverlay::instance().shutdown();
-  mFps.reset();
-  mFadeQuad.reset();
 }
 } // namespace danmakufu

@@ -9,11 +9,11 @@ namespace danmakufu {
 // ScriptWorld
 //	Everything the running scripts made: the stage with its shots, enemies, items and player
 //	(harness()), the render objects they drive directly (objects()) and their sound players
-//	(sounds()). The C-ABI interop the scripts call takes no context, so this is the one place it
-//	finds them; reset() and shutdown() let go of all three in one order.
+//	(sounds()). The C-ABI interop the scripts call finds them through engine().scriptWorld();
+//	reset() and the destructor let go of all three in one order.
 //****************************************************************************
-class ScriptWorld final : public Singleton<ScriptWorld> {
-  friend class Singleton;
+class ScriptWorld final {
+  friend class Engine; // the one owner: engine().scriptWorld()
 
   StgHarness mHarness;
   ScriptObjectRegistry mObjects;
@@ -22,9 +22,13 @@ class ScriptWorld final : public Singleton<ScriptWorld> {
   ScriptWorld() = default;
 
 public:
+  // Lets go of everything, the stage included. Engine destroys this object while the GL context is still alive (the
+  // objects own GPU buffers) and before the asset managers (the sound players hold the audio manager's tracks).
+  ~ScriptWorld();
+
   StgHarness &harness() { return mHarness; }
 
-  // The running stage, or null before initialize() and after shutdown().
+  // The running stage, or null before initialize().
   StgStageController *stage() { return mHarness.stage(); }
 
   ScriptObjectRegistry &objects() { return mObjects; }
@@ -38,10 +42,5 @@ public:
   // the scripts made goes, the render priorities they hid come back, the camera and fog return to
   // their defaults, every sound stops, and a new, empty stage is made.
   void reset();
-
-  // Lets go of everything, the stage included. Must run while the GL context is still alive (the
-  // objects own GPU buffers, the sound players the audio manager's tracks): Application::finalize
-  // calls it before Graphics::shutdown.
-  void shutdown();
 };
 } // namespace danmakufu

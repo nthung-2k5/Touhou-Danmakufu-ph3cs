@@ -10,7 +10,7 @@ namespace danmakufu {
 // AssetRegistry
 //	Owns every concrete AssetManager<T> (TextureManager, ShaderManager, MeshManager,
 //	AudioManager) plus the single tf::Executor they share, and is itself owned by Graphics
-//	(Graphics::assets()), which makes it in initialize() and tears it down in shutdown(), so construction order,
+//	(Graphics::assets()), which makes it in initialize() and tears it down in its destructor, so construction order,
 //	per-frame pump order, and teardown order are all in exactly one place instead of
 //	four independent function-local-static singletons with unspecified relative lifetime.
 //
@@ -45,7 +45,7 @@ public:
   // Graphics::assets() already returns this object (a manager's constructor may look itself up).
   void initialize();
 
-  // Drops every manager's cache. Graphics::shutdown() calls it before the window (and with it
+  // Drops every manager's cache. ~Graphics() calls it before the window (and with it
   // the GL context) is destroyed - ~Texture/~Program delete GL objects, which needs a live
   // context (gl::Handle silently skips deletion once none is current) - and then destroys this
   // object, which destroys the managers in reverse construction order.

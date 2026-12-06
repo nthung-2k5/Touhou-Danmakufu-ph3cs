@@ -15,6 +15,7 @@
 
 #include <glm/gtc/matrix_inverse.hpp>
 #include <glm/mat3x3.hpp>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -82,7 +83,7 @@ class EngineIOSystem final : public Assimp::IOSystem {
     }
 
     try {
-      return FileManager::instance().getFileStream(path);
+      return engine().files().getFileStream(path);
     } catch (const std::exception &) {
       return nullptr;
     }
@@ -265,7 +266,7 @@ Mesh::Loader::resolveMaterialTexture(const aiScene &scene, const aiMaterial &mat
 //****************************************************************************
 // MeshManager
 //****************************************************************************
-MeshManager &MeshManager::instance() { return Graphics::instance().assets().meshes(); }
+MeshManager &MeshManager::instance() { return engine().graphics().assets().meshes(); }
 
 Rc<Mesh> MeshManager::createFromFile(const String &path) {
   // Assimp's ReadFileFromMemory hint wants the extension without the leading dot.

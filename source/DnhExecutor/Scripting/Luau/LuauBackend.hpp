@@ -17,8 +17,8 @@ namespace danmakufu {
 //	A script file runs on the STG stage (with the stage framework around it, see LuauStage) unless its header says
 //	"--@stage false" - which is what a package or any script that only uses the render-object API wants.
 //****************************************************************************
-class LuauBackend final : public Singleton<LuauBackend>, public IScriptBackend {
-  friend class Singleton;
+class LuauBackend final : public IScriptBackend {
+  friend class ScriptHost; // the one owner: engine().scriptHost().luau()
   LuauBackend() = default;
 
 public:

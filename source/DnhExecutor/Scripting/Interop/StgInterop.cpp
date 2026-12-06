@@ -12,10 +12,11 @@
 #include "../../Stg/StgItem.hpp"
 #include "../../Stg/StgPlayer.hpp"
 #include "../../Stg/StgShot.hpp"
+#include "Engine.hpp"
 
 namespace {
 // The stage the scripts play on (null before the first initialize).
-StgStageController *currentStage() { return ScriptWorld::instance().stage(); }
+StgStageController *currentStage() { return engine().scriptWorld().stage(); }
 
 DxScriptRenderObject *getStgObject(const int32_t handle) {
   StgStageController *stage = currentStage();
@@ -533,7 +534,7 @@ int32_t Stg_GetEnemyIntersectionPositions(const float x, const float y, const in
   return n;
 }
 
-void Stg_SetWorldShake(const float x, const float y) { Graphics::instance().worldShake(vec2{x, y}); }
+void Stg_SetWorldShake(const float x, const float y) { engine().graphics().worldShake(vec2{x, y}); }
 
 void Stg_SetHitboxDisplay(const int32_t enable) {
   if (StgStageController *stage = currentStage()) {
@@ -565,22 +566,22 @@ int32_t Stg_TakePlayerShotHits() {
   return stage ? stage->GetStageInformation()->TakePlayerShotHits() : 0;
 }
 
-void Stg_SetPaused(const int32_t paused) { ScriptWorld::instance().harness().setPaused(paused != 0); }
+void Stg_SetPaused(const int32_t paused) { engine().scriptWorld().harness().setPaused(paused != 0); }
 
-void Stg_SetSlowSkip(const int32_t skip) { ScriptWorld::instance().harness().setSlowSkip(skip != 0); }
+void Stg_SetSlowSkip(const int32_t skip) { engine().scriptWorld().harness().setSlowSkip(skip != 0); }
 
-int32_t Stg_GetCurrentFps() { return static_cast<int32_t>(std::lround(FpsController::instance().currentWorkFps())); }
+int32_t Stg_GetCurrentFps() { return static_cast<int32_t>(std::lround(engine().fps().currentWorkFps())); }
 
-int32_t Stg_GetCurrentRenderFps() { return static_cast<int32_t>(std::lround(FpsController::instance().currentRenderFps())); }
+int32_t Stg_GetCurrentRenderFps() { return static_cast<int32_t>(std::lround(engine().fps().currentRenderFps())); }
 
-int32_t Stg_IsFastMode() { return FpsController::instance().isFastMode(); }
+int32_t Stg_IsFastMode() { return engine().fps().isFastMode(); }
 
 int32_t Stg_GetStageFrame() {
   StgStageController *stage = currentStage();
   return stage ? static_cast<int32_t>(stage->GetStageInformation()->GetCurrentFrame()) : 0;
 }
 
-int32_t Stg_GetPaused() { return ScriptWorld::instance().harness().isPaused() ? 1 : 0; }
+int32_t Stg_GetPaused() { return engine().scriptWorld().harness().isPaused() ? 1 : 0; }
 
 int32_t Stg_Shot_GetHitCount(const int32_t handle) {
   StgStageController *stage = currentStage();
@@ -1491,7 +1492,7 @@ int32_t Stg_Replay_CopyFrames(uint32_t *out, const int32_t capacity) {
 
 int32_t Stg_Replay_IsExhausted() { return Input::instance().replayExhausted() ? 1 : 0; }
 
-void Stg_ResetStage() { ScriptWorld::instance().reset(); }
+void Stg_ResetStage() { engine().scriptWorld().reset(); }
 
 void Stg_SetStgFrame(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
   StgStageController *stage = currentStage();

@@ -7,6 +7,7 @@
 #include "StgItem.hpp"
 #include "StgShot.hpp"
 #include "StgStageController.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -257,7 +258,7 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
-  Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) throw Exception("AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
   Vec<byte> fileBuffer(stream->length());
@@ -1433,7 +1434,7 @@ void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *
   transform.angle = vec3(0.f, 0.f, angleZ);
   transform.scale = vec3(scaleX, scaleY, 1.f);
 
-  shotManager->GetQuadBatches().draw(FrameRenderer::instance().layers(), {
+  shotManager->GetQuadBatches().draw(engine().frameRenderer().layers(), {
     .texture = pVB ? pVB->GetTexture() : noTexture,
     .shader = shader_,
     .blend = blend,
@@ -2482,7 +2483,7 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       renderStrip_->layer = layer_;
       renderStrip_->subLayer = subLayer_;
 
-      FrameRenderer::instance().layers().enqueue(*renderStrip_);
+      engine().frameRenderer().layers().enqueue(*renderStrip_);
     }
   }
 }

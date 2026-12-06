@@ -3,6 +3,7 @@
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "Scripting/ScriptHost.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -107,7 +108,7 @@ Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
     }
   }
 
-  const String blob = ScriptHost::instance().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
+  const String blob = engine().scriptHost().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
   for (ScriptEntry &entry : parseTable(blob)) {
     if (entry.title.empty() || !accepts(filter, entry.kind)) continue; // like the original: no title, no listing
     result.push_back(MOVE(entry));

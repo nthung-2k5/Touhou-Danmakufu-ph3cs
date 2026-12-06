@@ -10,6 +10,7 @@
 #include "Texture.hpp"
 #include "Utility/MarkupParser.hpp"
 #include "Utility/System.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -331,7 +332,7 @@ void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
     sprite->transform.relativeMatrix = mGroupMatrix;
     sprite->layer = layer;
     sprite->subLayer = subLayer;
-    FrameRenderer::instance().layers().enqueue(*sprite);
+    engine().frameRenderer().layers().enqueue(*sprite);
   }
 }
 
@@ -680,7 +681,7 @@ Rc<TextRenderObject> TextRenderer::createRenderObject(Text *text, const TextInfo
 }
 
 bool TextRenderer::addFontFromFile(const Str path) {
-  const Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  const Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) {
     throw Exception::fileNotFound(path);
   }
@@ -767,7 +768,7 @@ void Text::Copy(const Text &src) {
 }
 
 TextInfo Text::createTextInfo() {
-  TextRenderer &renderer = Graphics::instance().textRenderer();
+  TextRenderer &renderer = engine().graphics().textRenderer();
 
   renderer.vertexColor(mVertexColor);
 
@@ -775,7 +776,7 @@ TextInfo Text::createTextInfo() {
 }
 
 Rc<TextRenderObject> Text::createRenderObject() {
-  TextRenderer &renderer = Graphics::instance().textRenderer();
+  TextRenderer &renderer = engine().graphics().textRenderer();
 
   renderer.vertexColor(mVertexColor);
 
@@ -784,7 +785,7 @@ Rc<TextRenderObject> Text::createRenderObject() {
 }
 
 Rc<TextRenderObject> Text::createRenderObject(const TextInfo &textInfo) {
-  TextRenderer &renderer = Graphics::instance().textRenderer();
+  TextRenderer &renderer = engine().graphics().textRenderer();
 
   renderer.vertexColor(mVertexColor);
   return renderer.createRenderObject(this, textInfo);

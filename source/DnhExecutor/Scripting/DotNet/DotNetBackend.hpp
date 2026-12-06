@@ -24,8 +24,8 @@ namespace danmakufu {
 //	Every call into managed code holds one mutex: the script catalog enumerates from a worker thread while the main thread may
 //	be ticking, and Coral's own lookup caches are not written for that.
 //****************************************************************************
-class DotNetBackend final : public Singleton<DotNetBackend>, public IScriptBackend {
-  friend class Singleton;
+class DotNetBackend final : public IScriptBackend {
+  friend class ScriptHost; // the one owner
   DotNetBackend() = default;
 
 public:

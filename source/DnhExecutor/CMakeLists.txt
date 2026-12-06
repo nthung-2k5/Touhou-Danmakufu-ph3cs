@@ -18,6 +18,8 @@ add_custom_command(
 
 # The engine: everything of the executor but its application loop, as a library the executable and the tests link.
 add_library(DnhEngine STATIC
+    Engine.cpp
+    Engine.hpp
     MainWindow.cpp
 
     File/FileManager.cpp

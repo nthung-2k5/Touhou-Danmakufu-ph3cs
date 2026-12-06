@@ -16,7 +16,7 @@ enum class AudioFileFormat : uint8_t {
 
 // Whether the mixer (and so every MIX_Audio / MIX_Track belonging to it) is currently alive.
 // MIX_DestroyMixer destroys its tracks and MIX_Quit destroys every audio object, so anything that
-// outlives AudioManager (static-destruction order) must skip its own MIX_Destroy* call.
+// outlives AudioManager (an Rc held past the asset managers' teardown) must skip its own MIX_Destroy* call.
 bool audioMixerAlive();
 
 //****************************************************************************

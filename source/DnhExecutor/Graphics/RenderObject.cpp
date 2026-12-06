@@ -7,6 +7,7 @@
 #include <glm/ext/matrix_transform.hpp>
 
 #include <cmath>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -45,8 +46,8 @@ void RenderObject::recordIndexed(
                                                  : (material.shader ? material.shader : defaultShader());
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = Graphics::instance().glState();
-  PipelineCache &cache = Graphics::instance().pipelines();
+  GLState &state = engine().graphics().glState();
+  PipelineCache &cache = engine().graphics().pipelines();
 
   state.useProgram(shader->handle());
   shader->applyUniforms();
@@ -79,7 +80,7 @@ void RenderObject::recordIndexed(
   const bool is3DFamily = vertexFormat == VertexFormat::Vertex3D || vertexFormat == VertexFormat::Vertex3DInstanced;
   const CameraData &camera = is3DFamily && !useScreenCamera ? ctx.camera3D : ctx.camera2D;
 
-  UniformStream &uniforms = Graphics::instance().uniforms();
+  UniformStream &uniforms = engine().graphics().uniforms();
   uniforms.push(UniformStream::CAMERA, camera);
   uniforms.push(UniformStream::OBJECT, objectData);
 
@@ -198,7 +199,7 @@ void Sprite3D::rebuildVertices() {
   mat3 turn{1.f};
   vec3 scaleV{1.f};
   if (mBillboard) {
-    const mat4 &viewT = Graphics::instance().camera()->viewTransposedMatrix();
+    const mat4 &viewT = engine().graphics().camera()->viewTransposedMatrix();
     right = vec3{viewT[0]};
     up = vec3{viewT[1]};
     normal = vec3{viewT[2]};
@@ -659,7 +660,7 @@ void ParticleList3D::rebuildVertices() {
   vec3 normal{0, 0, 1};
 
   if (mBillboard) {
-    const mat4 &viewT = Graphics::instance().camera()->viewTransposedMatrix();
+    const mat4 &viewT = engine().graphics().camera()->viewTransposedMatrix();
     right = vec3{viewT[0]};
     up = vec3{viewT[1]};
     normal = vec3{viewT[2]};

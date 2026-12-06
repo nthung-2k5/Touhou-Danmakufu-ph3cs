@@ -8,6 +8,7 @@
 #include <Coral/GC.hpp>
 
 #include <fstream>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -74,7 +75,7 @@ Option<Vec<std::byte>> readFile(const path_t &path) {
 // A script that did not even load: nothing of it runs to say so
 void showLoadError(const String &path, const String &why) {
   const String file = path_t{path}.filename().generic_string();
-  ScriptErrorOverlay::instance().report(std::format("{} did not start: {}", file, why));
+  engine().errorOverlay().report(std::format("{} did not start: {}", file, why));
 }
 } // namespace
 
@@ -114,7 +115,7 @@ bool DotNetBackend::initialize() {
   // What nothing in the managed host caught: an exception out of a script's constructor, for one
   settings.ExceptionCallback = [](const std::string_view message) {
     DNH_LOG_ERROR("DotNetBackend: unhandled managed exception: {}", message);
-    ScriptErrorOverlay::instance().report(panelText(message));
+    engine().errorOverlay().report(panelText(message));
   };
 
   const Coral::CoralInitStatus status = mHost.Initialize(settings);

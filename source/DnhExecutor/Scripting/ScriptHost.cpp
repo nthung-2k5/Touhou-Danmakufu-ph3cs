@@ -8,12 +8,19 @@
 
 using namespace danmakufu;
 
-ScriptHost::ScriptHost() {
+ScriptHost::ScriptHost() : mLuau{new LuauBackend()} {
   // The order is the handle's top byte: Luau is 0, so its handles are the same whether or not the .NET backend is built in.
-  mBackends.push_back(&LuauBackend::instance());
+  mBackends.push_back(mLuau.get());
 #ifdef DNH_WITH_DOTNET
-  mBackends.push_back(&DotNetBackend::instance());
+  mDotNet.reset(new DotNetBackend());
+  mBackends.push_back(mDotNet.get());
 #endif
+}
+
+ScriptHost::~ScriptHost() {
+  mBackends.clear();
+  mDotNet.reset();
+  mLuau.reset();
 }
 
 bool ScriptHost::initialize() {

@@ -23,8 +23,8 @@ namespace danmakufu {
 //	Off unless the configuration (mouseControl) says otherwise. Called once per frame by StageScene, after Input::update() and before
 //	Input::replayAdvance().
 //****************************************************************************
-class MouseSteering final : public Singleton<MouseSteering> {
-  friend class Singleton;
+class MouseSteering final {
+  friend class Engine; // the one owner: engine().mouseSteering()
 
   MouseSteering() = default;
 

@@ -2,6 +2,7 @@
 
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
+#include "Engine.hpp"
 
 namespace danmakufu {
 namespace {
@@ -21,11 +22,6 @@ String shortened(const String &text, const size_t maxBytes) {
   return text.substr(0, end) + "...";
 }
 } // namespace
-
-ScriptErrorOverlay &ScriptErrorOverlay::instance() {
-  static ScriptErrorOverlay overlay;
-  return overlay;
-}
 
 void ScriptErrorOverlay::report(const String &text) {
   const String entry = shortened(text, MAX_ENTRY_BYTES);
@@ -74,7 +70,7 @@ void ScriptErrorOverlay::update() {
     }
   }
 
-  const auto width = static_cast<float>(Graphics::instance().renderWidth());
+  const auto width = static_cast<float>(engine().graphics().renderWidth());
   if (rebuild) {
     const LabelStyle style{
       .size = TEXT_SIZE,
@@ -104,14 +100,7 @@ void ScriptErrorOverlay::update() {
     mBackdrop->destinationRect(rect{0.f, 0.f, width, y - LINE_GAP + MARGIN});
   }
 
-  FrameRenderer::instance().layers().enqueue(*mBackdrop);
+  engine().frameRenderer().layers().enqueue(*mBackdrop);
   for (const Box<Label> &line : mLines) line->enqueue(RenderLayer::Stage, TEXT_SUBLAYER);
-}
-
-void ScriptErrorOverlay::shutdown() {
-  const std::scoped_lock lock{mMutex};
-  mEntries.clear();
-  mLines.clear();
-  mBackdrop.reset();
 }
 } // namespace danmakufu

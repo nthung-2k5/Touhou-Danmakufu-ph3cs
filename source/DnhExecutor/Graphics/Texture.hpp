@@ -5,6 +5,7 @@
 #include "File/FileManager.hpp"
 #include "GL.hpp"
 #include "Graphics.hpp"
+#include "Engine.hpp"
 
 namespace danmakufu {
 class AssetRegistry;
@@ -199,7 +200,7 @@ public:
 
   static String reservedRenderTargetName(int index);
 
-  // Builds the primary/secondary/reserved render targets sized to Graphics::instance()'s
+  // Builds the primary/secondary/reserved render targets sized to engine().graphics()'s
   // current render size and registers the primary/secondary ones with Graphics. Called
   // once by AssetRegistry::initialize() (from Graphics::initialize(), once the render size is
   // set) after this manager's own construction (which only creates TARGET_TRANSITION - see the ctor).

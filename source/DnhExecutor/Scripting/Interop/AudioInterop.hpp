@@ -31,7 +31,7 @@ public:
   void unload(const String &path);
 
   // Must run before AssetRegistry::shutdown() (players hold MIX_Tracks of the manager's mixer and
-  // sources hold MIX_Audio). ScriptWorld::reset() and ScriptWorld::shutdown() call it.
+  // sources hold MIX_Audio). ScriptWorld::reset() and ~ScriptWorld() call it.
   void clear() {
     mPlayers.clear();
     mPreloaded.clear();

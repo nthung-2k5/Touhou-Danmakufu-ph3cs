@@ -37,17 +37,13 @@ class ScriptErrorOverlay {
   Vec<Box<Label>> mLines; // one label a line: the text renderer drops newlines
   Box<Sprite2D> mBackdrop;
 
+  friend class Engine; // the one owner: engine().errorOverlay()
   ScriptErrorOverlay() = default;
 
 public:
-  static ScriptErrorOverlay &instance();
-
   void report(const String &text);
 
   // Once a frame, from the render thread: ages the entries and queues the panel above everything else
   void update();
-
-  // Forgets everything and releases the graphics objects (before the renderer goes)
-  void shutdown();
 };
 } // namespace danmakufu

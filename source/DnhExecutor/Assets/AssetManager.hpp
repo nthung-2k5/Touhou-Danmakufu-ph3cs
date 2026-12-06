@@ -8,6 +8,7 @@
 #include <chrono>
 #include <taskflow/taskflow.hpp>
 #include <thread>
+#include "Engine.hpp"
 
 namespace danmakufu {
 class FileManager;
@@ -214,7 +215,7 @@ protected:
       return nullptr;
     }
 
-    Rc<Stream> fileStream = FileManager::instance().getFileStream(*sanitizedPath);
+    Rc<Stream> fileStream = engine().files().getFileStream(*sanitizedPath);
     if (!fileStream) {
       DNH_LOG_ERROR("Failed to load asset [{}]: File not found", *sanitizedPath);
       return nullptr;
@@ -298,7 +299,7 @@ protected:
       if (Rc<T> hit = lookupLocked(*key)) return hit;
     }
 
-    Rc<Stream> fileStream = FileManager::instance().getFileStream(*key);
+    Rc<Stream> fileStream = engine().files().getFileStream(*key);
     if (!fileStream) {
       DNH_LOG_ERROR("Failed to load asset [{}]: File not found", *key);
       return nullptr;

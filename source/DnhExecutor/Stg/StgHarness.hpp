@@ -26,7 +26,7 @@ public:
   void initialize();
 
   // Must run while the GL context is alive: the stage's managers hold render objects that own GPU buffers.
-  // ScriptWorld::reset() and ScriptWorld::shutdown() call it.
+  // ScriptWorld::reset() and ~ScriptWorld() call it.
   void shutdown() {
     mStage.reset();
     mPaused = false;

@@ -14,6 +14,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "PackageLaunchScene.hpp"
 #include "ScriptSelectScene.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -24,7 +25,7 @@ StageScene::StageScene(ScriptEntry entry, ScriptEntry player) : mEntry{MOVE(entr
   ScriptRef playerScript;
   if (!mPlayer.path.empty()) playerScript = {mPlayer.path, mPlayer.entry};
 
-  mHandle = ScriptHost::instance().loadScript(
+  mHandle = engine().scriptHost().loadScript(
     {(Path::getExecutableDirectory() / mEntry.path).generic_string(), mEntry.entry}, playerScript
   );
   if (mHandle == 0) DNH_LOG_ERROR("StageScene: failed to load [{}]", mEntry.displayPath());
@@ -48,7 +49,7 @@ void StageScene::watchScriptFiles() {
 // never reloads half a file.
 bool StageScene::scriptFilesChanged() {
   // Scripts and the modules they require, as the backends have them loaded now (modules arrive as the scripts need them)
-  for (SourceFile &file : ScriptHost::instance().sourceFiles()) {
+  for (SourceFile &file : engine().scriptHost().sourceFiles()) {
     if (ranges::none_of(mWatched, [&](const Watched &watched) { return watched.path == file.path; })) {
       mWatched.push_back(Watched{.path = MOVE(file.path), .loaded = file.loaded});
     }
@@ -72,38 +73,38 @@ bool StageScene::scriptFilesChanged() {
 }
 
 StageScene::~StageScene() {
-  ScriptHost &host = ScriptHost::instance();
+  ScriptHost &host = engine().scriptHost();
   if (mEndHandle != 0) host.unloadScript(mEndHandle);
-  FrameRenderer::instance().useBackdrop(false);
+  engine().frameRenderer().useBackdrop(false);
   teardown();
 }
 
 void StageScene::teardown() {
-  ScriptHost &host = ScriptHost::instance();
+  ScriptHost &host = engine().scriptHost();
   if (mHandle != 0) host.unloadScript(mHandle);
   mHandle = 0;
 
   Input::instance().replayStop();
-  MouseSteering::instance().release(); // (the player is going: the cursor and the keys it held come back)
+  engine().mouseSteering().release(); // (the player is going: the cursor and the keys it held come back)
 
   // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player.
-  ScriptWorld::instance().reset();
+  engine().scriptWorld().reset();
   Dnh_ClearShaders(); // the programs a script loaded
 }
 
 void StageScene::captureLastFrame() {
   // The finished picture of this frame becomes what the end scene shows behind its menu.
-  FrameRenderer::instance().captureBackdrop();
+  engine().frameRenderer().captureBackdrop();
 }
 
 void StageScene::startEndScene() {
   // The end screen belongs to the backend that ran the stage (teardown forgets the handle)
-  const ScriptRef endScene = ScriptHost::instance().endSceneFor(mHandle);
+  const ScriptRef endScene = engine().scriptHost().endSceneFor(mHandle);
   teardown();
 
-  mEndHandle = ScriptHost::instance().loadScript(endScene);
+  mEndHandle = engine().scriptHost().loadScript(endScene);
   mPhase = Phase::Ending;
-  FrameRenderer::instance().useBackdrop(true);
+  engine().frameRenderer().useBackdrop(true);
   if (mEndHandle == 0) {
     DNH_LOG_ERROR("StageScene: failed to start the end scene");
     leaveStage();
@@ -119,11 +120,11 @@ void StageScene::update() {
     return;
   }
   if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH || input.getKeyState(SDL::SCANCODE_F5) == KeyState::KEY_PUSH) {
-    SceneManager::instance().change<StageScene>(mEntry, mPlayer);
+    engine().scenes().change<StageScene>(mEntry, mPlayer);
     return;
   }
 
-  ScriptHost &host = ScriptHost::instance();
+  ScriptHost &host = engine().scriptHost();
 
   if (mPhase == Phase::Captured) {
     startEndScene(); // (a frame after the capture was queued: the picture exists now)
@@ -132,11 +133,11 @@ void StageScene::update() {
 
   if (mPhase == Phase::Ending) {
     host.tick();
-    ScriptWorld::instance().objects().renderAll();
+    engine().scriptWorld().objects().renderAll();
 
     if (!host.isScriptRunning(mEndHandle)) {
       if (sceneResult() == 2) {
-        SceneManager::instance().change<StageScene>(mEntry, mPlayer); // play it again
+        engine().scenes().change<StageScene>(mEntry, mPlayer); // play it again
       } else {
         leaveStage();
       }
@@ -150,15 +151,15 @@ void StageScene::update() {
     const double watchMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - watchBegan).count();
     if (watchMs > 5.0) DNH_LOG_INFO("Slow script watch {:.1f} ms ({} files)", watchMs, mWatched.size());
     if (changed) {
-      SceneManager::instance().change<StageScene>(mEntry, mPlayer);
+      engine().scenes().change<StageScene>(mEntry, mPlayer);
       return;
     }
   }
 
   // replay recording / playback of the stage's keys (a no-op outside replays); a paused stage has no frames to record, but
   // its menu reads the real arrows
-  MouseSteering::instance().update(); // (presses the player's keys for the mouse, before a recording takes them)
-  Input::instance().replayAdvance(!ScriptWorld::instance().harness().isPaused());
+  engine().mouseSteering().update(); // (presses the player's keys for the mouse, before a recording takes them)
+  Input::instance().replayAdvance(!engine().scriptWorld().harness().isPaused());
   static const double profileMs = [] {
     const char *value = std::getenv("DNH_PROFILE_FRAMES");
     return value ? std::atof(value) : 0.0;
@@ -167,9 +168,9 @@ void StageScene::update() {
   const auto p0 = Clock::now();
   host.tick();
   const auto p1 = Clock::now();
-  ScriptWorld::instance().objects().renderAll();
+  engine().scriptWorld().objects().renderAll();
   const auto p2 = Clock::now();
-  ScriptWorld::instance().harness().tick();
+  engine().scriptWorld().harness().tick();
   const auto p3 = Clock::now();
   if (profileMs > 0.0) {
     const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
@@ -191,7 +192,7 @@ void StageScene::update() {
     } else if (asked == 1) {
       leaveStage();
     } else if (asked == 2) {
-      SceneManager::instance().change<StageScene>(mEntry, mPlayer);
+      engine().scenes().change<StageScene>(mEntry, mPlayer);
     } else {
       captureLastFrame();
       mPhase = Phase::Captured;

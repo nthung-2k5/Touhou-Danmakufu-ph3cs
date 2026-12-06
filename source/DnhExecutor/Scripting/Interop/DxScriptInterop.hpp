@@ -45,7 +45,7 @@ public:
 
   // Must run while the GL context is alive - a script-created object (e.g. DxScriptSpriteObject2D)
   // owns a danmakufu::RenderObject which in turn owns GPU buffers (GraphicsBuffer).
-  // ScriptWorld::reset() and ScriptWorld::shutdown() call it.
+  // ScriptWorld::reset() and ~ScriptWorld() call it.
   void clear() {
     mObjects.clear();
     mOrder.clear();

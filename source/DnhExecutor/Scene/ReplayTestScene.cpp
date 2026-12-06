@@ -8,6 +8,7 @@
 #include "Scripting/ScriptHost.hpp"
 
 #include <iostream>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -57,7 +58,7 @@ ReplayTestScene::ReplayTestScene(ReplayTestOptions options) : mOptions{MOVE(opti
   ScriptRef player;
   if (!mOptions.player.empty()) player = {mOptions.player, mOptions.playerType};
 
-  mHandle = ScriptHost::instance().loadReplayTest(
+  mHandle = engine().scriptHost().loadReplayTest(
     {(Path::getExecutableDirectory() / mOptions.script).generic_string(), mOptions.type}, player, mOptions.replay,
     mOptions.report, mOptions.maxFrames
   );
@@ -68,7 +69,7 @@ ReplayTestScene::ReplayTestScene(ReplayTestOptions options) : mOptions{MOVE(opti
 }
 
 ReplayTestScene::~ReplayTestScene() {
-  if (mHandle != 0) ScriptHost::instance().unloadScript(mHandle);
+  if (mHandle != 0) engine().scriptHost().unloadScript(mHandle);
   Input::instance().replayStop();
 }
 
@@ -84,12 +85,12 @@ void ReplayTestScene::finish() {
 void ReplayTestScene::update() {
   if (mDone) return;
 
-  ScriptHost &host = ScriptHost::instance();
+  ScriptHost &host = engine().scriptHost();
 
   Input::instance().replayAdvance();
   host.tick();
-  ScriptWorld::instance().objects().renderAll();
-  ScriptWorld::instance().harness().tick();
+  engine().scriptWorld().objects().renderAll();
+  engine().scriptWorld().harness().tick();
 
   if (!host.isScriptRunning(mHandle)) {
     DNH_LOG_INFO("ReplayTestScene: finished");

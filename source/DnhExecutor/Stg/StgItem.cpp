@@ -6,6 +6,7 @@
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
 #include "StgStageController.hpp"
+#include "Engine.hpp"
 
 //*******************************************************************
 // StgItemManager
@@ -197,12 +198,12 @@ void StgItemManager::LoadRenderQueue() {
   listSpriteDigit_->blendMode = BlendMode::ADD_ARGB;
   listSpriteDigit_->layer = RenderLayer::World;
   listSpriteDigit_->subLayer = itemSubLayer;
-  FrameRenderer::instance().layers().enqueue(*listSpriteDigit_);
+  engine().frameRenderer().layers().enqueue(*listSpriteDigit_);
 
   listSpriteItem_->blendMode = BlendMode::ALPHA;
   listSpriteItem_->layer = RenderLayer::World;
   listSpriteItem_->subLayer = itemSubLayer;
-  FrameRenderer::instance().layers().enqueue(*listSpriteItem_);
+  engine().frameRenderer().layers().enqueue(*listSpriteItem_);
 }
 
 // Only StgItemObject_User (custom-graphic items) actually draws anything here - the base
@@ -309,7 +310,7 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
-  Rc<Stream> stream = FileManager::instance().getFileStream(path);
+  Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) throw Exception("AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
   Vec<byte> fileBuffer(stream->length());
@@ -1071,7 +1072,7 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
   transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
   transform.scale = vec3(rScale.x, rScale.y, 1.f);
 
-  itemManager->GetQuadBatches().draw(FrameRenderer::instance().layers(), {
+  itemManager->GetQuadBatches().draw(engine().frameRenderer().layers(), {
     .texture = pVB->GetTexture(),
     .shader = shader_,
     .blend = targetBlend,

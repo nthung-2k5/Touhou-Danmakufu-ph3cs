@@ -9,8 +9,8 @@
 #include <glad/gl.h>
 
 namespace danmakufu::gl {
-// Singletons that (transitively) own GL objects are destroyed at static-destruction time, after
-// the window - and with it the GL context - may already be gone. Deleting through a dead
+// The Engine lets go of its GL objects before the window (and with it the GL context) goes, but an
+// object something else still holds can outlive the context. Deleting through a dead
 // context is undefined behavior, and the driver frees everything with the context anyway, so
 // deleters become no-ops once no context is current on this thread.
 inline bool contextAlive() { return SDL_GL_GetCurrentContext() != nullptr; }

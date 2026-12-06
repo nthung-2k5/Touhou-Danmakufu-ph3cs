@@ -10,6 +10,8 @@
 
 #include <lua.h>
 #include <lualib.h>
+#include "Engine.hpp"
+#include "Scripting/ScriptHost.hpp"
 
 using namespace danmakufu;
 
@@ -325,7 +327,7 @@ int stagePaused(lua_State *L) {
 // package holds; the package's tasks, not the engine, decide when a frame of the stage runs - as with the managed StageRun.
 
 LuauStage &packageStageArg(lua_State *L, const int index) {
-  LuauStage *stage = LuauBackend::instance().packageStage(static_cast<int32_t>(luaL_checkinteger(L, index)));
+  LuauStage *stage = engine().scriptHost().luau().packageStage(static_cast<int32_t>(luaL_checkinteger(L, index)));
   if (!stage) luaL_error(L, "bad argument #%d (no such stage: it ended and was released)", index);
   return *stage;
 }
@@ -356,7 +358,7 @@ int stageStartStage(lua_State *L) {
     if (!params.externalReplay) luaL_error(L, "bad argument #3 (no such stage replay)");
   }
 
-  const int32_t id = LuauBackend::instance().startPackageStage(MOVE(params), LuauRuntime::currentGroup(L));
+  const int32_t id = engine().scriptHost().luau().startPackageStage(MOVE(params), LuauRuntime::currentGroup(L));
   if (id == 0) {
     lua_pushnil(L);
     lua_pushstring(L, "the stage could not be started");
@@ -414,7 +416,7 @@ int stageStagePlayerName(lua_State *L) {
 
 // stage.releaseStage(stage): stops it if it still goes, takes its scripts down, forgets it
 int stageReleaseStage(lua_State *L) {
-  LuauBackend::instance().releasePackageStage(static_cast<int32_t>(luaL_checkinteger(L, 1)));
+  engine().scriptHost().luau().releasePackageStage(static_cast<int32_t>(luaL_checkinteger(L, 1)));
   return 0;
 }
 

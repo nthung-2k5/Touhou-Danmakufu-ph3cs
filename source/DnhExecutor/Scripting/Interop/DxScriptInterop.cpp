@@ -16,6 +16,7 @@
 #include "Main/Application.hpp"
 #include "../../Scene/ScriptErrorOverlay.hpp"
 #include "Core/Log.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -32,7 +33,7 @@ void Dnh_Script_Log(const int32_t level, const char *messageUtf8) {
 }
 
 void Dnh_Script_ShowError(const char *textUtf8) {
-  if (textUtf8) ScriptErrorOverlay::instance().report(textUtf8);
+  if (textUtf8) engine().errorOverlay().report(textUtf8);
 }
 
 //****************************************************************************
@@ -79,7 +80,7 @@ void ScriptObjectRegistry::renderAll() {
 // C-ABI shim - lookup helpers
 //****************************************************************************
 namespace {
-DxScriptRenderObject *getObject(const int32_t handle) { return ScriptWorld::instance().objects().get(handle); }
+DxScriptRenderObject *getObject(const int32_t handle) { return engine().scriptWorld().objects().get(handle); }
 
 DxScriptPrimitiveObject *getPrimitive(const int32_t handle) {
   return dynamic_cast<DxScriptPrimitiveObject *>(getObject(handle));
@@ -137,7 +138,7 @@ D3DCULL toD3DCull(const int32_t code) {
 //****************************************************************************
 // Tier 1: generic (any handle)
 //****************************************************************************
-void Dnh_Object_Delete(const int32_t handle) { ScriptWorld::instance().objects().remove(handle); }
+void Dnh_Object_Delete(const int32_t handle) { engine().scriptWorld().objects().remove(handle); }
 
 void Dnh_Object_SetPosition(const int32_t handle, const float x, const float y, const float z) {
   if (DxScriptRenderObject *obj = getObject(handle)) {
@@ -253,7 +254,7 @@ void Dnh_Object_SetVisible(const int32_t handle, const int32_t visible) {
 void Dnh_Object_SetRelativeObject(const int32_t handle, const int32_t relativeHandle) {
   DxScriptRenderObject *obj = getObject(handle);
   if (!obj) return;
-  obj->SetRelativeObject(ScriptWorld::instance().objects().getWeak(relativeHandle));
+  obj->SetRelativeObject(engine().scriptWorld().objects().getWeak(relativeHandle));
 }
 
 void Dnh_Object_ResetRelativeObject(const int32_t handle) {
@@ -351,30 +352,30 @@ void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
   }
 }
 
-void Dnh_Graphics_CaptureTransition() { FrameRenderer::instance().captureTransition(); }
+void Dnh_Graphics_CaptureTransition() { engine().frameRenderer().captureTransition(); }
 
-int32_t Dnh_Graphics_GetRenderWidth() { return static_cast<int32_t>(Graphics::instance().renderWidth()); }
+int32_t Dnh_Graphics_GetRenderWidth() { return static_cast<int32_t>(engine().graphics().renderWidth()); }
 
-int32_t Dnh_Graphics_GetRenderHeight() { return static_cast<int32_t>(Graphics::instance().renderHeight()); }
+int32_t Dnh_Graphics_GetRenderHeight() { return static_cast<int32_t>(engine().graphics().renderHeight()); }
 
-int32_t Dnh_Graphics_GetWindowWidth() { return static_cast<int32_t>(Graphics::instance().windowWidth()); }
+int32_t Dnh_Graphics_GetWindowWidth() { return static_cast<int32_t>(engine().graphics().windowWidth()); }
 
-int32_t Dnh_Graphics_GetWindowHeight() { return static_cast<int32_t>(Graphics::instance().windowHeight()); }
+int32_t Dnh_Graphics_GetWindowHeight() { return static_cast<int32_t>(engine().graphics().windowHeight()); }
 
-int32_t Dnh_Graphics_IsFullscreen() { return Graphics::instance().screenMode() != ScreenMode::WINDOWED; }
+int32_t Dnh_Graphics_IsFullscreen() { return engine().graphics().screenMode() != ScreenMode::WINDOWED; }
 
-int32_t Dnh_Graphics_IsWindowFocused() { return Graphics::instance().windowHasFocus(); }
+int32_t Dnh_Graphics_IsWindowFocused() { return engine().graphics().windowHasFocus(); }
 
 int32_t Dnh_Graphics_GetMonitorSize(int32_t *out) {
   if (!out) return 0;
-  const glm::ivec2 size = Graphics::instance().monitorSize();
+  const glm::ivec2 size = engine().graphics().monitorSize();
   out[0] = size.x;
   out[1] = size.y;
   return 1;
 }
 
 void Dnh_Window_SetTitle(const char *titleUtf8) {
-  if (titleUtf8) Graphics::instance().windowTitle(titleUtf8);
+  if (titleUtf8) engine().graphics().windowTitle(titleUtf8);
 }
 
 void Dnh_System_SetUnfocusedProcessing(const int32_t enable) { Application::runUnfocused(enable != 0); }
@@ -397,9 +398,9 @@ int32_t Dnh_Input_GetMouseState(const int32_t button) {
   return static_cast<int32_t>(Input::instance().getMouseState(static_cast<MouseButton>(button)));
 }
 
-float Dnh_Input_GetMouseX() { return Graphics::instance().frameFromMouse(Input::instance().getMousePosition()).x; }
+float Dnh_Input_GetMouseX() { return engine().graphics().frameFromMouse(Input::instance().getMousePosition()).x; }
 
-float Dnh_Input_GetMouseY() { return Graphics::instance().frameFromMouse(Input::instance().getMousePosition()).y; }
+float Dnh_Input_GetMouseY() { return engine().graphics().frameFromMouse(Input::instance().getMousePosition()).y; }
 
 float Dnh_Input_GetMouseMoveZ() { return Input::instance().getMouseMoveZ(); }
 
@@ -438,7 +439,7 @@ int32_t Dnh_Input_AddReplayTargetVirtualKey(const int32_t key) {
   return Input::instance().addReplayTargetKey(static_cast<VirtualKey>(key)) ? 1 : 0;
 }
 
-void Dnh_Input_SetSkipModeKey(const int32_t scancode) { FpsController::instance().fastModeKey(validScancode(scancode)); }
+void Dnh_Input_SetSkipModeKey(const int32_t scancode) { engine().fps().fastModeKey(validScancode(scancode)); }
 
 int64_t Dnh_System_GetTimeMilliseconds() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -516,7 +517,7 @@ void Dnh_Texture_Unload(const char *pathUtf8) {
 //****************************************************************************
 int32_t Dnh_Sprite2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject2D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -544,7 +545,7 @@ void Dnh_Sprite2D_SetDestCenter(const int32_t handle) {
 //****************************************************************************
 int32_t Dnh_Sprite3D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject3D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite3D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -580,12 +581,12 @@ void Dnh_Sprite3D_SetBillboard(const int32_t handle, const int32_t enable) {
 //****************************************************************************
 int32_t Dnh_Primitive2D_Create() {
   auto obj = std::make_shared<DxScriptPrimitiveObject2D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_Primitive3D_Create() {
   auto obj = std::make_shared<DxScriptPrimitiveObject3D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Primitive_SetPrimitiveType(const int32_t handle, const int32_t primitiveType) {
@@ -623,7 +624,7 @@ void Dnh_Primitive_SetVertexAlpha(const int32_t handle, const int32_t index, con
 //****************************************************************************
 int32_t Dnh_SpriteList2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteListObject2D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_SpriteList2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
@@ -669,12 +670,12 @@ void Dnh_SpriteList2D_ClearVertexCount(const int32_t handle) {
 //****************************************************************************
 int32_t Dnh_ParticleList2D_Create() {
   auto obj = std::make_shared<DxScriptParticleListObject2D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_ParticleList3D_Create() {
   auto obj = std::make_shared<DxScriptParticleListObject3D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_ParticleList_SetSourceRect(
@@ -747,7 +748,7 @@ void Dnh_ParticleList_AddInstance(
 //****************************************************************************
 int32_t Dnh_Mesh_Create() {
   auto obj = std::make_shared<DxScriptMeshObject>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Mesh_SetCoordinate2D(const int32_t handle, const int32_t enable) {
@@ -781,7 +782,7 @@ int32_t Dnh_Mesh_Preload(const char *pathUtf8) {
 //****************************************************************************
 int32_t Dnh_Trajectory3D_Create() {
   auto obj = std::make_shared<DxScriptTrajectoryObject3D>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Trajectory3D_SetInitialLine(
@@ -811,7 +812,7 @@ void Dnh_Trajectory3D_SetComplementCount(const int32_t handle, const int32_t cou
 //****************************************************************************
 int32_t Dnh_Text_Create() {
   auto obj = std::make_shared<DxScriptTextObject>();
-  return ScriptWorld::instance().objects().add(MOVE(obj));
+  return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Text_SetText(const int32_t handle, const char *textUtf8) {
@@ -949,7 +950,7 @@ void Dnh_RenderToTexture(
   const Rc<Texture> texture = TextureManager::instance().createRenderTarget(target);
   if (!texture || texture->state() != AssetState::Ready) return;
 
-  FrameRenderer::instance().requestTexturePass(
+  engine().frameRenderer().requestTexturePass(
     texture, static_cast<RenderLayer>(std::clamp(layer, 0, 2)), static_cast<size_t>(std::max(0, priorityMin)),
     static_cast<size_t>(std::max(0, priorityMax)), clear != 0
   );
@@ -962,11 +963,11 @@ void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, c
   const Rc<Texture> texture = TextureManager::instance().createRenderTarget(target);
   if (!texture || texture->state() != AssetState::Ready) return;
 
-  FrameRenderer::instance().requestObjectPass(texture, obj->GetOwnedRenderObject(), clear != 0);
+  engine().frameRenderer().requestObjectPass(texture, obj->GetOwnedRenderObject(), clear != 0);
 }
 
 void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin, const int32_t priorityMax, const int32_t visible) {
-  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  RenderLayerStack &layers = engine().frameRenderer().layers();
   const auto renderLayer = static_cast<RenderLayer>(std::clamp(layer, 0, 2));
 
   for (int32_t i = std::max(0, priorityMin); i <= priorityMax && i < 4096; ++i) {
@@ -975,7 +976,7 @@ void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin
 }
 
 void Dnh_ClearRenderPriorityVisibility() {
-  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  RenderLayerStack &layers = engine().frameRenderer().layers();
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
     for (SubLayer &sub : layers.sublayers(layer)) sub.visible = true;
   }
@@ -998,34 +999,34 @@ void Dnh_Camera_Set(
   const float focusX, const float focusY, const float focusZ, const float radius, const float elevationDegrees,
   const float azimuthDegrees
 ) {
-  WorldCamera *camera = Graphics::instance().camera().get();
+  WorldCamera *camera = engine().graphics().camera().get();
   camera->focusPosition(vec3{focusX, focusY, focusZ});
   camera->radius(radius);
   camera->elevation(Math::Rad{Math::Deg{elevationDegrees}});
   camera->azimuth(Math::Rad{Math::Deg{azimuthDegrees}});
 }
 
-void Dnh_Camera_SetYaw(const float degrees) { Graphics::instance().camera()->yaw(Math::Rad{Math::Deg{degrees}}); }
+void Dnh_Camera_SetYaw(const float degrees) { engine().graphics().camera()->yaw(Math::Rad{Math::Deg{degrees}}); }
 
-void Dnh_Camera_SetPitch(const float degrees) { Graphics::instance().camera()->pitch(Math::Rad{Math::Deg{degrees}}); }
+void Dnh_Camera_SetPitch(const float degrees) { engine().graphics().camera()->pitch(Math::Rad{Math::Deg{degrees}}); }
 
-void Dnh_Camera_SetRoll(const float degrees) { Graphics::instance().camera()->roll(Math::Rad{Math::Deg{degrees}}); }
+void Dnh_Camera_SetRoll(const float degrees) { engine().graphics().camera()->roll(Math::Rad{Math::Deg{degrees}}); }
 
 void Dnh_Camera_SetMode(const int32_t mode) {
-  Graphics::instance().camera()->cameraMode(mode == 1 ? WorldCamera::Mode::LOOKAT : WorldCamera::Mode::NORMAL);
+  engine().graphics().camera()->cameraMode(mode == 1 ? WorldCamera::Mode::LOOKAT : WorldCamera::Mode::NORMAL);
 }
 
 void Dnh_Camera_SetLookAt(const float x, const float y, const float z) {
-  Graphics::instance().camera()->lookAtVector(vec3{x, y, z});
+  engine().graphics().camera()->lookAtVector(vec3{x, y, z});
 }
 
 void Dnh_Camera_SetPerspectiveClip(const float nearPlane, const float farPlane) {
-  Graphics::instance().camera()->perspectiveClip(nearPlane, farPlane);
+  engine().graphics().camera()->perspectiveClip(nearPlane, farPlane);
 }
 
 int32_t Dnh_Camera_GetPosition(float *out) {
   if (!out) return 0;
-  const vec3 eye = Graphics::instance().camera()->eyePosition();
+  const vec3 eye = engine().graphics().camera()->eyePosition();
   out[0] = eye.x;
   out[1] = eye.y;
   out[2] = eye.z;
@@ -1034,7 +1035,7 @@ int32_t Dnh_Camera_GetPosition(float *out) {
 
 int32_t Dnh_Camera_GetAngles(float *out) {
   if (!out) return 0;
-  WorldCamera *camera = Graphics::instance().camera().get();
+  WorldCamera *camera = engine().graphics().camera().get();
   out[0] = *Math::Deg{camera->yaw()};
   out[1] = *Math::Deg{camera->pitch()};
   out[2] = *Math::Deg{camera->roll()};
@@ -1043,7 +1044,7 @@ int32_t Dnh_Camera_GetAngles(float *out) {
 
 int32_t Dnh_Camera_GetMatrix(const int32_t which, float *out) {
   if (!out) return 0;
-  WorldCamera *camera = Graphics::instance().camera().get();
+  WorldCamera *camera = engine().graphics().camera().get();
   // The camera updates its matrices when a frame is drawn; the script wants what its last setter means now
   const mat4 view = camera->lookAtMatrix();
   camera->updateProjectionMatrix();
@@ -1054,7 +1055,7 @@ int32_t Dnh_Camera_GetMatrix(const int32_t which, float *out) {
 }
 
 void Dnh_Camera2D_Set(const float focusX, const float focusY, const float angleDegrees, const float ratioX, const float ratioY) {
-  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  ScreenCamera *camera = engine().graphics().camera2D().get();
   camera->focusPosition(focusX, focusY);
   camera->rotation(Math::Rad{Math::Deg{angleDegrees}});
   camera->ratioX(ratioX);
@@ -1063,7 +1064,7 @@ void Dnh_Camera2D_Set(const float focusX, const float focusY, const float angleD
 
 int32_t Dnh_Camera2D_Get(float *out) {
   if (!out) return 0;
-  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  ScreenCamera *camera = engine().graphics().camera2D().get();
   const vec2 focus = camera->focusPosition();
   out[0] = focus.x;
   out[1] = focus.y;
@@ -1073,13 +1074,13 @@ int32_t Dnh_Camera2D_Get(float *out) {
   return 1;
 }
 
-void Dnh_Camera2D_Reset() { Graphics::instance().camera2D()->reset(); }
+void Dnh_Camera2D_Reset() { engine().graphics().camera2D()->reset(); }
 
 int32_t Dnh_Camera2D_GetMatrix(float *out) {
   if (!out) return 0;
-  ScreenCamera *camera = Graphics::instance().camera2D().get();
+  ScreenCamera *camera = engine().graphics().camera2D().get();
   // (the clip is the stage frame, as the renderer sets it every frame)
-  const irect frame = Graphics::instance().worldViewportRect();
+  const irect frame = engine().graphics().worldViewportRect();
   camera->clip(irect{0, 0, frame.width(), frame.height()});
   camera->updateMatrix();
   std::memcpy(out, glm::value_ptr(camera->cameraMatrix()), 16 * sizeof(float));
@@ -1089,7 +1090,7 @@ int32_t Dnh_Camera2D_GetMatrix(float *out) {
 void Dnh_Fog_Set(
   const int32_t enable, const float start, const float end, const int32_t red, const int32_t green, const int32_t blue
 ) {
-  FogData &fog = Graphics::instance().fogState();
+  FogData &fog = engine().graphics().fogState();
   fog.mode = enable ? FogMode::Linear : FogMode::None;
   fog.start = start;
   fog.end = end;
@@ -1097,13 +1098,13 @@ void Dnh_Fog_Set(
 }
 
 void Dnh_ResetCameraAndFog() {
-  Graphics::instance().camera2D()->resetAll();
-  WorldCamera *camera = Graphics::instance().camera().get();
+  engine().graphics().camera2D()->resetAll();
+  WorldCamera *camera = engine().graphics().camera().get();
   camera->reset();
   camera->focusPosition(vec3{0.f});
   camera->radius(500.f);
 
-  FogData &fog = Graphics::instance().fogState();
+  FogData &fog = engine().graphics().fogState();
   fog.mode = FogMode::None;
 }
 

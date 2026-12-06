@@ -14,7 +14,7 @@ void ScriptWorld::reset() {
   mHarness.initialize();
 }
 
-void ScriptWorld::shutdown() {
+ScriptWorld::~ScriptWorld() {
   mHarness.shutdown();
   mObjects.clear();
   mSounds.clear();

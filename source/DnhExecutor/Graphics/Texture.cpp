@@ -3,6 +3,7 @@
 #include "Graphics.hpp"
 
 #include <SDL3_image/SDL_image.h>
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -208,7 +209,7 @@ TextureManager::TextureManager(tf::Executor &executor) : AssetManager{"Texture",
   mInfoPanel = std::make_shared<AssetInfoPanel<Texture>>("Texture", *this, infoColumns());
 }
 
-TextureManager &TextureManager::instance() { return Graphics::instance().assets().textures(); }
+TextureManager &TextureManager::instance() { return engine().graphics().assets().textures(); }
 
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
   Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);
@@ -236,8 +237,8 @@ TextureManager::createRenderTarget(
 ) {
   // 0 means "the render resolution" - glTextureStorage2D rejects zero-sized textures.
   const u32 requestedWidth = width, requestedHeight = height;
-  if (width == 0U) width = Graphics::instance().renderWidth();
-  if (height == 0U) height = Graphics::instance().renderHeight();
+  if (width == 0U) width = engine().graphics().renderWidth();
+  if (height == 0U) height = engine().graphics().renderHeight();
 
   Rc<Texture> tex = getOrCreate<Texture::RenderTargetLoader>(name, width, height, includeDepth, samples);
 
@@ -291,7 +292,7 @@ String TextureManager::reservedRenderTargetName(int index) {
 }
 
 void TextureManager::initializeBackBuffers() {
-  Graphics &graphics = Graphics::instance();
+  Graphics &graphics = engine().graphics();
 
   // Render targets are sized exactly to the internal game resolution (no power-of-two
   // padding) - RenderLayerStack's three layer targets are sized identically so the

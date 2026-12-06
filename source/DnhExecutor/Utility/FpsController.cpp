@@ -180,17 +180,17 @@ void FpsController::initialize(const DnhConfiguration &config) {
     else if (config.fpsType == RefreshRate::FPS_THIRD)
       controller->skipRate(3);
 
-    instance().mController.reset(controller);
+    mController.reset(controller);
     break;
   }
   case RefreshRate::FPS_VARIABLE: {
-    instance().mController.reset(new VariableFpsController());
+    mController.reset(new VariableFpsController());
     break;
   }
   default:
     std::unreachable();
   }
 
-  instance().fps(config.standardFps);
-  instance().fastModeKey(SDL::SCANCODE_LCTRL);
+  fps(config.standardFps);
+  fastModeKey(SDL::SCANCODE_LCTRL);
 }

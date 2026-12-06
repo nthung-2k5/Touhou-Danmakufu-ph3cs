@@ -10,6 +10,7 @@
 #include "../Graphics/Types.hpp"
 #include "DxUtility.hpp"
 #include "Shapes.hpp"
+#include "Engine.hpp"
 
 namespace danmakufu {
 // The id of an object that does not exist (a failed AddObject(), a deleted object, "no target").
@@ -758,7 +759,7 @@ class DxScriptObjectManager {
 public:
   // Note: DxScriptObjectBase::Render() (no-arg, obj->Render()) virtual-dispatches to
   // DxScriptRenderObject::Render() for every concrete render-object subclass, which is already
-  // the collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().
+  // the collect-pass enqueue path (SetRenderState() then engine().frameRenderer().layers().
   // enqueue()) - see Objects/DxObject.cpp's base-class implementation. What changed
   // here is only *how objects are bucketed for draw order*: by (RenderLayer, subLayer) instead
   // of a single flat 0..100 priority index - see RenderLayer/subLayer on DxScriptObjectBase.
@@ -800,7 +801,7 @@ protected:
   // One growable bucket array per RenderLayer (indexed by subLayer), replacing the old flat
   // 101-entry Vec<RenderList> indexed by priRender_. Per-sub-layer shader override no longer
   // has its own cache here (see SetShader/GetShader below) - it reads/writes
-  // FrameRenderer::instance().layers().subLayer(layer, sub).shaderOverride directly, the same
+  // engine().frameRenderer().layers().subLayer(layer, sub).shaderOverride directly, the same
   // storage FrameRenderer itself applies at draw time (Graphics/RenderLayer.hpp's SubLayer).
   static constexpr size_t LAYER_COUNT = static_cast<size_t>(RenderLayer::Count);
   Array<Vec<RenderList>, LAYER_COUNT> listObjRender_;

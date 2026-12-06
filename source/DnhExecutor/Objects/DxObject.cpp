@@ -7,6 +7,7 @@
 #include "../Input/ReplayInputManager.hpp"
 #include "DxUtility.hpp"
 #include "../Utility/System.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -178,7 +179,7 @@ void DxScriptRenderObject::Render() {
   mRenderObject->visible = bVisible_;
   mRenderObject->layer = layer_;
   mRenderObject->subLayer = subLayer_;
-  FrameRenderer::instance().layers().enqueue(*mRenderObject);
+  engine().frameRenderer().layers().enqueue(*mRenderObject);
 }
 
 //****************************************************************************
@@ -816,7 +817,7 @@ void DxScriptMeshObject::Render() {
     inst.renderMesh->visible = bVisible_;
     inst.renderMesh->layer = layer_;
     inst.renderMesh->subLayer = subLayer_;
-    FrameRenderer::instance().layers().enqueue(*inst.renderMesh);
+    engine().frameRenderer().layers().enqueue(*inst.renderMesh);
   }
 }
 
@@ -1190,7 +1191,7 @@ void DxScriptObjectManager::ClearObject() {
 }
 
 Rc<Program> DxScriptObjectManager::GetShader(const RenderLayer layer, const size_t subLayer) {
-  return FrameRenderer::instance().layers().subLayer(layer, subLayer).shaderOverride;
+  return engine().frameRenderer().layers().subLayer(layer, subLayer).shaderOverride;
 }
 
 void DxScriptObjectManager::WorkObject() {
@@ -1211,7 +1212,7 @@ void DxScriptObjectManager::RenderObject() {
 
   // obj->Render() is DxScriptObjectBase::Render() (no-arg) - for every concrete DxScriptRenderObject
   // subclass this virtual-dispatches to DxScriptRenderObject::Render(), which is already the
-  // collect-pass enqueue path (SetRenderState() then FrameRenderer::instance().layers().enqueue()),
+  // collect-pass enqueue path (SetRenderState() then engine().frameRenderer().layers().enqueue()),
   // not an immediate draw - see Objects/DxObject.cpp's base-class implementation. Multi-
   // pass D3DX Effect techniques (effect->Begin/BeginPass/EndPass/End) have no OpenGL-renderer equivalent
   // and were dropped: one Program = one pass now, and a per-sub-layer shader override is applied
@@ -1288,14 +1289,14 @@ void DxScriptObjectManager::ClearRenderObject() {
 void DxScriptObjectManager::SetShader(
   Rc<Program> shader, const RenderLayer layer, const size_t subLayerMin, const size_t subLayerMax
 ) {
-  RenderLayerStack &layers = FrameRenderer::instance().layers();
+  RenderLayerStack &layers = engine().frameRenderer().layers();
   for (size_t iSub = subLayerMin; iSub <= subLayerMax; ++iSub) {
     layers.subLayer(layer, iSub).shaderOverride = shader;
   }
 }
 
 void DxScriptObjectManager::ResetShader(const RenderLayer layer) {
-  for (SubLayer &sub : FrameRenderer::instance().layers().sublayers(layer)) sub.shaderOverride = nullptr;
+  for (SubLayer &sub : engine().frameRenderer().layers().sublayers(layer)) sub.shaderOverride = nullptr;
 }
 
 void DxScriptObjectManager::ResetShader(const RenderLayer layer, const size_t subLayerMin, const size_t subLayerMax) {

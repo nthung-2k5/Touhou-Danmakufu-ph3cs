@@ -137,14 +137,16 @@ public:
 //*******************************************************************
 // FpsController
 //*******************************************************************
-class FpsController final : public BaseFpsController, public Singleton<FpsController> {
-  friend class Singleton;
+class FpsController final : public BaseFpsController {
+  friend class Engine; // the one owner: engine().fps()
+
+  FpsController() = default;
 
   SDL::Scancode mFastModeKey;
   Rc<BaseFpsController> mController;
 
 public:
-  static void initialize(const DnhConfiguration &config);
+  void initialize(const DnhConfiguration &config);
 
   void fps(const int fps) override { mController->fps(fps); }
 

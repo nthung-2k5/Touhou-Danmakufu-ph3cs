@@ -5,6 +5,7 @@
 #include "Core/Path.hpp"
 #include "ScriptSelectScene.hpp"
 #include "StageScene.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -29,7 +30,7 @@ void danmakufu::leaveStage() {
     quit();
     return;
   }
-  SceneManager::instance().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
+  engine().scenes().change<ScriptSelectScene>(sceneMemory().filter, sceneMemory().directory, String{});
 }
 
 PackageLaunchScene::PackageLaunchScene() {
@@ -53,7 +54,7 @@ void PackageLaunchScene::update() {
     if (entry.path != mPath) continue;
     if (!mEntry.empty() && entry.entry != mEntry) continue;
 
-    SceneManager::instance().change<StageScene>(entry);
+    engine().scenes().change<StageScene>(entry);
     return;
   }
 

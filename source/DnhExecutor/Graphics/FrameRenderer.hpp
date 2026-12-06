@@ -32,8 +32,8 @@ namespace danmakufu {
 //	MainWindow::loop() calls render() once per frame on the GL-context thread and swaps buffers
 //	afterwards.
 //****************************************************************************
-class FrameRenderer final : public Singleton<FrameRenderer> {
-  friend class Singleton;
+class FrameRenderer final {
+  friend class Engine; // the one owner: engine().frameRenderer()
 
   RenderLayerStack mLayers;
   float mTime{0.f};
@@ -77,7 +77,7 @@ class FrameRenderer final : public Singleton<FrameRenderer> {
   void drawFullscreen(const Program &program, const Texture &source, const ObjectData &objectData, bool nearest = false) const;
 
 public:
-  static void initialize();
+  void initialize();
 
   RenderLayerStack &layers() { return mLayers; }
 

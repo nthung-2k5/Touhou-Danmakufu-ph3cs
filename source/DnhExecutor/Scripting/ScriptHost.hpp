@@ -3,22 +3,29 @@
 #include "IScriptBackend.hpp"
 
 namespace danmakufu {
+class LuauBackend;
+
 //****************************************************************************
 // ScriptHost
 //	The one door the scenes use to run scripts. It owns the registered backends, sends each load to the one that handles the
 //	script's file type (".lua" / ".luau" -> Luau) and gives out handles that are unique across backends: the backend's index
 //	sits in the top byte, its own handle in the low 24 bits.
 //****************************************************************************
-class ScriptHost final : public Singleton<ScriptHost> {
-  friend class Singleton;
+class ScriptHost final {
+  friend class Engine; // the one owner: engine().scriptHost()
   ScriptHost();
 
 public:
+  // The backends go in reverse order of how they were registered; a backend unloads its scripts first.
+  ~ScriptHost();
+
   ScriptHost(const ScriptHost &) = delete;
   ScriptHost &operator=(const ScriptHost &) = delete;
 
   // Brings every backend up. A backend that fails is logged and left out; true if at least one is available.
   bool initialize();
+
+  LuauBackend &luau() { return *mLuau; }
 
   // Advances every available backend by one frame.
   void tick();
@@ -61,6 +68,10 @@ private:
   // The backend a handle came from and its own number for it; false for a handle that is not valid.
   [[nodiscard]] bool resolve(int32_t handle, IScriptBackend *&backend, int32_t &local) const;
 
-  Vec<IScriptBackend *> mBackends; // index = the handle's top byte; not owned
+  Box<LuauBackend> mLuau;
+  // Always declared, null unless built with DNH_WITH_DOTNET: that is defined for the engine library only, and every
+  // translation unit that includes this header has to see the same class.
+  Box<IScriptBackend> mDotNet;
+  Vec<IScriptBackend *> mBackends; // index = the handle's top byte; points at the members above
 };
 } // namespace danmakufu

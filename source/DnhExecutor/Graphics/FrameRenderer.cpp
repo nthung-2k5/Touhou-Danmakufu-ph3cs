@@ -6,6 +6,7 @@
 #include "Graphics.hpp"
 #include "RenderObject.hpp"
 #include "Texture.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -49,12 +50,12 @@ void blit(const Texture &from, const Texture &to) {
 } // namespace
 
 void FrameRenderer::initialize() {
-  FrameRenderer &inst = instance();
-  inst.mLayers.allocateTargets(Graphics::instance().renderSize());
+  FrameRenderer &inst = *this;
+  inst.mLayers.allocateTargets(engine().graphics().renderSize());
 
   // The pictures the transition effect keeps (see captureTransition). Made now, not in the middle of a frame: creating a render target
   // there leaves the GL state the display pass relies on changed.
-  const uvec2 size = Graphics::instance().renderSize();
+  const uvec2 size = engine().graphics().renderSize();
   inst.mLastFrame = TextureManager::instance().createRenderTarget("__LAST_FRAME__", size.x, size.y, false);
   inst.mTransition = TextureManager::instance().createRenderTarget(TRANSITION_TARGET, size.x, size.y, false);
 }
@@ -84,7 +85,7 @@ void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumu
     );
   }
 
-  GLState &state = Graphics::instance().glState();
+  GLState &state = engine().graphics().glState();
   state.bindFramebuffer(drawFbo);
   state.clipOriginUpperLeft(true);
 
@@ -121,7 +122,7 @@ void FrameRenderer::drawSublayers(
   const bool isWorld = layer == RenderLayer::World;
   const bool hasDepth = isWorld && target.hasDepth();
 
-  Graphics &graphics = Graphics::instance();
+  Graphics &graphics = engine().graphics();
 
   if (isWorld) {
     const irect frame = graphics.worldViewportRect();
@@ -172,8 +173,8 @@ void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *o
 void FrameRenderer::runTexturePasses() {
   if (mTexturePasses.empty()) return;
 
-  GLState &state = Graphics::instance().glState();
-  Graphics &graphics = Graphics::instance();
+  GLState &state = engine().graphics().glState();
+  Graphics &graphics = engine().graphics();
 
   for (const TexturePass &pass : mTexturePasses) {
     if (pass.target->state() != AssetState::Ready || pass.target->framebuffer() == 0) continue;
@@ -220,8 +221,8 @@ void FrameRenderer::runTexturePasses() {
 void FrameRenderer::drawFullscreen(
   const Program &program, const Texture &source, const ObjectData &objectData, const bool nearest
 ) const {
-  GLState &state = Graphics::instance().glState();
-  PipelineCache &cache = Graphics::instance().pipelines();
+  GLState &state = engine().graphics().glState();
+  PipelineCache &cache = engine().graphics().pipelines();
 
   state.useProgram(program.handle());
   state.bindVertexArray(cache.vertexArray(VertexFormat::None)); // positions come from gl_VertexID
@@ -234,7 +235,7 @@ void FrameRenderer::drawFullscreen(
   }
   glBindSampler(0, cache.sampler(sampler));
 
-  Graphics::instance().uniforms().push(UniformStream::OBJECT, objectData);
+  engine().graphics().uniforms().push(UniformStream::OBJECT, objectData);
 
   glDrawArrays(GL_TRIANGLES, 0, 3);
 }
@@ -252,7 +253,7 @@ void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &a
     return;
   }
 
-  GLState &state = Graphics::instance().glState();
+  GLState &state = engine().graphics().glState();
   state.bindFramebuffer(accumulator->framebuffer());
   state.clipOriginUpperLeft(true);
   state.apply(BlendMode::NONE, CullMode::NONE, false, false, false);
@@ -268,7 +269,7 @@ void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &a
 }
 
 void FrameRenderer::drawDisplay(const uvec2 windowSize) {
-  Graphics &graphics = Graphics::instance();
+  Graphics &graphics = engine().graphics();
   const Texture &primary = graphics.defaultBackBufferRenderTarget();
   if (primary.state() != AssetState::Ready) return;
 
@@ -278,7 +279,7 @@ void FrameRenderer::drawDisplay(const uvec2 windowSize) {
                                : ShaderManager::instance().builtin("display");
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = Graphics::instance().glState();
+  GLState &state = engine().graphics().glState();
   // The window system shows the default framebuffer's row 0 at the bottom, so unlike every
   // offscreen pass this one uses GL's native lower-left origin (see GLState).
   state.bindFramebuffer(0);
@@ -304,14 +305,14 @@ void FrameRenderer::drawDisplay(const uvec2 windowSize) {
 }
 
 void FrameRenderer::drawOverlay(const uvec2 windowSize) {
-  const Graphics &graphics = Graphics::instance();
+  const Graphics &graphics = engine().graphics();
   const Rc<Texture> &overlay = graphics.secondaryRenderTarget();
   if (!overlay || overlay->state() != AssetState::Ready) return;
 
   const Rc<Program> shader = ShaderManager::instance().builtin("composite");
   if (!shader || shader->state() != AssetState::Ready) return;
 
-  GLState &state = Graphics::instance().glState();
+  GLState &state = engine().graphics().glState();
   state.bindFramebuffer(0);
   state.clipOriginUpperLeft(false);
   state.apply(BlendMode::ALPHA, CullMode::NONE, false, false, false);
@@ -336,7 +337,7 @@ void FrameRenderer::drawOverlay(const uvec2 windowSize) {
 void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
   mTime += deltaSeconds;
 
-  Graphics &graphics = Graphics::instance();
+  Graphics &graphics = engine().graphics();
   graphics.camera()->updateWorldViewMatrix(); // (the camera setters do not flag a change, and it is cheap)
   if (graphics.camera()->isProjectionMatrixChanged()) graphics.camera()->updateProjectionMatrix();
   graphics.camera()->updateViewProjectionMatrix();
@@ -347,7 +348,7 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
   }
   graphics.camera2D()->updateMatrix();
 
-  Graphics::instance().uniforms().beginFrame();
+  engine().graphics().uniforms().beginFrame();
 
   const Rc<Texture> accumulator = graphics.primaryRenderTarget();
 
@@ -384,9 +385,9 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
 
   // Leave the context in the renderer's baseline (top-left origin, default framebuffer) so the
   // next frame - and anything else sharing the context - starts from a known state.
-  Graphics::instance().glState().clipOriginUpperLeft(true);
+  engine().graphics().glState().clipOriginUpperLeft(true);
 
-  Graphics::instance().uniforms().endFrame();
+  engine().graphics().uniforms().endFrame();
 
   mLayers.clear();
 }

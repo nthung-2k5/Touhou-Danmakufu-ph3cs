@@ -4,6 +4,7 @@
 #include "Core/Log.hpp"
 #include "Input/Input.hpp"
 #include "StgStageController.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -143,13 +144,13 @@ void StgStageInformation::SetStgFrameRect(const irect &rect, bool bUpdateFocusRe
   rcStgFrame_ = rect;
 
   // The World layer is drawn into (and clipped to) the stage frame.
-  Graphics::instance().worldViewport(
+  engine().graphics().worldViewport(
     rcStgFrame_.left(), rcStgFrame_.top(), rcStgFrame_.right() - rcStgFrame_.left(),
     rcStgFrame_.bottom() - rcStgFrame_.top()
   );
 
   if (bUpdateFocusResetValue) {
-    auto &camera2D = Graphics::instance().camera2D();
+    auto &camera2D = engine().graphics().camera2D();
 
     vec2 pos = {(rcStgFrame_.right() - rcStgFrame_.left()) / 2.0f, (rcStgFrame_.bottom() - rcStgFrame_.top()) / 2.0f};
     camera2D->resetFocus(pos);

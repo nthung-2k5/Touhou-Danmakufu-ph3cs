@@ -1,6 +1,7 @@
 #include "AssetRegistry.hpp"
 
 #include "Core/Log.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -22,7 +23,7 @@ void AssetRegistry::initialize() {
 
   reg.mPumpOrder = {reg.mTextures.get(), reg.mShaders.get(), reg.mMeshes.get(), reg.mAudio.get()};
 
-  // Needs Graphics::instance().renderSize() and registers with Graphics
+  // Needs engine().graphics().renderSize() and registers with Graphics
   // (defaultBackBufferRenderTarget/secondaryRenderTarget) - deliberately not part of
   // TextureManager's own constructor, which only builds TARGET_TRANSITION (a synthetic
   // 0x0-then-resized target that doesn't depend on Graphics being fully set up yet).

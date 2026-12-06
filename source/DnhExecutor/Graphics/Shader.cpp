@@ -8,6 +8,7 @@
 
 #include "Core/Exception.hpp"
 #include "Core/Memory.hpp"
+#include "Engine.hpp"
 
 using namespace danmakufu;
 
@@ -189,7 +190,7 @@ ShaderManager::ShaderManager(tf::Executor &executor) : AssetManager{"Shader", ex
   mInfoPanel = std::make_shared<AssetInfoPanel<Program>>("Shader", *this, infoColumns());
 }
 
-ShaderManager &ShaderManager::instance() { return Graphics::instance().assets().shaders(); }
+ShaderManager &ShaderManager::instance() { return engine().graphics().assets().shaders(); }
 
 Rc<Program> ShaderManager::createFromFile(const String &path) {
   return getOrCreateFromFile<Program::Loader>(path);

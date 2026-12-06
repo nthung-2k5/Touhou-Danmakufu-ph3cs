@@ -42,16 +42,15 @@ struct DisplaySettings {
 
 class SystemInfoPanel;
 
-class Graphics final : public Singleton<Graphics> {
+class Graphics final {
   friend class WorldCamera;
-  friend class Singleton;
 
 public:
   static float gCoordinatesMultiplier;
 
 private:
-  // Everything that holds GL objects. initialize() makes them in this order and shutdown() releases them in the reverse
-  // one, while the window's GL context is still alive - this object itself is static and outlives the context.
+  // Everything that holds GL objects. initialize() makes them in this order and the destructor releases them in the
+  // reverse one (Engine destroys this object while the window's GL context is still alive).
   GLState mGLState;
   PipelineCache mPipelines;
   UniformStream mUniforms;
@@ -120,14 +119,12 @@ private:
 
 public:
   Graphics();
-  ~Graphics() override;
+  // Releases every GL object this object owns, directly or through the asset managers: glyph textures, the asset
+  // managers (whose leak check counts what is still held outside them), the render targets, the GL plumbing.
+  ~Graphics();
 
   // Brings up the GL state, the uniform stream, the asset managers (with the primary render target) and the text renderer.
-  static bool initialize(const MainWindow *window, const GraphicsConfig &config);
-
-  // Releases every GL object this object owns, directly or through the asset managers. Call while the window's GL
-  // context is current, after everything else that holds a texture, shader or buffer has let go of it.
-  void shutdown();
+  void initialize(const MainWindow &window, const GraphicsConfig &config);
 
   GLState &glState() { return mGLState; }
 
@@ -135,7 +132,7 @@ public:
 
   UniformStream &uniforms() { return mUniforms; }
 
-  // Throw before initialize() and after shutdown().
+  // Throw before initialize().
   AssetRegistry &assets();
   TextRenderer &textRenderer();
 
