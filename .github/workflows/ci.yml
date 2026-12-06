@@ -35,8 +35,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "C:\ProgramData\mingw64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
-      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
-      # kept even when a later step fails.
+      # One cache per job, named after the files it holds: the newest is restored here, and saved again after Configure
+      # only if those files changed (see "Fingerprint dependency caches").
       - name: Restore dependency caches
         id: deps
         uses: actions/cache/restore@v4
@@ -44,10 +44,8 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-${{ github.run_id }}
-          restore-keys: |
-            deps-windows-mingw-${{ hashFiles('vcpkg.json', 'vcpkg-triplets/**', 'cmake/*.cmake') }}-
-            deps-windows-mingw-
+          key: deps-windows-mingw-
+          restore-keys: deps-windows-mingw-
 
       - name: Install vcpkg
         shell: pwsh
@@ -57,18 +55,38 @@ jobs:
           "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure
+        id: configure
         run: |
           g++ --version
           cmake --preset mingw-debug
 
-      - name: Save dependency caches
+      # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
+      # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
+      # archive after the SHA-256 of the package's vcpkg_abi_info.txt). The fingerprint is of the file names: a run that
+      # built nothing new saves nothing.
+      - name: Fingerprint dependency caches
+        id: fingerprint
         if: always() && steps.deps.outcome == 'success'
+        shell: bash
+        run: |
+          if [ "${{ steps.configure.outcome }}" = "success" ] && [ -d .vcpkg-archives ]; then
+            find build -path '*/vcpkg_installed/*/share/*/vcpkg_abi_info.txt' -exec sha256sum {} + | cut -c1-64 | sort -u > build/vcpkg-abi.txt
+            if [ -s build/vcpkg-abi.txt ]; then
+              find .vcpkg-archives -name '*.zip' | while read -r archive; do
+                grep -qx "$(basename "$archive" .zip)" build/vcpkg-abi.txt || rm -f "$archive"
+              done
+            fi
+          fi
+          echo "key=deps-windows-mingw-$(find .vcpkg-archives .cpm-cache -maxdepth 3 2>/dev/null | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save dependency caches
+        if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          key: ${{ steps.fingerprint.outputs.key }}
 
       - name: Build
         run: cmake --build --preset mingw-debug --parallel -- -k 0
@@ -91,8 +109,8 @@ jobs:
         with:
           arch: x64
 
-      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
-      # kept even when a later step fails.
+      # One cache per job, named after the files it holds: the newest is restored here, and saved again after Configure
+      # only if those files changed (see "Fingerprint dependency caches").
       - name: Restore dependency caches
         id: deps
         uses: actions/cache/restore@v4
@@ -100,10 +118,8 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-windows-msvc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
-          restore-keys: |
-            deps-windows-msvc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
-            deps-windows-msvc-
+          key: deps-windows-msvc-
+          restore-keys: deps-windows-msvc-
 
       - name: Install vcpkg
         shell: pwsh
@@ -113,16 +129,36 @@ jobs:
           "VCPKG_ROOT=$env:RUNNER_TEMP/vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure
+        id: configure
         run: cmake --preset msvc-debug
 
-      - name: Save dependency caches
+      # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
+      # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
+      # archive after the SHA-256 of the package's vcpkg_abi_info.txt). The fingerprint is of the file names: a run that
+      # built nothing new saves nothing.
+      - name: Fingerprint dependency caches
+        id: fingerprint
         if: always() && steps.deps.outcome == 'success'
+        shell: bash
+        run: |
+          if [ "${{ steps.configure.outcome }}" = "success" ] && [ -d .vcpkg-archives ]; then
+            find build -path '*/vcpkg_installed/*/share/*/vcpkg_abi_info.txt' -exec sha256sum {} + | cut -c1-64 | sort -u > build/vcpkg-abi.txt
+            if [ -s build/vcpkg-abi.txt ]; then
+              find .vcpkg-archives -name '*.zip' | while read -r archive; do
+                grep -qx "$(basename "$archive" .zip)" build/vcpkg-abi.txt || rm -f "$archive"
+              done
+            fi
+          fi
+          echo "key=deps-windows-msvc-$(find .vcpkg-archives .cpm-cache -maxdepth 3 2>/dev/null | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save dependency caches
+        if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          key: ${{ steps.fingerprint.outputs.key }}
 
       - name: Build
         run: cmake --build --preset msvc-debug --parallel -- -k 0
@@ -150,8 +186,8 @@ jobs:
             libegl1-mesa-dev libgl-dev libgbm-dev libdrm-dev libdecor-0-dev libibus-1.0-dev libasound2-dev \
             libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
 
-      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
-      # kept even when a later step fails.
+      # One cache per job, named after the files it holds: the newest is restored here, and saved again after Configure
+      # only if those files changed (see "Fingerprint dependency caches").
       - name: Restore dependency caches
         id: deps
         uses: actions/cache/restore@v4
@@ -159,10 +195,8 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
-          restore-keys: |
-            deps-linux-gcc-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
-            deps-linux-gcc-
+          key: deps-linux-gcc-
+          restore-keys: deps-linux-gcc-
 
       - name: Install vcpkg
         run: |
@@ -171,16 +205,36 @@ jobs:
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
       - name: Configure
+        id: configure
         run: cmake --preset linux-debug
 
-      - name: Save dependency caches
+      # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
+      # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
+      # archive after the SHA-256 of the package's vcpkg_abi_info.txt). The fingerprint is of the file names: a run that
+      # built nothing new saves nothing.
+      - name: Fingerprint dependency caches
+        id: fingerprint
         if: always() && steps.deps.outcome == 'success'
+        shell: bash
+        run: |
+          if [ "${{ steps.configure.outcome }}" = "success" ] && [ -d .vcpkg-archives ]; then
+            find build -path '*/vcpkg_installed/*/share/*/vcpkg_abi_info.txt' -exec sha256sum {} + | cut -c1-64 | sort -u > build/vcpkg-abi.txt
+            if [ -s build/vcpkg-abi.txt ]; then
+              find .vcpkg-archives -name '*.zip' | while read -r archive; do
+                grep -qx "$(basename "$archive" .zip)" build/vcpkg-abi.txt || rm -f "$archive"
+              done
+            fi
+          fi
+          echo "key=deps-linux-gcc-$(find .vcpkg-archives .cpm-cache -maxdepth 3 2>/dev/null | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save dependency caches
+        if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          key: ${{ steps.fingerprint.outputs.key }}
 
       - name: Build
         run: cmake --build --preset linux-debug --parallel -- -k 0
@@ -208,8 +262,8 @@ jobs:
           brew install ninja autoconf automake autoconf-archive libtool pkg-config nasm llvm
           echo "LLVM_ROOT=$(brew --prefix llvm)" >> "$GITHUB_ENV"
 
-      # Restored here and saved right after Configure (whether it worked or not), so the vcpkg packages that did build are
-      # kept even when a later step fails.
+      # One cache per job, named after the files it holds: the newest is restored here, and saved again after Configure
+      # only if those files changed (see "Fingerprint dependency caches").
       - name: Restore dependency caches
         id: deps
         uses: actions/cache/restore@v4
@@ -217,10 +271,8 @@ jobs:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: deps-macos-clang-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-${{ github.run_id }}
-          restore-keys: |
-            deps-macos-clang-${{ hashFiles('vcpkg.json', 'cmake/*.cmake') }}-
-            deps-macos-clang-
+          key: deps-macos-clang-
+          restore-keys: deps-macos-clang-
 
       - name: Install vcpkg
         run: |
@@ -229,18 +281,38 @@ jobs:
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
 
       - name: Configure
+        id: configure
         run: |
           "$LLVM_ROOT/bin/clang++" --version
           cmake --preset macos-debug             -DCMAKE_C_COMPILER="$LLVM_ROOT/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM_ROOT/bin/clang++"             -DCMAKE_CXX_FLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"             -DCMAKE_EXE_LINKER_FLAGS="-L$LLVM_ROOT/lib/c++ -L$LLVM_ROOT/lib/unwind -lunwind -Wl,-rpath,$LLVM_ROOT/lib/c++"
 
-      - name: Save dependency caches
+      # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a
+      # configure that worked, the archives no package of this build uses any more are removed first (vcpkg names an
+      # archive after the SHA-256 of the package's vcpkg_abi_info.txt). The fingerprint is of the file names: a run that
+      # built nothing new saves nothing.
+      - name: Fingerprint dependency caches
+        id: fingerprint
         if: always() && steps.deps.outcome == 'success'
+        shell: bash
+        run: |
+          if [ "${{ steps.configure.outcome }}" = "success" ] && [ -d .vcpkg-archives ]; then
+            find build -path '*/vcpkg_installed/*/share/*/vcpkg_abi_info.txt' -exec sha256sum {} + | cut -c1-64 | sort -u > build/vcpkg-abi.txt
+            if [ -s build/vcpkg-abi.txt ]; then
+              find .vcpkg-archives -name '*.zip' | while read -r archive; do
+                grep -qx "$(basename "$archive" .zip)" build/vcpkg-abi.txt || rm -f "$archive"
+              done
+            fi
+          fi
+          echo "key=deps-macos-clang-$(find .vcpkg-archives .cpm-cache -maxdepth 3 2>/dev/null | sort | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save dependency caches
+        if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
         uses: actions/cache/save@v4
         with:
           path: |
             .cpm-cache
             .vcpkg-archives
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          key: ${{ steps.fingerprint.outputs.key }}
 
       - name: Build
         run: cmake --build --preset macos-debug --parallel -- -k 0
