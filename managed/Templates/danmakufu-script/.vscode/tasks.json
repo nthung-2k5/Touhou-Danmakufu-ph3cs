@@ -14,8 +14,8 @@
       // Starts the engine (on Linux and macOS drop the .exe). Edit and rebuild while a stage runs: it restarts with the new code.
       "label": "run engine",
       "type": "process",
-      "command": "__ENGINE_IN_WORKSPACE__/th_dnh_ph3sx.exe",
-      "options": { "cwd": "__ENGINE_IN_WORKSPACE__" },
+      "command": "th_dnh_ph3sx.exe",
+      "options": { "cwd": "" },
       "isBackground": true,
       "problemMatcher": [],
       "dependsOn": [ "build" ]

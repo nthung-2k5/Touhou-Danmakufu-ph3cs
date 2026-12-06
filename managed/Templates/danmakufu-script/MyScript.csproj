@@ -14,8 +14,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>MyScript</RootNamespace>
 
-    <!-- Where the engine is (th_dnh_ph3sx.exe, managed/Danmakufu.Host.dll); override with -p:EngineDir=... -->
-    <EngineDir Condition="'$(EngineDir)' == ''">../bin_th_dnh</EngineDir>
+    <!-- Where the engine is (th_dnh_ph3sx.exe, managed/Danmakufu.Host.dll): the engine option of dotnet new writes it
+         here; override with -p:EngineDir=... -->
+    <EngineDir Condition="'$(EngineDir)' == ''"></EngineDir>
 
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>$(EngineDir)/script/MyScript/</OutputPath>
@@ -44,7 +45,8 @@
 
   <!-- A clear message instead of "type or namespace 'Danmakufu' could not be found" when the engine is not where EngineDir says -->
   <Target Name="CheckEngineDir" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(EngineDir)/managed/Danmakufu.Host.dll')">
-    <Error Text="Danmakufu.Host.dll was not found in '$(EngineDir)/managed'. Build the engine with -DDNH_ENABLE_DOTNET=ON, or point EngineDir at it: dotnet build -p:EngineDir=path/to/engine" />
+    <Error Condition="'$(EngineDir)' == ''" Text="No engine folder: create the project with dotnet new danmakufu-script --engine path/to/engine, or build with dotnet build -p:EngineDir=path/to/engine" />
+    <Error Condition="'$(EngineDir)' != ''" Text="Danmakufu.Host.dll was not found in '$(EngineDir)/managed'. Build the engine with -DDNH_ENABLE_DOTNET=ON, or point EngineDir at it: dotnet build -p:EngineDir=path/to/engine" />
   </Target>
 
 </Project>

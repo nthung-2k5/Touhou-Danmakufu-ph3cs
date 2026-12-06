@@ -70,21 +70,45 @@
       "type": "computed",
       "value": "(kind == \"player\")"
     },
-    "engineDir": {
+    "engineDirElement": {
       "type": "derived",
       "datatype": "string",
       "valueSource": "engine",
-      "valueTransform": "slashes",
-      "replaces": "../bin_th_dnh",
-      "description": "The engine folder with forward slashes: valid inside JSON strings, and fine for MSBuild and Windows."
+      "valueTransform": "csprojEngineDir",
+      "replaces": "></EngineDir>",
+      "description": "MyScript.csproj: the engine folder, with forward slashes, inside the empty EngineDir element."
     },
-    "engineWorkspacePath": {
+    "launchExecutable": {
       "type": "derived",
       "datatype": "string",
       "valueSource": "engine",
-      "valueTransform": "workspacePath",
-      "replaces": "__ENGINE_IN_WORKSPACE__",
-      "description": "As engineDir, with ${workspaceFolder}/ in front when the path is relative (VS Code tasks)."
+      "valueTransform": "launchExecutable",
+      "replaces": "\"executablePath\": \"th_dnh_ph3sx.exe\"",
+      "description": "launchSettings.json (Rider): the engine executable. Forward slashes keep the JSON string valid."
+    },
+    "launchWorkingDirectory": {
+      "type": "derived",
+      "datatype": "string",
+      "valueSource": "engine",
+      "valueTransform": "launchWorkingDirectory",
+      "replaces": "\"workingDirectory\": \"\"",
+      "description": "launchSettings.json (Rider): the engine folder as the working directory."
+    },
+    "taskCommand": {
+      "type": "derived",
+      "datatype": "string",
+      "valueSource": "engine",
+      "valueTransform": "taskCommand",
+      "replaces": "\"command\": \"th_dnh_ph3sx.exe\"",
+      "description": ".vscode/tasks.json: the engine executable, with ${workspaceFolder}/ in front when the path is relative."
+    },
+    "taskCwd": {
+      "type": "derived",
+      "datatype": "string",
+      "valueSource": "engine",
+      "valueTransform": "taskCwd",
+      "replaces": "\"cwd\": \"\"",
+      "description": ".vscode/tasks.json: the engine folder as the working directory, as taskCommand."
     }
   },
   "sources": [
@@ -135,11 +159,66 @@
       "pattern": "^(?![A-Za-z]:|/)",
       "replacement": "$${workspaceFolder}/"
     },
-    "workspacePath": {
+    "inEngineDirElement": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": ">$1</EngineDir>"
+    },
+    "inExecutablePath": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "\"executablePath\": \"$1/th_dnh_ph3sx.exe\""
+    },
+    "inWorkingDirectory": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "\"workingDirectory\": \"$1\""
+    },
+    "inTaskCommand": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "\"command\": \"$1/th_dnh_ph3sx.exe\""
+    },
+    "inTaskCwd": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "\"cwd\": \"$1\""
+    },
+    "csprojEngineDir": {
       "identifier": "chain",
       "steps": [
         "slashes",
-        "workspacePrefix"
+        "inEngineDirElement"
+      ]
+    },
+    "launchExecutable": {
+      "identifier": "chain",
+      "steps": [
+        "slashes",
+        "inExecutablePath"
+      ]
+    },
+    "launchWorkingDirectory": {
+      "identifier": "chain",
+      "steps": [
+        "slashes",
+        "inWorkingDirectory"
+      ]
+    },
+    "taskCommand": {
+      "identifier": "chain",
+      "steps": [
+        "slashes",
+        "workspacePrefix",
+        "inTaskCommand"
+      ]
+    },
+    "taskCwd": {
+      "identifier": "chain",
+      "steps": [
+        "slashes",
+        "workspacePrefix",
+        "inTaskCwd"
       ]
     }
   }

@@ -1,10 +1,11 @@
 # MyScript
 
-A C# script for the ph3cs engine. The engine is expected in `../bin_th_dnh` (override: `dotnet build -p:EngineDir=...`); it must have
+A C# script for the ph3cs engine. It builds into the engine folder given to `dotnet new --engine` (`EngineDir` in `MyScript.csproj`; override:
+`dotnet build -p:EngineDir=...`). The engine must have
 been built with `-DDNH_ENABLE_DOTNET=ON`, so that `managed/Danmakufu.Host.dll` exists there.
 
 ```
-dotnet build          # writes MyScript.dll + MyScript.pdb to ../bin_th_dnh/script/MyScript/
+dotnet build          # writes MyScript.dll + MyScript.pdb to <engine>/script/MyScript/
 ```
 
 Start the engine, open the script select screen: **MyScript** is listed. Edit, `dotnet build` again while its stage runs, and the stage
