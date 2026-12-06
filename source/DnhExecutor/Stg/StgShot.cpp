@@ -96,7 +96,7 @@ void StgShotManager::Render(const u16 subLayer) {
 }
 
 void StgShotManager::LoadRenderQueue() {
-  batchesUsed_ = 0;
+  quadBatches_.reset();
 
   for (size_t i = 0; i < listRenderQueuePlayer_.size(); ++i) {
     listRenderQueuePlayer_[i].count = 0;
@@ -114,39 +114,6 @@ void StgShotManager::LoadRenderQueue() {
       listShot.resize(listShot.size() * 2);
     listShot[count++] = obj.get();
   }
-}
-
-void StgShotManager::DrawQuad(const Rc<Texture> &texture, const Rc<Program> &shader, const BlendMode blend,
-                              const RenderLayer layer, const u16 subLayer, const bool textureWrap,
-                              const Array<Vertex2D, 4> &corners) {
-  const TextureFilter minFilter = DxMath::ToTextureFilter(filterMin_);
-  const TextureFilter magFilter = DxMath::ToTextureFilter(filterMag_);
-  RenderLayerStack &layers = FrameRenderer::instance().layers();
-  const SubLayer &sub = layers.subLayer(layer, subLayer);
-
-  // Only the batch queued last in that sub-layer can take the quad: whatever was queued after it (a curve laser's body, another
-  // object) is drawn between the two
-  QuadBatch2D *batch = batchesUsed_ > 0 ? batches_[batchesUsed_ - 1].get() : nullptr;
-  const bool joins = batch && !sub.queue.empty() && sub.queue.back() == batch && !batch->full() &&
-                     batch->material.texture == texture && batch->material.shader == shader && batch->blendMode == blend &&
-                     batch->textureWrap == textureWrap && batch->minFilter == minFilter && batch->magFilter == magFilter;
-  if (!joins) {
-    if (batchesUsed_ == batches_.size()) batches_.push_back(std::make_unique<QuadBatch2D>());
-    batch = batches_[batchesUsed_++].get();
-    batch->clear();
-    batch->material.texture = texture;
-    batch->material.shader = shader;
-    batch->blendMode = blend;
-    batch->invertRGB = blend == BlendMode::ALPHA_INV;
-    batch->textureWrap = textureWrap;
-    batch->minFilter = minFilter;
-    batch->magFilter = magFilter;
-    batch->mipFilter = TextureFilter::None;
-    batch->layer = layer;
-    batch->subLayer = subLayer;
-    layers.enqueue(*batch);
-  }
-  batch->addQuad(corners);
 }
 
 void StgShotManager::RegistIntersectionTarget() {
@@ -1458,19 +1425,27 @@ void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *
 
   StgShotVertexBufferContainer *pVB = shotFrame->GetVertexBufferContainer();
   static const Rc<Texture> noTexture;
-  const Rc<Texture> &texture = pVB ? pVB->GetTexture() : noTexture;
+  StgShotManager *shotManager = stageController_->GetShotManager();
 
-  // The matrix a Sprite2D with this transform is drawn with (Transform::toMatrix; a shot has no parent object)
+  // (a shot has no parent object, so its matrix is its own transform's)
   Transform transform;
   transform.position = vec3(posX, posY, position_.z);
   transform.angle = vec3(0.f, 0.f, angleZ);
   transform.scale = vec3(scaleX, scaleY, 1.f);
 
-  bool textureWrap = false;
-  const Array<Vertex2D, 4> corners = QuadBatch2D::placeQuad(
-    texture.get(), shotFrame->rcSrc_, shotFrame->rcDst_, transform.toMatrix(), DxMath::ARGBToColor(color), textureWrap
-  );
-  stageController_->GetShotManager()->DrawQuad(texture, shader_, blend, layer_, subLayer_, textureWrap, corners);
+  shotManager->GetQuadBatches().draw(FrameRenderer::instance().layers(), {
+    .texture = pVB ? pVB->GetTexture() : noTexture,
+    .shader = shader_,
+    .blend = blend,
+    .minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
+    .magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+    .layer = layer_,
+    .subLayer = subLayer_,
+    .sourceRect = shotFrame->rcSrc_,
+    .destinationRect = shotFrame->rcDst_,
+    .model = transform.toMatrix(),
+    .color = DxMath::ARGBToColor(color),
+  });
 }
 
 void StgNormalShotObject::Render(BlendMode targetBlend) {

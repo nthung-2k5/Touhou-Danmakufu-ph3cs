@@ -71,9 +71,8 @@ protected:
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
 
-  // What the shots draw this frame (see DrawQuad), reused from frame to frame: the first batchesUsed_ are in use
-  Vec<Box<danmakufu::QuadBatch2D>> batches_;
-  size_t batchesUsed_ = 0;
+  // What the shots draw (StgShotObject::_DefaultShotRender)
+  danmakufu::QuadBatchPool quadBatches_;
 
 public:
   StgShotManager(StgStageController *stageController);
@@ -83,11 +82,7 @@ public:
   void Render(u16 subLayer);
   void LoadRenderQueue();
 
-  // Draws one shot's quad (QuadBatch2D::placeQuad). It joins the batch drawn last in that sub-layer when nothing else was queued
-  // there since and the batch draws with the same texture, shader, blend mode and sampling; otherwise it starts a new batch. So the
-  // picture is the same as with one draw per shot, in the same order, with far fewer draws.
-  void DrawQuad(const Rc<Texture> &texture, const Rc<Program> &shader, BlendMode blend, RenderLayer layer, u16 subLayer,
-                bool textureWrap, const Array<danmakufu::Vertex2D, 4> &corners);
+  danmakufu::QuadBatchPool &GetQuadBatches() { return quadBatches_; }
 
   void RegistIntersectionTarget();
 
@@ -407,7 +402,7 @@ protected:
   void _NotifyShotDeleted(TypeDelete type, double x, double y, bool bMakeItem = true);
 
   // Draws shotFrame's picture (its source and destination rectangles, on its sheet's texture) at the given place, turn and scale,
-  // through the shot manager's batches (StgShotManager::DrawQuad). The curve laser's body is a mesh of its own instead.
+  // through the shot manager's batches (QuadBatchPool). The curve laser's body is a mesh of its own instead.
   inline void _DefaultShotRender(
     StgShotData *shotData, StgShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
     float scaleY, D3DCOLOR color, BlendMode blend

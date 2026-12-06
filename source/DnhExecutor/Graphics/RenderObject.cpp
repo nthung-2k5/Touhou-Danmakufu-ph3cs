@@ -373,6 +373,42 @@ void QuadBatch2D::record(const RenderContext &ctx) {
 }
 
 //*******************************************************************
+// QuadBatchPool
+//*******************************************************************
+void QuadBatchPool::draw(RenderLayerStack &layers, const Sprite &sprite) {
+  bool textureWrap = false;
+  const Array<Vertex2D, 4> corners = QuadBatch2D::placeQuad(
+    sprite.texture.get(), sprite.sourceRect, sprite.destinationRect, sprite.model, sprite.color, textureWrap
+  );
+
+  // Only the batch queued last in that sub-layer can take the quad: whatever was queued after it (a curve laser's body, another
+  // object) is drawn between the two
+  const SubLayer &sub = layers.subLayer(sprite.layer, sprite.subLayer);
+  QuadBatch2D *batch = mUsed > 0 ? mBatches[mUsed - 1].get() : nullptr;
+  const bool joins = batch && !sub.queue.empty() && sub.queue.back() == batch && !batch->full() &&
+                     batch->material.texture == sprite.texture && batch->material.shader == sprite.shader &&
+                     batch->blendMode == sprite.blend && batch->textureWrap == textureWrap &&
+                     batch->minFilter == sprite.minFilter && batch->magFilter == sprite.magFilter;
+  if (!joins) {
+    if (mUsed == mBatches.size()) mBatches.push_back(std::make_unique<QuadBatch2D>());
+    batch = mBatches[mUsed++].get();
+    batch->clear();
+    batch->material.texture = sprite.texture;
+    batch->material.shader = sprite.shader;
+    batch->blendMode = sprite.blend;
+    batch->invertRGB = sprite.blend == BlendMode::ALPHA_INV;
+    batch->textureWrap = textureWrap;
+    batch->minFilter = sprite.minFilter;
+    batch->magFilter = sprite.magFilter;
+    batch->mipFilter = TextureFilter::None;
+    batch->layer = sprite.layer;
+    batch->subLayer = sprite.subLayer;
+    layers.enqueue(*batch);
+  }
+  batch->addQuad(corners);
+}
+
+//*******************************************************************
 // SpriteList2D
 //*******************************************************************
 SpriteList2D::SpriteList2D(const size_t maxSprites) : mMaxSprites{maxSprites} {

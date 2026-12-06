@@ -363,6 +363,40 @@ protected:
 };
 
 //****************************************************************************
+// QuadBatchPool
+//	Draws what would each be a Sprite2D of its own (a bullet, an item) through
+//	QuadBatch2Ds it reuses from frame to frame. A sprite joins the batch queued
+//	last in its sub-layer when nothing else was queued there since and the batch
+//	draws with the same texture, shader, blend mode and sampling; otherwise it
+//	starts a new batch. So the picture is the one the sprites would draw, in the
+//	same order, with far fewer draws.
+//****************************************************************************
+class QuadBatchPool {
+  Vec<Box<QuadBatch2D>> mBatches;
+  size_t mUsed{0}; // the first mUsed batches hold this frame's sprites
+
+public:
+  struct Sprite {
+    const Rc<Texture> &texture;
+    const Rc<Program> &shader; // null: the built-in one
+    BlendMode blend;
+    TextureFilter minFilter;
+    TextureFilter magFilter;
+    RenderLayer layer;
+    u16 subLayer;
+    irect sourceRect;
+    rect destinationRect;
+    mat4 model; // Transform::toMatrix() of the sprite
+    u8color4 color;
+  };
+
+  // Once a frame, before the first draw: the frame renderer let go of the last frame's batches when it drew them
+  void reset() { mUsed = 0; }
+
+  void draw(RenderLayerStack &layers, const Sprite &sprite);
+};
+
+//****************************************************************************
 // SpriteList2D
 //	Batch of 2D sprites sharing one draw call (ObjSpriteList2D). Pre-allocates
 //	GPU storage for `maxSprites` quads to avoid resizing VRAM mid-game.
