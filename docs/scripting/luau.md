@@ -82,10 +82,9 @@ width, height, the angle its width runs along (0 by default) and a corner radius
 | Bomb (`SpellArea`) | `setCircle` | `setRect`, `setCapsule` | one frame |
 
 - A script's own hit areas on a shot are offsets **in stage coordinates** and do not turn with the shot. `set...` replaces every
-  one the script gave before and `add...` adds one; either way the graphic's own hit areas are no longer used. On a straight
-  laser they replace its line.
-- **Loose and curved lasers ignore them.** Only normal shots and straight lasers use a script's hit areas, circles included. On
-  a loose or curved laser these methods do nothing, without any warning: it keeps hitting along its path.
+  one the script gave before and `add...` adds one; either way the graphic's own hit areas are no longer used. On a laser they
+  replace its line (straight) or its path (loose and curved), and the offsets are from the laser's position: its base for a
+  straight laser, its head for a loose or curved one. Each area that touches is a hit of its own.
 - Enemy areas that follow an enemy move with it but do not turn.
 - The player's hit area is a circle (`addIntersectionCircle`).
 - A rectangle without a width or a height, or a capsule without a radius, hits nothing.

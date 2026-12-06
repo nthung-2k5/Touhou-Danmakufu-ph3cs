@@ -1605,6 +1605,41 @@ void StgLaserObject::_AddIntersectionRelativeTarget() {
   }
 }
 
+void StgLaserObject::_SetOwnShapeTargets() {
+  const size_t count = overrideCircles_.size() + overrideBoxes_.size();
+  if (listIntersectionTarget_.size() < count) listIntersectionTarget_.resize(count, CreateEmptyIntersection());
+  for (auto &i : listIntersectionTarget_)
+    i.first = false;
+
+  const auto finish = [&](IntersectionPairType &slot, StgIntersectionTarget *target) {
+    slot.first = true;
+    target->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
+                                                     : StgIntersectionTarget::TYPE_ENEMY_SHOT);
+    target->SetOwner(this, pOwnReference_);
+    target->SetIntersectionSpace();
+  };
+
+  for (size_t i = 0; i < overrideCircles_.size(); ++i) {
+    const DxCircle &src = overrideCircles_[i];
+    if (src.GetR() <= 0) continue;
+    IntersectionPairType &slot = listIntersectionTarget_[i];
+    auto *pTarget = targetInSlot<StgIntersectionTarget_Circle>(slot, StgIntersectionTarget::SHAPE_CIRCLE);
+    pTarget->GetCircle().SetX(position[0] + src.GetX());
+    pTarget->GetCircle().SetY(position[1] + src.GetY());
+    pTarget->GetCircle().SetR(src.GetR());
+    finish(slot, pTarget);
+  }
+  for (size_t i = 0; i < overrideBoxes_.size(); ++i) {
+    const DxRoundedBox &src = overrideBoxes_[i];
+    if (!src.HasArea()) continue;
+    IntersectionPairType &slot = listIntersectionTarget_[overrideCircles_.size() + i];
+    auto *pTarget = targetInSlot<StgIntersectionTarget_Box>(slot, StgIntersectionTarget::SHAPE_BOX);
+    pTarget->GetBox() = src;
+    pTarget->GetBox().SetCenter(vec2{static_cast<float>(position[0]), static_cast<float>(position[1])} + src.GetCenter());
+    finish(slot, pTarget);
+  }
+}
+
 StgIntersectionObject::IntersectionListType StgLaserObject::GetIntersectionTargetList() {
   if ((IsDeleted() || (delay_.time > 0 && !bEnableMotionDelay_) || frameFadeDelete_ >= 0) ||
       (bUserIntersectionMode_ || !bIntersectionEnable_) || pOwnReference_.expired() || widthIntersection_ < 0)
@@ -1703,6 +1738,10 @@ void StgLooseLaserObject::_DeleteInAutoClip() {
 }
 
 bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
+  if (HasOwnShapes()) {
+    _SetOwnShapeTargets();
+    return true;
+  }
   if (abs(hitboxScale_.x) < 0.01f) return false;
 
   float invLengthS = (1.0f - (1.0f - invalidLengthStart_) * hitboxScale_.y) * 0.5f;
@@ -1714,13 +1753,11 @@ bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   float lineYE = Math::Lerp::Linear(posTail_[1], position[1], invLengthE);
 
   {
+    // (the slots after the first held the script's own hit areas, if it ever gave some)
+    for (size_t k = 1; k < listIntersectionTarget_.size(); ++k)
+      listIntersectionTarget_[k].first = false;
     IntersectionPairType *pPair = &listIntersectionTarget_[0];
-
-    StgIntersectionTarget_Line *pTarget = (StgIntersectionTarget_Line *)(pPair->second.get());
-    if (pTarget == nullptr) {
-      pTarget = new StgIntersectionTarget_Line();
-      pPair->second.reset(pTarget);
-    }
+    auto *pTarget = targetInSlot<StgIntersectionTarget_Line>(*pPair, StgIntersectionTarget::SHAPE_LINE);
     pPair->first = true;
 
     DxWidthLine *pDstLine = &pTarget->GetLine();
@@ -1912,42 +1949,8 @@ void StgStraightLaserObject::_DeleteInAutoClip() {
 bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
   if (scaleX_ < 1 && typeOwner_ != OWNER_PLAYER) return false;
 
-  // A script that gave the laser hit areas of its own (ObjShot_SetIntersectionCircleA2, or the rectangles and capsules) has the
-  // laser hit through those, one hit for each that touches (the player's beams use this to hurt many times a frame), and not
-  // through its line
   if (HasOwnShapes()) {
-    const size_t count = overrideCircles_.size() + overrideBoxes_.size();
-    if (listIntersectionTarget_.size() < count) listIntersectionTarget_.resize(count, CreateEmptyIntersection());
-    for (auto &i : listIntersectionTarget_)
-      i.first = false;
-
-    const auto finish = [&](IntersectionPairType &slot, StgIntersectionTarget *target) {
-      slot.first = true;
-      target->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
-                                                       : StgIntersectionTarget::TYPE_ENEMY_SHOT);
-      target->SetOwner(this, pOwnReference_);
-      target->SetIntersectionSpace();
-    };
-
-    for (size_t i = 0; i < overrideCircles_.size(); ++i) {
-      const DxCircle &src = overrideCircles_[i];
-      if (src.GetR() <= 0) continue;
-      IntersectionPairType &slot = listIntersectionTarget_[i];
-      auto *pTarget = targetInSlot<StgIntersectionTarget_Circle>(slot, StgIntersectionTarget::SHAPE_CIRCLE);
-      pTarget->GetCircle().SetX(position[0] + src.GetX());
-      pTarget->GetCircle().SetY(position[1] + src.GetY());
-      pTarget->GetCircle().SetR(src.GetR());
-      finish(slot, pTarget);
-    }
-    for (size_t i = 0; i < overrideBoxes_.size(); ++i) {
-      const DxRoundedBox &src = overrideBoxes_[i];
-      if (!src.HasArea()) continue;
-      IntersectionPairType &slot = listIntersectionTarget_[overrideCircles_.size() + i];
-      auto *pTarget = targetInSlot<StgIntersectionTarget_Box>(slot, StgIntersectionTarget::SHAPE_BOX);
-      pTarget->GetBox() = src;
-      pTarget->GetBox().SetCenter(vec2{static_cast<float>(position[0]), static_cast<float>(position[1])} + src.GetCenter());
-      finish(slot, pTarget);
-    }
+    _SetOwnShapeTargets();
     return true;
   }
 
@@ -2233,6 +2236,10 @@ void StgCurveLaserObject::_DeleteInAutoClip() {
 }
 
 bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
+  if (HasOwnShapes()) {
+    _SetOwnShapeTargets();
+    return true;
+  }
   if (abs(hitboxScale_.x) < 0.01f || abs(hitboxScale_.y) < 0.01f) return false;
 
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
@@ -2262,11 +2269,7 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
       continue;
     }
 
-    StgIntersectionTarget_Line *pTarget = (StgIntersectionTarget_Line *)(pPair->second.get());
-    if (pTarget == nullptr) {
-      pTarget = new StgIntersectionTarget_Line();
-      pPair->second.reset(pTarget);
-    }
+    auto *pTarget = targetInSlot<StgIntersectionTarget_Line>(*pPair, StgIntersectionTarget::SHAPE_LINE);
     pPair->first = true;
 
     auto itrNext = std::next(itr);

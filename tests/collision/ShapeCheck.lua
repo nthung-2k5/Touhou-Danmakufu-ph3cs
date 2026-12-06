@@ -92,7 +92,7 @@ return {
     check("with its own capsule the line is off", reaches(laser, 275, 200), false)
     check("and the capsule hits", reaches(laser, 234, 240), true)
 
-    -- loose and curved lasers hit along their path only: they do not use a script's own hit areas (as the docs say)
+    -- loose and curved lasers: a script's own hit areas replace their path, as offsets from their head (as on a straight laser)
     local loose = Shot.createLooseLaser(20, 420, 4, 0, 60, 12, DS.BALL_S_BLUE, 0)
     local curve = Shot.createCurveLaser(20, 380, 3, 0, 20, 12, DS.BALL_S_BLUE, 0)
     loose.autoDelete, curve.autoDelete = false, false
@@ -100,12 +100,18 @@ return {
     check("a loose laser hits along its path", reaches(loose, loose.x - 30, loose.y), true)
     check("a curved laser hits along its path", reaches(curve, curve.x - 20, curve.y), true)
     loose:setHitCircle(5, 0, -30)
-    loose:addHitRect(10, 10, 0, -30)
+    loose:addHitRect(10, 10, 0, 30)
     curve:setHitCapsule(5, -10, -30, 10, -30)
-    check("a loose laser ignores a script's circle and rect", reaches(loose, loose.x, loose.y - 30), false)
-    check("and still hits along its path", reaches(loose, loose.x - 30, loose.y), true)
-    check("a curved laser ignores a script's capsule", reaches(curve, curve.x, curve.y - 30), false)
-    check("and still hits along its path too", reaches(curve, curve.x - 20, curve.y), true)
+    check("a loose laser takes a script's circle", reaches(loose, loose.x + 4, loose.y - 30), true)
+    check("and its rect", reaches(loose, loose.x + 4.5, loose.y + 34.5), true)
+    check("the circle is only 5 wide", reaches(loose, loose.x + 6, loose.y - 30), false)
+    check("and the loose laser's path is off", reaches(loose, loose.x - 30, loose.y), false)
+    check("a curved laser takes a script's capsule", reaches(curve, curve.x + 9, curve.y - 30), true)
+    check("the capsule ends round", reaches(curve, curve.x + 15.5, curve.y - 30), false)
+    check("and the curved laser's path is off", reaches(curve, curve.x - 20, curve.y), false)
+    for _ = 1, 3 do yield() end
+    check("the areas follow the loose laser's head", reaches(loose, loose.x, loose.y - 30), true)
+    check("and the curved laser's", reaches(curve, curve.x, curve.y - 30), true)
     loose:delete(); curve:delete()
 
     -- ---- enemies: hit areas that follow them ----

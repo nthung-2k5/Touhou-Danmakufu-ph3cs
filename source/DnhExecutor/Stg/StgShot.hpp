@@ -654,6 +654,9 @@ protected:
   float itemDistance_;
 
   void _AddIntersectionRelativeTarget();
+  // A script's own hit areas (HasOwnShapes), in stage offsets from the laser's position, in place of its line or path: one target
+  // for each, so the laser hits once for each that touches (the player's beams use this to hurt many times a frame)
+  void _SetOwnShapeTargets();
 
 public:
   StgLaserObject(StgStageController *stageController);

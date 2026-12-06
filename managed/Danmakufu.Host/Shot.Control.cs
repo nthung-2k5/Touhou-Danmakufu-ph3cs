@@ -109,8 +109,8 @@ public sealed partial class Shot
 
     /// <summary>
     /// ObjShot_SetIntersectionCircleA1/A2: a hit circle of the shot's own (offset from its centre) instead of the ones of its graphic.
-    /// Only normal shots and straight lasers use a shot's own hit areas (circles, rectangles and capsules); loose and curved lasers
-    /// ignore them and keep hitting along their path.
+    /// On a laser a shot's own hit areas (circles, rectangles and capsules) replace its line or path, as offsets from its position
+    /// (the head of a loose or curved laser).
     /// </summary>
     public void SetHitCircle(float radius, float offsetX = 0, float offsetY = 0) =>
         Stg_Shot_SetIntersectionCircle(Handle, offsetX, offsetY, radius, 0);
