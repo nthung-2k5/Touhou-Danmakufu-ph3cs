@@ -1,8 +1,21 @@
 name: CI
 
+# Changes that cannot affect a build or a test start no run: documentation, the license, and editor and formatter settings.
+# docs/scripting/api-reference.md is the exception: tools/gen_bindings.py generates it, and the interop_bindings test fails
+# when it is stale. Later patterns win, so it is put back after the ones that leave it out. A run can still be started by hand.
 on:
   push:
+    paths: &build-inputs
+      - "**"
+      - "!**.md"
+      - "!docs/**"
+      - "docs/scripting/api-reference.md"
+      - "!.clang-format"
+      - "!.clang-tidy"
+      - "!.gitignore"
   pull_request:
+    paths: *build-inputs
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
