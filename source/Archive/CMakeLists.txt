@@ -9,8 +9,8 @@ target_include_directories(DnhArchive_Reader PUBLIC include PRIVATE include/Arch
 add_library(DnhArchive::Reader ALIAS DnhArchive_Reader)
 target_optimize_binary(DnhArchive_Reader)
 
-add_library(DnhArchive_Writer STATIC FileArchiver.cpp)
-target_link_libraries(DnhArchive_Writer PUBLIC DnhArchive_Common)
+add_library(DnhArchive_Writer STATIC FileArchiver.cpp CompressorStreamDeflate.cpp)
+target_link_libraries(DnhArchive_Writer PUBLIC DnhArchive_Common PRIVATE zstd::libzstd)
 target_include_directories(DnhArchive_Writer PUBLIC include PRIVATE include/Archive)
 add_library(DnhArchive::Writer ALIAS DnhArchive_Writer)
 target_optimize_binary(DnhArchive_Writer)
