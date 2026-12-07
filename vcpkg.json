@@ -49,6 +49,14 @@
       "version>=": "3.2.2#1"
     },
     {
+      "name": "freetype",
+      "default-features": false,
+      "features": [
+        "png",
+        "zlib"
+      ]
+    },
+    {
       "name": "assimp",
       "version>=": "6.0.4"
     },
