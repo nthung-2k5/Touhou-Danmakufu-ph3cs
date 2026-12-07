@@ -20,11 +20,9 @@ Input::Input() {
   DNH_LOG_DEBUG("Input: Initialized");
 }
 
-Input::~Input() {
-  DNH_LOG_DEBUG("Input: Finalizing");
-  SDL::QuitSubSystem(SDL::INIT_JOYSTICK | SDL::INIT_GAMEPAD);
-  DNH_LOG_DEBUG("Input: Finalized");
-}
+// No logging here: Input is a function-local static, destroyed at exit after the main thread's thread_local state, Quill's
+// per-thread queue included, is gone (MSVC's debug runtime aborts on the stale queue).
+Input::~Input() { SDL::QuitSubSystem(SDL::INIT_JOYSTICK | SDL::INIT_GAMEPAD); }
 
 KeyState Input::getKeyboardKeyState(const SDL::Scancode code, const KeyState state) const {
   return getKeyState(mKeyboardDevice.state.test(code), state);
