@@ -1,10 +1,18 @@
 #include "System.hpp"
 
 #include "Core/Exception.hpp"
-
-const CpuInformation System::cpuInfo;
-
 #include "Core/Unicode.hpp"
+
+#include <SDL3/SDL_cpuinfo.h>
+
+#if defined(_M_AMD64) || defined(_AMD64_) || defined(__x86_64__) || defined(_M_IX86) || defined(_X86_) || defined(__i386__)
+#define DNH_X86 1
+#if defined(_MSC_VER)
+#include <intrin.h>
+#else
+#include <cpuid.h>
+#endif
+#endif
 
 #include <fstream>
 #include <future>
@@ -15,11 +23,11 @@ const CpuInformation System::cpuInfo;
 //*******************************************************************
 // An x86 CPU must have SSE up to SSE4.1, as the original engine required; other CPUs (arm64) have nothing to check
 void System::testSIMDSupport() {
-#if defined(_M_AMD64) || defined(_AMD64_) || defined(__x86_64__) || defined(_M_IX86) || defined(_X86_) || defined(__i386__)
-  const bool hasSSE = cpuInfo.FlagSSE();
-  const bool hasSSE2 = cpuInfo.FlagSSE2();
-  const bool hasSSE3 = cpuInfo.FlagPNI();
-  const bool hasSSE41 = cpuInfo.FlagSSE4_1();
+#ifdef DNH_X86
+  const bool hasSSE = SDL_HasSSE();
+  const bool hasSSE2 = SDL_HasSSE2();
+  const bool hasSSE3 = SDL_HasSSE3();
+  const bool hasSSE41 = SDL_HasSSE41();
 
   if (!hasSSE || !hasSSE2 || !hasSSE3 || !hasSSE41) {
     String err = "The game cannot start because your CPU lacks the required vector instruction sets(s):\r\n  ";
@@ -29,6 +37,28 @@ void System::testSIMDSupport() {
     if (!hasSSE41) err += " SSE4.1";
     throw Exception(err);
   }
+#endif
+}
+
+Option<System::CpuSignature> System::getCpuSignature() {
+#ifdef DNH_X86
+  u32 eax = 0;
+#if defined(_MSC_VER)
+  int regs[4]{};
+  __cpuid(regs, 1);
+  eax = static_cast<u32>(regs[0]);
+#else
+  u32 ebx = 0, ecx = 0, edx = 0;
+  if (__get_cpuid(1, &eax, &ebx, &ecx, &edx) == 0) return {};
+#endif
+  int family = static_cast<int>(eax >> 8 & 0xF);
+  int model = static_cast<int>(eax >> 4 & 0xF);
+  // The extended family counts only from family 15 on, the extended model only for families 6 and 15 and up.
+  if (family == 0xF) family += static_cast<int>(eax >> 20 & 0xFF);
+  if (family == 0x6 || family >= 0xF) model += static_cast<int>(eax >> 16 & 0xF) << 4;
+  return CpuSignature{.family = family, .model = model, .stepping = static_cast<int>(eax & 0xF)};
+#else
+  return {};
 #endif
 }
 

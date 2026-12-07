@@ -91,7 +91,6 @@ void SystemInfoPanel::update() {
 }
 
 void SystemInfoPanel::processGui() {
-  const auto &cpuInfo = System::getCpuInfo();
 
   ImGui::PushStyleColor(ImGuiCol_PlotHistogram, static_cast<ImU32>(ImColor(32, 144, 255)));
   ImGui::PushStyleColor(ImGuiCol_PlotLines, static_cast<ImU32>(ImColor(32, 144, 255)));
@@ -167,15 +166,22 @@ void SystemInfoPanel::processGui() {
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);
     if (ImGui::TreeNode("CPU")) {
       ImGui::Indent(indent);
-      line("Name:", String{cpuInfo.brand()}, indent + gap);
-      line(
-        "",
-        std::format(
-          "({}; family={}, model={}, stepping={})", cpuInfo.vendor(), cpuInfo.family(), cpuInfo.model(),
-          cpuInfo.stepping()
-        ),
-        indent + gap
-      );
+      if (!mProcessors.empty()) {
+        const hwinfo::CPU &info = mProcessors.front().info;
+        line("Name:", info.modelName(), indent + gap);
+        if (const auto signature = System::getCpuSignature()) {
+          line(
+            "",
+            std::format(
+              "({}; family={}, model={}, stepping={})", info.vendor(), signature->family,
+              signature->model, signature->stepping
+            ),
+            indent + gap
+          );
+        } else {
+          line("", std::format("({})", info.vendor()), indent + gap);
+        }
+      }
 
       if (!mProcessors.empty()) {
         Processor &cpu = mProcessors.front();

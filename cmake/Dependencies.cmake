@@ -12,7 +12,6 @@ find_package(zstd CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(unofficial-luau CONFIG REQUIRED)
 find_package(unofficial-sodium CONFIG REQUIRED)
-find_package(cpuid CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 
 # Static triplets (all the presets': x64-mingw-static, x64-windows-static-md, x64-linux, arm64-osx) name these targets with a

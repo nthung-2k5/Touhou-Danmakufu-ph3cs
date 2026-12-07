@@ -1,13 +1,11 @@
 target_sources(DnhEngine
     PRIVATE
-    CpuInformation.cpp
     FpsController.cpp
     ImGuiLogWindow.cpp
     RandProvider.cpp
     System.cpp
     Utility.cpp
 
-    CpuInformation.hpp
     DirectoryTree.hpp
     FpsController.hpp
     ImGuiLogWindow.hpp

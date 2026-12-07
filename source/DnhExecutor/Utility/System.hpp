@@ -1,13 +1,14 @@
 #pragma once
-#include "CpuInformation.hpp"
-
 class System {
-  static const CpuInformation cpuInfo;
-
 public:
   static void testSIMDSupport();
 
-  static const CpuInformation &getCpuInfo() { return cpuInfo; }
+  // An x86 CPU's family, model and stepping from CPUID leaf 1, decoded as Intel and AMD define the displayed
+  // values; nothing on other CPUs.
+  struct CpuSignature {
+    int family, model, stepping;
+  };
+  static Option<CpuSignature> getCpuSignature();
 
   static stdch::steady_clock::time_point cpuTime() { return stdch::steady_clock::now(); }
 

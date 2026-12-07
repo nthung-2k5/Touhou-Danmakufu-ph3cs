@@ -139,7 +139,6 @@ target_link_libraries(DnhEngine PUBLIC
     DnhScriptLuau
     unofficial::luau::Luau.VM
 
-    cpuid::cpuid
     lfreist-hwinfo::hwinfo
     glm::glm-header-only
     ${DNH_SDL3_IMAGE_TARGET}

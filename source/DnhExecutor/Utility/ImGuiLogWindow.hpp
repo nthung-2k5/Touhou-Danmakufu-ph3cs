@@ -154,8 +154,6 @@ protected:
 };
 
 class ImGuiLogWindow::InfoPanel : public LogPanel {
-  const CpuInformation &mCpuInfo{System::getCpuInfo()};
-
   double mAvailableRAM{}, mMaximumRAM{};
   float mCpuUsageRate{};
 
