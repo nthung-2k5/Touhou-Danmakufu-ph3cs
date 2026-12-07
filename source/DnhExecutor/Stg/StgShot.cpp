@@ -45,19 +45,6 @@ StgShotManager::~StgShotManager() {
   }
 }
 
-void StgShotManager::Work() {
-  for (auto itr = listObj_.begin(); itr != listObj_.end();) {
-    Rc<StgShotObject> &obj = *itr;
-    if (obj->IsDeleted()) {
-      obj->ClearShotObject();
-      itr = listObj_.erase(itr);
-    } else if (!obj->IsActive()) {
-      itr = listObj_.erase(itr);
-    } else
-      ++itr;
-  }
-}
-
 Array<BlendMode, StgShotManager::BLEND_COUNT> StgShotManager::blendTypeRenderOrder = {
     BlendMode::ADD_ARGB, BlendMode::ADD_RGB,     BlendMode::SHADOW, BlendMode::MULTIPLY,
     BlendMode::SUBTRACT, BlendMode::INV_DESTRGB, BlendMode::ALPHA,  BlendMode::ALPHA_INV,
@@ -126,11 +113,21 @@ u8 StgShotManager::BlendPassBit(const BlendMode blend) {
   return 0;
 }
 
+// Also drops the deleted and deactivated shots from the list, in the same walk. (This was a separate pass just before the
+// item and enemy work, and nothing in between touches the list or deletes a shot: item and enemy events only queue up for
+// the scripts' next tick.)
 void StgShotManager::RegistIntersectionTarget() {
-  for (Rc<StgShotObject> &obj : listObj_) {
-    if (!obj->IsDeleted() && obj->IsActive()) {
+  for (auto itr = listObj_.begin(); itr != listObj_.end();) {
+    StgShotObject *obj = itr->get();
+    if (obj->IsDeleted()) {
+      obj->ClearShotObject();
+      itr = listObj_.erase(itr);
+    } else if (!obj->IsActive()) {
+      itr = listObj_.erase(itr);
+    } else {
       obj->ClearIntersectedIdList();
       obj->RegistIntersectionTarget();
+      ++itr;
     }
   }
 }

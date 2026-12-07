@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 
 #include "DxObject.hpp"
 #include "../Graphics/FrameRenderer.hpp"
@@ -1104,7 +1105,7 @@ int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate)
 
       if (bActivate) {
         obj->bActive_ = true;
-        listActiveObject_.push_back(obj);
+        _PushActiveObject(obj);
       }
       obj->idObject_ = res;
       obj->manager_ = this;
@@ -1125,7 +1126,7 @@ void DxScriptObjectManager::ActivateObject(Rc<DxScriptObjectBase> obj, bool bAct
 
   if (bActivate && !obj->IsActive()) {
     obj->bActive_ = true;
-    listActiveObject_.push_back(obj);
+    _PushActiveObject(obj);
   } else if (!bActivate) {
     obj->bActive_ = false;
   }
@@ -1183,6 +1184,7 @@ void DxScriptObjectManager::ClearObject() {
   }
   std::fill(obj_.begin(), obj_.end(), nullptr);
   listActiveObject_.clear();
+  listCleanUpObject_.clear();
 
   listUnusedIndex_.clear();
   for (size_t iObj = 0; iObj < obj_.size(); ++iObj) {
@@ -1194,17 +1196,40 @@ Rc<Program> DxScriptObjectManager::GetShader(const RenderLayer layer, const size
   return engine().frameRenderer().layers().subLayer(layer, subLayer).shaderOverride;
 }
 
+void DxScriptObjectManager::_PushActiveObject(const Rc<DxScriptObjectBase> &obj) {
+  obj->bHasCleanUp_ = obj->HasCleanUp();
+  listActiveObject_.push_back(obj);
+  if (obj->bHasCleanUp_) listCleanUpObject_.push_back(obj);
+}
+
 void DxScriptObjectManager::WorkObject() {
+  // listCleanUpObject_ is walked in step (read: its entry for the current object, if that has a clean-up; write: where kept
+  // entries go), so it drops exactly the entries dropped here. A Work() may delete objects further on, which are dropped
+  // when reached, and may add objects at the end of both lists, which this loop reaches too.
+  size_t read = 0;
+  size_t write = 0;
   for (auto itr = listActiveObject_.begin(); itr != listActiveObject_.end();) {
     DxScriptObjectBase *obj = itr->get();
     if (obj == nullptr || obj->IsDeleted()) {
+      if (obj && obj->bHasCleanUp_) {
+        assert(read < listCleanUpObject_.size() && listCleanUpObject_[read].get() == obj);
+        ++read;
+      }
       itr = listActiveObject_.erase(itr);
       continue;
+    }
+    if (obj->bHasCleanUp_) {
+      assert(read < listCleanUpObject_.size() && listCleanUpObject_[read].get() == obj);
+      if (write != read) listCleanUpObject_[write] = MOVE(listCleanUpObject_[read]);
+      ++read;
+      ++write;
     }
     obj->Work();
     ++(obj->frameExist_);
     ++itr;
   }
+  assert(read == listCleanUpObject_.size());
+  listCleanUpObject_.resize(write);
 }
 
 void DxScriptObjectManager::RenderObject() {
@@ -1233,7 +1258,7 @@ void DxScriptObjectManager::RenderObject() {
 }
 
 void DxScriptObjectManager::CleanupObject() {
-  for (auto &obj : listActiveObject_) {
+  for (auto &obj : listCleanUpObject_) {
     if (obj) obj->CleanUp();
   }
 

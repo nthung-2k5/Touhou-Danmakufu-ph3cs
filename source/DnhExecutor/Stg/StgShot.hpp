@@ -81,7 +81,6 @@ public:
   StgShotManager(StgStageController *stageController);
   virtual ~StgShotManager();
 
-  void Work();
   void Render(u16 subLayer);
   void LoadRenderQueue();
 

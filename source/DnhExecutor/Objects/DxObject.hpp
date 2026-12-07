@@ -34,6 +34,7 @@ protected:
   bool bDelete_;
   bool bActive_;
   bool bVisible_;
+  bool bHasCleanUp_ = false; // HasCleanUp(), noted when the manager activates the object
   RenderLayer layer_{RenderLayer::World};
   u16 subLayer_{0};
 
@@ -56,6 +57,8 @@ public:
   virtual void SetRenderState() {}
 
   virtual void CleanUp() {}
+  // True for a class whose CleanUp() does something: only those are visited by DxScriptObjectManager::CleanupObject()
+  virtual bool HasCleanUp() const { return false; }
 
   virtual bool HasNormalRendering() { return false; }
 
@@ -358,6 +361,7 @@ public:
   DxScriptSpriteListObject2D();
 
   virtual void CleanUp();
+  virtual bool HasCleanUp() const { return true; }
 
   // Every quad already carries the position/angle/scale it was added with (AddVertex), so the list
   // itself is drawn with an identity transform - the object's own Position is only the NEXT vertex's.
@@ -487,6 +491,7 @@ public:
   DxScriptParticleListObject2D();
 
   virtual void CleanUp();
+  virtual bool HasCleanUp() const { return true; }
 
   virtual void SetAngleX(float x) { angle_.x = x; }
 
@@ -505,6 +510,7 @@ public:
   DxScriptParticleListObject3D();
 
   virtual void CleanUp();
+  virtual bool HasCleanUp() const { return true; }
 
   virtual void SetAngleX(float x) { angle_.x = x; }
 
@@ -795,7 +801,12 @@ protected:
 
   Vec<Rc<DxScriptObjectBase>> obj_;
   std::list<Rc<DxScriptObjectBase>> listActiveObject_;
+  // The entries of listActiveObject_ whose object HasCleanUp(), in the same order, added and dropped with them (so with the
+  // same repeats): what CleanupObject() visits, instead of every active object
+  Vec<Rc<DxScriptObjectBase>> listCleanUpObject_;
   Vec<int> listDeleteObject_;
+
+  void _PushActiveObject(const Rc<DxScriptObjectBase> &obj);
 
 
   // One growable bucket array per RenderLayer (indexed by subLayer), replacing the old flat

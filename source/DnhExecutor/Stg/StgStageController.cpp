@@ -49,7 +49,6 @@ void StgStageController::Work() {
   objectManagerMain_->WorkObject();
 
   enemyManager_->Work();
-  shotManager_->Work();
   itemManager_->Work();
 
   const auto registerStart = Clock::now();
