@@ -4,7 +4,13 @@
     The managed half of the .NET scripting backend (source/DnhExecutor/Scripting/DotNet). The executor hosts the runtime
     with Coral (external/Coral): this assembly is loaded once into a shared load context, and every script DLL goes into a
     load context of its own that resolves "Danmakufu.Host" from the shared one, so a script can be unloaded and reloaded.
+
+    `dotnet pack` makes the Danmakufu.Host package that script projects compile against (through Danmakufu.Sdk). It holds the
+    reference assembly only (the public API without method bodies) and the XML documentation, under ref/: a script never
+    carries a copy of the host, it always runs against the one the engine loaded.
   -->
+  <Import Project="..\Danmakufu.Version.props" />
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -20,6 +26,27 @@
          so adding a case to Yield (or any union) breaks every place that has to handle it. -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
+
+  <!-- The package: the reference assembly and the documentation under ref/<tfm>/, and nothing under lib/ (so nothing to copy) -->
+  <PropertyGroup>
+    <Version>$(DanmakufuApiVersion)</Version>
+    <PackageId>Danmakufu.Host</PackageId>
+    <Authors>ph3cs</Authors>
+    <Description>The C# scripting API of the ph3cs danmaku engine, to compile scripts against. It holds the reference assembly only: the engine supplies the implementation when it runs a script. Use it through the Danmakufu.Sdk project SDK.</Description>
+    <PackageTags>danmakufu;danmaku;shmup;ph3cs</PackageTags>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackReferenceAssembly</TargetsForTfmSpecificContentInPackage>
+    <!-- NU5131 asks for a <references> list matching ref/: that only matters for a package with lib/ as well, this one has none -->
+    <NoWarn>$(NoWarn);NU5131</NoWarn>
+  </PropertyGroup>
+
+  <Target Name="PackReferenceAssembly">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(IntermediateRefAssembly->'%(FullPath)')" PackagePath="ref/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="@(DocFileItem->'%(FullPath)')" PackagePath="ref/$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <!-- the default player is a separate script assembly that works on the stage's bookkeeping -->

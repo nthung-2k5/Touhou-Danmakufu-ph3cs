@@ -27,10 +27,13 @@ Vec<String> split(const String &text, const char separator) {
   }
 }
 
+// Relative to the executable where that makes sense; absolute for a file outside its folder (an extra root), where a relative path
+// would only be a chain of "../", and on another drive, where there is none (fs::relative then returns an empty path, no error).
 String relativeToExe(const path_t &absolute) {
   std::error_code ec;
   const path_t rel = fs::relative(absolute, Path::getExecutableDirectory(), ec);
-  return (ec ? absolute : rel).lexically_normal().generic_string();
+  const bool outside = ec || rel.empty() || rel.generic_string().starts_with("..");
+  return (outside ? absolute : rel).lexically_normal().generic_string();
 }
 
 // "./art.png" is relative to the script's folder, anything else to the executable.
@@ -89,29 +92,60 @@ Vec<ScriptEntry> parseTable(const String &table) {
   return entries;
 }
 
-Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
-  Vec<ScriptEntry> result;
+Vec<String> &extraRootList() {
+  static Vec<String> roots;
+  return roots;
+}
 
-  const path_t absolute = Path::getExecutableDirectory() / directory;
-  std::error_code ec;
-  if (!fs::is_directory(absolute, ec)) return result;
-
-  if (filter == ScriptFilter::Directory) {
-    for (const auto &item : fs::directory_iterator(absolute, ec)) {
-      if (!item.is_directory(ec)) continue;
-
-      ScriptEntry folder;
-      folder.kind = ScriptKind::Directory;
-      folder.title = item.path().filename().generic_string();
-      folder.folder = directory + folder.title + "/";
-      result.push_back(MOVE(folder));
-    }
-  }
-
+// The scripts in `absolute` (and below it, unless Directory mode) that `filter` lists
+void addScripts(Vec<ScriptEntry> &result, const ScriptFilter filter, const path_t &absolute) {
   const String blob = engine().scriptHost().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
   for (ScriptEntry &entry : parseTable(blob)) {
     if (entry.title.empty() || !accepts(filter, entry.kind)) continue; // like the original: no title, no listing
     result.push_back(MOVE(entry));
+  }
+}
+
+Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
+  Vec<ScriptEntry> result;
+
+  const path_t absolute = Path::getExecutableDirectory() / directory; // (an absolute `directory`, an extra root, stays as it is)
+  std::error_code ec;
+  if (fs::is_directory(absolute, ec)) {
+    if (filter == ScriptFilter::Directory) {
+      for (const auto &item : fs::directory_iterator(absolute, ec)) {
+        if (!item.is_directory(ec)) continue;
+
+        ScriptEntry folder;
+        folder.kind = ScriptKind::Directory;
+        folder.title = item.path().filename().generic_string();
+        folder.folder = directory + folder.title + "/";
+        result.push_back(MOVE(folder));
+      }
+    }
+
+    addScripts(result, filter, absolute);
+  }
+
+  // The extra roots belong to the top: as folders of their own in Directory mode, their scripts mixed in everywhere else
+  if (directory == ScriptCatalog::ROOT) {
+    for (const String &root : extraRootList()) {
+      if (!fs::is_directory(path_t{root}, ec)) continue;
+
+      if (filter == ScriptFilter::Directory) {
+        ScriptEntry folder;
+        folder.kind = ScriptKind::Directory;
+        folder.title = root;
+        folder.folder = root;
+        result.push_back(MOVE(folder));
+      } else {
+        addScripts(result, filter, path_t{root});
+      }
+    }
+
+    // An extra root inside script/ would list its scripts twice
+    ranges::sort(result, {}, &ScriptEntry::key);
+    result.erase(ranges::unique(result, {}, &ScriptEntry::key).begin(), result.end());
   }
 
   // Folders first, then case-insensitive by path (the original used CompareStringW with NORM_IGNORECASE).
@@ -132,6 +166,18 @@ String ScriptEntry::displayPath() const {
   String shown = path;
   if (shown.starts_with(ScriptCatalog::ROOT)) shown.erase(0, std::char_traits<char>::length(ScriptCatalog::ROOT));
   return entry.empty() ? shown : shown + " (" + entry + ")";
+}
+
+void ScriptCatalog::addExtraRoot(const path_t &directory) {
+  String root = fs::absolute(directory).lexically_normal().generic_string();
+  if (!root.ends_with('/')) root += '/';
+  if (!isExtraRoot(root)) extraRootList().push_back(MOVE(root));
+}
+
+const Vec<String> &ScriptCatalog::extraRoots() { return extraRootList(); }
+
+bool ScriptCatalog::isExtraRoot(const String &directory) {
+  return ranges::find(extraRootList(), directory) != extraRootList().end();
 }
 
 ScriptCatalog::ScriptCatalog(const ScriptFilter filter, String directory)

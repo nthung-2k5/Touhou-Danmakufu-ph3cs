@@ -7,7 +7,7 @@
   ],
   "identity": "Danmakufu.Script.CSharp",
   "name": "Danmakufu script",
-  "description": "A C# script DLL for the ph3cs engine (.NET 11): a boss attack, a plural (several attacks in one boss scene), a stage, a package or a player, built straight into the engine's script folder, with VS Code and Rider settings.",
+  "description": "A C# script DLL for the ph3cs engine (.NET 11, Danmakufu.Sdk): a boss attack, a plural (several attacks in one boss scene), a stage, a package or a player, with VS Code and Rider settings. `dotnet run` starts the engine on it.",
   "shortName": "danmakufu-script",
   "tags": {
     "language": "C#",
@@ -47,8 +47,8 @@
     "engine": {
       "type": "parameter",
       "datatype": "text",
-      "description": "The engine's folder, the one with th_dnh_ph3sx.exe and managed/Danmakufu.Host.dll: an absolute path (backslashes are fine) or relative to the new project. Required. The project builds into its script/ folder.",
-      "isRequired": true
+      "defaultValue": "",
+      "description": "The engine's folder (the one with th_dnh_ph3sx.exe), absolute or relative to the new project; backslashes are fine. Written into the project (DanmakufuEngineDir) for `dotnet run`, and its packages/ folder into nuget.config. Optional: without it the project uses the DANMAKUFU_ENGINE environment variable or the engine started last, and restores Danmakufu.Sdk from nuget.org."
     },
     "isSingle": {
       "type": "computed",
@@ -70,45 +70,25 @@
       "type": "computed",
       "value": "(kind == \"player\")"
     },
+    "hasEngine": {
+      "type": "computed",
+      "value": "(engine != \"\")"
+    },
     "engineDirElement": {
       "type": "derived",
       "datatype": "string",
       "valueSource": "engine",
       "valueTransform": "csprojEngineDir",
-      "replaces": "></EngineDir>",
-      "description": "MyScript.csproj: the engine folder, with forward slashes, inside the empty EngineDir element."
+      "replaces": "></DanmakufuEngineDir>",
+      "description": "MyScript.csproj: the engine folder, with forward slashes, inside the empty DanmakufuEngineDir element."
     },
-    "launchExecutable": {
+    "packageSource": {
       "type": "derived",
       "datatype": "string",
       "valueSource": "engine",
-      "valueTransform": "launchExecutable",
-      "replaces": "\"executablePath\": \"th_dnh_ph3sx.exe\"",
-      "description": "launchSettings.json (Rider): the engine executable. Forward slashes keep the JSON string valid."
-    },
-    "launchWorkingDirectory": {
-      "type": "derived",
-      "datatype": "string",
-      "valueSource": "engine",
-      "valueTransform": "launchWorkingDirectory",
-      "replaces": "\"workingDirectory\": \"\"",
-      "description": "launchSettings.json (Rider): the engine folder as the working directory."
-    },
-    "taskCommand": {
-      "type": "derived",
-      "datatype": "string",
-      "valueSource": "engine",
-      "valueTransform": "taskCommand",
-      "replaces": "\"command\": \"th_dnh_ph3sx.exe\"",
-      "description": ".vscode/tasks.json: the engine executable, with ${workspaceFolder}/ in front when the path is relative."
-    },
-    "taskCwd": {
-      "type": "derived",
-      "datatype": "string",
-      "valueSource": "engine",
-      "valueTransform": "taskCwd",
-      "replaces": "\"cwd\": \"\"",
-      "description": ".vscode/tasks.json: the engine folder as the working directory, as taskCommand."
+      "valueTransform": "packageSource",
+      "replaces": "value=\"packages\"",
+      "description": "nuget.config: the engine's packages/ folder (relative paths are relative to the project, like the engine option)."
     }
   },
   "sources": [
@@ -143,46 +123,39 @@
           "exclude": [
             "Player.cs"
           ]
+        },
+        {
+          "condition": "(!hasEngine)",
+          "exclude": [
+            "nuget.config"
+          ]
         }
       ]
     }
   ],
-  "postActions": [],
+  "postActions": [
+    {
+      "condition": "(!hasEngine)",
+      "description": "Warning: no engine was given (--engine), so the project names none.",
+      "manualInstructions": [
+        {
+          "text": "`dotnet build` needs no engine, once Danmakufu.Sdk can be restored (from nuget.org, or a package source you add). `dotnet run` and DanmakufuDeploy need one: they use the DANMAKUFU_ENGINE environment variable, else the engine you started last. To name one, set DanmakufuEngineDir in the .csproj, or create the project again with --engine path/to/engine (which also adds the engine's packages/ folder to a nuget.config)."
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    }
+  ],
   "forms": {
     "slashes": {
       "identifier": "replace",
       "pattern": "\\\\",
       "replacement": "/"
     },
-    "workspacePrefix": {
-      "identifier": "replace",
-      "pattern": "^(?![A-Za-z]:|/)",
-      "replacement": "$${workspaceFolder}/"
-    },
     "inEngineDirElement": {
       "identifier": "replace",
       "pattern": "^(.*)$",
-      "replacement": ">$1</EngineDir>"
-    },
-    "inExecutablePath": {
-      "identifier": "replace",
-      "pattern": "^(.*)$",
-      "replacement": "\"executablePath\": \"$1/th_dnh_ph3sx.exe\""
-    },
-    "inWorkingDirectory": {
-      "identifier": "replace",
-      "pattern": "^(.*)$",
-      "replacement": "\"workingDirectory\": \"$1\""
-    },
-    "inTaskCommand": {
-      "identifier": "replace",
-      "pattern": "^(.*)$",
-      "replacement": "\"command\": \"$1/th_dnh_ph3sx.exe\""
-    },
-    "inTaskCwd": {
-      "identifier": "replace",
-      "pattern": "^(.*)$",
-      "replacement": "\"cwd\": \"$1\""
+      "replacement": ">$1</DanmakufuEngineDir>"
     },
     "csprojEngineDir": {
       "identifier": "chain",
@@ -191,34 +164,16 @@
         "inEngineDirElement"
       ]
     },
-    "launchExecutable": {
-      "identifier": "chain",
-      "steps": [
-        "slashes",
-        "inExecutablePath"
-      ]
+    "inPackageSource": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "value=\"$1/packages\""
     },
-    "launchWorkingDirectory": {
+    "packageSource": {
       "identifier": "chain",
       "steps": [
         "slashes",
-        "inWorkingDirectory"
-      ]
-    },
-    "taskCommand": {
-      "identifier": "chain",
-      "steps": [
-        "slashes",
-        "workspacePrefix",
-        "inTaskCommand"
-      ]
-    },
-    "taskCwd": {
-      "identifier": "chain",
-      "steps": [
-        "slashes",
-        "workspacePrefix",
-        "inTaskCwd"
+        "inPackageSource"
       ]
     }
   }

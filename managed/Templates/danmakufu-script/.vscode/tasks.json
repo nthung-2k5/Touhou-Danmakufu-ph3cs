@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      // Writes MyScript.dll and MyScript.pdb into the engine's script folder
+      // Writes MyScript.dll and MyScript.pdb into bin/Debug/
       "label": "build",
       "type": "process",
       "command": "dotnet",
@@ -11,14 +11,15 @@
       "group": { "kind": "build", "isDefault": true }
     },
     {
-      // Starts the engine (on Linux and macOS drop the .exe). Edit and rebuild while a stage runs: it restarts with the new code.
+      // Builds, then starts the engine on bin/Debug/ (Danmakufu.Sdk finds the engine: DanmakufuEngineDir in MyScript.csproj, the
+      // DANMAKUFU_ENGINE environment variable, or the engine started last). Edit and build again while a stage runs: it restarts
+      // with the new code.
       "label": "run engine",
       "type": "process",
-      "command": "th_dnh_ph3sx.exe",
-      "options": { "cwd": "" },
+      "command": "dotnet",
+      "args": [ "run", "--project", "${workspaceFolder}/MyScript.csproj" ],
       "isBackground": true,
-      "problemMatcher": [],
-      "dependsOn": [ "build" ]
+      "problemMatcher": "$msCompile"
     }
   ]
 }

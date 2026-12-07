@@ -1,0 +1,17 @@
+<Project>
+
+  <!--
+    The version of the C# scripting API: of Danmakufu.Host (its assembly and its package) and of Danmakufu.Sdk, which always
+    references the Danmakufu.Host of its own version. Script projects name it in their Sdk attribute (Sdk="Danmakufu.Sdk/1.0.0").
+
+    It is the API's own version, not the engine's. Raise the minor version whenever the public API gains something, the major
+    version when it loses or changes something. The engine refuses a script built against a newer minor version than its own
+    Danmakufu.Host, or another major version (DotNetBackend::loadScript), instead of letting it fail half-way through a stage.
+
+    Danmakufu.Host.Tests checks that the project template asks for this version.
+  -->
+  <PropertyGroup>
+    <DanmakufuApiVersion>1.0.0</DanmakufuApiVersion>
+  </PropertyGroup>
+
+</Project>

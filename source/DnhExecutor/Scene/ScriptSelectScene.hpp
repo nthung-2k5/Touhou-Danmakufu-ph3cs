@@ -34,6 +34,7 @@ class ScriptSelectScene final : public Scene {
 
   // The "Play" menu that opens over the dimmed list once a script is chosen
   bool mPlayType{false};
+  bool mPlayIfOnlyScript{false}; // open the Play menu once the scan finds exactly one script
   MenuCursor mPlayMenu{10, true};
   Box<Label> mPlayLabel;
 
@@ -50,7 +51,11 @@ class ScriptSelectScene final : public Scene {
   void updatePreview(const ScriptEntry *entry);
 
 public:
-  ScriptSelectScene(ScriptFilter filter, String directory, String wantedKey = {}, bool openPlayType = false);
+  // playIfOnlyScript: when the folder turns out to hold exactly one script, put the cursor on it with its Play menu open (the
+  // first screen of `dotnet run`, which starts the engine on a script project's output folder).
+  ScriptSelectScene(
+    ScriptFilter filter, String directory, String wantedKey = {}, bool openPlayType = false, bool playIfOnlyScript = false
+  );
 
   void update() override;
 };

@@ -63,7 +63,7 @@ public sealed class RingAttack : BossStep
 
 Make the project with `dotnet new danmakufu-script -n Ring --kind single --engine <engine folder>` (install the template once from
 `<engine>/template/csharp`, see [Scripting in C#](dotnet.md#your-own-script-the-project-template)), put this in its source file and run
-`dotnet build`: the DLL lands in `<engine>/script/Ring/`, and the engine lists it.
+`dotnet run`: it builds the DLL into the project's `bin/Debug/` and starts the engine on it.
 
 The same attack in Luau:
 

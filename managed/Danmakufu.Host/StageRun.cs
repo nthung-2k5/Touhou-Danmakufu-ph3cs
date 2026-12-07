@@ -230,6 +230,8 @@ public sealed class StageRun
     private PlayerScript LoadPlayer(PlayerChoice choice)
     {
         string path = Path.GetFullPath(choice.AssemblyPath);
+        if (ApiVersion.Check(path) is { Length: > 0 } why)
+            throw new InvalidOperationException($"The player '{Path.GetFileName(path)}' cannot run: {why}.");
         _playerContext = new ScriptLoadContext(path);
 
         Type? type = _playerContext.LoadScriptAssembly(path).GetType(choice.TypeName);

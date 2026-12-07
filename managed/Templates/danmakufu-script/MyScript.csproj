@@ -1,52 +1,24 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Danmakufu.Sdk/1.0.0">
 
   <!--
-    A script for the ph3cs engine. `dotnet build` writes MyScript.dll (and its .pdb) into <engine>/script/MyScript/, where the
-    engine's script-select screen lists it. While a stage of this script is running, building again restarts it with the new
-    code by itself (or press F5 in the stage): the engine loads the DLL from memory, so nothing is ever locked.
-
-    Danmakufu.Host.dll is referenced, not copied: the engine already has it loaded and every script must share that copy.
-    Danmakufu.Host.xml beside it gives your editor the documentation of the API (VS Code and Rider show it as tooltips).
+    A script for the ph3cs engine. Danmakufu.Sdk does the work:
+      - it compiles against the Danmakufu.Host API (a NuGet package of the SDK's version) and copies nothing of it: the engine
+        runs the script against the Danmakufu.Host it loaded itself;
+      - `dotnet build` writes MyScript.dll and its .pdb into bin/Debug/, with everything under assets/ next to them (without the
+        assets/ part: assets/boss.png -> bin/Debug/boss.png);
+      - `dotnet run` builds and starts the engine on bin/Debug/; building again while a stage runs restarts it with the new code;
+      - `dotnet build -t:DanmakufuDeploy` copies the script into the engine's own script/MyScript/ folder.
+    A forgotten case in a switch over a union (Yield, ...) is an error, CS8509.
   -->
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>MyScript</RootNamespace>
 
-    <!-- Where the engine is (th_dnh_ph3sx.exe, managed/Danmakufu.Host.dll): the engine option of dotnet new writes it
-         here; override with -p:EngineDir=... -->
-    <EngineDir Condition="'$(EngineDir)' == ''"></EngineDir>
-
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <OutputPath>$(EngineDir)/script/MyScript/</OutputPath>
-
-    <!-- The .pdb beside the DLL is what lets a debugger set breakpoints in your script and gives stack traces line numbers -->
-    <DebugType>portable</DebugType>
-
-    <!-- Forgetting a case when you switch over a union (Yield, ...) is warning CS8509: make it an error -->
-    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+    <!--
+      Where the engine is (the folder of th_dnh_ph3sx.exe), for `dotnet run` and DanmakufuDeploy; building needs no engine.
+      The engine option of `dotnet new danmakufu-script` writes it here; override with -p:DanmakufuEngineDir=... Left empty, the SDK uses the
+      DANMAKUFU_ENGINE environment variable, else the engine that was started last on this machine.
+    -->
+    <DanmakufuEngineDir></DanmakufuEngineDir>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Reference Include="Danmakufu.Host">
-      <HintPath>$(EngineDir)/managed/Danmakufu.Host.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <!-- Everything under assets/ is copied next to the built DLL, WITHOUT the assets/ part (assets/boss.png -> script/MyScript/boss.png,
-       assets/sub/x.wav -> script/MyScript/sub/x.wav), so ScriptDirectory + "boss.png" finds it. Link is where the file lands. -->
-  <ItemGroup>
-    <None Remove="assets/**" />
-    <None Include="assets/**" Exclude="assets/README.md" CopyToOutputDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
-    <None Include="assets/README.md" CopyToOutputDirectory="Never" />
-  </ItemGroup>
-
-  <!-- A clear message instead of "type or namespace 'Danmakufu' could not be found" when the engine is not where EngineDir says -->
-  <Target Name="CheckEngineDir" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(EngineDir)/managed/Danmakufu.Host.dll')">
-    <Error Condition="'$(EngineDir)' == ''" Text="No engine folder: create the project with dotnet new danmakufu-script --engine path/to/engine, or build with dotnet build -p:EngineDir=path/to/engine" />
-    <Error Condition="'$(EngineDir)' != ''" Text="Danmakufu.Host.dll was not found in '$(EngineDir)/managed'. Build the engine with -DDNH_ENABLE_DOTNET=ON, or point EngineDir at it: dotnet build -p:EngineDir=path/to/engine" />
-  </Target>
 
 </Project>

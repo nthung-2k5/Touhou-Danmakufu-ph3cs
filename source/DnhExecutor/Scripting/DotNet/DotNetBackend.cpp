@@ -21,13 +21,14 @@ constexpr const char *ENTRY_TYPE = "Danmakufu.Host.HostEntry";
 path_t managedDirectory() { return Path::getExecutableDirectory() / "managed"; }
 
 // The script's folder as scripts see it (the old GetCurrentScriptDirectory): relative to the executable, ending with '/', or empty.
+// A DLL outside the game folder (a project's own output, started with --script-dir) gets its absolute folder instead.
 String scriptDirectoryOf(const path_t &dll) {
   std::error_code ec;
   const path_t relative = fs::relative(dll.parent_path(), Path::getExecutableDirectory(), ec);
-  if (ec || relative.empty() || relative == ".") return {};
-
   String directory = relative.generic_string();
-  if (directory.starts_with("..")) return {}; // outside the game folder: no relative name
+  if (ec || relative.empty() || directory.starts_with("..")) directory = dll.parent_path().lexically_normal().generic_string();
+  if (directory.empty() || directory == ".") return {};
+
   if (!directory.ends_with('/')) directory += '/';
   return directory;
 }
@@ -199,6 +200,20 @@ int32_t DotNetBackend::loadScript(const ScriptRef &script, const ScriptRef &play
       DNH_LOG_ERROR("DotNetBackend: cannot read [{}]", script.path);
       showLoadError(script.path, "the file cannot be read");
       return 0;
+    }
+
+    // Danmakufu.Host is resolved by name only: a script built against a newer API would load, then fail on the first call the
+    // engine lacks. Say so up front instead.
+    {
+      const Coral::ScopedString pathArg{Coral::String::New(dll.generic_string())};
+      const Coral::ScopedString why = mEntryType->InvokeStaticMethod<Coral::String, Coral::String>(
+        "CheckApiVersion", static_cast<Coral::String>(pathArg)
+      );
+      if (const String reason = static_cast<std::string>(why); !reason.empty()) {
+        DNH_LOG_ERROR("DotNetBackend: [{}]: {}", script.path, reason);
+        showLoadError(script.path, reason);
+        return 0;
+      }
     }
 
     const String contextName = std::format("script-{}", mNextContext++);

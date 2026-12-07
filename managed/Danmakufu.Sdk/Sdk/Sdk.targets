@@ -1,0 +1,101 @@
+<Project>
+
+  <!-- Danmakufu.Sdk, after the project's own settings: see Sdk.props for what can be set -->
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <!--
+    The API, at the version of this SDK. The package holds a reference assembly only, so nothing of it is copied next to the
+    script: the engine runs every script against the Danmakufu.Host it loaded itself, and refuses a script built against a newer
+    API than its own. DanmakufuReferenceHost=false leaves the reference out (for a project that brings its own).
+  -->
+  <ItemGroup Condition="'$(DanmakufuReferenceHost)' != 'false'">
+    <PackageReference Include="Danmakufu.Host" Version="$(DanmakufuApiVersion)" PrivateAssets="all" IsImplicitlyDefined="true" />
+  </ItemGroup>
+
+  <!-- assets/boss.png -> <output>/boss.png, assets/sfx/shot.wav -> <output>/sfx/shot.wav; the folder's README stays behind -->
+  <ItemGroup Condition="'$(DanmakufuAssetsFolder)' != '' and Exists('$(MSBuildProjectDirectory)/$(DanmakufuAssetsFolder)')">
+    <None Remove="$(DanmakufuAssetsFolder)/**" />
+    <None Include="$(DanmakufuAssetsFolder)/**" Exclude="$(DanmakufuAssetsFolder)/README.md" CopyToOutputDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(DanmakufuAssetsFolder)/README.md" Condition="Exists('$(MSBuildProjectDirectory)/$(DanmakufuAssetsFolder)/README.md')" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    The engine, in this order:
+      1. DanmakufuEngineDir, from the project or the command line (relative to the project);
+      2. the DANMAKUFU_ENGINE environment variable (a folder);
+      3. the engine started last on this machine: it writes the path of its executable into ph3cs/engine.txt under %APPDATA% (Windows),
+         ~/Library/Application Support (macOS) or $XDG_DATA_HOME, else ~/.local/share (others).
+    DanmakufuEngineExecutable may also be set directly.
+  -->
+  <PropertyGroup>
+    <_DanmakufuExeSuffix Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_DanmakufuExeSuffix>
+    <DanmakufuEngineName Condition="'$(DanmakufuEngineName)' == ''">th_dnh_ph3sx</DanmakufuEngineName>
+
+    <_DanmakufuEngineFrom Condition="'$(DanmakufuEngineDir)' != ''">DanmakufuEngineDir</_DanmakufuEngineFrom>
+    <_DanmakufuEngineFrom Condition="'$(_DanmakufuEngineFrom)' == '' and '$(DANMAKUFU_ENGINE)' != ''">the DANMAKUFU_ENGINE environment variable</_DanmakufuEngineFrom>
+    <DanmakufuEngineDir Condition="'$(DanmakufuEngineDir)' == ''">$(DANMAKUFU_ENGINE)</DanmakufuEngineDir>
+
+    <DanmakufuEngineRegistration Condition="'$(DanmakufuEngineRegistration)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">$(APPDATA)\ph3cs\engine.txt</DanmakufuEngineRegistration>
+    <DanmakufuEngineRegistration Condition="'$(DanmakufuEngineRegistration)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/ph3cs/engine.txt</DanmakufuEngineRegistration>
+    <DanmakufuEngineRegistration Condition="'$(DanmakufuEngineRegistration)' == '' and '$(XDG_DATA_HOME)' != ''">$(XDG_DATA_HOME)/ph3cs/engine.txt</DanmakufuEngineRegistration>
+    <DanmakufuEngineRegistration Condition="'$(DanmakufuEngineRegistration)' == ''">$(HOME)/.local/share/ph3cs/engine.txt</DanmakufuEngineRegistration>
+
+    <_DanmakufuRegistered Condition="'$(DanmakufuEngineDir)' == '' and '$(DanmakufuEngineExecutable)' == '' and Exists('$(DanmakufuEngineRegistration)')">$([System.IO.File]::ReadAllText('$(DanmakufuEngineRegistration)').Trim())</_DanmakufuRegistered>
+    <_DanmakufuEngineFrom Condition="'$(_DanmakufuRegistered)' != ''">the engine started last ($(DanmakufuEngineRegistration))</_DanmakufuEngineFrom>
+    <DanmakufuEngineExecutable Condition="'$(_DanmakufuRegistered)' != ''">$(_DanmakufuRegistered)</DanmakufuEngineExecutable>
+    <DanmakufuEngineDir Condition="'$(_DanmakufuRegistered)' != ''">$([System.IO.Path]::GetDirectoryName('$(_DanmakufuRegistered)'))</DanmakufuEngineDir>
+
+    <DanmakufuEngineDir Condition="'$(DanmakufuEngineDir)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(DanmakufuEngineDir)'))</DanmakufuEngineDir>
+    <DanmakufuEngineExecutable Condition="'$(DanmakufuEngineExecutable)' == '' and '$(DanmakufuEngineDir)' != ''">$(DanmakufuEngineDir)$(DanmakufuEngineName)$(_DanmakufuExeSuffix)</DanmakufuEngineExecutable>
+    <_DanmakufuEngineFound Condition="'$(DanmakufuEngineExecutable)' != '' and Exists('$(DanmakufuEngineExecutable)')">true</_DanmakufuEngineFound>
+
+    <!-- The folder the engine is shown, without a trailing separator: "C:\x\" would end the quoted argument with an escaped quote -->
+    <_DanmakufuScriptDir>$(TargetDir.TrimEnd('\').TrimEnd('/'))</_DanmakufuScriptDir>
+  </PropertyGroup>
+
+  <!--
+    `dotnet run` (and the run button of an editor that runs the project): builds, then starts the engine on this project's output
+    folder. It opens the script list on that folder, and its scripts are also listed everywhere else (a player in the player
+    select). Rebuilding while a stage runs restarts the stage with the new code.
+  -->
+  <PropertyGroup>
+    <RunCommand>$(DanmakufuEngineExecutable)</RunCommand>
+    <RunCommand Condition="'$(RunCommand)' == ''">$(DanmakufuEngineName)$(_DanmakufuExeSuffix)</RunCommand>
+    <RunArguments>--script-dir "$(_DanmakufuScriptDir)"</RunArguments>
+    <RunWorkingDirectory>$(DanmakufuEngineDir)</RunWorkingDirectory>
+  </PropertyGroup>
+
+  <Target Name="_DanmakufuRequireEngineToRun" BeforeTargets="ComputeRunArguments" Condition="'$(_DanmakufuEngineFound)' != 'true'">
+    <Error Code="DMK0002" Condition="'$(DanmakufuEngineExecutable)' == ''" Text="No engine to run the script in: set DanmakufuEngineDir in $(MSBuildProjectFile) (or pass -p:DanmakufuEngineDir=path/to/engine), set the DANMAKUFU_ENGINE environment variable, or start the engine once so that it records where it is." />
+    <Error Code="DMK0002" Condition="'$(DanmakufuEngineExecutable)' != ''" Text="The engine is not where $(_DanmakufuEngineFrom) says: '$(DanmakufuEngineExecutable)' does not exist." />
+  </Target>
+
+  <!-- Building needs no engine, but say so once per build when there is none, since running and deploying do -->
+  <Target Name="_DanmakufuWarnNoEngine" AfterTargets="Build" Condition="'$(_DanmakufuEngineFound)' != 'true' and '$(DanmakufuWarnNoEngine)' != 'false'">
+    <Warning Code="DMK0001" Condition="'$(DanmakufuEngineExecutable)' == ''" Text="No engine is known, so `dotnet run` and DanmakufuDeploy cannot work (the build itself is fine). Set DanmakufuEngineDir in $(MSBuildProjectFile), set the DANMAKUFU_ENGINE environment variable, or start the engine once so that it records where it is. DanmakufuWarnNoEngine=false silences this." />
+    <Warning Code="DMK0001" Condition="'$(DanmakufuEngineExecutable)' != ''" Text="The engine is not where $(_DanmakufuEngineFrom) says: '$(DanmakufuEngineExecutable)' does not exist, so `dotnet run` and DanmakufuDeploy cannot work (the build itself is fine)." />
+  </Target>
+
+  <Target Name="_DanmakufuShowEngine" AfterTargets="Build" Condition="'$(_DanmakufuEngineFound)' == 'true'">
+    <Message Importance="normal" Text="$(MSBuildProjectName): engine $(DanmakufuEngineExecutable) (from $(_DanmakufuEngineFrom))" />
+  </Target>
+
+  <!--
+    `dotnet build -t:DanmakufuDeploy`: builds, then copies the output (DLL, .pdb, deps.json, assets) to <engine>/script/<AssemblyName>/,
+    where the engine lists it without being told the folder; a package named in a game folder's th_dnh.def has to be there.
+    DanmakufuDeployDir changes the destination.
+  -->
+  <Target Name="DanmakufuDeploy" DependsOnTargets="Build">
+    <Error Code="DMK0003" Condition="'$(DanmakufuDeployDir)' == '' and '$(_DanmakufuEngineFound)' != 'true'" Text="No engine to deploy to: set DanmakufuEngineDir (or DanmakufuDeployDir), set the DANMAKUFU_ENGINE environment variable, or start the engine once so that it records where it is." />
+    <PropertyGroup>
+      <DanmakufuDeployDir Condition="'$(DanmakufuDeployDir)' == ''">$(DanmakufuEngineDir)script/$(AssemblyName)/</DanmakufuDeployDir>
+      <DanmakufuDeployDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(DanmakufuDeployDir)'))</DanmakufuDeployDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DanmakufuDeployFile Include="$(TargetDir)**" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DanmakufuDeployFile)" DestinationFiles="@(_DanmakufuDeployFile->'$(DanmakufuDeployDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(DanmakufuDeployDir)" />
+  </Target>
+
+</Project>

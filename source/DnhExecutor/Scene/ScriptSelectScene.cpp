@@ -29,12 +29,15 @@ LabelStyle infoStyle(const u8color4 bottom, const float size = 16.f) {
 }
 } // namespace
 
-ScriptSelectScene::ScriptSelectScene(const ScriptFilter filter, String directory, String wantedKey, const bool openPlayType)
+ScriptSelectScene::ScriptSelectScene(
+  const ScriptFilter filter, String directory, String wantedKey, const bool openPlayType, const bool playIfOnlyScript
+)
     : mFilter{filter},
       mDirectory{directory},
       mWantedKey{wantedKey.empty() ? sceneMemory().selectedKey : MOVE(wantedKey)},
       mCatalog{filter, directory},
-      mPlayType{openPlayType} {
+      mPlayType{openPlayType},
+      mPlayIfOnlyScript{playIfOnlyScript} {
   sceneMemory().filter = filter;
   sceneMemory().directory = mDirectory;
 
@@ -173,7 +176,23 @@ void ScriptSelectScene::update() {
         mMenu.select(static_cast<int>(it - entries.begin()));
       }
     }
+    // Started on a project's folder (`dotnet run`): with a single script there, its Play menu is open already
+    if (mPlayIfOnlyScript) {
+      const auto isScript = [](const ScriptEntry &entry) { return entry.kind != ScriptKind::Directory; };
+      if (ranges::count_if(entries, isScript) == 1) {
+        mMenu.select(static_cast<int>(ranges::find_if(entries, isScript) - entries.begin()));
+        mPlayType = true;
+      }
+    }
+    // The Play menu needs a script under the cursor
+    const int selected = mMenu.selected();
+    if (mPlayType &&
+        (selected < 0 || static_cast<size_t>(selected) >= entries.size() ||
+         entries[static_cast<size_t>(selected)].kind == ScriptKind::Directory)) {
+      mPlayType = false;
+    }
     mMenu.waitKeyFree();
+    mPlayMenu.waitKeyFree();
   }
 
   if (mPlayType) {
@@ -210,10 +229,13 @@ void ScriptSelectScene::update() {
   }
   case MenuCursor::Result::Cancel: {
     if (mFilter == ScriptFilter::Directory && mDirectory != ScriptCatalog::ROOT) {
-      // Up one level, with the folder we just left selected.
+      // Up one level, with the folder we just left selected. An extra root (--script-dir) is a folder of the top level.
       const String left = mDirectory;
-      const size_t cut = mDirectory.find_last_of('/', mDirectory.size() - 2);
-      const String parent = mDirectory.substr(0, cut == String::npos ? 0 : cut + 1);
+      String parent;
+      if (!ScriptCatalog::isExtraRoot(mDirectory)) {
+        const size_t cut = mDirectory.find_last_of('/', mDirectory.size() - 2);
+        parent = mDirectory.substr(0, cut == String::npos ? 0 : cut + 1);
+      }
       engine().scenes().change<ScriptSelectScene>(
         ScriptFilter::Directory, parent.empty() ? String{ScriptCatalog::ROOT} : parent, left
       );

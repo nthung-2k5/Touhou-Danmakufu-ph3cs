@@ -33,6 +33,12 @@ public static class HostEntry
     }
 
     /// <summary>
+    /// Why the script DLL at <paramref name="path"/> cannot run on this engine (it was built against an API this engine does not
+    /// have), or empty if it can. Reads metadata only; called before the DLL is loaded.
+    /// </summary>
+    public static string CheckApiVersion(string path) => ApiVersion.Check(path);
+
+    /// <summary>
     /// Tells the host the folder of the script DLL about to be loaded into the context called <paramref name="contextName"/>, before
     /// any of its code runs (see <see cref="Scheduler.DirectoryOf"/>). Always returns 1 (Coral wants a result to marshal).
     /// </summary>

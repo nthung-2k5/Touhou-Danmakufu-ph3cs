@@ -2,9 +2,7 @@
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
     "Danmakufu engine": {
-      "commandName": "Executable",
-      "executablePath": "th_dnh_ph3sx.exe",
-      "workingDirectory": ""
+      "commandName": "Project"
     }
   }
 }

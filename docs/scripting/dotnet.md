@@ -17,6 +17,8 @@ The build leaves, next to the executable:
 | Folder | What is there |
 | --- | --- |
 | `managed/` | `Coral.Managed.dll` and `Danmakufu.Host.dll`: the runtime host and the script API every script references |
+| `packages/` | `Danmakufu.Sdk` and `Danmakufu.Host` as NuGet packages, which script projects build with (see below) |
+| `template/csharp/` | the `dotnet new` template for script projects |
 | `script/ExRumia/`, `script/player/default_player/` | the C# ExRumia stage and the default player (Rumia) |
 | `script/hello_cs/` | `HelloSprite`, the smallest script |
 
@@ -26,10 +28,45 @@ The build copies a `dotnet new` template to `template/csharp/` next to the execu
 
 ```
 dotnet new install <engine>/template/csharp
-dotnet new danmakufu-script -n MyAttack --kind single --engine <engine>   # --engine is required; --kind: single, plural, stage, package, player
+dotnet new danmakufu-script -n MyAttack --kind single --engine <engine>   # --kind: single, plural, stage, package, player
 cd MyAttack
-dotnet build
+dotnet run                                                               # builds, then starts the engine on the script
 ```
+
+**The project needs no engine to build.** It uses the `Danmakufu.Sdk` project SDK (`<Project Sdk="Danmakufu.Sdk/1.0.0">`), which
+references the `Danmakufu.Host` package: the API as a reference assembly only, the public types and members without their code, with
+its XML documentation. Nothing of it is copied next to the script; the engine runs every script against the `Danmakufu.Host` it loaded
+itself. The engine's build puts both packages in `<engine>/packages/`; a project made with `--engine` lists that folder in its
+`nuget.config`, one made without restores them from your usual package sources (nuget.org once they are published there).
+
+**`--engine` is optional.** Given, it is written into the project as `DanmakufuEngineDir` (absolute, or relative to the project;
+backslashes are fine, the template turns them into `/`) and the engine's `packages/` folder into `nuget.config`. Left out, `dotnet new`
+prints a warning, and the project finds an engine when it needs one, in this order:
+
+1. `DanmakufuEngineDir` in the `.csproj`, or `-p:DanmakufuEngineDir=...`;
+2. the `DANMAKUFU_ENGINE` environment variable (the engine's folder);
+3. the engine started last: an engine with the C# backend writes the path of its executable to `ph3cs/engine.txt` under `%APPDATA%`
+   (Windows), `~/Library/Application Support` (macOS) or `$XDG_DATA_HOME`, else `~/.local/share` (others), each time it starts. A game
+   started from its `th_dnh.def` package and the replay test write nothing.
+
+When none of them gives an engine, `dotnet build` still builds and warns (`DMK0001`, silenced by `-p:DanmakufuWarnNoEngine=false`), and
+`dotnet run` stops with an error saying what to set (`DMK0002`).
+
+| Command | What it does |
+| --- | --- |
+| `dotnet build` | writes `MyAttack.dll`, its `.pdb` and the assets into `bin/Debug/` |
+| `dotnet run` | builds, then starts the engine with `--script-dir <project>/bin/Debug` |
+| `dotnet build -t:DanmakufuDeploy` | builds, then copies the output into `<engine>/script/MyAttack/` (`-p:DanmakufuDeployDir=...` elsewhere); a package that a game folder's `th_dnh.def` names has to be there |
+
+**`--script-dir <folder>`** (any number of times) makes the engine list the scripts of a folder outside `script/`: it opens the script
+list on that folder, with the Play menu already open when it holds a single script; going up shows it as a folder of the top level, and
+its scripts are mixed into every other list (a player script shows in the player select of every C# stage). The script's
+`ScriptDirectory` is then its absolute folder.
+
+**API versions.** The packages carry the version of the scripting API (`managed/Danmakufu.Version.props`), not the engine's: the minor
+version grows when the API gains something, the major version when it loses or changes something. The engine refuses a script, or a
+player, built against an API it does not have (a newer minor version, or another major one) with a message on screen, instead of letting
+it fail half-way through a stage. A script built against an older minor version runs.
 
 `--kind` picks what you start from; each gives one small, working source file:
 
@@ -44,20 +81,19 @@ dotnet build
 A player script reports its bombs and misses with `StageFramework.CountBomb()` and `CountShootdown()` (the template does): a spell
 card is only "captured", and its bonus paid, when the player neither bombed nor was shot down during it.
 
-`dotnet build` writes `MyAttack.dll` and `MyAttack.pdb` into `<engine>/script/MyAttack/`, where the script-select screen lists it
-(`--engine` is required: the engine folder, absolute or relative to the project, written into the project's `EngineDir`. Backslashes are fine: the template turns them into `/` so that the generated JSON files stay valid, and puts `${workspaceFolder}/` in front of a relative path only in the VS Code task; `-p:EngineDir=...` overrides it later). The project comes with a `MyAttack.slnx` solution file, for Rider and the VS Code C# Dev Kit; `dotnet build` works on either. The project
-references `managed/Danmakufu.Host.dll` without copying it, and `Danmakufu.Host.xml` beside it gives both editors the API's
-documentation as tooltips and in completion.
+The project comes with a `MyAttack.slnx` solution file, for Rider and the VS Code C# Dev Kit; `dotnet build` works on either. The
+documentation in the `Danmakufu.Host` package shows in both editors as tooltips and in completion.
 
 **Assets.** The template has an `assets/` folder; everything under it (subfolders too) is copied by `dotnet build` next to the DLL,
-without the `assets/` part: `assets/boss.png` becomes `<engine>/script/MyAttack/boss.png` and `assets/sfx/shot.wav` becomes
-`<engine>/script/MyAttack/sfx/shot.wav`. In a script, stage or boss step load a file with the script's own folder,
+without the `assets/` part: `assets/boss.png` becomes `bin/Debug/boss.png` and `assets/sfx/shot.wav` becomes `bin/Debug/sfx/shot.wav`
+(and `<engine>/script/MyAttack/boss.png` once deployed). In a script, stage or boss step load a file with the script's own folder,
 `sprite.SetTexture(ScriptDirectory + "boss.png")`. `ScriptDirectory` belongs to a script instance and is empty in a constructor; where
 there is none (a static field initializer, a static helper, a player script) ask for the DLL's folder by its assembly:
-`static readonly string Dir = Scheduler.DirectoryOf(typeof(MyAttack).Assembly);` (relative to the engine folder, ending with `/`, known before any
-of your code runs). `[Script(Image = "./preview.png")]` takes `./` for the DLL's folder. The same goes for sounds, models
-and data files. The copy rule is in the `.csproj` (an `Include` of `assets/**` whose `Link` is the file's path without the `assets/`
-part); the folder's own README is not copied.
+`static readonly string Dir = Scheduler.DirectoryOf(typeof(MyAttack).Assembly);` (ending with `/`: relative to the engine folder for a
+DLL inside it, absolute for one outside it, such as a project's `bin/Debug/`; known before any of your code runs).
+`[Script(Image = "./preview.png")]` takes `./` for the DLL's folder. The same goes for sounds, models and data files. The copy rule is in
+`Danmakufu.Sdk` (an `Include` of `assets/**` whose `Link` is the file's path without the `assets/` part; `DanmakufuAssetsFolder` names
+another folder); the folder's own README is not copied.
 
 **Loading ahead (the old `LoadTextureInLoadThread`).** A sprite loads its picture when it is made, which can stall that frame. `Texture`
 loads files earlier. `Texture.PreloadAsync(path)` decodes on a worker thread and uploads a little each frame, so the game keeps drawing;
@@ -152,17 +188,21 @@ numbers (`at MyAttack.MyAttack.MainLoop()+MoveNext() in Single.cs:line 21`). Use
 
 | Editor | Build and run | Debug |
 | --- | --- | --- |
-| **VS Code** (C# Dev Kit or the C# extension) | `Ctrl+Shift+B` builds; the task **run engine** builds and starts the engine (`.vscode/tasks.json`) | start the engine, then the launch configuration **Attach to engine** (`.vscode/launch.json`) |
-| **Rider** | the launch profile **Danmakufu engine** (`Properties/launchSettings.json`) runs the engine | **Run > Attach to Process**, pick `th_dnh_ph3sx.exe` (CoreCLR) |
-| **Command line** | `dotnet build`, then start the engine from its folder | `dotnet-dump`/`dotnet-trace` attach as to any .NET process |
+| **VS Code** (C# Dev Kit or the C# extension) | `Ctrl+Shift+B` builds; the task **run engine** runs `dotnet run` (`.vscode/tasks.json`) | start the engine, then the launch configuration **Attach to engine** (`.vscode/launch.json`) |
+| **Rider** | the launch profile **Danmakufu engine** (`Properties/launchSettings.json`) runs the project, as `dotnet run` does | **Run > Attach to Process**, pick `th_dnh_ph3sx.exe` (CoreCLR) |
+| **Command line** | `dotnet run` | `dotnet-dump`/`dotnet-trace` attach as to any .NET process |
 
 The template also carries an `.editorconfig` that makes a forgotten case in a `switch` over a union an error (`CS8509`) in your
-editor as well as in the build. Unions are C# 15, so use a recent editor version: an old one may underline `Yield` although the build
+editor as well as in the build (the SDK makes it an error in the build). Unions are C# 15, so use a recent editor version: an old one may underline `Yield` although the build
 is fine. The editor settings were checked to generate and build; the attach flows themselves depend on your editor version, so if one
 does not attach, use **Attach to Process** manually and choose the CoreCLR debugger.
 
 Working on the engine's own C# side (the host, its tests, the samples, ExRumia and the default player)? Open `managed/Danmakufu.slnx`
-in Rider or VS Code; `dotnet test managed/Danmakufu.Host.Tests` runs the managed unit tests.
+in Rider or VS Code; `dotnet test managed/Danmakufu.Host.Tests` runs the managed unit tests. The scripts in the repository reference
+`Danmakufu.Host` as a project, not through the SDK. `managed/Danmakufu.Sdk` is the SDK's source (`Sdk/Sdk.props`, `Sdk/Sdk.targets`).
+A change to the public API needs a new `DanmakufuApiVersion` in `managed/Danmakufu.Version.props` and in the template's `.csproj` (a test
+checks they agree): NuGet keeps a package version it has seen once in its cache, so a project would go on building against the old API
+under the same number.
 
 ## How it runs
 

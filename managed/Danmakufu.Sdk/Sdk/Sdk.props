@@ -1,0 +1,40 @@
+<Project>
+
+  <!--
+    Danmakufu.Sdk: a C# script for the ph3cs engine. Imported before the project's own settings, so the project can change any of
+    these. Microsoft.NET.Sdk does the actual work; Sdk.targets adds the reference to Danmakufu.Host, the assets, the engine lookup,
+    `dotnet run` and the DanmakufuDeploy target.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Danmakufu.Version.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- A script is a DLL the engine loads into a load context of its own; its deps.json lets that context find its own references -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+
+    <!-- bin/Debug/ rather than bin/Debug/net11.0/: the folder `dotnet run` shows the engine -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!-- The .pdb beside the DLL is what lets a debugger bind breakpoints and gives stack traces line numbers -->
+    <DebugType>portable</DebugType>
+
+    <!-- Forgetting a case when you switch over a union (Yield, ...) is warning CS8509: make it an error -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+
+    <!-- Everything in this folder is copied next to the DLL, without the folder's own name (assets/boss.png -> boss.png) -->
+    <DanmakufuAssetsFolder>assets</DanmakufuAssetsFolder>
+
+    <!--
+      Where the engine is, for `dotnet run` and DanmakufuDeploy (building needs no engine). Set it in the project, or with
+      -p:DanmakufuEngineDir=...; when it is empty, Sdk.targets looks at the DANMAKUFU_ENGINE environment variable and then at the
+      engine that was started last on this machine (it writes its location into a file in the user's profile).
+    -->
+    <DanmakufuEngineDir></DanmakufuEngineDir>
+  </PropertyGroup>
+
+</Project>

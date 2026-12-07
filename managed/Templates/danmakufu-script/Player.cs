@@ -8,8 +8,9 @@ namespace MyScript;
 /// screen, and a stage uses the one chosen there.
 ///
 /// It borrows the picture and the shot sheet of the engine's default player (Rumia), so that it plays at once: replace
-/// <see cref="Assets"/> with your own files: put them in this project's assets/ folder, which the build copies to
-/// script/MyScript/ (paths are relative to the engine folder, and a player has no <c>ScriptDirectory</c>).
+/// <see cref="Assets"/> with your own files: put them in this project's assets/ folder, which the build copies next to the DLL, and
+/// load them from the DLL's folder. A player has no <c>ScriptDirectory</c>; ask for its assembly's folder instead:
+/// <c>private static readonly string Assets = Scheduler.DirectoryOf(typeof(MyPlayer).Assembly);</c>
 /// </summary>
 [Script(ScriptType.Player, Title = "MyScript", Text = "Three shots forward, a bomb that clears the screen", ReplayName = "MyScript")]
 public sealed class MyPlayer : PlayerScript

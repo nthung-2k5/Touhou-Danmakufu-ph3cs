@@ -27,6 +27,9 @@ public:
 
   LuauBackend &luau() { return *mLuau; }
 
+  // True if the engine was built with the .NET backend and it came up (C# scripts can run).
+  [[nodiscard]] bool dotNetAvailable() const { return mDotNet && mDotNet->isInitialized(); }
+
   // Advances every available backend by one frame.
   void tick();
 

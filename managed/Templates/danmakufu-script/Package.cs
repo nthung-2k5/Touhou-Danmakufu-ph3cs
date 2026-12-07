@@ -5,8 +5,8 @@ namespace MyScript;
 /// <summary>
 /// A package: a whole game made of screens. A package is not a stage itself - it starts one with <see cref="DanmakufuScript.StartStage"/>
 /// whenever it needs one, and draws everything else (title, end screen) with the render objects. This one has a title (Start / Quit),
-/// plays one stage, then shows the verdict with Retry / Title / Quit. List it in the engine by a game folder's th_dnh.def
-/// ([package] scriptPath, typeName), or pick it in the script select screen.
+/// plays one stage, then shows the verdict with Retry / Title / Quit. Pick it in the script select screen (`dotnet run`), or copy it
+/// into the engine (`dotnet build -t:DanmakufuDeploy`) and name it in a game folder's th_dnh.def ([package] scriptPath, typeName).
 ///
 /// Left out to stay short: saving and playing back replays (see ExRumia's package: <c>ReplayStore</c>, <c>ReplayScenes</c>, and the
 /// <c>StageReplay</c> that <c>StartStage</c> takes) and a pause menu (a package handles the pause key itself).

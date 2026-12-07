@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Danmakufu.Sdk, the MSBuild project SDK of a C# script: `<Project Sdk="Danmakufu.Sdk/1.0.0">`. `dotnet pack` makes the package;
+    what it does is in Sdk/Sdk.props and Sdk/Sdk.targets, and Danmakufu.Version.props goes along so that the SDK references the
+    Danmakufu.Host of its own version. Building this project makes nothing of use (an empty assembly that is not packed).
+  -->
+  <Import Project="..\Danmakufu.Version.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>$(DanmakufuApiVersion)</Version>
+    <PackageId>Danmakufu.Sdk</PackageId>
+    <PackageType>MSBuildSdk</PackageType>
+    <Authors>ph3cs</Authors>
+    <Description>The project SDK of a C# script for the ph3cs danmaku engine: references the Danmakufu.Host API, copies assets/ next to the DLL, starts the engine on `dotnet run`, and copies the script into the engine with the DanmakufuDeploy target.</Description>
+    <PackageTags>danmakufu;danmaku;shmup;ph3cs;msbuild-sdk</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- NU5128: the package has no lib/ or ref/ for net11.0 although it targets it - it is a project SDK, it has neither on purpose -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Sdk\Sdk.props" Pack="true" PackagePath="Sdk\" />
+    <None Include="Sdk\Sdk.targets" Pack="true" PackagePath="Sdk\" />
+    <None Include="..\Danmakufu.Version.props" Pack="true" PackagePath="Sdk\" />
+  </ItemGroup>
+
+</Project>

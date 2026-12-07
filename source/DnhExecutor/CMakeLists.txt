@@ -219,7 +219,8 @@ if(DNH_ENABLE_DOTNET)
   # Danmakufu.Host into its own obj folder, which two builds running at once would fight over.
   set(DNH_DOTNET_CONFIG "$<IF:$<CONFIG:Debug>,Debug,Release>")
   set(DNH_MANAGED_DIR "$<TARGET_FILE_DIR:DnhExecutor>/managed")
-  file(GLOB_RECURSE DNH_MANAGED_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/managed/*.cs" "${CMAKE_SOURCE_DIR}/managed/*.csproj")
+  file(GLOB_RECURSE DNH_MANAGED_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/managed/*.cs" "${CMAKE_SOURCE_DIR}/managed/*.csproj"
+       "${CMAKE_SOURCE_DIR}/managed/*.props" "${CMAKE_SOURCE_DIR}/managed/*.targets")
   list(FILTER DNH_MANAGED_SOURCES EXCLUDE REGEX "/(obj|bin)/")
   add_custom_target(dotnet_host
     COMMAND "${DOTNET_EXECUTABLE}" build "${CORAL_MANAGED_PROJECT}" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
@@ -234,6 +235,12 @@ if(DNH_ENABLE_DOTNET)
     # the project template: `dotnet new install <engine>/template/csharp`, then `dotnet new danmakufu-script` (docs/scripting/dotnet.md)
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
             "${CMAKE_SOURCE_DIR}/managed/Templates/danmakufu-script" "$<TARGET_FILE_DIR:DnhExecutor>/template/csharp"
+    # the packages script projects build with (Danmakufu.Sdk, and the Danmakufu.Host API it references), as a local NuGet feed:
+    # a project made with `--engine` lists this folder in its nuget.config
+    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG}
+            -o "$<TARGET_FILE_DIR:DnhExecutor>/packages" --nologo -v q
+    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Sdk/Danmakufu.Sdk.csproj" -c ${DNH_DOTNET_CONFIG}
+            -o "$<TARGET_FILE_DIR:DnhExecutor>/packages" --nologo -v q
     SOURCES ${DNH_MANAGED_SOURCES}
     COMMENT "Building the managed host and the C# sample scripts"
     VERBATIM)

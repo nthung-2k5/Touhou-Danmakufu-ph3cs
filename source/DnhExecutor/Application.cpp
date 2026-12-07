@@ -19,6 +19,8 @@
 #include "Stg/StgCollisionDebug.hpp"
 #include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
+#include "Scene/ScriptCatalog.hpp"
+#include "Scene/ScriptSelectScene.hpp"
 #include "Scene/TitleScene.hpp"
 #include "Scripting/ScriptHost.hpp"
 #include "Utility/InputBindings.hpp"
@@ -33,13 +35,75 @@
 #include <quill/Frontend.h>
 #include <quill/sinks/FileSink.h>
 
+#include <fstream>
+
 
 
 using namespace danmakufu;
 
 namespace {
 bool sReplayTest = false; // --replay-test: runs fast whatever keys are held
+
+// --script-dir <folder> (any number of times): script folders outside script/, listed as if they were in it. `dotnet run` in a
+// C# script project starts the engine with its output folder. Read before the engine makes the executable's folder current.
+Vec<String> parseScriptDirectories(const Vec<String> &args) {
+  Vec<String> missing;
+  for (size_t i = 0; i + 1 < args.size(); ++i) {
+    if (args[i] != "--script-dir") continue;
+
+    const path_t directory = fs::absolute(path_t{args[++i]});
+    if (std::error_code ec; fs::is_directory(directory, ec)) {
+      ScriptCatalog::addExtraRoot(directory);
+    } else {
+      missing.push_back(directory.generic_string());
+    }
+  }
+  return missing;
 }
+
+// Where script projects look for the engine they did not name (Danmakufu.Sdk: DanmakufuEngineRegistration): ph3cs/engine.txt under
+// %APPDATA% (Windows), ~/Library/Application Support (macOS), $XDG_DATA_HOME or ~/.local/share (others). Empty if unknown.
+path_t engineRegistrationFile() {
+#ifdef _WIN32
+  const wchar_t *appData = _wgetenv(L"APPDATA");
+  return appData && *appData ? path_t{appData} / "ph3cs" / "engine.txt" : path_t{};
+#else
+  const char *home = std::getenv("HOME");
+  #ifdef __APPLE__
+  return home && *home ? path_t{home} / "Library" / "Application Support" / "ph3cs" / "engine.txt" : path_t{};
+  #else
+  if (const char *data = std::getenv("XDG_DATA_HOME"); data && *data) return path_t{data} / "ph3cs" / "engine.txt";
+  return home && *home ? path_t{home} / ".local" / "share" / "ph3cs" / "engine.txt" : path_t{};
+  #endif
+#endif
+}
+
+// Writes this executable's path where script projects look for it, so that `dotnet run` in a project that names no engine runs this
+// one. Only for an engine that runs C# scripts, and rewritten only when another engine was recorded.
+void registerForScriptProjects() {
+  const path_t file = engineRegistrationFile();
+  if (file.empty()) return;
+
+  const std::u8string exe = Path::getExecutablePath().u8string();
+  const String content(reinterpret_cast<const char *>(exe.data()), exe.size());
+
+  std::error_code ec;
+  if (fs::exists(file, ec)) {
+    std::ifstream in(file, std::ios::binary);
+    const String current{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    if (current == content) return;
+  }
+
+  fs::create_directories(file.parent_path(), ec);
+  std::ofstream out(file, std::ios::binary | std::ios::trunc);
+  out << content;
+  if (!out) {
+    DNH_LOG_WARNING("Could not record the engine's location in [{}]", file.generic_string());
+    return;
+  }
+  DNH_LOG_INFO("Recorded the engine's location for C# script projects in [{}]", file.generic_string());
+}
+} // namespace
 
 static MainWindow *window;
 static Box<Engine> sEngine; // made once the window exists, destroyed before it
@@ -84,6 +148,7 @@ bool Application::initialize() {
   // --replay-test: a headless regression run (no log window, no vsync wait, as fast as the machine allows)
   const auto replayTest = parseReplayTestOptions(args());
   CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
+  const Vec<String> missingScriptDirectories = parseScriptDirectories(args()); // --script-dir (logged once the log is up)
 
   auto &config = DnhConfiguration::instance();
   // th_dnh.def (package/window overrides) and config.dat (saved by config.exe); both are optional and
@@ -116,6 +181,7 @@ bool Application::initialize() {
 
   Log::initialize(sinks);
   DNH_LOG_INFO("Initializing application.");
+  for (const String &directory : missingScriptDirectories) DNH_LOG_WARNING("--script-dir: [{}] is not a folder", directory);
 
   sReplayTest = replayTest.has_value();
   runUnfocused(config.enableUnfocusedProcessing);
@@ -165,9 +231,15 @@ bool Application::initialize() {
   } else if (isStandaloneGame()) {
     // A game folder: th_dnh.def names the package to run, so the title menu and the script select are skipped.
     engine().scenes().change<PackageLaunchScene>();
+  } else if (!ScriptCatalog::extraRoots().empty()) {
+    // --script-dir (`dotnet run`): straight to that folder's scripts; Cancel goes up to the top level, then to the title
+    engine().scenes().change<ScriptSelectScene>(ScriptFilter::Directory, ScriptCatalog::extraRoots().front(), String{}, false, true);
   } else {
     engine().scenes().change<TitleScene>();
   }
+
+  // A shipped game (a th_dnh.def package) and the test runs leave the user's profile alone
+  if (!replayTest && !isStandaloneGame() && engine().scriptHost().dotNetAvailable()) registerForScriptProjects();
 
   DNH_LOG_INFO("Application initialized.");
 

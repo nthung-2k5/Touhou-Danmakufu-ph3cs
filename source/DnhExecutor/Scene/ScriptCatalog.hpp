@@ -44,8 +44,15 @@ public:
   static constexpr const char *ROOT = "script/";
 
   // `directory` is relative to the executable and ends with '/' (ROOT for the top). Directory mode lists
-  // that folder's own scripts and sub-folders; every other mode scans the whole tree below it.
+  // that folder's own scripts and sub-folders; every other mode scans the whole tree below it. A scan of ROOT also takes in
+  // the extra roots: the other modes list their scripts too, Directory mode shows each as a folder of its own.
   ScriptCatalog(ScriptFilter filter, String directory);
+
+  // Script folders outside script/ that the engine was started with (--script-dir: a script project's output folder, which
+  // `dotnet run` passes). Absolute, '/' separated, ending with '/'. Set once at startup, before any scan.
+  static void addExtraRoot(const path_t &directory);
+  [[nodiscard]] static const Vec<String> &extraRoots();
+  [[nodiscard]] static bool isExtraRoot(const String &directory);
 
   ScriptCatalog(const ScriptCatalog &) = delete;
   ScriptCatalog &operator=(const ScriptCatalog &) = delete;
