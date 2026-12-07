@@ -52,16 +52,28 @@
       "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static-md" }
     },
     {
-      "name": "msvc-debug",
-      "displayName": "Debug (MSVC, Ninja; run from a Visual Studio developer prompt)",
+      "name": "msvc",
+      "hidden": true,
       "inherits": "ninja",
-      "binaryDir": "${sourceDir}/build/msvc-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_COMPILER": "cl",
         "VCPKG_TARGET_TRIPLET": "x64-windows-static-md"
       }
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "Debug (MSVC, Ninja; run from a Visual Studio developer prompt)",
+      "inherits": "msvc",
+      "binaryDir": "${sourceDir}/build/msvc-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "Release (MSVC, Ninja; run from a Visual Studio developer prompt)",
+      "inherits": "msvc",
+      "binaryDir": "${sourceDir}/build/msvc-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
       "name": "linux",
@@ -88,26 +100,38 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "macos",
+      "hidden": true,
+      "inherits": "ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "arm64-osx" }
+    },
+    {
       "name": "macos-debug",
       "displayName": "Debug (macOS on Apple silicon, Ninja)",
-      "inherits": "ninja",
+      "inherits": "macos",
       "binaryDir": "${sourceDir}/build/macos-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "VCPKG_TARGET_TRIPLET": "arm64-osx"
-      }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "Release (macOS on Apple silicon, Ninja)",
+      "inherits": "macos",
+      "binaryDir": "${sourceDir}/build/macos-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
   "buildPresets": [
     { "name": "mingw-debug", "configurePreset": "mingw-debug" },
     { "name": "mingw-release", "configurePreset": "mingw-release" },
+    { "name": "msvc-debug", "configurePreset": "msvc-debug" },
+    { "name": "msvc-release", "configurePreset": "msvc-release" },
     { "name": "msvc-x64-debug", "configurePreset": "msvc-x64", "configuration": "Debug" },
     { "name": "msvc-x64-release", "configurePreset": "msvc-x64", "configuration": "Release" },
     { "name": "linux-debug", "configurePreset": "linux-debug" },
     { "name": "linux-release", "configurePreset": "linux-release" },
-    { "name": "msvc-debug", "configurePreset": "msvc-debug" },
-    { "name": "macos-debug", "configurePreset": "macos-debug" }
+    { "name": "macos-debug", "configurePreset": "macos-debug" },
+    { "name": "macos-release", "configurePreset": "macos-release" }
   ],
   "testPresets": [
     {
@@ -117,8 +141,12 @@
       "filter": { "exclude": { "label": "gpu" } }
     },
     { "name": "mingw-debug", "inherits": "base", "configurePreset": "mingw-debug" },
-    { "name": "linux-debug", "inherits": "base", "configurePreset": "linux-debug" },
+    { "name": "mingw-release", "inherits": "base", "configurePreset": "mingw-release" },
     { "name": "msvc-debug", "inherits": "base", "configurePreset": "msvc-debug" },
-    { "name": "macos-debug", "inherits": "base", "configurePreset": "macos-debug" }
+    { "name": "msvc-release", "inherits": "base", "configurePreset": "msvc-release" },
+    { "name": "linux-debug", "inherits": "base", "configurePreset": "linux-debug" },
+    { "name": "linux-release", "inherits": "base", "configurePreset": "linux-release" },
+    { "name": "macos-debug", "inherits": "base", "configurePreset": "macos-debug" },
+    { "name": "macos-release", "inherits": "base", "configurePreset": "macos-release" }
   ]
 }

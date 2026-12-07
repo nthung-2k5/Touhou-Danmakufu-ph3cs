@@ -1,6 +1,6 @@
 # Touhou Danmakufu ph3cs
 
-# WARNING: It's not finished yet. It builds on Windows (MinGW and MSVC), Linux and macOS, and CI builds and tests it on all four, but expect rough edges.
+# WARNING: It's not finished yet. It builds on Windows (MinGW and MSVC), Linux and macOS, and CI builds and tests it on all four, in Debug and Release, but expect rough edges.
 # SECOND WARNING: This project is a supervised vibe-coding project. If you don't like it, you can exit now.
 
 Don't ask what the "cs" stands for, I don't even know myself. It's just a name.
@@ -53,9 +53,9 @@ You need CMake 3.28+, Ninja, Python 3, a C++23 compiler and [vcpkg](https://vcpk
 | Platform | Preset | Notes |
 | --- | --- | --- |
 | Windows, MinGW (GCC 16) | `mingw-debug`, `mingw-release` | |
-| Windows, MSVC | `msvc-debug` | run from a Visual Studio x64 developer prompt |
+| Windows, MSVC | `msvc-debug`, `msvc-release` | run from a Visual Studio x64 developer prompt |
 | Linux (GCC 14+) | `linux-debug`, `linux-release` | needs SDL3's development packages; see [Linux](#linux) |
-| macOS (Apple silicon) | `macos-debug` | needs Homebrew's LLVM; see [macOS](#macos) |
+| macOS (Apple silicon) | `macos-debug`, `macos-release` | needs Homebrew's LLVM; see [macOS](#macos) |
 
 ```
 cmake --preset mingw-debug
