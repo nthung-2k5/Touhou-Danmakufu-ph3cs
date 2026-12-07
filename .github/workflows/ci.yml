@@ -44,16 +44,16 @@ jobs:
           - { config: release, dotnet: "ON", managed: Release, label: "release, .NET" }
           - { config: release, dotnet: "OFF", label: "release, no .NET" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: matrix.dotnet == 'ON'
         with:
           dotnet-version: "11.0.x"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -71,7 +71,7 @@ jobs:
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cpm-cache
@@ -113,7 +113,7 @@ jobs:
 
       - name: Save dependency caches
         if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .cpm-cache
@@ -137,30 +137,36 @@ jobs:
     timeout-minutes: 120
     strategy: *configs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: matrix.dotnet == 'ON'
         with:
           dotnet-version: "11.0.x"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      # cl, link and the Windows SDK on PATH for the Ninja generator.
-      - uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
+      # cl, link and the Windows SDK on PATH for the Ninja generator: the environment vcvars64.bat sets up, passed on to the
+      # later steps.
+      - name: Set up MSVC
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $environment = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $environment | Where-Object { $_ -match '^[^=]+=' } | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
       # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cpm-cache
@@ -200,7 +206,7 @@ jobs:
 
       - name: Save dependency caches
         if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .cpm-cache
@@ -227,11 +233,11 @@ jobs:
       CC: gcc-14
       CXX: g++-14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: matrix.dotnet == 'ON'
         with:
           dotnet-version: "11.0.x"
@@ -252,7 +258,7 @@ jobs:
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cpm-cache
@@ -291,7 +297,7 @@ jobs:
 
       - name: Save dependency caches
         if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .cpm-cache
@@ -315,16 +321,16 @@ jobs:
     timeout-minutes: 120
     strategy: *configs
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: matrix.dotnet == 'ON'
         with:
           dotnet-version: "11.0.x"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -343,7 +349,7 @@ jobs:
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cpm-cache
@@ -384,7 +390,7 @@ jobs:
 
       - name: Save dependency caches
         if: always() && steps.fingerprint.outcome == 'success' && steps.fingerprint.outputs.key != steps.deps.outputs.cache-matched-key
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .cpm-cache
