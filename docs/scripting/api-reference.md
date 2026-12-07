@@ -596,7 +596,7 @@ A static 3D model.
 | field | type | |
 | --- | --- | --- |
 | `coordinate2D` | `boolean` | The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). |
-| `load` | `(self: Mesh, path: string) -> boolean` | Loads the model (glTF, .glb, .fbx, .obj ...); true if it loaded. Its textures come from the model file itself. |
+| `load` | `(self: Mesh, path: string) -> boolean` | Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself. |
 
 ### Type `SpriteList2D` (also everything in `DanmakufuObject`)
 

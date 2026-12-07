@@ -250,7 +250,7 @@ Objects.Mesh = Mesh
 
 function Mesh.new(options) return make(Mesh, native.Dnh_Mesh_Create(), options) end
 
--- Loads the model (glTF, .glb, .fbx, .obj ...); true if it loaded. Its textures come from the model file itself.
+-- Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself.
 function Mesh:load(path) return native.Dnh_Mesh_Load(self.handle, path) ~= 0 end
 
 -- ObjMesh_SetCoordinate2D: the model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world.

@@ -15,7 +15,7 @@ class AssetRegistry;
 // Mesh
 //	Static-geometry 3D model asset loaded through Assimp (see Loader, Mesh.cpp) - replaces the
 //	old D3D9-era MetasequoiaMesh/.mqo-only pipeline. Metasequoia (.mqo) support is dropped in
-//	favor of whatever Assimp's importer registry supports (glTF/.glb, .fbx, .obj, .dae, ...).
+//	favor of the formats the build of Assimp keeps (vcpkg-ports/assimp): glTF 2/.glb, .fbx and .obj.
 //
 //	No skeletal/bone animation is exposed - DxScriptMeshObject's SetAnimation/anime_/time_
 //	script surface is kept but is an inert no-op. This isn't a new regression: the old .mqo
