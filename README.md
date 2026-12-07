@@ -62,7 +62,7 @@ cmake --preset mingw-debug
 cmake --build --preset mingw-debug
 ```
 
-The game lands in `<build tree>/bin` (`build/mingw-debug/bin`), with its game files and scripts copied beside it.
+The game lands in `<build tree>/bin` (`build/mingw-debug/bin`), with its game files and scripts copied beside it. On Windows the executables need nothing but Windows' own DLLs (and the Visual C++ runtime with MSVC).
 
 The ph3sx assets the bundled scripts and tests use (`script/default_system`, the ExRumia and default player pictures) are not in this repository: put them in `game-assets/`, laid out like the game folder, and every build copies them in.
 

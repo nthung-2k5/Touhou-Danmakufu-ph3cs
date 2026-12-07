@@ -48,6 +48,13 @@ else ()
     )
 endif()
 
+if(MINGW)
+    # Link everything statically: with the static vcpkg triplet, this also takes in libstdc++, libgcc and GCC's thread
+    # library (libmcfgthread or libwinpthread), so the executables need nothing beside them but Windows' own DLLs, the UCRT
+    # included (and nethost.dll with the .NET backend).
+    add_link_options(-static)
+endif()
+
 if(WIN32)
     # windows.h's min/max macros break std::numeric_limits<T>::max() and friends
     add_compile_definitions(NOMINMAX)

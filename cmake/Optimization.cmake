@@ -9,9 +9,11 @@ function(target_optimize_binary TARGET_NAME)
         target_compile_options(${TARGET_NAME} PRIVATE -ffunction-sections -fdata-sections)
     endif()
 
+    # No LTO with MinGW: GCC's LTO on COFF/PE does not merge the COMDAT copies of constrained C++20/23 destructors (std::expected's)
+    # that several translation units emit, and the link fails with "multiple definition of std::expected<...>::~expected()".
     include(CheckIPOSupported)
     check_ipo_supported(RESULT lto_supported OUTPUT lto_error)
-    if(lto_supported)
+    if(lto_supported AND NOT MINGW)
         set_target_properties(${TARGET_NAME} PROPERTIES INTERPROCEDURAL_OPTIMIZATION ON)
     endif()
 

@@ -164,9 +164,6 @@ add_test(
 # the sample scripts of the game folder must check cleanly (nonstrict, as a script written without annotations would).
 add_executable(LuauTypesCheck "${CMAKE_SOURCE_DIR}/tools/luau_check/LuauCheck.cpp")
 set_target_properties(LuauTypesCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-if(MINGW)
-  target_link_options(LuauTypesCheck PRIVATE -static) # runs from the build folder, away from the runtime DLLs
-endif()
 target_link_libraries(LuauTypesCheck PRIVATE unofficial::luau::Luau.Analysis unofficial::luau::Luau.Ast unofficial::luau::Luau.Config)
 set(DNH_LUAU_TYPES "${CMAKE_SOURCE_DIR}/luau/types")
 set(DNH_LUAU_SCRIPTS "${CMAKE_SOURCE_DIR}/luau/script")

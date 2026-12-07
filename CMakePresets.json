@@ -24,8 +24,7 @@
       "inherits": "ninja",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
       "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
-        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/vcpkg-triplets"
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-static"
       }
     },
     {
@@ -40,10 +39,7 @@
       "displayName": "Release (MinGW-w64, Ninja)",
       "inherits": "mingw",
       "binaryDir": "${sourceDir}/build/mingw-release",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_TARGET_TRIPLET": "x64-mingw-static-release"
-      }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
       "name": "msvc-x64",
@@ -53,7 +49,7 @@
       "architecture": { "value": "x64", "strategy": "set" },
       "binaryDir": "${sourceDir}/build/msvc-x64",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
-      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows" }
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static-md" }
     },
     {
       "name": "msvc-debug",
@@ -64,7 +60,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_COMPILER": "cl",
-        "VCPKG_TARGET_TRIPLET": "x64-windows"
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static-md"
       }
     },
     {
