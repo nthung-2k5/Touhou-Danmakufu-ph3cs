@@ -21,8 +21,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Every platform runs twice: Debug with the C# scripting backend, then its managed tests too, and Release without it, which
-# checks that the engine builds without .NET and that the Release link (LTO, stripping) works. Each run: vcpkg (vcpkg.json
+# Every platform runs three times: Debug and Release with the C# scripting backend, then its managed tests too, and Release
+# without it, which checks that the engine builds without .NET. The Release runs check the Release link (LTO, stripping),
+# and with .NET, that the backend still works through it. Each run: vcpkg (vcpkg.json
 # pins a builtin-baseline, which needs a full clone for version resolution) with its binary archives and CPM's sources
 # cached between runs, the preset of its platform and configuration, then the native tests. Tests labelled "gpu" need an
 # OpenGL context, which hosted runners don't have, so the test presets leave them out.
@@ -32,19 +33,20 @@ env:
 
 jobs:
   windows-mingw:
-    name: windows-mingw (${{ matrix.config }})
+    name: windows-mingw (${{ matrix.label }})
     runs-on: windows-2025
     timeout-minutes: 120
     strategy: &configs
       fail-fast: false
       matrix:
         include:
-          - { config: debug, dotnet: "ON" }
-          - { config: release, dotnet: "OFF" }
+          - { config: debug, dotnet: "ON", managed: Debug, label: "debug, .NET" }
+          - { config: release, dotnet: "ON", managed: Release, label: "release, .NET" }
+          - { config: release, dotnet: "OFF", label: "release, no .NET" }
     steps:
       - uses: actions/checkout@v4
 
-      # The C# scripting backend (DNH_ENABLE_DOTNET), in the Debug run: Coral.Managed, the script host and the C# scripts
+      # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
       - uses: actions/setup-dotnet@v4
         if: matrix.dotnet == 'ON'
@@ -65,7 +67,7 @@ jobs:
           "C:\ProgramData\mingw64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
-      # Configure only if those files changed (see "Fingerprint dependency caches"). Debug and Release share it: vcpkg
+      # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
@@ -127,17 +129,17 @@ jobs:
       # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
       - name: Managed tests
         if: matrix.dotnet == 'ON'
-        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
 
   windows-msvc:
-    name: windows-msvc (${{ matrix.config }})
+    name: windows-msvc (${{ matrix.label }})
     runs-on: windows-2025
     timeout-minutes: 120
     strategy: *configs
     steps:
       - uses: actions/checkout@v4
 
-      # The C# scripting backend (DNH_ENABLE_DOTNET), in the Debug run: Coral.Managed, the script host and the C# scripts
+      # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
       - uses: actions/setup-dotnet@v4
         if: matrix.dotnet == 'ON'
@@ -154,7 +156,7 @@ jobs:
           arch: x64
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
-      # Configure only if those files changed (see "Fingerprint dependency caches"). Debug and Release share it: vcpkg
+      # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
@@ -214,10 +216,10 @@ jobs:
       # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
       - name: Managed tests
         if: matrix.dotnet == 'ON'
-        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
 
   linux-gcc:
-    name: linux-gcc (${{ matrix.config }})
+    name: linux-gcc (${{ matrix.label }})
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy: *configs
@@ -227,7 +229,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The C# scripting backend (DNH_ENABLE_DOTNET), in the Debug run: Coral.Managed, the script host and the C# scripts
+      # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
       - uses: actions/setup-dotnet@v4
         if: matrix.dotnet == 'ON'
@@ -246,7 +248,7 @@ jobs:
             libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
-      # Configure only if those files changed (see "Fingerprint dependency caches"). Debug and Release share it: vcpkg
+      # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
@@ -305,17 +307,17 @@ jobs:
       # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
       - name: Managed tests
         if: matrix.dotnet == 'ON'
-        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
 
   macos-clang:
-    name: macos-clang (${{ matrix.config }})
+    name: macos-clang (${{ matrix.label }})
     runs-on: macos-15
     timeout-minutes: 120
     strategy: *configs
     steps:
       - uses: actions/checkout@v4
 
-      # The C# scripting backend (DNH_ENABLE_DOTNET), in the Debug run: Coral.Managed, the script host and the C# scripts
+      # The C# scripting backend (DNH_ENABLE_DOTNET), in the runs with .NET: Coral.Managed, the script host and the C# scripts
       # build with the .NET 11 SDK, and Coral.Native links nethost from its apphost pack.
       - uses: actions/setup-dotnet@v4
         if: matrix.dotnet == 'ON'
@@ -337,7 +339,7 @@ jobs:
           echo "LLVM_ROOT=$(brew --prefix llvm)" >> "$GITHUB_ENV"
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
-      # Configure only if those files changed (see "Fingerprint dependency caches"). Debug and Release share it: vcpkg
+      # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
       # builds both configurations of every package, and the .NET option changes no package.
       - name: Restore dependency caches
         id: deps
@@ -398,4 +400,4 @@ jobs:
       # The managed host's own tests (xUnit): tasks, the script catalog, load contexts, replays, common data
       - name: Managed tests
         if: matrix.dotnet == 'ON'
-        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c Debug --nologo
+        run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
