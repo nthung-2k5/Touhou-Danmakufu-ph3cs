@@ -165,6 +165,8 @@ if(WIN32)
 endif()
 
 target_link_libraries(DnhExecutor PRIVATE DnhMain DnhEngine)
+target_optimize_binary(DnhEngine)
+target_optimize_binary(DnhExecutor)
 
 # The rest of the game folder, copied next to the executable on every build so an edited file is what the next run loads:
 #  - local assets that are not in the repository (the ph3sx files the bundled scripts use: script/default_system, the ExRumia

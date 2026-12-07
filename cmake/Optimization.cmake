@@ -19,10 +19,14 @@ function(target_optimize_binary TARGET_NAME)
 
     get_target_property(target_type ${TARGET_NAME} TYPE)
     if(target_type STREQUAL "EXECUTABLE" OR target_type STREQUAL "SHARED_LIBRARY")
+        # Drop the code nothing calls, and leave the symbol table out of the file: a crash is debugged on a Debug build (MSVC
+        # keeps its symbols in a separate .pdb anyway). On MinGW the symbol table was a third of the executable.
         if(MSVC)
             target_link_options(${TARGET_NAME} PRIVATE /OPT:REF /OPT:ICF)
+        elseif(APPLE)
+            target_link_options(${TARGET_NAME} PRIVATE -Wl,-dead_strip -Wl,-S -Wl,-x)
         else()
-            target_link_options(${TARGET_NAME} PRIVATE -Wl,--gc-sections)
+            target_link_options(${TARGET_NAME} PRIVATE -Wl,--gc-sections -s)
         endif()
     endif()
 endfunction()
