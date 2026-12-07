@@ -32,10 +32,6 @@ StgShotManager::StgShotManager(StgStageController *stageController) {
 
     listRenderQueuePlayer_.resize(MAX_SUBLAYER);
     listRenderQueueEnemy_.resize(MAX_SUBLAYER);
-    for (size_t i = 0; i < MAX_SUBLAYER; ++i) {
-      listRenderQueuePlayer_[i].listShot.resize(32);
-      listRenderQueueEnemy_[i].listShot.resize(32);
-    }
   }
 
   SetDeleteEventEnable(TypeDelete::Immediate, true);
@@ -78,16 +74,16 @@ void StgShotManager::Render(const u16 subLayer) {
 
   const RenderQueue &renderQueuePlayer = listRenderQueuePlayer_[subLayer];
   const RenderQueue &renderQueueEnemy = listRenderQueueEnemy_[subLayer];
-  if (renderQueuePlayer.count == 0 && renderQueueEnemy.count == 0) return;
 
+  // Pass by pass, the shots in list order: what the old walk of every shot in every pass drew, without the calls that drew
+  // nothing
   auto _RenderQueue = [&](const RenderQueue &renderQueue) {
-    if (renderQueue.count == 0) return;
+    if (renderQueue.empty) return;
 
-    for (auto &blend : blendTypeRenderOrder) {
-      for (size_t i = 0; i < renderQueue.count; ++i) {
-        StgShotObject *pShot = renderQueue.listShot[i];
+    for (size_t iBlend = 0; iBlend < BLEND_COUNT; ++iBlend) {
+      const BlendMode blend = blendTypeRenderOrder[iBlend];
+      for (StgShotObject *pShot : renderQueue.byBlend[iBlend])
         pShot->Render(blend);
-      }
     }
   };
 
@@ -100,22 +96,34 @@ void StgShotManager::LoadRenderQueue() {
   quadBatches_.reset();
   stripBatches_.reset();
 
-  for (size_t i = 0; i < listRenderQueuePlayer_.size(); ++i) {
-    listRenderQueuePlayer_[i].count = 0;
-    listRenderQueueEnemy_[i].count = 0;
+  for (Vec<RenderQueue> *queues : {&listRenderQueuePlayer_, &listRenderQueueEnemy_}) {
+    for (RenderQueue &queue : *queues) {
+      if (queue.empty) continue;
+      for (Vec<StgShotObject *> &list : queue.byBlend) list.clear();
+      queue.empty = true;
+    }
   }
 
   for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
 
-    auto &[count, listShot] =
-        (obj->GetOwnerType() == StgShotObject::OWNER_PLAYER ? listRenderQueuePlayer_
-                                                            : listRenderQueueEnemy_)[obj->GetRenderSubLayer()];
+    const u8 mask = obj->GetRenderBlendMask();
+    if (mask == 0) continue;
 
-    while (count >= listShot.size())
-      listShot.resize(listShot.size() * 2);
-    listShot[count++] = obj.get();
+    RenderQueue &queue = (obj->GetOwnerType() == StgShotObject::OWNER_PLAYER ? listRenderQueuePlayer_
+                                                                              : listRenderQueueEnemy_)[obj->GetRenderSubLayer()];
+    queue.empty = false;
+    for (size_t iBlend = 0; iBlend < BLEND_COUNT; ++iBlend) {
+      if (mask & (1u << iBlend)) queue.byBlend[iBlend].push_back(obj.get());
+    }
   }
+}
+
+u8 StgShotManager::BlendPassBit(const BlendMode blend) {
+  for (size_t iBlend = 0; iBlend < BLEND_COUNT; ++iBlend) {
+    if (blendTypeRenderOrder[iBlend] == blend) return static_cast<u8>(1u << iBlend);
+  }
+  return 0;
 }
 
 void StgShotManager::RegistIntersectionTarget() {
@@ -1514,6 +1522,22 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
     StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
     _Render(shotData, shotFrame);
   }
+}
+
+// The one pass Render(BlendMode) draws in, chosen as it chooses it
+u8 StgNormalShotObject::GetRenderBlendMask() {
+  StgShotData *shotData = _GetShotData();
+  if (shotData == nullptr) return 0;
+
+  BlendMode objBlendType;
+  if (delay_.time > 0) {
+    objBlendType = GetDelayBlendType();
+    objBlendType = objBlendType == BlendMode::NONE ? shotData->GetDelayRenderType() : objBlendType;
+  } else {
+    objBlendType = GetBlendType();
+    objBlendType = objBlendType == BlendMode::NONE ? shotData->GetRenderType() : objBlendType;
+  }
+  return StgShotManager::BlendPassBit(objBlendType);
 }
 
 void StgNormalShotObject::_SendDeleteEvent(TypeDelete type) {

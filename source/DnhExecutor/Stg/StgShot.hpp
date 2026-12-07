@@ -49,9 +49,11 @@ public:
 protected:
   static Array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
 
+  // The shots of one sub-layer, in list order, filed under each blend pass they may draw in (the index is the blend's in
+  // blendTypeRenderOrder), so a pass visits only the shots that draw in it.
   struct RenderQueue {
-    size_t count;
-    Vec<StgShotObject *> listShot;
+    Array<Vec<StgShotObject *>, BLEND_COUNT> byBlend;
+    bool empty = true;
   };
 
 protected:
@@ -82,6 +84,9 @@ public:
   void Work();
   void Render(u16 subLayer);
   void LoadRenderQueue();
+
+  // The bit of a blend's pass in StgShotObject::GetRenderBlendMask(); 0 for a blend no pass draws
+  static u8 BlendPassBit(BlendMode blend);
 
   danmakufu::QuadBatchPool &GetQuadBatches() { return quadBatches_; }
   danmakufu::StripBatchPool &GetStripBatches() { return stripBatches_; }
@@ -453,6 +458,9 @@ public:
 
   virtual void Render() {};
   virtual void Render(BlendMode targetBlend) = 0;
+  // The blend passes (StgShotManager::BlendPassBit) in which Render(BlendMode) may draw this frame. Render(BlendMode) is
+  // only called for those, so a shot must never leave out one it draws in; every pass is the safe answer.
+  virtual u8 GetRenderBlendMask() { return 0xff; }
 
   virtual void SetRenderTarget(Rc<Texture> texture) { renderTarget_ = texture; }
 
@@ -643,6 +651,7 @@ public:
 
   virtual void Work();
   virtual void Render(BlendMode targetBlend);
+  virtual u8 GetRenderBlendMask();
 
   virtual void ClearShotObject() { ClearIntersectionRelativeTarget(); }
 
