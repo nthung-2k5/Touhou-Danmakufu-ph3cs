@@ -281,6 +281,33 @@ public readonly struct SignalAwaiter<T> : ICriticalNotifyCompletion, IDanmakuAwa
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
+/// <summary>Awaits something that ends with a value (a scene, a stage): waits with a <see cref="Yield"/>, then reads the value.</summary>
+public readonly struct ResultAwaiter<T> : ICriticalNotifyCompletion, IDanmakuAwaiter
+{
+    private readonly Yield _wait;
+    private readonly Func<T> _result;
+
+    internal ResultAwaiter(Yield wait, Func<T> result)
+    {
+        _wait = wait;
+        _result = result;
+    }
+
+    Yield IDanmakuAwaiter.WaitingFor => _wait;
+
+    public bool IsCompleted => DanmakuTask.RunningIsStopping;
+
+    public T GetResult()
+    {
+        if (DanmakuTask.RunningIsStopping) throw new TaskStoppedException();
+        return _result();
+    }
+
+    public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
+
+    public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
+}
+
 /// <summary>What makes <c>await</c> work on the waits inside a DanmakuTask.</summary>
 public static class DanmakuAwaitExtensions
 {

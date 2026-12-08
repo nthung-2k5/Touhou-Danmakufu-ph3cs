@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## bossscene
 
@@ -31,6 +31,7 @@ What a step is: set these as fields of the step's class (or in new/initialize), 
 
 | field | type | |
 | --- | --- | --- |
+| `title` | `string?` | The spell card's name, for the HUD and the spell history (nil: none). |
 | `life` | `number` | The life of the boss. |
 | `lives` | `{ number }?` | The life of each boss when the step has several (one entry each); {life} when nil. |
 | `timerSeconds` | `number` | Time limit in seconds (0 = none); when it runs out the boss life is set to 0. |
@@ -60,6 +61,34 @@ A boss fight: groups of steps played one after the other.
 | `setTimer` | `(self: BossScene, frames: number) -> ()` | Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer). |
 | `run` | `(self: BossScene) -> ()` | Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task. |
 | `[string]` | `any` |  |
+
+### Type `StepData`
+
+A step's values, by the names BossStep.define takes them under (`timer` is in seconds).
+
+| field | type | |
+| --- | --- | --- |
+| `title` | `string?` |  |
+| `life` | `number?` |  |
+| `lives` | `{ number }?` |  |
+| `timer` | `number?` |  |
+| `spell` | `boolean?` |  |
+| `bonus` | `number?` |  |
+| `lastSpell` | `boolean?` |  |
+| `durable` | `boolean?` |  |
+| `requireAllDown` | `boolean?` |  |
+| `directory` | `string?` |  |
+
+### Type `StepResult`
+
+How a step of a fight ended (BossScene.fight returns one per step).
+
+| field | type | |
+| --- | --- | --- |
+| `step` | `BossStep` |  |
+| `spell` | `boolean` | Was it a spell card? |
+| `captured` | `boolean` | Was the spell card captured? |
+| `bonus` | `number` | What capturing it added to the score (0 when not captured). |
 
 ## bulletspec
 
@@ -1118,6 +1147,32 @@ Random numbers inside a bullet description: each bullet draws its own from the s
 
 ### Type `Range`
 
+## scene
+
+`require("@std/scene")`
+
+Scenes: the parts a game is made of (a title screen, a stage, a boss fight), each a function run on tasks of its own, that ends with
+a result. A scene is started by another one and waited for like anything else, so a game is one tree of scenes:
+
+local Scene = require("@std/scene")
+local choice = Scene.play(titleScreen)              -- runs it, waits for it, returns what it returned
+local fight = Scene.start(bossFight, steps)         -- runs it alongside: a handle to wait for, ask, or close
+local results = Flow.await(fight)
+
+The scene's function runs as the first task of a task group of its own; every task it spawns belongs to the scene too, and the scene
+is over once the function has returned AND all those tasks have ended. Closing a scene, or ending the task that started it, stops all
+of them. A scene started this frame first runs next frame, like a spawned task.
+
+### Type `Scene`
+
+| field | type | |
+| --- | --- | --- |
+| `isDone` | `(self: Scene) -> boolean` | True once the function has returned and every task of the scene has ended (or it was closed). |
+| `result` | `(self: Scene) -> ...any` | What the function returned (nothing while it runs, or if the scene was closed before it returned). |
+| `close` | `(self: Scene) -> ()` | Stops the scene and all its tasks now. |
+| `poll` | `(self: Scene) -> (boolean, ...any)` | A scene is a waitable (Flow.await, Flow.race): done when it is, with its results. |
+| `cancel` | `(self: Scene) -> ()` | What a race that drops it calls: closes it. |
+
 ## script
 
 `require("@std/script")`
@@ -1492,6 +1547,7 @@ Starting stages from a package script: a package is not a stage itself, it plays
 ### Functions
 
 - `Stages.start(scriptPath: string, options: StartOptions?): StageRun` - Starts the stage script at `scriptPath` (relative to the game folder).
+- `Stages.play(scriptPath: string, options: StartOptions?): number` - Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult.
 
 ### Type `StageRun`
 
@@ -1505,6 +1561,8 @@ Starting stages from a package script: a package is not a stage itself, it plays
 | `isPaused` | `(self: StageRun) -> boolean` |  |
 | `isReplay` | `(self: StageRun) -> boolean` | True while a recorded stage is being played back. |
 | `playerReplayName` | `(self: StageRun) -> string` | The player script's replay name: what a saved replay shows as the player. |
+| `poll` | `(self: StageRun) -> (boolean, number?)` | A stage run is a waitable (Flow.await, Flow.race): done once the stage has ended, with its Enums.StageResult. |
+| `cancel` | `(self: StageRun) -> ()` | What a race that drops it calls: ends the stage. |
 
 ### Type `StartOptions`
 

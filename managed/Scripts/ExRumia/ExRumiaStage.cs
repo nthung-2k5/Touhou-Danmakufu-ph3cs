@@ -2,34 +2,22 @@ using Danmakufu.Host;
 
 namespace ExRumia;
 
-/// <summary>ExRumia_Plural: the normal attack and the spell card played one after the other in a single boss scene.</summary>
+/// <summary>
+/// ExRumia_Plural: the normal attack and the spell card played one after the other in a single boss fight, as a scene that returns how
+/// each step ended. The stage plays it as a scene of its own; it can also be played on its own, as a plural script.
+/// </summary>
 [Script(
     ScriptType.Plural,
     Title = "Exルーミアスクリプト連続再生",
     Text = "Exルーミアスペルカード",
     Image = "./ExRumia(星符「ミッドナイトレヴァリエ」).jpg",
     Background = "script/default_system/Default_Background_IceMountain.txt")]
-public sealed class ExRumiaPlural : DanmakufuScript
+public sealed class ExRumiaPlural : Scene<IReadOnlyList<StepResult>>
 {
-    private BossScene _scene = null!;
-
-    public override void Initialize()
-    {
-        // Usually one boss scene is enough; its steps play in order
-        _scene = new BossScene();
-        _scene.Add(0, new ExRumia01());
-        _scene.Add(0, new ExRumiaSpell01());
-        AddTask(_scene.Run());
-    }
-
-    public override IEnumerable<Yield> MainLoop()
-    {
-        // The script ends by itself once the scene (and its last step's tasks) is done
-        while (!_scene.IsDeleted) yield return Wait.Frame;
-    }
+    protected override DanmakuTask<IReadOnlyList<StepResult>> Play() => BossScene.Fight(new ExRumia01(), new ExRumiaSpell01());
 }
 
-/// <summary>ExRumia_Stage: plays the Plural script as a stage and ends it a few seconds after the boss is gone.</summary>
+/// <summary>ExRumia_Stage: plays the boss fight as a scene of the stage and ends the stage a few seconds after it is over.</summary>
 [Script(
     ScriptType.Stage,
     Title = "EXルーミアテストステージ",
@@ -38,17 +26,17 @@ public sealed class ExRumiaPlural : DanmakufuScript
     Background = "script/default_system/Default_Background_IceMountain.txt")]
 public sealed class ExRumiaStage : DanmakufuScript
 {
-    public override IEnumerable<Yield> MainLoop()
+    public override async DanmakuTask MainLoop()
     {
         // The boss
-        yield return Frames(60); // (the original waited a second for the script to compile)
-        ChildScript plural = StartScript(new ExRumiaPlural());
+        await Wait.Frames(60); // (the original waited a second for the script to compile)
+        SceneRun<IReadOnlyList<StepResult>> fight = StartScene(new ExRumiaPlural());
 
-        // Wait for the boss scene to end (or for the player to run out of lives)
-        while (!plural.IsClosed && Player.Current!.State != PlayerState.End) yield return Wait.Frame;
+        // Wait for the fight to end (or for the player to run out of lives: the boss then carries on until the stage closes)
+        await Wait.Until(() => fight.IsDone || Player.Current!.State == PlayerState.End);
 
         // ... a real stage would go on with more enemies and bosses here ...
-        yield return Frames(240);
+        await Wait.Frames(240);
 
         CloseStage();
     }

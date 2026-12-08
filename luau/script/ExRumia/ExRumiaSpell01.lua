@@ -6,9 +6,9 @@
 
 -- ExRumiaSpell01: "Star Sign - Midnight Reverie", Rumia's first spell card. Played on its own it is a boss step of the stage (the
 -- engine runs it in a boss scene); ExRumiaPlural plays it after ExRumia01.
-local Class = require("@std/class")
 local Types = require("@std/types")
 local ExRumiaStep = require("./ExRumiaStep")
+local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
 local Stage = require("@std/stage")
 local Shot = require("@std/shot")
@@ -17,13 +17,12 @@ local Motion = require("@std/motion")
 local Rng = require("@std/rng")
 local Style = require("@std/style")
 
-local ExRumiaSpell01 = Class.define(ExRumiaStep)
-
-ExRumiaSpell01.life = 300
-ExRumiaSpell01.timerSeconds = 60
-ExRumiaSpell01.spellScore = 30000
-
-function ExRumiaSpell01.new() return setmetatable({}, ExRumiaSpell01) end
+local ExRumiaSpell01 = BossStep.define(ExRumiaStep, {
+  title = "星符「ミッドナイトレヴァリエ」",
+  life = 300,
+  timer = 60,
+  bonus = 30000,
+})
 
 function ExRumiaSpell01:initialize()
   self.boss:setDamageRate(0.1, 0.1) -- takes only 10% damage

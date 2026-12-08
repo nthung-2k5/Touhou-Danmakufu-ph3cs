@@ -231,8 +231,10 @@ int taskGroupCount(lua_State *L) {
   return 1;
 }
 
+// task.groupStop(group): ends every task of the group now, so none of them runs again; from inside the group (while it ticks) at the end
+// of the tick, as script.close().
 int taskGroupStop(lua_State *L) {
-  checkGroup(L, 1).close();
+  checkGroup(L, 1).tasks().clear();
   return 0;
 }
 

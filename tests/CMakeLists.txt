@@ -158,7 +158,20 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/fire_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check PROPERTIES
+  # Scenes (Scene.start / Scene.play): their results, the tasks they own, closing, when they first run; and boss steps declared as data
+  # (tests/scene/SceneCheck.lua).
+  add_test(
+    NAME scene_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=scene_check -DSTAGE=SceneCheck.lua -DMAX_FRAMES=300
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/scene_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  set_tests_properties(collision_shapes collision_hits fire_check scene_check PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

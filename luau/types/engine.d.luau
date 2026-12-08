@@ -36,7 +36,7 @@ declare task: {
   groupTick: (group: TaskGroup) -> (),
   -- How many tasks of the group are left.
   groupCount: (group: TaskGroup) -> number,
-  -- Ends every task of the group at the end of the current tick.
+  -- Ends every task of the group now, so none of them runs again (from one of its own tasks: at the end of the tick).
   groupStop: (group: TaskGroup) -> (),
   -- Forgets the group (its tasks end).
   groupDestroy: (group: TaskGroup) -> (),

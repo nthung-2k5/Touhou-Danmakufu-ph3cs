@@ -1,6 +1,6 @@
 -- ExRumia01: Rumia's first, non-spell attack - two spinning rings every 8 frames. (A module: ExRumiaPlural plays it.)
-local Class = require("@std/class")
 local ExRumiaStep = require("./ExRumiaStep")
+local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
 local Stage = require("@std/stage")
 local Shot = require("@std/shot")
@@ -9,15 +9,10 @@ local Flow = require("@std/flow")
 local Motion = require("@std/motion")
 local Shape = require("@std/shape")
 
-local ExRumia01 = Class.define(ExRumiaStep)
+local ExRumia01 = BossStep.define(ExRumiaStep, { life = 1500, timer = 60 })
 
 -- 12 rice shots 30 degrees apart
 local RING = Shape.ring{ n = 12 }
-
-ExRumia01.life = 1500
-ExRumia01.timerSeconds = 60
-
-function ExRumia01.new() return setmetatable({}, ExRumia01) end
 
 function ExRumia01:work()
   local boss = self.boss

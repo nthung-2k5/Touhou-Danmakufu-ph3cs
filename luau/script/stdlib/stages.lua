@@ -49,6 +49,13 @@ function Stages.start(scriptPath, options)
   return run
 end
 
+-- Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult.
+function Stages.play(scriptPath, options)
+  local run = Stages.start(scriptPath, options)
+  while not run:isFinished() do yield() end
+  return run:result()
+end
+
 -- True once the stage has ended.
 function StageRun:isFinished()
   return self._released or stage.stageFinished(self.id)
@@ -74,6 +81,15 @@ function StageRun:setPaused(paused)
 end
 
 function StageRun:isPaused() return not self._released and stage.stagePaused(self.id) end
+
+-- A stage run is a waitable (Flow.await, Flow.race): done once the stage has ended, with its Enums.StageResult; a race that drops it
+-- ends the stage.
+function StageRun:poll()
+  if not self:isFinished() then return false end
+  return true, self:result()
+end
+
+function StageRun:cancel() self:terminate() end
 
 -- True while a recorded stage is being played back.
 function StageRun:isReplay() return not self._released and stage.stageIsReplay(self.id) end

@@ -38,9 +38,9 @@ script list; only their headers are read.
 
 | `--@kind` | what it is | how it runs |
 | --- | --- | --- |
-| `single` | one boss step: an attack or a spell card | a file that returns a class with `new()` (`Class.define(BossStep)`): the boss scene makes the boss as `self.boss`, reads the step's fields (`life`, `timerSeconds`, ...), then runs `initialize` and `mainLoop` |
-| `plural` | several steps in one boss scene | a table with `initialize`/`mainLoop` that builds a `BossScene` and `add`s steps (see `script/ExRumia/ExRumiaPlural.lua`) |
-| `stage` | a stage timeline | a table with `mainLoop`; start boss fights with `Script.start`, end with `Stage.closeStage()` |
+| `single` | one boss step: an attack or a spell card | a file that returns a class with `new()`, best declared as data (`BossStep.define(base, { life = 300, timer = 60, bonus = 30000 })`): the boss scene makes the boss as `self.boss`, reads the step's values, then runs `initialize` and `mainLoop` |
+| `plural` | several steps in one boss fight | a table whose `mainLoop` plays `BossScene.fight { step, step }` (see `script/ExRumia/ExRumiaPlural.lua`) |
+| `stage` | a stage timeline | a table with `mainLoop`; plays boss fights as scenes (`Scene.start(Plural.fight)`, see below), ends with `Stage.closeStage()` |
 | `package` | a whole game: title, stages, menus | a table with `mainLoop`, `--@stage false`; plays stages with `Stages.start` |
 | `player` | a player character | a module returning a table with `new()`; the object it makes has `create()`, `run()` and event handlers |
 
@@ -263,6 +263,29 @@ instructionBudget = 20000000   # function calls and loop turns per task per fram
 ```
 
 The budget counts steps, not time, so a script stops at the same place on every machine.
+
+## Scenes
+
+A game is one tree of scenes: a package plays a title screen, then stages; a stage plays boss fights; a boss fight plays its steps.
+A scene is a function run on tasks of its own (`@std/scene`); it ends with what the function returns:
+
+```lua
+local Scene = require("@std/scene")
+local choice = Scene.play(titleScreen)          -- runs it and waits: returns what titleScreen returned
+local fight = Scene.start(BossScene.fight, { Attack.new(), Spell.new() })
+local results = Flow.await(fight)               -- one { step, spell, captured, bonus } per step
+```
+
+- The function runs as the first task of the scene's own task group, and every task it spawns belongs to the scene: the scene is over
+  once the function has returned **and** those tasks have ended. `scene:close()`, or ending the task that started it, stops them all
+  at once.
+- A scene started this frame first runs next frame, like a spawned task; the task that started it, running earlier in the frame, sees it
+  end in the frame after the scene's last task ends (`scene:isDone()` in that frame, from tasks after the scene's).
+- A scene is a waitable: `Flow.await(scene)` returns its results, `Flow.race` closes a scene that loses. So is a stage run
+  (`Flow.await(run)` gives its `Enums.StageResult`), and `Stages.play(path, options)` plays a stage to its end.
+- `BossScene.fight(steps)` plays a boss fight in the running task and returns how each step ended. `BossStep.define(base, data)`
+  declares a step as data: `title`, `life` (or `lives`), `timer` (seconds), `bonus`, `spell`, `lastSpell`, `durable`,
+  `requireAllDown`, `directory`; an unknown name is an error.
 
 ## Playing stages from a package
 

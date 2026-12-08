@@ -20,6 +20,10 @@ export type StageRun = {
   isReplay: (self: StageRun) -> boolean,
   --- The player script's replay name: what a saved replay shows as the player.
   playerReplayName: (self: StageRun) -> string,
+  --- A stage run is a waitable (Flow.await, Flow.race): done once the stage has ended, with its Enums.StageResult.
+  poll: (self: StageRun) -> (boolean, number?),
+  --- What a race that drops it calls: ends the stage.
+  cancel: (self: StageRun) -> (),
 }
 
 export type StartOptions = {
@@ -33,5 +37,8 @@ local Stages = {}
 
 --- Starts the stage script at `scriptPath` (relative to the game folder).
 function Stages.start(scriptPath: string, options: StartOptions?): StageRun return nil :: any end
+
+--- Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult.
+function Stages.play(scriptPath: string, options: StartOptions?): number return nil :: any end
 
 return Stages

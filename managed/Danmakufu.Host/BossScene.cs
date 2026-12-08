@@ -107,6 +107,23 @@ public sealed class BossScene
     private int _group;
     private int _index = -1;
 
+    private readonly List<StepResult> _results = [];
+
+    /// <summary>How each step that has ended went, in order (<see cref="Fight"/> returns them).</summary>
+    public IReadOnlyList<StepResult> Results => _results;
+
+    /// <summary>
+    /// Plays a boss fight of <paramref name="steps"/>, one after the other, and returns how each step ended, in order:
+    /// <c>IReadOnlyList&lt;StepResult&gt; results = await BossScene.Fight(new Attack(), new Spell());</c>.
+    /// </summary>
+    public static async DanmakuTask<IReadOnlyList<StepResult>> Fight(params BossStep[] steps)
+    {
+        var scene = new BossScene();
+        foreach (BossStep step in steps) scene.Add(0, step);
+        await scene.Run();
+        return scene.Results;
+    }
+
     /// <summary>True once every step has been played (the old <c>Obj_IsDeleted(scene)</c>); steps may still be finishing.</summary>
     public bool IsDeleted { get; private set; }
 
@@ -268,19 +285,23 @@ public sealed class BossScene
 
         if (!ready) return;
 
+        bool captured = false;
+        long bonus = 0;
         if (cur.Spell)
         {
-            bool captured = (cur.Step.IsDurable || cur.Timer > 0)
+            captured = (cur.Step.IsDurable || cur.Timer > 0)
                 && StageFramework.PlayerShootdowns == cur.ShootdownsAtStart
                 && StageFramework.PlayerBombs == cur.BombsAtStart;
             if (captured)
             {
                 long score = SpellScore;
+                bonus = score;
                 Stage.AddScore(score);
                 cur.Step.Notify(nameof(BossStep.OnSpellGained), () => cur.Step.OnSpellGained(score));
                 SpellGained?.Invoke(score);
             }
         }
+        _results.Add(new StepResult(cur.Step, cur.Spell, captured, bonus));
         cur.ReadyNext = true;
     }
 
@@ -361,3 +382,6 @@ public sealed class BossScene
         return true;
     }
 }
+
+/// <summary>How a step of a boss fight ended: was it a spell card, was it captured, and the bonus that added (0 when not captured).</summary>
+public sealed record StepResult(BossStep Step, bool Spell, bool Captured, long Bonus);

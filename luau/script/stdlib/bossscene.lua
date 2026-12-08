@@ -25,6 +25,7 @@ local StandardFps = 60
 
 local BossStep = Class.define()
 
+BossStep.title = nil           -- the spell card's name, for the HUD and the spell history (nil: none)
 BossStep.life = 100           -- EV_REQUEST_LIFE for a single boss
 BossStep.lives = nil          -- EV_REQUEST_LIFE when the step has several bosses (one entry each); {life} when nil
 BossStep.timerSeconds = 0     -- EV_REQUEST_TIMER: time limit in seconds (0 = none); when it runs out the boss life is set to 0
@@ -36,6 +37,40 @@ BossStep.requireAllDown = true -- true: every boss must be down to end the step;
 BossStep.scriptDirectory = nil -- the folder script.directory() gives inside the step; the scene's own when nil
 
 function BossStep.new() return setmetatable({}, BossStep) end
+
+-- The names a step's data goes by in BossStep.define, and the fields they set.
+local STEP_DATA = {
+  title = "title",
+  life = "life",
+  lives = "lives",
+  timer = "timerSeconds",
+  spell = "isSpell",
+  bonus = "spellScore",
+  lastSpell = "isLastSpell",
+  durable = "isDurable",
+  requireAllDown = "requireAllDown",
+  directory = "scriptDirectory",
+}
+
+-- A step declared as data: a class built on `base` (BossStep when left out) with those values, and a new() that makes one.
+--
+--   local MidnightReverie = BossStep.define(ExRumiaStep, { title = "Midnight Reverie", life = 300, timer = 60, bonus = 30000 })
+--   function MidnightReverie:work() ... end
+--
+-- `timer` is in seconds; `spell = true` makes it a spell card from the start (otherwise it calls startSpell when it declares one).
+function BossStep.define(base, data)
+  if data == nil then
+    base, data = BossStep, base
+  end
+  local class = Class.define(base)
+  for key, value in pairs(data) do
+    local field = STEP_DATA[key]
+    if not field then error("not a boss step value: " .. tostring(key), 2) end
+    class[field] = value
+  end
+  function class.new() return setmetatable({}, class) end
+  return class
+end
 
 -- The life of each boss of the step.
 function BossStep:livesList() return self.lives or { self.life } end
@@ -61,7 +96,18 @@ function BossScene.new()
     _group = 0,
     _index = -1,
     _listeners = { spellStarted = {}, spellGained = {}, stepEnded = {} },
+    results = {},      -- one per step that has ended, in order: { step, spell, captured, bonus } (see BossScene.fight)
   }, BossScene)
+end
+
+-- Plays a boss fight of `steps`, one after the other, in the running task (a boss fight scene: Scene.play(BossScene.fight, steps)), and
+-- returns how each step ended, in order: { step = the step, spell = was it a spell card, captured = was the spell captured, bonus =
+-- what that added to the score (0 when not captured) }.
+function BossScene.fight(steps)
+  local scene = BossScene.new()
+  for _, step in ipairs(steps) do scene:add(0, step) end
+  scene:run()
+  return scene.results
 end
 
 -- fn is called when: "spellStarted" a spell card begins; "spellGained" one was captured (the argument is the bonus, already added
@@ -294,6 +340,7 @@ function BossScene:_work()
 
   if not ready then return end
 
+  local result = { step = current.step, spell = current.spell, captured = false, bonus = 0 }
   if current.spell then
     local captured = (current.step.isDurable or current.timer > 0)
       and State.playerShootdowns == current.shootdownsAtStart
@@ -301,9 +348,11 @@ function BossScene:_work()
     if captured then
       local score = self:spellScore()
       Stage.addScore(score)
+      result.captured, result.bonus = true, score
       self:_emit("spellGained", score)
     end
   end
+  self.results[#self.results + 1] = result
   current.readyNext = true
 end
 

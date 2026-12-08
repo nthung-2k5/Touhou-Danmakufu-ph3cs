@@ -211,6 +211,7 @@ public sealed class TaskManager
     private readonly LinkedList<Routine> _running = new();
     private readonly List<Routine> _pending = [];
     private bool _stopRequested;
+    private bool _ticking;
 
     /// <summary>Every task running or queued to start next tick. 0 means the script's whole task tree has finished.</summary>
     public int Count
@@ -252,6 +253,13 @@ public sealed class TaskManager
     /// <summary>Ends every task at the end of the current <see cref="Tick"/> (safe to call from inside a task): CloseScript.</summary>
     public void RequestStop() => _stopRequested = true;
 
+    /// <summary>Ends every task now, so none of them runs again; from inside its own <see cref="Tick"/>, at the end of it.</summary>
+    public void Close()
+    {
+        if (_ticking) RequestStop();
+        else Clear();
+    }
+
     public void Tick()
     {
         if (_pending.Count > 0)
@@ -262,17 +270,25 @@ public sealed class TaskManager
         }
 
         // No node is removed while the tasks run: one task may stop any other, which only marks it ended
-        for (LinkedListNode<Routine>? node = _running.First; node is not null; node = node.Next)
+        _ticking = true;
+        try
         {
-            try
+            for (LinkedListNode<Routine>? node = _running.First; node is not null; node = node.Next)
             {
-                node.Value.Advance();
+                try
+                {
+                    node.Value.Advance();
+                }
+                catch (Exception ex)
+                {
+                    ScriptLog.Error("Task", ex);
+                    node.Value.Stop();
+                }
             }
-            catch (Exception ex)
-            {
-                ScriptLog.Error("Task", ex);
-                node.Value.Stop();
-            }
+        }
+        finally
+        {
+            _ticking = false;
         }
         RemoveEnded();
 

@@ -42,6 +42,9 @@ public sealed class StageRun
 
     public bool IsFinished => Result != StageResult.Running;
 
+    /// <summary>Lets an <c>async DanmakuTask</c> wait for the stage's end: <c>StageResult result = await StartStage(...);</c>.</summary>
+    public ResultAwaiter<StageResult> GetAwaiter() => new(Wait.Until(() => IsFinished), () => Result);
+
     /// <summary>Wipe the native stage (every object, shot, the player ...) the moment the run ends - what a package script needs between stages.</summary>
     internal bool ResetStageOnFinish { get; init; }
 

@@ -25,65 +25,62 @@ public sealed class ExRumiaPackage : DanmakufuScript
     private enum EndChoice { SaveReplay, Title, Retry }
 
     private readonly ReplayStore _store = new("ExRumia_Package_Main");
-    private readonly List<StageReplay> _recorded = [];
 
-    private TitleChoice _title;
-    private EndChoice _end;
-    private ReplayFile? _selected;
-    private bool _cleared;
-
-    public override IEnumerable<Yield> MainLoop()
+    // The package is the root of one tree: each screen and each run of stages is awaited for what it ends with.
+    public override async DanmakuTask MainLoop()
     {
         while (true)
         {
-            yield return TitleScene();
-            if (_title == TitleChoice.Quit)
+            TitleChoice title = await TitleScene();
+            if (title == TitleChoice.Quit)
             {
                 CloseScript(); // ClosePackage()
-                yield break;
+                return;
             }
 
-            if (_title == TitleChoice.Replay)
+            if (title == TitleChoice.Replay)
             {
-                _selected = null;
-                yield return ReplayScenes.Select(_store, ScriptDirectory + "Title.png", file => _selected = file);
-                if (_selected is null) continue; // back to the title
+                ReplayFile? selected = null;
+                await ReplayScenes.Select(_store, ScriptDirectory + "Title.png", file => selected = file);
+                if (selected is null) continue; // back to the title
 
-                yield return PlayStages(_selected);
+                await PlayStages(selected);
                 continue;
             }
 
+            EndChoice end;
             do
             {
-                yield return PlayStages(null);
-                yield return EndScene();
+                (bool cleared, List<StageReplay> recorded) = await PlayStages(null);
+                end = await EndScene(cleared);
 
-                if (_end == EndChoice.SaveReplay) yield return ReplayScenes.Save(_store, ScriptDirectory + "Title.png", MakeReplay());
-            } while (_end == EndChoice.Retry);
+                if (end == EndChoice.SaveReplay) await ReplayScenes.Save(_store, ScriptDirectory + "Title.png", MakeReplay(recorded));
+            } while (end == EndChoice.Retry);
         }
     }
 
     // TTitleScene
-    private IEnumerable<Yield> TitleScene()
+    private async DanmakuTask<TitleChoice> TitleScene()
     {
         var image = Background();
         Text title = TextMenu.MakeText("パッケージサンプル", 48, 48, 40);
 
         var menu = new TextMenu(["Start", "Replay", "Quit"], 48, 360);
         int choice;
-        while ((choice = menu.Update()) < 0) yield return Wait.Frame;
+        while ((choice = menu.Update()) < 0) await Wait.Frame;
 
-        _title = (TitleChoice)choice;
         menu.Delete();
         title.Delete();
         image.Delete();
+        return (TitleChoice)choice;
     }
 
-    // TStageScene: the stages one after the other; any failure ends the run. With a replay they are played back from it.
-    private IEnumerable<Yield> PlayStages(ReplayFile? playback)
+    // TStageScene: the stages one after the other; any failure ends the run. With a replay they are played back from it. Returns whether
+    // every stage was cleared, and the replays of the stages it recorded.
+    private async DanmakuTask<(bool Cleared, List<StageReplay> Recorded)> PlayStages(ReplayFile? playback)
     {
-        _cleared = false;
-        _recorded.Clear();
+        bool cleared = false;
+        var recorded = new List<StageReplay>();
 
         Text? marker = playback is null ? null : TextMenu.MakeText("REPLAY", 432, 14, 16);
 
@@ -94,37 +91,44 @@ public sealed class ExRumiaPackage : DanmakufuScript
             if (replay is null) break; // the replayed run ended before this stage
 
             StageRun run = StartStage(new ExRumiaStage(), replay);
-            while (!run.IsFinished)
-            {
-                // Cancel stops a replay
-                if (playback is not null && Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) run.Terminate();
-                yield return Wait.Frame;
-            }
+            if (playback is not null) await CancelOnKey(run); // Cancel stops a replay
+            StageResult result = await run;
 
-            if (playback is null) _recorded.Add(replay);
-            if (run.Result != StageResult.Cleared) break;
+            if (playback is null) recorded.Add(replay);
+            if (result != StageResult.Cleared) break;
 
-            _cleared = stage == StageCount;
-            yield return Frames(30);
+            cleared = stage == StageCount;
+            await Wait.Frames(30);
         }
 
         marker?.Delete();
+        return (cleared, recorded);
+    }
+
+    // Watches the Cancel key while the stage runs
+    private static async DanmakuTask CancelOnKey(StageRun run)
+    {
+        while (!run.IsFinished)
+        {
+            if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) run.Terminate();
+            await Wait.Frame;
+        }
     }
 
     // TEndScene: the verdict and what to do next
-    private IEnumerable<Yield> EndScene()
+    private async DanmakuTask<EndChoice> EndScene(bool cleared)
     {
         var image = Background();
-        Text verdict = TextMenu.MakeText(_cleared ? "Stage Clear!" : "Game Over", 48, 120, 40);
+        Text verdict = TextMenu.MakeText(cleared ? "Stage Clear!" : "Game Over", 48, 120, 40);
 
         var menu = new TextMenu(["リプレイを保存", "タイトルへ", "最初からやり直す"], 48, 320);
         int choice;
-        while ((choice = menu.Update()) < 0) yield return Wait.Frame;
+        while ((choice = menu.Update()) < 0) await Wait.Frame;
 
-        _end = (EndChoice)choice;
         menu.Delete();
         verdict.Delete();
         image.Delete();
+        return (EndChoice)choice;
     }
 
     private Sprite2D Background()
@@ -137,10 +141,10 @@ public sealed class ExRumiaPackage : DanmakufuScript
     }
 
     // What the run just played, ready to be saved
-    private ReplayFile MakeReplay()
+    private static ReplayFile MakeReplay(List<StageReplay> recorded)
     {
         var file = new ReplayFile { PlayerName = PlayerName, Date = DateTime.Now };
-        foreach (StageReplay stage in _recorded)
+        foreach (StageReplay stage in recorded)
         {
             file.Stages.Add(stage);
             file.TotalScore += stage.Score;

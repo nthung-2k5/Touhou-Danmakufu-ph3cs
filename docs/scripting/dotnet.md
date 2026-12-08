@@ -369,6 +369,29 @@ private async DanmakuTask<int> Volley(int n) { /* ... */ return hits; }
 - A `DanmakuTask` runs once. A method overriding `IEnumerable<Yield> MainLoop()` (or a boss step's routine) may return `DanmakuTask`.
 - A wait used without awaiting it, such as a move that should only start, gets a `CS4014` warning: write `_ = Boss.MoveTo(...);`.
 
+### Scenes: one tree with typed results
+
+A `Scene<T>` is a script whose main loop is `async DanmakuTask<T> Play()`: a part of the game that runs on tasks of its own and ends with
+a result. `StartScene` runs one alongside the script (as `StartScript` does) and returns a `SceneRun<T>` to await, ask (`IsDone`,
+`Result`) or `Close()`; `PlayScene` plays one to its end:
+
+```csharp
+public sealed class ExRumiaPlural : Scene<IReadOnlyList<StepResult>>
+{
+    protected override DanmakuTask<IReadOnlyList<StepResult>> Play() => BossScene.Fight(new ExRumia01(), new ExRumiaSpell01());
+}
+
+var fight = StartScene(new ExRumiaPlural());           // in the stage
+await Wait.Until(() => fight.IsDone || Player.Current!.State == PlayerState.End);
+IReadOnlyList<StepResult> results = await PlayScene(new ExRumiaPlural());   // or wait for the result
+StageResult result = await StartStage(new MyStage(), replay);               // a stage run is awaited for its result too
+```
+
+The scene is over once `Play` has returned and every task it added has ended; closing it, or stopping the task that started it, stops
+them all at once. Like `StartScript`, it first runs next frame. `BossScene.Fight(steps)` plays a boss fight and returns one
+`StepResult(Step, Spell, Captured, Bonus)` per step. The ExRumia package awaits its screens for their choices instead of leaving them
+in fields.
+
 ## The stage and the machine
 
 The old functions are members of these; each one's tooltip names the function it replaces.

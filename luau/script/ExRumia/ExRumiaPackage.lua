@@ -8,6 +8,9 @@
 -- keys of each stage it plays are recorded so the run can be saved, and the Replay entry plays a saved one back. The pause key holds the
 -- stage and offers to carry on, end it or start again (not while a replay plays: a replay cannot be held), and each scene fades in over
 -- the picture of the one before.
+--
+-- The package is the root of one tree of scenes: the title and end screens are scenes it plays for their answer, each stage is a
+-- stage run it waits for (its Enums.StageResult), and the stage plays the boss fight as a scene of its own (ExRumiaStage.lua).
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
@@ -18,6 +21,7 @@ local ReplayScenes = require("@std/replayscenes")
 local Pause = require("@std/pause")
 local Transition = require("@std/transition")
 local TextMenu = require("@std/textmenu").TextMenu
+local Scene = require("@std/scene")
 
 local STAGE_COUNT = 2
 local PLAYER_NAME = "Rumia"
@@ -146,7 +150,7 @@ end
 return {
   mainLoop = function()
     while true do
-      local title = titleScene()
+      local title = Scene.play(titleScene)
       if title == TITLE_QUIT then
         script.close() -- ClosePackage()
         return
@@ -166,7 +170,7 @@ return {
             -- stopped from the pause screen: back to the title, or straight into another try
             choice = leftBy == "retry" and END_RETRY or END_TITLE
           else
-            choice = endScene(cleared)
+            choice = Scene.play(endScene, cleared)
           end
 
           if choice == END_SAVE_REPLAY then

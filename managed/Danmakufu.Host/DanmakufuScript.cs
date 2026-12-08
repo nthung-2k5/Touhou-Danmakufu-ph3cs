@@ -80,6 +80,25 @@ public abstract class DanmakufuScript : StageEventHandler
     }
 
     /// <summary>
+    /// Starts <paramref name="scene"/> alongside this script, on tasks of its own (as <see cref="StartScript"/>), and returns it: await it for
+    /// its result, or watch <see cref="SceneRun{T}.IsDone"/>. It first runs next frame, like a task added now.
+    /// </summary>
+    protected SceneRun<T> StartScene<T>(Scene<T> scene)
+    {
+        var tasks = new TaskManager();
+        scene.Attach(tasks, Scheduler.ScriptDirectoryOf(scene.GetType().Assembly));
+        scene.Initialize();
+        tasks.Add(scene.MainLoop());
+
+        var run = new SceneRun<T>(tasks, scene);
+        AddTask(run.Pump());
+        return run;
+    }
+
+    /// <summary>Plays <paramref name="scene"/> to its end and returns its result: <c>var choice = await PlayScene(new Title());</c>.</summary>
+    protected async DanmakuTask<T> PlayScene<T>(Scene<T> scene) => await StartScene(scene);
+
+    /// <summary>
     /// Plays <paramref name="main"/> as a stage with the default player and HUD around it (the old <c>InitializeStageScene</c> +
     /// <c>SetStageMainScript</c> + <c>StartStageScene</c>). For package scripts: poll <see cref="StageRun.IsFinished"/> /
     /// <see cref="StageRun.Result"/> to follow it. The stage is cleaned up when it ends; only one can run at a time.

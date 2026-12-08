@@ -15,6 +15,8 @@ local Enemy = require("@std/enemy")
 
 --- What a step is: set these as fields of the step's class (or in new/initialize), and define initialize and mainLoop.
 export type BossStep = {
+  --- The spell card's name, for the HUD and the spell history (nil: none).
+  title: string?,
   --- The life of the boss.
   life: number,
   --- The life of each boss when the step has several (one entry each); {life} when nil.
@@ -57,8 +59,46 @@ export type BossScene = {
   [string]: any,
 }
 
-local BossStep = {} :: { new: () -> BossStep, [string]: any }
+--- A step's values, by the names BossStep.define takes them under (`timer` is in seconds).
+export type StepData = {
+  title: string?,
+  life: number?,
+  lives: { number }?,
+  timer: number?,
+  spell: boolean?,
+  bonus: number?,
+  lastSpell: boolean?,
+  durable: boolean?,
+  requireAllDown: boolean?,
+  directory: string?,
+}
 
-local BossScene = {} :: { new: () -> BossScene, current: BossScene? }
+--- How a step of a fight ended (BossScene.fight returns one per step).
+export type StepResult = {
+  step: BossStep,
+  --- Was it a spell card?
+  spell: boolean,
+  --- Was the spell card captured?
+  captured: boolean,
+  --- What capturing it added to the score (0 when not captured).
+  bonus: number,
+}
+
+local BossStep = {} :: {
+  new: () -> BossStep,
+  --- A step declared as data: a class built on `base` (BossStep when left out) with those values, and a new() that makes one.
+  ---
+  ---     local MidnightReverie = BossStep.define(ExRumiaStep, { title = "Midnight Reverie", life = 300, timer = 60, bonus = 30000 })
+  define: ((base: any, data: StepData) -> any) & ((data: StepData) -> any),
+  [string]: any,
+}
+
+local BossScene = {} :: {
+  new: () -> BossScene,
+  current: BossScene?,
+  --- Plays a boss fight of `steps`, one after the other, in the running task (as a scene: Scene.play(BossScene.fight, steps)), and
+  --- returns how each step ended, in order.
+  fight: (steps: { BossStep }) -> { StepResult },
+}
 
 return { BossStep = BossStep, BossScene = BossScene }
