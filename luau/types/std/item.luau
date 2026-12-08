@@ -10,6 +10,26 @@ export type Item = StgObject.StgObject & {
   moveToPlayer: (self: Item) -> (),
   --- ObjItem_SetRenderScoreEnable: whether the score floats up when the item is picked up (on by default; write-only).
   renderScore: boolean,
+  --- ObjItem_SetItemID / GetInfo(INFO_ITEM_TYPE): the picture of the item data sheet a User item shows; on a built-in item, its Enums.ItemType.
+  imageId: number,
+  --- ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, an Enums.ItemMoveType.
+  moveType: number,
+  --- ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player, Enums.ItemAutoCollect values added up (All by default; write-only).
+  autoCollect: number,
+  --- ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default; write-only).
+  hitRadius: number,
+  --- ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it.
+  intersectionEnable: boolean,
+  --- ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises onItemCollect (true) or onItemCancel (false).
+  movingToPlayer: boolean,
+  --- ObjItem_Collect: the player gets the item now, wherever it is.
+  collect: (self: Item) -> (),
+  --- ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (write-only).
+  autoDelete: boolean,
+  --- ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (write-only).
+  defaultCollectMovement: boolean,
+  --- ObjItem_SetPositionRounding: the item is drawn at whole pixels (write-only).
+  positionRounding: boolean,
 }
 
 local Item = {}

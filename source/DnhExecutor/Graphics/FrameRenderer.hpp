@@ -50,6 +50,9 @@ class FrameRenderer final {
     size_t subMin{0};
     size_t subMax{0};
     RenderObject *object{nullptr}; // set: draw just this object (full-target orthographic) instead of a sub-layer range
+    // set: only fill the target (or the part of it in fillRect, in pixels from its top-left corner) with this colour, nothing drawn
+    Option<Array<GLfloat, 4>> fillColor;
+    Option<irect> fillRect;
   };
   Vec<TexturePass> mTexturePasses;
   bool mCaptureRequested{false};
@@ -104,6 +107,10 @@ public:
 
   // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame.
   void requestObjectPass(const Rc<Texture> &target, RenderObject *object, bool clear);
+
+  // Fill `target` with `color` (straight RGBA, 0-1) this frame, in order with the other passes: all of it (its depth too), or only
+  // `rect`, in pixels from its top-left corner (ClearRenderTargetA1-A3).
+  void requestFillPass(const Rc<Texture> &target, const Array<GLfloat, 4> &color, Option<irect> rect);
 
   // Where the frame was last drawn in the window, in window pixels (top-left origin): the window minus the black bars. A window
   // position maps to a frame position through it (the frame is renderSize big).

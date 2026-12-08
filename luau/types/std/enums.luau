@@ -15,6 +15,15 @@ local Enums = {
   ShotDeleteEffect = { Immediate = 0, Fade = 1, ConvertToItem = 2 },
   -- The kinds of item (what the item events report; User items are the ones of an item data sheet)
   ItemType = { OneUp = -65536, OneUpSmall = -65535, Spell = -65534, SpellSmall = -65533, Power = -65532, PowerSmall = -65531, Point = -65530, PointSmall = -65529, ScoreText = -65528, Bonus = -65527, User = 0 },
+  -- How an item moves (Item.moveType, ObjItem_SetDefinedMovePatternA1)
+  ItemMoveType = { None = 0, ToPosition = 1, Down = 2, ToPlayer = 3, ScoreText = 4 },
+  -- Which kinds of collection send an item to the player (Item.autoCollect); add them up
+  ItemAutoCollect = { None = 0, CollectAll = 1, PlayerScope = 2, CollectionLine = 4, InCircle = 8, All = 15 },
+  -- Why an item set off to the player (onItemCollect) or stopped (onItemCancel)
+  ItemCollectType = { PlayerScope = 0, CollectionLine = 1, InCircle = 2, Single = 3, CollectAll = 4 },
+  ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 },
+  -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
+  ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 },
   -- How an object moves by now (StgObject.movementType)
   MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 },
   -- The kind of an object (Obj_GetType)

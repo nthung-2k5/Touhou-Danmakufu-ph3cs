@@ -406,4 +406,6 @@ public:
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
 
   void SetImageID(int id);
+
+  int GetImageID() const { return idImage_; }
 };

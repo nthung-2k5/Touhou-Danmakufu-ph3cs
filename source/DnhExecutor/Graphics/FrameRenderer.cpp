@@ -170,6 +170,11 @@ void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *o
   mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .object = object});
 }
 
+void FrameRenderer::requestFillPass(const Rc<Texture> &target, const Array<GLfloat, 4> &color, const Option<irect> rect) {
+  if (!target) return;
+  mTexturePasses.push_back(TexturePass{.target = target, .fillColor = color, .fillRect = rect});
+}
+
 void FrameRenderer::runTexturePasses() {
   if (mTexturePasses.empty()) return;
 
@@ -181,6 +186,25 @@ void FrameRenderer::runTexturePasses() {
 
     state.bindFramebuffer(pass.target->framebuffer());
     state.clipOriginUpperLeft(true);
+
+    if (pass.fillColor) {
+      // Rows of a render target run from its top (see GLState's clip-origin note), so the rectangle needs no flip
+      if (pass.fillRect) {
+        const irect &r = *pass.fillRect;
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(r.left(), r.top(), std::max(r.size.x, 0), std::max(r.size.y, 0));
+        glClearNamedFramebufferfv(pass.target->framebuffer(), GL_COLOR, 0, pass.fillColor->data());
+        glDisable(GL_SCISSOR_TEST);
+      } else {
+        glClearNamedFramebufferfv(pass.target->framebuffer(), GL_COLOR, 0, pass.fillColor->data());
+        if (pass.target->hasDepth()) {
+          state.depth(false, true);
+          constexpr GLfloat farDepth = 1.0f;
+          glClearNamedFramebufferfv(pass.target->framebuffer(), GL_DEPTH, 0, &farDepth);
+        }
+      }
+      continue;
+    }
 
     if (pass.clear) {
       constexpr Array<GLfloat, 4> transparent{0.f, 0.f, 0.f, 0.f};

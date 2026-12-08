@@ -292,6 +292,15 @@ Enums = {
   ShotDeleteEffect = { Immediate = 0, Fade = 1, ConvertToItem = 2 },
   -- The kinds of item (what the item events report; User items are the ones of an item data sheet)
   ItemType = { OneUp = -65536, OneUpSmall = -65535, Spell = -65534, SpellSmall = -65533, Power = -65532, PowerSmall = -65531, Point = -65530, PointSmall = -65529, ScoreText = -65528, Bonus = -65527, User = 0 },
+  -- How an item moves (Item.moveType, ObjItem_SetDefinedMovePatternA1)
+  ItemMoveType = { None = 0, ToPosition = 1, Down = 2, ToPlayer = 3, ScoreText = 4 },
+  -- Which kinds of collection send an item to the player (Item.autoCollect); add them up
+  ItemAutoCollect = { None = 0, CollectAll = 1, PlayerScope = 2, CollectionLine = 4, InCircle = 8, All = 15 },
+  -- Why an item set off to the player (onItemCollect) or stopped (onItemCancel)
+  ItemCollectType = { PlayerScope = 0, CollectionLine = 1, InCircle = 2, Single = 3, CollectAll = 4 },
+  ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 },
+  -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
+  ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 },
   -- How an object moves by now (StgObject.movementType)
   MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 },
   -- The kind of an object (Obj_GetType)
@@ -428,6 +437,16 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 | --- | --- | --- |
 | `moveToPlayer` | `(self: Item) -> ()` | ObjItem_SetMoveToPlayer: the item flies to the player. |
 | `renderScore` | `boolean` | ObjItem_SetRenderScoreEnable: whether the score floats up when the item is picked up (on by default; write-only). |
+| `imageId` | `number` | ObjItem_SetItemID / GetInfo(INFO_ITEM_TYPE): the picture of the item data sheet a User item shows; on a built-in item, its Enums.ItemType. |
+| `moveType` | `number` | ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, an Enums.ItemMoveType. |
+| `autoCollect` | `number` | ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player, Enums.ItemAutoCollect values added up (All by default; write-only). |
+| `hitRadius` | `number` | ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default; write-only). |
+| `intersectionEnable` | `boolean` | ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it. |
+| `movingToPlayer` | `boolean` | ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises onItemCollect (true) or onItemCancel (false). |
+| `collect` | `(self: Item) -> ()` | ObjItem_Collect: the player gets the item now, wherever it is. |
+| `autoDelete` | `boolean` | ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (write-only). |
+| `defaultCollectMovement` | `boolean` | ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (write-only). |
+| `positionRounding` | `boolean` | ObjItem_SetPositionRounding: the item is drawn at whole pixels (write-only). |
 
 ## mathx
 
@@ -854,6 +873,8 @@ name to setTexture like a file path. Requests are carried out at the end of the 
 - `RenderTexture.render(target: string, layer: number, priorityMin: number, priorityMax: number, clear: boolean?)` - RenderToTextureA1: draws render priorities priorityMin..priorityMax (whole hundredths, 0-100: a renderPriority of 0.45 is 45) of `layer` (an Enums.RenderLayer) into `target`, hidden ones included. World content appears inside the stage frame's rectangle of the texture, laid out as on screen. `clear` (default true) empties it first.
 - `RenderTexture.renderObject(target: string, object: Objects.DanmakufuObject, clear: boolean?)` - RenderToTextureB1: draws one object into `target` in screen coordinates, even if it is hidden. `clear` defaults to false.
 - `RenderTexture.setRenderPrioritiesVisible(layer: number, priorityMin: number, priorityMax: number, visible: boolean)` - Hides or shows a range of render priorities (whole hundredths, 0-100) on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
+- `RenderTexture.create(name: string, width: number?, height: number?): boolean` - CreateRenderTarget / CreateRenderTargetEx: a render target of your own, width x height pixels (the render size if left out), kept until Texture.unload(name). False if a picture of that name is in the way.
+- `RenderTexture.clear(name: string, color: number?, rect: { left: number, top: number, right: number, bottom: number }?)` - ClearRenderTargetA1-A3: fills a render target with `color` (packed ARGB; transparent black if left out) - all of it, or only `rect` (pixels from its top-left corner) - at the end of the frame, in order with the render requests.
 - `RenderTexture.clearHiddenRenderPriorities()` - Everything visible again (ClearInvalidRenderPriority).
 
 ## replayfiles
@@ -1378,6 +1399,7 @@ The machine the game runs on: the window and the picture, how fast the game is g
 - `System.renderFps(): number`
 - `System.lastUpdateMs(): number` - GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
 - `System.lastRenderMs(): number` - GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
+- `System.saveSnapshot(path: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): (boolean, string?)` - SaveSnapShotA1-A3: writes the screen as last drawn to `path` (all of it, or `rect`), in the format its extension names unless `format` says otherwise. The same rules as Texture.save.
 - `System.isFastMode(): boolean` - IsEngineFastMode: the fast-forward key is held.
 - `System.timeMilliseconds(): number` - GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
 - `System.timeNanoseconds(): number`
@@ -1429,6 +1451,8 @@ Textures kept ready: loading a picture before the first sprite that shows it, so
 - `Texture.loadAsync(path: string): boolean` - LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing meanwhile. True if the load began (or the picture was already loaded or on its way), false if the file does not exist. Wait for it with `while Texture.pending() > 0 do yield() end`.
 - `Texture.pending(): number` - How many pictures started with loadAsync are not ready yet (one that failed to load counts as done).
 - `Texture.unload(path: string)` - RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
+- `Texture.encode(name: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): string?` - A picture encoded as an image file (a string of bytes), or nil if there is no such texture. "" is the screen as last drawn; `format` is an Enums.ImageFormat (PNG if left out).
+- `Texture.save(name: string, path: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): (boolean, string?)` - SaveRenderedTextureA1-A3: writes a picture to `path`, in the format its extension names unless `format` says otherwise. Follows the fs rules; true, or false and why.
 - `Texture.size(path: string): (number?, number?)` - GetTextureWidth / GetTextureHeight: the size of a picture in pixels, or nil if it cannot be loaded (or is still on its way from loadAsync). A picture not loaded yet is loaded now.
 
 ## transition

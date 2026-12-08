@@ -2,6 +2,28 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
+/// <summary>How an item moves (ObjItem_SetDefinedMovePatternA1); mirrors StgMovePattern_Item::ItemMoveType.</summary>
+public enum ItemMoveType
+{
+    None = 0,
+    ToPosition = 1,
+    Down = 2,
+    ToPlayer = 3,
+    ScoreText = 4,
+}
+
+/// <summary>Which kinds of collection send an item to the player (ObjItem_SetAutoCollectEnableFlags).</summary>
+[Flags]
+public enum ItemAutoCollect
+{
+    None = 0,
+    CollectAll = 1,
+    PlayerScope = 2,
+    CollectionLine = 4,
+    InCircle = 8,
+    All = CollectAll | PlayerScope | CollectionLine | InCircle,
+}
+
 /// <summary>
 /// Mirrors danmakufu::ItemType (Stg/StgItem.hpp) exactly - not a small, contiguous enum
 /// (built-in types are negative offsets from -256*256), so these values are the native ones
@@ -102,6 +124,61 @@ public sealed partial class Item : StgObject
 
     /// <summary>ObjItem_SetRenderScoreEnable: whether its score floats up when it is picked up (on by default).</summary>
     public void SetRenderScore(bool enable) => Stg_Item_SetRenderScoreEnable(Handle, enable ? 1 : 0);
+
+    /// <summary>
+    /// ObjItem_SetItemID / GetInfo(INFO_ITEM_TYPE): the picture of the item data sheet a User item shows. Read on a built-in item,
+    /// its <see cref="ItemType"/> (setting it there does nothing).
+    /// </summary>
+    public int ImageId
+    {
+        get => Stg_Item_GetImageId(Handle);
+        set => Stg_Item_SetImageId(Handle, value);
+    }
+
+    /// <summary>ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves.</summary>
+    public ItemMoveType MoveType
+    {
+        get => (ItemMoveType)Stg_Item_GetMoveType(Handle);
+        set => Stg_Item_SetMoveType(Handle, (int)value);
+    }
+
+    /// <summary>ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player (all by default).</summary>
+    public void SetAutoCollect(ItemAutoCollect kinds) => Stg_Item_SetAutoCollectFlags(Handle, (int)kinds);
+
+    /// <summary>ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default).</summary>
+    public void SetHitRadius(int radius) => Stg_Item_SetIntersectionRadius(Handle, radius);
+
+    /// <summary>ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it.</summary>
+    public bool IntersectionEnable
+    {
+        get => Stg_Item_GetIntersectionEnable(Handle) != 0;
+        set => Stg_Item_SetIntersectionEnable(Handle, value ? 1 : 0);
+    }
+
+    /// <summary>
+    /// ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises the item-collect
+    /// event (true) or the item-cancel event (false), as collection would.
+    /// </summary>
+    public bool MovingToPlayer
+    {
+        get => Stg_Item_IsMoveToPlayer(Handle) != 0;
+        set => Stg_Item_SetMoveToPlayer(Handle, value ? 1 : 0);
+    }
+
+    /// <summary>ObjItem_Collect: the player gets the item now, wherever it is.</summary>
+    public void Collect() => Stg_Item_Collect(Handle);
+
+    /// <summary>ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (on by default).</summary>
+    public void SetAutoDelete(bool enable) => Stg_Item_SetAutoDelete(Handle, enable ? 1 : 0);
+
+    /// <summary>
+    /// ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (on by default). Off leaves
+    /// the flight to the script.
+    /// </summary>
+    public void SetDefaultCollectMovement(bool enable) => Stg_Item_SetDefaultCollectMovement(Handle, enable ? 1 : 0);
+
+    /// <summary>ObjItem_SetPositionRounding: the item is drawn at whole pixels.</summary>
+    public void SetPositionRounding(bool enable) => Stg_Item_SetPositionRounding(Handle, enable ? 1 : 0);
 
     /// <summary>SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.</summary>
     public static void SetAutoDeleteClip(int left, int top, int right, int bottom) =>

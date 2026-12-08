@@ -7,6 +7,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <chrono>
 #include "../../Graphics/FrameRenderer.hpp"
+#include "../../Graphics/ImageEncode.hpp"
 #include "../../Graphics/Mesh.hpp"
 #include "../../Graphics/Shader.hpp"
 #include "../../Graphics/Texture.hpp"
@@ -983,6 +984,64 @@ void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin
   for (int32_t i = std::max(0, priorityMin); i <= priorityMax && i < 4096; ++i) {
     layers.subLayer(renderLayer, static_cast<size_t>(i)).visible = visible != 0;
   }
+}
+
+int32_t Dnh_RenderTarget_Create(const char *name, const int32_t width, const int32_t height) {
+  if (!name || !*name) return 0;
+  const Rc<Texture> target = TextureManager::instance().createRenderTarget(
+    name, static_cast<u32>(std::max(width, 0)), static_cast<u32>(std::max(height, 0))
+  );
+  if (!target || target->type() != TextureType::RENDER_TARGET) return 0;
+  preloadedTextures().insert_or_assign(String{name}, target);
+  return 1;
+}
+
+void Dnh_RenderTarget_Clear(
+  const char *name, const int32_t red, const int32_t green, const int32_t blue, const int32_t alpha, const int32_t left,
+  const int32_t top, const int32_t right, const int32_t bottom, const int32_t useRect
+) {
+  if (!name) return;
+  const Rc<Texture> target = TextureManager::instance().texture(name);
+  if (!target || target->type() != TextureType::RENDER_TARGET) return;
+  const auto unit = [](const int32_t value) { return static_cast<GLfloat>(std::clamp(value, 0, 255)) / 255.f; };
+  const Array<GLfloat, 4> color{unit(red), unit(green), unit(blue), unit(alpha)};
+  engine().frameRenderer().requestFillPass(
+    target, color, useRect != 0 ? Option<irect>{irect::fromLTRB(left, top, right, bottom)} : std::nullopt
+  );
+}
+
+namespace {
+// The bytes of the last Dnh_Image_Encode, until Dnh_Image_CopyEncoded takes them
+Vec<u8> &encodedImage() {
+  static Vec<u8> bytes;
+  return bytes;
+}
+} // namespace
+
+int32_t Dnh_Image_Encode(
+  const char *name, const int32_t left, const int32_t top, const int32_t right, const int32_t bottom, const int32_t useRect,
+  const int32_t format
+) {
+  encodedImage().clear();
+  if (!name) return 0;
+  const Rc<Texture> texture = textureToSave(name);
+  if (!texture) return 0;
+  const Option<irect> rect = useRect != 0 ? Option<irect>{irect::fromLTRB(left, top, right, bottom)} : std::nullopt;
+  Option<Vec<u8>> bytes =
+    encodeTextureImage(*texture, rect, static_cast<ImageFormat>(std::clamp(format, 0, 2)), name[0] == 0);
+  if (!bytes) return 0;
+  encodedImage() = MOVE(*bytes);
+  return static_cast<int32_t>(encodedImage().size());
+}
+
+int32_t Dnh_Image_CopyEncoded(uint8_t *out, const int32_t capacity) {
+  Vec<u8> &bytes = encodedImage();
+  if (!out || capacity <= 0) return 0;
+  const auto count = static_cast<int32_t>(std::min<usize>(bytes.size(), static_cast<usize>(capacity)));
+  std::memcpy(out, bytes.data(), static_cast<usize>(count));
+  bytes.clear();
+  bytes.shrink_to_fit();
+  return count;
 }
 
 void Dnh_ClearRenderPriorityVisibility() {

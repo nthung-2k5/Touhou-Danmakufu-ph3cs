@@ -20,6 +20,11 @@ function RenderTexture.renderObject(target: string, object: Objects.DanmakufuObj
 --- Hides or shows a range of render priorities (whole hundredths, 0-100) on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
 function RenderTexture.setRenderPrioritiesVisible(layer: number, priorityMin: number, priorityMax: number, visible: boolean): () end
 
+--- CreateRenderTarget / CreateRenderTargetEx: a render target of your own, width x height pixels (the render size if left out), kept until Texture.unload(name). False if a picture of that name is in the way.
+function RenderTexture.create(name: string, width: number?, height: number?): boolean return true end
+--- ClearRenderTargetA1-A3: fills a render target with `color` (packed ARGB; transparent black if left out) - all of it, or only `rect` (pixels from its top-left corner) - at the end of the frame, in order with the render requests.
+function RenderTexture.clear(name: string, color: number?, rect: { left: number, top: number, right: number, bottom: number }?): () end
+
 --- Everything visible again (ClearInvalidRenderPriority).
 function RenderTexture.clearHiddenRenderPriorities(): () end
 

@@ -51,6 +51,7 @@ SCALARS = {
 POINTEES = {
     "int32_t": "int",
     "uint32_t": "uint",
+    "uint8_t": "byte",
     "float": "float",
     "double": "double",
     "StgEvent": "StgEvent",
@@ -181,6 +182,7 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_Enemy_GetCirclesToPlayer": {"out": ("list", "max", 3, 1 << 10)},
     "Stg_Enemy_GetHitPositions": {"out": ("list", "max", 2, 1 << 12)},
     "Dnh_Texture_GetSize": {"out": ("out", 2)},
+    "Dnh_Image_CopyEncoded": {"out": ("list", "capacity", 1, 1 << 26)},
 }
 
 

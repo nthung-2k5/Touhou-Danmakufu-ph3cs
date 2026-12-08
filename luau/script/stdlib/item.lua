@@ -74,4 +74,49 @@ function Item:moveToPlayer() native.Stg_Item_MoveToPlayer(self.handle) end
 -- ObjItem_SetRenderScoreEnable: whether the score floats up when the item is picked up (on by default; write-only).
 property(Item, "renderScore", nil, function(self, value) native.Stg_Item_SetRenderScoreEnable(self.handle, value and 1 or 0) end)
 
+-- ObjItem_SetItemID / GetInfo(INFO_ITEM_TYPE): the picture of the item data sheet a User item shows. Read on a built-in item, its
+-- Enums.ItemType (setting it there does nothing).
+property(Item, "imageId",
+  function(self) return native.Stg_Item_GetImageId(self.handle) end,
+  function(self, value) native.Stg_Item_SetImageId(self.handle, value) end)
+
+-- ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, an Enums.ItemMoveType. Setting it replaces a
+-- movement the script gave the item.
+property(Item, "moveType",
+  function(self) return native.Stg_Item_GetMoveType(self.handle) end,
+  function(self, value) native.Stg_Item_SetMoveType(self.handle, value) end)
+
+-- ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player - Enums.ItemAutoCollect values added up
+-- (All by default; None keeps it where it is whatever the player does). Write-only.
+property(Item, "autoCollect", nil, function(self, value) native.Stg_Item_SetAutoCollectFlags(self.handle, value) end)
+
+-- ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default; the player's own item radius
+-- counts too). Write-only.
+property(Item, "hitRadius", nil, function(self, value) native.Stg_Item_SetIntersectionRadius(self.handle, value) end)
+
+-- ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it (true by default).
+property(Item, "intersectionEnable",
+  function(self) return native.Stg_Item_GetIntersectionEnable(self.handle) ~= 0 end,
+  function(self, value) native.Stg_Item_SetIntersectionEnable(self.handle, value and 1 or 0) end)
+
+-- ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is being collected - on its way to the player. Setting it true raises
+-- onItemCollect (Enums.ItemCollectType.Single), false onItemCancel (Enums.ItemCancelType.Single), as collection would.
+property(Item, "movingToPlayer",
+  function(self) return native.Stg_Item_IsMoveToPlayer(self.handle) ~= 0 end,
+  function(self, value) native.Stg_Item_SetMoveToPlayer(self.handle, value and 1 or 0) end)
+
+-- ObjItem_Collect: the player gets the item now, wherever it is (even with intersectionEnable false).
+function Item:collect() native.Stg_Item_Collect(self.handle) end
+
+-- ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (true by default; write-only).
+property(Item, "autoDelete", nil, function(self, value) native.Stg_Item_SetAutoDelete(self.handle, value and 1 or 0) end)
+
+-- ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (true by default). False leaves
+-- the flight to the script, which hears of the collection in onItemCollect. Write-only.
+property(Item, "defaultCollectMovement", nil,
+  function(self, value) native.Stg_Item_SetDefaultCollectMovement(self.handle, value and 1 or 0) end)
+
+-- ObjItem_SetPositionRounding: the item is drawn at whole pixels (write-only).
+property(Item, "positionRounding", nil, function(self, value) native.Stg_Item_SetPositionRounding(self.handle, value and 1 or 0) end)
+
 return Item

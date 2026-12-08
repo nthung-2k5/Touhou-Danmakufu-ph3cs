@@ -2270,6 +2270,80 @@ int32_t Stg_Enemy_GetShotHitCount(const int32_t handle) {
   return enemy ? static_cast<int32_t>(enemy->GetIntersectedPlayerShotCount()) : 0;
 }
 
+void Stg_Item_SetImageId(const int32_t handle, const int32_t imageId) {
+  if (auto *item = dynamic_cast<StgItemObject_User *>(getStgItem(handle))) item->SetImageID(imageId);
+}
+
+int32_t Stg_Item_GetImageId(const int32_t handle) {
+  StgItemObject *item = getStgItem(handle);
+  if (!item) return 0;
+  if (const auto *user = dynamic_cast<StgItemObject_User *>(item)) return user->GetImageID();
+  return static_cast<int32_t>(item->itemType);
+}
+
+void Stg_Item_SetMoveType(const int32_t handle, const int32_t moveType) {
+  using MoveType = StgMovePattern_Item::ItemMoveType;
+  if (moveType < 0 || moveType > static_cast<int32_t>(MoveType::ScoreText)) return;
+  if (StgItemObject *item = getStgItem(handle)) item->SetMoveType(static_cast<MoveType>(moveType));
+}
+
+int32_t Stg_Item_GetMoveType(const int32_t handle) {
+  StgItemObject *item = getStgItem(handle);
+  return item ? static_cast<int32_t>(item->GetMoveType()) : 0;
+}
+
+void Stg_Item_SetAutoCollectFlags(const int32_t handle, const int32_t flags) {
+  if (StgItemObject *item = getStgItem(handle)) item->moveToPlayerFlags = flags & StgItemObject::MoveToPlayerFlag_All;
+}
+
+void Stg_Item_SetIntersectionRadius(const int32_t handle, const int32_t radius) {
+  // kept squared, as the pickup test compares squared distances
+  const auto r = static_cast<uint32_t>(std::max(radius, 0));
+  if (StgItemObject *item = getStgItem(handle)) item->itemIntersectRadius = r * r;
+}
+
+void Stg_Item_SetIntersectionEnable(const int32_t handle, const int32_t enable) {
+  if (StgItemObject *item = getStgItem(handle)) item->isIntersectEnable = enable != 0;
+}
+
+int32_t Stg_Item_GetIntersectionEnable(const int32_t handle) {
+  StgItemObject *item = getStgItem(handle);
+  return item && item->isIntersectEnable ? 1 : 0;
+}
+
+void Stg_Item_SetMoveToPlayer(const int32_t handle, const int32_t enable) {
+  StgItemObject *item = getStgItem(handle);
+  if (!item || item->isMovingToPlayer == (enable != 0)) return;
+  item->isMovingToPlayer = enable != 0;
+  if (item->isMovingToPlayer) {
+    item->NotifyItemCollectEvent(StgItemObject::CollectType::Single, 0);
+  } else {
+    item->NotifyItemCancelEvent(StgItemObject::CancelType::Single);
+  }
+}
+
+int32_t Stg_Item_IsMoveToPlayer(const int32_t handle) {
+  StgItemObject *item = getStgItem(handle);
+  return item && item->isMovingToPlayer ? 1 : 0;
+}
+
+void Stg_Item_Collect(const int32_t handle) {
+  StgItemObject *item = getStgItem(handle);
+  if (item && !item->IsDeleted()) item->Intersect(nullptr, nullptr);
+}
+
+void Stg_Item_SetAutoDelete(const int32_t handle, const int32_t enable) {
+  if (StgItemObject *item = getStgItem(handle)) item->canAutoDelete = enable != 0;
+}
+
+void Stg_Item_SetDefaultCollectMovement(const int32_t handle, const int32_t enable) {
+  if (StgItemObject *item = getStgItem(handle)) item->isDefaultCollectionMove = enable != 0;
+}
+
+void Stg_Item_SetPositionRounding(const int32_t handle, const int32_t enable) {
+  if (StgItemObject *item = getStgItem(handle)) item->isRoundingPosition = enable != 0;
+}
+
 double Stg_GetLastFrameUpdateMs() { return engine().fps().lastUpdateMs(); }
 
 double Stg_GetLastFrameRenderMs() { return engine().fps().lastRenderMs(); }

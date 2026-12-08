@@ -893,6 +893,52 @@ static int l_Dnh_ClearRenderPriorityVisibility(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_RenderTarget_Create(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t width = luau::checkInteger<int32_t>(L, 2);
+  const int32_t height = luau::checkInteger<int32_t>(L, 3);
+  const int32_t result = Dnh_RenderTarget_Create(name, width, height);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_RenderTarget_Clear(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t red = luau::checkInteger<int32_t>(L, 2);
+  const int32_t green = luau::checkInteger<int32_t>(L, 3);
+  const int32_t blue = luau::checkInteger<int32_t>(L, 4);
+  const int32_t alpha = luau::checkInteger<int32_t>(L, 5);
+  const int32_t left = luau::checkInteger<int32_t>(L, 6);
+  const int32_t top = luau::checkInteger<int32_t>(L, 7);
+  const int32_t right = luau::checkInteger<int32_t>(L, 8);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 9);
+  const int32_t useRect = luau::checkInteger<int32_t>(L, 10);
+  Dnh_RenderTarget_Clear(name, red, green, blue, alpha, left, top, right, bottom, useRect);
+  return 0;
+}
+
+static int l_Dnh_Image_Encode(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t left = luau::checkInteger<int32_t>(L, 2);
+  const int32_t top = luau::checkInteger<int32_t>(L, 3);
+  const int32_t right = luau::checkInteger<int32_t>(L, 4);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 5);
+  const int32_t useRect = luau::checkInteger<int32_t>(L, 6);
+  const int32_t format = luau::checkInteger<int32_t>(L, 7);
+  const int32_t result = Dnh_Image_Encode(name, left, top, right, bottom, useRect, format);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Image_CopyEncoded(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 67108864);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_Image_CopyEncoded(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
 static int l_Dnh_Camera_Set(lua_State *L) {
   const float focusX = static_cast<float>(luaL_checknumber(L, 1));
   const float focusY = static_cast<float>(luaL_checknumber(L, 2));
@@ -3624,6 +3670,103 @@ static int l_Stg_Enemy_GetShotHitCount(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Item_SetImageId(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t imageId = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetImageId(handle, imageId);
+  return 0;
+}
+
+static int l_Stg_Item_GetImageId(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetImageId(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetMoveType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t moveType = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetMoveType(handle, moveType);
+  return 0;
+}
+
+static int l_Stg_Item_GetMoveType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetMoveType(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetAutoCollectFlags(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t flags = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetAutoCollectFlags(handle, flags);
+  return 0;
+}
+
+static int l_Stg_Item_SetIntersectionRadius(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t radius = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetIntersectionRadius(handle, radius);
+  return 0;
+}
+
+static int l_Stg_Item_SetIntersectionEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetIntersectionEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_GetIntersectionEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetIntersectionEnable(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetMoveToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetMoveToPlayer(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_IsMoveToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_IsMoveToPlayer(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_Collect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Item_Collect(handle);
+  return 0;
+}
+
+static int l_Stg_Item_SetAutoDelete(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetAutoDelete(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_SetDefaultCollectMovement(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetDefaultCollectMovement(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_SetPositionRounding(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetPositionRounding(handle, enable);
+  return 0;
+}
+
 static int l_Stg_GetLastFrameUpdateMs(lua_State *L) {
   const double result = Stg_GetLastFrameUpdateMs();
   lua_pushnumber(L, static_cast<double>(result));
@@ -3767,6 +3910,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_RenderObjectToTexture", l_Dnh_RenderObjectToTexture},
   {"Dnh_SetRenderPriorityVisible", l_Dnh_SetRenderPriorityVisible},
   {"Dnh_ClearRenderPriorityVisibility", l_Dnh_ClearRenderPriorityVisibility},
+  {"Dnh_RenderTarget_Create", l_Dnh_RenderTarget_Create},
+  {"Dnh_RenderTarget_Clear", l_Dnh_RenderTarget_Clear},
+  {"Dnh_Image_Encode", l_Dnh_Image_Encode},
+  {"Dnh_Image_CopyEncoded", l_Dnh_Image_CopyEncoded},
   {"Dnh_Camera_Set", l_Dnh_Camera_Set},
   {"Dnh_Fog_Set", l_Dnh_Fog_Set},
   {"Dnh_Camera_SetYaw", l_Dnh_Camera_SetYaw},
@@ -4104,6 +4251,20 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Enemy_GetDamageRateShot", l_Stg_Enemy_GetDamageRateShot},
   {"Stg_Enemy_GetDamageRateSpell", l_Stg_Enemy_GetDamageRateSpell},
   {"Stg_Enemy_GetShotHitCount", l_Stg_Enemy_GetShotHitCount},
+  {"Stg_Item_SetImageId", l_Stg_Item_SetImageId},
+  {"Stg_Item_GetImageId", l_Stg_Item_GetImageId},
+  {"Stg_Item_SetMoveType", l_Stg_Item_SetMoveType},
+  {"Stg_Item_GetMoveType", l_Stg_Item_GetMoveType},
+  {"Stg_Item_SetAutoCollectFlags", l_Stg_Item_SetAutoCollectFlags},
+  {"Stg_Item_SetIntersectionRadius", l_Stg_Item_SetIntersectionRadius},
+  {"Stg_Item_SetIntersectionEnable", l_Stg_Item_SetIntersectionEnable},
+  {"Stg_Item_GetIntersectionEnable", l_Stg_Item_GetIntersectionEnable},
+  {"Stg_Item_SetMoveToPlayer", l_Stg_Item_SetMoveToPlayer},
+  {"Stg_Item_IsMoveToPlayer", l_Stg_Item_IsMoveToPlayer},
+  {"Stg_Item_Collect", l_Stg_Item_Collect},
+  {"Stg_Item_SetAutoDelete", l_Stg_Item_SetAutoDelete},
+  {"Stg_Item_SetDefaultCollectMovement", l_Stg_Item_SetDefaultCollectMovement},
+  {"Stg_Item_SetPositionRounding", l_Stg_Item_SetPositionRounding},
   {"Stg_GetLastFrameUpdateMs", l_Stg_GetLastFrameUpdateMs},
   {"Stg_GetLastFrameRenderMs", l_Stg_GetLastFrameRenderMs},
   {"Stg_DrainEvents", l_Stg_DrainEvents},

@@ -32,6 +32,20 @@ Enums.ItemType = {
   Point = -65530, PointSmall = -65529, ScoreText = -65528, Bonus = -65527, User = 0,
 }
 
+-- How an item moves (Item.moveType, ObjItem_SetDefinedMovePatternA1): not at all by itself (None), to a point (ToPosition), falling
+-- (Down, the default), to the player (ToPlayer), or floating up as score text (ScoreText)
+Enums.ItemMoveType = { None = 0, ToPosition = 1, Down = 2, ToPlayer = 3, ScoreText = 4 }
+
+-- Which kinds of collection send an item to the player (Item.autoCollect, ObjItem_SetAutoCollectEnableFlags); add them up
+Enums.ItemAutoCollect = { None = 0, CollectAll = 1, PlayerScope = 2, CollectionLine = 4, InCircle = 8, All = 15 }
+
+-- Why an item set off to the player (the collectType of onItemCollect) or stopped (the cancelType of onItemCancel)
+Enums.ItemCollectType = { PlayerScope = 0, CollectionLine = 1, InCircle = 2, Single = 3, CollectAll = 4 }
+Enums.ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 }
+
+-- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
+Enums.ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 }
+
 -- How an object moves by now (StgObject.movementType): by a heading and a speed (Angle), by a velocity along each axis (XY), by one
 -- turned by an angle (XYWithAngle), towards a point (Line), as an item does (Item), or in no way yet (None)
 Enums.MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 }

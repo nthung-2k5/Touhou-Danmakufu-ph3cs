@@ -634,6 +634,38 @@ DNH_INTEROP_API double Stg_Enemy_GetDamageRateShot(int32_t handle);
 DNH_INTEROP_API double Stg_Enemy_GetDamageRateSpell(int32_t handle);
 DNH_INTEROP_API int32_t Stg_Enemy_GetShotHitCount(int32_t handle);
 
+// --- Item objects (ObjItem_*) ---
+// ObjItem_SetItemID: the picture of the item data sheet a User item shows. ObjItem_GetInfo(INFO_ITEM_TYPE): that picture for a User
+// item, the Enums.ItemType for a built-in one.
+DNH_INTEROP_API void Stg_Item_SetImageId(int32_t handle, int32_t imageId);
+DNH_INTEROP_API int32_t Stg_Item_GetImageId(int32_t handle);
+// ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, StgMovePattern_Item::ItemMoveType (0 none,
+// 1 to a point, 2 down, 3 to the player, 4 as score text).
+DNH_INTEROP_API void Stg_Item_SetMoveType(int32_t handle, int32_t moveType);
+DNH_INTEROP_API int32_t Stg_Item_GetMoveType(int32_t handle);
+// ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player (bits: 1 CollectAllItems, 2 the
+// player's item scope, 4 the collection line, 8 CollectItemsInCircle; 15 all, the default; 0 none).
+DNH_INTEROP_API void Stg_Item_SetAutoCollectFlags(int32_t handle, int32_t flags);
+// ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default; the player's own item
+// radius counts too).
+DNH_INTEROP_API void Stg_Item_SetIntersectionRadius(int32_t handle, int32_t radius);
+// ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player can pick the item up by touching it.
+DNH_INTEROP_API void Stg_Item_SetIntersectionEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API int32_t Stg_Item_GetIntersectionEnable(int32_t handle);
+// ObjItem_SetMoveToPlayer / IsMoveToPlayer: starts (raising the item-collect event) or stops (raising item-cancel) the item's
+// flight to the player, as collection would.
+DNH_INTEROP_API void Stg_Item_SetMoveToPlayer(int32_t handle, int32_t enable);
+DNH_INTEROP_API int32_t Stg_Item_IsMoveToPlayer(int32_t handle);
+// ObjItem_Collect: the player gets the item now, wherever it is (even with intersection off).
+DNH_INTEROP_API void Stg_Item_Collect(int32_t handle);
+// ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (on by default).
+DNH_INTEROP_API void Stg_Item_SetAutoDelete(int32_t handle, int32_t enable);
+// ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (on by default; off leaves the
+// movement to the script, for the item-collect event).
+DNH_INTEROP_API void Stg_Item_SetDefaultCollectMovement(int32_t handle, int32_t enable);
+// ObjItem_SetPositionRounding: the item is drawn at whole pixels.
+DNH_INTEROP_API void Stg_Item_SetPositionRounding(int32_t handle, int32_t enable);
+
 // GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed: how long the last frame's logic (scripts and stage) and its drawing took, in
 // milliseconds. Wall-clock times: never let them steer anything a replay has to repeat.
 DNH_INTEROP_API double Stg_GetLastFrameUpdateMs();

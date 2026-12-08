@@ -31,4 +31,22 @@ public static partial class RenderTexture
 
     /// <summary>Everything visible again. (ClearInvalidRenderPriority)</summary>
     public static void ClearHiddenRenderPriorities() => Dnh_ClearRenderPriorityVisibility();
+
+    /// <summary>
+    /// CreateRenderTarget / CreateRenderTargetEx: a render target of your own, <paramref name="width"/> x <paramref name="height"/>
+    /// pixels (0, 0: the render size), kept until <see cref="Texture.Unload"/>. False if a picture of that name is in the way. A
+    /// target that exists already keeps its size.
+    /// </summary>
+    public static bool Create(string name, int width = 0, int height = 0) => Dnh_RenderTarget_Create(name, width, height) != 0;
+
+    /// <summary>
+    /// ClearRenderTargetA1-A3: fills a render target with <paramref name="color"/> (transparent black when null) - all of it, or
+    /// only <paramref name="rect"/> (pixels from its top-left corner) - at the end of the frame, in order with the render requests.
+    /// </summary>
+    public static void Clear(string name, Rgba? color = null, (int Left, int Top, int Right, int Bottom)? rect = null)
+    {
+        var c = color ?? new Rgba(0, 0, 0, 0);
+        var (left, top, right, bottom) = rect ?? (0, 0, 0, 0);
+        Dnh_RenderTarget_Clear(name, c.R, c.G, c.B, c.A, left, top, right, bottom, rect is null ? 0 : 1);
+    }
 }

@@ -31,6 +31,26 @@ function RenderTexture.setRenderPrioritiesVisible(layer, priorityMin, priorityMa
   native.Dnh_SetRenderPriorityVisible(layer, whole(priorityMin), whole(priorityMax), visible and 1 or 0)
 end
 
+-- CreateRenderTarget / CreateRenderTargetEx: a render target of your own, `width` x `height` pixels (the render size if left out),
+-- kept until Texture.unload(name). Use its name like a reserved one. True, or false if a picture of that name is in the way. A target
+-- that exists already keeps its size.
+function RenderTexture.create(name, width, height)
+  return native.Dnh_RenderTarget_Create(name, width or 0, height or 0) ~= 0
+end
+
+-- ClearRenderTargetA1-A3: fills a render target with `color` (packed ARGB, see @std/color; transparent black if left out) - all of
+-- it, or only `rect` ({left, top, right, bottom}, pixels from its top-left corner). Like render, it is carried out at the end of the
+-- frame, in order with the render requests.
+function RenderTexture.clear(name, color, rect)
+  local argb = color or 0
+  local a, r, g, b = (argb // 0x1000000) % 256, (argb // 0x10000) % 256, (argb // 0x100) % 256, argb % 256
+  if rect then
+    native.Dnh_RenderTarget_Clear(name, r, g, b, a, rect.left, rect.top, rect.right, rect.bottom, 1)
+  else
+    native.Dnh_RenderTarget_Clear(name, r, g, b, a, 0, 0, 0, 0, 0)
+  end
+end
+
 -- Everything visible again (ClearInvalidRenderPriority).
 function RenderTexture.clearHiddenRenderPriorities() native.Dnh_ClearRenderPriorityVisibility() end
 

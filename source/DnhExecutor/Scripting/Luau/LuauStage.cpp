@@ -6,6 +6,7 @@
 #include "LuauBackend.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
+#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Scripting/Interop/StgInterop.hpp"
 
 #include <lua.h>
@@ -263,6 +264,22 @@ int stageConfigWindowTitle(lua_State *L) {
   return 1;
 }
 
+// stage.encodeImage(name, left, top, right, bottom, useRect, format): texture `name` ("" for the screen) encoded as an image file, as a
+// string of bytes, or nil if there is no such texture (Dnh_Image_Encode). @std/texture writes it with fs, under the file rules.
+int stageEncodeImage(lua_State *L) {
+  const char *name = luaL_checkstring(L, 1);
+  const auto arg = [L](const int index) { return static_cast<int32_t>(luaL_checkinteger(L, index)); };
+  const int32_t size = Dnh_Image_Encode(name, arg(2), arg(3), arg(4), arg(5), lua_toboolean(L, 6) ? 1 : 0, arg(7));
+  if (size <= 0) {
+    lua_pushnil(L);
+    return 1;
+  }
+  Vec<uint8_t> bytes(static_cast<usize>(size));
+  const int32_t copied = Dnh_Image_CopyEncoded(bytes.data(), size);
+  lua_pushlstring(L, reinterpret_cast<const char *>(bytes.data()), static_cast<size_t>(copied));
+  return 1;
+}
+
 // stage.setReplayCommonData(name, bytes): keeps a common data area in the replay the stage records. True, or false when the stage
 // records nothing (or the area is too big, or the replay already holds too many).
 int stageSetReplayCommonData(lua_State *L) {
@@ -427,6 +444,7 @@ const NativeEntry STAGE_NATIVES[] = {
   {"sceneDone", stageSceneDone},
   {"isReplay", stageIsReplay},
   {"configWindowTitle", stageConfigWindowTitle},
+  {"encodeImage", stageEncodeImage},
   {"setReplayCommonData", stageSetReplayCommonData},
   {"getReplayCommonData", stageGetReplayCommonData},
   {"setPaused", stageSetPaused},

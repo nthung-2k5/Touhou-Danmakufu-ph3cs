@@ -36,6 +36,12 @@ function System.renderFps() return native.Stg_GetCurrentRenderFps() end
 function System.lastUpdateMs() return native.Stg_GetLastFrameUpdateMs() end
 function System.lastRenderMs() return native.Stg_GetLastFrameRenderMs() end
 
+-- SaveSnapShotA1-A3: writes the screen as last drawn to `path` (all of it, or `rect` = {left, top, right, bottom}), in the format its
+-- extension names unless `format` (an Enums.ImageFormat) says otherwise. The same rules as Texture.save; true, or false and why.
+function System.saveSnapshot(path, rect, format)
+  return require("@std/texture").save("", path, rect, format)
+end
+
 -- IsEngineFastMode: the fast-forward key is held.
 function System.isFastMode() return native.Stg_IsFastMode() ~= 0 end
 

@@ -49,6 +49,13 @@ public static class GameSystem
     /// <summary>GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.</summary>
     public static double LastRenderMs => Stg_GetLastFrameRenderMs();
 
+    /// <summary>
+    /// SaveSnapShotA1-A3: writes the screen as last drawn to <paramref name="path"/> (all of it, or <paramref name="rect"/>), in the
+    /// format its extension names unless <paramref name="format"/> says otherwise.
+    /// </summary>
+    public static bool SaveSnapshot(string path, (int Left, int Top, int Right, int Bottom)? rect = null, ImageFormat? format = null) =>
+        Texture.Save("", path, rect, format);
+
     /// <summary>IsEngineFastMode: the fast-forward key is held.</summary>
     public static bool IsFastMode => Stg_IsFastMode() != 0;
 

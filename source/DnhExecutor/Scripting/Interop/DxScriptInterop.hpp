@@ -248,6 +248,27 @@ DNH_INTEROP_API void Dnh_RenderObjectToTexture(const char *target, int32_t objec
 DNH_INTEROP_API void Dnh_SetRenderPriorityVisible(int32_t layer, int32_t priorityMin, int32_t priorityMax, int32_t visible);
 DNH_INTEROP_API void Dnh_ClearRenderPriorityVisibility(); // everything visible again
 
+// CreateRenderTarget / CreateRenderTargetEx: a render target called `name`, width x height pixels (0, 0: the render size), kept
+// until Dnh_Texture_Unload lets go of it. Returns 1, or 0 if a texture of that name that is no render target is in the way. A
+// target that exists already keeps its size.
+DNH_INTEROP_API int32_t Dnh_RenderTarget_Create(const char *name, int32_t width, int32_t height);
+// ClearRenderTargetA1-A3: fills the target with a colour (0-255 each) this frame, in order with the render-to-texture requests:
+// all of it, or with useRect the rectangle left, top, right, bottom (pixels from its top-left corner).
+DNH_INTEROP_API void Dnh_RenderTarget_Clear(
+  const char *name, int32_t red, int32_t green, int32_t blue, int32_t alpha, int32_t left, int32_t top, int32_t right,
+  int32_t bottom, int32_t useRect
+);
+
+// SaveSnapShotA1-A3 / SaveRenderedTextureA1-A3, without the file: encodes texture `name` ("" for the screen as last drawn, opaque)
+// - all of it, or with useRect the rectangle left, top, right, bottom - as a file of `format` (0 PNG, 1 BMP, 2 JPEG) and keeps the
+// bytes for Dnh_Image_CopyEncoded. Returns how many bytes, or 0 if there is no such texture. A render target holds what was drawn
+// into it by the end of the last frame. The script writes the file itself, so the file access rules apply.
+DNH_INTEROP_API int32_t Dnh_Image_Encode(
+  const char *name, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t useRect, int32_t format
+);
+// Copies up to `capacity` bytes of the last Dnh_Image_Encode into out (and forgets them); returns how many.
+DNH_INTEROP_API int32_t Dnh_Image_CopyEncoded(uint8_t *out, int32_t capacity);
+
 // The 3D camera (SetCameraFocusX/Y/Z, SetCameraRadius, SetCameraElevationAngle, SetCameraAzimuthAngle; angles in degrees) and
 // the fog (SetFogParam / SetFogEnable). 3D objects in the World layer are drawn through this camera.
 DNH_INTEROP_API void Dnh_Camera_Set(

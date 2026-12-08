@@ -26,6 +26,8 @@ function System.renderFps(): number return 0 end
 function System.lastUpdateMs(): number return 0 end
 --- GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
 function System.lastRenderMs(): number return 0 end
+--- SaveSnapShotA1-A3: writes the screen as last drawn to `path` (all of it, or `rect`), in the format its extension names unless `format` says otherwise. The same rules as Texture.save.
+function System.saveSnapshot(path: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): (boolean, string?) return true, nil end
 --- IsEngineFastMode: the fast-forward key is held.
 function System.isFastMode(): boolean return false end
 --- GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.

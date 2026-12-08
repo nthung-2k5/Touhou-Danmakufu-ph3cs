@@ -761,6 +761,33 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_ClearRenderPriorityVisibility();
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int, int> Fn_Dnh_RenderTarget_Create;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_RenderTarget_Create(string name, int width, int height)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Dnh_RenderTarget_Create(p_name, width, height);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int, int, int, int, int, int, int, int, void> Fn_Dnh_RenderTarget_Clear;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_RenderTarget_Clear(string name, int red, int green, int blue, int alpha, int left, int top, int right, int bottom, int useRect)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Dnh_RenderTarget_Clear(p_name, red, green, blue, alpha, left, top, right, bottom, useRect);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int, int, int, int, int, int> Fn_Dnh_Image_Encode;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Image_Encode(string name, int left, int top, int right, int bottom, int useRect, int format)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Dnh_Image_Encode(p_name, left, top, right, bottom, useRect, format);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int> Fn_Dnh_Image_CopyEncoded;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Image_CopyEncoded(byte* @out, int capacity)
+    {
+        return Fn_Dnh_Image_CopyEncoded(@out, capacity);
+    }
     private static delegate* unmanaged[Cdecl]<float, float, float, float, float, float, void> Fn_Dnh_Camera_Set;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Camera_Set(float focusX, float focusY, float focusZ, float radius, float elevationDegrees, float azimuthDegrees)
@@ -2792,6 +2819,90 @@ internal static unsafe partial class Native
     internal static int Stg_Enemy_GetShotHitCount(int handle)
     {
         return Fn_Stg_Enemy_GetShotHitCount(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetImageId;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetImageId(int handle, int imageId)
+    {
+        Fn_Stg_Item_SetImageId(handle, imageId);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Item_GetImageId;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Item_GetImageId(int handle)
+    {
+        return Fn_Stg_Item_GetImageId(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetMoveType;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetMoveType(int handle, int moveType)
+    {
+        Fn_Stg_Item_SetMoveType(handle, moveType);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Item_GetMoveType;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Item_GetMoveType(int handle)
+    {
+        return Fn_Stg_Item_GetMoveType(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetAutoCollectFlags;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetAutoCollectFlags(int handle, int flags)
+    {
+        Fn_Stg_Item_SetAutoCollectFlags(handle, flags);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetIntersectionRadius;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetIntersectionRadius(int handle, int radius)
+    {
+        Fn_Stg_Item_SetIntersectionRadius(handle, radius);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetIntersectionEnable;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetIntersectionEnable(int handle, int enable)
+    {
+        Fn_Stg_Item_SetIntersectionEnable(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Item_GetIntersectionEnable;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Item_GetIntersectionEnable(int handle)
+    {
+        return Fn_Stg_Item_GetIntersectionEnable(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetMoveToPlayer;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetMoveToPlayer(int handle, int enable)
+    {
+        Fn_Stg_Item_SetMoveToPlayer(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Item_IsMoveToPlayer;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Item_IsMoveToPlayer(int handle)
+    {
+        return Fn_Stg_Item_IsMoveToPlayer(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Item_Collect;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_Collect(int handle)
+    {
+        Fn_Stg_Item_Collect(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetAutoDelete;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetAutoDelete(int handle, int enable)
+    {
+        Fn_Stg_Item_SetAutoDelete(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetDefaultCollectMovement;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetDefaultCollectMovement(int handle, int enable)
+    {
+        Fn_Stg_Item_SetDefaultCollectMovement(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Item_SetPositionRounding;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Item_SetPositionRounding(int handle, int enable)
+    {
+        Fn_Stg_Item_SetPositionRounding(handle, enable);
     }
     private static delegate* unmanaged[Cdecl]<double> Fn_Stg_GetLastFrameUpdateMs;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
