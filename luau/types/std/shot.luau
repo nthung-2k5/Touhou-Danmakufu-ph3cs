@@ -156,17 +156,8 @@ function Shot.inCircle(owner: number, x: number, y: number, radius: number): { S
 --- `deleteType` is an Enums.ShotDeleteType, `effect` an Enums.ShotDeleteEffect, `owner` an Enums.ShotOwner.
 function Shot.deleteInCircle(deleteType: number, effect: number, owner: number, cx: number, cy: number, radius: number?): () end
 
---- A bullet at (x, y) moving at `speed` px/frame toward `angle` degrees (0 = +X, increasing clockwise). nil if the shot cap was
---- reached or no stage is active. `owner` is an Enums.ShotOwner (default Enemy).
-function Shot.createA1(x: number, y: number, speed: number, angle: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
 --- A player shot with a damage and a penetration (how many hits it survives).
 function Shot.createPlayerShot(x: number, y: number, speed: number, angle: number, damage: number, penetration: number, shotDataId: number): Shot? return nil end
---- createA1 plus a constant acceleration (px/frame^2, capped at maxSpeed).
-function Shot.createA2(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
---- createA2 with an angular velocity too (degrees per frame, added to the travel angle every frame).
-function Shot.createA2Ex(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, angularVelocity: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
---- The velocity given as (speedX, speedY) px/frame instead of speed and angle.
-function Shot.createB1(x: number, y: number, speedX: number, speedY: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
 --- A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.
 function Shot.createLooseLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
 --- A "telegraphed beam" laser: a fixed-direction ray that appears after `delay` frames and deletes itself after `deleteFrame` frames (0 = never).

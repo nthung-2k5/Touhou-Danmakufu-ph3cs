@@ -42,11 +42,8 @@ public sealed class RingAttack : BossStep
 
         while (Boss.Life > 0)
         {
-            Player player = Player.Current!;
-            double toPlayer = Deg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
-
-            for (int i = 0; i < 12; i++)
-                Shot.CreateA1(Boss.X, Boss.Y, 2.5f, (float)(toPlayer + i * 30), DS.BALL_M_RED, 15);
+            // Twelve shots in a ring, the first one aimed at the player
+            Shot.Fire(Boss.X, Boss.Y, new BulletStyle(DS.BALL_M_RED, Delay: 15), Motion.Linear(speed: 2.5, aim: true), Shape.Ring(12));
 
             for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
                 yield return Wait.Frame;
@@ -73,6 +70,8 @@ local Class = require("@std/class")
 local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 local Stage = require("@std/stage")
 local Collider = require("@std/collider")
 
@@ -90,7 +89,9 @@ function Ring:mainLoop()
   boss:collider { hurtbox = Collider.circle(32), body = Collider.circle(24) }
   task.wait(60)
   while boss.life > 0 do
-    for i = 0, 11 do Shot.createA1(boss.x, boss.y, 2.5, i * 30, DS.BALL_M_RED, 15) end
+    Shot.fire(boss.x, boss.y, {
+      style = DS.BALL_M_RED, delay = 15, shape = Shape.ring{ n = 12 }, motion = Motion.linear{ speed = 2.5, aim = true },
+    })
     task.wait(40)
   end
   boss:delete()

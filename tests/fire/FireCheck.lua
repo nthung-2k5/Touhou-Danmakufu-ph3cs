@@ -1,11 +1,11 @@
 --@kind stage
 --@title Fire check
---@text Test stage of fire_check: bullets from descriptions against the old create and addPattern calls
+--@text Test stage of fire_check: bullets from shapes and emitters against the loops of single bullets they replace
 
 -- Run by tests/collision/RunCollisionTest.cmake (fire_check in tests/CMakeLists.txt). Every pattern is fired twice from the same
--- random seed: once from a description (Shot.fire, obj:emit) and once the old way (Shot.createA1 / createA2, addPattern,
--- addPatternEx). The two sets of shots must be the same, number for number, every frame. Prints one PASS or FAIL line per check and
--- a summary the test looks for.
+-- random seed: once from a description with a shape or an emitter, and once as a script loop firing single bullets (Shot.fireOne)
+-- the way the old CreateShotA1 / A2 loops did. The two sets of shots must be the same, number for number, every frame. Prints one
+-- PASS or FAIL line per check and a summary the test looks for.
 local Player = require("@std/player")
 local Shot = require("@std/shot")
 local Stage = require("@std/stage")
@@ -65,8 +65,12 @@ return {
         style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 12 }, motion = Motion.accel{ speed = 7, angle = 16, accel = -0.4, max = 4 },
       })
       local made = {}
-      for i = 0, 359, 30 do made[#made + 1] = Shot.createA2(192, 120, 7, i + 16, -0.4, 4, DS.RICE_S_BLUE, 0) end
-      same("a ring is a loop of createA2", fired, made, 90)
+      for i = 0, 359, 30 do
+        made[#made + 1] = Shot.fireOne(192, 120, {
+          style = DS.RICE_S_BLUE, delay = 0, motion = Motion.accel{ speed = 7, angle = i + 16, accel = -0.4, max = 4 },
+        })
+      end
+      same("a ring is a loop of single bullets", fired, made, 90)
     end
 
     -- ExRumia's thrown shots: random speed and angle per bullet, speed drawn first
@@ -81,7 +85,9 @@ return {
       for i = 0, 7 do
         local speed = Stage.rand(0.5, 1.5)
         local angle = Stage.rand(0, 360)
-        made[#made + 1] = Shot.createA1(150, 150, speed, i * 45 + angle, DS.BALL_S_BLUE, 10)
+        made[#made + 1] = Shot.fireOne(150, 150, {
+          style = DS.BALL_S_BLUE, delay = 10, motion = Motion.linear{ speed = speed, angle = i * 45 + angle },
+        })
       end
       same("random numbers are drawn per bullet", fired, made, 60)
     end
@@ -97,26 +103,27 @@ return {
       local made = {}
       for offset = -30, 30, 15 do
         for layer = 0, 2 do
-          made[#made + 1] = Shot.createA1(x, y, 3 + layer * 0.75, offset + toPlayer, DS.RICE_S_RED, 30)
+          made[#made + 1] = Shot.fireOne(x, y, {
+            style = DS.RICE_S_RED, delay = 30, motion = Motion.linear{ speed = 3 + layer * 0.75, angle = offset + toPlayer },
+          })
         end
       end
       same("an aimed, stacked spread is the loop it replaces", fired, made, 60)
     end
 
-    -- SampleA03 and ExRumia's ball: later changes, reset (addPattern) and partial (addPatternEx, relative to the player)
+    -- SampleA03 and ExRumia's ball: later changes, a reset and a partial one relative to the player, kept by every bullet of a ring
     do
-      local motion = Motion.accel{ speed = 5, angle = 10, accel = -0.10, max = 1 }
-        :after(40, Motion.linear{ speed = 2, angle = 200 })
-        :after(70, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
-      local fired = Shot.fire(240, 100, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = motion })
+      local function motion(angle)
+        return Motion.accel{ speed = 5, angle = angle, accel = -0.10, max = 1 }
+          :after(40, Motion.linear{ speed = 2, angle = 200 })
+          :after(70, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
+      end
+      local fired = Shot.fire(240, 100, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = motion(10) })
       local made = {}
       for angle = 0, 359, 15 do
-        local shot = Shot.createA2(240, 100, 5, angle + 10, -0.10, 1, DS.RICE_S_BLUE, 30)
-        shot:addPattern(40, 2, 200)
-        shot:addPatternEx(70, { speed = 3, angle = 0, acceleration = 0, maxSpeed = 3, angularVelocity = 0, relativeTo = player })
-        made[#made + 1] = shot
+        made[#made + 1] = Shot.fireOne(240, 100, { style = DS.RICE_S_BLUE, delay = 30, motion = motion(angle + 10) })
       end
-      same("later changes are addPattern and addPatternEx", fired, made, 120)
+      same("later changes are kept by every bullet of a shape", fired, made, 120)
     end
 
     -- Shots start `radius` from the fire point
@@ -127,7 +134,7 @@ return {
       for _, shot in ipairs(fired) do shot:delete() end
     end
 
-    -- An emitter fires what a task looping createA1 would, from where the carrier is, on the same frames
+    -- An emitter fires what a task looping over single bullets would, from where the carrier is, on the same frames
     do
       local Enums = require("@std/enums")
       local function clear()
@@ -163,10 +170,12 @@ return {
 
       clear()
       Stage.setRandSeed(5)
-      local ball = Shot.createA1(60, 60, 1.5, 30, DS.BALL_L_BLUE, 0)
+      local ball = Shot.fireOne(60, 60, { style = DS.BALL_L_BLUE, delay = 0, motion = Motion.linear{ speed = 1.5, angle = 30 } })
       local looped = record({ [ball.handle] = true }, function(frame)
         if frame % 3 == 0 and frame < 12 then
-          Shot.createA1(ball.x, ball.y, Stage.rand(0.5, 1.5), Stage.rand(0, 360), DS.BALL_S_BLUE, 0)
+          local speed = Stage.rand(0.5, 1.5)
+          local angle = Stage.rand(0, 360)
+          Shot.fireOne(ball.x, ball.y, { style = DS.BALL_S_BLUE, delay = 0, motion = Motion.linear{ speed = speed, angle = angle } })
         end
       end)
       check("an emitter fires what a task loop did", emitted, looped)

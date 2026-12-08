@@ -89,7 +89,7 @@ public sealed partial class Shot : StgObject
 
     internal static Shot FromHandle(int handle) => new(handle);
 
-    /// <summary>Loads a shot-data sheet (the classic #ShotData script format) - call at least once before <see cref="CreateA1"/> so a given shotDataId resolves to a real texture/hitbox.</summary>
+    /// <summary>Loads a shot-data sheet (the classic #ShotData script format) - call at least once before <see cref="Fire"/> so a given shotDataId resolves to a real texture/hitbox.</summary>
     public static bool LoadEnemyShotData(string path) => Stg_LoadEnemyShotData(path) != 0;
 
     public static bool LoadPlayerShotData(string path) => Stg_LoadPlayerShotData(path) != 0;
@@ -108,48 +108,10 @@ public sealed partial class Shot : StgObject
         (int)type, (int)effect, (int)owner, cx, cy, radius ?? 0f, radius.HasValue ? 1 : 0
     );
 
-    /// <summary>
-    /// Spawns a bullet at (x, y) moving at <paramref name="speed"/> px/frame toward
-    /// <paramref name="angleDegrees"/> (0 = +X, increasing clockwise - the original Danmakufu
-    /// convention). Returns null if the native shot cap was hit or no stage is active yet.
-    /// </summary>
-    public static Shot? CreateA1(
-        float x, float y, float speed, float angleDegrees, int shotDataId, int delay, ShotOwner owner = ShotOwner.Enemy
-    )
-    {
-        int handle = Stg_CreateShotA1(x, y, speed, angleDegrees, shotDataId, delay, (int)owner);
-        return handle < 0 ? null : new Shot(handle);
-    }
-
     /// <summary>CreatePlayerShotA1: a player shot with damage and penetration (how many hits it survives), using the sheet loaded by <see cref="LoadPlayerShotData"/>.</summary>
     public static Shot? CreatePlayerShot(float x, float y, double speed, double angleDegrees, double damage, double penetration, int shotDataId)
     {
         int handle = Stg_CreatePlayerShotA1(x, y, speed, angleDegrees, damage, penetration, shotDataId);
-        return handle < 0 ? null : new Shot(handle);
-    }
-
-    /// <summary>The old CreateShotA2: <see cref="CreateA1"/> plus a constant acceleration (px/frame^2, capped at <paramref name="maxSpeed"/>).</summary>
-    public static Shot? CreateA2(
-        float x, float y, float speed, float angleDegrees, float accel, float maxSpeed, int shotDataId, int delay,
-        ShotOwner owner = ShotOwner.Enemy) =>
-        CreateA2(x, y, speed, angleDegrees, accel, maxSpeed, 0f, shotDataId, delay, owner);
-
-    /// <summary>Same as <see cref="CreateA1"/>, plus a constant acceleration (px/frame^2, capped at maxSpeed) and angular velocity (degrees/frame, added to the travel angle every frame).</summary>
-    public static Shot? CreateA2(
-        float x, float y, float speed, float angleDegrees, float accel, float maxSpeed, float angularVelocityDegrees,
-        int shotDataId, int delay, ShotOwner owner = ShotOwner.Enemy
-    )
-    {
-        int handle = Stg_CreateShotA2(
-            x, y, speed, angleDegrees, accel, maxSpeed, angularVelocityDegrees, shotDataId, delay, (int)owner
-        );
-        return handle < 0 ? null : new Shot(handle);
-    }
-
-    /// <summary>Velocity given directly as (speedX, speedY) px/frame instead of speed+angle - for shots that don't need an angle-based move pattern.</summary>
-    public static Shot? CreateB1(float x, float y, float speedX, float speedY, int shotDataId, int delay, ShotOwner owner = ShotOwner.Enemy)
-    {
-        int handle = Stg_CreateShotB1(x, y, speedX, speedY, shotDataId, delay, (int)owner);
         return handle < 0 ? null : new Shot(handle);
     }
 

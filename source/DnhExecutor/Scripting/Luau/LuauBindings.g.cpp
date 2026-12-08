@@ -9,7 +9,7 @@
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Scripting/Interop/StgInterop.hpp"
 
-// The engine's C ABI as the Luau table `native`: native.Stg_CreateShotA1(x, y, ...) and so on. Numbers in, numbers out;
+// The engine's C ABI as the Luau table `native`: native.Stg_GetShotCountAll() and so on. Numbers in, numbers out;
 // pointer parameters become tables or extra results (see tools/gen_bindings.py BUFFERS).
 namespace danmakufu {
 namespace {
@@ -1552,48 +1552,6 @@ static int l_Stg_LoadPlayerShotData(lua_State *L) {
   return 1;
 }
 
-static int l_Stg_CreateShotA1(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float speed = static_cast<float>(luaL_checknumber(L, 3));
-  const float angle = static_cast<float>(luaL_checknumber(L, 4));
-  const int32_t idShot = luau::checkInteger<int32_t>(L, 5);
-  const int32_t delay = luau::checkInteger<int32_t>(L, 6);
-  const int32_t ownerType = luau::checkInteger<int32_t>(L, 7);
-  const int32_t result = Stg_CreateShotA1(x, y, speed, angle, idShot, delay, ownerType);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateShotA2(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float speed = static_cast<float>(luaL_checknumber(L, 3));
-  const float angle = static_cast<float>(luaL_checknumber(L, 4));
-  const float accel = static_cast<float>(luaL_checknumber(L, 5));
-  const float maxSpeed = static_cast<float>(luaL_checknumber(L, 6));
-  const float angularVelocity = static_cast<float>(luaL_checknumber(L, 7));
-  const int32_t idShot = luau::checkInteger<int32_t>(L, 8);
-  const int32_t delay = luau::checkInteger<int32_t>(L, 9);
-  const int32_t ownerType = luau::checkInteger<int32_t>(L, 10);
-  const int32_t result = Stg_CreateShotA2(x, y, speed, angle, accel, maxSpeed, angularVelocity, idShot, delay, ownerType);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateShotB1(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float speedX = static_cast<float>(luaL_checknumber(L, 3));
-  const float speedY = static_cast<float>(luaL_checknumber(L, 4));
-  const int32_t idShot = luau::checkInteger<int32_t>(L, 5);
-  const int32_t delay = luau::checkInteger<int32_t>(L, 6);
-  const int32_t ownerType = luau::checkInteger<int32_t>(L, 7);
-  const int32_t result = Stg_CreateShotB1(x, y, speedX, speedY, idShot, delay, ownerType);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
 static int l_Stg_Fire(lua_State *L) {
   const std::vector<double> specValues = luau::readNumberArray<double>(L, 1, 65536);
   const float x = static_cast<float>(luaL_checknumber(L, 2));
@@ -2377,31 +2335,6 @@ static int l_Stg_Move_SetDestAtFrame(lua_State *L) {
   const int32_t frames = luau::checkInteger<int32_t>(L, 4);
   const int32_t lerpType = luau::checkInteger<int32_t>(L, 5);
   Stg_Move_SetDestAtFrame(handle, x, y, frames, lerpType);
-  return 0;
-}
-
-static int l_Stg_Move_AddPatternA1(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const double speed = static_cast<double>(luaL_checknumber(L, 3));
-  const double angle = static_cast<double>(luaL_checknumber(L, 4));
-  Stg_Move_AddPatternA1(handle, frame, speed, angle);
-  return 0;
-}
-
-static int l_Stg_Move_AddPattern(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const double speed = static_cast<double>(luaL_checknumber(L, 3));
-  const double angle = static_cast<double>(luaL_checknumber(L, 4));
-  const double accel = static_cast<double>(luaL_checknumber(L, 5));
-  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 6));
-  const double angularVelocity = static_cast<double>(luaL_checknumber(L, 7));
-  const double angularAccel = static_cast<double>(luaL_checknumber(L, 8));
-  const double angularMax = static_cast<double>(luaL_checknumber(L, 9));
-  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 10);
-  const int32_t relativeHandle = luau::checkInteger<int32_t>(L, 11);
-  Stg_Move_AddPattern(handle, frame, speed, angle, accel, maxSpeed, angularVelocity, angularAccel, angularMax, shotDataId, relativeHandle);
   return 0;
 }
 
@@ -4080,9 +4013,6 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Text_GetTotalHeight", l_Dnh_Text_GetTotalHeight},
   {"Stg_LoadEnemyShotData", l_Stg_LoadEnemyShotData},
   {"Stg_LoadPlayerShotData", l_Stg_LoadPlayerShotData},
-  {"Stg_CreateShotA1", l_Stg_CreateShotA1},
-  {"Stg_CreateShotA2", l_Stg_CreateShotA2},
-  {"Stg_CreateShotB1", l_Stg_CreateShotB1},
   {"Stg_Fire", l_Stg_Fire},
   {"Stg_Emitter_Create", l_Stg_Emitter_Create},
   {"Stg_Emitter_Stop", l_Stg_Emitter_Stop},
@@ -4182,8 +4112,6 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Rand", l_Stg_Rand},
   {"Stg_RandInt", l_Stg_RandInt},
   {"Stg_Move_SetDestAtFrame", l_Stg_Move_SetDestAtFrame},
-  {"Stg_Move_AddPatternA1", l_Stg_Move_AddPatternA1},
-  {"Stg_Move_AddPattern", l_Stg_Move_AddPattern},
   {"Stg_Move_SetAcceleration", l_Stg_Move_SetAcceleration},
   {"Stg_Move_SetMaxSpeed", l_Stg_Move_SetMaxSpeed},
   {"Stg_Move_SetAngularVelocity", l_Stg_Move_SetAngularVelocity},

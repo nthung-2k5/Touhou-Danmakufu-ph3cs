@@ -69,31 +69,9 @@ function Shot.fireOne(x, y, spec)
   return StgObject.wrap(Shot, handles[1] or -1)
 end
 
--- A bullet at (x, y) moving at `speed` px/frame toward `angle` degrees (0 = +X, increasing clockwise). Nil if the shot cap was
--- reached or no stage is active.
-function Shot.createA1(x, y, speed, angle, shotDataId, delay, owner)
-  return wrap(native.Stg_CreateShotA1(x, y, speed, angle, shotDataId, delay, owner or ENEMY))
-end
-
 -- CreatePlayerShotA1: a player shot with a damage and a penetration (how many hits it survives).
 function Shot.createPlayerShot(x, y, speed, angle, damage, penetration, shotDataId)
   return wrap(native.Stg_CreatePlayerShotA1(x, y, speed, angle, damage, penetration, shotDataId))
-end
-
--- CreateShotA2: createA1 plus a constant acceleration (px/frame^2, capped at maxSpeed).
-function Shot.createA2(x, y, speed, angle, acceleration, maxSpeed, shotDataId, delay, owner)
-  return wrap(native.Stg_CreateShotA2(x, y, speed, angle, acceleration, maxSpeed, 0, shotDataId, delay, owner or ENEMY))
-end
-
--- createA2 with an angular velocity too (degrees per frame, added to the travel angle every frame).
-function Shot.createA2Ex(x, y, speed, angle, acceleration, maxSpeed, angularVelocity, shotDataId, delay, owner)
-  return wrap(native.Stg_CreateShotA2(
-    x, y, speed, angle, acceleration, maxSpeed, angularVelocity, shotDataId, delay, owner or ENEMY))
-end
-
--- CreateShotB1: the velocity given as (speedX, speedY) px/frame instead of speed and angle.
-function Shot.createB1(x, y, speedX, speedY, shotDataId, delay, owner)
-  return wrap(native.Stg_CreateShotB1(x, y, speedX, speedY, shotDataId, delay, owner or ENEMY))
 end
 
 -- A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.

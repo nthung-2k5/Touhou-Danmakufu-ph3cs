@@ -6,6 +6,7 @@
 -- Stage.closeStage().
 local DS = require("@std/ds")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
 local Stage = require("@std/stage")
 
 return {
@@ -13,9 +14,10 @@ return {
     task.wait(60)
 
     -- Shots can be fired from anywhere: here, a falling line every half second for ten seconds
+    local falling = { style = DS.RICE_S_BLUE, delay = 10, motion = Motion.linear{ speed = 2, angle = 90 } }
     for _ = 1, 20 do
       for x = 40, Stage.frameWidth() - 1, 60 do
-        Shot.createA1(x, 0, 2, 90, DS.RICE_S_BLUE, 10)
+        Shot.fire(x, 0, falling)
       end
 
       task.wait(30)

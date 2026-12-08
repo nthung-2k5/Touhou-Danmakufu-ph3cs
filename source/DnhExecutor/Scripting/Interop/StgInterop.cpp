@@ -65,24 +65,6 @@ int32_t Stg_LoadPlayerShotData(const char *pathUtf8) {
   return stage->GetShotManager()->LoadPlayerShotData(pathUtf8) ? 1 : 0;
 }
 
-int32_t Stg_CreateShotA1(
-  const float x, const float y, const float speed, const float angle, const int32_t idShot, const int32_t delay,
-  const int32_t ownerType
-) {
-  StgStageController *stage = currentStage();
-  if (!stage) return -1;
-  return stg::createShotA1(*stage, x, y, speed, angle, idShot, delay, ownerType);
-}
-
-int32_t Stg_CreateShotA2(
-  const float x, const float y, const float speed, const float angle, const float accel, const float maxSpeed,
-  const float angularVelocity, const int32_t idShot, const int32_t delay, const int32_t ownerType
-) {
-  StgStageController *stage = currentStage();
-  if (!stage) return -1;
-  return stg::createShotA2(*stage, x, y, speed, angle, accel, maxSpeed, angularVelocity, idShot, delay, ownerType);
-}
-
 namespace {
 bool parseSpec(const double *spec, const int32_t count, stg::FireSpec &out, const char *what) {
   String error;
@@ -138,36 +120,6 @@ void Stg_Animation_Set(const int32_t handle, const char *name, const double valu
 int32_t Stg_Animation_IsPlaying(const int32_t handle, const char *name) {
   StgStageController *stage = currentStage();
   return stage && name && stage->GetAnimators().clip(handle) == name ? 1 : 0;
-}
-
-int32_t Stg_CreateShotB1(
-  const float x, const float y, const float speedX, const float speedY, const int32_t idShot, const int32_t delay,
-  const int32_t ownerType
-) {
-  StgStageController *stage = currentStage();
-  if (!stage) return -1;
-
-  StgShotManager *shotManager = stage->GetShotManager();
-  if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return -1;
-
-  Rc<StgNormalShotObject> obj(new StgNormalShotObject(stage));
-  const int id = stage->GetMainObjectManager()->AddObject(obj);
-  if (id < 0) return -1;
-
-  shotManager->AddShot(obj);
-
-  obj->SetX(x);
-  obj->SetY(y);
-  obj->SetShotDataID(idShot);
-  obj->SetDelay(delay);
-  obj->SetOwnerType(ownerType);
-
-  auto pattern = std::make_unique<StgMovePattern_XY>(obj.get());
-  pattern->SetSpeedX(speedX);
-  pattern->SetSpeedY(speedY);
-  obj->SetPattern(MOVE(pattern));
-
-  return id;
 }
 
 int32_t Stg_CreateLooseLaserA1(
@@ -1565,40 +1517,6 @@ void Stg_Move_SetDestAtFrame(
   auto pattern = std::make_unique<StgMovePattern_Line_Frame>(obj);
   pattern->SetAtFrame(x, y, frames, Math::Lerp::GetFunc<double, double>(type), Math::Lerp::GetFuncDifferential<double>(type));
   obj->SetPattern(MOVE(pattern));
-}
-
-void Stg_Move_AddPatternA1(const int32_t handle, const int32_t frame, const double speed, const double angle) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-
-  auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
-  pattern->AddCommand(StgMovePattern_Angle::SET_ZERO, 0);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
-  obj->AddPattern(frame, MOVE(pattern));
-}
-
-void Stg_Move_AddPattern(
-  const int32_t handle, const int32_t frame, const double speed, const double angle, const double accel,
-  const double maxSpeed, const double angularVelocity, const double angularAccel, const double angularMax,
-  const int32_t shotDataId, const int32_t relativeHandle
-) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-
-  auto pattern = std::make_unique<StgMovePattern_Angle>(obj);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPEED, speed);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_ANGLE, angle, Math::DegreeToRadian(angle));
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_ACCEL, accel);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_SPMAX, maxSpeed);
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_AGVEL, angularVelocity, Math::DegreeToRadian(angularVelocity));
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_AGACC, angularAccel, Math::DegreeToRadian(angularAccel));
-  pattern->AddCommandChecked(StgMovePattern_Angle::SET_AGMAX, angularMax, Math::DegreeToRadian(angularMax));
-
-  if (shotDataId != static_cast<int32_t>(StgMovePattern::NO_CHANGE)) pattern->shotDataId = shotDataId;
-  if (relativeHandle >= 0) pattern->SetRelativeObject(relativeHandle);
-
-  obj->AddPattern(frame, MOVE(pattern));
 }
 
 void Stg_Move_SetAcceleration(const int32_t handle, const double acceleration) {

@@ -1,6 +1,7 @@
 --!strict
 -- The stage-side API added with the shot, player, enemy, item and system natives, as a script uses it (checked against the typed stubs by the luau_types test).
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
 local Item = require("@std/item")
 local Enemy = require("@std/enemy")
 local Collider = require("@std/collider")
@@ -43,8 +44,8 @@ return {
 
     local shots = {}
     for i = 1, 12 do
-      local s = Shot.createA1(192, 100, 2, i * 30, DS.BALL_M_RED, 20)
-      if s then
+      local s = Shot.fireOne(192, 100, { style = DS.BALL_M_RED, delay = 20, motion = Motion.linear{ speed = 2, angle = i * 30 } })
+      if not s.isDeleted then
         s.delay = 12
         s.graphic = DS.BALL_M_BLUE
         s.owner = Enums.ShotOwner.Enemy

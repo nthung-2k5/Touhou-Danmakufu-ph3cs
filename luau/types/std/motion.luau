@@ -18,7 +18,7 @@ export type Options = {
 
 export type Motion = {
   --- A copy that changes to `motion` `frames` frames after the bullet is fired. A `linear` there zeroes what it does not set
-  --- (addPattern); `accel` sets all five numbers; `change` only what it gives (addPatternEx).
+  --- (the old ObjMove_AddPatternA1); `accel` sets all five numbers; `change` only what it gives (ObjMove_AddPatternA2..A5).
   after: (self: Motion, frames: number, motion: Motion) -> Motion,
 }
 

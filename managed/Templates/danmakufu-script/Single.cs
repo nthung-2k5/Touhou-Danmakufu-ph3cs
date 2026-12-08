@@ -22,11 +22,8 @@ public sealed class MyAttack : BossStep
 
         while (Boss.Life > 0)
         {
-            Player player = Player.Current!;
-            double toPlayer = Deg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
-
-            for (int i = 0; i < 12; i++)
-                Shot.CreateA1(Boss.X, Boss.Y, 2.5f, (float)(toPlayer + i * 30), DS.BALL_M_RED, 15);
+            // Twelve shots in a ring, the first one aimed at the player
+            Shot.Fire(Boss.X, Boss.Y, new BulletStyle(DS.BALL_M_RED, Delay: 15), Motion.Linear(speed: 2.5, aim: true), Shape.Ring(12));
 
             for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
             {

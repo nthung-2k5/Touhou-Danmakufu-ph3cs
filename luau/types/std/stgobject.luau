@@ -4,18 +4,6 @@
 local Types = require("@std/types")
 local BulletSpec = require("@std/bulletspec")
 
-export type MovePatternOptions = {
-  speed: number?,
-  angle: number?,
-  acceleration: number?,
-  maxSpeed: number?,
-  angularVelocity: number?,
-  angularAcceleration: number?,
-  angularMax: number?,
-  shotDataId: number?,
-  relativeTo: StgObject?,
-}
-
 --- What addPatternXY changes (B1..B3): what is left out stays as it is.
 export type XYPatternOptions = {
   speedX: number?,
@@ -121,10 +109,6 @@ export type StgObject = {
   --- Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists -
   --- natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires.
   emit: (self: StgObject, options: EmitOptions) -> Emitter,
-  --- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.
-  addPattern: (self: StgObject, frame: number, speed: number, angle: number) -> (),
-  --- ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is.
-  addPatternEx: (self: StgObject, frame: number, options: MovePatternOptions) -> (),
   --- ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis.
   addPatternXY: (self: StgObject, frame: number, options: XYPatternOptions) -> (),
   --- ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn.
@@ -196,7 +180,7 @@ export type StgObject = {
 }
 
 local StgObject = {}
---- The value that leaves a parameter of addPatternEx unchanged.
+--- The value that leaves a parameter of a movement pattern unchanged.
 StgObject.NO_CHANGE = -0x1000000
 --- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
 StgObject.UNCAPPED = 0x1000000

@@ -7,7 +7,7 @@ local Enums = require("@std/enums")
 
 local StgObject = Class.define()
 
--- The value that leaves a parameter of addPatternEx unchanged (StgMovePattern::NO_CHANGE)
+-- The value that leaves a parameter of a movement pattern unchanged (StgMovePattern::NO_CHANGE)
 StgObject.NO_CHANGE = -0x1000000
 
 -- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
@@ -32,7 +32,7 @@ function StgObject:spawn(fn, ...) return task.spawnFor(self.handle, fn, ...) end
 
 -- The running task belongs to the object from here on (instead of the object it belonged to, if any): it ends at its next wait once
 -- the object is deleted. If the object is already gone the task ends right here.
---   local ball = Shot.createA2(...)
+--   local ball = Shot.fireOne(x, y, { style = DS.BALL_L_RED, motion = Motion.accel{ ... } })
 --   task.wait(60)
 --   ball:ownTask() -- the rest only runs while the ball exists
 function StgObject:ownTask() task.setOwner(self.handle) end
@@ -145,24 +145,6 @@ property(StgObject, "directionAngle",
 function StgObject:moveTo(x, y, frames, lerp)
   native.Stg_Move_SetDestAtFrame(self.handle, x, y, frames, lerp or Enums.LerpType.Linear)
   return frames
-end
-
--- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.
-function StgObject:addPattern(frame, speed, angle)
-  native.Stg_Move_AddPatternA1(self.handle, frame, speed, angle)
-end
-
--- ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names (speed, angle, acceleration, maxSpeed,
--- angularVelocity, angularAcceleration, angularMax, shotDataId, relativeTo - an object the angle is relative to, e.g. the
--- player for aimed shots). What is left out stays as it is.
-function StgObject:addPatternEx(frame, options)
-  local keep = StgObject.NO_CHANGE
-  local relativeTo = options.relativeTo
-  native.Stg_Move_AddPattern(
-    self.handle, frame,
-    options.speed or keep, options.angle or keep, options.acceleration or keep, options.maxSpeed or keep,
-    options.angularVelocity or keep, options.angularAcceleration or keep, options.angularMax or keep,
-    options.shotDataId or keep, relativeTo and relativeTo.handle or -1)
 end
 
 -- ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. `options`: speedX, speedY, accelerationX,

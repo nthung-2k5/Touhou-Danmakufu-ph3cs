@@ -9,6 +9,7 @@
 local DS = require("@std/ds")
 local Player = require("@std/player")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
 local Stage = require("@std/stage")
 local Config = require("./Config")
 
@@ -31,7 +32,7 @@ return {
 
     for _ = 1, Config.bullets do
       local x, y, angle = anywhere()
-      keep(Shot.createA2Ex(x, y, 1, angle, 0, 0, 3, DS.BALL_S_RED, 0))
+      keep(Shot.fireOne(x, y, { style = DS.BALL_S_RED, motion = Motion.accel{ speed = 1, angle = angle, accel = 0, max = 0, spin = 3 } }))
     end
 
     for _ = 1, Config.lasers do

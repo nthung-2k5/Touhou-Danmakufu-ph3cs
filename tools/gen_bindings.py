@@ -288,7 +288,7 @@ def render_luau(functions: list[Function]) -> str:
         '#include "LuauBindingSupport.hpp"',
         *[f'#include "Scripting/Interop/{h}"' for h in headers],
         "",
-        "// The engine's C ABI as the Luau table `native`: native.Stg_CreateShotA1(x, y, ...) and so on. Numbers in, numbers out;",
+        "// The engine's C ABI as the Luau table `native`: native.Stg_GetShotCountAll() and so on. Numbers in, numbers out;",
         "// pointer parameters become tables or extra results (see tools/gen_bindings.py BUFFERS).",
         "namespace danmakufu {",
         "namespace {",

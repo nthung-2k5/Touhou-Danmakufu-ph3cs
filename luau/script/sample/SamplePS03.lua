@@ -13,8 +13,9 @@ local Enums = require("@std/enums")
 local Objects = require("@std/objects")
 local Types = require("@std/types")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 local Stage = require("@std/stage")
-local Player = require("@std/player")
 local RenderTexture = require("@std/rendertexture")
 local IceMountain = require("@std/icemountain")
 local Shader = require("@std/shader")
@@ -22,10 +23,12 @@ local Shader = require("@std/shader")
 local SamplePS03 = Class.define(SampleBoss)
 SamplePS03.restY = 120
 
+local RING = Motion.accel{ speed = 5, angle = 0, accel = -0.10, max = 1 }
+  :after(60, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
+
 function SamplePS03.new() return setmetatable({ frame = 0 }, SamplePS03) end
 
 function SamplePS03:initialize()
-  self.player = Player.current()
   SampleBoss.initialize(self)
   task.spawn(self.waveCircle, self)
 end
@@ -36,12 +39,8 @@ function SamplePS03:attack(ex, ey)
   end
 
   if self.frame == 180 then
-    for angle = 0, 359, 15 do
-      local shot = Shot.createA2(ex, ey, 5, angle, -0.10, 1, DS.RICE_S_BLUE, 30)
-      if shot then
-        shot:addPatternEx(60, { speed = 3, angle = 0, acceleration = 0, maxSpeed = 3, angularVelocity = 0, relativeTo = self.player })
-      end
-    end
+    -- 24 slowing shots that turn toward the player after a second
+    Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = RING })
     self.frame = 0
   end
   self.frame = self.frame + 1

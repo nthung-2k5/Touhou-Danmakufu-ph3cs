@@ -43,9 +43,8 @@ public sealed class FirstAttack : BossStep
 
         while (Boss.Life > 0)
         {
-            double toPlayer = Deg.Atan2(Player.Current!.Y - Boss.Y, Player.Current!.X - Boss.X);
-            for (int i = 0; i < 12; i++)
-                Shot.CreateA1(Boss.X, Boss.Y, 2.5f, (float)(toPlayer + i * 30), DS.BALL_M_RED, 15);
+            // Twelve shots in a ring, the first one aimed at the player
+            Shot.Fire(Boss.X, Boss.Y, new BulletStyle(DS.BALL_M_RED, Delay: 15), Motion.Linear(speed: 2.5, aim: true), Shape.Ring(12));
 
             for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
             {
@@ -81,8 +80,8 @@ public sealed class SpellCard : BossStep
         {
             // A fan of shots that sweeps from side to side
             double sweep = 90 + Math.Sin(turn * 0.15) * 50;
-            for (int i = -3; i <= 3; i++)
-                Shot.CreateA1(Boss.X, Boss.Y, 2f, (float)(sweep + i * 12), DS.RICE_S_BLUE, 10);
+            Shot.Fire(Boss.X, Boss.Y, new BulletStyle(DS.RICE_S_BLUE, Delay: 10), Motion.Linear(speed: 2, angle: sweep),
+                Shape.Spread(7, arc: 72));
 
             turn++;
             for (int frame = 0; frame < 8 && Boss.Life > 0; frame++)

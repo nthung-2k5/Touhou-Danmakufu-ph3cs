@@ -159,8 +159,8 @@ Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = RING, motion = SLO
 | later | `motion:after(frames, m)`: a `linear` there zeroes everything else, an `accel` sets all five numbers, `Motion.change{...}` only what it gives (with `aim`, relative to the player at that moment) |
 
 Any number of a motion may be `Rng.range(a, b)` or `Rng.angle()`: **each bullet draws its own** from the stage's random generator when
-it is fired (speed, then angle, then the rest, bullet by bullet in shape order), so replays stay the same. A description makes the
-same shots as `Shot.createA1` / `createA2` and `addPattern` / `addPatternEx` with the same numbers.
+it is fired (speed, then angle, then the rest, bullet by bullet in shape order), so replays stay the same. A description moves its
+shots as the old `CreateShotA1` / `A2` and `ObjMove_AddPatternA1..A5` did with the same numbers; those calls are gone.
 
 `Shot.fire` returns the shots it made (fewer at the shot cap). `Shot.fireOne` returns one shot, never nil: at the cap it is a dead
 shot that is deleted and on which every call does nothing.

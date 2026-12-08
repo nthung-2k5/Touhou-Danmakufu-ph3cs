@@ -88,7 +88,7 @@ public sealed class MyPackageStage : DanmakufuScript
         for (int i = 0; i < 20; i++)
         {
             for (int x = 40; x < Stage.FrameWidth; x += 60)
-                Shot.CreateA1(x, 0, 2, 90, DS.RICE_S_BLUE, 10);
+                Shot.Fire(x, 0, new BulletStyle(DS.RICE_S_BLUE, Delay: 10), Motion.Linear(speed: 2, angle: 90));
 
             yield return Wait.Frames(30);
         }

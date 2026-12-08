@@ -29,7 +29,7 @@ public enum LerpType
 /// </summary>
 public abstract partial class StgObject : IEquatable<StgObject>
 {
-    /// <summary>Value for "leave this parameter unchanged" in <see cref="AddPattern(int, double, double)"/> (StgMovePattern::NO_CHANGE).</summary>
+    /// <summary>Value for "leave this parameter unchanged" in a movement pattern such as <see cref="AddPatternXY"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;
 
     protected internal int Handle { get; }
@@ -113,28 +113,6 @@ public abstract partial class StgObject : IEquatable<StgObject>
         Stg_Move_SetDestAtFrame(Handle, x, y, frames, (int)lerp);
         return Wait.Frames(frames);
     }
-
-    /// <summary>ObjMove_AddPatternA1: after <paramref name="frame"/> frames, restart movement with this speed and angle.</summary>
-    public void AddPattern(int frame, double speed, double angle) => Stg_Move_AddPatternA1(Handle, frame, speed, angle);
-
-    /// <summary>
-    /// ObjMove_AddPatternA2..A5: after <paramref name="frame"/> frames change speed/angle/acceleration/max speed/angular
-    /// velocity (degrees per frame)... Leave a value at <see cref="NoChange"/> to keep it. <paramref name="relativeTo"/>
-    /// makes the angle relative to another object (e.g. the player, for aimed shots).
-    /// </summary>
-    public void AddPattern(
-        int frame,
-        double speed = NoChange,
-        double angle = NoChange,
-        double acceleration = NoChange,
-        double maxSpeed = NoChange,
-        double angularVelocity = NoChange,
-        double angularAcceleration = NoChange,
-        double angularMax = NoChange,
-        int shotDataId = (int)NoChange,
-        StgObject? relativeTo = null) =>
-        Stg_Move_AddPattern(Handle, frame, speed, angle, acceleration, maxSpeed, angularVelocity,
-            angularAcceleration, angularMax, shotDataId, relativeTo?.Handle ?? -1);
 
     public void SetTexture(string path) => Stg_Object_SetTexture(Handle, path);
 

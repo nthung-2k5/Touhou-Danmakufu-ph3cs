@@ -50,7 +50,7 @@ public static class Rng
 /// starts as <see cref="Linear"/> or <see cref="Accel"/> and may change later with <see cref="After"/>, counting from when the bullet
 /// is fired. Any number may be an <see cref="Rng.Range"/>.
 /// <code>Motion.Accel(speed: 5, angle: 90, accel: -0.08f, max: 0).After(60, Motion.Linear(speed: 5, angle: 135))</code>
-/// A bullet made this way is the same as one made by <c>Shot.CreateA1</c> / <c>CreateA2</c> and <c>AddPattern</c> with the same numbers.
+/// A bullet made this way moves as the old CreateShotA1 / A2 and ObjMove_AddPatternA1..A5 did with the same numbers.
 /// </summary>
 public sealed class Motion
 {
@@ -90,7 +90,7 @@ public sealed class Motion
         };
     }
 
-    /// <summary>For <see cref="After"/> only: changes just what is given, leaving the rest (AddPattern). With <paramref name="aim"/>, the angle is from the line to the player at that moment.</summary>
+    /// <summary>For <see cref="After"/> only: changes just what is given, leaving the rest (the old ObjMove_AddPatternA2..A5). With <paramref name="aim"/>, the angle is from the line to the player at that moment.</summary>
     public static Motion Change(Num? speed = null, Num? angle = null, Num? accel = null, Num? max = null, Num? spin = null, bool aim = false) =>
         new()
         {

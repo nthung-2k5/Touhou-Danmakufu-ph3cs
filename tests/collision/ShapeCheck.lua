@@ -12,6 +12,7 @@ local Shot = require("@std/shot")
 local SpellArea = require("@std/spellarea")
 local Stage = require("@std/stage")
 local DS = require("@std/ds")
+local Motion = require("@std/motion")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -20,7 +21,7 @@ local function check(name, got, want)
 end
 
 local function still(x, y, angle, graphic)
-  local shot = Shot.createA1(x, y, 0, angle, graphic or DS.BALL_S_RED, 0)
+  local shot = Shot.fireOne(x, y, { style = graphic or DS.BALL_S_RED, delay = 0, motion = Motion.linear{ speed = 0, angle = angle } })
   shot.autoDelete = false
   return shot
 end

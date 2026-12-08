@@ -1250,24 +1250,6 @@ internal static unsafe partial class Native
         fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
             return Fn_Stg_LoadPlayerShotData(p_pathUtf8);
     }
-    private static delegate* unmanaged[Cdecl]<float, float, float, float, int, int, int, int> Fn_Stg_CreateShotA1;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_CreateShotA1(float x, float y, float speed, float angle, int idShot, int delay, int ownerType)
-    {
-        return Fn_Stg_CreateShotA1(x, y, speed, angle, idShot, delay, ownerType);
-    }
-    private static delegate* unmanaged[Cdecl]<float, float, float, float, float, float, float, int, int, int, int> Fn_Stg_CreateShotA2;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_CreateShotA2(float x, float y, float speed, float angle, float accel, float maxSpeed, float angularVelocity, int idShot, int delay, int ownerType)
-    {
-        return Fn_Stg_CreateShotA2(x, y, speed, angle, accel, maxSpeed, angularVelocity, idShot, delay, ownerType);
-    }
-    private static delegate* unmanaged[Cdecl]<float, float, float, float, int, int, int, int> Fn_Stg_CreateShotB1;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_CreateShotB1(float x, float y, float speedX, float speedY, int idShot, int delay, int ownerType)
-    {
-        return Fn_Stg_CreateShotB1(x, y, speedX, speedY, idShot, delay, ownerType);
-    }
     private static delegate* unmanaged[Cdecl]<double*, int, float, float, int*, int, int> Fn_Stg_Fire;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_Fire(double* spec, int count, float x, float y, int* idsOut, int capacity)
@@ -1866,18 +1848,6 @@ internal static unsafe partial class Native
     internal static void Stg_Move_SetDestAtFrame(int handle, double x, double y, int frames, int lerpType)
     {
         Fn_Stg_Move_SetDestAtFrame(handle, x, y, frames, lerpType);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, double, double, void> Fn_Stg_Move_AddPatternA1;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternA1(int handle, int frame, double speed, double angle)
-    {
-        Fn_Stg_Move_AddPatternA1(handle, frame, speed, angle);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, double, double, double, double, double, double, double, int, int, void> Fn_Stg_Move_AddPattern;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPattern(int handle, int frame, double speed, double angle, double accel, double maxSpeed, double angularVelocity, double angularAccel, double angularMax, int shotDataId, int relativeHandle)
-    {
-        Fn_Stg_Move_AddPattern(handle, frame, speed, angle, accel, maxSpeed, angularVelocity, angularAccel, angularMax, shotDataId, relativeHandle);
     }
     private static delegate* unmanaged[Cdecl]<int, double, void> Fn_Stg_Move_SetAcceleration;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -5,7 +5,7 @@
 --   Motion.accel{ speed = 5, angle = 90, accel = -0.08, max = 0 }:after(60, Motion.linear{ speed = 5, angle = 135 })
 --   Motion.linear{ speed = 3, aim = true }   -- angle 0 is the line to the player
 --
--- A bullet made this way is the same as one made by Shot.createA1 / createA2 and addPattern / addPatternEx with the same numbers.
+-- A bullet made this way moves as the old CreateShotA1 / A2 and ObjMove_AddPatternA1..A5 did with the same numbers.
 local Rng = require("@std/rng")
 
 local Motion = {}
@@ -59,12 +59,12 @@ function Motion.accel(options)
   return motion
 end
 
--- For :after only: changes just what is given (speed, angle, accel, max, spin), leaving the rest as it is (addPatternEx). With
+-- For :after only: changes just what is given (speed, angle, accel, max, spin), leaving the rest as it is (ObjMove_AddPatternA2..A5). With
 -- `aim`, the angle is from the line to the player at that moment.
 function Motion.change(options) return make(CHANGE, options) end
 
 -- A copy that changes to `motion` `frames` frames after the bullet is fired. A `linear` motion there zeroes everything it does
--- not set (addPattern); `accel` sets all five numbers; `change` only what it gives.
+-- not set (ObjMove_AddPatternA1); `accel` sets all five numbers; `change` only what it gives.
 function Motion:after(frames, motion)
   assert(type(frames) == "number" and frames >= 0, "Motion:after needs a number of frames")
   assert(getmetatable(motion) == Motion, "Motion:after needs a motion")

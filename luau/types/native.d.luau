@@ -212,9 +212,6 @@ declare native: {
   -- ---- StgInterop.hpp
   Stg_LoadEnemyShotData: (pathUtf8: string) -> number,
   Stg_LoadPlayerShotData: (pathUtf8: string) -> number,
-  Stg_CreateShotA1: (x: number, y: number, speed: number, angle: number, idShot: number, delay: number, ownerType: number) -> number,
-  Stg_CreateShotA2: (x: number, y: number, speed: number, angle: number, accel: number, maxSpeed: number, angularVelocity: number, idShot: number, delay: number, ownerType: number) -> number,
-  Stg_CreateShotB1: (x: number, y: number, speedX: number, speedY: number, idShot: number, delay: number, ownerType: number) -> number,
   Stg_Fire: (spec: {number}?, x: number, y: number, capacity: number) -> {number},
   Stg_Emitter_Create: (spec: {number}?, sourceHandle: number, every: number, times: number) -> number,
   Stg_Emitter_Stop: (id: number) -> (),
@@ -314,8 +311,6 @@ declare native: {
   Stg_Rand: (min: number, max: number) -> number,
   Stg_RandInt: (min: number, max: number) -> number,
   Stg_Move_SetDestAtFrame: (handle: number, x: number, y: number, frames: number, lerpType: number) -> (),
-  Stg_Move_AddPatternA1: (handle: number, frame: number, speed: number, angle: number) -> (),
-  Stg_Move_AddPattern: (handle: number, frame: number, speed: number, angle: number, accel: number, maxSpeed: number, angularVelocity: number, angularAccel: number, angularMax: number, shotDataId: number, relativeHandle: number) -> (),
   Stg_Move_SetAcceleration: (handle: number, acceleration: number) -> (),
   Stg_Move_SetMaxSpeed: (handle: number, maxSpeed: number) -> (),
   Stg_Move_SetAngularVelocity: (handle: number, degrees: number) -> (),

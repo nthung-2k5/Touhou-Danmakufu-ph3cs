@@ -50,7 +50,7 @@ public enum PlayerState
 /// happens automatically every frame once created - StgPlayerObject reads keyboard state
 /// directly, no per-frame call needed here. Firing/bombing is left entirely to the script: poll
 /// <see cref="GetKeyState"/> for <see cref="VirtualKey.Shot"/>/<see cref="VirtualKey.Bomb"/> and
-/// call <see cref="Shot.CreateA1"/> yourself, matching how a real player script would.
+/// call <see cref="Shot.CreatePlayerShot"/> yourself, matching how a real player script would.
 /// </summary>
 public sealed partial class Player : StgObject
 {

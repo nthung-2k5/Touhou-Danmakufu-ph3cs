@@ -20,7 +20,7 @@ lists the gaps I know of, with a workaround. Read it before you start.
 | `ObjXxx_DoThing(obj, ...)` | `obj:doThing(...)`, or a property (`obj.x = 10`) |
 | `task`, `yield;`, `wait(n)` | `task.spawn(fn, ...)`, `yield()`, `task.wait(n)` - any function can wait, there is no special syntax |
 | Every number is a double | Every number is a double (and `//` is the integer division); use `math.fround` where float rounding matters |
-| `CreateShotA1(...)` returns an ID that can be ignored | `Shot.createA1(...)` returns the shot, or nil when the shot cap is hit |
+| `CreateShotA1(...)` in a loop, one bullet per call | `Shot.fire(x, y, { style, delay, shape, motion })`: one call for a ring or a fan, returns the shots |
 | A Single script creates its own boss `ObjEnemy` | The boss scene creates it: `self.boss` exists in `initialize` |
 
 ## Workflow
@@ -71,20 +71,18 @@ In Luau (`script/sample/SampleA02.lua` is the real file; `SampleBoss.lua` there 
 local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
-local Deg = require("@std/deg")
 local Shot = require("@std/shot")
-local Player = require("@std/player")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 
 local SampleA02 = Class.define(SampleBoss)
+local FAN = Shape.spread{ n = 5, arc = 60 }
 function SampleA02.new() return setmetatable({ frame = 0 }, SampleA02) end
 
 function SampleA02:attack(ex, ey)
   if self.frame == 60 then
-    local player = Player.current()
-    local angleToPlayer = Deg.atan2(player.y - ey, player.x - ex)
-    for angle = -30, 30, 15 do
-      Shot.createA1(ex, ey, 3, angle + angleToPlayer, DS.RICE_S_BLUE, 30)
-    end
+    -- the ascent loop becomes a shape: 5 shots over 60 degrees around the line to the player
+    Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, delay = 30, shape = FAN, motion = Motion.linear{ speed = 3, aim = true } })
     self.frame = 0
   end
   self.frame = self.frame + 1
@@ -135,7 +133,7 @@ return SampleA02
 | --- | --- | --- |
 | Stage info | `GetScore`, `AddScore`, `GetGraze`, `GetPoint`, `GetStgFrameWidth` ... | `Stage.getScore()`, `Stage.addScore(n)`, ..., `Stage.frameWidth()`, `Stage.frame()` |
 | Player | `GetPlayerX`, `GetPlayerY`, `GetPlayerLife`, `GetPlayerState` ... | `Player.current().x`, `.y`, `.life`, `.state` (an `Enums.PlayerState`) |
-| Shots | `CreateShotA1`, `A2`, `B1`, `CreateLooseLaserA1`, `CreateStraightLaserA1`, `CreateCurveLaserA1`, `CreatePlayerShotA1` | `Shot.createA1`, `createA2`, `createB1`, `createLooseLaser`, `createStraightLaser`, `createCurveLaser`, `createPlayerShot` |
+| Shots | `CreateShotA1`, `A2`, `B1`, `CreateLooseLaserA1`, `CreateStraightLaserA1`, `CreateCurveLaserA1`, `CreatePlayerShotA1` | `Shot.fire(x, y, { style, delay, shape, motion })` (A1: `Motion.linear{ speed, angle }`; A2: `Motion.accel{ speed, angle, accel, max, spin }`; B1: `Motion.linear` with the speed and angle of the velocity), `createLooseLaser`, `createStraightLaser`, `createCurveLaser`, `createPlayerShot` |
 | Shot cleanup | `DeleteShotInCircle`, `GetShotCount`, `GetShotIdInCircleA1`, `GetAllShotID` | `Shot.deleteInCircle`, `Shot.count`, `Shot.inCircle`, `Shot.all` |
 | Cameras | `SetCameraYaw/Pitch/Roll`, `SetCameraMode`, `SetCameraPosLookAt`, `SetCameraPerspectiveClip`, `GetCameraX/Y/Z`, `GetCameraViewMatrix` ...; `Set2DCameraFocusX/Y`, `Set2DCameraAngleZ`, `Set2DCameraRatio/X/Y`, `Reset2DCamera`, `Get2DCamera*` | `Camera.setYaw/setPitch/setRoll`, `Camera.setMode(Camera.Mode.LookAt)`, `Camera.setLookAt`, `Camera.setPerspectiveClip`, `Camera.getPosition()`, `Camera.getViewMatrix()` ...; `Camera2D.setFocus/setFocusX/setFocusY`, `Camera2D.setAngleZ`, `Camera2D.setRatio/X/Y`, `Camera2D.reset()`, `Camera2D.getFocus()` ... (`@std/camera`). The 2D camera moves what is drawn in the stage frame up to render priority 69; the focus is in the frame's own coordinates |
 | Collisions | `ObjCol_IsIntersected`, `ObjCol_GetIntersectedCount`, `ObjCol_GetListOfIntersectedEnemyID`, `ObjCol_GetListOfIntersectedShotID`, `IsIntersected_Obj_Obj`, `IsIntersected_Obj_Obj_All` | `obj.isIntersected`, `obj.intersectedCount`, `obj:intersectedEnemies()`, `obj:intersectedShots(owner)` (objects, not ids), `a:intersects(b)`, `a:intersectsAll(b)` on any stage object. As in the original the hit areas of enemies and the player are only valid in the frame they are set (`setIntersectionCircleToShot` ...), so ask in that frame |
@@ -147,7 +145,7 @@ return SampleA02
 | Texture size, frame timing | `GetTextureWidth`, `GetTextureHeight`, `GetLastFrameUpdateSpeed`, `GetLastFrameRenderSpeed` | `Texture.size(path)` (width, height), `System.lastUpdateMs()`, `System.lastRenderMs()` (milliseconds with fractions) |
 | Float checks | `Float_IsNan`, `Float_IsInf`, `Float_GetSign`, `Float_CopySign`, `Float_Classify` | `Mathx.isNan`, `isInf`, `signOf`, `copySign(magnitude, sign)`, `classify` (a `Mathx.FloatType`) |
 | Pattern shots | `ObjPatternShot_*` | `PatternShot.create()` and its methods and properties (`@std/patternshot`) |
-| Movement | `ObjMove_SetPosition`, `_SetSpeed`, `_SetAngle`, `_SetDestAtFrame`, `_AddPatternA1..A5` | `obj.x`, `obj.y`, `obj.speed`, `obj.directionAngle`, `obj:moveTo(x, y, frames, lerp)`, `obj:addPattern(...)`, `obj:addPatternEx(frame, {...})` |
+| Movement | `ObjMove_SetPosition`, `_SetSpeed`, `_SetAngle`, `_SetDestAtFrame`, `_AddPatternA1..A5` | `obj.x`, `obj.y`, `obj.speed`, `obj.directionAngle`, `obj:moveTo(x, y, frames, lerp)`; for shots `_AddPatternA1..A5` is `motion:after(frames, Motion.linear{...})` / `Motion.change{...}` (aimed: `aim = true`; a later graphic change: set `shot.graphic` from a task) |
 | Movement setters | `ObjMove_SetAcceleration`, `_SetMaxSpeed`, `_SetAngularVelocity`, `_SetAngularAcceleration`, `_SetAngularMaxVelocity`, `_SetSpeedX/Y/XY`, `_GetSpeedX/Y` | `obj.acceleration`, `obj.maxSpeed`, `obj.angularVelocity`, `obj.angularAcceleration`, `obj.angularMaxVelocity`, `obj.speedX`, `obj.speedY`, `obj:setSpeedXY(x, y)` (angles in degrees) |
 | Movement patterns | `ObjMove_AddPatternB1..B3` (velocity along the axes), `C1..C4` (turned by an angle), `D1..D3` (to a point) | `obj:addPatternXY(frame, {speedX, speedY, accelerationX, ..., reset})`, `obj:addPatternXYAngle(frame, {..., angleOffset, angularVelocity})`, `obj:addPatternMoveTo(frame, x, y, {speed} / {frames, lerp} / {weight, maxSpeed})` (B1 and C1 are `reset = true` with only the speeds; a cap of 0 caps at once, `StgObject.UNCAPPED` is none) |
 | Movement control | `ObjMove_SetDestAtSpeed`, `_SetDestAtWeight`, `_SetProcessMovement`, `_GetProcessMovement`, `_GetMoveFrame`, `_GetMovementType`, `_CancelMovement` | `obj:moveToAtSpeed(x, y, speed)`, `obj:moveToWeighted(x, y, weight, maxSpeed)`, `obj.processMovement`, `obj.moveFrame`, `obj.movementType` (an `Enums.MovePatternType`), `obj:cancelMovement()` |

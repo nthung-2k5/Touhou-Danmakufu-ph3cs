@@ -459,8 +459,8 @@ Shot.Fire(x, y, new BulletStyle(DS.RICE_S_BLUE, Delay: 30), SlowThenAim, Ring);
 - Any number may be `Rng.Range(a, b)` or `Rng.Angle()`: **each bullet draws its own** from the stage's random generator when it is
   fired (speed, then angle, then the rest, bullet by bullet), so replays stay the same.
 
-A description makes the same shots as `CreateA1` / `CreateA2` and `AddPattern` with the same numbers (the same encoding as the Luau
-library's). `Shot.Fire` returns the shots it made; `Shot.FireOne` returns one, never null: at the shot cap it is a dead shot.
+A description moves its shots as the old `CreateShotA1` / `A2` and `ObjMove_AddPatternA1..A5` did with the same numbers (the same
+encoding as the Luau library's); those calls are gone. `Shot.Fire` returns the shots it made; `Shot.FireOne` returns one, never null: at the shot cap it is a dead shot.
 
 An **emitter** fires a description from an object on its own, natively, for as long as the object exists:
 

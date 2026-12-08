@@ -17,32 +17,10 @@
 //****************************************************************************
 
 // Loads a shot-data sheet (the classic #UserShotData format of LoadEnemyShotData/
-// LoadPlayerShotData) - must be called at least once before CreateShotA1 so idShot resolves
+// LoadPlayerShotData) - must be called at least once before Stg_Fire so idShot resolves
 // to a real texture/hitbox. Returns 1 on success, 0 on failure (bad path or parse error).
 DNH_INTEROP_API int32_t Stg_LoadEnemyShotData(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_LoadPlayerShotData(const char *pathUtf8);
-
-// ownerType: 0=Player, 1=Enemy (StgShotObject::OWNER_PLAYER/OWNER_ENEMY, Stg/StgShot.hpp).
-// angle is degrees, matching the original script API (converted to radians internally).
-// Returns a handle into the stage's object space (StgObjectManager), or -1 if the shot cap (StgShotManager::SHOT_MAX) is hit or no
-// stage is active yet.
-DNH_INTEROP_API int32_t Stg_CreateShotA1(
-  float x, float y, float speed, float angle, int32_t idShot, int32_t delay, int32_t ownerType
-);
-
-// CreateShotA2: same as CreateShotA1, plus a constant acceleration (px/frame^2, added to speed
-// every frame up to maxSpeed) and angular velocity (degrees/frame, added to the travel angle
-// every frame). Pass 0 for either to match plain A1 behavior.
-DNH_INTEROP_API int32_t Stg_CreateShotA2(
-  float x, float y, float speed, float angle, float accel, float maxSpeed, float angularVelocity, int32_t idShot,
-  int32_t delay, int32_t ownerType
-);
-
-// CreateShotB1: velocity given directly as (speedX, speedY)
-// px/frame instead of speed+angle, for shots that don't need an angle-based move pattern.
-DNH_INTEROP_API int32_t Stg_CreateShotB1(
-  float x, float y, float speedX, float speedY, int32_t idShot, int32_t delay, int32_t ownerType
-);
 
 // --- Bullets as data (Stg/StgFire.hpp): a style, a shape and a motion in one flat description, fired in one call ---
 // Fires the description `spec` (see FireSpec::parse for its layout) from (x, y). Returns how many shots it made, up to `capacity`,
@@ -309,16 +287,6 @@ DNH_INTEROP_API int32_t Stg_RandInt(int32_t min, int32_t max);
 
 // ObjMove_SetDestAtFrame: moves the object to (x, y) over `frames` frames. lerpType = Math::Lerp::Type (0 = linear).
 DNH_INTEROP_API void Stg_Move_SetDestAtFrame(int32_t handle, double x, double y, int32_t frames, int32_t lerpType);
-
-// ObjMove_AddPatternA1: after `frame` frames, reset speed/accel and set (speed, angle).
-DNH_INTEROP_API void Stg_Move_AddPatternA1(int32_t handle, int32_t frame, double speed, double angle);
-
-// ObjMove_AddPatternA2..A5 in one call: after `frame` frames apply the given values. Pass StgMovePattern::NO_CHANGE
-// (-0x1000000) for any value to leave it as is. shotDataId/relativeHandle: NO_CHANGE / -1 when unused.
-DNH_INTEROP_API void Stg_Move_AddPattern(
-  int32_t handle, int32_t frame, double speed, double angle, double accel, double maxSpeed, double angularVelocity,
-  double angularAccel, double angularMax, int32_t shotDataId, int32_t relativeHandle
-);
 
 // ObjMove_SetAcceleration / SetMaxSpeed / SetAngularVelocity / SetAngularAcceleration / SetAngularMaxVelocity: change the pattern the
 // object moves by now (a different kind of movement is turned into the kind that has the value, keeping the motion). The angular ones

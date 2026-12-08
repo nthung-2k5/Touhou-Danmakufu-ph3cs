@@ -211,9 +211,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_GetTotalHeight", reinterpret_cast<void *>(&Dnh_Text_GetTotalHeight));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_LoadEnemyShotData", reinterpret_cast<void *>(&Stg_LoadEnemyShotData));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_LoadPlayerShotData", reinterpret_cast<void *>(&Stg_LoadPlayerShotData));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotA1", reinterpret_cast<void *>(&Stg_CreateShotA1));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotA2", reinterpret_cast<void *>(&Stg_CreateShotA2));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotB1", reinterpret_cast<void *>(&Stg_CreateShotB1));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Fire", reinterpret_cast<void *>(&Stg_Fire));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_Create", reinterpret_cast<void *>(&Stg_Emitter_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_Stop", reinterpret_cast<void *>(&Stg_Emitter_Stop));
@@ -313,8 +310,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Rand", reinterpret_cast<void *>(&Stg_Rand));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_RandInt", reinterpret_cast<void *>(&Stg_RandInt));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetDestAtFrame", reinterpret_cast<void *>(&Stg_Move_SetDestAtFrame));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternA1", reinterpret_cast<void *>(&Stg_Move_AddPatternA1));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPattern", reinterpret_cast<void *>(&Stg_Move_AddPattern));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetAcceleration", reinterpret_cast<void *>(&Stg_Move_SetAcceleration));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetMaxSpeed", reinterpret_cast<void *>(&Stg_Move_SetMaxSpeed));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetAngularVelocity", reinterpret_cast<void *>(&Stg_Move_SetAngularVelocity));

@@ -6,10 +6,10 @@
 local Class = require("@std/class")
 local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
-local Deg = require("@std/deg")
 local Shot = require("@std/shot")
 local Stage = require("@std/stage")
-local Player = require("@std/player")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 local Collider = require("@std/collider")
 
 local MyAttack = Class.define(BossStep)
@@ -30,12 +30,10 @@ function MyAttack:mainLoop()
   task.wait(60) -- wait until the boss has arrived
 
   while boss.life > 0 do
-    local player = Player.current()
-    local toPlayer = Deg.atan2(player.y - boss.y, player.x - boss.x)
-
-    for i = 0, 11 do
-      Shot.createA1(boss.x, boss.y, 2.5, toPlayer + i * 30, DS.BALL_M_RED, 15)
-    end
+    -- Twelve shots in a ring, the first one aimed at the player
+    Shot.fire(boss.x, boss.y, {
+      style = DS.BALL_M_RED, delay = 15, shape = Shape.ring{ n = 12 }, motion = Motion.linear{ speed = 2.5, aim = true },
+    })
 
     for _ = 1, 40 do
       if boss.life <= 0 then break end

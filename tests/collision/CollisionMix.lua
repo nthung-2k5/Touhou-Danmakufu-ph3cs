@@ -10,6 +10,7 @@ local Enums = require("@std/enums")
 local Enemy = require("@std/enemy")
 local Player = require("@std/player")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
 local SpellArea = require("@std/spellarea")
 local Stage = require("@std/stage")
 local Events = require("@std/events")
@@ -86,7 +87,11 @@ return {
 
       -- bullets, many aimed down at the player's half; some with hit areas of their own, some with a spawn delay
       for i = 1, 12 do
-        local shot = Shot.createA1(x(), y(), Stage.rand(1.5, 5), Stage.rand(30, 150), DS.BALL_S_RED, (i % 4 == 0) and 15 or 0)
+        local sx, sy = x(), y()
+        local speed, angle = Stage.rand(1.5, 5), Stage.rand(30, 150)
+        local shot = Shot.fireOne(sx, sy, {
+          style = DS.BALL_S_RED, delay = (i % 4 == 0) and 15 or 0, motion = Motion.linear{ speed = speed, angle = angle },
+        })
         if i % 5 == 0 then shot:setHitCircle(Stage.rand(2, 14), Stage.rand(-6, 6), Stage.rand(-6, 6)) end
         if i % 7 == 0 then shot:addHitCircle(5, 10, 0) end
         if i == 6 then shot:setHitRect(Stage.rand(4, 24), 4, 0, 0, Stage.rand(0, 180), 1) end

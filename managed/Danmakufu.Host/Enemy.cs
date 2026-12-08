@@ -8,7 +8,7 @@ namespace Danmakufu.Host;
 /// from <see cref="DanmakufuObject"/>. Unlike shots/items, an enemy has no built-in behavior at
 /// all beyond life/damage bookkeeping and collision - movement, attack patterns, and death
 /// handling are entirely up to the script (set <see cref="StgObject.Speed"/>/<see cref="StgObject.DirectionAngle"/>
-/// every frame, or spawn shots via <see cref="Shot.CreateA1"/>, exactly matching how a real enemy
+/// every frame, or fire shots with <see cref="Shot.Fire"/>, exactly matching how a real enemy
 /// script would drive an <c>ObjEnemy</c>). <see cref="Life"/> defaults to 0 - set it right after
 /// <see cref="Create"/>. An enemy has no hitbox at all until <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/>
 /// attaches one.

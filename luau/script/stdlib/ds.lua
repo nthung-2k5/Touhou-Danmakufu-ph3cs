@@ -2,7 +2,7 @@
 -- without the DS_ prefix (DS.BALL_S_RED). The stage framework loads that shot sheet, so a stage script can use them as they are.
 --
 --   local DS = require("@std/ds")
---   Shot.createA1(x, y, 3, angle, DS.BALL_S_RED, 0)
+--   Shot.fire(x, y, { style = DS.BALL_S_RED, motion = Motion.linear{ speed = 3, angle = angle } })
 return {
   -- 粒弾
   BALL_SS_RED = 1,

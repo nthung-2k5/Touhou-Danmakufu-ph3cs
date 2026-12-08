@@ -734,7 +734,7 @@ How a bullet moves, as a value: built once, fired as often as you like (Shot.fir
 
 | field | type | |
 | --- | --- | --- |
-| `after` | `(self: Motion, frames: number, motion: Motion) -> Motion` | A copy that changes to `motion` `frames` frames after the bullet is fired. A `linear` there zeroes what it does not set (addPattern); `accel` sets all five numbers; `change` only what it gives (addPatternEx). |
+| `after` | `(self: Motion, frames: number, motion: Motion) -> Motion` | A copy that changes to `motion` `frames` frames after the bullet is fired. A `linear` there zeroes what it does not set (the old ObjMove_AddPatternA1); `accel` sets all five numbers; `change` only what it gives (ObjMove_AddPatternA2..A5). |
 
 ## objects
 
@@ -1356,11 +1356,7 @@ A single bullet, laser or player shot, created and driven by the stage. Movement
 - `Shot.count(): number` - Total live shots of both sides.
 - `Shot.inCircle(owner: number, x: number, y: number, radius: number): { Shot }` - The shots of `owner` (an Enums.ShotOwner) inside a circle (at most 2000), to steer or inspect.
 - `Shot.deleteInCircle(deleteType: number, effect: number, owner: number, cx: number, cy: number, radius: number?)` - Bomb or bullet-cancel effect: deletes every matching shot in the circle (or, with no radius, in the whole delete-clip region). `deleteType` is an Enums.ShotDeleteType, `effect` an Enums.ShotDeleteEffect, `owner` an Enums.ShotOwner.
-- `Shot.createA1(x: number, y: number, speed: number, angle: number, shotDataId: number, delay: number, owner: number?): Shot?` - A bullet at (x, y) moving at `speed` px/frame toward `angle` degrees (0 = +X, increasing clockwise). nil if the shot cap was reached or no stage is active. `owner` is an Enums.ShotOwner (default Enemy).
 - `Shot.createPlayerShot(x: number, y: number, speed: number, angle: number, damage: number, penetration: number, shotDataId: number): Shot?` - A player shot with a damage and a penetration (how many hits it survives).
-- `Shot.createA2(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, shotDataId: number, delay: number, owner: number?): Shot?` - createA1 plus a constant acceleration (px/frame^2, capped at maxSpeed).
-- `Shot.createA2Ex(x: number, y: number, speed: number, angle: number, acceleration: number, maxSpeed: number, angularVelocity: number, shotDataId: number, delay: number, owner: number?): Shot?` - createA2 with an angular velocity too (degrees per frame, added to the travel angle every frame).
-- `Shot.createB1(x: number, y: number, speedX: number, speedY: number, shotDataId: number, delay: number, owner: number?): Shot?` - The velocity given as (speedX, speedY) px/frame instead of speed and angle.
 - `Shot.createLooseLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.
 - `Shot.createStraightLaser(x: number, y: number, angle: number, length: number, width: number, deleteFrame: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "telegraphed beam" laser: a fixed-direction ray that appears after `delay` frames and deletes itself after `deleteFrame` frames (0 = never).
 - `Shot.createCurveLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "snake" laser: a trail of connected nodes following the object's own path as it moves.
@@ -1652,20 +1648,6 @@ Starting stages from a package script: a package is not a stage itself, it plays
 
 Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the movement every such object shares - the old ObjMove_* functions.
 
-### Type `MovePatternOptions`
-
-| field | type | |
-| --- | --- | --- |
-| `speed` | `number?` |  |
-| `angle` | `number?` |  |
-| `acceleration` | `number?` |  |
-| `maxSpeed` | `number?` |  |
-| `angularVelocity` | `number?` |  |
-| `angularAcceleration` | `number?` |  |
-| `angularMax` | `number?` |  |
-| `shotDataId` | `number?` |  |
-| `relativeTo` | `StgObject?` |  |
-
 ### Type `XYPatternOptions`
 
 What addPatternXY changes (B1..B3): what is left out stays as it is.
@@ -1764,8 +1746,6 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `stopAnimating` | `(self: StgObject) -> ()` | Stops animating the object: it keeps the frame it shows. |
 | `anim` | `Anim` | The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true. |
 | `emit` | `(self: StgObject, options: EmitOptions) -> Emitter` | Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires. |
-| `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
-| `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |
 | `addPatternXY` | `(self: StgObject, frame: number, options: XYPatternOptions) -> ()` | ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. |
 | `addPatternXYAngle` | `(self: StgObject, frame: number, options: XYAnglePatternOptions) -> ()` | ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn. |
 | `addPatternMoveTo` | `(self: StgObject, frame: number, x: number, y: number, options: MoveToOptions) -> ()` | ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at a speed, in a number of frames or by weight. |
