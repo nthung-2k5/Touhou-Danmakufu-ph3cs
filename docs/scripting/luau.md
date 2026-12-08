@@ -188,22 +188,18 @@ width, height, the angle its width runs along (0 by default) and a corner radius
 |---|---|---|---|
 | Shot | `setHitCircle`, `addHitCircle` | `setHitRect`, `addHitRect`, `setHitCapsule`, `addHitCapsule` | until changed |
 | Enemy, attached | `enemy:collider{...}` with `Collider.circle` | `Collider.rect`, `Collider.capsule` | as long as the enemy |
-| Enemy, following it | `addIntersectionCircle` | `addIntersectionRect`, `addIntersectionCapsule` | as long as the enemy |
-| Enemy, per frame | `setIntersectionCircleToShot` / `ToPlayer` | `setIntersectionRect...`, `setIntersectionCapsule...` | one frame |
 | Bomb (`SpellArea`) | `setCircle` | `setRect`, `setCapsule` | one frame |
 
 - A script's own hit areas on a shot are offsets **in stage coordinates** and do not turn with the shot. `set...` replaces every
   one the script gave before and `add...` adds one; either way the graphic's own hit areas are no longer used. On a laser they
   replace its line (straight) or its path (loose and curved), and the offsets are from the laser's position: its base for a
   straight laser, its head for a loose or curved one. Each area that touches is a hit of its own.
-- Enemy areas that follow an enemy move with it but do not turn.
+- Enemy shapes move with the enemy but do not turn; attach them again to turn one.
 - `enemy:collider{...}` (`@std/collider`) attaches an enemy's shapes once and says what each one meets: `hurtbox` the player's
   shots and bombs, `body` the player, `both` either. Each is a shape or a list; offsets are from the enemy. It replaces every
   shape attached before, so there is nothing to register again every frame:
   `boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }`.
-  (The `addIntersection...` functions attach to both sides; the per-frame `setIntersection...` ones stay for ported scripts.)
-- The player's hit area is a circle: `player:collider{ hitbox = Collider.circle(1), graze = 20 }`, or the old
-  `addIntersectionCircle`.
+- The player's hit area is a circle: `player:collider{ hitbox = Collider.circle(1), graze = 20 }`.
 - A rectangle without a width or a height, or a capsule without a radius, hits nothing.
 - Shapes are tested once a frame, so something that moves farther than the two shapes' size in a frame can pass through.
 

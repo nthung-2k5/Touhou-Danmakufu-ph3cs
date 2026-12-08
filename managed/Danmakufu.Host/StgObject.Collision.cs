@@ -29,8 +29,8 @@ public abstract partial class StgObject
     }
 
     /// <summary>
-    /// IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of <paramref name="other"/>'s right now. An enemy's
-    /// circles last a frame, so for an enemy ask after <see cref="Enemy.SetIntersectionCircleToShot"/> and before the next wait.
+    /// IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of <paramref name="other"/>'s right now (an enemy's
+    /// shapes are the ones attached with <c>Collider</c>).
     /// </summary>
     public bool Intersects(StgObject other) => Stg_Col_AreIntersecting(Handle, other.Handle, 0) != 0;
 

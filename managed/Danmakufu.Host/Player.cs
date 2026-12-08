@@ -90,10 +90,6 @@ public sealed partial class Player : StgObject
         }
     }
 
-    /// <summary>ObjPlayer_AddIntersectionCircleA1: the hit circle plus the graze ring around it (graze radius = hit + graze, as in the original).</summary>
-    public void AddIntersectionCircle(float offsetX, float offsetY, float hitRadius, float grazeRadius) =>
-        Stg_Player_AddIntersectionCircle(Handle, offsetX, offsetY, hitRadius, grazeRadius);
-
     public PlayerState State => (PlayerState)Stg_Player_GetState(Handle);
 
     public void SetInvincibilityFrame(int frame) => Stg_Player_SetInvincibilityFrame(Handle, frame);
@@ -146,9 +142,6 @@ public sealed partial class Player : StgObject
 
     /// <summary>KillPlayer: the player is hit (by nothing in particular). Invincibility protects as usual.</summary>
     public void Kill() => Stg_Player_Kill(Handle);
-
-    /// <summary>ObjPlayer_ClearIntersection: removes the hit and graze circles, ready for new ones.</summary>
-    public void ClearIntersectionCircles() => Stg_Player_ClearIntersection(Handle);
 
     /// <summary>SetPlayerRebirthFrame: how many frames the deathbomb window lasts after a hit.</summary>
     public void SetDeathbombFrames(int frames) => Stg_Player_SetRebirthFrame(Handle, frames);

@@ -3,6 +3,7 @@
 local Shot = require("@std/shot")
 local Item = require("@std/item")
 local Enemy = require("@std/enemy")
+local Collider = require("@std/collider")
 local Player = require("@std/player")
 local Stage = require("@std/stage")
 local Enums = require("@std/enums")
@@ -31,7 +32,7 @@ return {
 
     local e = Enemy.create(false)
     e.life = 100
-    e:addIntersectionCircle(0, 0, 16)
+    e:collider { both = Collider.circle(16) }
     e.x, e.y = 192, 100
     e.deleteFrame = 500
     e.maximumDamage = 20

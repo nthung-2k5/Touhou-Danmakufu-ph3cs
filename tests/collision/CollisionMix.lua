@@ -13,6 +13,7 @@ local Shot = require("@std/shot")
 local SpellArea = require("@std/spellarea")
 local Stage = require("@std/stage")
 local Events = require("@std/events")
+local Collider = require("@std/collider")
 
 local checksum = 7
 local function mix(value)
@@ -38,8 +39,7 @@ return {
       local enemy = Enemy.create(false)
       enemy.x, enemy.y = ex, ey
       enemy.life = 400
-      enemy:addIntersectionCircle(0, 0, 12) -- areas that follow the enemy
-      enemy:addIntersectionRect(0, 18, 28, 6)
+      enemy:collider { both = { Collider.circle(12), Collider.rect(28, 6, 0, 18) } } -- shapes that follow the enemy
       return enemy
     end
     for i = 1, 4 do enemies[i] = newEnemy(i * width / 5, 80) end
@@ -67,13 +67,17 @@ return {
         end
       end
 
-      -- enemies that move, with per-frame areas too; some are destroyed and replaced
+      -- enemies that move, their shapes attached again every frame (one turns, and one reaches out to the player now and then);
+      -- some are destroyed and replaced
+      local playerBody = frame % 70 < 3
       for i, enemy in ipairs(enemies) do
         enemy.x = (enemy.x + i) % width
-        enemy:setIntersectionCircleToShot(enemy.x, enemy.y + 10, 24)
-        enemy:setIntersectionCircleToPlayer(enemy.x, enemy.y + 10, 10)
-        if i == 2 then enemy:setIntersectionRectToShot(enemy.x, enemy.y + 40, 60, 10, frame * 3, 3) end
-        if i == 3 then enemy:setIntersectionCapsuleToShot(enemy.x - 30, enemy.y + 30, enemy.x + 30, enemy.y + 45, 5) end
+        local hurtbox = { Collider.circle(24, 0, 10) }
+        if i == 2 then hurtbox[2] = Collider.rect(60, 10, 0, 40, frame * 3, 3) end
+        if i == 3 then hurtbox[2] = Collider.capsule(-30, 30, 30, 45, 5) end
+        local body = { Collider.circle(10, 0, 10) }
+        if i == 1 and playerBody then body[2] = Collider.rect(12, 12, player.x - enemy.x, player.y - enemy.y, 45) end
+        enemy:collider { both = { Collider.circle(12), Collider.rect(28, 6, 0, 18) }, hurtbox = hurtbox, body = body }
         if (frame + i * 37) % 150 == 0 then
           enemy:delete()
           enemies[i] = newEnemy(x(), 60 + i * 20)
@@ -119,9 +123,6 @@ return {
         bomb:setRect(width / 2, height / 3, 150, 16, frame * 7, 4)
         bomb:setCapsule(20, height * 0.7, width - 20, height * 0.55, 6)
       end
-
-      -- now and then an enemy body is where the player is
-      if frame % 70 < 3 then enemies[1]:setIntersectionRectToPlayer(player.x, player.y, 12, 12, 45) end
 
       -- some frames of invincibility now and then, so that hits, deaths, rebirths and bombs all happen
       if frame % 400 == 0 then player:setInvincibilityFrame(120) end

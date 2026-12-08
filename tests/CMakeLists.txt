@@ -184,7 +184,17 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/animation_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check scene_check animation_check PROPERTIES
+  # Every sample stage (luau/script/sample) runs for a while without a script error (tests/samples/RunSampleSmoke.cmake).
+  add_test(
+    NAME sample_smoke
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
+  )
+  set_tests_properties(collision_shapes collision_hits fire_check scene_check animation_check sample_smoke PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

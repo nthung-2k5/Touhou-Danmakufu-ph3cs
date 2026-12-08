@@ -37,11 +37,6 @@ property(Player, "power",
 -- An Enums.PlayerState
 property(Player, "state", function(self) return native.Stg_Player_GetState(self.handle) end)
 
--- ObjPlayer_AddIntersectionCircleA1: the hit circle plus the graze ring around it (graze radius = hit + graze).
-function Player:addIntersectionCircle(offsetX, offsetY, hitRadius, grazeRadius)
-  native.Stg_Player_AddIntersectionCircle(self.handle, offsetX, offsetY, hitRadius, grazeRadius)
-end
-
 -- SetPlayerClip: the rectangle (frame coordinates) the player stays inside.
 function Player:setClip(left, top, right, bottom) native.Stg_Player_SetClip(self.handle, left, top, right, bottom) end
 
@@ -50,9 +45,6 @@ property(Player, "deathbombLoss", nil, function(self, value) native.Stg_Player_S
 
 -- SetPlayerSpeed: how fast the player walks, and how fast while the slow key is held.
 function Player:setSpeed(fast, slow) native.Stg_Player_SetSpeed(self.handle, fast, slow) end
-
--- ObjPlayer_ClearIntersection: removes the hit and graze circles (add new ones afterwards).
-function Player:clearIntersections() native.Stg_Player_ClearIntersection(self.handle) end
 
 -- The player's hit circle and the graze ring around it, attached once (they replace the ones there were):
 --   player:collider{ hitbox = Collider.circle(1), graze = 20 }   -- graze: how far beyond the hit circle a bullet grazes

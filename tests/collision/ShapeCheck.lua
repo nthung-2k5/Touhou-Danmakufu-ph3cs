@@ -5,6 +5,7 @@
 -- Run by tests/collision/RunCollisionTest.cmake. Prints one PASS or FAIL line per behaviour and, at the end, a summary the
 -- test looks for: a script error or a stage that never gets there fails it too.
 local Enemy = require("@std/enemy")
+local Collider = require("@std/collider")
 local Enums = require("@std/enums")
 local Player = require("@std/player")
 local Shot = require("@std/shot")
@@ -117,8 +118,7 @@ return {
     -- ---- enemies: hit areas that follow them ----
     local follower = Enemy.create(false)
     follower.x, follower.y, follower.life = 200, 300, 100
-    follower:addIntersectionCapsule(-20, 0, 20, 0, 3)
-    follower:addIntersectionRect(0, 30, 6, 20)
+    follower:collider { both = { Collider.capsule(-20, 0, 20, 0, 3), Collider.rect(6, 20, 0, 30) } }
     for _ = 1, 3 do yield() end
     check("enemy capsule", reaches(follower, 222, 300), true)
     check("enemy rect", reaches(follower, 200, 339), true)
@@ -129,10 +129,12 @@ return {
     check("nothing left behind", reaches(follower, 222, 300), false)
     follower:delete()
 
-    -- ---- per-frame enemy areas take damage, and homing finds them ----
+    -- ---- enemy hurtboxes take damage, and homing finds them ----
     local struck, missed = Enemy.create(false), Enemy.create(false)
     struck.x, struck.y, struck.life = 100, 100, 100
     missed.x, missed.y, missed.life = 250, 100, 100
+    struck:collider { hurtbox = Collider.rect(40, 10) }
+    missed:collider { hurtbox = Collider.capsule(-20, 0, 20, 0, 6) }
     local function playerShot(x, y)
       local shot = Shot.createPlayerShot(x, y, 0, 0, 5, 1000000, 1)
       shot.autoDelete = false
@@ -150,8 +152,6 @@ return {
     local onHits, offHits = false, false
     local lifeBefore = struck.life
     for _ = 1, 6 do
-      struck:setIntersectionRectToShot(100, 100, 40, 10)
-      missed:setIntersectionCapsuleToShot(230, 100, 270, 100, 6)
       on:setHitCircle(1.5)
       off:setHitCircle(1.5)
       yield()
@@ -164,13 +164,11 @@ return {
     -- the same shot, moved just within reach of the capsule's round end
     off.x, off.y = 276, 104
     for _ = 1, 3 do
-      missed:setIntersectionCapsuleToShot(230, 100, 270, 100, 6)
       off:setHitCircle(1.5)
       yield()
       offHits = offHits or hitBy(missed, off)
     end
     check("and does once within reach of its round end", offHits, true)
-    struck:setIntersectionRectToShot(100, 100, 40, 10)
     yield()
     local ex, ey = Stage.nearestEnemyPosition(90, 100)
     check("homing finds a rect by its centre", string.format("%s,%s", tostring(ex), tostring(ey)), "100,100")
@@ -237,10 +235,13 @@ return {
     local body = Enemy.create(false)
     body.x, body.y, body.life = -50, -50, 100
     check("an enemy rect over the player hurts on contact", hitsPlayer(function()
-      body:setIntersectionRectToPlayer(player.x, player.y, 24, 24, 30)
+      body.x, body.y = player.x, player.y
+      body:collider { body = Collider.rect(24, 24, 0, 0, 30) }
     end), true)
+    body.x, body.y = -50, -50 -- an attached shape stays: take it off the player while it recovers
     check("an enemy capsule over the player hurts on contact", hitsPlayer(function()
-      body:setIntersectionCapsuleToPlayer(player.x - 10, player.y, player.x + 10, player.y, 6)
+      body.x, body.y = player.x, player.y
+      body:collider { body = Collider.capsule(-10, 0, 10, 0, 6) }
     end), true)
     body:delete()
 

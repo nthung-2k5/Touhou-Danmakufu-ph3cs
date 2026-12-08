@@ -18,14 +18,10 @@ export type Player = StgObject.StgObject & {
   itemCollectLine: number,
   --- Frames of invincibility left (read-only).
   invincibilityFrame: number,
-  --- The hit circle plus the graze ring around it (graze radius = hit + graze).
-  addIntersectionCircle: (self: Player, offsetX: number, offsetY: number, hitRadius: number, grazeRadius: number) -> (),
   --- The rectangle (frame coordinates) the player stays inside.
   setClip: (self: Player, left: number, top: number, right: number, bottom: number) -> (),
   --- How fast the player walks, and how fast while the slow key is held.
   setSpeed: (self: Player, fast: number, slow: number) -> (),
-  --- Removes the hit and graze circles (add new ones afterwards).
-  clearIntersections: (self: Player) -> (),
   setInvincibilityFrame: (self: Player, frames: number) -> (),
   --- GetPlayerSpeed: how fast the player walks, and how fast with the slow key held.
   getSpeed: (self: Player) -> (number, number),

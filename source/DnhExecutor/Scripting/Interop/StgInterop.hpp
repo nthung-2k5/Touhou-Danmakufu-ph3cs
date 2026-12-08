@@ -253,18 +253,11 @@ DNH_INTEROP_API double Stg_Object_GetSpeed(int32_t handle);
 // semantics - both use identical Work()/Intersect()/rendering). StgEnemyObject is a
 // DxScriptSpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/SetDestRect all work
 // on its handle too. life_ defaults to 0 (matches the native ctor) - call Stg_Enemy_SetLife
-// right after creation. An enemy has no hitbox at all until Stg_Enemy_AddIntersectionCircle is
-// called at least once (as with the original ObjEnemy_AddIntersectionCircleA) -
-// without one it moves/renders but never collides with anything.
+// right after creation. An enemy has no hitbox at all until a Stg_Enemy_AddCollider* call
+// gives it one - without one it moves/renders but never collides with anything.
 DNH_INTEROP_API int32_t Stg_CreateEnemy(int32_t isBoss);
-DNH_INTEROP_API void Stg_Enemy_AddIntersectionCircle(int32_t handle, float offsetX, float offsetY, float radius);
-// Rectangles and capsules that follow the enemy, in offsets from its position. They move with it but do not turn.
-DNH_INTEROP_API void Stg_Enemy_AddIntersectionRect(
-  int32_t handle, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius
-);
-DNH_INTEROP_API void Stg_Enemy_AddIntersectionCapsule(int32_t handle, float x1, float y1, float x2, float y2, float radius);
-// Hit areas that follow the enemy and meet only one side: `route` 0 = both (as the AddIntersection functions above), 1 = the
-// player's shots and spells only (a hurtbox), 2 = the player only (the body). Offsets from the enemy's position, as above. They
+// Hit areas that follow the enemy and meet only one side: `route` 0 = both, 1 = the
+// player's shots and spells only (a hurtbox), 2 = the player only (the body). Offsets from the enemy's position. They
 // are registered after the enemy moved, so they sit where it is drawn this frame.
 DNH_INTEROP_API void Stg_Enemy_AddColliderCircle(int32_t handle, int32_t route, float offsetX, float offsetY, float radius);
 DNH_INTEROP_API void Stg_Enemy_AddColliderRect(
@@ -370,23 +363,6 @@ DNH_INTEROP_API void Stg_Move_SetProcessMovement(int32_t handle, int32_t enable)
 DNH_INTEROP_API int32_t Stg_Move_GetProcessMovement(int32_t handle);
 DNH_INTEROP_API void Stg_Move_Cancel(int32_t handle);
 
-// ObjEnemy_SetIntersectionCircleToShot / ToPlayer - absolute coordinates, valid for THIS frame only (call every
-// frame like the original); toShot is what player shots hit, toPlayer is the body-contact area.
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionCircleToShot(int32_t handle, float x, float y, float radius);
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionCircleToPlayer(int32_t handle, float x, float y, float radius);
-// The same two kinds with rectangles and capsules, also in stage coordinates and for this frame only.
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionRectToShot(
-  int32_t handle, float x, float y, float width, float height, float angle, float cornerRadius
-);
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionRectToPlayer(
-  int32_t handle, float x, float y, float width, float height, float angle, float cornerRadius
-);
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionCapsuleToShot(
-  int32_t handle, float x1, float y1, float x2, float y2, float radius
-);
-DNH_INTEROP_API void Stg_Enemy_SetIntersectionCapsuleToPlayer(
-  int32_t handle, float x1, float y1, float x2, float y2, float radius
-);
 DNH_INTEROP_API void Stg_Enemy_SetDamageRate(int32_t handle, double rateShot, double rateSpell);
 
 // Score / graze / point counters of the stage (GetScore, AddScore, GetGraze ...).
@@ -652,10 +628,6 @@ DNH_INTEROP_API int32_t Stg_GetShotDataInfo(int32_t shotDataId, int32_t player, 
 // The hit circles of a shot graphic, as x, y, radius triples; returns how many.
 DNH_INTEROP_API int32_t Stg_GetShotDataCircles(int32_t shotDataId, int32_t player, float *out, int32_t max);
 
-// ObjEnemy_GetIntersectionCircleListToShot / ToPlayer: the circles set this frame (setIntersectionCircleToShot ...), as x, y,
-// radius triples; returns how many. Rectangles and capsules are left out, as upstream knows only circles.
-DNH_INTEROP_API int32_t Stg_Enemy_GetCirclesToShot(int32_t handle, float *out, int32_t max);
-DNH_INTEROP_API int32_t Stg_Enemy_GetCirclesToPlayer(int32_t handle, float *out, int32_t max);
 // GetEnemyIntersectionPositionByIdA1/A2 and GetAllEnemyIntersectionPosition: the centres of the enemy hit areas of last frame, as
 // x, y pairs (handle -1: every enemy that allows it, see Stg_Enemy_SetIntersectionPositionFetching). With sorted 1 they come nearest
 // to (x, y) first; else in the order they were set. Returns how many.

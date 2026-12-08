@@ -110,7 +110,7 @@ int record(lua_State *L, const char *name) {
   X(Dnh_Input_GetKeyState) X(Dnh_Input_GetMouseState) X(Dnh_Input_GetMouseX) X(Dnh_Input_GetMouseY) X(Dnh_Input_GetMouseMoveZ)  \
   X(Dnh_Input_SetVirtualKeyState) X(Dnh_Input_GetVirtualKeyMapping) X(Dnh_Input_AddVirtualKey)                                \
   X(Dnh_Input_AddReplayTargetVirtualKey) X(Dnh_Input_SetSkipModeKey) X(Stg_Input_GetVirtualKeyState)                          \
-  X(Dnh_Graphics_GetMonitorSize) X(Dnh_Window_SetTitle) X(Dnh_System_SetUnfocusedProcessing)                              X(Stg_Shot_SetIntersectionRect) X(Stg_Shot_SetIntersectionCapsule) X(Stg_Enemy_AddIntersectionRect)                        X(Stg_Enemy_AddIntersectionCapsule) X(Stg_Enemy_SetIntersectionRectToShot) X(Stg_Enemy_SetIntersectionRectToPlayer)        X(Stg_Enemy_SetIntersectionCapsuleToShot) X(Stg_Enemy_SetIntersectionCapsuleToPlayer) X(Stg_Spell_Create)                   X(Stg_Spell_SetIntersectionRect) X(Stg_Spell_SetIntersectionCapsule) X(Stg_Spell_SetEraseShot) X(Stg_Spell_SetDamage)
+  X(Dnh_Graphics_GetMonitorSize) X(Dnh_Window_SetTitle) X(Dnh_System_SetUnfocusedProcessing)                              X(Stg_Shot_SetIntersectionRect) X(Stg_Shot_SetIntersectionCapsule) X(Stg_Enemy_AddColliderRect)                        X(Stg_Enemy_AddColliderCapsule) X(Stg_Enemy_ClearColliders)        X(Stg_Spell_Create)                   X(Stg_Spell_SetIntersectionRect) X(Stg_Spell_SetIntersectionCapsule) X(Stg_Spell_SetEraseShot) X(Stg_Spell_SetDamage)
 
 #define DEFINE_MOCK(name) int mock_##name(lua_State *L) { return record(L, #name); }
 MOCKED_NATIVES(DEFINE_MOCK)
@@ -721,17 +721,17 @@ TEST_CASE("collision: rectangle and capsule hit areas reach the engine with thei
     local Shot = require("@std/shot")
     local Enemy = require("@std/enemy")
     local SpellArea = require("@std/spellarea")
+    local Collider = require("@std/collider")
     local shot, enemy = Shot.fromHandle(7), Enemy.fromHandle(8)
     shot:setHitRect(10, 20)
     shot:addHitRect(10, 20, 1, 2, 30, 4)
     shot:setHitCapsule(5, 1, 2, 3, 4)
     shot:addHitCapsule(5, 1, 2, 3, 4)
-    enemy:addIntersectionRect(1, 2, 10, 20)
-    enemy:addIntersectionCapsule(1, 2, 3, 4, 5)
-    enemy:setIntersectionRectToShot(1, 2, 10, 20, 30, 4)
-    enemy:setIntersectionRectToPlayer(1, 2, 10, 20)
-    enemy:setIntersectionCapsuleToShot(1, 2, 3, 4, 5)
-    enemy:setIntersectionCapsuleToPlayer(1, 2, 3, 4, 6)
+    enemy:collider {
+      both = { Collider.rect(10, 20, 1, 2), Collider.capsule(1, 2, 3, 4, 5) },
+      hurtbox = Collider.rect(10, 20, 1, 2, 30, 4),
+      body = Collider.capsule(1, 2, 3, 4, 6),
+    }
     local spell = SpellArea.create()
     spell:setRect(1, 2, 10, 20, 30)
     spell:setCapsule(1, 2, 3, 4, 5)
@@ -742,16 +742,15 @@ TEST_CASE("collision: rectangle and capsule hit areas reach the engine with thei
   // the hit areas only: making the spell area calls other natives too
   Lines calls;
   for (const String &call : gCalls)
-    if (call.find("Intersection") != String::npos) calls.push_back(call);
+    if (call.find("Intersection") != String::npos || call.find("Collider") != String::npos) calls.push_back(call);
   const Lines expected{
       // a shot: handle, then the shape, then whether it adds to the others
       "Stg_Shot_SetIntersectionRect(7, 0, 0, 10, 20, 0, 0, 0)", "Stg_Shot_SetIntersectionRect(7, 1, 2, 10, 20, 30, 4, 1)",
       "Stg_Shot_SetIntersectionCapsule(7, 1, 2, 3, 4, 5, 0)", "Stg_Shot_SetIntersectionCapsule(7, 1, 2, 3, 4, 5, 1)",
-      "Stg_Enemy_AddIntersectionRect(8, 1, 2, 10, 20, 0, 0)", "Stg_Enemy_AddIntersectionCapsule(8, 1, 2, 3, 4, 5)",
-      "Stg_Enemy_SetIntersectionRectToShot(8, 1, 2, 10, 20, 30, 4)",
-      "Stg_Enemy_SetIntersectionRectToPlayer(8, 1, 2, 10, 20, 0, 0)",
-      "Stg_Enemy_SetIntersectionCapsuleToShot(8, 1, 2, 3, 4, 5)",
-      "Stg_Enemy_SetIntersectionCapsuleToPlayer(8, 1, 2, 3, 4, 6)",
+      // an enemy: every shape again, after clearing the last set; route 0 both, 1 shots, 2 the player
+      "Stg_Enemy_ClearColliders(8)", "Stg_Enemy_AddColliderRect(8, 0, 1, 2, 10, 20, 0, 0)",
+      "Stg_Enemy_AddColliderCapsule(8, 0, 1, 2, 3, 4, 5)", "Stg_Enemy_AddColliderRect(8, 1, 1, 2, 10, 20, 30, 4)",
+      "Stg_Enemy_AddColliderCapsule(8, 2, 1, 2, 3, 4, 6)",
       "Stg_Spell_SetIntersectionRect(9, 1, 2, 10, 20, 30, 0)", "Stg_Spell_SetIntersectionCapsule(9, 1, 2, 3, 4, 5)"};
   CHECK_MESSAGE(calls == expected, join(calls));
 }

@@ -37,6 +37,7 @@ public sealed class RingAttack : BossStep
 
     public override IEnumerable<Yield> MainLoop()
     {
+        Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
         yield return Wait.Frames(60); // wait until the boss has arrived
 
         while (Boss.Life > 0)
@@ -48,11 +49,7 @@ public sealed class RingAttack : BossStep
                 Shot.CreateA1(Boss.X, Boss.Y, 2.5f, (float)(toPlayer + i * 30), DS.BALL_M_RED, 15);
 
             for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
-            {
-                Boss.SetIntersectionCircleToShot(Boss.X, Boss.Y, 32);
-                Boss.SetIntersectionCircleToPlayer(Boss.X, Boss.Y, 24);
                 yield return Wait.Frame;
-            }
         }
 
         Boss.Delete();
@@ -77,6 +74,7 @@ local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
 local Shot = require("@std/shot")
 local Stage = require("@std/stage")
+local Collider = require("@std/collider")
 
 local Ring = Class.define(BossStep)
 Ring.life = 300
@@ -89,14 +87,11 @@ end
 
 function Ring:mainLoop()
   local boss = self.boss
+  boss:collider { hurtbox = Collider.circle(32), body = Collider.circle(24) }
   task.wait(60)
   while boss.life > 0 do
     for i = 0, 11 do Shot.createA1(boss.x, boss.y, 2.5, i * 30, DS.BALL_M_RED, 15) end
-    for _ = 1, 40 do
-      boss:setIntersectionCircleToShot(boss.x, boss.y, 32)
-      boss:setIntersectionCircleToPlayer(boss.x, boss.y, 24)
-      yield()
-    end
+    task.wait(40)
   end
   boss:delete()
   script.close()

@@ -39,7 +39,7 @@ public readonly record struct Collider
 /// <summary>Which side an enemy's hit shape meets.</summary>
 public enum HitRoute
 {
-    /// <summary>The player's shots and spells, and the player (what <see cref="Enemy.AddIntersectionCircle"/> adds).</summary>
+    /// <summary>The player's shots and spells, and the player (the old <c>ObjEnemy_AddIntersectionCircleA</c>).</summary>
     Both = 0,
 
     /// <summary>The player's shots and spells only: where the enemy can be hurt.</summary>

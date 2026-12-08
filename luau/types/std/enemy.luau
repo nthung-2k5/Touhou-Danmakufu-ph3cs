@@ -1,6 +1,6 @@
 --!strict
 -- An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and
--- what happens when it dies are up to the script. An enemy has no hitbox at all until addIntersectionCircle is called, and its life
+-- what happens when it dies are up to the script. An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life
 -- starts at 0 - set it after create().
 local StgObject = require("@std/stgobject")
 local Collider = require("@std/collider")
@@ -10,25 +10,7 @@ export type Enemy = StgObject.StgObject & {
   life: number,
   --- ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only).
   lifeDelta: number,
-  --- A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves.
-  addIntersectionCircle: (self: Enemy, offsetX: number, offsetY: number, radius: number) -> (),
-  --- A hit rectangle that follows the enemy (it does not turn); width runs along angle (degrees).
-  addIntersectionRect: (self: Enemy, offsetX: number, offsetY: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
-  --- A hit capsule that follows the enemy: everything within radius of a segment, in offsets from the enemy.
-  addIntersectionCapsule: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
   addLife: (self: Enemy, delta: number) -> (),
-  --- Where player shots can hit this enemy, in stage coordinates. Valid for the current frame only: call it every frame.
-  setIntersectionCircleToShot: (self: Enemy, x: number, y: number, radius: number) -> (),
-  --- The body-contact area that hurts the player. Call it every frame.
-  setIntersectionCircleToPlayer: (self: Enemy, x: number, y: number, radius: number) -> (),
-  --- A rectangle that player shots can hit, in stage coordinates, for this frame.
-  setIntersectionRectToShot: (self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
-  --- A rectangle that hurts the player on contact, in stage coordinates, for this frame.
-  setIntersectionRectToPlayer: (self: Enemy, x: number, y: number, width: number, height: number, angle: number?, cornerRadius: number?) -> (),
-  --- A capsule that player shots can hit, in stage coordinates, for this frame.
-  setIntersectionCapsuleToShot: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
-  --- A capsule that hurts the player on contact, in stage coordinates, for this frame.
-  setIntersectionCapsuleToPlayer: (self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> (),
   --- Multipliers for the damage of player shots and of spells.
   setDamageRate: (self: Enemy, shot: number, spell: number) -> (),
   setAutoDelete: (self: Enemy, enabled: boolean) -> (),
@@ -46,10 +28,6 @@ export type Enemy = StgObject.StgObject & {
   getDamageRate: (self: Enemy) -> (number, number),
   --- ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only).
   shotHitCount: number,
-  --- ObjEnemy_GetIntersectionCircleListToShot: the circles set this frame with setIntersectionCircleToShot (rectangles and capsules are not listed).
-  circlesToShot: (self: Enemy) -> { { x: number, y: number, radius: number } },
-  --- ObjEnemy_GetIntersectionCircleListToPlayer: the circles set this frame with setIntersectionCircleToPlayer.
-  circlesToPlayer: (self: Enemy) -> { { x: number, y: number, radius: number } },
   --- GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false.
   hitPositions: (self: Enemy, x: number?, y: number?) -> { { x: number, y: number } },
   --- The enemy's hit shapes, attached once: they follow the enemy and replace every shape added before. `hurtbox`: where the

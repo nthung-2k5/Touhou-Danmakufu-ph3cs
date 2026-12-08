@@ -183,8 +183,6 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Dnh_Material_GetFloats": {"out": ("list", "capacity", 1, 1024)},
     "Stg_GetShotDataInfo": {"out": ("out", 14)},
     "Stg_GetShotDataCircles": {"out": ("list", "max", 3, 1 << 10)},
-    "Stg_Enemy_GetCirclesToShot": {"out": ("list", "max", 3, 1 << 10)},
-    "Stg_Enemy_GetCirclesToPlayer": {"out": ("list", "max", 3, 1 << 10)},
     "Stg_Enemy_GetHitPositions": {"out": ("list", "max", 2, 1 << 12)},
     "Dnh_Texture_GetSize": {"out": ("out", 2)},
     "Dnh_Image_CopyEncoded": {"out": ("list", "capacity", 1, 1 << 26)},

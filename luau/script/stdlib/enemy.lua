@@ -1,6 +1,6 @@
 -- An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks
 -- and what happens when it dies are up to the script (set speed and directionAngle, or make shots, like an ObjEnemy script).
--- An enemy has no hitbox at all until addIntersectionCircle is called, and its life starts at 0 - set it after create().
+-- An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life starts at 0 - set it after create().
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
 local Collider = require("@std/collider")
@@ -27,27 +27,12 @@ function Enemy.create(isBoss)
   return StgObject.wrap(Enemy, native.Stg_CreateEnemy(isBoss and 1 or 0))
 end
 
--- A circular hitbox at (offsetX, offsetY) from the enemy's own position, following it as it moves.
-function Enemy:addIntersectionCircle(offsetX, offsetY, radius)
-  native.Stg_Enemy_AddIntersectionCircle(self.handle, offsetX, offsetY, radius)
-end
-
--- A rectangle or capsule hitbox that follows the enemy the same way (it moves with it but does not turn). A rectangle's width
--- runs along `angle` (degrees); cornerRadius rounds its corners within its size. A capsule is everything within `radius` of a
--- segment.
-function Enemy:addIntersectionRect(offsetX, offsetY, width, height, angle, cornerRadius)
-  native.Stg_Enemy_AddIntersectionRect(self.handle, offsetX, offsetY, width, height, angle or 0, cornerRadius or 0)
-end
-
-function Enemy:addIntersectionCapsule(x1, y1, x2, y2, radius)
-  native.Stg_Enemy_AddIntersectionCapsule(self.handle, x1, y1, x2, y2, radius)
-end
-
 -- The enemy's hit shapes, attached once (they replace every shape added before; see @std/collider):
 --   hurtbox  where the player's shots and spells hit it
 --   body     where touching it hurts the player
---   both     shapes that do both (what addIntersectionCircle adds)
--- Each is a shape or a list of shapes. They follow the enemy and sit where it is drawn in the frame.
+--   both     shapes that do both (the old ObjEnemy_AddIntersectionCircleA)
+-- Each is a shape or a list of shapes. They follow the enemy and sit where it is drawn in the frame. They replace the old per-frame
+-- ObjEnemy_SetIntersectionCircleToShot / ToPlayer: call collider again to change them (a shape that turns, say).
 --   boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }
 function Enemy:collider(spec) Collider.applyToEnemy(self.handle, spec) end
 
@@ -68,34 +53,6 @@ function Enemy:addLife(delta) native.Stg_Enemy_AddLife(self.handle, delta) end
 
 -- How much life changed last frame: negative means the enemy took damage since the frame before.
 property(Enemy, "lifeDelta", function(self) return native.Stg_Enemy_GetLifeDelta(self.handle) end)
-
--- ObjEnemy_SetIntersectionCircleToShot: where player shots can hit this enemy, in stage coordinates. Valid for the current
--- frame only: call it every frame, like the original.
-function Enemy:setIntersectionCircleToShot(x, y, radius)
-  native.Stg_Enemy_SetIntersectionCircleToShot(self.handle, x, y, radius)
-end
-
--- ObjEnemy_SetIntersectionCircleToPlayer: the body-contact area that hurts the player. Call it every frame.
-function Enemy:setIntersectionCircleToPlayer(x, y, radius)
-  native.Stg_Enemy_SetIntersectionCircleToPlayer(self.handle, x, y, radius)
-end
-
--- The same two with rectangles and capsules: stage coordinates, this frame only.
-function Enemy:setIntersectionRectToShot(x, y, width, height, angle, cornerRadius)
-  native.Stg_Enemy_SetIntersectionRectToShot(self.handle, x, y, width, height, angle or 0, cornerRadius or 0)
-end
-
-function Enemy:setIntersectionRectToPlayer(x, y, width, height, angle, cornerRadius)
-  native.Stg_Enemy_SetIntersectionRectToPlayer(self.handle, x, y, width, height, angle or 0, cornerRadius or 0)
-end
-
-function Enemy:setIntersectionCapsuleToShot(x1, y1, x2, y2, radius)
-  native.Stg_Enemy_SetIntersectionCapsuleToShot(self.handle, x1, y1, x2, y2, radius)
-end
-
-function Enemy:setIntersectionCapsuleToPlayer(x1, y1, x2, y2, radius)
-  native.Stg_Enemy_SetIntersectionCapsuleToPlayer(self.handle, x1, y1, x2, y2, radius)
-end
 
 -- ObjEnemy_SetDamageRate: multipliers for the damage of player shots and of spells.
 function Enemy:setDamageRate(shot, spell) native.Stg_Enemy_SetDamageRate(self.handle, shot, spell) end
@@ -124,17 +81,6 @@ end
 
 -- ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only).
 property(Enemy, "shotHitCount", function(self) return native.Stg_Enemy_GetShotHitCount(self.handle) end, nil)
-
-local function circles(flat)
-  local list = {}
-  for i = 1, #flat, 3 do list[#list + 1] = { x = flat[i], y = flat[i + 1], radius = flat[i + 2] } end
-  return list
-end
-
--- ObjEnemy_GetIntersectionCircleListToShot / ToPlayer: the circles set this frame with setIntersectionCircleToShot / ToPlayer, as a
--- list of {x, y, radius}. Rectangles and capsules are not listed. Like the circles themselves, ask in the frame they were set.
-function Enemy:circlesToShot() return circles(native.Stg_Enemy_GetCirclesToShot(self.handle, 256)) end
-function Enemy:circlesToPlayer() return circles(native.Stg_Enemy_GetCirclesToPlayer(self.handle, 256)) end
 
 local function positions(flat)
   local list = {}

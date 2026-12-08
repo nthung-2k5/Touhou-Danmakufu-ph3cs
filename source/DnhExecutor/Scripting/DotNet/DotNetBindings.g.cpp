@@ -289,9 +289,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetDirectionAngle", reinterpret_cast<void *>(&Stg_Object_SetDirectionAngle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_GetSpeed", reinterpret_cast<void *>(&Stg_Object_GetSpeed));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateEnemy", reinterpret_cast<void *>(&Stg_CreateEnemy));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCircle", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCircle));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionRect", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionRect));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCapsule", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCapsule));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderCircle", reinterpret_cast<void *>(&Stg_Enemy_AddColliderCircle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderRect", reinterpret_cast<void *>(&Stg_Enemy_AddColliderRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderCapsule", reinterpret_cast<void *>(&Stg_Enemy_AddColliderCapsule));
@@ -340,12 +337,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetProcessMovement", reinterpret_cast<void *>(&Stg_Move_SetProcessMovement));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_GetProcessMovement", reinterpret_cast<void *>(&Stg_Move_GetProcessMovement));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_Cancel", reinterpret_cast<void *>(&Stg_Move_Cancel));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCircleToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCircleToShot));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCircleToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCircleToPlayer));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionRectToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionRectToShot));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionRectToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionRectToPlayer));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCapsuleToShot", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCapsuleToShot));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetIntersectionCapsuleToPlayer", reinterpret_cast<void *>(&Stg_Enemy_SetIntersectionCapsuleToPlayer));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetDamageRate", reinterpret_cast<void *>(&Stg_Enemy_SetDamageRate));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_GetScore", reinterpret_cast<void *>(&Stg_Info_GetScore));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_SetScore", reinterpret_cast<void *>(&Stg_Info_SetScore));
@@ -490,8 +481,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetItemTextureFilter", reinterpret_cast<void *>(&Stg_SetItemTextureFilter));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetShotDataInfo", reinterpret_cast<void *>(&Stg_GetShotDataInfo));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetShotDataCircles", reinterpret_cast<void *>(&Stg_GetShotDataCircles));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetCirclesToShot", reinterpret_cast<void *>(&Stg_Enemy_GetCirclesToShot));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetCirclesToPlayer", reinterpret_cast<void *>(&Stg_Enemy_GetCirclesToPlayer));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetHitPositions", reinterpret_cast<void *>(&Stg_Enemy_GetHitPositions));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetDamageRateShot", reinterpret_cast<void *>(&Stg_Enemy_GetDamageRateShot));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetDamageRateSpell", reinterpret_cast<void *>(&Stg_Enemy_GetDamageRateSpell));

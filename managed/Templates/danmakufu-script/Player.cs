@@ -28,7 +28,7 @@ public sealed class MyPlayer : PlayerScript
         Player.SetTexture(Assets + "Default_Player_Rumia.png");
         Player.SetSourceRect(Pose);
         Player.SetDestRect(new RectF(-Pose.Width / 2, -Pose.Height / 2, Pose.Width, Pose.Height));
-        Player.AddIntersectionCircle(0, 0, 1, 20); // a hit circle of radius 1, and a graze ring 20 outside it
+        Player.Collider(Collider.Circle(1), graze: 20); // a hit circle of radius 1, and a graze ring 20 outside it
 
         Events.PlayerSpell.Connect(Bomb);
         Events.PlayerShootdown.Connect(StageFramework.CountShootdown); // the player was hit and no bomb saved it: a miss

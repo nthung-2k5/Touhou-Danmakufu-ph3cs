@@ -15,6 +15,9 @@ public sealed class MyAttack : BossStep
 
     public override IEnumerable<Yield> MainLoop()
     {
+        // The boss can be hurt by the player's shots (a circle of 32) and hurts the player on contact (24): shapes attached once
+        Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
+
         yield return Wait.Frames(60); // wait until the boss has arrived
 
         while (Boss.Life > 0)
@@ -25,11 +28,8 @@ public sealed class MyAttack : BossStep
             for (int i = 0; i < 12; i++)
                 Shot.CreateA1(Boss.X, Boss.Y, 2.5f, (float)(toPlayer + i * 30), DS.BALL_M_RED, 15);
 
-            // The boss can be hurt by the player's shots and hurts the player on contact
             for (int frame = 0; frame < 40 && Boss.Life > 0; frame++)
             {
-                Boss.SetIntersectionCircleToShot(Boss.X, Boss.Y, 32);
-                Boss.SetIntersectionCircleToPlayer(Boss.X, Boss.Y, 24);
                 yield return Wait.Frame;
             }
         }

@@ -433,8 +433,7 @@ Some behaviour of the engine that is easy to trip over:
 - An enemy's hit shapes are best **attached** once: `Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24))`
   (`hurtbox` meets the player's shots and bombs, `body` the player, `both` either; `Collider.Rect` and `Collider.Capsule` too, with
   offsets from the enemy). They follow the enemy and replace every shape attached before. The player's is
-  `Player.Collider(Collider.Circle(1), graze: 20)`. The old per-frame circles (`SetIntersectionCircleToShot` ...) last one frame:
-  set them every frame, and ask `Intersects` after setting them, before the next wait.
+  `Player.Collider(Collider.Circle(1), graze: 20)`. There are no per-frame shapes: attach again to change or turn one.
 - The **built-in items** (power, point ...) are always drawn the same way: only `SetVisible` changes how they look. Custom items take
   colour, alpha, scale and angle.
 - `Input`'s keyboard and mouse, and everything in `GameSystem`, are **not part of a replay**. Decide nothing in a stage by them.

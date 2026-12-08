@@ -1423,22 +1423,6 @@ void addEnemyRelativeBox(const int32_t handle, const int32_t route, const DxRoun
 }
 } // namespace
 
-void Stg_Enemy_AddIntersectionRect(const int32_t handle, const float offsetX, const float offsetY, const float width,
-                                   const float height, const float angle, const float cornerRadius) {
-  Stg_Enemy_AddColliderRect(handle, 0, offsetX, offsetY, width, height, angle, cornerRadius);
-}
-
-void Stg_Enemy_AddIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
-                                      const float radius) {
-  Stg_Enemy_AddColliderCapsule(handle, 0, x1, y1, x2, y2, radius);
-}
-
-void Stg_Enemy_AddIntersectionCircle(
-  const int32_t handle, const float offsetX, const float offsetY, const float radius
-) {
-  Stg_Enemy_AddColliderCircle(handle, 0, offsetX, offsetY, radius);
-}
-
 void Stg_Enemy_AddColliderCircle(const int32_t handle, const int32_t route, const float offsetX, const float offsetY,
                                  const float radius) {
   StgEnemyObject *obj = getStgEnemy(handle);
@@ -1827,78 +1811,6 @@ void Stg_Move_Cancel(const int32_t handle) {
   if (StgMoveObject *obj = getStgMoveObject(handle)) obj->SetPattern(nullptr);
 }
 
-namespace {
-Rc<StgEnemyObject> getStgEnemyShared(const int32_t handle) {
-  StgStageController *stage = currentStage();
-  if (!stage) return nullptr;
-  return std::dynamic_pointer_cast<StgEnemyObject>(stage->GetMainObjectManager()->GetObject(handle));
-}
-} // namespace
-
-namespace {
-// An enemy hit area for this frame: what player shots hit, or (toShot false) what hurts the player on contact
-void setEnemyBox(const int32_t handle, const DxRoundedBox &box, const bool toShot) {
-  StgStageController *stage = currentStage();
-  const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
-  if (!stage || !obj) return;
-  const auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj, box);
-  if (!target) return;
-  if (toShot) {
-    stage->GetIntersectionManager()->AddEnemyTargetToShot(target);
-    obj->AddReferenceToShotIntersection(target);
-  } else {
-    stage->GetIntersectionManager()->AddEnemyTargetToPlayer(target);
-    obj->AddReferenceToPlayerIntersection(target);
-  }
-}
-} // namespace
-
-void Stg_Enemy_SetIntersectionRectToShot(const int32_t handle, const float x, const float y, const float width,
-                                         const float height, const float angle, const float cornerRadius) {
-  setEnemyBox(handle, rectShape(x, y, width, height, angle, cornerRadius), true);
-}
-
-void Stg_Enemy_SetIntersectionRectToPlayer(const int32_t handle, const float x, const float y, const float width,
-                                           const float height, const float angle, const float cornerRadius) {
-  setEnemyBox(handle, rectShape(x, y, width, height, angle, cornerRadius), false);
-}
-
-void Stg_Enemy_SetIntersectionCapsuleToShot(const int32_t handle, const float x1, const float y1, const float x2,
-                                            const float y2, const float radius) {
-  setEnemyBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius), true);
-}
-
-void Stg_Enemy_SetIntersectionCapsuleToPlayer(const int32_t handle, const float x1, const float y1, const float x2,
-                                              const float y2, const float radius) {
-  setEnemyBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius), false);
-}
-
-void Stg_Enemy_SetIntersectionCircleToShot(const int32_t handle, const float x, const float y, const float radius) {
-  StgStageController *stage = currentStage();
-  const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
-  if (!stage || !obj) return;
-
-  Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
-  target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
-  target->SetObject(obj);
-  target->SetCircle(DxCircle(x, y, radius));
-  stage->GetIntersectionManager()->AddEnemyTargetToShot(target);
-  obj->AddReferenceToShotIntersection(target);
-}
-
-void Stg_Enemy_SetIntersectionCircleToPlayer(const int32_t handle, const float x, const float y, const float radius) {
-  StgStageController *stage = currentStage();
-  const Rc<StgEnemyObject> obj = getStgEnemyShared(handle);
-  if (!stage || !obj) return;
-
-  Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
-  target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
-  target->SetObject(obj);
-  target->SetCircle(DxCircle(x, y, radius));
-  stage->GetIntersectionManager()->AddEnemyTargetToPlayer(target);
-  obj->AddReferenceToPlayerIntersection(target);
-}
-
 void Stg_Enemy_SetDamageRate(const int32_t handle, const double rateShot, const double rateSpell) {
   if (StgEnemyObject *obj = getStgEnemy(handle)) obj->SetDamageRate(rateShot, rateSpell);
 }
@@ -2167,22 +2079,6 @@ StgShotData *getShotData(const int32_t shotDataId, const int32_t player) {
   return list ? list->GetData(shotDataId) : nullptr;
 }
 
-// The circles among an enemy's hit areas of this frame, as x, y, radius triples
-int32_t copyCircles(const Vec<std::weak_ptr<StgIntersectionTarget>> &targets, float *out, const int32_t max) {
-  if (!out || max <= 0) return 0;
-  int32_t count = 0;
-  for (const auto &weak : targets) {
-    if (count >= max) break;
-    const Rc<StgIntersectionTarget> target = weak.lock();
-    if (!target || target->GetShape() != StgIntersectionTarget::Shape::SHAPE_CIRCLE) continue;
-    const DxCircle &circle = static_cast<StgIntersectionTarget_Circle *>(target.get())->GetCircle();
-    out[count * 3] = circle.GetX();
-    out[count * 3 + 1] = circle.GetY();
-    out[count * 3 + 2] = circle.GetR();
-    ++count;
-  }
-  return count;
-}
 } // namespace
 
 void Stg_Laser_SetItemDistance(const int32_t handle, const float distance) {
@@ -2264,16 +2160,6 @@ int32_t Stg_GetShotDataCircles(const int32_t shotDataId, const int32_t player, f
     ++count;
   }
   return count;
-}
-
-int32_t Stg_Enemy_GetCirclesToShot(const int32_t handle, float *out, const int32_t max) {
-  StgEnemyObject *enemy = getStgEnemy(handle);
-  return enemy ? copyCircles(*enemy->GetIntersectionListShot(), out, max) : 0;
-}
-
-int32_t Stg_Enemy_GetCirclesToPlayer(const int32_t handle, float *out, const int32_t max) {
-  StgEnemyObject *enemy = getStgEnemy(handle);
-  return enemy ? copyCircles(*enemy->GetIntersectionListPlayer(), out, max) : 0;
 }
 
 int32_t Stg_Enemy_GetHitPositions(

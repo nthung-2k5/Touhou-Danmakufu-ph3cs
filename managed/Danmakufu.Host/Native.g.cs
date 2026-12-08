@@ -1723,24 +1723,6 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_CreateEnemy(isBoss);
     }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, void> Fn_Stg_Enemy_AddIntersectionCircle;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_AddIntersectionCircle(int handle, float offsetX, float offsetY, float radius)
-    {
-        Fn_Stg_Enemy_AddIntersectionCircle(handle, offsetX, offsetY, radius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, float, void> Fn_Stg_Enemy_AddIntersectionRect;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_AddIntersectionRect(int handle, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius)
-    {
-        Fn_Stg_Enemy_AddIntersectionRect(handle, offsetX, offsetY, width, height, angle, cornerRadius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, void> Fn_Stg_Enemy_AddIntersectionCapsule;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_AddIntersectionCapsule(int handle, float x1, float y1, float x2, float y2, float radius)
-    {
-        Fn_Stg_Enemy_AddIntersectionCapsule(handle, x1, y1, x2, y2, radius);
-    }
     private static delegate* unmanaged[Cdecl]<int, int, float, float, float, void> Fn_Stg_Enemy_AddColliderCircle;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Enemy_AddColliderCircle(int handle, int route, float offsetX, float offsetY, float radius)
@@ -2028,42 +2010,6 @@ internal static unsafe partial class Native
     internal static void Stg_Move_Cancel(int handle)
     {
         Fn_Stg_Move_Cancel(handle);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, void> Fn_Stg_Enemy_SetIntersectionCircleToShot;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionCircleToShot(int handle, float x, float y, float radius)
-    {
-        Fn_Stg_Enemy_SetIntersectionCircleToShot(handle, x, y, radius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, void> Fn_Stg_Enemy_SetIntersectionCircleToPlayer;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionCircleToPlayer(int handle, float x, float y, float radius)
-    {
-        Fn_Stg_Enemy_SetIntersectionCircleToPlayer(handle, x, y, radius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, float, void> Fn_Stg_Enemy_SetIntersectionRectToShot;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionRectToShot(int handle, float x, float y, float width, float height, float angle, float cornerRadius)
-    {
-        Fn_Stg_Enemy_SetIntersectionRectToShot(handle, x, y, width, height, angle, cornerRadius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, float, void> Fn_Stg_Enemy_SetIntersectionRectToPlayer;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionRectToPlayer(int handle, float x, float y, float width, float height, float angle, float cornerRadius)
-    {
-        Fn_Stg_Enemy_SetIntersectionRectToPlayer(handle, x, y, width, height, angle, cornerRadius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, void> Fn_Stg_Enemy_SetIntersectionCapsuleToShot;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionCapsuleToShot(int handle, float x1, float y1, float x2, float y2, float radius)
-    {
-        Fn_Stg_Enemy_SetIntersectionCapsuleToShot(handle, x1, y1, x2, y2, radius);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float, float, float, float, float, void> Fn_Stg_Enemy_SetIntersectionCapsuleToPlayer;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Enemy_SetIntersectionCapsuleToPlayer(int handle, float x1, float y1, float x2, float y2, float radius)
-    {
-        Fn_Stg_Enemy_SetIntersectionCapsuleToPlayer(handle, x1, y1, x2, y2, radius);
     }
     private static delegate* unmanaged[Cdecl]<int, double, double, void> Fn_Stg_Enemy_SetDamageRate;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2928,18 +2874,6 @@ internal static unsafe partial class Native
     internal static int Stg_GetShotDataCircles(int shotDataId, int player, float* @out, int max)
     {
         return Fn_Stg_GetShotDataCircles(shotDataId, player, @out, max);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float*, int, int> Fn_Stg_Enemy_GetCirclesToShot;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_Enemy_GetCirclesToShot(int handle, float* @out, int max)
-    {
-        return Fn_Stg_Enemy_GetCirclesToShot(handle, @out, max);
-    }
-    private static delegate* unmanaged[Cdecl]<int, float*, int, int> Fn_Stg_Enemy_GetCirclesToPlayer;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_Enemy_GetCirclesToPlayer(int handle, float* @out, int max)
-    {
-        return Fn_Stg_Enemy_GetCirclesToPlayer(handle, @out, max);
     }
     private static delegate* unmanaged[Cdecl]<int, float, float, int, float*, int, int> Fn_Stg_Enemy_GetHitPositions;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
