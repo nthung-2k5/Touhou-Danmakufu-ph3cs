@@ -239,16 +239,6 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextAlignment.Top;
 
-    public bool PermitCamera
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Text_SetPermitCamera(Handle, value ? 1 : 0);
-        }
-    } = true;
-
     public bool SyntacticAnalysis
     {
         get;

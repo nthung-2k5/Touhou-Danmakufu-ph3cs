@@ -4,13 +4,12 @@
 
 -- SampleRB03: drawing several rectangles of an image with one object (a sprite list).
 local Types = require("@std/types")
-local Enums = require("@std/enums")
 local Objects = require("@std/objects")
 local Stage = require("@std/stage")
 
 return {
   mainLoop = function()
-    local list = Objects.SpriteList2D.new { layer = Enums.RenderLayer.World, renderPriority = 0.21 }
+    local list = Objects.SpriteList2D.new { drawLayer = "background" }
     list:setTexture(script.directory() .. "Effect01.png")
 
     -- The first: (44, 54)-(71, 105) turned 45 degrees, twice as big, at (100, 150)

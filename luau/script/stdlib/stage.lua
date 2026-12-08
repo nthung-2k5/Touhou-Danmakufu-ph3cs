@@ -83,12 +83,15 @@ function Stage.shake(x, y) native.Stg_SetWorldShake(x, y) end
 function Stage.setHitboxDisplay(enabled) native.Stg_SetHitboxDisplay(enabled and 1 or 0) end
 function Stage.isHitboxDisplayEnabled() return native.Stg_GetHitboxDisplay() ~= 0 end
 
--- The world render priorities (whole hundredths, 0-100) of shots and items made from now on (SetShotRenderPriority / SetItemRenderPriority).
-function Stage.setShotRenderPriorities(shot, item)
-  if shot % 1 ~= 0 or item % 1 ~= 0 then
-    error("setShotRenderPriorities takes whole numbers from 0 to 100 (a renderPriority of 0.45 is 45)", 2)
-  end
-  native.Stg_SetShotRenderPriorities(shot, item)
+-- The draw layers (frame ones, see @std/layers) of shots and of items made from now on: "bullets" and "items" at first
+-- (SetShotRenderPriority / SetItemRenderPriority).
+function Stage.setShotDrawLayers(shots, items)
+  local Layers = require("@std/layers")
+  local shotSpace, itemSpace = Layers.describe(shots), Layers.describe(items)
+  if shotSpace ~= "frame" or itemSpace ~= "frame" then error("shots and items are drawn on frame layers", 2) end
+  local _, shotOrder = Layers._place(shots)
+  local _, itemOrder = Layers._place(items)
+  native.Stg_SetShotRenderPriorities(shotOrder, itemOrder)
 end
 
 -- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).

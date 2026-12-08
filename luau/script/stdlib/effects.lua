@@ -12,8 +12,7 @@ local DEFAULT_SYSTEM = "script/default_system/"
 function Effects.explosionA(x, y, dAlpha, dScale)
   local sprite = Objects.Sprite2D.new { sourceRect = Types.rectFromLTRB(1, 1, 63, 63) }
   sprite:setTexture(DEFAULT_SYSTEM .. "img/Default_Effect.png")
-  sprite.layer = Enums.RenderLayer.World
-  sprite.renderPriority = 0.65 -- the original: priority 0.65
+  sprite.drawLayer = "effects.top" -- (the original: priority 0.65)
   sprite.blendMode = Enums.BlendMode.AddRgb
   sprite.destRect = Types.rect(-31, -31, 62, 62)
   sprite.position = Types.vec3(x, y, 0)

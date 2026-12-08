@@ -1,40 +1,150 @@
--- Named draw layers: where something is drawn, by name instead of by a layer and a render priority number.
+-- Named draw layers: where an object is drawn, by name. Each name says which space it is drawn in, whether the 2D camera moves it,
+-- and where it sits among the other names of its space. Objects take a name (drawLayer); render-to-texture and hidden bands take
+-- names too (@std/rendertexture). There are no draw-order numbers in scripts.
 --
---   local Layers = require("@std/layers")
---   Layers.define("bomb", Enums.RenderLayer.World, 0.59)   -- once, by the game (or the player script)
---   local flash = Objects.Sprite2D.new { drawLayer = "effects" }
+--   Layers.define("bomb", { above = "bullets" })                  -- once, by the game (or the player script)
+--   Layers.define("cutin", { below = "hud", camera = false })
+--   local flash = Objects.Sprite2D.new { drawLayer = "bomb" }
 --
--- A name stands for one of the three layers (Enums.RenderLayer) and the render priority inside it (0.0 to 1.0). The names below come
--- with the engine, at the priorities the original gave those things; a game adds its own, or moves these, with Layers.define.
-local Enums = require("@std/enums")
-
+-- The spaces, drawn in this order:
+--   background  behind the stage frame, in screen pixels: the frame picture, the side panel
+--   frame       the stage frame, in its own pixels: the stage, the player, enemies, bullets, effects, the boss's HUD. 3D objects here
+--               are seen through the 3D camera; `camera` says whether the script's 2D camera (@std/camera Camera2D) moves the rest
+--   screen      over everything, in screen pixels: menus, fades, transitions
+--
+-- The names that come with the engine, bottom to top, at the places the original drew those things:
+--   background  backdrop, panel, panel.text
+--   frame       background .. background.top (the stage background's band), player and magiccircle (together), enemies and items
+--               (together), bullets,
+--               effects, effects.top - all moved by the 2D camera - then hud, hud.top, which stay put
+--   screen      overlay, menu, menu.highlight, transition
+-- Objects on the same name are drawn in the order they were made.
 local Layers = {}
+
+-- The engine's three layers (danmakufu::RenderLayer) behind the spaces
+local RENDER_LAYER = { background = 0, frame = 1, screen = 2 }
+
+-- The draw order is kept in the engine as a whole number from 0 to TOP within each space; a defined name takes the middle of the gap
+-- it is put in.
+local TOP = 100
+-- The original's rule for the 2D camera: it moves the frame's priorities up to this one.
+local CAMERA_LAST = 69
 
 local named = {}
 
--- Gives `name` a layer and a render priority within it (0.0 to 1.0). Objects already drawn on the name keep where they were.
-function Layers.define(name, layer, priority)
-  assert(type(name) == "string", "a draw layer's name is a string")
-  assert(priority >= 0 and priority <= 1, "a render priority is from 0.0 to 1.0")
-  named[name] = { layer = layer, priority = priority }
+local function builtin(name, space, order)
+  named[name] = { space = space, order = order, camera = space == "frame" and order <= CAMERA_LAST }
 end
 
--- The layer and render priority of `name`; an error if there is no such name.
-function Layers.get(name)
+builtin("backdrop", "background", 1)
+builtin("panel", "background", 5)
+builtin("panel.text", "background", 10)
+
+builtin("background", "frame", 20)
+builtin("background.top", "frame", 28)
+builtin("player", "frame", 30)
+builtin("magiccircle", "frame", 30)
+builtin("enemies", "frame", 40)
+builtin("items", "frame", 40)
+builtin("bullets", "frame", 50)
+builtin("effects", "frame", 60)
+builtin("effects.top", "frame", 65)
+builtin("hud", "frame", 70)
+builtin("hud.top", "frame", 75)
+
+builtin("overlay", "screen", 2)
+builtin("menu", "screen", 10)
+builtin("menu.highlight", "screen", 11)
+builtin("transition", "screen", 100)
+
+local function lookup(name, level)
   local entry = named[name]
-  if not entry then error("no draw layer named " .. tostring(name) .. " (Layers.define makes one)", 3) end
-  return entry.layer, entry.priority
+  if not entry then error("no draw layer named " .. tostring(name) .. " (Layers.define makes one)", level + 1) end
+  return entry
 end
 
--- True if `name` has been defined.
+-- Makes the draw layer `name`, `above` or `below` an existing one (exactly one of the two), in that one's space. `camera` (frame
+-- only) says whether the 2D camera moves it; by default it does what the name it is put next to does. Defining a name again the same
+-- way does nothing (so every script that uses a name can define it); any other way is an error, as is no room left there.
+function Layers.define(name, options)
+  assert(type(name) == "string", "a draw layer's name is a string")
+  options = options or {}
+  local above, below = options.above, options.below
+  local request = ("%s|%s|%s"):format(tostring(above), tostring(below), tostring(options.camera))
+  local existing = named[name]
+  if existing then
+    if existing.request == request then return end
+    error("there is a draw layer named " .. name .. " already, placed another way", 2)
+  end
+  if (above == nil) == (below == nil) then error("Layers.define needs `above` or `below` (one of them)", 2) end
+  local next = lookup(above or below, 2)
+  local space = next.space
+  if options.space ~= nil and options.space ~= space then
+    error(("%s is in the %s space, not %s"):format(above or below, space, tostring(options.space)), 2)
+  end
+  if options.camera ~= nil and space ~= "frame" then error("only frame layers have a camera to follow", 2) end
+
+  -- The gap between the name given and the next name on that side
+  local low, high
+  if above then
+    low, high = next.order, TOP + 1
+    for _, entry in pairs(named) do
+      if entry.space == space and entry.order > low and entry.order < high then high = entry.order end
+    end
+  else
+    low, high = -1, next.order
+    for _, entry in pairs(named) do
+      if entry.space == space and entry.order < high and entry.order > low then low = entry.order end
+    end
+  end
+  local order = (low + high) // 2
+  if order <= low or order >= high then
+    error(("no room left %s %s for %s"):format(above and "above" or "below", above or below, name), 2)
+  end
+
+  local camera = space == "frame" and (if options.camera == nil then next.camera else options.camera == true)
+  named[name] = { space = space, order = order, camera = camera, request = request }
+  if space == "frame" then native.Dnh_SetRenderPriorityCamera(order, camera and 1 or 0) end
+end
+
+-- True if `name` has been made.
 function Layers.has(name) return named[name] ~= nil end
 
-local World = Enums.RenderLayer.World
-Layers.define("background", World, 0.20)
-Layers.define("player", World, 0.30)
-Layers.define("enemies", World, 0.40)
-Layers.define("items", World, 0.40)
-Layers.define("bullets", World, 0.50)
-Layers.define("effects", World, 0.60) -- above the bullets, under the HUD (the default player's effects)
+-- The space of `name` ("background", "frame" or "screen") and whether the 2D camera moves it; an error if there is no such name.
+function Layers.describe(name)
+  local entry = lookup(name, 2)
+  return entry.space, entry.camera
+end
+
+-- True if `a` is drawn under `b` (both in the same space; an error otherwise). Names drawn together (enemies, items) are neither.
+function Layers.isBelow(a, b)
+  local first, second = lookup(a, 2), lookup(b, 2)
+  if first.space ~= second.space then error(("%s and %s are not in the same space"):format(a, b), 2) end
+  return first.order < second.order
+end
+
+-- (internal) The engine's layer and order for `name`.
+function Layers._place(name)
+  local entry = lookup(name, 3)
+  return RENDER_LAYER[entry.space], entry.order
+end
+
+-- (internal) The engine's layer and the orders a range covers: a name (that layer alone), or { from = name, to = name } (either may be
+-- left out for the bottom or the top of the space), or { space = "frame" } for all of a space.
+function Layers._range(range)
+  if type(range) == "string" then
+    local entry = lookup(range, 3)
+    return RENDER_LAYER[entry.space], entry.order, entry.order
+  end
+  if type(range) ~= "table" then error("a range of draw layers is a name or { from = ..., to = ... }", 3) end
+  local from = range.from and lookup(range.from, 3)
+  local to = range.to and lookup(range.to, 3)
+  local space = range.space or (from and from.space) or (to and to.space)
+  if not RENDER_LAYER[space] then error("a range of draw layers needs a name or a space (background, frame or screen)", 3) end
+  if (from and from.space ~= space) or (to and to.space ~= space) then error("a range of draw layers stays in one space", 3) end
+  local low, high = from and from.order or 0, to and to.order or TOP
+  if low > high then error(("%s is above %s"):format(range.from, range.to), 3) end
+  return RENDER_LAYER[space], low, high
+end
 
 return Layers

@@ -2,7 +2,6 @@
 -- The numbers the engine's interface uses, by name. They mirror the native enums, so a value here is a value there.
 local Enums = {
   BlendMode = { None = 0, Alpha = 1, AddRgb = 2, AddArgb = 3, Multiply = 4, Subtract = 5, Shadow = 6, InvDestRgb = 7, AlphaInv = 8 },
-  RenderLayer = { Background = 0, World = 1, Stage = 2 },
   CullMode = { None = 0, Clockwise = 1, CounterClockwise = 2 },
   TextBorderType = { None = 0, Full = 1, Shadow = 2 },
   -- One set of values for both alignments: Left/Right/Center horizontally, Top/Bottom/Center vertically

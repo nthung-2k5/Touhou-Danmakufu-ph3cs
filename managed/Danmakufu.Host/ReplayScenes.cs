@@ -281,12 +281,12 @@ public static class ReplayScenes
     // backdrop (the stage's last frame) is dimmed instead.
     private static Sprite2D Dim(string background)
     {
-        var image = new Sprite2D { Layer = RenderLayer.Stage, RenderPriority = 1 };
+        var image = new Sprite2D { DrawLayer = "overlay" };
         image.DestRect = new RectF(0, 0, 640, 480);
 
         if (background.Length > 0)
         {
-            image.Layer = RenderLayer.Background;
+            image.DrawLayer = "backdrop";
             image.Alpha = 64;
             image.SetTexture(background);
             image.SourceRect = new RectF(0, 0, 640, 480);

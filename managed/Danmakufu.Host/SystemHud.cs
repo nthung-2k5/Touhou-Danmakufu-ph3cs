@@ -3,9 +3,9 @@ namespace Danmakufu.Host;
 /// <summary>
 /// Port of script/default_system/Default_System.txt - the frame artwork around the playfield and the
 /// Score / Graze / Player / Spell counters on its right (the boss life bar, timer and spell-bonus text join in
-/// with the boss scene, see <see cref="BossScene"/>). Everything is drawn with ordinary render objects; the old
-/// render priorities map onto the new layers: below 20 = <see cref="RenderLayer.Background"/> (screen
-/// coordinates), 20-80 = <see cref="RenderLayer.World"/> (inside the stage frame, frame-local coordinates).
+/// with the boss scene, see <see cref="BossScene"/>). Everything is drawn with ordinary render objects on named
+/// draw layers (<see cref="Layers"/>): the frame artwork and the counters in background space (screen coordinates), the boss
+/// life, timer and bonus text in frame space (inside the stage frame, frame-local coordinates).
 /// </summary>
 internal sealed class SystemHud
 {
@@ -18,8 +18,8 @@ internal sealed class SystemHud
     private readonly DigitRow _life = new(2, 440, 174);
     private readonly DigitRow _spell = new(2, 440, 226);
 
-    // Boss HUD: inside the stage frame (World layer, frame-local coordinates)
-    private readonly DigitRow _timer = new(2, 352, 0, RenderLayer.World, 55);
+    // Boss HUD: inside the stage frame (frame-local coordinates)
+    private readonly DigitRow _timer = new(2, 352, 0, "hud.top");
     private readonly SpriteList2D _bossLife = new();
     private readonly TaskManager _effects = new(); // short-lived things such as the spell bonus text
     private BossScene? _subscribedScene;
@@ -33,15 +33,14 @@ internal sealed class SystemHud
         private readonly int _count;
         private readonly int _x;
 
-        public DigitRow(int count, int x, int y, RenderLayer layer = RenderLayer.Background, int renderPriority = 10)
+        public DigitRow(int count, int x, int y, string drawLayer = "panel.text")
         {
             _count = count;
             _x = x;
 
             _list.SetTexture(Dir + "Default_SystemDigit.png");
             _list.BlendMode = BlendMode.AddRgb;
-            _list.Layer = layer;
-            _list.RenderPriority = renderPriority;
+            _list.DrawLayer = drawLayer;
             _list.Position = new System.Numerics.Vector3(0, y, 0);
         }
 
@@ -74,12 +73,10 @@ internal sealed class SystemHud
         // Frame artwork: the full 640x480 sheet behind everything
         var frame = new Sprite2D { SourceRect = new RectF(0, 0, 640, 480), DestRect = new RectF(0, 0, 640, 480) };
         frame.SetTexture(Dir + "Default_SystemBackground.png");
-        frame.Layer = RenderLayer.Background;
-        frame.RenderPriority = 1;
+        frame.DrawLayer = "backdrop";
 
         _bossLife.SetTexture(Dir + "Default_System.png");
-        _bossLife.Layer = RenderLayer.World;
-        _bossLife.RenderPriority = 50;
+        _bossLife.DrawLayer = "hud";
 
         Label("Score", 48);
         Label("Graze", 98);
@@ -178,8 +175,7 @@ internal sealed class SystemHud
         FontBorderType = TextBorderType.Full,
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = 1,
-        Layer = RenderLayer.World,
-        RenderPriority = 40,
+        DrawLayer = "effects",
         Position = new System.Numerics.Vector3(x, y, 0),
     };
 
@@ -195,8 +191,7 @@ internal sealed class SystemHud
             FontBorderType = TextBorderType.Full,
             FontBorderColor = new Rgb(128, 128, 128),
             FontBorderWidth = 2,
-            Layer = RenderLayer.Background,
-            RenderPriority = 5,
+            DrawLayer = "panel",
             Position = new System.Numerics.Vector3(428, y, 0),
         };
     }

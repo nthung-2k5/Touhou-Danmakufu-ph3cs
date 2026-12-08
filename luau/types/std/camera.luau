@@ -42,10 +42,8 @@ local Fog = {}
 function Fog.set(start: number, finish: number, red: number, green: number, blue: number): () end
 function Fog.disable(): () end
 
---- The 2D camera of the stage frame: it looks at a point of the stage frame, turns by an angle and scales by a ratio, and moves everything drawn in the frame - the world layer - up to renderPriority 0.69 (FOCUS_PERMIT_RENDER_PRIORITY, 69 in hundredths); what is drawn above that, like the HUD, stays where it is. The point is in the frame's own coordinates, the middle of the frame to begin with; the camera starts again, in the middle, not turned and at ratio 1, with every stage.
+--- The 2D camera of the stage frame: it looks at a point of the stage frame, turns by an angle and scales by a ratio, and moves what is drawn on the frame's draw layers that follow it (@std/layers: every one up to effects.top; not hud and hud.top, or layers defined with camera = false). The point is in the frame's own coordinates, the middle of the frame to begin with; the camera starts again, in the middle, not turned and at ratio 1, with every stage.
 local Camera2D = {}
---- The highest world render priority the 2D camera works on (GetCameraFocusPermitPriorityI).
-Camera2D.FOCUS_PERMIT_RENDER_PRIORITY = 69
 --- Get2DCameraX / Get2DCameraY: the point it looks at.
 function Camera2D.getFocus(): (number, number) return 0, 0 end
 function Camera2D.getFocusX(): number return 0 end

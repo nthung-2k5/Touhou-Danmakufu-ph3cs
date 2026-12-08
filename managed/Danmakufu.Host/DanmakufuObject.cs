@@ -17,7 +17,6 @@ public enum BlendMode
     AlphaInv = 8,
 }
 
-/// <summary>Mirrors danmakufu::RenderLayer (Graphics/RenderLayer.hpp).</summary>
 /// <summary>How a picture is sampled (ObjRender_SetTextureFilter).</summary>
 public enum TextureFilter
 {
@@ -27,7 +26,8 @@ public enum TextureFilter
     Anisotropic = 3,
 }
 
-public enum RenderLayer
+/// <summary>Mirrors danmakufu::RenderLayer (Graphics/RenderLayer.hpp); scripts use named draw layers (<see cref="Layers"/>).</summary>
+internal enum RenderLayer
 {
     Background = 0,
     World = 1,
@@ -183,40 +183,8 @@ public abstract partial class DanmakufuObject
     } = CullMode.None;
 
     /// <summary>
-    /// Which of the three layers the object is drawn in: all of <see cref="RenderLayer.Background"/> first, then
-    /// <see cref="RenderLayer.World"/>, then <see cref="RenderLayer.Stage"/> on top. Within a layer, <see cref="RenderPriority"/> decides.
-    /// </summary>
-    public RenderLayer Layer
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetRenderLayer(Handle, (int)value, RenderPriority);
-        }
-    } = RenderLayer.World;
-
-    /// <summary>The render priority of a new object: the old default, 0.5.</summary>
-    public const int DefaultRenderPriority = 50;
-
-    /// <summary>
-    /// The draw order within <see cref="Layer"/>: higher is drawn later, so on top; objects of equal priority go in the order they were
-    /// made. It is the old render priority as a whole number (0.45 is 45). Each layer counts its own. The engine's objects are in the
-    /// world layer: the player on 30, enemies and items on 40, shots on 50.
-    /// </summary>
-    public int RenderPriority
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetRenderLayer(Handle, (int)Layer, value);
-        }
-    } = DefaultRenderPriority;
-
-    /// <summary>
-    /// A named draw layer (see <see cref="Layers"/>): sets <see cref="Layer"/> and <see cref="RenderPriority"/> in one go,
-    /// <c>DrawLayer = "effects"</c>. Null until set by name. Throws for a name that was never defined.
+    /// The named draw layer the object is drawn on (see <see cref="Layers"/>), <c>DrawLayer = "effects"</c>. Null until set; a new
+    /// object is drawn where the engine puts it (in the frame, with the bullets). Throws for a name that was never defined.
     /// </summary>
     public string? DrawLayer
     {
@@ -224,10 +192,9 @@ public abstract partial class DanmakufuObject
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            (RenderLayer layer, int priority) = Layers.Get(value);
+            (RenderLayer layer, int order) = Layers.Place(value);
             field = value;
-            Layer = layer;
-            RenderPriority = priority;
+            Dnh_Object_SetRenderLayer(Handle, (int)layer, order);
         }
     }
 

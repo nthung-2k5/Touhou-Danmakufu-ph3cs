@@ -9,7 +9,7 @@ local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
 local Deg = require("@std/deg")
-local Enums = require("@std/enums")
+local Layers = require("@std/layers")
 local Objects = require("@std/objects")
 local Types = require("@std/types")
 local Shot = require("@std/shot")
@@ -54,14 +54,15 @@ function SamplePS03:waveCircle()
   local outerFluct = 16 -- how far the radius swings
 
   -- Only the background is distorted, and the sprite shows it, so the normal drawing of its band is off
-  local bandMin, bandMax = IceMountain.BAND_MIN, IceMountain.BAND_MAX
-  RenderTexture.setRenderPrioritiesVisible(Enums.RenderLayer.World, bandMin, bandMax, false)
+  local band = IceMountain.BAND
+  RenderTexture.setVisible(band, false)
 
   local playfield = Stage.frame()
   local frameLeft, frameTop = playfield.x, playfield.y
 
   -- The sprite that shows the background through the shader, over the whole playfield
-  local wave = Objects.Sprite2D.new { layer = Enums.RenderLayer.World, renderPriority = (bandMax + 1) / 100 }
+  Layers.define("sample.wave", { above = "background.top" }) -- just over the band
+  local wave = Objects.Sprite2D.new { drawLayer = "sample.wave" }
   wave:setTexture(texture)
   wave.sourceRect = playfield
   wave.destRect = Types.rect(0, 0, playfield.width, playfield.height)
@@ -73,7 +74,7 @@ function SamplePS03:waveCircle()
     local effectRadius = baseEffectRadius + outerFluct * Deg.sin(frame * 4)
 
     -- The background (the band) into the texture
-    RenderTexture.render(texture, Enums.RenderLayer.World, bandMin, bandMax, true)
+    RenderTexture.render(texture, band, true)
 
     shader:setFloat("frame_", frame)
     shader:setFloat("enemyX_", boss.x + frameLeft)
@@ -85,7 +86,7 @@ function SamplePS03:waveCircle()
   end
 
   wave:delete()
-  RenderTexture.clearHiddenRenderPriorities()
+  RenderTexture.showAll()
 end
 
 return SamplePS03

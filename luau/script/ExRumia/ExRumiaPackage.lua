@@ -36,7 +36,7 @@ local VirtualKey = Enums.VirtualKey
 
 -- The picture behind the screens
 local function background()
-  local image = Objects.Sprite2D.new { layer = Enums.RenderLayer.Background, renderPriority = 0.01 }
+  local image = Objects.Sprite2D.new { drawLayer = "backdrop" }
   image:setTexture(script.directory() .. "Title.png")
   image.sourceRect = Types.rect(0, 0, 640, 480)
   image.destRect = Types.rect(0, 0, 640, 480)

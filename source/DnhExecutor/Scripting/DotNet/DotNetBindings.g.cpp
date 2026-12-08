@@ -112,7 +112,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetTextureFilter", reinterpret_cast<void *>(&Dnh_Object_SetTextureFilter));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_GetType", reinterpret_cast<void *>(&Dnh_Object_GetType));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_GetExistFrame", reinterpret_cast<void *>(&Dnh_Object_GetExistFrame));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive2D_SetPermitCamera", reinterpret_cast<void *>(&Dnh_Primitive2D_SetPermitCamera));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_GetVertex", reinterpret_cast<void *>(&Dnh_Primitive_GetVertex));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite2D_Create", reinterpret_cast<void *>(&Dnh_Sprite2D_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite2D_SetSourceRect", reinterpret_cast<void *>(&Dnh_Sprite2D_SetSourceRect));
@@ -143,6 +142,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderObjectToTexture", reinterpret_cast<void *>(&Dnh_RenderObjectToTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SetRenderPriorityVisible", reinterpret_cast<void *>(&Dnh_SetRenderPriorityVisible));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_ClearRenderPriorityVisibility", reinterpret_cast<void *>(&Dnh_ClearRenderPriorityVisibility));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SetRenderPriorityCamera", reinterpret_cast<void *>(&Dnh_SetRenderPriorityCamera));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderTarget_Create", reinterpret_cast<void *>(&Dnh_RenderTarget_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderTarget_Clear", reinterpret_cast<void *>(&Dnh_RenderTarget_Clear));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Image_Encode", reinterpret_cast<void *>(&Dnh_Image_Encode));
@@ -200,7 +200,6 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetFixedWidth", reinterpret_cast<void *>(&Dnh_Text_SetFixedWidth));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetHorizontalAlignment", reinterpret_cast<void *>(&Dnh_Text_SetHorizontalAlignment));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetVerticalAlignment", reinterpret_cast<void *>(&Dnh_Text_SetVerticalAlignment));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetPermitCamera", reinterpret_cast<void *>(&Dnh_Text_SetPermitCamera));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetSyntacticAnalysis", reinterpret_cast<void *>(&Dnh_Text_SetSyntacticAnalysis));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetVertexColor", reinterpret_cast<void *>(&Dnh_Text_SetVertexColor));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetTransCenter", reinterpret_cast<void *>(&Dnh_Text_SetTransCenter));

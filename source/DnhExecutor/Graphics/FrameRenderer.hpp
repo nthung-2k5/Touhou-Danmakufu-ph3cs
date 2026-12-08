@@ -109,7 +109,8 @@ public:
   // What scripts call the texture that holds it (a sprite takes it like any texture name).
   static constexpr const char *TRANSITION_TARGET = "__SCENE_TRANSITION__";
 
-  // The last world sub-layer the script's 2D camera works on (GetCameraFocusPermitPriorityI): what is drawn above it is not moved.
+  // The last world sub-layer the script's 2D camera works on by default (GetCameraFocusPermitPriorityI): what is drawn above it is
+  // not moved, unless its sub-layer says otherwise (SubLayer::followsCamera).
   static constexpr size_t CAMERA_FOCUS_PERMIT_SUBLAYER = 69;
 
   // ... which, once enabled, the background layer starts every frame from (instead of transparent): the stage's last

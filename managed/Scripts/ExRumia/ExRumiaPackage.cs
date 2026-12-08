@@ -133,7 +133,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
 
     private Sprite2D Background()
     {
-        var image = new Sprite2D { Layer = RenderLayer.Background, RenderPriority = 1 };
+        var image = new Sprite2D { DrawLayer = "backdrop" };
         image.SetTexture(ScriptDirectory + "Title.png");
         image.SourceRect = new RectF(0, 0, 640, 480);
         image.DestRect = new RectF(0, 0, 640, 480);

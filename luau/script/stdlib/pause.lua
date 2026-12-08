@@ -19,7 +19,7 @@ local CHOICES = { "resume", "end", "retry" }
 
 function Pause.run()
   -- The stage area dims down (255 -> 128 over half a second in the original, the rest of the picture stays)
-  local dimmer = Objects.Sprite2D.new { layer = Enums.RenderLayer.Stage, renderPriority = 0.02, color = Types.rgb(0, 0, 0) }
+  local dimmer = Objects.Sprite2D.new { drawLayer = "overlay", color = Types.rgb(0, 0, 0) }
   dimmer.destRect = Stage.frame()
   dimmer.alpha = 0
 

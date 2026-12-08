@@ -158,14 +158,11 @@ public static partial class Camera
 
 /// <summary>
 /// The camera of the 2D playfield (the old <c>Set2DCamera...</c>): it looks at a point of the stage frame, turns and scales, and moves
-/// everything drawn in the world layer up to render priority <see cref="LastRenderPriority"/>; what is drawn above that, like a HUD, stays put.
+/// everything drawn on the frame's draw layers that follow the camera (<see cref="Layers.Describe"/>); the rest, like the HUD, stays put.
 /// It starts again with every stage: looking at the middle of the frame, not turned, at ratio 1.
 /// </summary>
 public static partial class Camera2D
 {
-    /// <summary>The highest world render priority the 2D camera moves.</summary>
-    public const int LastRenderPriority = 69;
-
     private readonly record struct State(float X, float Y, float Angle, float RatioX, float RatioY);
 
     private static unsafe State Read()

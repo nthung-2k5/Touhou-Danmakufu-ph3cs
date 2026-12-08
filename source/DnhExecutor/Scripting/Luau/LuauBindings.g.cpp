@@ -723,13 +723,6 @@ static int l_Dnh_Object_GetExistFrame(lua_State *L) {
   return 1;
 }
 
-static int l_Dnh_Primitive2D_SetPermitCamera(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t permit = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Primitive2D_SetPermitCamera(handle, permit);
-  return 0;
-}
-
 static int l_Dnh_Primitive_GetVertex(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t index = luau::checkInteger<int32_t>(L, 2);
@@ -970,6 +963,13 @@ static int l_Dnh_SetRenderPriorityVisible(lua_State *L) {
 
 static int l_Dnh_ClearRenderPriorityVisibility(lua_State *L) {
   Dnh_ClearRenderPriorityVisibility();
+  return 0;
+}
+
+static int l_Dnh_SetRenderPriorityCamera(lua_State *L) {
+  const int32_t priority = luau::checkInteger<int32_t>(L, 1);
+  const int32_t follow = luau::checkInteger<int32_t>(L, 2);
+  Dnh_SetRenderPriorityCamera(priority, follow);
   return 0;
 }
 
@@ -1467,13 +1467,6 @@ static int l_Dnh_Text_SetVerticalAlignment(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t alignment = luau::checkInteger<int32_t>(L, 2);
   Dnh_Text_SetVerticalAlignment(handle, alignment);
-  return 0;
-}
-
-static int l_Dnh_Text_SetPermitCamera(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t permit = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetPermitCamera(handle, permit);
   return 0;
 }
 
@@ -3836,7 +3829,6 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Object_SetTextureFilter", l_Dnh_Object_SetTextureFilter},
   {"Dnh_Object_GetType", l_Dnh_Object_GetType},
   {"Dnh_Object_GetExistFrame", l_Dnh_Object_GetExistFrame},
-  {"Dnh_Primitive2D_SetPermitCamera", l_Dnh_Primitive2D_SetPermitCamera},
   {"Dnh_Primitive_GetVertex", l_Dnh_Primitive_GetVertex},
   {"Dnh_Sprite2D_Create", l_Dnh_Sprite2D_Create},
   {"Dnh_Sprite2D_SetSourceRect", l_Dnh_Sprite2D_SetSourceRect},
@@ -3867,6 +3859,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_RenderObjectToTexture", l_Dnh_RenderObjectToTexture},
   {"Dnh_SetRenderPriorityVisible", l_Dnh_SetRenderPriorityVisible},
   {"Dnh_ClearRenderPriorityVisibility", l_Dnh_ClearRenderPriorityVisibility},
+  {"Dnh_SetRenderPriorityCamera", l_Dnh_SetRenderPriorityCamera},
   {"Dnh_RenderTarget_Create", l_Dnh_RenderTarget_Create},
   {"Dnh_RenderTarget_Clear", l_Dnh_RenderTarget_Clear},
   {"Dnh_Image_Encode", l_Dnh_Image_Encode},
@@ -3924,7 +3917,6 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Text_SetFixedWidth", l_Dnh_Text_SetFixedWidth},
   {"Dnh_Text_SetHorizontalAlignment", l_Dnh_Text_SetHorizontalAlignment},
   {"Dnh_Text_SetVerticalAlignment", l_Dnh_Text_SetVerticalAlignment},
-  {"Dnh_Text_SetPermitCamera", l_Dnh_Text_SetPermitCamera},
   {"Dnh_Text_SetSyntacticAnalysis", l_Dnh_Text_SetSyntacticAnalysis},
   {"Dnh_Text_SetVertexColor", l_Dnh_Text_SetVertexColor},
   {"Dnh_Text_SetTransCenter", l_Dnh_Text_SetTransCenter},

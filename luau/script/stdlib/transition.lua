@@ -20,7 +20,7 @@ function Transition.fade(step)
   step = step or 16
   Transition.capture()
 
-  local image = Objects.Sprite2D.new { layer = Enums.RenderLayer.Stage, renderPriority = 1 }
+  local image = Objects.Sprite2D.new { drawLayer = "transition" }
   image:setTexture(Transition.TEXTURE)
   image.sourceRect = Types.rect(0, 0, 640, 480)
   image.destRect = Types.rect(0, 0, 640, 480)

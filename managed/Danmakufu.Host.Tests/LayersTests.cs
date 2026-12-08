@@ -1,29 +1,96 @@
+using System.Text.RegularExpressions;
 using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
-public class LayersTests
+public partial class LayersTests
 {
-    [Fact]
-    public void The_engine_names_the_original_priorities()
+    [GeneratedRegex("""builtin\("([^"]+)", "([^"]+)", (\d+)\)""")]
+    private static partial Regex BuiltinLine();
+
+    // The Luau backend's built-in names (luau/script/stdlib/layers.lua): both backends draw the engine's things in the same places
+    private static List<(string Name, LayerSpace Space, int Order)> LuauBuiltins()
     {
-        Assert.Equal((RenderLayer.World, 30), Layers.Get("player"));
-        Assert.Equal((RenderLayer.World, 50), Layers.Get("bullets"));
-        Assert.Equal((RenderLayer.World, 60), Layers.Get("effects"));
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "luau", "script", "stdlib", "layers.lua"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        string source = File.ReadAllText(Path.Combine(dir.FullName, "luau", "script", "stdlib", "layers.lua"));
+        var list = BuiltinLine().Matches(source)
+            .Select(m => (m.Groups[1].Value, Enum.Parse<LayerSpace>(m.Groups[2].Value, ignoreCase: true), int.Parse(m.Groups[3].Value)))
+            .ToList();
+        Assert.NotEmpty(list);
+        return list;
     }
 
     [Fact]
-    public void A_game_defines_its_own_names()
+    public void The_built_in_names_match_the_luau_backend()
     {
-        Layers.Define("test.bomb", RenderLayer.Background, 25);
+        foreach (var (name, space, order) in LuauBuiltins())
+        {
+            Assert.True(Layers.Has(name), name);
+            Assert.Equal(space, Layers.Describe(name).Space);
+            Assert.Equal(space == LayerSpace.Frame && order <= 69, Layers.Describe(name).Camera);
+            Assert.Equal(order, Layers.Place(name).Order);
+        }
+    }
+
+    [Fact]
+    public void The_hud_stays_put_and_the_rest_of_the_frame_follows_the_camera()
+    {
+        Assert.Equal((LayerSpace.Frame, true), Layers.Describe("bullets"));
+        Assert.Equal((LayerSpace.Frame, false), Layers.Describe("hud"));
+        Assert.Equal((LayerSpace.Screen, false), Layers.Describe("menu"));
+        Assert.True(Layers.IsBelow("bullets", "effects"));
+        Assert.False(Layers.IsBelow("enemies", "items"));
+        Assert.False(Layers.IsBelow("items", "enemies"));
+        Assert.Throws<ArgumentException>(() => Layers.IsBelow("backdrop", "bullets"));
+    }
+
+    [Fact]
+    public void A_game_defines_its_own_names_between_others()
+    {
+        Layers.Define("test.bomb", above: "bullets");
         Assert.True(Layers.Has("test.bomb"));
-        Assert.Equal((RenderLayer.Background, 25), Layers.Get("test.bomb"));
+        Assert.True(Layers.IsBelow("bullets", "test.bomb"));
+        Assert.True(Layers.IsBelow("test.bomb", "effects"));
+        Assert.Equal((LayerSpace.Frame, true), Layers.Describe("test.bomb"));
+
+        Layers.Define("test.cutin", below: "hud", camera: false);
+        Assert.Equal((LayerSpace.Frame, false), Layers.Describe("test.cutin"));
+
+        Layers.Define("test.under", below: "backdrop");
+        Assert.Equal(LayerSpace.Background, Layers.Describe("test.under").Space);
     }
 
     [Fact]
-    public void Unknown_names_and_bad_priorities_are_refused()
+    public void Defining_again_the_same_way_does_nothing_and_another_way_is_refused()
     {
-        Assert.Throws<ArgumentException>(() => Layers.Get("nowhere"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Layers.Define("x", RenderLayer.World, 101));
+        Layers.Define("test.again", below: "items");
+        Layers.Define("test.again", below: "items");
+        Assert.Throws<InvalidOperationException>(() => Layers.Define("test.again", above: "items"));
+        Assert.Throws<InvalidOperationException>(() => Layers.Define("hud", above: "bullets"));
+    }
+
+    [Fact]
+    public void Bad_definitions_are_refused()
+    {
+        Assert.Throws<ArgumentException>(() => Layers.Describe("nowhere"));
+        Assert.Throws<ArgumentException>(() => Layers.Define("test.both", above: "bullets", below: "effects"));
+        Assert.Throws<ArgumentException>(() => Layers.Define("test.neither"));
+        Assert.Throws<ArgumentException>(() => Layers.Define("test.screencam", above: "menu", camera: true));
+
+        // menu (10) and menu.highlight (11) leave no room between them
+        Assert.Throws<InvalidOperationException>(() => Layers.Define("test.squeezed", above: "menu"));
+    }
+
+    [Fact]
+    public void Ranges_cover_names_spans_and_spaces()
+    {
+        Assert.Equal((RenderLayer.World, 50, 50), Layers.Resolve("bullets"));
+        Assert.Equal((RenderLayer.World, 20, 28), Layers.Resolve(LayerRange.Between("background", "background.top")));
+        Assert.Equal((RenderLayer.World, 30, Layers.Top), Layers.Resolve(LayerRange.Between("player", null)));
+        Assert.Equal((RenderLayer.Stage, 0, Layers.Top), Layers.Resolve(LayerRange.All(LayerSpace.Screen)));
+        Assert.Throws<ArgumentException>(() => Layers.Resolve(LayerRange.Between("effects", "bullets")));
+        Assert.Throws<ArgumentException>(() => Layers.Resolve(LayerRange.Between("backdrop", "bullets")));
     }
 }

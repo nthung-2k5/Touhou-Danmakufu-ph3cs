@@ -19,7 +19,7 @@ return {
   mainLoop = function()
     Fog.set(256, 1000, 0, 0, 0)
 
-    local list = Objects.ParticleList3D.new { layer = Enums.RenderLayer.World, renderPriority = 0.21, blendMode = Enums.BlendMode.AddArgb }
+    local list = Objects.ParticleList3D.new { drawLayer = "background", blendMode = Enums.BlendMode.AddArgb }
     list:setTexture(script.directory() .. "Effect01.png")
 
     -- The quad every particle is drawn as: (140, 39)-(186, 86) of the image, centred

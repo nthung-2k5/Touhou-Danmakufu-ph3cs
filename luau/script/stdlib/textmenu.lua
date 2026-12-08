@@ -21,8 +21,7 @@ function TextMenu.makeText(content, x, y, size, borderWidth)
     fontBorderType = Enums.TextBorderType.Full,
     fontBorderColor = Types.rgb(255, 255, 255),
     fontBorderWidth = borderWidth or 2,
-    layer = Enums.RenderLayer.Stage,
-    renderPriority = 0.1,
+    drawLayer = "menu",
     position = Types.vec3(x, y, 0),
   }
 end
@@ -37,7 +36,7 @@ function TextMenu.new(labels, x, y, pitch)
 
     local glow = TextMenu.makeText(label, x, y + (i - 1) * pitch, 20)
     glow.blendMode = Enums.BlendMode.AddRgb
-    glow.renderPriority = 0.11 -- above its label, which it is added onto
+    glow.drawLayer = "menu.highlight" -- above its label, which it is added onto
     glow.visible = false
     self.glows[i] = glow
   end

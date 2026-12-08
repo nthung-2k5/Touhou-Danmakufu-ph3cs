@@ -3,9 +3,9 @@
 --@text SamplePS02：ピクセルシェーダ：マスク
 --@background script/default_system/Default_Background_IceMountain.txt
 
--- SamplePS02: a pixel shader with a second texture: the shots, the player and the boss (the old render priorities 30-100) are drawn
--- as if through a mask image - they show only where the mask is bright. The background (below 30) is drawn as it is.
-local Enums = require("@std/enums")
+-- SamplePS02: a pixel shader with a second texture: the shots, the player and the boss (the draw layers from "player" up) are
+-- drawn as if through a mask image - they show only where the mask is bright. The background is drawn as it is.
+local Layers = require("@std/layers")
 local Objects = require("@std/objects")
 local Stage = require("@std/stage")
 local RenderTexture = require("@std/rendertexture")
@@ -18,17 +18,18 @@ return {
     shader:setTexture("textureMask_", dir .. "SamplePS02_Mask.png") -- the mask image, the size of the screen
 
     local texture = RenderTexture.reserved(0)
-    RenderTexture.setRenderPrioritiesVisible(Enums.RenderLayer.World, 30, 100, false)
+    RenderTexture.setVisible({ from = "player" }, false)
 
     local playfield = Stage.frame()
-    local picture = Objects.Sprite2D.new { layer = Enums.RenderLayer.Stage, renderPriority = 0.05 }
+    Layers.define("sample.picture", { above = "overlay" }) -- a copy of the frame, shown over the game
+    local picture = Objects.Sprite2D.new { drawLayer = "sample.picture" }
     picture:setTexture(texture)
     picture.sourceRect = playfield
     picture.destRect = playfield
     picture:setShader(shader.path)
 
     while true do
-      RenderTexture.render(texture, Enums.RenderLayer.World, 30, 100, true)
+      RenderTexture.render(texture, { from = "player" }, true)
       yield()
     end
   end,

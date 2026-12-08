@@ -40,8 +40,8 @@ function Stage.shake(x: number, y: number): () end
 --- Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
 function Stage.setHitboxDisplay(enabled: boolean): () end
 function Stage.isHitboxDisplayEnabled(): boolean return false end
---- The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
-function Stage.setShotRenderPriorities(shot: number, item: number): () end
+--- The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
+function Stage.setShotDrawLayers(shots: string, items: string): () end
 
 -- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 function Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number): () end

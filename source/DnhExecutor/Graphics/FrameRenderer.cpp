@@ -157,12 +157,12 @@ void FrameRenderer::drawSublayers(
   mDrawSize = uvec2{target.width(), target.height()};
   auto &subs = mLayers.sublayers(layer);
   for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
-    auto &[queue, shaderOverride, visible] = subs[i];
+    auto &[queue, shaderOverride, visible, followsCamera] = subs[i];
     if ((!visible && !ignoreVisibility) || queue.empty()) continue;
     ++mScreenEpoch; // each render priority sees the screen as it is when its first screen-reading object is drawn
 
     const RenderContext ctx{
-      .camera2D = useScreenCamera && isWorld && i <= CAMERA_FOCUS_PERMIT_SUBLAYER ? screenCamera : ortho,
+      .camera2D = useScreenCamera && isWorld && followsCamera.value_or(i <= CAMERA_FOCUS_PERMIT_SUBLAYER) ? screenCamera : ortho,
       .camera3D = isWorld ? world : ortho, // only 3D content picks up `world`.
       .fog = graphics.fogState(),
       .light = graphics.lightState(),

@@ -14,7 +14,7 @@ return {
   mainLoop = function()
     local shader = Shader.load(script.directory() .. "SampleVS01.glsl")
 
-    local fan = Objects.Primitive2D.new { layer = Enums.RenderLayer.World, renderPriority = 0.23 }
+    local fan = Objects.Primitive2D.new { drawLayer = "background" }
     fan.primitiveType = Enums.PrimitiveType.TriangleStrip
     fan:setTexture("script/default_system/img/Default_Background_IceMountain_Spell01.png")
 

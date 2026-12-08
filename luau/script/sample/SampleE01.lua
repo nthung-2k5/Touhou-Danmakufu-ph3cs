@@ -7,7 +7,7 @@
 local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
-local Enums = require("@std/enums")
+local Layers = require("@std/layers")
 local Objects = require("@std/objects")
 local Shot = require("@std/shot")
 local Motion = require("@std/motion")
@@ -46,10 +46,11 @@ function SampleE01:motionBlur()
 
   -- The playfield itself is replaced by the textured sprite below, so hide the normal drawing (everything in the world layer: the old
   -- priorities 20-79)
-  RenderTexture.setRenderPrioritiesVisible(Enums.RenderLayer.World, 0, 99, false)
+  RenderTexture.setVisible({ space = "frame" }, false)
 
   -- Shows the current frame
-  local currentFrame = Objects.Sprite2D.new { layer = Enums.RenderLayer.Stage, renderPriority = 0.05 }
+  Layers.define("sample.picture", { above = "overlay" }) -- a copy of the frame, shown over the game
+  local currentFrame = Objects.Sprite2D.new { drawLayer = "sample.picture" }
 
   -- The previous frame, drawn into the current one - never drawn directly
   local oldFrame = Objects.Sprite2D.new { alpha = 224, visible = false } -- the alpha is the strength of the blur
@@ -61,7 +62,7 @@ function SampleE01:motionBlur()
     local currentTexture = renderTexture[frame % 2 + 1]
 
     -- The whole playfield into the texture
-    RenderTexture.render(currentTexture, Enums.RenderLayer.World, 0, 99, true)
+    RenderTexture.render(currentTexture, { space = "frame" }, true)
 
     if frame >= 1 then
       -- Previous frame over it, half transparent (nothing to draw on frame 0)
@@ -81,7 +82,7 @@ function SampleE01:motionBlur()
 
   currentFrame:delete()
   oldFrame:delete()
-  RenderTexture.clearHiddenRenderPriorities()
+  RenderTexture.showAll()
 end
 
 return SampleE01

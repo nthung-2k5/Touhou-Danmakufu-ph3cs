@@ -78,7 +78,7 @@ internal sealed class PauseController
     // The pause screen: the stage area dims down (255 -> 128 over half a second in the original, the rest of the picture stays)
     private IEnumerable<Yield> Run()
     {
-        _dimmer = new Sprite2D { Layer = RenderLayer.Stage, RenderPriority = 2, Color = new Rgb(0, 0, 0), DestRect = Stage.Frame, Alpha = 0 };
+        _dimmer = new Sprite2D { DrawLayer = "overlay", Color = new Rgb(0, 0, 0), DestRect = Stage.Frame, Alpha = 0 };
         _menu = new TextMenu(Labels, 48, 32);
 
         // The key that paused has to be let go of first

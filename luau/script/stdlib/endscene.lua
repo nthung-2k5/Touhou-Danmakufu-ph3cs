@@ -20,8 +20,7 @@ return {
 
     -- The stage area dims down while the rest of the picture stays as it was
     local playfield = Objects.Sprite2D.new {
-      layer = Enums.RenderLayer.Stage,
-      renderPriority = 0.02,
+      drawLayer = "overlay",
       blendMode = Enums.BlendMode.Alpha,
       color = Types.rgb(0, 0, 0),
     }

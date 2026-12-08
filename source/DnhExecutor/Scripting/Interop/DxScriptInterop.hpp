@@ -219,8 +219,6 @@ DNH_INTEROP_API void Dnh_Object_SetTextureFilter(int32_t handle, int32_t minFilt
 // Obj_GetType (a TypeObject: see Enums.ObjectType) and Obj_GetExistFrame (the frames the object has lived) of a drawn object.
 DNH_INTEROP_API int32_t Dnh_Object_GetType(int32_t handle);
 DNH_INTEROP_API int32_t Dnh_Object_GetExistFrame(int32_t handle);
-// ObjRender_SetPermitCamera for a 2D primitive or sprite: whether the 2D camera moves it.
-DNH_INTEROP_API void Dnh_Primitive2D_SetPermitCamera(int32_t handle, int32_t permit);
 // ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: fills out with x, y, z, alpha, red, green, blue; returns 1, or 0 when the
 // vertex does not exist.
 DNH_INTEROP_API int32_t Dnh_Primitive_GetVertex(int32_t handle, int32_t index, double *out);
@@ -281,6 +279,9 @@ DNH_INTEROP_API void Dnh_RenderObjectToTexture(const char *target, int32_t objec
 // Hide / show render priorities [priorityMin, priorityMax] of a layer on screen (their objects still feed render-to-texture).
 DNH_INTEROP_API void Dnh_SetRenderPriorityVisible(int32_t layer, int32_t priorityMin, int32_t priorityMax, int32_t visible);
 DNH_INTEROP_API void Dnh_ClearRenderPriorityVisibility(); // everything visible again
+// Whether the script's 2D camera moves what is drawn on world render priority `priority`: 1 yes, 0 no, -1 the default (yes up to 69,
+// the original's camera-focus-permit priority). The named draw layers set it for each name they make.
+DNH_INTEROP_API void Dnh_SetRenderPriorityCamera(int32_t priority, int32_t follow);
 
 // CreateRenderTarget / CreateRenderTargetEx: a render target called `name`, width x height pixels (0, 0: the render size), kept
 // until Dnh_Texture_Unload lets go of it. Returns 1, or 0 if a texture of that name that is no render target is in the way. A
@@ -402,7 +403,6 @@ DNH_INTEROP_API void Dnh_Text_SetSidePitch(int32_t handle, float pitch);
 DNH_INTEROP_API void Dnh_Text_SetFixedWidth(int32_t handle, float width);
 DNH_INTEROP_API void Dnh_Text_SetHorizontalAlignment(int32_t handle, int32_t alignment); // danmakufu::TextAlignment
 DNH_INTEROP_API void Dnh_Text_SetVerticalAlignment(int32_t handle, int32_t alignment);
-DNH_INTEROP_API void Dnh_Text_SetPermitCamera(int32_t handle, int32_t permit);
 DNH_INTEROP_API void Dnh_Text_SetSyntacticAnalysis(int32_t handle, int32_t enable);
 DNH_INTEROP_API void Dnh_Text_SetVertexColor(int32_t handle, int32_t r, int32_t g, int32_t b, int32_t a);
 // ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about (the middle of the text when auto).

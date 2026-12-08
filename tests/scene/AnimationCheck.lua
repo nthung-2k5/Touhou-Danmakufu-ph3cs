@@ -7,7 +7,6 @@
 local Enemy = require("@std/enemy")
 local Objects = require("@std/objects")
 local Layers = require("@std/layers")
-local Enums = require("@std/enums")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -65,13 +64,23 @@ return {
 
     -- Named draw layers
     local sprite = Objects.Sprite2D.new { drawLayer = "effects" }
-    check("a named layer sets the layer", sprite.layer, Enums.RenderLayer.World)
-    check("and the render priority", sprite.renderPriority, 0.6)
-    Layers.define("bomb", Enums.RenderLayer.Background, 0.25)
-    sprite.drawLayer = "bomb"
-    check("a defined layer", sprite.layer, Enums.RenderLayer.Background)
-    check("at its priority", sprite.renderPriority, 0.25)
-    check("its name reads back", sprite.drawLayer, "bomb")
+    check("a named layer reads back", sprite.drawLayer, "effects")
+    local space, camera = Layers.describe("effects")
+    check("its space", space, "frame")
+    check("it follows the camera", camera, true)
+    check("the hud does not", select(2, Layers.describe("hud")), false)
+    check("bullets are below effects", Layers.isBelow("bullets", "effects"), true)
+    Layers.define("check.bomb", { above = "bullets" })
+    sprite.drawLayer = "check.bomb"
+    check("a defined layer", sprite.drawLayer, "check.bomb")
+    check("is above what it names", Layers.isBelow("bullets", "check.bomb"), true)
+    check("and below the next name", Layers.isBelow("check.bomb", "effects"), true)
+    check("takes its camera flag", select(2, Layers.describe("check.bomb")), true)
+    check("defining it again the same way is fine", (pcall(Layers.define, "check.bomb", { above = "bullets" })), true)
+    check("another way is an error", (pcall(Layers.define, "check.bomb", { below = "bullets" })), false)
+    Layers.define("check.under", { below = "backdrop" })
+    check("a layer under backdrop is in background space", (Layers.describe("check.under")), "background")
+    check("defining a built-in name is an error", (pcall(Layers.define, "hud", { above = "bullets" })), false)
     check("an unknown layer is an error", (pcall(function() sprite.drawLayer = "nowhere" end)), false)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))

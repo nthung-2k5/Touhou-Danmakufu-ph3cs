@@ -73,13 +73,10 @@ function Fog.set(start, finish, red, green, blue) native.Dnh_Fog_Set(1, start, f
 function Fog.disable() native.Dnh_Fog_Set(0, 0, 1, 0, 0, 0) end
 
 -- The 2D camera of the stage frame (Set2DCameraFocusX/Y, Set2DCameraAngleZ, Set2DCameraRatio/X/Y, Reset2DCamera and their Get...): it looks at a
--- point of the stage frame, turns by an angle and scales by a ratio, and moves everything drawn in the frame - the world layer - up to
--- renderPriority 0.69 (Camera2D.FOCUS_PERMIT_RENDER_PRIORITY, 69 in hundredths); what is drawn above that, like the HUD, stays where it is. The point is in the frame's
+-- point of the stage frame, turns by an angle and scales by a ratio, and moves what is drawn on the frame's draw layers that follow it
+-- (@std/layers: every one up to effects.top; not hud and hud.top, or layers defined with camera = false). The point is in the frame's
 -- own coordinates, the middle of the frame to begin with; the camera starts again, in the middle, not turned and at ratio 1, with every stage.
 local Camera2D = {}
-
--- The highest world render priority the 2D camera works on (GetCameraFocusPermitPriorityI).
-Camera2D.FOCUS_PERMIT_RENDER_PRIORITY = 69
 
 local function state()
   local _, focusX, focusY, angle, ratioX, ratioY = native.Dnh_Camera2D_Get()

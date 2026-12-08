@@ -36,8 +36,7 @@ local function circle(scene)
   local obj = Objects.Primitive2D.new {
     primitiveType = Enums.PrimitiveType.TriangleStrip,
     blendMode = Enums.BlendMode.AddRgb,
-    layer = Enums.RenderLayer.World,
-    renderPriority = 0.3, -- the original: priority 0.3
+    drawLayer = "magiccircle", -- (the original: priority 0.3, with the player)
   }
   obj:setTexture(DIR .. "img/Default_MagicCircle.png")
   obj.vertexCount = VERTEX_COUNT

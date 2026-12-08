@@ -9,6 +9,7 @@ local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local Deg = require("@std/deg")
 local Enums = require("@std/enums")
+local Layers = require("@std/layers")
 local Objects = require("@std/objects")
 local Stage = require("@std/stage")
 local RenderTexture = require("@std/rendertexture")
@@ -50,7 +51,9 @@ function SampleVS02:waveCircle()
   local frameLeft, frameTop = playfield.x, playfield.y
 
   -- The ring: strips of triangles between circles, as plain points; the shader shrinks and pushes them
-  local wave = Objects.Primitive2D.new { layer = Enums.RenderLayer.World, renderPriority = 0.26 } -- (over the part of the band that is drawn into the texture)
+  -- over the part of the band that is drawn into the texture (the mountains and the spell card pictures)
+  Layers.define("sample.ring", { above = IceMountain.SPELL_LAYER })
+  local wave = Objects.Primitive2D.new { drawLayer = "sample.ring" }
   wave.primitiveType = Enums.PrimitiveType.TriangleList
   wave:setTexture(texture)
   wave.vertexCount = countEdge * countStrip * 6
@@ -91,7 +94,7 @@ function SampleVS02:waveCircle()
 
   local function update()
     -- The background (the band) into the texture
-    RenderTexture.render(texture, Enums.RenderLayer.World, IceMountain.BAND_MIN, 25, true)
+    RenderTexture.render(texture, { from = "background", to = IceMountain.SPELL_LAYER }, true)
 
     shader:setFloat("frame_", t)
     shader:setFloat("waveSine_", 0.8 + Deg.sin(t * 5) * 0.5)

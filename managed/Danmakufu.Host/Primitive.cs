@@ -76,17 +76,6 @@ public abstract partial class PrimitiveBase : DanmakufuObject, IDisposable
 /// <summary>Managed wrapper over <c>ObjPrim2D</c> - a directly vertex-editable 2D mesh.</summary>
 public sealed partial class Primitive2D : PrimitiveBase
 {
-    /// <summary>ObjRender_SetPermitCamera: whether the <see cref="Camera2D"/> moves the object (it does by default).</summary>
-    public bool PermitCamera
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Primitive2D_SetPermitCamera(Handle, value ? 1 : 0);
-        }
-    } = true;
-
     public Primitive2D() : base(Dnh_Primitive2D_Create()) { }
 }
 

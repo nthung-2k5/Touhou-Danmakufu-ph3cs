@@ -39,17 +39,6 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjRender_SetPermitCamera: whether the <see cref="Camera2D"/> moves the object (it does by default).</summary>
-    public bool PermitCamera
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Primitive2D_SetPermitCamera(Handle, value ? 1 : 0);
-        }
-    } = true;
-
     /// <summary>ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in.</summary>
     public bool AutoClearVertices
     {

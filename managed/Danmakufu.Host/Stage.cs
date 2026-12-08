@@ -99,10 +99,15 @@ public static partial class Stage
     public static void StopSlow() => StageFramework.SetSlow(SlowMotion.Normal);
 
     /// <summary>
-    /// The world render priorities of enemy and player shots, and of items, made from now on (SetShotRenderPriority /
-    /// SetItemRenderPriority; 0 to 127). At first shots have 50 and items 40.
+    /// The draw layers of enemy and player shots, and of items, made from now on (SetShotRenderPriority / SetItemRenderPriority); both
+    /// frame names. At first shots are on "bullets" and items on "items".
     /// </summary>
-    public static void SetShotRenderPriorities(int shots, int items) => Stg_SetShotRenderPriorities(shots, items);
+    public static void SetShotDrawLayers(string shots, string items)
+    {
+        if (Layers.Describe(shots).Space != LayerSpace.Frame || Layers.Describe(items).Space != LayerSpace.Frame)
+            throw new ArgumentException("Shots and items are drawn on frame layers.");
+        Stg_SetShotRenderPriorities(Layers.Place(shots).Order, Layers.Place(items).Order);
+    }
 
     /// <summary>
     /// SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 by default).

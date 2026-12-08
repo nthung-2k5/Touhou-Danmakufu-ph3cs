@@ -74,17 +74,26 @@ old `NotifyEvent`): share it through a module both `require`.
 ## Coordinates and drawing order
 
 The playfield (`Stage.frame()`, 384 x 448 pixels by default) has its origin at its top left, y running down; angles are degrees,
-0 pointing right and increasing clockwise. Objects are drawn by layer (`Enums.RenderLayer`: background, world, stage, in that order)
-and, inside a layer, by render priority. The priority is local to the layer: every layer has its own range from 0.0 to 1.0
-(`obj.renderPriority`, default 0.5, higher on top), also set by the old `obj:setRenderPriority(0.5)` and, in whole hundredths, by
-`obj:setRenderPriorityI(50)`. Which layer an object is in is the separate `obj.layer`. The engine's own objects use the original's
-priorities in the world layer: the player 0.3, enemies and items 0.4, shots 0.5; the default HUD draws on the background and world
-layers. The functions that take a range (`RenderTexture.render`, `RenderTexture.setRenderPrioritiesVisible`),
-`Stage.setShotRenderPriorities` and `Camera2D.FOCUS_PERMIT_RENDER_PRIORITY` count in whole hundredths, 0-100; they refuse a fraction.
+0 pointing right and increasing clockwise.
 
-A **named draw layer** (`@std/layers`) stands for a layer and a priority: `Objects.Sprite2D.new { drawLayer = "effects" }`. The engine
-names `background` (0.2), `player` (0.3), `enemies` and `items` (0.4), `bullets` (0.5) and `effects` (0.6, above the bullets), all in
-the world layer; a game names its own with `Layers.define("bomb", Enums.RenderLayer.World, 0.59)`.
+Objects are drawn on **named draw layers** (`@std/layers`), not by numbers: `Objects.Sprite2D.new { drawLayer = "effects" }`. Each
+name says which space it is in, whether the 2D camera moves it, and where it sits among the other names of its space. The spaces are
+drawn in this order:
+
+- `background`, behind the stage frame, in screen pixels: `backdrop`, `panel`, `panel.text`;
+- `frame`, the stage frame, in its own pixels: `background` .. `background.top` (the stage background), `player` and `magiccircle`,
+  `enemies` and `items`, `bullets`, `effects`, `effects.top` (all moved by the 2D camera), then `hud`, `hud.top`, which stay put;
+- `screen`, over everything, in screen pixels: `overlay`, `menu`, `menu.highlight`, `transition`.
+
+Objects on the same name are drawn in the order they were made. A game adds its own names next to these:
+`Layers.define("bomb", { above = "bullets" })`, or `Layers.define("cutin", { below = "hud", camera = false })` for one the 2D camera
+leaves alone. Defining a name again the same way does nothing, so every script that uses a name may define it. `Layers.describe(name)`
+gives its space and camera flag, `Layers.isBelow(a, b)` the order.
+
+The functions that work on several layers at once take a **range**: one name, `{ from = "player" }` (to the top of its space),
+`{ from = "background", to = "background.top" }`, or `{ space = "frame" }` - `RenderTexture.render(target, range)`,
+`RenderTexture.setVisible(range, false)` and `RenderTexture.showAll()`. `Stage.setShotDrawLayers(shots, items)` moves the shots and
+items made from then on to other frame names.
 
 ### Sprite animations
 
@@ -388,7 +397,7 @@ ring:setShotCount(22, 1)
 ring:addTransform(PatternShot.Transform.Wait, 20)
 ring:fire()
 
-RenderTexture.render(RenderTexture.reserved(0), Enums.RenderLayer.World, 0, 99, true)
+RenderTexture.render(RenderTexture.reserved(0), { space = "frame" }, true)
 sprite:setTexture(RenderTexture.reserved(0))
 ```
 

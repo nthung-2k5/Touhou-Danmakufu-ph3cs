@@ -643,12 +643,6 @@ internal static unsafe partial class Native
     {
         return Fn_Dnh_Object_GetExistFrame(handle);
     }
-    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_Primitive2D_SetPermitCamera;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Dnh_Primitive2D_SetPermitCamera(int handle, int permit)
-    {
-        Fn_Dnh_Primitive2D_SetPermitCamera(handle, permit);
-    }
     private static delegate* unmanaged[Cdecl]<int, int, double*, int> Fn_Dnh_Primitive_GetVertex;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Primitive_GetVertex(int handle, int index, double* @out)
@@ -830,6 +824,12 @@ internal static unsafe partial class Native
     internal static void Dnh_ClearRenderPriorityVisibility()
     {
         Fn_Dnh_ClearRenderPriorityVisibility();
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_SetRenderPriorityCamera;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_SetRenderPriorityCamera(int priority, int follow)
+    {
+        Fn_Dnh_SetRenderPriorityCamera(priority, follow);
     }
     private static delegate* unmanaged[Cdecl]<byte*, int, int, int> Fn_Dnh_RenderTarget_Create;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1180,12 +1180,6 @@ internal static unsafe partial class Native
     internal static void Dnh_Text_SetVerticalAlignment(int handle, int alignment)
     {
         Fn_Dnh_Text_SetVerticalAlignment(handle, alignment);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_Text_SetPermitCamera;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Dnh_Text_SetPermitCamera(int handle, int permit)
-    {
-        Fn_Dnh_Text_SetPermitCamera(handle, permit);
     }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_Text_SetSyntacticAnalysis;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

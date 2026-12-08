@@ -9,7 +9,7 @@ local Menus = require("@std/textmenu")
 local Replay = require("@std/replayfiles")
 
 local TextMenu, DirectionPad = Menus.TextMenu, Menus.DirectionPad
-local KeyState, VirtualKey, RenderLayer = Enums.KeyState, Enums.VirtualKey, Enums.RenderLayer
+local KeyState, VirtualKey = Enums.KeyState, Enums.VirtualKey
 local makeText = TextMenu.makeText
 
 local ReplayScenes = {}
@@ -58,11 +58,11 @@ end
 -- The picture behind a screen, dimmed (the originals dim the screen they came from). With no picture the layer's own backdrop (the
 -- stage's last frame) is dimmed instead.
 local function dim(background)
-  local image = Objects.Sprite2D.new { layer = RenderLayer.Stage, renderPriority = 0.01 }
+  local image = Objects.Sprite2D.new { drawLayer = "overlay" }
   image.destRect = Types.rect(0, 0, 640, 480)
 
   if background ~= "" then
-    image.layer = RenderLayer.Background
+    image.drawLayer = "backdrop"
     image.alpha = 64
     image:setTexture(background)
     image.sourceRect = Types.rect(0, 0, 640, 480)

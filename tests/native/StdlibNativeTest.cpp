@@ -102,7 +102,7 @@ int record(lua_State *L, const char *name) {
   X(Stg_Col_AreIntersecting) X(Dnh_Camera_SetYaw) X(Dnh_Camera_SetPitch) X(Dnh_Camera_SetRoll) X(Dnh_Camera_SetMode) \
   X(Dnh_Camera_SetLookAt) X(Dnh_Camera_SetPerspectiveClip) X(Dnh_Camera_GetPosition) X(Dnh_Camera_GetAngles) \
   X(Dnh_Camera_GetMatrix) X(Dnh_Camera_Set) X(Dnh_Camera2D_Set) X(Dnh_Camera2D_Get) X(Dnh_Camera2D_Reset) X(Dnh_Camera2D_GetMatrix) \
-  X(Dnh_Object_SetTextureFilter) X(Dnh_Object_GetType) X(Dnh_Object_GetExistFrame) X(Dnh_Primitive2D_SetPermitCamera)       \
+  X(Dnh_Object_SetTextureFilter) X(Dnh_Object_GetType) X(Dnh_Object_GetExistFrame) \
   X(Dnh_Primitive_GetVertex) X(Dnh_Primitive_SetVertexColor) X(Dnh_SpriteList2D_SetAutoClearVertexCount)                    \
   X(Dnh_Text_SetTransCenter) X(Dnh_Text_SetAutoTransCenter) X(Dnh_Text_GetLineCount) X(Dnh_Text_GetLineLength)              \
   X(Dnh_Sprite2D_Create) X(Dnh_Primitive2D_Create) X(Dnh_SpriteList2D_Create) X(Dnh_Text_Create) X(Dnh_Text_SetText)          \
@@ -572,10 +572,10 @@ TEST_CASE("camera: the 2D camera sets one value at a time and keeps the rest") {
     C.setRatioX(7)
     C.setRatioY(8)
     C.reset()
-    print(#C.getMatrix(), C.FOCUS_PERMIT_RENDER_PRIORITY)
+    print(#C.getMatrix())
   )lua");
   gMulti.clear();
-  const Lines expectedLog{"10\t20", "10\t20\t30\t2\t3\t2", "16\t69"};
+  const Lines expectedLog{"10\t20", "10\t20\t30\t2\t3\t2", "16"};
   CHECK_MESSAGE(log == expectedLog, join(log));
   const Lines expected{
       "Dnh_Camera2D_Get()", "Dnh_Camera2D_Get()", "Dnh_Camera2D_Get()", "Dnh_Camera2D_Get()", "Dnh_Camera2D_Get()",
@@ -598,10 +598,8 @@ TEST_CASE("objects: texture filters, vertex getters, text lengths and centre, ob
     sprite.filterMin = Enums.TextureFilter.Point
     sprite:setTextureFilter(3)
     sprite:setTextureFilter(1, 2)
-    sprite.permitCamera = false
     print(sprite.objectType == Enums.ObjectType.Sprite2D, sprite.existFrame)
     local prim = Objects.Primitive2D.new()
-    prim.permitCamera = true
     local v = prim:getVertex(3)
     print(v.position.x, v.position.z, v.alpha, v.color.g, prim:getVertexAlpha(3))
     prim:setVertexColorHsv(2, 120, 255, 255)
@@ -622,8 +620,8 @@ TEST_CASE("objects: texture filters, vertex getters, text lengths and centre, ob
   CHECK_MESSAGE(log == expectedLog, join(log));
   const Lines expected{
       "Dnh_Sprite2D_Create()", "Dnh_Object_SetTextureFilter(11, 1, 2, 2)", "Dnh_Object_SetTextureFilter(11, 3, 3, 3)",
-      "Dnh_Object_SetTextureFilter(11, 1, 2, 1)", "Dnh_Primitive2D_SetPermitCamera(11, 0)", "Dnh_Object_GetType(11)",
-      "Dnh_Object_GetExistFrame(11)", "Dnh_Primitive2D_Create()", "Dnh_Primitive2D_SetPermitCamera(12, 1)",
+      "Dnh_Object_SetTextureFilter(11, 1, 2, 1)", "Dnh_Object_GetType(11)",
+      "Dnh_Object_GetExistFrame(11)", "Dnh_Primitive2D_Create()",
       "Dnh_Primitive_GetVertex(12, 3)", "Dnh_Primitive_GetVertex(12, 3)", "Dnh_Primitive_SetVertexColor(12, 2, 0, 255, 0)",
       "Dnh_SpriteList2D_Create()", "Dnh_SpriteList2D_SetAutoClearVertexCount(14, 1)", "Dnh_Text_Create()",
       "Dnh_Text_SetText(13, A\xE3\x81\x82\xEF\xBD\xA1)", "Dnh_Text_SetFontBold(13, 1)", "Dnh_Text_SetFontBold(13, 0)",

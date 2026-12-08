@@ -32,7 +32,7 @@ local Parts = require("@std/playerparts")
 local DIR = "script/player/default_player/"
 
 -- Its effects are drawn above the shots and under the HUD ("effects", the original's 0.6); the bomb's light just under them
-Layers.define("player.bomb", Enums.RenderLayer.World, 0.59)
+Layers.define("player.bomb", { below = "effects" })
 
 local rectFromLTRB, vec3, rgb = Types.rectFromLTRB, Types.vec3, Types.rgb
 local fround, truncate, clamp = math.fround, Types.truncate, Types.clamp

@@ -3,7 +3,8 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Render-to-texture (the old <c>RenderToTextureA1/B1</c>) and hiding render priorities (<c>SetInvalidRenderPriorityA1</c>).
+/// Render-to-texture (the old <c>RenderToTextureA1/B1</c>) and hiding draw layers (<c>SetInvalidRenderPriorityA1</c>), by
+/// <see cref="LayerRange"/>: a name, <c>LayerRange.Between("background", "background.top")</c> or <c>LayerRange.All(LayerSpace.Frame)</c>.
 /// Targets are named textures the size of the render area - the three reserved ones (<see cref="Reserved"/>) are free
 /// to use. Pass names to <see cref="DanmakufuObject.SetTexture"/> like file paths. Requests are carried out at the end
 /// of the frame, in order, before the layers are drawn.
@@ -14,23 +15,28 @@ public static partial class RenderTexture
     public static string Reserved(int index) => $"__RESERVED_RENDER_TARGET__{index}";
 
     /// <summary>
-    /// RenderToTextureA1: draws render priorities <paramref name="priorityMin"/>..<paramref name="priorityMax"/> of <paramref name="layer"/>
-    /// into <paramref name="target"/>, hidden ones included. World content appears inside the stage frame's rectangle of
-    /// the texture, laid out as on screen.
+    /// RenderToTextureA1: draws the draw layers of <paramref name="range"/> into <paramref name="target"/>, hidden ones included. The
+    /// frame's layers appear inside the stage frame's rectangle of the texture, laid out as on screen.
     /// </summary>
-    public static void Render(string target, RenderLayer layer, int priorityMin, int priorityMax, bool clear = true) =>
-        Dnh_RenderToTexture(target, (int)layer, priorityMin, priorityMax, clear ? 1 : 0);
+    public static void Render(string target, LayerRange range, bool clear = true)
+    {
+        var (layer, low, high) = Layers.Resolve(range);
+        Dnh_RenderToTexture(target, (int)layer, low, high, clear ? 1 : 0);
+    }
 
     /// <summary>RenderToTextureB1: draws one object into <paramref name="target"/> in screen coordinates, even if it is hidden.</summary>
     public static void RenderObject(string target, DanmakufuObject obj, bool clear = false) =>
         Dnh_RenderObjectToTexture(target, obj.Handle, clear ? 1 : 0);
 
-    /// <summary>Hides or shows a range of render priorities on screen; their objects can still be drawn into textures. (SetInvalidRenderPriorityA1)</summary>
-    public static void SetRenderPrioritiesVisible(RenderLayer layer, int priorityMin, int priorityMax, bool visible) =>
-        Dnh_SetRenderPriorityVisible((int)layer, priorityMin, priorityMax, visible ? 1 : 0);
+    /// <summary>Hides or shows the draw layers of <paramref name="range"/> on screen; their objects can still be drawn into textures. (SetInvalidRenderPriorityA1)</summary>
+    public static void SetVisible(LayerRange range, bool visible)
+    {
+        var (layer, low, high) = Layers.Resolve(range);
+        Dnh_SetRenderPriorityVisible((int)layer, low, high, visible ? 1 : 0);
+    }
 
-    /// <summary>Everything visible again. (ClearInvalidRenderPriority)</summary>
-    public static void ClearHiddenRenderPriorities() => Dnh_ClearRenderPriorityVisibility();
+    /// <summary>Every draw layer visible again. (ClearInvalidRenderPriority)</summary>
+    public static void ShowAll() => Dnh_ClearRenderPriorityVisibility();
 
     /// <summary>
     /// CreateRenderTarget / CreateRenderTargetEx: a render target of your own, <paramref name="width"/> x <paramref name="height"/>

@@ -477,16 +477,23 @@ counts as that task's work: the script is not over while it still fires.
 
 ## Drawing order
 
-An object you draw with has a `Layer` and a `RenderPriority`. The layer decides first: `Background`, then `World`, then `Stage` on
-top. Inside a layer, a higher `RenderPriority` is on top, and objects of equal priority are drawn in the order they were made. A new
-object is in `World` with priority **50** (`DanmakufuObject.DefaultRenderPriority`). Setting only `Layer` keeps the priority.
+Objects are drawn on **named draw layers** (`Layers`), not by numbers: `new Sprite2D { DrawLayer = "effects" }`. Each name says
+which space it is in (`LayerSpace`), whether the 2D camera moves it, and where it sits among the other names of its space. The spaces
+are drawn in this order:
 
-It is the old render priority as a whole number: `ObjRender_SetRenderPriority(obj, 0.45)` is `obj.RenderPriority = 45`. In the world
-layer the engine draws the player with 30, enemies and items with 40, and shots with 50; give an object a higher number to be sure it
-is above the shots.
+- `Background`, behind the stage frame, in screen pixels: `backdrop`, `panel`, `panel.text`;
+- `Frame`, the stage frame, in its own pixels: `background` .. `background.top` (the stage background), `player` and `magiccircle`,
+  `enemies` and `items`, `bullets`, `effects`, `effects.top` (all moved by the 2D camera), then `hud`, `hud.top`, which stay put;
+- `Screen`, over everything, in screen pixels: `overlay`, `menu`, `menu.highlight`, `transition`.
 
-A **named draw layer** stands for both: `new Sprite2D { DrawLayer = "effects" }`. The engine names `background` (20), `player` (30),
-`enemies` and `items` (40), `bullets` (50) and `effects` (60), all in `World`; `Layers.Define("bomb", RenderLayer.World, 59)` adds one.
+Objects on the same name are drawn in the order they were made; a new object is drawn with the bullets until it gets a name. A game
+adds its own names next to these: `Layers.Define("bomb", above: "bullets")`, or `Layers.Define("cutin", below: "hud", camera: false)`
+for one the 2D camera leaves alone. Defining a name again the same way does nothing. `Layers.Describe(name)` gives its space and
+camera flag, `Layers.IsBelow(a, b)` the order. The names are the Luau backend's, in the same places.
+
+Render-to-texture and hiding take a `LayerRange`: a name (it converts), `LayerRange.Between("background", "background.top")` (either
+end may be null) or `LayerRange.All(LayerSpace.Frame)` - `RenderTexture.Render(target, range)`, `RenderTexture.SetVisible(range,
+false)`, `RenderTexture.ShowAll()`. `Stage.SetShotDrawLayers(shots, items)` moves the shots and items made from then on.
 
 ### Sprite animations
 

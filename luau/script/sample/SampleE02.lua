@@ -9,6 +9,7 @@ local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
 local Deg = require("@std/deg")
 local Enums = require("@std/enums")
+local Layers = require("@std/layers")
 local Objects = require("@std/objects")
 local Types = require("@std/types")
 local Shot = require("@std/shot")
@@ -64,11 +65,10 @@ function SampleE02:waveCircle()
   local innerCircleCount = 4 -- rings inside the circle
 
   -- The background band, which the effect is applied to
-  local bandMin = IceMountain.BAND_MIN
-  local bandMax = IceMountain.BAND_MAX
+  local band = IceMountain.BAND
 
   -- Only the background is distorted and it is redrawn by the effect meshes, so the normal drawing of the band is off
-  RenderTexture.setRenderPrioritiesVisible(Enums.RenderLayer.World, bandMin, bandMax, false)
+  RenderTexture.setVisible(band, false)
 
   local playfield = Stage.frame()
   local frameLeft = playfield.x
@@ -77,30 +77,32 @@ function SampleE02:waveCircle()
   local frameBottom = frameTop + playfield.height
 
   -- Round shadow (inside the band, so it is part of what gets distorted)
-  local shadow = Objects.Sprite2D.new { layer = Enums.RenderLayer.World, renderPriority = (bandMax - 3) / 100 }
+  Layers.define("sample.shadow", { above = IceMountain.SPELL_LAYER })
+  local shadow = Objects.Sprite2D.new { drawLayer = "sample.shadow" }
   shadow:setTexture(script.directory() .. "Effect02.png")
   shadow.blendMode = Enums.BlendMode.Multiply
   shadow.sourceRect = Types.rectFromLTRB(1, 1, 255, 255)
   shadow:setDestCenter()
   shadow.scale = Types.vec3(1.2, 1.2, 0)
 
-  -- Meshes drawn just above the band: the wavering inside of the circle, the area from the circle to the enclosing rectangle, and the
-  -- four rectangles outside of that
-  local effectLayer = 0.09
+  -- Meshes that draw the band again, distorted, in its place: the wavering inside of the circle, the area from the circle to the
+  -- enclosing rectangle, and the four rectangles outside of that
+  Layers.define("sample.distortion", { below = "background" })
+  local effectLayer = "sample.distortion"
 
-  local innerCircle = Objects.Primitive2D.new { layer = Enums.RenderLayer.World, renderPriority = effectLayer }
+  local innerCircle = Objects.Primitive2D.new { drawLayer = effectLayer }
   innerCircle:setTexture(renderTexture)
   innerCircle.primitiveType = Enums.PrimitiveType.TriangleList
   innerCircle.vertexCount = 6 * circleVertexCount * innerCircleCount
   innerCircle.position = Types.vec3(-frameLeft, -frameTop, 0)
 
-  local outerCircle = Objects.Primitive2D.new { layer = Enums.RenderLayer.World, renderPriority = effectLayer }
+  local outerCircle = Objects.Primitive2D.new { drawLayer = effectLayer }
   outerCircle:setTexture(renderTexture)
   outerCircle.primitiveType = Enums.PrimitiveType.TriangleList
   outerCircle.vertexCount = 3 * circleVertexCount
   outerCircle.position = Types.vec3(-frameLeft, -frameTop, 0)
 
-  local outerRects = Objects.SpriteList2D.new { layer = Enums.RenderLayer.World, renderPriority = effectLayer }
+  local outerRects = Objects.SpriteList2D.new { drawLayer = effectLayer }
   outerRects:setTexture(renderTexture)
 
   local boss = self.boss
@@ -116,7 +118,7 @@ function SampleE02:waveCircle()
     local circleBottom = enemyY + effectRadius + frameTop
 
     -- The background into the texture
-    RenderTexture.render(renderTexture, Enums.RenderLayer.World, bandMin, bandMax, true)
+    RenderTexture.render(renderTexture, band, true)
 
     shadow.position = Types.vec3(enemyX, enemyY, 0)
 
@@ -215,7 +217,7 @@ function SampleE02:waveCircle()
   outerCircle:delete()
   outerRects:delete()
   shadow:delete()
-  RenderTexture.clearHiddenRenderPriorities()
+  RenderTexture.showAll()
 end
 
 return SampleE02

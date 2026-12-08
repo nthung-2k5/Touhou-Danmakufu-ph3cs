@@ -17,7 +17,7 @@ local function smooth(t) return t * t * (3 - 2 * t) end
 return {
   mainLoop = function()
     local dir = script.directory()
-    local list = Objects.ParticleList2D.new { layer = Enums.RenderLayer.World, renderPriority = 0.21, blendMode = Enums.BlendMode.AddArgb }
+    local list = Objects.ParticleList2D.new { drawLayer = "background", blendMode = Enums.BlendMode.AddArgb }
     list:setTexture(dir .. "Effect01.png")
 
     list.sourceRect = Types.rectFromLTRB(140, 39, 186, 86)

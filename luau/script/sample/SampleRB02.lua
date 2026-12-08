@@ -4,13 +4,12 @@
 
 -- SampleRB02: rotating and scaling a rectangle of an image.
 local Types = require("@std/types")
-local Enums = require("@std/enums")
 local Objects = require("@std/objects")
 local Stage = require("@std/stage")
 
 return {
   mainLoop = function()
-    local sprite = Objects.Sprite2D.new { layer = Enums.RenderLayer.World, renderPriority = 0.21 }
+    local sprite = Objects.Sprite2D.new { drawLayer = "background" }
     sprite:setTexture(script.directory() .. "Effect01.png")
     sprite.sourceRect = Types.rectFromLTRB(44, 54, 71, 105)
 

@@ -2,7 +2,7 @@
 -- Render objects: what a script draws with (the old ObjSprite2D, ObjPrim2D/3D, ObjMesh ...). Every class has a creator that takes an
 -- optional table of properties to start with:
 --
---     local sprite = Objects.Sprite2D.new { layer = RenderLayer.World, renderPriority = 0.45, blendMode = BlendMode.AddRgb }
+--     local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMode.AddRgb }
 --     sprite:setTexture("script/foo/foo.png")
 --     sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
 --     sprite.position = Types.vec3(x, y, 0)
@@ -27,8 +27,6 @@ export type DanmakufuObject = {
   zTest: boolean,
   --- An Enums.CullMode.
   cullingMode: number,
-  --- An Enums.RenderLayer (the world layer unless said otherwise).
-  layer: number,
   visible: boolean,
   --- Composes this object's position, angle and scale under another object's world transform each frame. nil detaches.
   relativeObject: DanmakufuObject?,
@@ -50,14 +48,8 @@ export type DanmakufuObject = {
   filterMip: number,
   --- ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default).
   setTextureFilter: (self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
-  --- Draw order inside the layer, 0.0 (first) to 1.0 (last), default 0.5. Local to the layer: each layer orders its own objects.
-  renderPriority: number,
-  --- A named draw layer (@std/layers): the layer and the render priority in one go, e.g. "effects".
+  --- Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". nil (drawn with the bullets) until set.
   drawLayer: string?,
-  --- The old Obj_SetRenderPriority (0.0-1.0), within the object's layer.
-  setRenderPriority: (self: DanmakufuObject, priority: number) -> (),
-  --- The old Obj_SetRenderPriorityI (0-100), within the object's layer.
-  setRenderPriorityI: (self: DanmakufuObject, priority: number) -> (),
 }
 
 --- What the creators take: any property of the object being made.
@@ -74,8 +66,6 @@ export type ObjectOptions = {
   zWrite: boolean?,
   zTest: boolean?,
   cullingMode: number?,
-  layer: number?,
-  renderPriority: number?,
   drawLayer: string?,
   visible: boolean?,
   relativeObject: DanmakufuObject?,
@@ -92,8 +82,6 @@ export type Sprite2D = DanmakufuObject & {
   destRect: Types.Rect,
   --- Centres the destination rectangle on the object's position, sized to the source rectangle.
   setDestCenter: (self: Sprite2D) -> (),
-  --- ObjRender_SetPermitCamera: whether the stage's 2D camera moves the sprite (on by default; write-only).
-  permitCamera: boolean,
 }
 
 --- A mesh whose vertices a script edits (2D or 3D).
@@ -115,8 +103,6 @@ export type Primitive = DanmakufuObject & {
   getVertexAlpha: (self: Primitive, index: number) -> number?,
   --- ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color).
   setVertexColorHsv: (self: Primitive, index: number, hue: number, saturation: number, value: number) -> (),
-  --- ObjRender_SetPermitCamera: whether the stage's 2D camera moves the object (2D kinds; on by default; write-only).
-  permitCamera: boolean,
 }
 
 --- A static 3D model.
@@ -210,7 +196,6 @@ export type Text = DanmakufuObject & {
   horizontalAlignment: number,
   --- An Enums.TextAlignment (Top, Bottom or Center).
   verticalAlignment: number,
-  permitCamera: boolean,
   syntacticAnalysis: boolean,
   vertexColor: { r: number, g: number, b: number, a: number },
   --- ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about, {x, y} in the text's own pixels, or (auto, the default) the middle of the text.

@@ -1,13 +1,14 @@
 -- The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain range
 -- scrolling towards the camera through fog, seen from a 3D camera. During a spell card the mountains disappear after a moment and
--- two scrolling textures take over. Everything lives in the world layer's background band (render priorities 20-28 in hundredths), which is what a script
--- applying an effect to "the background" renders into a texture.
+-- two scrolling textures take over. Everything lives in the frame's draw layers from "background" to "background.top"
+-- (IceMountain.BAND), which is what a script applying an effect to "the background" renders into a texture.
 --
 -- It draws numbers from the stage's random generator, so it has to run exactly as the original did for a replay to play back the
 -- same: the scrolling positions are kept as 32-bit floats (math.fround) because *when* they pass 256 decides when it draws.
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
+local Layers = require("@std/layers")
 local Stage = require("@std/stage")
 local BossScene = require("@std/bossscene").BossScene
 local CameraModule = require("@std/camera")
@@ -17,20 +18,19 @@ local fround = math.fround
 
 local IceMountain = {}
 
--- The band of world render priorities a script treats as "the background": the original used 20-28.
-IceMountain.BAND_MIN = 20
-IceMountain.BAND_MAX = 28
+-- The draw layers a script treats as "the background" (the original's priorities 20-28), as a range for @std/rendertexture
+IceMountain.BAND = { from = "background", to = "background.top" }
+-- The spell card pictures, over the mountains and inside the band (the original: priority 0.21)
+IceMountain.SPELL_LAYER = "icemountain.spell"
+Layers.define(IceMountain.SPELL_LAYER, { above = "background" })
 
 local DIR = "script/default_system/img/"
 
-local MOUNTAIN_RENDER_PRIORITY = 0.2 -- (the original: priority 20 for the mountain, 0.21 for the spell card pictures)
-local SPELL_RENDER_PRIORITY = 0.21
 local TILE_LENGTH = 1000
 
 local function makeSpellSprite(file, blend)
   local sprite = Objects.Sprite2D.new {
-    layer = Enums.RenderLayer.World,
-    renderPriority = SPELL_RENDER_PRIORITY,
+    drawLayer = IceMountain.SPELL_LAYER,
     blendMode = blend,
     destRect = Types.rectFromLTRB(0, 0, 384, 448),
     visible = false,
@@ -48,7 +48,7 @@ function IceMountain.run()
   local mountains = {}
   local z = {}
   for i = 0, 2 do
-    local mesh = Objects.Mesh.new { layer = Enums.RenderLayer.World, renderPriority = MOUNTAIN_RENDER_PRIORITY, zWrite = true, zTest = true }
+    local mesh = Objects.Mesh.new { drawLayer = "background", zWrite = true, zTest = true }
     mesh:load(DIR .. "Default_Background_IceMountain.obj")
     mesh:setShader("builtin:unlit3d") -- plain textured, no lighting - just the fog
     mountains[i + 1] = mesh

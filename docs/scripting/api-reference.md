@@ -388,7 +388,6 @@ The numbers the engine's interface uses, by name. They mirror the native enums, 
 ```lua
 Enums = {
   BlendMode = { None = 0, Alpha = 1, AddRgb = 2, AddArgb = 3, Multiply = 4, Subtract = 5, Shadow = 6, InvDestRgb = 7, AlphaInv = 8 },
-  RenderLayer = { Background = 0, World = 1, Stage = 2 },
   CullMode = { None = 0, Clockwise = 1, CounterClockwise = 2 },
   TextBorderType = { None = 0, Full = 1, Shadow = 2 },
   -- One set of values for both alignments: Left/Right/Center horizontally, Top/Bottom/Center vertically
@@ -516,7 +515,7 @@ Do two shapes overlap? The tests of the old language's IsIntersected_<shape>_<sh
 
 `require("@std/icemountain")`
 
-The default ice-mountain background of the stage framework. Scripts only need the band of world render priorities it uses.
+The default ice-mountain background of the stage framework. Scripts only need the draw layers it uses.
 
 ## input
 
@@ -589,20 +588,40 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 
 `require("@std/layers")`
 
-Named draw layers: where something is drawn, by name instead of by a layer and a render priority number.
+Named draw layers: where an object is drawn, by name. Each name says which space it is drawn in, whether the 2D camera moves it,
+and where it sits among the other names of its space. Objects take a name (drawLayer); render-to-texture and hidden bands take
+names too (@std/rendertexture).
 
-local Layers = require("@std/layers")
-Layers.define("bomb", Enums.RenderLayer.World, 0.59)   -- once, by the game (or the player script)
-local flash = Objects.Sprite2D.new { drawLayer = "effects" }
+Layers.define("bomb", { above = "bullets" })                  -- once, by the game (or the player script)
+Layers.define("cutin", { below = "hud", camera = false })
+local flash = Objects.Sprite2D.new { drawLayer = "bomb" }
 
-A name stands for one of the three layers (Enums.RenderLayer) and the render priority inside it (0.0 to 1.0). The engine defines
-background (0.20), player (0.30), enemies and items (0.40), bullets (0.50) and effects (0.60), all on the World layer.
+Spaces, drawn in this order: "background" (behind the stage frame, screen pixels), "frame" (the stage frame, its own pixels; 3D
+objects use the 3D camera, `camera` is about the 2D one) and "screen" (over everything, screen pixels). The engine's names, bottom
+to top: backdrop, panel, panel.text (background); background .. background.top, player and magiccircle, enemies and items, bullets, effects,
+effects.top (moved by the 2D camera), hud, hud.top (not moved) (frame); overlay, menu, menu.highlight, transition (screen).
 
 ### Functions
 
-- `Layers.define(name: string, layer: number, priority: number)` - Gives `name` a layer and a render priority within it (0.0 to 1.0). Objects already drawn on the name keep where they were.
-- `Layers.get(name: string): (number, number)` - The layer and render priority of `name`; an error if there is no such name.
-- `Layers.has(name: string): boolean` - True if `name` has been defined.
+- `Layers.define(name: string, options: DefineOptions)` - Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way, or no room left, is an error.
+- `Layers.has(name: string): boolean` - True if `name` has been made.
+- `Layers.describe(name: string): (Space, boolean)` - The space of `name` and whether the 2D camera moves it; an error if there is no such name.
+- `Layers.isBelow(a: string, b: string): boolean` - True if `a` is drawn under `b` (same space only). Names drawn together (enemies, items) are neither.
+
+### Type `Space`
+
+### Type `DefineOptions`
+
+| field | type | |
+| --- | --- | --- |
+| `above` | `string?` | Put it just above this name (in its space)... |
+| `below` | `string?` | ... or just below this one. |
+| `space` | `Space?` | Must be the space of the name it is put next to, if given. |
+| `camera` | `boolean?` | Frame only: whether the 2D camera moves it (by default, what the name it is put next to does). |
+
+### Type `Range`
+
+A name (that layer alone), or `from` .. `to` (either left out: the bottom or the top of the space), or all of a `space`.
 
 ## material
 
@@ -741,7 +760,7 @@ How a bullet moves, as a value: built once, fired as often as you like (Shot.fir
 Render objects: what a script draws with (the old ObjSprite2D, ObjPrim2D/3D, ObjMesh ...). Every class has a creator that takes an
 optional table of properties to start with:
 
-local sprite = Objects.Sprite2D.new { layer = RenderLayer.World, renderPriority = 0.45, blendMode = BlendMode.AddRgb }
+local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMode.AddRgb }
 sprite:setTexture("script/foo/foo.png")
 sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
 sprite.position = Types.vec3(x, y, 0)
@@ -763,7 +782,6 @@ sprite.position = Types.vec3(x, y, 0)
 | `zWrite` | `boolean` | Whether the object writes to / is tested against the depth buffer (3D scenes only); both start off. |
 | `zTest` | `boolean` |  |
 | `cullingMode` | `number` | An Enums.CullMode. |
-| `layer` | `number` | An Enums.RenderLayer (the world layer unless said otherwise). |
 | `visible` | `boolean` |  |
 | `relativeObject` | `DanmakufuObject?` | Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. |
 | `setShader` | `(self: DanmakufuObject, path: string) -> ()` | Loads and assigns a custom shader program by file path. |
@@ -777,10 +795,7 @@ sprite.position = Types.vec3(x, y, 0)
 | `filterMag` | `number` |  |
 | `filterMip` | `number` |  |
 | `setTextureFilter` | `(self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
-| `renderPriority` | `number` | Draw order inside the layer, 0.0 (first) to 1.0 (last), default 0.5. Local to the layer: each layer orders its own objects. |
-| `drawLayer` | `string?` | A named draw layer (@std/layers): the layer and the render priority in one go, e.g. "effects". |
-| `setRenderPriority` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriority (0.0-1.0), within the object's layer. |
-| `setRenderPriorityI` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriorityI (0-100), within the object's layer. |
+| `drawLayer` | `string?` | Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". nil (drawn with the bullets) until set. |
 
 ### Type `ObjectOptions`
 
@@ -800,8 +815,6 @@ What the creators take: any property of the object being made.
 | `zWrite` | `boolean?` |  |
 | `zTest` | `boolean?` |  |
 | `cullingMode` | `number?` |  |
-| `layer` | `number?` |  |
-| `renderPriority` | `number?` |  |
 | `drawLayer` | `string?` |  |
 | `visible` | `boolean?` |  |
 | `relativeObject` | `DanmakufuObject?` |  |
@@ -818,7 +831,6 @@ A textured quad.
 | `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. |
 | `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. |
 | `setDestCenter` | `(self: Sprite2D) -> ()` | Centres the destination rectangle on the object's position, sized to the source rectangle. |
-| `permitCamera` | `boolean` | ObjRender_SetPermitCamera: whether the stage's 2D camera moves the sprite (on by default; write-only). |
 
 ### Type `Primitive` (also everything in `DanmakufuObject`)
 
@@ -838,7 +850,6 @@ A mesh whose vertices a script edits (2D or 3D).
 | `getVertexColor` | `(self: Primitive, index: number) -> Types.Rgb?` |  |
 | `getVertexAlpha` | `(self: Primitive, index: number) -> number?` |  |
 | `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color). |
-| `permitCamera` | `boolean` | ObjRender_SetPermitCamera: whether the stage's 2D camera moves the object (2D kinds; on by default; write-only). |
 
 ### Type `Mesh` (also everything in `DanmakufuObject`)
 
@@ -926,7 +937,6 @@ Laid-out text (one sprite per glyph, so setTexture does nothing on it).
 | `fixedWidth` | `number` |  |
 | `horizontalAlignment` | `number` | An Enums.TextAlignment (Left, Right or Center). |
 | `verticalAlignment` | `number` | An Enums.TextAlignment (Top, Bottom or Center). |
-| `permitCamera` | `boolean` |  |
 | `syntacticAnalysis` | `boolean` |  |
 | `vertexColor` | `{ r: number, g: number, b: number, a: number }` |  |
 | `transCenter` | `{ x: number, y: number }` | ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about, {x, y} in the text's own pixels, or (auto, the default) the middle of the text. |
@@ -1130,7 +1140,7 @@ One player shot of a volley: speed in px/frame, angle in degrees.
 
 `require("@std/rendertexture")`
 
-Render-to-texture (the old RenderToTextureA1/B1) and hiding render priorities (SetInvalidRenderPriorityA1).
+Render-to-texture (the old RenderToTextureA1/B1) and hiding draw layers on screen (SetInvalidRenderPriorityA1).
 
 Targets are named textures the size of the render area - the three reserved ones (RenderTexture.reserved) are free to use. Pass a
 name to setTexture like a file path. Requests are carried out at the end of the frame, in order, before the layers are drawn.
@@ -1138,12 +1148,12 @@ name to setTexture like a file path. Requests are carried out at the end of the 
 ### Functions
 
 - `RenderTexture.reserved(index: number): string` - The name of reserved render target `index` (0-2) - GetReservedRenderTargetName.
-- `RenderTexture.render(target: string, layer: number, priorityMin: number, priorityMax: number, clear: boolean?)` - RenderToTextureA1: draws render priorities priorityMin..priorityMax (whole hundredths, 0-100: a renderPriority of 0.45 is 45) of `layer` (an Enums.RenderLayer) into `target`, hidden ones included. World content appears inside the stage frame's rectangle of the texture, laid out as on screen. `clear` (default true) empties it first.
+- `RenderTexture.render(target: string, range: Layers.Range, clear: boolean?)` - RenderToTextureA1: draws the draw layers of `range` (@std/layers: a name, { from, to } or { space }) into `target`, hidden ones included. The frame's layers appear inside the stage frame's rectangle of the texture, as on screen. `clear` (default true) empties it first.
 - `RenderTexture.renderObject(target: string, object: Objects.DanmakufuObject, clear: boolean?)` - RenderToTextureB1: draws one object into `target` in screen coordinates, even if it is hidden. `clear` defaults to false.
-- `RenderTexture.setRenderPrioritiesVisible(layer: number, priorityMin: number, priorityMax: number, visible: boolean)` - Hides or shows a range of render priorities (whole hundredths, 0-100) on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
+- `RenderTexture.setVisible(range: Layers.Range, visible: boolean)` - Hides or shows the draw layers of `range` on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
 - `RenderTexture.create(name: string, width: number?, height: number?): boolean` - CreateRenderTarget / CreateRenderTargetEx: a render target of your own, width x height pixels (the render size if left out), kept until Texture.unload(name). False if a picture of that name is in the way.
 - `RenderTexture.clear(name: string, color: number?, rect: { left: number, top: number, right: number, bottom: number }?)` - ClearRenderTargetA1-A3: fills a render target with `color` (packed ARGB; transparent black if left out) - all of it, or only `rect` (pixels from its top-left corner) - at the end of the frame, in order with the render requests.
-- `RenderTexture.clearHiddenRenderPriorities()` - Everything visible again (ClearInvalidRenderPriority).
+- `RenderTexture.showAll()` - Every draw layer visible again (ClearInvalidRenderPriority).
 
 ## replayfiles
 
@@ -1595,7 +1605,7 @@ Stage-wide queries: the playfield rectangle, the score counters and the replay-s
 - `Stage.shake(x: number, y: number)` - Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
 - `Stage.setHitboxDisplay(enabled: boolean)` - Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
 - `Stage.isHitboxDisplayEnabled(): boolean`
-- `Stage.setShotRenderPriorities(shot: number, item: number)` - The world render priorities of shots and items made from now on, as whole hundredths (a renderPriority of 0.45 is 45).
+- `Stage.setShotDrawLayers(shots: string, items: string)` - The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
 - `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)`
 - `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item makes the engine's own bonus item.
 - `Stage.takePlayerShotHits(): number` - The number of player shots that touched an enemy since the last call (it starts the count again).

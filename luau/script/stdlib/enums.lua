@@ -3,8 +3,6 @@ local Enums = {}
 
 Enums.BlendMode = { None = 0, Alpha = 1, AddRgb = 2, AddArgb = 3, Multiply = 4, Subtract = 5, Shadow = 6, InvDestRgb = 7, AlphaInv = 8 }
 
-Enums.RenderLayer = { Background = 0, World = 1, Stage = 2 }
-
 Enums.CullMode = { None = 0, Clockwise = 1, CounterClockwise = 2 }
 
 Enums.TextBorderType = { None = 0, Full = 1, Shadow = 2 }

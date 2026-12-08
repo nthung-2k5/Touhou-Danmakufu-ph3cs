@@ -12,8 +12,7 @@ public static class DefaultEffects
     {
         var sprite = new Sprite2D { SourceRect = RectF.FromLTRB(1, 1, 63, 63) };
         sprite.SetTexture(StageFramework.DefaultSystemDirectory + "img/Default_Effect.png");
-        sprite.Layer = RenderLayer.World;
-        sprite.RenderPriority = 45;
+        sprite.DrawLayer = "effects.top";
         sprite.BlendMode = BlendMode.AddRgb;
         sprite.DestRect = new RectF(-31, -31, 62, 62);
         sprite.Position = new System.Numerics.Vector3(x, y, 0);

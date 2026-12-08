@@ -36,7 +36,7 @@ public sealed class RumiaPlayer : PlayerScript
 
     public override void Create()
     {
-        Layers.Define(BombLayer, RenderLayer.World, 59);
+        Layers.Define(BombLayer, below: "effects");
         Shot.LoadPlayerShotData(Dir + "Default_Player_RumiaShotData.txt");
 
         Player = Player.Create();

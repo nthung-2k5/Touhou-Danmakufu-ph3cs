@@ -35,6 +35,9 @@ struct SubLayer {
   // binding (DxScriptObjectManager::SetShader(shader, min, max)). Null = no override.
   Rc<Program> shaderOverride;
   bool visible{true};
+  // World only: whether the script's 2D camera moves what is drawn here. Unset: the original's rule, up to the camera-focus-permit
+  // sub-layer (FrameRenderer::CAMERA_FOCUS_PERMIT_SUBLAYER). A named draw layer sets it for its own sub-layer.
+  Option<bool> followsCamera;
 
   void clear() { queue.clear(); }
 };

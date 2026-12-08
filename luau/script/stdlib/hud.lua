@@ -1,7 +1,7 @@
 -- Port of script/default_system/Default_System.txt: the frame artwork around the playfield and the Score / Graze / Player / Spell
 -- counters on its right, plus the boss life bar, the timer and the spell-bonus text while a boss scene runs. Everything is drawn with
--- ordinary render objects; the old render priorities map onto the new layers: below 20 = the background layer (screen coordinates),
--- 20-80 = the world layer (inside the stage frame, frame-local coordinates).
+-- ordinary render objects on named draw layers (@std/layers): the frame artwork and the counters in background space (screen
+-- coordinates), the boss life, timer and bonus text in frame space (inside the stage frame, frame-local coordinates).
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
@@ -16,18 +16,17 @@ local DIGIT_CELL_WIDTH = 36
 local DIGIT_CELL_HEIGHT = 32
 
 local rect, rectFromLTRB, vec3, rgb = Types.rect, Types.rectFromLTRB, Types.vec3, Types.rgb
-local RenderLayer, BlendMode = Enums.RenderLayer, Enums.BlendMode
+local BlendMode = Enums.BlendMode
 
 -- A row of digits drawn from the digit sheet, additively, like the original's ObjSpriteList2D.
 local DigitRow = {}
 DigitRow.__index = DigitRow
 
-function DigitRow.new(count, x, y, layer, renderPriority)
+function DigitRow.new(count, x, y, drawLayer)
   local list = Objects.SpriteList2D.new()
   list:setTexture(DIR .. "Default_SystemDigit.png")
   list.blendMode = BlendMode.AddRgb
-  list.layer = layer or RenderLayer.Background
-  list.renderPriority = renderPriority or 0.1
+  list.drawLayer = drawLayer or "panel.text"
   list.position = vec3(0, y, 0)
   return setmetatable({ list = list, count = count, x = x, y = y }, DigitRow)
 end
@@ -63,8 +62,7 @@ local function label(text, y)
     fontBorderType = Enums.TextBorderType.Full,
     fontBorderColor = rgb(128, 128, 128),
     fontBorderWidth = 2,
-    layer = RenderLayer.Background,
-    renderPriority = 0.05,
+    drawLayer = "panel",
     position = vec3(428, y, 0),
   }
 end
@@ -79,8 +77,7 @@ local function bonusText(text, x, y, bottom)
     fontBorderType = Enums.TextBorderType.Full,
     fontBorderColor = rgb(255, 255, 255),
     fontBorderWidth = 1,
-    layer = RenderLayer.World,
-    renderPriority = 0.6, -- the original: priority 0.6
+    drawLayer = "effects", -- (the original: priority 0.6)
     position = vec3(x, y, 0),
   }
 end
@@ -105,7 +102,7 @@ function Hud.run(custom)
   local spell = DigitRow.new(2, 440, 226)
 
   -- Boss HUD: inside the stage frame (world layer, frame-local coordinates)
-  local timer = DigitRow.new(2, 352, 0, RenderLayer.World, 0.75) -- (the original: priority 0.75)
+  local timer = DigitRow.new(2, 352, 0, "hud.top") -- (the original: priority 0.75)
   local bossLife = Objects.SpriteList2D.new()
   local effects = task.newGroup() -- short-lived things such as the spell bonus text
   local subscribedScene = nil
@@ -113,15 +110,13 @@ function Hud.run(custom)
   local lifeRateRender = 0
 
   bossLife:setTexture(DIR .. "Default_System.png")
-  bossLife.layer = RenderLayer.World
-  bossLife.renderPriority = 0.7 -- the original: priority 0.7
+  bossLife.drawLayer = "hud" -- (the original: priority 0.7)
 
   if not custom then
     -- Frame artwork: the full 640x480 sheet behind everything
     local frame = Objects.Sprite2D.new { sourceRect = rect(0, 0, 640, 480), destRect = rect(0, 0, 640, 480) }
     frame:setTexture(DIR .. "Default_SystemBackground.png")
-    frame.layer = RenderLayer.Background
-    frame.renderPriority = 0.01
+    frame.drawLayer = "backdrop"
 
     label("Score", 48)
     label("Graze", 98)

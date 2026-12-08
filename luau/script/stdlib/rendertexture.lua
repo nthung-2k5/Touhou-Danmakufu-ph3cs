@@ -1,24 +1,22 @@
--- Render-to-texture (the old RenderToTextureA1/B1) and hiding render priorities (SetInvalidRenderPriorityA1).
+-- Render-to-texture (the old RenderToTextureA1/B1) and hiding draw layers on screen (SetInvalidRenderPriorityA1).
 --
 -- Targets are named textures the size of the render area - the three reserved ones (RenderTexture.reserved) are free to use. Pass a
 -- name to setTexture like a file path. Requests are carried out at the end of the frame, in order, before the layers are drawn.
+--
+-- What to draw or hide is a range of draw layers (@std/layers): a name (that layer alone), { from = "player", to = "effects" } (either
+-- end left out: the bottom or the top of its space), or { space = "frame" } (all of it).
+local Layers = require("@std/layers")
+
 local RenderTexture = {}
 
 -- The name of reserved render target `index` (0-2) - GetReservedRenderTargetName.
 function RenderTexture.reserved(index) return "__RESERVED_RENDER_TARGET__" .. index end
 
--- These count in whole hundredths, 0-100 (a renderPriority of 0.45 is 45). The engine would round a fraction down in silence.
-local function whole(value)
-  if value % 1 ~= 0 then
-    error("a priority here is a whole number from 0 to 100 (a renderPriority of 0.45 is 45), not " .. tostring(value), 3)
-  end
-  return value
-end
-
--- RenderToTextureA1: draws render priorities priorityMin..priorityMax of `layer` (an Enums.RenderLayer) into `target`, hidden ones included. World
--- content appears inside the stage frame's rectangle of the texture, laid out as on screen. `clear` (default true) empties it first.
-function RenderTexture.render(target, layer, priorityMin, priorityMax, clear)
-  native.Dnh_RenderToTexture(target, layer, whole(priorityMin), whole(priorityMax), clear == false and 0 or 1)
+-- RenderToTextureA1: draws the draw layers of `range` into `target`, hidden ones included. The frame's layers appear inside the stage
+-- frame's rectangle of the texture, laid out as on screen. `clear` (default true) empties it first.
+function RenderTexture.render(target, range, clear)
+  local layer, low, high = Layers._range(range)
+  native.Dnh_RenderToTexture(target, layer, low, high, clear == false and 0 or 1)
 end
 
 -- RenderToTextureB1: draws one object into `target` in screen coordinates, even if it is hidden. `clear` defaults to false.
@@ -26,9 +24,10 @@ function RenderTexture.renderObject(target, object, clear)
   native.Dnh_RenderObjectToTexture(target, object.handle, clear and 1 or 0)
 end
 
--- Hides or shows a range of render priorities on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
-function RenderTexture.setRenderPrioritiesVisible(layer, priorityMin, priorityMax, visible)
-  native.Dnh_SetRenderPriorityVisible(layer, whole(priorityMin), whole(priorityMax), visible and 1 or 0)
+-- Hides or shows the draw layers of `range` on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
+function RenderTexture.setVisible(range, visible)
+  local layer, low, high = Layers._range(range)
+  native.Dnh_SetRenderPriorityVisible(layer, low, high, visible and 1 or 0)
 end
 
 -- CreateRenderTarget / CreateRenderTargetEx: a render target of your own, `width` x `height` pixels (the render size if left out),
@@ -51,7 +50,7 @@ function RenderTexture.clear(name, color, rect)
   end
 end
 
--- Everything visible again (ClearInvalidRenderPriority).
-function RenderTexture.clearHiddenRenderPriorities() native.Dnh_ClearRenderPriorityVisibility() end
+-- Every draw layer visible again (ClearInvalidRenderPriority).
+function RenderTexture.showAll() native.Dnh_ClearRenderPriorityVisibility() end
 
 return RenderTexture

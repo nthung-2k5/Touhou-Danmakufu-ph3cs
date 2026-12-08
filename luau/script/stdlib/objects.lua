@@ -1,7 +1,7 @@
 -- Render objects: what a script draws with (the old ObjSprite2D, ObjPrim2D/3D, ObjMesh ...). Every class has a creator that takes
 -- an optional table of properties to start with:
 --
---   local sprite = Objects.Sprite2D.new { layer = RenderLayer.World, renderPriority = 0.45, blendMode = BlendMode.AddRgb }
+--   local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMode.AddRgb }
 --   sprite:setTexture("script/foo/foo.png")
 --   sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
 --   sprite.position = Types.vec3(x, y, 0)
@@ -80,42 +80,15 @@ pushedProperty(DanmakufuObject, "zTest", false, function(handle, v) native.Dnh_O
 pushedProperty(DanmakufuObject, "cullingMode", Enums.CullMode.None,
   function(handle, v) native.Dnh_Object_SetCullingMode(handle, v) end)
 
-local function hundredths(self) return rawget(self, "_hundredths") or 50 end
-
-local function setHundredths(self, value)
-  rawset(self, "_hundredths", value)
-  native.Dnh_Object_SetRenderLayer(self.handle, self.layer, value)
-end
-
--- The layer and the render priority are one call to the engine: setting either sends both.
-property(DanmakufuObject, "layer",
-  function(self) return rawget(self, "_layer") or Enums.RenderLayer.World end,
-  function(self, value)
-    rawset(self, "_layer", value)
-    native.Dnh_Object_SetRenderLayer(self.handle, value, hundredths(self))
-  end)
-
--- The render priority is local to the layer: each of the three layers orders its own objects, low first, on a range of 0.0 to 1.0 (default
--- 0.5, like the original's default). The engine keeps it in whole hundredths, which is what render-to-texture ranges and hidden
--- priorities are counted in (the player is on 30, enemies and items 40, shots 50). Which layer an object is in is the separate `layer`
--- property.
-property(DanmakufuObject, "renderPriority",
-  function(self) return hundredths(self) / 100 end,
-  function(self, value) setHundredths(self, math.floor(Types.clamp(value, 0, 1) * 100 + 0.5)) end)
-
--- A named draw layer (see @std/layers): sets the layer and the render priority in one go. `drawLayer = "effects"`.
+-- Where the object is drawn: a named draw layer (see @std/layers), e.g. "effects". A new object is drawn with the bullets until it is
+-- given one; reading it gives nil until then.
 property(DanmakufuObject, "drawLayer",
   function(self) return rawget(self, "_drawLayer") end,
   function(self, name)
-    local layer, priority = Layers.get(name)
+    local layer, order = Layers._place(name)
     rawset(self, "_drawLayer", name)
-    rawset(self, "_layer", layer)
-    self.renderPriority = priority -- sends both
+    native.Dnh_Object_SetRenderLayer(self.handle, layer, order)
   end)
-
--- The old Obj_SetRenderPriority(object, priority) (0.0-1.0) and Obj_SetRenderPriorityI(object, priority) (0-100): within the object's layer.
-function DanmakufuObject:setRenderPriority(priority) self.renderPriority = priority end
-function DanmakufuObject:setRenderPriorityI(priority) setHundredths(self, math.floor(Types.clamp(priority, 0, 100))) end
 
 pushedProperty(DanmakufuObject, "visible", true, function(handle, v) native.Dnh_Object_SetVisible(handle, flag(v)) end)
 
@@ -268,13 +241,6 @@ function Mesh:load(path) return native.Dnh_Mesh_Load(self.handle, path) ~= 0 end
 
 -- ObjMesh_SetCoordinate2D: the model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world.
 property(Mesh, "coordinate2D", nil, function(self, value) native.Dnh_Mesh_SetCoordinate2D(self.handle, flag(value)) end)
-
--- ObjRender_SetPermitCamera for the 2D kinds: whether the stage's 2D camera moves the object (on by default; write-only).
-local function permitCameraProperty(class)
-  property(class, "permitCamera", nil, function(self, value) native.Dnh_Primitive2D_SetPermitCamera(self.handle, flag(value)) end)
-end
-permitCameraProperty(Sprite2D)
-permitCameraProperty(Primitive2D)
 
 -- ---- SpriteList2D: a batch of sprites sharing one texture and one draw call ----
 --
@@ -491,7 +457,6 @@ function Text:getLengthCU()
   return total
 end
 
-pushedProperty(Text, "permitCamera", true, function(handle, v) native.Dnh_Text_SetPermitCamera(handle, flag(v)) end)
 pushedProperty(Text, "syntacticAnalysis", true, function(handle, v) native.Dnh_Text_SetSyntacticAnalysis(handle, flag(v)) end)
 
 -- {r, g, b, a}

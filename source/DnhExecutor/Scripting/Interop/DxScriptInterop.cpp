@@ -218,10 +218,6 @@ int32_t Dnh_Object_GetExistFrame(const int32_t handle) {
   return obj ? static_cast<int32_t>(obj->GetExistFrame()) : 0;
 }
 
-void Dnh_Primitive2D_SetPermitCamera(const int32_t handle, const int32_t permit) {
-  if (auto *obj = dynamic_cast<DxScriptPrimitiveObject2D *>(getObject(handle))) obj->SetPermitCamera(permit != 0);
-}
-
 int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, double *out) {
   DxScriptPrimitiveObject *obj = getPrimitive(handle);
   if (!obj || !out || index < 0 || !obj->IsValidVertexIndex(static_cast<size_t>(index))) return 0;
@@ -1015,10 +1011,6 @@ int32_t Dnh_Text_GetLineLength(const int32_t handle, const int32_t line) {
   return static_cast<size_t>(line) < counts.size() ? static_cast<int32_t>(counts[static_cast<size_t>(line)]) : 0;
 }
 
-void Dnh_Text_SetPermitCamera(const int32_t handle, const int32_t permit) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetPermitCamera(permit != 0);
-}
-
 void Dnh_Text_SetSyntacticAnalysis(const int32_t handle, const int32_t enable) {
   if (DxScriptTextObject *obj = getText(handle)) obj->SetSyntacticAnalysis(enable != 0);
 }
@@ -1075,6 +1067,12 @@ void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin
   for (int32_t i = std::max(0, priorityMin); i <= priorityMax && i < 4096; ++i) {
     layers.subLayer(renderLayer, static_cast<size_t>(i)).visible = visible != 0;
   }
+}
+
+void Dnh_SetRenderPriorityCamera(const int32_t priority, const int32_t follow) {
+  if (priority < 0 || priority >= 4096) return;
+  SubLayer &sub = engine().frameRenderer().layers().subLayer(RenderLayer::World, static_cast<size_t>(priority));
+  sub.followsCamera = follow < 0 ? Option<bool>{} : Option<bool>{follow != 0};
 }
 
 int32_t Dnh_RenderTarget_Create(const char *name, const int32_t width, const int32_t height) {
