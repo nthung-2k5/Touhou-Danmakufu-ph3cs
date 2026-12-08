@@ -3,7 +3,9 @@ using System.Numerics;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// A shader program of your own (the old <c>ObjShader_*</c>): a GLSL file that follows the contract at the top of the engine's
+/// A shader program of your own (the old <c>ObjShader_*</c>). A file that starts with <c>shader_type canvas_item;</c> or
+/// <c>shader_type spatial;</c> is in the engine's Godot-style shader language (docs/scripting/luau.md, "The shader language");
+/// otherwise it is a GLSL file that follows the contract at the top of the engine's
 /// <c>Graphics/shaders/sprite2d.glsl</c> - both stages in the one file, under <c>#ifdef VERTEX_SHADER</c> and
 /// <c>#ifdef FRAGMENT_SHADER</c>, without a <c>#version</c> line.
 /// <code>

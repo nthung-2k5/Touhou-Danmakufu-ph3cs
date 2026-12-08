@@ -51,7 +51,11 @@ void RenderObject::recordIndexed(
 
   state.useProgram(shader->handle());
   shader->applyUniforms();
-  state.apply(blendMode, cullMode, depthTest, depthWrite, ctx.hasDepthTarget);
+  const ShaderRenderOverrides &overrides = shader->renderOverrides(); // a shader's render_mode wins over the object's own state
+  state.apply(
+    overrides.blend.value_or(blendMode), overrides.cull.value_or(cullMode), overrides.depthTest.value_or(depthTest),
+    overrides.depthWrite.value_or(depthWrite), ctx.hasDepthTarget
+  );
 
   const GLuint vao = cache.vertexArray(vertexFormat);
   state.bindVertexArray(vao);

@@ -261,6 +261,49 @@ To change how a whole range of render priorities looks (what the old
 `SetShaderI` did), draw them into a texture with `RenderTexture.render` and show that texture with a sprite that has the shader
 (`SamplePS01`, `SamplePS02`).
 
+### The shader language (Godot-style)
+
+A shader file that starts with `shader_type canvas_item;` or `shader_type spatial;` is written the way Godot's are, and the engine
+translates it into the GLSL contract above when it loads it. Everything that takes a shader takes such a file: `setShader`,
+`Shader.load`, `Material.new`.
+
+```glsl
+shader_type canvas_item;
+render_mode blend_add;
+
+uniform vec4 tint : source_color = vec4(1.0, 0.5, 0.2, 1.0);
+uniform float strength : hint_range(0.0, 1.0) = 0.5;
+uniform sampler2D mask;
+varying vec2 local;
+
+void vertex() {
+    local = VERTEX;
+}
+
+void fragment() {
+    float wave = sin(UV.y * 20.0 + TIME * 4.0) * strength;
+    COLOR = texture(TEXTURE, UV + vec2(wave * 0.01, 0.0)) * tint;
+    COLOR.a *= texture(mask, UV).r;
+}
+```
+
+- `canvas_item` is for everything 2D: sprites, primitives, text, shots, items. `vertex()` gets `VERTEX` (vec2, the object's own space),
+  `UV` and `COLOR`; `fragment()` gets `UV`, `COLOR` (the vertex colour already times the texture, as in Godot), `TEXTURE`,
+  `TEXTURE_PIXEL_SIZE` and `FRAGCOORD`, and writes `COLOR`.
+- `spatial` is for 3D sprites, primitives and meshes. `vertex()` can move `VERTEX` and `NORMAL`; `fragment()` sets `ALBEDO`, `ALPHA`,
+  `EMISSION` and `NORMAL`, and the engine then lights the result (its one directional light) and fogs it, as its own 3D shader does.
+  Unlike Godot, `ALBEDO` and `ALPHA` start as the vertex colour times the object's texture, so a shader that only adds `EMISSION` keeps
+  the object's look, and `VERTEX` and `NORMAL` in `fragment()` are in world space, not view space.
+- Both: `TIME`, `MODEL_MATRIX`, `VIEW_MATRIX`, `PROJECTION_MATRIX`, `INV_VIEW_MATRIX`, `CAMERA_POSITION_WORLD`, `PI`, `TAU`, `E`.
+- `render_mode`: `blend_mix`, `blend_add`, `blend_sub`, `blend_mul`, `blend_disabled` (in place of the object's blend mode), `unshaded`;
+  for `spatial` also `fog_disabled`, `cull_back`, `cull_front`, `cull_disabled`, `depth_draw_opaque`, `depth_draw_always`,
+  `depth_draw_never`, `depth_test_disabled`.
+- Uniform hints (`: hint_range(...)`, `: source_color`, `: filter_nearest` ...) are accepted and have no effect yet; defaults (`= 0.5`)
+  are kept and are what a material starts from. A uniform the shader never uses is dropped by the GLSL compiler and cannot be set.
+- Compile errors name the lines of your file: in `0(12) : error ...` the `0` is your file and `12` its line.
+- Not available yet: `light()`, `instance` and `global` uniforms, screen textures (`hint_screen_texture`), and 3D particle lists, which
+  draw instanced and need a hand-written GLSL shader.
+
 ## Editor support (completion and type checking)
 
 The game folder ships `types/` and `.vscode/settings.json` for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) (VS Code, or any

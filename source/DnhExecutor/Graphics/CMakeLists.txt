@@ -12,6 +12,8 @@ target_sources(DnhEngine
     GLState.hpp
     ImageEncode.cpp
     ImageEncode.hpp
+    ShaderTranslator.cpp
+    ShaderTranslator.hpp
     Graphics.cpp
     Graphics.hpp
     Mesh.cpp

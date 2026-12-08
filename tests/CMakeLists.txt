@@ -33,6 +33,7 @@ add_executable(DnhTests
     native/ReplayFileTest.cpp
     native/RoundedBoxTest.cpp
     native/ScriptHeaderTest.cpp
+    native/ShaderTranslatorTest.cpp
     native/StageRunnerTest.cpp
     native/StageTraceTest.cpp
     native/StdlibCommonDataTest.cpp

@@ -3,6 +3,7 @@
 #include "Assets/AssetInfoPanel.hpp"
 #include "GL.hpp"
 #include "Graphics.hpp"
+#include "ShaderTranslator.hpp"
 #include "Texture.hpp"
 
 namespace danmakufu {
@@ -40,6 +41,9 @@ public:
   // The program a material draws with (itself for one that is not a material)
   [[nodiscard]] const Program &root() const { return mRoot ? *mRoot : *this; }
   [[nodiscard]] bool isMaterial() const { return mRoot != nullptr; }
+
+  // The draw state a file in the shader language sets with render_mode in place of the object's own (nothing for plain GLSL)
+  [[nodiscard]] const ShaderRenderOverrides &renderOverrides() const { return root().mOverrides; }
 
   // Stable per-instance identity (e.g. for sorting draws by program).
   u64 id() const { return mId; }
@@ -86,6 +90,7 @@ private:
   void reflect();
 
   gl::Program mProgram;
+  ShaderRenderOverrides mOverrides;
   Rc<Program> mRoot; // set for a material
   u64 mId{nextId()};
   Dictionary<UniformValue> mUniforms;
@@ -104,6 +109,7 @@ class Program::Loader final : public AssetLoader<Program> {
   // Populated by loadInBackground() (pure CPU: read the source text). Compiling/linking is GL work
   // and so happens in finalizeOnMainThread() on the context thread.
   String mSource;
+  ShaderRenderOverrides mOverrides; // of a file in the shader language
 
 protected:
   bool loadInBackground() override;

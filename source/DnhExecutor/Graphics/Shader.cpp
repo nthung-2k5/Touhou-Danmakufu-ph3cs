@@ -61,6 +61,7 @@ Option<gl::Shader> compileStage(const GLenum type, const String &programName, co
   glGetShaderiv(shader.get(), GL_INFO_LOG_LENGTH, &logLength);
   String log(static_cast<size_t>(std::max(logLength, 1)), '\0');
   glGetShaderInfoLog(shader.get(), logLength, nullptr, log.data());
+  log.resize(std::strlen(log.c_str())); // (the length GL reports counts the terminating NUL)
 
   DNH_LOG_ERROR("Shader [{}]: {} stage failed to compile:\n{}", programName, vertex ? "vertex" : "fragment", log);
   return None;
@@ -327,6 +328,18 @@ bool Program::Loader::loadInBackground() {
     return false;
   }
 
+  // A file in the engine's Godot-style shader language (`shader_type canvas_item;` ...) becomes GLSL here
+  if (isShaderLanguage(mSource)) {
+    Vec<String> errors;
+    Option<TranslatedShader> translated = translateShader(mSource, errors);
+    if (!translated) {
+      for (const String &error : errors) DNH_LOG_ERROR("Shader [{}]: {}", name(), error);
+      return false;
+    }
+    mSource = MOVE(translated->glsl);
+    mOverrides = translated->overrides;
+  }
+
   return true;
 }
 
@@ -351,6 +364,7 @@ bool Program::Loader::finalizeOnMainThread() {
     glGetProgramiv(program.get(), GL_INFO_LOG_LENGTH, &logLength);
     String log(static_cast<size_t>(std::max(logLength, 1)), '\0');
     glGetProgramInfoLog(program.get(), logLength, nullptr, log.data());
+    log.resize(std::strlen(log.c_str()));
 
     DNH_LOG_ERROR("Shader [{}]: failed to link:\n{}", name(), log);
     return false;
@@ -359,6 +373,7 @@ bool Program::Loader::finalizeOnMainThread() {
   glObjectLabel(GL_PROGRAM, program.get(), static_cast<GLsizei>(name().size()), name().c_str());
 
   asset().mProgram = MOVE(program);
+  asset().mOverrides = mOverrides;
   asset().reflect();
   mSource.clear();
   return true;
