@@ -58,6 +58,7 @@ public static class StageFramework
         Shot.LoadEnemyShotData(DefaultSystemDirectory + "Default_ShotData.txt");
 
         Player = player;
+        Player.Attach(framework);
         Player.Create();
         Player.Run(framework);
 

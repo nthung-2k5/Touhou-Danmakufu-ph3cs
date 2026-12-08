@@ -7,6 +7,7 @@
 
 #include "../Graphics/Texture.hpp"
 #include "../Objects/DxObject.hpp"
+#include "Input/Input.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -194,6 +195,23 @@ String directoryOf(const String &path) {
   return slash == String::npos ? String{} : path.substr(0, slash + 1);
 }
 
+// The keys the rules can read as key.<name>: 1 while pushed or held (they follow a replay's keys when one plays).
+bool keyValue(const String &name, double &out) {
+  static const std::pair<const char *, VirtualKey> KEYS[] = {
+    {"key.left", VirtualKey::KEY_LEFT}, {"key.right", VirtualKey::KEY_RIGHT}, {"key.up", VirtualKey::KEY_UP},
+    {"key.down", VirtualKey::KEY_DOWN}, {"key.shot", VirtualKey::KEY_SHOT},   {"key.bomb", VirtualKey::KEY_BOMB},
+    {"key.focus", VirtualKey::KEY_SLOWMOVE},
+  };
+  for (const auto &[key, virtualKey] : KEYS) {
+    if (name == key) {
+      const KeyState state = Input::instance().getVirtualKeyState(virtualKey);
+      out = state == KeyState::KEY_PUSH || state == KeyState::KEY_HOLD ? 1 : 0;
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 AnimatorList::Animator *AnimatorList::find(const int32_t handle) {
@@ -281,6 +299,7 @@ void AnimatorList::work(StgStageController &stage) {
       if (name == "angle") return angle;
       if (name == "vx") return speed * std::cos(radians);
       if (name == "vy") return speed * std::sin(radians);
+      if (double key = 0; name.starts_with("key.") && keyValue(name, key)) return key;
       for (const auto &[key, v] : animator.values) {
         if (key == name) return v;
       }

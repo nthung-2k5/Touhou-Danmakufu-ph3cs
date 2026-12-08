@@ -43,6 +43,16 @@ public sealed class SceneRun<T>
     private readonly TaskManager _tasks;
     private readonly Scene<T> _scene;
 
+    // The scene on tasks of its own, initialized and its main loop added; whoever starts it ticks Pump().
+    internal static SceneRun<T> Create(Scene<T> scene)
+    {
+        var tasks = new TaskManager();
+        scene.Attach(tasks, Scheduler.ScriptDirectoryOf(scene.GetType().Assembly));
+        scene.Initialize();
+        tasks.Add(scene.MainLoop());
+        return new SceneRun<T>(tasks, scene);
+    }
+
     internal SceneRun(TaskManager tasks, Scene<T> scene)
     {
         _tasks = tasks;

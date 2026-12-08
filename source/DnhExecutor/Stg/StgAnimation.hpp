@@ -22,7 +22,8 @@ class StgStageController;
 //   when vx < 0 -> left
 //
 // A condition is `name <op> number` (op: == != < > <= >=), `name` (not 0) or `not name` (0). Values not set are 0. Built in, from the
-// object's movement: speed, angle, vx, vy. When no rule holds the clip stays as it is; before any has held, it is the first clip.
+// object's movement: speed, angle, vx, vy; and from the keys, 1 while pushed or held: key.left, key.right, key.up, key.down, key.shot,
+// key.bomb, key.focus. When no rule holds the clip stays as it is; before any has held, it is the first clip.
 // A clip that changes starts again from its first frame. The sprite is centred on its frame (as SetDestCenter).
 namespace danmakufu::stg {
 

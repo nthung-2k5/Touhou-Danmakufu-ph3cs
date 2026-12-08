@@ -15,6 +15,22 @@ public abstract class PlayerScript : StageEventHandler
 
     /// <summary>Starts the player's tasks in the stage framework's task manager.</summary>
     public abstract void Run(TaskManager tasks);
+
+    /// <summary>The stage framework's task manager, where the player's tasks run; set before <see cref="Run"/>.</summary>
+    protected TaskManager Tasks { get; private set; } = null!;
+
+    internal void Attach(TaskManager framework) => Tasks = framework;
+
+    /// <summary>
+    /// Starts <paramref name="scene"/> - a bomb, say - on tasks of its own, ticked among the player's: await it, watch it, or close it. It first
+    /// runs next frame, like a task added now.
+    /// </summary>
+    protected SceneRun<T> StartScene<T>(Scene<T> scene)
+    {
+        var run = SceneRun<T>.Create(scene);
+        Tasks.Add(run.Pump());
+        return run;
+    }
 }
 
 /// <summary>Which player script a stage uses: the DLL (relative to the executable) and the class inside it.</summary>

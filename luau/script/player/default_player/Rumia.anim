@@ -1,0 +1,14 @@
+# The default player's sprite (Default_Player_Rumia.png): she leans with the arrow keys - a sprite animation file.
+texture Default_Player_Rumia.png
+
+frame idle   1 5 49 60
+frame right  1 69 49 124
+frame left   1 133 49 188
+
+clip idle   idle
+clip left   left
+clip right  right
+
+when key.left -> left
+when key.right -> right
+when not key.left -> idle

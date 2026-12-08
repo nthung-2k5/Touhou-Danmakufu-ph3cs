@@ -5,14 +5,14 @@
 --@image ./Default_Player_Rumia_Select.png
 --@replayName Rumia
 
--- Port of script/player/default_player/Default_Player_Rumia.txt - the player every stage gets unless a script brings its own:
--- sprite that leans with the arrow keys, a tiny hit circle, the burst-fire shot controller (a held Z fires a 30-frame burst, shots
--- every 5th frame; slow movement narrows the spread and adds a homing shot), the ring that circles the player while invincible,
--- the explosion when hit and the bomb.
+-- Port of script/player/default_player/Default_Player_Rumia.txt - the player every stage gets unless a script brings its own,
+-- configured from parts: the sprite leans with the arrow keys (Rumia.anim), a tiny hit circle, a burst shot controller (a held Z fires
+-- a 30-frame burst, a volley every 5th frame; focus narrows the spread and adds a homing shot), the ring that circles the player
+-- while invincible, the explosion when hit, and the bomb, a scene of its own.
 --
 -- A player script is a module that returns a table with new(). The object it makes has create() (make the player object and load
--- what it needs: called before the stage script's initialize), run() (start its tasks in the stage framework's) and the handlers of
--- the events it cares about (onPlayerSpell, onPlayerHit, onPlayerShootdown, onPlayerRebirth ...).
+-- what it needs: called before the stage script's initialize) and run() (start its tasks in the stage framework's); it follows the
+-- stage's events through their signals (@std/events).
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Deg = require("@std/deg")
@@ -23,26 +23,28 @@ local Player = require("@std/player")
 local SpellArea = require("@std/spellarea")
 local State = require("@std/framework_state")
 local Collider = require("@std/collider")
+local Events = require("@std/events")
+local Scene = require("@std/scene")
+local Actions = require("@std/actions")
+local Layers = require("@std/layers")
+local Parts = require("@std/playerparts")
 
 local DIR = "script/player/default_player/"
 
--- World render priority above everything of the game objects (shots have 0.5) but under the HUD: the original used 0.6
-local EFFECT_RENDER_PRIORITY = 0.6
+-- Its effects are drawn above the shots and under the HUD ("effects", the original's 0.6); the bomb's light just under them
+Layers.define("player.bomb", Enums.RenderLayer.World, 0.59)
 
-local rect, rectFromLTRB, vec3, rgb = Types.rect, Types.rectFromLTRB, Types.vec3, Types.rgb
+local rectFromLTRB, vec3, rgb = Types.rectFromLTRB, Types.vec3, Types.rgb
 local fround, truncate, clamp = math.fround, Types.truncate, Types.clamp
-local VirtualKey, KeyState, PlayerState = Enums.VirtualKey, Enums.KeyState, Enums.PlayerState
-local BlendMode, RenderLayer, PrimitiveType = Enums.BlendMode, Enums.RenderLayer, Enums.PrimitiveType
+local PlayerState = Enums.PlayerState
+local BlendMode, PrimitiveType = Enums.BlendMode, Enums.PrimitiveType
 
--- Source rectangles of the three poses
-local LEFT = rectFromLTRB(1, 133, 49, 188)
-local RIGHT = rectFromLTRB(1, 69, 49, 124)
-local IDLE = rectFromLTRB(1, 5, 49, 60)
-
-local function pressed(key)
-  local state = Player.getKeyState(key)
-  return state == KeyState.Push or state == KeyState.Hold
+-- The volleys of the burst: player shots { speed, angle, damage, penetration, graphic }, fired in this order
+local function shot(speed, angle, damage, penetration, graphic)
+  return { speed = speed, angle = angle, damage = damage, penetration = penetration, graphic = graphic }
 end
+local SPREAD = { shot(15, 255, 1.3, 1, 1), shot(15, 265, 1.5, 2, 1), shot(15, 270, 1.7, 3, 1), shot(15, 275, 1.5, 2, 1), shot(15, 285, 1.3, 1, 1) }
+local FOCUSED = { shot(15, 265, 1.3, 2, 1), shot(15, 270, 1.5, 3, 1), shot(15, 275, 1.3, 2, 1) }
 
 local RumiaPlayer = {}
 RumiaPlayer.__index = RumiaPlayer
@@ -54,93 +56,50 @@ end
 function RumiaPlayer:create()
   Shot.loadPlayerShotData(DIR .. "Default_Player_RumiaShotData.txt")
 
-  self.player = Player.create()
-  self.player:setTexture(DIR .. "Default_Player_Rumia.png")
-  self.player:collider { hitbox = Collider.circle(1), graze = 20 } -- hit circle radius 1, graze ring 20 outside it
-end
+  local player = Player.create()
+  self.player = player
+  player:animate(DIR .. "Rumia.anim") -- the sprite and its lean
+  player:collider { hitbox = Collider.circle(1), graze = 20 } -- hit circle radius 1, graze ring 20 outside it
 
--- EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb
-function RumiaPlayer:onPlayerSpell()
-  State.playerBombs = State.playerBombs + 1
-  task.spawn(self.spell, self)
-end
+  -- The burst shot controller (TShot): focus narrows the spread and keeps a homing shot out, which only lives while focused
+  self.shot = Parts.burst {
+    period = 5,
+    length = 30,
+    offsetY = -16,
+    unfocused = SPREAD,
+    focused = FOCUSED,
+    onFocusedBurst = function() self:startHomingShot() end,
+    onUnfocused = function()
+      if self.homingShot and not self.homingShot.isDeleted then self.homingShot:delete() end
+    end,
+  }
 
--- EV_HIT: a hit the player saved with a bomb in the very same frame is already back to normal
-function RumiaPlayer:onPlayerHit()
-  if self.player.state == PlayerState.Hit then task.spawn(self.explosion, self) end
-end
+  -- EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb. The bomb is a scene: its effects, its
+  -- damage areas and the screen shake are its own, and end with it.
+  Events.playerSpell:connect(function()
+    State.playerBombs = State.playerBombs + 1
+    Scene.start(self.bomb, self)
+  end)
 
--- EV_PLAYER_SHOOTDOWN: the hit was not saved by a bomb - it counts as a miss
-function RumiaPlayer:onPlayerShootdown()
-  State.playerShootdowns = State.playerShootdowns + 1
-end
+  -- EV_HIT: a hit the player saved with a bomb in the very same frame is already back to normal
+  Events.playerHit:connect(function()
+    if player.state == PlayerState.Hit then task.spawn(self.explosion, self) end
+  end)
 
--- EV_PLAYER_REBIRTH: back in play after a miss - a fresh bomb stock and a moment of invincibility
-function RumiaPlayer:onPlayerRebirth()
-  self.player.spell = 3
-  self.player:setInvincibilityFrame(180)
+  -- EV_PLAYER_SHOOTDOWN: the hit was not saved by a bomb - it counts as a miss
+  Events.playerShootdown:connect(function() State.playerShootdowns = State.playerShootdowns + 1 end)
+
+  -- EV_PLAYER_REBIRTH: back in play after a miss - a fresh bomb stock and a moment of invincibility
+  Events.playerRebirth:connect(function()
+    player.spell = 3
+    player:setInvincibilityFrame(180)
+  end)
 end
 
 -- Starts the player's tasks (in the stage framework's).
 function RumiaPlayer:run()
-  task.spawn(self.image, self)
+  task.spawn(self.shot.run, self.shot, self.player)
   task.spawn(self.magicCircle, self)
-end
-
--- TImage + TShot + the event handling run side by side every frame; one routine drives them so the player stays in step.
-function RumiaPlayer:image()
-  local player = self.player
-  local shotCount = -1   -- frames into the current burst (-1 = not firing)
-  local nextShot = false -- a tap still fires a full burst
-
-  while true do
-    -- TImage: pose from the horizontal input, sprite centred on the player
-    local source = IDLE
-    if pressed(VirtualKey.Left) then
-      source = LEFT
-    elseif pressed(VirtualKey.Right) then
-      source = RIGHT
-    end
-    player:setSourceRect(source)
-    player:setDestRect(rect(-source.width / 2, -source.height / 2, source.width, source.height))
-
-    -- TShot
-    if player.state == PlayerState.Normal then
-      local shotKey = pressed(VirtualKey.Shot)
-      if (shotKey or nextShot) and shotCount == -1 then
-        shotCount = 0
-        nextShot = false
-      end
-      if Player.getKeyState(VirtualKey.Shot) == KeyState.Hold and shotCount > 0 then nextShot = true end
-
-      local x = player.x
-      local y = fround(player.y - 16)
-      local slow = pressed(VirtualKey.SlowMove)
-      if slow then
-        if shotCount ~= -1 then self:startHomingShot() end
-        if shotCount >= 0 and shotCount % 5 == 0 then
-          Shot.createPlayerShot(x, y, 15, 265, 1.3, 2, 1)
-          Shot.createPlayerShot(x, y, 15, 270, 1.5, 3, 1)
-          Shot.createPlayerShot(x, y, 15, 275, 1.3, 2, 1)
-        end
-      else
-        -- The homing shot only lives while moving slowly
-        if self.homingShot and not self.homingShot.isDeleted then self.homingShot:delete() end
-        if shotCount >= 0 and shotCount % 5 == 0 then
-          Shot.createPlayerShot(x, y, 15, 255, 1.3, 1, 1)
-          Shot.createPlayerShot(x, y, 15, 265, 1.5, 2, 1)
-          Shot.createPlayerShot(x, y, 15, 270, 1.7, 3, 1)
-          Shot.createPlayerShot(x, y, 15, 275, 1.5, 2, 1)
-          Shot.createPlayerShot(x, y, 15, 285, 1.3, 1, 1)
-        end
-      end
-
-      if shotCount >= 0 then shotCount = shotCount + 1 end
-      if shotCount == 30 then shotCount = -1 end
-    end
-
-    yield()
-  end
 end
 
 -- TSlowShot: the single homing shot of slow movement - it chases the nearest enemy (or circles back to the player)
@@ -180,8 +139,7 @@ function RumiaPlayer:magicCircle()
   local ring = Objects.Primitive2D.new {
     primitiveType = PrimitiveType.TriangleStrip,
     blendMode = BlendMode.AddRgb,
-    layer = RenderLayer.World,
-    renderPriority = EFFECT_RENDER_PRIORITY,
+    drawLayer = "effects",
     visible = false,
   }
   ring:setTexture(DIR .. "Default_Player_MagicCircle.png")
@@ -243,8 +201,7 @@ function RumiaPlayer:explosion()
   local player = self.player
   local flash = Objects.Sprite2D.new {
     blendMode = BlendMode.AddRgb,
-    layer = RenderLayer.World,
-    renderPriority = EFFECT_RENDER_PRIORITY,
+    drawLayer = "effects",
     sourceRect = rectFromLTRB(192, 0, 255, 63),
     destRect = rectFromLTRB(-32, -32, 32, 32),
   }
@@ -264,14 +221,14 @@ function RumiaPlayer:explosion()
   flash:delete()
 end
 
--- TSpell: the bomb. Two spinning light fans do the damage (and erase shots); a wide one centred on the player, or - while moving
--- slowly - a narrow one on the nearest enemy. The screen shakes meanwhile.
-function RumiaPlayer:spell()
+-- TSpell: the bomb, a scene. Two spinning light fans do the damage (and erase shots); a wide one centred on the player, or - while
+-- focused - a narrow one on the nearest enemy. The screen shakes meanwhile. The tasks it starts are the scene's.
+function RumiaPlayer:bomb()
   local DURATION = 220
   local player = self.player
 
   player:setInvincibilityFrame(300)
-  local slow = pressed(VirtualKey.SlowMove)
+  local slow = Actions.down("focus")
   local bomb = { slow = slow, targetX = player.x, targetY = player.y, done = false }
 
   task.spawn(self.shake, self, bomb)
@@ -330,8 +287,7 @@ function RumiaPlayer:effect(bomb, number)
   local fan = Objects.Primitive2D.new {
     primitiveType = PrimitiveType.TriangleStrip,
     blendMode = BlendMode.AddRgb,
-    layer = RenderLayer.World,
-    renderPriority = EFFECT_RENDER_PRIORITY - 0.01,
+    drawLayer = "player.bomb",
   }
   fan:setTexture(DIR .. "Default_Player_RumiaSpell.png")
   fan.vertexCount = 10
@@ -389,8 +345,7 @@ function RumiaPlayer:concentrationLine(bomb)
   local line = Objects.Primitive2D.new {
     primitiveType = PrimitiveType.TriangleList,
     blendMode = BlendMode.AddRgb,
-    layer = RenderLayer.World,
-    renderPriority = EFFECT_RENDER_PRIORITY - 0.01,
+    drawLayer = "player.bomb",
     angleZ = angle,
   }
   line:setTexture(DIR .. "Default_Player_RumiaSpell.png")

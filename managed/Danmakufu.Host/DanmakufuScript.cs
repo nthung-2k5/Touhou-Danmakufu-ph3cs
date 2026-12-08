@@ -85,12 +85,7 @@ public abstract class DanmakufuScript : StageEventHandler
     /// </summary>
     protected SceneRun<T> StartScene<T>(Scene<T> scene)
     {
-        var tasks = new TaskManager();
-        scene.Attach(tasks, Scheduler.ScriptDirectoryOf(scene.GetType().Assembly));
-        scene.Initialize();
-        tasks.Add(scene.MainLoop());
-
-        var run = new SceneRun<T>(tasks, scene);
+        var run = SceneRun<T>.Create(scene);
         AddTask(run.Pump());
         return run;
     }

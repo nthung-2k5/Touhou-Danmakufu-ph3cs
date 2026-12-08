@@ -6,7 +6,25 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+
+## actions
+
+`require("@std/actions")`
+
+Input actions: what the player does (shot, bomb, focus, move), by name instead of by key. A replay records the keys behind them,
+so actions replay too.
+
+local Actions = require("@std/actions")
+if Actions.down("shot") then ... end        -- pressed this frame or held
+if Actions.pressed("bomb") then ... end     -- pressed this frame
+
+### Functions
+
+- `Actions.down(action: string): boolean` - Pressed this frame, or held.
+- `Actions.pressed(action: string): boolean` - Pressed this frame (not held from before).
+- `Actions.held(action: string): boolean` - Held from an earlier frame (not pressed just now).
+- `Actions.released(action: string): boolean` - Let go this frame.
 
 ## bossscene
 
@@ -1073,6 +1091,55 @@ The stage's one player object, created and driven by the stage: it moves with th
 | `kill` | `(self: Player) -> ()` | KillPlayer: the player is hit (by nothing in particular). |
 | `endSpell` | `(self: Player) -> ()` | The bomb is over; the next one may start. |
 | `collider` | `(self: Player, spec: Collider.PlayerSpec) -> ()` | The hit circle (or circles) and the graze ring around it, attached once; they replace the ones there were. player:collider{ hitbox = Collider.circle(1), graze = 20 } |
+
+## playerparts
+
+`require("@std/playerparts")`
+
+The parts a player script is configured from, instead of hand-written state machines: the burst shot controller and the movement
+speeds; bombs are scenes (@std/scene). RumiaPlayer uses all of them.
+
+local Parts = require("@std/playerparts")
+local shot = Parts.burst {
+period = 5, length = 30, offsetY = -16,
+unfocused = { { speed = 15, angle = 270, damage = 1.7, penetration = 3, graphic = 1 }, ... },
+focused = { ... },
+}
+task.spawn(shot.run, shot, player)            -- fires for as long as the task runs
+
+### Functions
+
+- `Parts.burst(options: BurstOptions): Burst` - A burst shot controller. Pressing shot starts a burst of `length` frames firing a volley every `period` frames; a tap still fires a whole burst, and holding shot through a burst starts the next one right after it.
+- `Parts.movement(player: Player.Player, options: { speed: number, focused: number? })` - Sets the player's speeds in px/frame: normal and focused (the normal one if left out).
+
+### Type `VolleyShot`
+
+One player shot of a volley: speed in px/frame, angle in degrees.
+
+### Type `BurstOptions`
+
+| field | type | |
+| --- | --- | --- |
+| `period` | `number` | Frames between volleys (a volley on the burst's first frame, then every `period`). |
+| `length` | `number` | Frames a burst lasts. |
+| `offsetX` | `number?` | Where the shots start, relative to the player. |
+| `offsetY` | `number?` |  |
+| `unfocused` | `{ VolleyShot }?` | The volley fired while focus is not held, and the one while it is (the unfocused one if left out). |
+| `focused` | `{ VolleyShot }?` |  |
+| `onFocusedBurst` | `(() -> ())?` | Called every frame of a burst while focused. |
+| `onUnfocused` | `(() -> ())?` | Called every frame the controller works while not focused. |
+
+### Type `Burst`
+
+| field | type | |
+| --- | --- | --- |
+| `period` | `number` |  |
+| `length` | `number` |  |
+| `frame` | `number` | Frames into the burst (-1: not firing). |
+| `queued` | `boolean` | Another burst starts when this one ends (shot held through it). |
+| `step` | `(self: Burst, player: Player.Player) -> ()` | One frame of the controller: nothing while the player is not in its normal state. |
+| `isFiring` | `(self: Burst) -> boolean` | True while a burst is on. |
+| `run` | `(self: Burst, player: Player.Player) -> ()` | Works every frame, forever: run it as a task. |
 
 ## rendertexture
 

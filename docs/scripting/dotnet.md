@@ -510,11 +510,28 @@ when vx < 0 -> left
 ```
 
 - A condition is `name op number` (`==`, `!=`, `<`, `>`, `<=`, `>=`), `name` (not 0) or `not name` (0), joined by `and`. The object's
-  movement gives `speed`, `angle` (degrees), `vx` and `vy`; every other name is a value the script sets (0 until set).
+  movement gives `speed`, `angle` (degrees), `vx` and `vy`, and the player's keys give `key.left`, `key.right`, `key.up`, `key.down`,
+  `key.shot`, `key.bomb` and `key.focus` (1 while pressed or held); every other name is a value the script sets (0 until set).
 - When no rule holds the clip stays as it is; before any has held, it is the first clip. A clip that changes starts from its first frame,
   and the sprite is centred on its frame.
 - The stage picks the frame once a frame, after everything has moved; it only changes what is drawn, so replays are unaffected. A
   malformed file is refused with its line number (logged).
+
+### Players from parts
+
+A player script is configured from parts rather than written as one state machine (see `Scripts/DefaultPlayer/RumiaPlayer.cs`):
+
+- **Input actions**: `Actions.Shot.IsDown` (pressed or held), `IsPressed`, `IsHeld`, `IsReleased`; `Actions.Focus.Key` is the virtual
+  key behind an action, and a game may point it elsewhere. Replays record the keys, so actions replay too.
+- **Its sprite** is an animation: `Player.Animate(Dir + "Rumia.anim")` with rules such as `when key.left -> left`.
+- **The shot controller**: `new BurstFire { Period = 5, Length = 30, OffsetY = -16, Unfocused = [...], Focused = [...] }` fires a burst
+  of `Length` frames, a volley every `Period`, on a press of shot (a tap still fires a whole burst; holding starts the next one right
+  after). A volley lists `VolleyShot(speed, angle, damage, penetration, graphic)`, fired in order; `OnFocusedBurst` and `OnUnfocused`
+  hook what else happens (the default player's homing shot). Add `burst.Run(Player)` as a task in `Run`.
+- **The bomb is a scene**: `StartScene(new RumiaBomb(...))` from `Events.PlayerSpell`; a `PlayerScript` starts scenes among its tasks
+  (`Tasks`, the stage framework's). What the bomb adds with `AddTask` is its own and ends with it.
+- **Hit, shootdown and rebirth** are signals too: `Events.PlayerHit.Connect(...)` in `Create`. The stage drops every connection when
+  it starts, so a player connects in `Create`, after that.
 
 ## Events
 
