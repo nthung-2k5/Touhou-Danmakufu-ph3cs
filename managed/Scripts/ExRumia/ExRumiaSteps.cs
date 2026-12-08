@@ -28,19 +28,19 @@ public abstract class ExRumiaStep : BossStep
     }
 
     // @MainLoop { yield; } - everything happens in the tasks
-    public override IEnumerable<Yield> MainLoop()
+    public override async DanmakuTask MainLoop()
     {
-        while (true) yield return Wait.Frame;
+        while (true) await Wait.Frame;
     }
 
     /// <summary>The boss's behaviour.</summary>
-    protected abstract IEnumerable<Yield> Work();
+    protected abstract DanmakuTask Work();
 
     /// <summary>The pose to show while standing still.</summary>
     protected virtual RectF StandingPose() => RectF.FromLTRB(64, 1, 127, 64);
 
     // TRender: pose from the movement direction
-    private IEnumerable<Yield> Render()
+    private async DanmakuTask Render()
     {
         Boss.SetTexture(ScriptDirectory + "ExRumia.png");
 
@@ -53,14 +53,14 @@ public abstract class ExRumiaStep : BossStep
             else if (Deg.Cos(angle) < 0) Boss.SetSourceRect(RectF.FromLTRB(128, 1, 191, 64));
             Boss.SetDestCenter();
 
-            yield return Wait.Frame;
+            await Wait.Frame;
         }
     }
 
     // TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
-    private IEnumerable<Yield> End()
+    private async DanmakuTask End()
     {
-        yield return Boss.Defeated;
+        await Boss.Defeated;
 
         float ex = Boss.X;
         float ey = Boss.Y;
@@ -68,7 +68,7 @@ public abstract class ExRumiaStep : BossStep
         Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.ConvertToItem, ShotOwner.Enemy, 0, 0);
         Boss.Delete();
 
-        yield return Frames(30);
+        await Wait.Frames(30);
 
         CloseScript();
     }
@@ -83,11 +83,11 @@ public sealed class ExRumia01 : ExRumiaStep
 
     public override double TimerSeconds => 60;
 
-    protected override IEnumerable<Yield> Work()
+    protected override async DanmakuTask Work()
     {
         // Fly to (cx, 60) over 60 frames; she can be hit once she is there
         float cx = Stage.FrameWidth / 2;
-        yield return Boss.MoveTo(cx, 60, 60);
+        await Boss.MoveTo(cx, 60, 60);
         AttachColliders();
 
         int frame = 0;
@@ -106,13 +106,13 @@ public sealed class ExRumia01 : ExRumiaStep
             if (frame == 90)
             {
                 float px = Player.Current!.X;
-                Boss.MoveTo(px + Stage.Rand(-50, 50), Stage.Rand(20, 50), 60);
+                _ = Boss.MoveTo(px + Stage.Rand(-50, 50), Stage.Rand(20, 50), 60); // starts the move; nothing waits for it
             }
 
             if (frame == 150) frame = 29;
 
             frame++;
-            yield return Wait.Frame;
+            await Wait.Frame;
         }
     }
 }
@@ -142,46 +142,46 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
     protected override RectF StandingPose() =>
         ConcentrationMotion ? RectF.FromLTRB(64, 1, 127, 64) : RectF.FromLTRB(1, 1, 64, 64);
 
-    protected override IEnumerable<Yield> Work()
+    protected override async DanmakuTask Work()
     {
         float cx = Stage.FrameWidth / 2;
-        yield return Boss.MoveTo(cx, 60, 60);
+        await Boss.MoveTo(cx, 60, 60);
 
         StartSpell();
 
         // (this task belongs to the boss: the loop ends with her, and so do the shot tasks it adds)
         while (true)
         {
-            yield return Frames(90);
+            await Wait.Frames(90);
             AddTask(ShotBlue(0, 135));
             AddTask(ShotBlue(180, 45));
 
-            yield return Frames(160);
+            await Wait.Frames(160);
             AddTask(ShotRed(0, 90));
             AddTask(ShotRed(180, 90));
 
-            yield return Frames(50);
+            await Wait.Frames(50);
             ConcentrationMotion = true;
 
-            yield return Frames(100);
+            await Wait.Frames(100);
             ConcentrationMotion = false;
         }
     }
 
-    private IEnumerable<Yield> ShotBlue(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_BLUE, DS.BALL_S_BLUE);
+    private DanmakuTask ShotBlue(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_BLUE, DS.BALL_S_BLUE);
 
-    private IEnumerable<Yield> ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
+    private DanmakuTask ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
 
     // The small shots a ball throws: a random speed and direction each
     private static readonly Motion Thrown = Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle());
 
     // A big ball that slows, turns after 60 frames, and keeps throwing small shots in random directions
-    private IEnumerable<Yield> BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
+    private async DanmakuTask BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
     {
         Motion motion = Motion.Accel(speed: 5, angle: angle1, accel: -0.08f, max: 0).After(60, Motion.Linear(speed: 5, angle: angle2));
         Shot ball = Shot.FireOne(Boss.X, Boss.Y, bigGraphic, motion);
 
-        yield return Frames(60);
+        await Wait.Frames(60);
 
         // One shot a frame for 300 frames, for as long as the ball exists (nothing, if the shot cap stopped the ball being made)
         ball.Emit(new BulletStyle(smallGraphic, Delay: 60), Thrown, times: 300);

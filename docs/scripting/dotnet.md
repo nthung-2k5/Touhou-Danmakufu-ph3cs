@@ -336,6 +336,39 @@ private IEnumerable<Yield> Menu(Result<int> choice)
 Reading `Value` throws if nothing was set, for instance because the routine lost a `Wait.Any`; check `HasValue`, or use
 `ValueOr(fallback)`. Make a new `Result` for each call.
 
+### Async routines: `await` and return values
+
+A routine can also be an `async` method returning `DanmakuTask` (or `DanmakuTask<T>` for a result). `await` takes the place of
+`yield return`, and every wait above can be awaited:
+
+```csharp
+protected override async DanmakuTask Work()
+{
+    await Boss.MoveTo(cx, 60, 60);
+    while (true)
+    {
+        await Wait.Frames(90);
+        AddTask(BigBall(0, 135));              // a task of its own
+        int hits = await Volley(12);           // part of this task, with its result
+    }
+}
+
+private async DanmakuTask<int> Volley(int n) { /* ... */ return hits; }
+```
+
+- It runs on the script's tasks, a frame at a time, on the engine's thread: no thread pool, no `SynchronizationContext`. It is **cold**:
+  calling the method runs nothing; its code starts when a task runs it (`AddTask`, `await`, or `yield return` from an iterator).
+  Frame for frame it does what the same iterator would (the C# ExRumia steps are written this way, with the same replay report).
+- What can be awaited: any `Yield` (`Wait.Frame`, `Wait.Frames`, `Wait.Until`, `Wait.All`, `Wait.Any`, `obj.MoveTo(...)`,
+  `obj.OwnTask()`, `enemy.Defeated` ...), an iterator routine, another `DanmakuTask`, and a signal, for its value
+  (`var (shot, x, y) = await Events.Graze;`). Awaiting a `System.Threading.Tasks.Task` throws.
+- An awaited `DanmakuTask` that has not started runs as part of the awaiting task; one already running on its own is waited for.
+- A stopped task (its owner deleted, `TaskHandle.Stop()`, the script closed) is stopped at the `await` it waits in: that await throws a
+  `TaskStoppedException`, so `finally` and `using` blocks run. Do not catch it. An exception reaches the task that awaits; nothing
+  awaiting, it ends the task and is logged, as with an iterator.
+- A `DanmakuTask` runs once. A method overriding `IEnumerable<Yield> MainLoop()` (or a boss step's routine) may return `DanmakuTask`.
+- A wait used without awaiting it, such as a move that should only start, gets a `CS4014` warning: write `_ = Boss.MoveTo(...);`.
+
 ## The stage and the machine
 
 The old functions are members of these; each one's tooltip names the function it replaces.

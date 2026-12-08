@@ -92,6 +92,13 @@ public sealed class Signal<T>
         return Wait.Until(() => fired);
     }
 
+    /// <summary>Lets an <c>async DanmakuTask</c> wait for the next fire and take its value: <c>var (shot, x, y) = await Events.Graze;</c>.</summary>
+    public SignalAwaiter<T> GetAwaiter()
+    {
+        var value = new Result<T>();
+        return new SignalAwaiter<T>(Next(value), value);
+    }
+
     /// <summary>How many listeners are connected.</summary>
     public int ListenerCount => _connections.Count;
 
@@ -117,6 +124,9 @@ public sealed class Signal
 
     /// <summary>Something to wait for: done at the next fire after this call. <c>yield return Events.PlayerSpell.Next();</c></summary>
     public Yield Next() => _inner.Next();
+
+    /// <summary>Lets an <c>async DanmakuTask</c> wait for the next fire: <c>await Events.PlayerSpell;</c>.</summary>
+    public YieldAwaiter GetAwaiter() => new(Next());
 
     public int ListenerCount => _inner.ListenerCount;
 
