@@ -113,5 +113,15 @@ TEST_CASE("shader language: what it does not support is an error with its line")
   CHECK(errorsOf("shader_type canvas_item;\nrender_mode cull_back;").front().starts_with("line 2: render_mode 'cull_back'"));
   CHECK(errorsOf("shader_type canvas_item;\n\ninstance uniform float x;").front().starts_with("line 3: instance uniforms"));
   CHECK(errorsOf("shader_type spatial;\nvoid light() {}").front().starts_with("line 2: light()"));
-  CHECK(errorsOf("shader_type canvas_item;\nuniform sampler2D s : hint_screen_texture;").front().starts_with("line 2: hint_screen_texture"));
+  CHECK(errorsOf("shader_type spatial;\nuniform sampler2D d : hint_depth_texture;").front().starts_with("line 2: hint_depth_texture"));
+}
+
+TEST_CASE("shader language: a screen-texture uniform is named for the engine and loses its hints") {
+  const TranslatedShader shader = translate(
+    "shader_type canvas_item;\nuniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;\nuniform sampler2D mask;\n"
+  );
+  const Vec<String> expected{"screen_tex"};
+  CHECK(shader.screenSamplers == expected);
+  CHECK(shader.glsl.find("hint_screen_texture") == String::npos);
+  CHECK(shader.glsl.find("#define SCREEN_UV") != String::npos);
 }

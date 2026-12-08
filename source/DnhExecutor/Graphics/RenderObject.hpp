@@ -63,6 +63,9 @@ struct RenderContext {
   // Set by FrameRenderer from SubLayer::shaderOverride; when non-null it takes priority over
   // both the object's material.shader and its built-in default.
   Rc<Program> shaderOverride;
+
+  // The size of the framebuffer drawn into, in pixels (for SCREEN_UV)
+  vec2 targetSize{0.f};
 };
 
 //****************************************************************************

@@ -389,15 +389,33 @@ void fragment() {
   `EMISSION` and `NORMAL`, and the engine then lights the result (its one directional light) and fogs it, as its own 3D shader does.
   Unlike Godot, `ALBEDO` and `ALPHA` start as the vertex colour times the object's texture, so a shader that only adds `EMISSION` keeps
   the object's look, and `VERTEX` and `NORMAL` in `fragment()` are in world space, not view space.
-- Both: `TIME`, `MODEL_MATRIX`, `VIEW_MATRIX`, `PROJECTION_MATRIX`, `INV_VIEW_MATRIX`, `CAMERA_POSITION_WORLD`, `PI`, `TAU`, `E`.
+- Both: `TIME`, `MODEL_MATRIX`, `VIEW_MATRIX`, `PROJECTION_MATRIX`, `INV_VIEW_MATRIX`, `CAMERA_POSITION_WORLD`, `PI`, `TAU`, `E`,
+  `SCREEN_UV` and `SCREEN_PIXEL_SIZE`.
+- Reading the screen (distortion, heat haze, a lens): declare `uniform sampler2D screen_tex : hint_screen_texture;` (Godot 4) or use
+  `SCREEN_TEXTURE` (Godot 3), and sample it at `SCREEN_UV`:
+
+  ```glsl
+  shader_type canvas_item;
+  uniform sampler2D screen_tex : hint_screen_texture;
+  void fragment() {
+      vec2 wobble = vec2(sin(SCREEN_UV.y * 40.0 + TIME * 6.0), 0.0) * SCREEN_PIXEL_SIZE * 3.0;
+      COLOR = vec4(texture(screen_tex, SCREEN_UV + wobble).rgb, 1.0);
+  }
+  ```
+
+  The picture is what has been drawn so far, copied at the first object of each render priority whose shader reads it: everything
+  in lower priorities (and the layers below) is in it, and objects of the same priority share one copy, so they do not see each
+  other. Inside a `RenderTexture.render` pass it is that texture's picture so far. Each copy costs one full-screen copy, so give a
+  screen-reading shader to a few large objects rather than to many bullets in different priorities. A plain GLSL shader gets the
+  same picture by declaring `uniform sampler2D g_ScreenTexture;` (and `g_TargetSize` in `ObjectData` is the screen's size in pixels).
 - `render_mode`: `blend_mix`, `blend_add`, `blend_sub`, `blend_mul`, `blend_disabled` (in place of the object's blend mode), `unshaded`;
   for `spatial` also `fog_disabled`, `cull_back`, `cull_front`, `cull_disabled`, `depth_draw_opaque`, `depth_draw_always`,
   `depth_draw_never`, `depth_test_disabled`.
 - Uniform hints (`: hint_range(...)`, `: source_color`, `: filter_nearest` ...) are accepted and have no effect yet; defaults (`= 0.5`)
   are kept and are what a material starts from. A uniform the shader never uses is dropped by the GLSL compiler and cannot be set.
 - Compile errors name the lines of your file: in `0(12) : error ...` the `0` is your file and `12` its line.
-- Not available yet: `light()`, `instance` and `global` uniforms, screen textures (`hint_screen_texture`), and 3D particle lists, which
-  draw instanced and need a hand-written GLSL shader.
+- Not available yet: `light()`, `instance` and `global` uniforms, `hint_depth_texture` and `hint_normal_roughness_texture`, and 3D
+  particle lists, which draw instanced and need a hand-written GLSL shader.
 
 ## Editor support (completion and type checking)
 

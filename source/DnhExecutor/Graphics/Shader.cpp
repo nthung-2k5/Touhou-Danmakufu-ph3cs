@@ -175,6 +175,7 @@ void upload(const GLuint program, const GLint location, const GLenum type, const
 void Program::reflect() {
   mParameters.clear();
   mAppliedId = 0;
+  mReadsScreen = false;
   const GLuint program = mProgram.get();
 
   GLint count = 0;
@@ -198,7 +199,8 @@ void Program::reflect() {
     glGetProgramResourceName(program, GL_UNIFORM, static_cast<GLuint>(i), nameLength, nullptr, name.data());
     name.resize(std::strlen(name.c_str()));
     if (name.ends_with("[0]")) name.resize(name.size() - 3);
-    if (name.starts_with("g_") || name.starts_with("gl_")) continue; // the engine's own
+    const bool screen = name == "g_ScreenTexture" || std::ranges::contains(mScreenSamplers, name);
+    if (!screen && (name.starts_with("g_") || name.starts_with("gl_"))) continue; // the engine's own
 
     Parameter parameter{
       .name = name,
@@ -207,6 +209,7 @@ void Program::reflect() {
       .arraySize = std::max(arraySize, 1),
       .components = *components,
       .unit = -1,
+      .screen = screen && *components == 0,
     };
 
     if (parameter.components == 0) {
@@ -215,6 +218,7 @@ void Program::reflect() {
       glGetUniformiv(program, location, &binding);
       parameter.defaults = {static_cast<float>(binding)};
       parameter.unit = nextUnit++;
+      mReadsScreen = mReadsScreen || parameter.screen;
       mParameters.push_back(MOVE(parameter));
       continue;
     }
@@ -273,7 +277,7 @@ Vec<float> Program::currentFloats(const String &name) const {
   return {};
 }
 
-void Program::applyUniforms() {
+void Program::applyUniforms(const Texture *screen) {
   Program &root = mRoot ? *mRoot : *this;
   if (root.mParameters.empty()) return;
   const GLuint program = root.mProgram.get();
@@ -284,6 +288,15 @@ void Program::applyUniforms() {
 
   for (const Parameter &parameter : root.mParameters) {
     const UniformValue *value = valueOf(parameter.name);
+
+    if (parameter.screen) {
+      if (screen) {
+        glBindTextureUnit(static_cast<GLuint>(parameter.unit), screen->handle());
+        glBindSampler(static_cast<GLuint>(parameter.unit), 0);
+      }
+      if (!current) glProgramUniform1i(program, parameter.location, parameter.unit);
+      continue;
+    }
 
     if (parameter.components == 0) {
       const bool hasTexture = value && value->texture && value->texture->state() == AssetState::Ready;
@@ -338,6 +351,7 @@ bool Program::Loader::loadInBackground() {
     }
     mSource = MOVE(translated->glsl);
     mOverrides = translated->overrides;
+    mScreenSamplers = MOVE(translated->screenSamplers);
   }
 
   return true;
@@ -374,6 +388,7 @@ bool Program::Loader::finalizeOnMainThread() {
 
   asset().mProgram = MOVE(program);
   asset().mOverrides = mOverrides;
+  asset().mScreenSamplers = mScreenSamplers;
   asset().reflect();
   mSource.clear();
   return true;

@@ -64,8 +64,13 @@ public:
   // The numbers the uniform `name` would get now (nothing for a sampler or a name the shader does not declare)
   [[nodiscard]] Vec<float> currentFloats(const String &name) const;
 
-  // Sends the values to the program: call it with the program in use, before the draw.
-  void applyUniforms();
+  // Sends the values to the program: call it with the program in use, before the draw. `screen` is what the screen-texture
+  // samplers get (see readsScreen).
+  void applyUniforms(const Texture *screen = nullptr);
+
+  // True if the shader samples the screen: a sampler with hint_screen_texture or SCREEN_TEXTURE in the shader language, or a GLSL
+  // `uniform sampler2D g_ScreenTexture;` it uses
+  [[nodiscard]] bool readsScreen() const { return root().mReadsScreen; }
 
 private:
   friend class Loader;
@@ -83,6 +88,7 @@ private:
     GLint arraySize; // 1 if not an array
     u32 components;  // numbers per element (16 for a mat4); 0 for a sampler
     GLint unit;      // texture unit of a sampler (1 up); -1 otherwise
+    bool screen;     // a sampler that gets the screen texture
     Vec<float> defaults;
   };
 
@@ -91,6 +97,8 @@ private:
 
   gl::Program mProgram;
   ShaderRenderOverrides mOverrides;
+  Vec<String> mScreenSamplers; // the samplers with hint_screen_texture
+  bool mReadsScreen{false};
   Rc<Program> mRoot; // set for a material
   u64 mId{nextId()};
   Dictionary<UniformValue> mUniforms;
@@ -110,6 +118,7 @@ class Program::Loader final : public AssetLoader<Program> {
   // and so happens in finalizeOnMainThread() on the context thread.
   String mSource;
   ShaderRenderOverrides mOverrides; // of a file in the shader language
+  Vec<String> mScreenSamplers;
 
 protected:
   bool loadInBackground() override;

@@ -41,6 +41,7 @@ public:
   void useProgram(GLuint program);
   void bindVertexArray(GLuint vao);
   void bindFramebuffer(GLuint fbo);
+  [[nodiscard]] GLuint framebuffer() const { return mFramebuffer; }
 
   void blend(BlendMode mode);
   void cull(CullMode mode);

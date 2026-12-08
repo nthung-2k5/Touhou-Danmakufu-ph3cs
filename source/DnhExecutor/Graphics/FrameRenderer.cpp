@@ -58,6 +58,23 @@ void FrameRenderer::initialize() {
   const uvec2 size = engine().graphics().renderSize();
   inst.mLastFrame = TextureManager::instance().createRenderTarget("__LAST_FRAME__", size.x, size.y, false);
   inst.mTransition = TextureManager::instance().createRenderTarget(TRANSITION_TARGET, size.x, size.y, false);
+  inst.mScreenCopy = TextureManager::instance().createRenderTarget(SCREEN_TEXTURE, size.x, size.y, false);
+}
+
+const Texture *FrameRenderer::screenTexture() {
+  if (!mScreenCopy || mScreenCopy->state() != AssetState::Ready) return nullptr;
+  if (mScreenCopiedEpoch == mScreenEpoch) return mScreenCopy.get();
+
+  // From whatever is bound (a layer's target, its multisampled twin - the blit resolves it - or a render target of a texture pass)
+  const GLuint source = engine().graphics().glState().framebuffer();
+  if (source == 0) return nullptr;
+  const auto width = static_cast<GLint>(std::min(mDrawSize.x, mScreenCopy->width()));
+  const auto height = static_cast<GLint>(std::min(mDrawSize.y, mScreenCopy->height()));
+  glBlitNamedFramebuffer(
+    source, mScreenCopy->framebuffer(), 0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST
+  );
+  mScreenCopiedEpoch = mScreenEpoch;
+  return mScreenCopy.get();
 }
 
 void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumulator) {
@@ -137,10 +154,12 @@ void FrameRenderer::drawSublayers(
   // permit sub-layer; what is drawn above it (the HUD) stays where it is. Its matrix works on the frame's own coordinates.
   const CameraData screenCamera = orthoCameraData(graphics.worldViewportMatrix() * graphics.camera2D()->cameraMatrix());
 
+  mDrawSize = uvec2{target.width(), target.height()};
   auto &subs = mLayers.sublayers(layer);
   for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
     auto &[queue, shaderOverride, visible] = subs[i];
     if ((!visible && !ignoreVisibility) || queue.empty()) continue;
+    ++mScreenEpoch; // each render priority sees the screen as it is when its first screen-reading object is drawn
 
     const RenderContext ctx{
       .camera2D = useScreenCamera && isWorld && i <= CAMERA_FOCUS_PERMIT_SUBLAYER ? screenCamera : ortho,
@@ -150,6 +169,7 @@ void FrameRenderer::drawSublayers(
       .hasDepthTarget = hasDepth,
       .time = mTime,
       .shaderOverride = shaderOverride,
+      .targetSize = vec2{target.width(), target.height()},
     };
 
     for (RenderObject *obj : queue) {
@@ -228,7 +248,10 @@ void FrameRenderer::runTexturePasses() {
         .hasDepthTarget = false,
         .time = mTime,
         .shaderOverride = nullptr,
+        .targetSize = vec2{pass.target->width(), pass.target->height()},
       };
+      mDrawSize = uvec2{pass.target->width(), pass.target->height()};
+      ++mScreenEpoch;
 
       const bool wasVisible = pass.object->visible;
       pass.object->visible = true; // the source object is typically kept hidden from the normal pass

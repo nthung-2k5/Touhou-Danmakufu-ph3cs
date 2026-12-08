@@ -62,6 +62,13 @@ class FrameRenderer final {
   Rc<Texture> mTransition; // likewise
   Rc<Texture> mLastFrame;  // the picture of the frame before, always (what captureTransition keeps)
 
+  // The screen texture (hint_screen_texture): a copy of the framebuffer being drawn into, made at the first draw in each render
+  // priority whose shader reads it. A new epoch starts with every sub-layer and every object pass.
+  Rc<Texture> mScreenCopy;
+  u64 mScreenEpoch{1};
+  u64 mScreenCopiedEpoch{0};
+  uvec2 mDrawSize{0U}; // of the framebuffer being drawn into
+
   void runTexturePasses();
 
   // Draws sub-layers [subMin, subMax] of `layer` into whatever framebuffer is bound (`target` supplies the size
@@ -83,6 +90,12 @@ public:
   void initialize();
 
   RenderLayerStack &layers() { return mLayers; }
+
+  // What the screen-reading shaders sample: what has been drawn into the current framebuffer so far, copied at the first such draw of
+  // the current render priority (so objects of that priority drawn after it are not in it). Null if there is no copy to make.
+  const Texture *screenTexture();
+
+  static constexpr const char *SCREEN_TEXTURE = "__SCREEN_TEXTURE__";
 
   // Render sub-layers [subMin, subMax] of `layer` (hidden ones included) into `target` this frame; `clear` empties it
   // first. World content is laid out as on screen, i.e. inside the STG frame rectangle of the target.

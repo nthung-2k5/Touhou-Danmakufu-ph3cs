@@ -67,7 +67,7 @@ struct alignas(16) ObjectData {
   alignas(16) vec4 color;       // Offset: 64 | Size: 16 (modulates vertex color)
   alignas(4) float time;        // Offset: 80 | Size: 4
   alignas(4) u32 flags;         // Offset: 84 | Size: 4 (bit0: hasTexture, bit1: invertRGB)
-  float _padding0[2];           // Offset: 88 | Size: 8 (pad to multiple of 16)
+  vec2 targetSize;              // Offset: 88 | Size: 8 (the framebuffer drawn into, in pixels: SCREEN_UV of the shader language)
 }; // Total Size: 96 bytes
 
 static_assert(sizeof(ObjectData) == 96, "ObjectData size mismatch");

@@ -1,4 +1,5 @@
 #include "RenderObject.hpp"
+#include "FrameRenderer.hpp"
 
 #include "GLState.hpp"
 #include "Graphics.hpp"
@@ -50,7 +51,8 @@ void RenderObject::recordIndexed(
   PipelineCache &cache = engine().graphics().pipelines();
 
   state.useProgram(shader->handle());
-  shader->applyUniforms();
+  // A shader that reads the screen (hint_screen_texture) gets a copy of what is drawn so far, made by the frame renderer
+  shader->applyUniforms(shader->readsScreen() ? engine().frameRenderer().screenTexture() : nullptr);
   const ShaderRenderOverrides &overrides = shader->renderOverrides(); // a shader's render_mode wins over the object's own state
   state.apply(
     overrides.blend.value_or(blendMode), overrides.cull.value_or(cullMode), overrides.depthTest.value_or(depthTest),
@@ -79,6 +81,7 @@ void RenderObject::recordIndexed(
     .color = colorVec,
     .time = ctx.time,
     .flags = (hasTexture ? OBJECT_FLAG_HAS_TEXTURE : 0u) | (invertRGB ? OBJECT_FLAG_INVERT_RGB : 0u),
+    .targetSize = ctx.targetSize,
   };
 
   const bool is3DFamily = vertexFormat == VertexFormat::Vertex3D || vertexFormat == VertexFormat::Vertex3DInstanced;

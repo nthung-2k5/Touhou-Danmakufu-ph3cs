@@ -140,7 +140,7 @@ layout(std140, binding = 1) uniform ObjectData {
   vec4 g_Color;
   float g_Time;
   uint g_Flags;
-  vec2 _objectPad0;
+  vec2 g_TargetSize;
 };
 layout(std140, binding = 2) uniform FogData {
   vec4 g_FogColor;
@@ -166,7 +166,11 @@ layout(std140, binding = 3) uniform LightData {
 #else
 #define DNH_VARYING in
 #define FRAGCOORD gl_FragCoord
+#define SCREEN_UV (gl_FragCoord.xy / g_TargetSize)
 #endif
+#define SCREEN_PIXEL_SIZE (1.0 / g_TargetSize)
+uniform sampler2D g_ScreenTexture;
+#define SCREEN_TEXTURE g_ScreenTexture
 layout(binding = 0) uniform sampler2D g_MainTex;
 #define TEXTURE g_MainTex
 #define TIME g_Time
@@ -423,10 +427,16 @@ Option<TranslatedShader> danmakufu::translateShader(const Str source, Vec<String
       }
       if (colon != 0) {
         const String hints = code.substr(colon, hintsEnd - colon);
-        for (const Str screen : {"hint_screen_texture", "hint_depth_texture", "hint_normal_roughness_texture"}) {
-          if (hints.find(screen) != String::npos) {
-            fail(colon, std::format("{} is not supported yet (screen textures come with the render-target work)", screen));
-          }
+        for (const Str unsupported : {"hint_depth_texture", "hint_normal_roughness_texture"}) {
+          if (hints.find(unsupported) != String::npos) fail(colon, std::format("{} is not supported", unsupported));
+        }
+        if (hints.find("hint_screen_texture") != String::npos) {
+          // uniform sampler2D name : hint_screen_texture  - the name is the identifier just before the colon
+          size_t nameEnd = colon;
+          while (nameEnd > statement.begin && isSpace(code[nameEnd - 1])) --nameEnd;
+          size_t nameBegin = nameEnd;
+          while (nameBegin > statement.begin && isIdentChar(code[nameBegin - 1])) --nameBegin;
+          result.screenSamplers.push_back(code.substr(nameBegin, nameEnd - nameBegin));
         }
         blank(code, colon, hintsEnd);
       }
