@@ -98,6 +98,27 @@ if(TARGET DnhExecutor)
     SKIP_REGULAR_EXPRESSION "SKIP:"
   )
 
+  # The same replay with a player who cannot be hit, so the run lasts all 2400 frames of keys: past where the first test's
+  # player is shot down (frame 1783) and into the spell card, whose big balls and their emitters it alone reaches.
+  set(DNH_SPELL_REPLAY_ARGUMENTS
+    "-DEXE=$<TARGET_FILE:DnhExecutor>"
+    "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+    "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+    "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_spell.expected.json"
+    -DINVINCIBLE=ON
+    -DMAX_FRAMES=2400
+  )
+  add_test(
+    NAME replay_spell
+    COMMAND "${CMAKE_COMMAND}" ${DNH_SPELL_REPLAY_ARGUMENTS}
+      "-DSCRIPT=script/ExRumia/ExRumiaStage.lua"
+      "-DTYPE="
+      "-DPLAYER=script/player/default_player/RumiaPlayer.lua"
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_spell.luau.report.json"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+  )
+  set_tests_properties(replay_spell PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
+
   # Collision through the real executor, which the unit tests of the shapes cannot reach: collision_shapes checks that the
   # engine hits with rectangles and capsules where it should (tests/collision/ShapeCheck.lua prints PASS or FAIL for each
   # behaviour), and collision_hits compares what touched what, in order, with a committed report (CollisionMix.lua: lasers,
@@ -165,6 +186,17 @@ if(TARGET DnhExecutor)
       TIMEOUT 600
       SKIP_REGULAR_EXPRESSION "SKIP:"
     )
+    add_test(
+      NAME replay_spell_dotnet
+      COMMAND "${CMAKE_COMMAND}" ${DNH_SPELL_REPLAY_ARGUMENTS}
+        "-DSCRIPT=script/ExRumia/ExRumia.dll"
+        "-DTYPE=ExRumia.ExRumiaStage"
+        "-DPLAYER=script/player/default_player/DefaultPlayer.dll"
+        "-DPLAYER_TYPE=DefaultPlayer.RumiaPlayer"
+        "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_spell.dotnet.report.json"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+    )
+    set_tests_properties(replay_spell_dotnet PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
   endif()
 endif()
 

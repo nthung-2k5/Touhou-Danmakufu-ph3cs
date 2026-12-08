@@ -91,7 +91,7 @@ ctest --test-dir build/mingw-debug         # also the replay regression tests (n
 dotnet test managed/Danmakufu.Host.Tests   # the C# host's tests
 ```
 
-The replay tests play `tests/replays/exrumia_synthetic.rpy` through the game (in Luau, and in C# with the .NET backend) and compare the result with a recorded report, so any change to gameplay shows up.
+The replay tests play `tests/replays/exrumia_synthetic.rpy` through the game (in Luau, and in C# with the .NET backend) and compare the result with a recorded report, so any change to gameplay shows up. A second run of the same replay keeps the player invincible so that it reaches Rumia's first spell card.
 
 ## Original ph3sx README:
 

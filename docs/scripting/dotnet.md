@@ -558,6 +558,8 @@ the pause key as it likes, as does a stage that plays back a replay, which canno
 
 The C# ExRumia stage plays the committed replay (`tests/replays/exrumia_synthetic.rpy`) to a trace report that is byte-identical to
 the one the Luau version produces: the CTest entry `replay_regression_dotnet` checks it (as `replay_regression` does for Luau).
+`replay_spell_dotnet` (and `replay_spell` for Luau) play the same replay with the player kept invincible, up to frame 2400: the
+player is shot down before the first spell card fires its big balls, so only this run reaches them and their emitters.
 
 ## Limits
 

@@ -6,6 +6,7 @@
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Scripting/ScriptHost.hpp"
+#include "Stg/StgStageController.hpp"
 
 #include <charconv>
 #include <iostream>
@@ -34,6 +35,8 @@ Option<ReplayTestOptions> danmakufu::parseReplayTestOptions(const Vec<String> &a
       if (const String *v = value()) options.playerType = *v;
     } else if (arg == "--report") {
       if (const String *v = value()) options.report = fs::absolute(*v).generic_string();
+    } else if (arg == "--invincible") {
+      options.invincible = true;
     } else if (arg == "--max-frames") {
       if (const String *v = value()) {
         const auto [end, ec] = std::from_chars(v->data(), v->data() + v->size(), options.maxFrames);
@@ -83,6 +86,16 @@ void ReplayTestScene::finish() {
   SDL_PushEvent(&quit);
 }
 
+// Before the stage's frame, so no hit of this frame counts. (Scripts see the player as invincible too: a player script that
+// draws something while it is, draws it all along.)
+void ReplayTestScene::keepPlayerInvincible() {
+  StgStageController *stage = engine().scriptWorld().stage();
+  if (!stage) return;
+  if (Rc<StgPlayerObject> player = stage->GetPlayerObject()) {
+    if (player->GetInvincibilityFrame() < 2) player->SetInvincibilityFrame(2);
+  }
+}
+
 void ReplayTestScene::update() {
   if (mDone) return;
 
@@ -91,6 +104,7 @@ void ReplayTestScene::update() {
   Input::instance().replayAdvance();
   host.tick();
   engine().scriptWorld().objects().renderAll();
+  if (mOptions.invincible) keepPlayerInvincible();
   engine().scriptWorld().harness().tick();
 
   if (!host.isScriptRunning(mHandle)) {

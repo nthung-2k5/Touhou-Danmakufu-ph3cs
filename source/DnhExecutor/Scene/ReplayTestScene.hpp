@@ -12,10 +12,12 @@ struct ReplayTestOptions {
   String replay;  // .rpy to play back
   String report;  // where the trace report is written
   int maxFrames{0}; // 0 = until the stage ends on its own
+  // --invincible: the player cannot be hit (topped up every frame), so a run plays on past where the keys would lose it all
+  bool invincible{false};
 };
 
 // Reads `--replay-test <rpy> --script <file> [--type <class>] [--player <file> --player-type <class>] [--report <json>]
-// [--max-frames <n>]`. Returns nothing when
+// [--max-frames <n>] [--invincible]`. Returns nothing when
 // --replay-test is absent, or when a required option is missing or malformed (reported on stderr).
 [[nodiscard]] Option<ReplayTestOptions> parseReplayTestOptions(const Vec<String> &args);
 
@@ -31,6 +33,7 @@ class ReplayTestScene final : public Scene {
   bool mDone{false};
 
   void finish();
+  void keepPlayerInvincible();
 
 public:
   explicit ReplayTestScene(ReplayTestOptions options);
