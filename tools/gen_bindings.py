@@ -171,6 +171,8 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_GetEnemyIntersectionPositions": {"out": ("list", "count", 2, 1 << 12)},
     "Stg_Replay_CopyFrames": {"out": ("list", "capacity", 1, 1 << 24)},
     "Stg_PatternShot_Fire": {"idsOut": ("list", "capacity", 1, 1 << 16)},
+    "Stg_Fire": {"spec": ("array", "count", 1 << 16), "idsOut": ("list", "capacity", 1, 1 << 16)},
+    "Stg_Emitter_Create": {"spec": ("array", "count", 1 << 16)},
     "Stg_DrainEvents": {"buffer": ("events", "capacity", 1, 1 << 16)},
     "Stg_PatternShot_AddTransform": {"params": ("array", "count", 16)},
     "Stg_PatternShot_SetTransform": {"params": ("array", "count", 16)},

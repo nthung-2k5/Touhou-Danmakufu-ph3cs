@@ -10,29 +10,30 @@ local DS = require("@std/ds")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 local Stage = require("@std/stage")
-local Player = require("@std/player")
 local RenderTexture = require("@std/rendertexture")
 
 local SampleE01 = Class.define(SampleBoss)
 SampleE01.restY = 120
 
+-- 24 shots, 15 degrees apart
+local RING = Shape.ring{ n = 24 }
+-- speed 5 slowing down by 0.10 per frame, never below 1; 60 frames after firing: speed 3 straight at the player
+local TURN_TO_PLAYER = Motion.accel{ speed = 5, accel = -0.10, max = 1 }
+  :after(60, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
+
 function SampleE01.new() return setmetatable({ frame = 0 }, SampleE01) end
 
 function SampleE01:initialize()
-  self.player = Player.current()
   SampleBoss.initialize(self)
   task.spawn(self.motionBlur, self)
 end
 
 function SampleE01:attack(ex, ey)
   if self.frame == 180 then
-    for angle = 0, 359, 15 do
-      local shot = Shot.createA2(ex, ey, 5, angle, -0.10, 1, DS.RICE_S_BLUE, 30)
-      if shot then
-        shot:addPatternEx(60, { speed = 3, angle = 0, acceleration = 0, maxSpeed = 3, angularVelocity = 0, relativeTo = self.player })
-      end
-    end
+    Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, delay = 30, shape = RING, motion = TURN_TO_PLAYER })
     self.frame = 0
   end
   self.frame = self.frame + 1

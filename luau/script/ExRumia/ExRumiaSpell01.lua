@@ -13,8 +13,9 @@ local DS = require("@std/ds")
 local Stage = require("@std/stage")
 local Shot = require("@std/shot")
 local Flow = require("@std/flow")
-
-local fround = math.fround
+local Motion = require("@std/motion")
+local Rng = require("@std/rng")
+local Style = require("@std/style")
 
 local ExRumiaSpell01 = Class.define(ExRumiaStep)
 
@@ -68,23 +69,19 @@ function ExRumiaSpell01:shotRed(angle1, angle2)
   self:bigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED)
 end
 
+-- The small shots a ball throws: a random speed and direction each
+local THROWN = Motion.linear{ speed = Rng.range(0.5, 1.5), angle = Rng.angle() }
+
 -- A big ball that slows, turns after 60 frames, and keeps throwing small shots in random directions
 function ExRumiaSpell01:bigBall(angle1, angle2, bigGraphic, smallGraphic)
   local boss = self.boss
-  local ex, ey = boss.x, boss.y
-  local ball = Shot.createA2(ex, ey, 5, angle1, -0.08, 0, bigGraphic, 0)
-  if ball == nil then return end -- the shot cap was reached
-  ball:addPattern(60, 5, angle2)
+  local motion = Motion.accel{ speed = 5, angle = angle1, accel = -0.08, max = 0 }:after(60, Motion.linear{ speed = 5, angle = angle2 })
+  local ball = Shot.fireOne(boss.x, boss.y, { style = bigGraphic, motion = motion })
 
   task.wait(60)
 
-  -- From here on the task belongs to the ball: it throws for as long as the ball exists (at most 300 frames)
-  ball:ownTask()
-  for _ = 1, 300 do
-    local sx, sy = ball.x, ball.y
-    Shot.createA1(sx, sy, fround(Stage.rand(0.5, 1.5)), fround(Stage.rand(0, 360)), smallGraphic, 60)
-    yield()
-  end
+  -- One shot a frame for 300 frames, for as long as the ball exists (nothing, if the shot cap stopped the ball being made)
+  ball:emit{ times = 300, style = Style.new{ graphic = smallGraphic, delay = 60 }, motion = THROWN }
 end
 
 return ExRumiaSpell01

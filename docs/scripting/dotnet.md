@@ -383,6 +383,41 @@ Some behaviour of the engine that is easy to trip over:
   colour, alpha, scale and angle.
 - `Input`'s keyboard and mouse, and everything in `GameSystem`, are **not part of a replay**. Decide nothing in a stage by them.
 
+## Firing bullets
+
+A pattern is described once and fired in **one native call**, however many bullets it makes: a style (a graphic id converts to a
+`BulletStyle`; `new BulletStyle(graphic, Delay: 30)` adds the spawn effect), a `Motion` and a `Shape`.
+
+```csharp
+private static readonly Shape Ring = Shape.Ring(24);
+private static readonly Motion SlowThenAim =
+    Motion.Accel(speed: 5, accel: -0.1f, max: 1).After(60, Motion.Change(speed: 3, angle: 0, aim: true));
+
+Shot.Fire(x, y, new BulletStyle(DS.RICE_S_BLUE, Delay: 30), SlowThenAim, Ring);
+```
+
+- Shapes: `Shape.Single()` (the default), `Shape.Ring(n)`, `Shape.Spread(n, arc)`, each with `angle`, `radius`, `stack` and
+  `stackSpeed`.
+- Motions: `Motion.Linear(speed, angle)`, `Motion.Accel(speed, angle, accel, max, spin)`; `aim: true` measures the angle from the
+  line to the player. `.After(frames, m)` changes later: a `Linear` there zeroes everything else, an `Accel` sets all five numbers,
+  `Motion.Change(...)` only what it gives.
+- Any number may be `Rng.Range(a, b)` or `Rng.Angle()`: **each bullet draws its own** from the stage's random generator when it is
+  fired (speed, then angle, then the rest, bullet by bullet), so replays stay the same.
+
+A description makes the same shots as `CreateA1` / `CreateA2` and `AddPattern` with the same numbers (the same encoding as the Luau
+library's). `Shot.Fire` returns the shots it made; `Shot.FireOne` returns one, never null: at the shot cap it is a dead shot.
+
+An **emitter** fires a description from an object on its own, natively, for as long as the object exists:
+
+```csharp
+Shot ball = Shot.FireOne(x, y, DS.BALL_L_BLUE, Motion.Linear(speed: 2, angle: 90));
+Emitter emitter = ball.Emit(DS.BALL_S_BLUE, Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle()), times: 300);
+```
+
+`every` is the frames between fires (default 1), `times` how many (0: until stopped). The first fire is in the same frame, right
+after the scripts. `emitter.Stop()`, `emitter.IsActive`, and `yield return emitter.Done` waits for it. Called from a task, the emitter
+counts as that task's work: the script is not over while it still fires.
+
 ## Drawing order
 
 An object you draw with has a `Layer` and a `RenderPriority`. The layer decides first: `Background`, then `World`, then `Stage` on

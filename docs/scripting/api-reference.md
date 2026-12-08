@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## bossscene
 
@@ -60,6 +60,28 @@ A boss fight: groups of steps played one after the other.
 | `setTimer` | `(self: BossScene, frames: number) -> ()` | Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer). |
 | `run` | `(self: BossScene) -> ()` | Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task. |
 | `[string]` | `any` |  |
+
+## bulletspec
+
+`require("@std/bulletspec")`
+
+(internal) Turns a bullet description into the flat array the engine reads. Used by Shot.fire and obj:emit.
+
+### Functions
+
+- `BulletSpec.encode(spec: Spec, level: number?): ({ number }, number)` - The array, and how many bullets one fire makes.
+
+### Type `Spec`
+
+What Shot.fire and obj:emit take.
+
+| field | type | |
+| --- | --- | --- |
+| `style` | `Style.Style \| number` | A Style or a graphic id. |
+| `delay` | `number?` | Replaces the style's delay. |
+| `shape` | `Shape.Shape?` | One bullet by default. |
+| `motion` | `Motion.Motion` |  |
+| `owner` | `number?` | An Enums.ShotOwner (enemy by default). |
 
 ## camera
 
@@ -627,6 +649,38 @@ The maths of the old script language that Luau's own math library does not have:
 
 ### Type `Matrix4`
 
+## motion
+
+`require("@std/motion")`
+
+How a bullet moves, as a value: built once, fired as often as you like (Shot.fire, obj:emit). It starts as `linear` or `accel` and may change later with `:after(frames, ...)`, counting from when the bullet is fired. Any number may be an Rng.range. Motion.accel{ speed = 5, angle = 90, accel = -0.08, max = 0 }:after(60, Motion.linear{ speed = 5, angle = 135 })
+
+### Functions
+
+- `Motion.linear(options: Options): Motion` - Straight on at `speed` toward `angle` (degrees, 0 = right, clockwise).
+- `Motion.accel(options: Options): Motion` - Speeding up by `accel` a frame until `max`, turning by `spin` degrees a frame. Without a `max`, a bullet that slows down stops at 0 and one that speeds up has no cap.
+- `Motion.change(options: Options): Motion` - For :after only: changes just what is given, leaving the rest as it is.
+- `Motion.isMotion(value: any): boolean`
+
+### Type `Num`
+
+### Type `Options`
+
+| field | type | |
+| --- | --- | --- |
+| `speed` | `Num?` |  |
+| `angle` | `Num?` |  |
+| `accel` | `Num?` |  |
+| `max` | `Num?` |  |
+| `spin` | `Num?` |  |
+| `aim` | `boolean?` | A start: the angle is from the line to the player. A change: relative to the player as it starts. |
+
+### Type `Motion`
+
+| field | type | |
+| --- | --- | --- |
+| `after` | `(self: Motion, frames: number, motion: Motion) -> Motion` | A copy that changes to `motion` `frames` frames after the bullet is fired. A `linear` there zeroes what it does not set (addPattern); `accel` sets all five numbers; `change` only what it gives (addPatternEx). |
+
 ## objects
 
 `require("@std/objects")`
@@ -1050,6 +1104,20 @@ The replay screens: picking a saved replay to watch and saving the run that just
 - `ReplayScenes.select(storeName: string, background: string?): Replay.ReplayFile?` - Lists the replays saved under `storeName` and returns the one the player picks, or nil when they cancel. The others are released.
 - `ReplayScenes.save(storeName: string, background: string?, file: Replay.ReplayFile?): boolean` - Asks for a slot and a name and files `file` (by default the run that just ended) there under `storeName`. Cancel on the slot list saves nothing. Returns true if a replay was saved.
 
+## rng
+
+`require("@std/rng")`
+
+Random numbers inside a bullet description: each bullet draws its own from the stage's random generator when it is fired. Motion.linear{ speed = Rng.range(0.5, 1.5), angle = Rng.angle() }
+
+### Functions
+
+- `Rng.range(min: number, max: number): Range` - A number in [min, max], drawn per bullet.
+- `Rng.angle(): Range` - An angle in [0, 360], drawn per bullet.
+- `Rng.isRange(value: any): boolean` - True for what Rng.range made.
+
+### Type `Range`
+
 ## script
 
 `require("@std/script")`
@@ -1112,6 +1180,35 @@ shader:setFloat("frame_", t)
 | `get` | `(self: Shader, name: string) -> (number \| { number })?` | What the uniform holds: a number, or the list of its numbers; nil for a sampler or an undeclared name. |
 | `reset` | `(self: Shader, name: string) -> ()` | Back to the value the GLSL source gives it. |
 
+## shape
+
+`require("@std/shape")`
+
+Where the bullets of one fire go: their count and angles (added to the motion's angle), how far from the fire point they start, and `stack` copies of each, each `stackSpeed` faster. Shape.ring{ n = 24 }   Shape.spread{ n = 5, arc = 60 }   Shape.ring{ n = 12, stack = 3, stackSpeed = 0.5, radius = 16 }
+
+### Functions
+
+- `Shape.single(options: Options?): Shape` - One bullet (the default), turned by `angle`.
+- `Shape.ring(options: Options): Shape` - `n` bullets evenly around a circle, the first at `angle`.
+- `Shape.spread(options: Options): Shape` - `n` bullets fanned over `arc` degrees, centred on `angle`.
+
+### Type `Options`
+
+| field | type | |
+| --- | --- | --- |
+| `n` | `number?` |  |
+| `arc` | `number?` |  |
+| `angle` | `number?` |  |
+| `radius` | `number?` |  |
+| `stack` | `number?` |  |
+| `stackSpeed` | `number?` |  |
+
+### Type `Shape`
+
+| field | type | |
+| --- | --- | --- |
+| `count` | `(self: Shape) -> number` | How many bullets one fire makes. |
+
 ## shot
 
 `require("@std/shot")`
@@ -1121,6 +1218,8 @@ A single bullet, laser or player shot, created and driven by the stage. Movement
 ### Functions
 
 - `Shot.fromHandle(handle: number): Shot`
+- `Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot }` - Fires a bullet description from (x, y) in one native call, whatever the bullet count; returns the shots it made (fewer at the shot cap). Rng values are drawn per bullet, in shape order. Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 3 } })
+- `Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot` - Shot.fire for one bullet: the shot, or a dead one (isDeleted, every call does nothing) at the shot cap - never nil.
 - `Shot.loadEnemyShotData(path: string): boolean` - Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
 - `Shot.loadPlayerShotData(path: string): boolean`
 - `Shot.all(owner: number?): { Shot }` - GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
@@ -1480,6 +1579,27 @@ How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an 
 | `weight` | `number?` |  |
 | `maxSpeed` | `number?` |  |
 
+### Type `EmitOptions` (also everything in `BulletSpec.Spec`)
+
+What obj:emit takes: a bullet description, how often and how many times.
+
+| field | type | |
+| --- | --- | --- |
+| `every` | `number?` | Frames between fires (default 1). |
+| `times` | `number?` | How many fires (default: until stopped). |
+
+### Type `Emitter`
+
+An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `stop` | `(self: Emitter) -> ()` |  |
+| `isActive` | `(self: Emitter) -> boolean` | True while it has fires left and its object exists. |
+| `poll` | `(self: Emitter) -> boolean` |  |
+| `cancel` | `(self: Emitter) -> ()` |  |
+
 ### Type `StgObject`
 
 | field | type | |
@@ -1498,6 +1618,7 @@ How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an 
 | `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |
 | `ownTask` | `(self: StgObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
+| `emit` | `(self: StgObject, options: EmitOptions) -> Emitter` | Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires. |
 | `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
 | `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |
 | `addPatternXY` | `(self: StgObject, frame: number, options: XYPatternOptions) -> ()` | ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. |
@@ -1535,6 +1656,25 @@ How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an 
 | `setSourceRect` | `(self: StgObject, rect: Types.Rect) -> ()` | The part of the texture the object shows. |
 | `setDestCenter` | `(self: StgObject) -> ()` | ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect). |
 | `setDestRect` | `(self: StgObject, rect: Types.Rect) -> ()` |  |
+
+## style
+
+`require("@std/style")`
+
+How a bullet looks: a graphic of the loaded shot sheet (a DS id) and the frames of its spawn effect. A bare graphic id works anywhere a style is asked for. local Small = Style.new{ graphic = DS.BALL_S_BLUE, delay = 60 }
+
+### Functions
+
+- `Style.new(options: { graphic: number, delay: number? }): Style`
+- `Style.resolve(style: Style | number): (number, number)` - The graphic and delay of a style or a bare id.
+
+### Type `Style`
+
+| field | type | |
+| --- | --- | --- |
+| `graphic` | `number` |  |
+| `delay` | `number` |  |
+| `withDelay` | `(self: Style, delay: number) -> Style` | This style with another delay. |
 
 ## system
 

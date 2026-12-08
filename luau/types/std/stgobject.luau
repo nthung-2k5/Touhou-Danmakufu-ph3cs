@@ -2,6 +2,7 @@
 -- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the
 -- movement every such object shares - the old ObjMove_* functions.
 local Types = require("@std/types")
+local BulletSpec = require("@std/bulletspec")
 
 export type MovePatternOptions = {
   speed: number?,
@@ -55,6 +56,24 @@ export type MoveToOptions = {
   maxSpeed: number?,
 }
 
+--- What obj:emit takes: a bullet description, how often and how many times.
+export type EmitOptions = BulletSpec.Spec & {
+  --- Frames between fires (default 1).
+  every: number?,
+  --- How many fires (default: until stopped).
+  times: number?,
+}
+
+--- An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
+export type Emitter = {
+  id: number,
+  stop: (self: Emitter) -> (),
+  --- True while it has fires left and its object exists.
+  isActive: (self: Emitter) -> boolean,
+  poll: (self: Emitter) -> boolean,
+  cancel: (self: Emitter) -> (),
+}
+
 export type StgObject = {
   handle: number,
   --- True once the object was deleted (read-only).
@@ -85,6 +104,9 @@ export type StgObject = {
   ownTask: (self: StgObject) -> (),
   --- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
   deleted: Types.Waitable,
+  --- Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists -
+  --- natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires.
+  emit: (self: StgObject, options: EmitOptions) -> Emitter,
   --- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.
   addPattern: (self: StgObject, frame: number, speed: number, angle: number) -> (),
   --- ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is.

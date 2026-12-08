@@ -38,6 +38,7 @@ add_executable(DnhTests
     native/StageTraceTest.cpp
     native/StdlibCommonDataTest.cpp
     native/StdlibFlowTest.cpp
+    native/StgFireTest.cpp
     native/StdlibMathTest.cpp
     native/StdlibPathTest.cpp
     native/StdlibNativeTest.cpp
@@ -123,7 +124,20 @@ if(TARGET DnhExecutor)
       "-DEXPECTED=${DNH_COLLISION_TESTS}/collision_hits.expected.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits PROPERTIES
+  # Bullets fired from descriptions (Shot.fire, obj:emit) against the old create and addPattern calls they replace: the two
+  # must make the very same shots, every frame (tests/fire/FireCheck.lua prints PASS or FAIL for each pattern).
+  add_test(
+    NAME fire_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/fire"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=fire_check -DSTAGE=FireCheck.lua -DMAX_FRAMES=900
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/fire_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  set_tests_properties(collision_shapes collision_hits fire_check PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

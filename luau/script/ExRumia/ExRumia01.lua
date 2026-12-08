@@ -6,8 +6,13 @@ local Stage = require("@std/stage")
 local Shot = require("@std/shot")
 local Player = require("@std/player")
 local Flow = require("@std/flow")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 
 local ExRumia01 = Class.define(ExRumiaStep)
+
+-- 12 rice shots 30 degrees apart
+local RING = Shape.ring{ n = 12 }
 
 ExRumia01.life = 1500
 ExRumia01.timerSeconds = 60
@@ -27,10 +32,9 @@ function ExRumia01:work()
     local ex, ey = boss.x, boss.y
 
     if frame % 8 == 0 then
-      for i = 0, 359, 30 do
-        Shot.createA2(ex, ey, 7, i + frame, -0.4, 4, DS.RICE_S_BLUE, 0)
-        Shot.createA2(ex, ey, 5, i - frame, -0.4, 3, DS.RICE_S_RED, 0)
-      end
+      -- two rings turning opposite ways, slowing down
+      Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, shape = RING, motion = Motion.accel{ speed = 7, angle = frame, accel = -0.4, max = 4 } })
+      Shot.fire(ex, ey, { style = DS.RICE_S_RED, shape = RING, motion = Motion.accel{ speed = 5, angle = -frame, accel = -0.4, max = 3 } })
     end
 
     if frame == 90 then

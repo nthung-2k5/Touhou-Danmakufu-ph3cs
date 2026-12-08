@@ -1268,6 +1268,30 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_CreateShotB1(x, y, speedX, speedY, idShot, delay, ownerType);
     }
+    private static delegate* unmanaged[Cdecl]<double*, int, float, float, int*, int, int> Fn_Stg_Fire;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Fire(double* spec, int count, float x, float y, int* idsOut, int capacity)
+    {
+        return Fn_Stg_Fire(spec, count, x, y, idsOut, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<double*, int, int, int, int, int> Fn_Stg_Emitter_Create;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Emitter_Create(double* spec, int count, int sourceHandle, int every, int times)
+    {
+        return Fn_Stg_Emitter_Create(spec, count, sourceHandle, every, times);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Emitter_Stop;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Emitter_Stop(int id)
+    {
+        Fn_Stg_Emitter_Stop(id);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Emitter_IsActive;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Emitter_IsActive(int id)
+    {
+        return Fn_Stg_Emitter_IsActive(id);
+    }
     private static delegate* unmanaged[Cdecl]<float, float, float, float, int, int, int, int, int, int> Fn_Stg_CreateLooseLaserA1;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_CreateLooseLaserA1(float x, float y, float speed, float angle, int length, int width, int idShot, int delay, int ownerType)

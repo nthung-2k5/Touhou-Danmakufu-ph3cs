@@ -82,6 +82,51 @@ priorities in the world layer: the player 0.3, enemies and items 0.4, shots 0.5;
 layers. The functions that take a range (`RenderTexture.render`, `RenderTexture.setRenderPrioritiesVisible`),
 `Stage.setShotRenderPriorities` and `Camera2D.FOCUS_PERMIT_RENDER_PRIORITY` count in whole hundredths, 0-100; they refuse a fraction.
 
+## Firing bullets
+
+A pattern is described once and fired in **one native call**, however many bullets it makes. A description has a **style** (how the
+bullet looks), a **shape** (how many bullets, at which angles) and a **motion** (how each moves):
+
+```lua
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
+local Rng = require("@std/rng")
+local Style = require("@std/style")
+
+local RING = Shape.ring{ n = 24 }
+local SLOW_THEN_AIM = Motion.accel{ speed = 5, accel = -0.1, max = 1 }
+  :after(60, Motion.change{ speed = 3, angle = 0, aim = true })
+
+Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = RING, motion = SLOW_THEN_AIM })
+```
+
+| part | values |
+| --- | --- |
+| style | a graphic id (`DS.RICE_S_BLUE`), or `Style.new{ graphic = ..., delay = ... }`; `delay` in the description replaces the style's |
+| shape | `Shape.single{}` (the default), `Shape.ring{ n }`, `Shape.spread{ n, arc }`; each also takes `angle`, `radius` (start that far out) and `stack`/`stackSpeed` (copies of each bullet, each faster) |
+| motion | `Motion.linear{ speed, angle }`, `Motion.accel{ speed, angle, accel, max, spin }`; `aim = true` measures the angle from the line to the player |
+| later | `motion:after(frames, m)`: a `linear` there zeroes everything else, an `accel` sets all five numbers, `Motion.change{...}` only what it gives (with `aim`, relative to the player at that moment) |
+
+Any number of a motion may be `Rng.range(a, b)` or `Rng.angle()`: **each bullet draws its own** from the stage's random generator when
+it is fired (speed, then angle, then the rest, bullet by bullet in shape order), so replays stay the same. A description makes the
+same shots as `Shot.createA1` / `createA2` and `addPattern` / `addPatternEx` with the same numbers.
+
+`Shot.fire` returns the shots it made (fewer at the shot cap). `Shot.fireOne` returns one shot, never nil: at the cap it is a dead
+shot that is deleted and on which every call does nothing.
+
+An **emitter** fires a description from an object on its own, natively, for as long as the object exists:
+
+```lua
+local ball = Shot.fireOne(x, y, { style = DS.BALL_L_BLUE, motion = Motion.linear{ speed = 2, angle = 90 } })
+ball:emit{ every = 1, times = 300, style = DS.BALL_S_BLUE,
+           motion = Motion.linear{ speed = Rng.range(0.5, 1.5), angle = Rng.angle() } }
+```
+
+`every` is the frames between fires (default 1) and `times` how many (default: until stopped). The first fire is in the same frame,
+right after the scripts, from where the object is then: where a task firing from it would have. `emitter:stop()`,
+`emitter:isActive()`, and `Flow.await(emitter)` waits for it. An emitter counts as work of the task that made it: a script or boss
+step is not over while one of its emitters still fires.
+
 ## Hit areas
 
 Collision shapes are circles, lasers (flat-ended lines), and rectangles and capsules. A **rectangle** is given by its centre,

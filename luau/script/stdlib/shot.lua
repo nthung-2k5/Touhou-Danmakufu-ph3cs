@@ -3,6 +3,7 @@
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
 local Enums = require("@std/enums")
+local BulletSpec = require("@std/bulletspec")
 
 local Shot = Class.define(StgObject)
 
@@ -43,6 +44,29 @@ end
 -- `owner` picks whose bullets (Enums.ShotOwner.Both for everything).
 function Shot.deleteInCircle(deleteType, effect, owner, cx, cy, radius)
   native.Stg_DeleteShotInCircle(deleteType, effect, owner, cx, cy, radius or 0, radius and 1 or 0)
+end
+
+-- Fires a bullet description from (x, y) in one native call, whatever the bullet count, and returns the shots it made (fewer if the
+-- shot cap was reached):
+--
+--   Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 3 } })
+--
+-- `style` is a Style or a graphic id; `delay` (if given) replaces the style's; `shape` defaults to one bullet; `motion` is a Motion;
+-- `owner` an Enums.ShotOwner (enemy by default). Rng values are drawn per bullet, in shape order.
+function Shot.fire(x, y, spec)
+  local data, count = BulletSpec.encode(spec, 2)
+  local handles = native.Stg_Fire(data, x, y, count)
+  local shots = table.create(#handles)
+  for i = 1, #handles do shots[i] = StgObject.wrap(Shot, handles[i]) end
+  return shots
+end
+
+-- Shot.fire for a description of one bullet: the shot, or a dead one (isDeleted, every call does nothing) if the shot cap was
+-- reached - never nil.
+function Shot.fireOne(x, y, spec)
+  local data = BulletSpec.encode(spec, 2)
+  local handles = native.Stg_Fire(data, x, y, 1)
+  return StgObject.wrap(Shot, handles[1] or -1)
 end
 
 -- A bullet at (x, y) moving at `speed` px/frame toward `angle` degrees (0 = +X, increasing clockwise). Nil if the shot cap was

@@ -100,6 +100,7 @@ add_library(DnhEngine STATIC
     Stg/StgObjectManager.hpp
     Stg/StgPlayer.cpp
     Stg/StgPlayer.hpp
+    Stg/StgFire.cpp
     Stg/StgShot.cpp
     Stg/StgShot.hpp
     Stg/StgStageController.cpp

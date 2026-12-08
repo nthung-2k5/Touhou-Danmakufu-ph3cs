@@ -2,6 +2,7 @@
 -- A single bullet, laser or player shot, created and driven by the stage. Movement, drawing, leaving the screen and collisions all
 -- happen natively once it is made: nothing here has to be called every frame to keep it alive.
 local StgObject = require("@std/stgobject")
+local BulletSpec = require("@std/bulletspec")
 
 --- A node of a curve laser: a point, the heading the laser had there (degrees), how wide the laser is there (1 = as drawn) and a packed ARGB colour.
 export type LaserNode = {
@@ -136,6 +137,12 @@ export type Shot = StgObject.StgObject & {
 local Shot = {}
 
 function Shot.fromHandle(handle: number): Shot return nil :: any end
+--- Fires a bullet description from (x, y) in one native call, whatever the bullet count; returns the shots it made (fewer at the
+--- shot cap). Rng values are drawn per bullet, in shape order.
+--- Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 3 } })
+function Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot } return {} end
+--- Shot.fire for one bullet: the shot, or a dead one (isDeleted, every call does nothing) at the shot cap - never nil.
+function Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot return nil :: any end
 --- Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
 function Shot.loadEnemyShotData(path: string): boolean return true end
 function Shot.loadPlayerShotData(path: string): boolean return true end

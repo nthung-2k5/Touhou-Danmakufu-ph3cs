@@ -7,30 +7,23 @@ local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
 local Shot = require("@std/shot")
-local Player = require("@std/player")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 
 local SampleA03 = Class.define(SampleBoss)
 SampleA03.restY = 120
 
-function SampleA03.new() return setmetatable({ frame = 0 }, SampleA03) end
+-- 24 shots, 15 degrees apart
+local RING = Shape.ring{ n = 24 }
+-- speed 5 slowing down by 0.10 per frame, never below 1; 60 frames after firing: speed 3 straight at the player
+local TURN_TO_PLAYER = Motion.accel{ speed = 5, accel = -0.10, max = 1 }
+  :after(60, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
 
-function SampleA03:initialize()
-  self.player = Player.current()
-  SampleBoss.initialize(self)
-end
+function SampleA03.new() return setmetatable({ frame = 0 }, SampleA03) end
 
 function SampleA03:attack(ex, ey)
   if self.frame == 180 then
-    -- 24 shots, 15 degrees apart
-    for angle = 0, 359, 15 do
-      -- speed 5 slowing down by 0.10 per frame, never below 1
-      local shot = Shot.createA2(ex, ey, 5, angle, -0.10, 1, DS.RICE_S_BLUE, 30)
-
-      -- At frame 60 after firing: speed 3, angle 0 measured from the line to the player
-      if shot then
-        shot:addPatternEx(60, { speed = 3, angle = 0, acceleration = 0, maxSpeed = 3, angularVelocity = 0, relativeTo = self.player })
-      end
-    end
+    Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, delay = 30, shape = RING, motion = TURN_TO_PLAYER })
     self.frame = 0
   end
   self.frame = self.frame + 1

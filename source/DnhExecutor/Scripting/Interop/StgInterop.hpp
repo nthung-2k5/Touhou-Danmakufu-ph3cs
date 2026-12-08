@@ -44,6 +44,17 @@ DNH_INTEROP_API int32_t Stg_CreateShotB1(
   float x, float y, float speedX, float speedY, int32_t idShot, int32_t delay, int32_t ownerType
 );
 
+// --- Bullets as data (Stg/StgFire.hpp): a style, a shape and a motion in one flat description, fired in one call ---
+// Fires the description `spec` (see FireSpec::parse for its layout) from (x, y). Returns how many shots it made, up to `capacity`,
+// and their handles in idsOut; 0 for a malformed description (logged) or no stage. Shots past the shot cap are not made.
+DNH_INTEROP_API int32_t Stg_Fire(const double *spec, int32_t count, float x, float y, int32_t *idsOut, int32_t capacity);
+// An emitter: fires `spec` from the object `sourceHandle` every `every` frames, `times` times (0 = until stopped), as long as the
+// object exists. Its first fire is in this frame. Returns its id (> 0), or 0 for a malformed description, no stage or no object.
+DNH_INTEROP_API int32_t Stg_Emitter_Create(const double *spec, int32_t count, int32_t sourceHandle, int32_t every, int32_t times);
+DNH_INTEROP_API void Stg_Emitter_Stop(int32_t id);
+// 1 while the emitter has fires left and its object exists
+DNH_INTEROP_API int32_t Stg_Emitter_IsActive(int32_t id);
+
 // --- Lasers (StgLaserObject family - genuinely different native classes from StgNormalShotObject,
 // not just argument variations) ---
 // StgLooseLaserObject: grows from a fixed origin point as it travels, tail lagging behind the

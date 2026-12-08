@@ -1594,6 +1594,41 @@ static int l_Stg_CreateShotB1(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Fire(lua_State *L) {
+  const std::vector<double> specValues = luau::readNumberArray<double>(L, 1, 65536);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 4);
+  const usize capacityUnits = luau::clampBuffer(capacity, 65536);
+  std::vector<int32_t> idsOut(capacityUnits * 1);
+  const int32_t result = Stg_Fire(specValues.empty() ? nullptr : specValues.data(), static_cast<int32_t>(specValues.size()), x, y, idsOut.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, idsOut, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Emitter_Create(lua_State *L) {
+  const std::vector<double> specValues = luau::readNumberArray<double>(L, 1, 65536);
+  const int32_t sourceHandle = luau::checkInteger<int32_t>(L, 2);
+  const int32_t every = luau::checkInteger<int32_t>(L, 3);
+  const int32_t times = luau::checkInteger<int32_t>(L, 4);
+  const int32_t result = Stg_Emitter_Create(specValues.empty() ? nullptr : specValues.data(), static_cast<int32_t>(specValues.size()), sourceHandle, every, times);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Emitter_Stop(lua_State *L) {
+  const int32_t id = luau::checkInteger<int32_t>(L, 1);
+  Stg_Emitter_Stop(id);
+  return 0;
+}
+
+static int l_Stg_Emitter_IsActive(lua_State *L) {
+  const int32_t id = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Emitter_IsActive(id);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_CreateLooseLaserA1(lua_State *L) {
   const float x = static_cast<float>(luaL_checknumber(L, 1));
   const float y = static_cast<float>(luaL_checknumber(L, 2));
@@ -4134,6 +4169,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_CreateShotA1", l_Stg_CreateShotA1},
   {"Stg_CreateShotA2", l_Stg_CreateShotA2},
   {"Stg_CreateShotB1", l_Stg_CreateShotB1},
+  {"Stg_Fire", l_Stg_Fire},
+  {"Stg_Emitter_Create", l_Stg_Emitter_Create},
+  {"Stg_Emitter_Stop", l_Stg_Emitter_Stop},
+  {"Stg_Emitter_IsActive", l_Stg_Emitter_IsActive},
   {"Stg_CreateLooseLaserA1", l_Stg_CreateLooseLaserA1},
   {"Stg_CreateStraightLaserA1", l_Stg_CreateStraightLaserA1},
   {"Stg_CreateCurveLaserA1", l_Stg_CreateCurveLaserA1},

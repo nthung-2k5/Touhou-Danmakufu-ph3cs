@@ -7,6 +7,7 @@ local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
 local Shot = require("@std/shot")
+local Motion = require("@std/motion")
 
 local SampleA01 = Class.define(SampleBoss)
 SampleA01.restY = 60
@@ -16,7 +17,7 @@ function SampleA01.new() return setmetatable({ frame = 0 }, SampleA01) end
 function SampleA01:attack(ex, ey)
   if self.frame == 60 then
     -- speed 3, angle 90 (straight down), 30 frames of delay
-    Shot.createA1(ex, ey, 3, 90, DS.BALL_S_RED, 30)
+    Shot.fire(ex, ey, { style = DS.BALL_S_RED, delay = 30, motion = Motion.linear{ speed = 3, angle = 90 } })
     self.frame = 0
   end
   self.frame = self.frame + 1

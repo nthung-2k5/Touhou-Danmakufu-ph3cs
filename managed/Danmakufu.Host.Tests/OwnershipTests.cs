@@ -30,7 +30,7 @@ public unsafe class OwnershipTests
 
     private sealed class Thing() : StgObject(Interlocked.Increment(ref s_nextHandle))
     {
-        public void Delete()
+        public void MarkDeleted()
         {
             lock (OwnershipTests.Deleted) OwnershipTests.Deleted.Add(Handle);
         }
@@ -55,7 +55,7 @@ public unsafe class OwnershipTests
 
         tasks.Tick();
         tasks.Tick();
-        boss.Delete();
+        boss.MarkDeleted();
         tasks.Tick();
         tasks.Tick();
 
@@ -81,7 +81,7 @@ public unsafe class OwnershipTests
         tasks.Add(Forever(log, "free"));
         tasks.Tick(); // the parent adds the child
         tasks.Tick(); // the child runs once
-        boss.Delete();
+        boss.MarkDeleted();
         tasks.Tick();
 
         Assert.Equal(["free0", "free1", "child0", "free2"], log);
@@ -110,7 +110,7 @@ public unsafe class OwnershipTests
         tasks.Tick();
         Assert.Equal(["before", "tick0"], log);
         tasks.Tick();
-        ball.Delete();
+        ball.MarkDeleted();
         tasks.Tick();
         tasks.Tick();
         Assert.Equal(["before", "tick0", "tick1"], log);
@@ -123,7 +123,7 @@ public unsafe class OwnershipTests
         var log = new List<string>();
         var tasks = new TaskManager();
         var ball = new Thing();
-        ball.Delete();
+        ball.MarkDeleted();
 
         IEnumerable<Yield> Body()
         {
@@ -168,7 +168,7 @@ public unsafe class OwnershipTests
         signal.Connect(() => calls++, owner: boss);
 
         signal.Fire();
-        boss.Delete();
+        boss.MarkDeleted();
         signal.Fire();
 
         Assert.Equal(1, calls);

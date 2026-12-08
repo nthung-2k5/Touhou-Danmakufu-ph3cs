@@ -6,24 +6,21 @@
 local Class = require("@std/class")
 local SampleBoss = require("./SampleBoss")
 local DS = require("@std/ds")
-local Deg = require("@std/deg")
 local Shot = require("@std/shot")
-local Player = require("@std/player")
+local Motion = require("@std/motion")
+local Shape = require("@std/shape")
 
 local SampleA02 = Class.define(SampleBoss)
 SampleA02.restY = 60
+
+local FAN = Shape.spread{ n = 5, arc = 60 }
 
 function SampleA02.new() return setmetatable({ frame = 0 }, SampleA02) end
 
 function SampleA02:attack(ex, ey)
   if self.frame == 60 then
-    local player = Player.current()
-    local angleToPlayer = Deg.atan2(player.y - ey, player.x - ex)
-
-    -- angle = -30, -15, 0, 15, 30 around the line to the player
-    for angle = -30, 30, 15 do
-      Shot.createA1(ex, ey, 3, angle + angleToPlayer, DS.RICE_S_BLUE, 30)
-    end
+    -- 5 shots over 60 degrees (-30, -15, 0, 15, 30) around the line to the player
+    Shot.fire(ex, ey, { style = DS.RICE_S_BLUE, delay = 30, shape = FAN, motion = Motion.linear{ speed = 3, aim = true } })
 
     self.frame = 0
   end

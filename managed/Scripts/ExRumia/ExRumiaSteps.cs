@@ -77,6 +77,8 @@ public abstract class ExRumiaStep : BossStep
 /// <summary>ExRumia01: Rumia's first, non-spell attack - two spinning rings every 8 frames.</summary>
 public sealed class ExRumia01 : ExRumiaStep
 {
+    private static readonly Shape Ring = Shape.Ring(12);
+
     public override double Life => 1500;
 
     public override double TimerSeconds => 60;
@@ -96,11 +98,9 @@ public sealed class ExRumia01 : ExRumiaStep
 
             if (frame % 8 == 0)
             {
-                for (int i = 0; i < 360; i += 30)
-                {
-                    Shot.CreateA2(ex, ey, 7, i + frame, -0.4f, 4, DS.RICE_S_BLUE, 0);
-                    Shot.CreateA2(ex, ey, 5, i - frame, -0.4f, 3, DS.RICE_S_RED, 0);
-                }
+                // two rings of 12 turning opposite ways, slowing down
+                Shot.Fire(ex, ey, DS.RICE_S_BLUE, Motion.Accel(speed: 7, angle: frame, accel: -0.4f, max: 4), Ring);
+                Shot.Fire(ex, ey, DS.RICE_S_RED, Motion.Accel(speed: 5, angle: -frame, accel: -0.4f, max: 3), Ring);
             }
 
             if (frame == 90)
@@ -172,26 +172,18 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
 
     private IEnumerable<Yield> ShotRed(float angle1, float angle2) => BigBall(angle1, angle2, DS.BALL_L_RED, DS.BALL_S_RED);
 
+    // The small shots a ball throws: a random speed and direction each
+    private static readonly Motion Thrown = Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle());
+
     // A big ball that slows, turns after 60 frames, and keeps throwing small shots in random directions
     private IEnumerable<Yield> BigBall(float angle1, float angle2, int bigGraphic, int smallGraphic)
     {
-        float ex = Boss.X;
-        float ey = Boss.Y;
-        Shot? ball = Shot.CreateA2(ex, ey, 5, angle1, -0.08f, 0, bigGraphic, 0);
-        if (ball is null) yield break;
-        ball.AddPattern(60, 5, angle2);
+        Motion motion = Motion.Accel(speed: 5, angle: angle1, accel: -0.08f, max: 0).After(60, Motion.Linear(speed: 5, angle: angle2));
+        Shot ball = Shot.FireOne(Boss.X, Boss.Y, bigGraphic, motion);
 
         yield return Frames(60);
 
-        // From here the task belongs to the ball: it stops when the ball is gone
-        yield return ball.OwnTask();
-
-        for (int i = 0; i < 300; i++)
-        {
-            float sx = ball.X;
-            float sy = ball.Y;
-            Shot.CreateA1(sx, sy, (float)Stage.Rand(0.5, 1.5), (float)Stage.Rand(0, 360), smallGraphic, 60);
-            yield return Wait.Frame;
-        }
+        // One shot a frame for 300 frames, for as long as the ball exists (nothing, if the shot cap stopped the ball being made)
+        ball.Emit(new BulletStyle(smallGraphic, Delay: 60), Thrown, times: 300);
     }
 }

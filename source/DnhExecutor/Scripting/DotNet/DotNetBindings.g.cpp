@@ -214,6 +214,10 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotA1", reinterpret_cast<void *>(&Stg_CreateShotA1));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotA2", reinterpret_cast<void *>(&Stg_CreateShotA2));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateShotB1", reinterpret_cast<void *>(&Stg_CreateShotB1));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Fire", reinterpret_cast<void *>(&Stg_Fire));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_Create", reinterpret_cast<void *>(&Stg_Emitter_Create));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_Stop", reinterpret_cast<void *>(&Stg_Emitter_Stop));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_IsActive", reinterpret_cast<void *>(&Stg_Emitter_IsActive));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateLooseLaserA1", reinterpret_cast<void *>(&Stg_CreateLooseLaserA1));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateStraightLaserA1", reinterpret_cast<void *>(&Stg_CreateStraightLaserA1));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateCurveLaserA1", reinterpret_cast<void *>(&Stg_CreateCurveLaserA1));

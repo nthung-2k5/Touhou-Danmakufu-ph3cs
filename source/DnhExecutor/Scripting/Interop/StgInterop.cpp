@@ -1,4 +1,5 @@
 #include "StgInterop.hpp"
+#include "Core/Log.hpp"
 #include "Utility/FpsController.hpp"
 #include <cmath>
 #include "../../Audio/Audio.hpp"
@@ -11,6 +12,7 @@
 #include "../../Stg/StgEnemy.hpp"
 #include "../../Stg/StgItem.hpp"
 #include "../../Stg/StgPlayer.hpp"
+#include "../../Stg/StgFire.hpp"
 #include "../../Stg/StgShot.hpp"
 #include "Engine.hpp"
 
@@ -69,25 +71,7 @@ int32_t Stg_CreateShotA1(
 ) {
   StgStageController *stage = currentStage();
   if (!stage) return -1;
-
-  StgShotManager *shotManager = stage->GetShotManager();
-  if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return -1;
-
-  Rc<StgNormalShotObject> obj(new StgNormalShotObject(stage));
-  const int id = stage->GetMainObjectManager()->AddObject(obj);
-  if (id < 0) return -1;
-
-  shotManager->AddShot(obj);
-
-  obj->SetX(x);
-  obj->SetY(y);
-  obj->SetSpeed(speed);
-  obj->SetDirectionAngle(Math::DegreeToRadian(angle));
-  obj->SetShotDataID(idShot);
-  obj->SetDelay(delay);
-  obj->SetOwnerType(ownerType);
-
-  return id;
+  return stg::createShotA1(*stage, x, y, speed, angle, idShot, delay, ownerType);
 }
 
 int32_t Stg_CreateShotA2(
@@ -96,31 +80,44 @@ int32_t Stg_CreateShotA2(
 ) {
   StgStageController *stage = currentStage();
   if (!stage) return -1;
+  return stg::createShotA2(*stage, x, y, speed, angle, accel, maxSpeed, angularVelocity, idShot, delay, ownerType);
+}
 
-  StgShotManager *shotManager = stage->GetShotManager();
-  if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return -1;
+namespace {
+bool parseSpec(const double *spec, const int32_t count, stg::FireSpec &out, const char *what) {
+  String error;
+  if (stg::FireSpec::parse(spec, count, out, &error)) return true;
+  DNH_LOG_ERROR("{}: {}", what, error);
+  return false;
+}
+} // namespace
 
-  Rc<StgNormalShotObject> obj(new StgNormalShotObject(stage));
-  const int id = stage->GetMainObjectManager()->AddObject(obj);
-  if (id < 0) return -1;
+int32_t Stg_Fire(const double *spec, const int32_t count, const float x, const float y, int32_t *idsOut,
+                 const int32_t capacity) {
+  StgStageController *stage = currentStage();
+  if (!stage) return 0;
+  stg::FireSpec parsed;
+  if (!parseSpec(spec, count, parsed, "fire")) return 0;
+  const int32_t made = stg::fire(*stage, parsed, x, y, idsOut, std::max(0, capacity));
+  return std::min(made, std::max(0, capacity));
+}
 
-  shotManager->AddShot(obj);
+int32_t Stg_Emitter_Create(const double *spec, const int32_t count, const int32_t sourceHandle, const int32_t every,
+                           const int32_t times) {
+  StgStageController *stage = currentStage();
+  if (!stage || Stg_Object_IsDeleted(sourceHandle)) return 0;
+  stg::FireSpec parsed;
+  if (!parseSpec(spec, count, parsed, "emit")) return 0;
+  return stage->GetEmitters().create(MOVE(parsed), sourceHandle, every, times);
+}
 
-  obj->SetX(x);
-  obj->SetY(y);
-  obj->SetSpeed(speed);
-  obj->SetDirectionAngle(Math::DegreeToRadian(angle));
-  obj->SetShotDataID(idShot);
-  obj->SetDelay(delay);
-  obj->SetOwnerType(ownerType);
+void Stg_Emitter_Stop(const int32_t id) {
+  if (StgStageController *stage = currentStage()) stage->GetEmitters().stop(id);
+}
 
-  if (auto *pattern = dynamic_cast<StgMovePattern_Angle *>(obj->GetPattern())) {
-    pattern->acceleration = accel;
-    pattern->angularVelocity = Math::DegreeToRadian(angularVelocity);
-    pattern->maxSpeed = maxSpeed;
-  }
-
-  return id;
+int32_t Stg_Emitter_IsActive(const int32_t id) {
+  StgStageController *stage = currentStage();
+  return stage && stage->GetEmitters().isActive(*stage, id) ? 1 : 0;
 }
 
 int32_t Stg_CreateShotB1(

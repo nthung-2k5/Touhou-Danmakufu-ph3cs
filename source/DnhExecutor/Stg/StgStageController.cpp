@@ -39,6 +39,10 @@ void StgStageController::Work() {
   using Microseconds = std::chrono::duration<float, std::micro>;
   const auto workStart = Clock::now();
 
+  // Emitters first: they stand in for script tasks that fired from an object, so they fire where those did - after the
+  // scripts, before anything is cleaned up or moves.
+  emitters_.work(*this);
+
   objectManagerMain_->CleanupObject();
 
   // Keyboard-driven movement (StgPlayerObject::Move() reads Input directly): before WorkObject()'s state machine and

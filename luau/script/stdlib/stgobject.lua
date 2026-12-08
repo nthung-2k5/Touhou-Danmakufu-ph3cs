@@ -1,6 +1,7 @@
 -- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space
 -- plus the movement every such object shares - the old ObjMove_* functions.
 local Class = require("@std/class")
+local BulletSpec = require("@std/bulletspec")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 
@@ -35,6 +36,40 @@ function StgObject:spawn(fn, ...) return task.spawnFor(self.handle, fn, ...) end
 --   task.wait(60)
 --   ball:ownTask() -- the rest only runs while the ball exists
 function StgObject:ownTask() task.setOwner(self.handle) end
+
+-- An emitter: fires a bullet description from an object on its own, natively (see obj:emit).
+local Emitter = {}
+Emitter.__index = Emitter
+
+-- Stops it; it fires no more.
+function Emitter:stop() native.Stg_Emitter_Stop(self.id) end
+-- True while it has fires left and its object exists.
+function Emitter:isActive() return self.id ~= 0 and native.Stg_Emitter_IsActive(self.id) ~= 0 end
+-- Something to wait for (Flow.await, Flow.race): done once it is no longer active. A race that drops it stops it.
+function Emitter:poll() return not self:isActive() end
+function Emitter:cancel() self:stop() end
+
+-- Fires a bullet description (see Shot.fire) from the object's position every `every` frames (default 1), `times` times (default:
+-- until stopped), for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame,
+-- after the scripts, from where the object is then. Each bullet draws its own Rng values.
+--
+--   ball:emit{ every = 1, times = 300, style = small, motion = Motion.linear{ speed = Rng.range(0.5, 1.5), angle = Rng.angle() } }
+--
+-- The emitter counts as work of the task that made it: a script (or boss step) is not over while one of its emitters still fires.
+-- Returns the emitter (stop(), isActive(), and Flow.await waits for it).
+function StgObject:emit(options)
+  local spec = BulletSpec.encode(options, 2)
+  local every = options.every or 1
+  local times = options.times or 0
+  assert(every >= 1 and every % 1 == 0, "every must be a whole number of frames, at least 1")
+  local emitter = setmetatable({ id = native.Stg_Emitter_Create(spec, self.handle, every, times) }, Emitter)
+  if emitter.id ~= 0 then
+    task.spawn(function()
+      while native.Stg_Emitter_IsActive(emitter.id) ~= 0 do yield() end
+    end)
+  end
+  return emitter
+end
 
 -- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
 property(StgObject, "deleted", function(self)
