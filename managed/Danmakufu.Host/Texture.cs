@@ -31,4 +31,14 @@ public static class Texture
 
     /// <summary>Lets go of a file kept by <see cref="Preload"/> or <see cref="PreloadAsync"/>; it is freed once no sprite uses it.</summary>
     public static void Unload(string path) => Dnh_Texture_Unload(path);
+
+    /// <summary>
+    /// GetTextureWidth / GetTextureHeight: the size of a picture in pixels, or null if it cannot be loaded (or is still on its way from
+    /// <see cref="PreloadAsync"/>). A picture not loaded yet is loaded now.
+    /// </summary>
+    public static unsafe (int Width, int Height)? Size(string path)
+    {
+        int* v = stackalloc int[2];
+        return Dnh_Texture_GetSize(path, v) != 0 ? (v[0], v[1]) : null;
+    }
 }

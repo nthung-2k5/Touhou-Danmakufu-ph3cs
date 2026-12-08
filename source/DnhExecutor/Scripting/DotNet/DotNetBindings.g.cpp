@@ -76,6 +76,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadAsync", reinterpret_cast<void *>(&Dnh_Texture_PreloadAsync));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadPending", reinterpret_cast<void *>(&Dnh_Texture_PreloadPending));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_Unload", reinterpret_cast<void *>(&Dnh_Texture_Unload));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_GetSize", reinterpret_cast<void *>(&Dnh_Texture_GetSize));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_CaptureTransition", reinterpret_cast<void *>(&Dnh_Graphics_CaptureTransition));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_GetRenderWidth", reinterpret_cast<void *>(&Dnh_Graphics_GetRenderWidth));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_GetRenderHeight", reinterpret_cast<void *>(&Dnh_Graphics_GetRenderHeight));
@@ -451,6 +452,26 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_PatternShot_AddTransform", reinterpret_cast<void *>(&Stg_PatternShot_AddTransform));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_PatternShot_SetTransform", reinterpret_cast<void *>(&Stg_PatternShot_SetTransform));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_PatternShot_Fire", reinterpret_cast<void *>(&Stg_PatternShot_Fire));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Laser_SetItemDistance", reinterpret_cast<void *>(&Stg_Laser_SetItemDistance));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_SetEndEnable", reinterpret_cast<void *>(&Stg_StLaser_SetEndEnable));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_SetEndGraphic", reinterpret_cast<void *>(&Stg_StLaser_SetEndGraphic));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_SetDelayScale", reinterpret_cast<void *>(&Stg_StLaser_SetDelayScale));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_SetPermitExpand", reinterpret_cast<void *>(&Stg_StLaser_SetPermitExpand));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_GetPermitExpand", reinterpret_cast<void *>(&Stg_StLaser_GetPermitExpand));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_StLaser_GetAngle", reinterpret_cast<void *>(&Stg_StLaser_GetAngle));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetShotDeleteEventEnable", reinterpret_cast<void *>(&Stg_SetShotDeleteEventEnable));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetShotTextureFilter", reinterpret_cast<void *>(&Stg_SetShotTextureFilter));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetItemTextureFilter", reinterpret_cast<void *>(&Stg_SetItemTextureFilter));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetShotDataInfo", reinterpret_cast<void *>(&Stg_GetShotDataInfo));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetShotDataCircles", reinterpret_cast<void *>(&Stg_GetShotDataCircles));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetCirclesToShot", reinterpret_cast<void *>(&Stg_Enemy_GetCirclesToShot));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetCirclesToPlayer", reinterpret_cast<void *>(&Stg_Enemy_GetCirclesToPlayer));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetHitPositions", reinterpret_cast<void *>(&Stg_Enemy_GetHitPositions));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetDamageRateShot", reinterpret_cast<void *>(&Stg_Enemy_GetDamageRateShot));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetDamageRateSpell", reinterpret_cast<void *>(&Stg_Enemy_GetDamageRateSpell));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetShotHitCount", reinterpret_cast<void *>(&Stg_Enemy_GetShotHitCount));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetLastFrameUpdateMs", reinterpret_cast<void *>(&Stg_GetLastFrameUpdateMs));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetLastFrameRenderMs", reinterpret_cast<void *>(&Stg_GetLastFrameRenderMs));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_DrainEvents", reinterpret_cast<void *>(&Stg_DrainEvents));
   host.UploadInternalCalls();
 }

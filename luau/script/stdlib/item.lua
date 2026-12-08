@@ -51,6 +51,9 @@ function Item.cancelCollect() native.Stg_CancelCollectItems() end
 -- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
 function Item.setDeleteClip(left, top, right, bottom) native.Stg_SetItemAutoDeleteClip(left, top, right, bottom) end
 
+-- SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
+function Item.setTextureFilter(minFilter, magFilter) native.Stg_SetItemTextureFilter(minFilter, magFilter) end
+
 local function wrapAll(handles)
   local items = {}
   for i = 1, #handles do items[i] = Item.fromHandle(handles[i]) end

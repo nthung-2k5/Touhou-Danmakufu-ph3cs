@@ -72,4 +72,17 @@ function Mathx.prandSeed(seed: number): () end
 function Mathx.prandCount(): number return 0 end
 function Mathx.resetPrandCount(): () end
 
+--- Float_IsNan
+function Mathx.isNan(x: number): boolean return false end
+--- Float_IsInf: either infinity.
+function Mathx.isInf(x: number): boolean return false end
+--- Float_GetSign: 1 or -1 by the sign bit (-0 gives -1).
+function Mathx.signOf(x: number): number return 1 end
+--- Float_CopySign: `magnitude` with the sign of `sign` (C's copysign).
+function Mathx.copySign(magnitude: number, sign: number): number return 0 end
+--- The kinds Float_Classify tells apart.
+Mathx.FloatType = { Zero = 0, Normal = 1, Subnormal = 2, Infinity = 3, NaN = 4 }
+--- Float_Classify: what kind of number x is, a Mathx.FloatType.
+function Mathx.classify(x: number): number return 0 end
+
 return Mathx

@@ -22,6 +22,10 @@ function System.isWindowFocused(): boolean return true end
 --- GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
 function System.updateFps(): number return 0 end
 function System.renderFps(): number return 0 end
+--- GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
+function System.lastUpdateMs(): number return 0 end
+--- GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
+function System.lastRenderMs(): number return 0 end
 --- IsEngineFastMode: the fast-forward key is held.
 function System.isFastMode(): boolean return false end
 --- GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.

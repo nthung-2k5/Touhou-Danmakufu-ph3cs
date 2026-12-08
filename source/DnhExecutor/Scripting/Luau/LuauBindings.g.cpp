@@ -466,6 +466,16 @@ static int l_Dnh_Texture_Unload(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Texture_GetSize(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  int32_t out[2] = {};
+  const int32_t result = Dnh_Texture_GetSize(pathUtf8, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  return 3;
+}
+
 static int l_Dnh_Graphics_CaptureTransition(lua_State *L) {
   Dnh_Graphics_CaptureTransition();
   return 0;
@@ -3455,6 +3465,177 @@ static int l_Stg_PatternShot_Fire(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Laser_SetItemDistance(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float distance = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Laser_SetItemDistance(handle, distance);
+  return 0;
+}
+
+static int l_Stg_StLaser_SetEndEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_StLaser_SetEndEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_StLaser_SetEndGraphic(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 2);
+  Stg_StLaser_SetEndGraphic(handle, shotDataId);
+  return 0;
+}
+
+static int l_Stg_StLaser_SetDelayScale(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float sourceScale = static_cast<float>(luaL_checknumber(L, 2));
+  const float endScale = static_cast<float>(luaL_checknumber(L, 3));
+  Stg_StLaser_SetDelayScale(handle, sourceScale, endScale);
+  return 0;
+}
+
+static int l_Stg_StLaser_SetPermitExpand(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_StLaser_SetPermitExpand(handle, enable);
+  return 0;
+}
+
+static int l_Stg_StLaser_GetPermitExpand(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_StLaser_GetPermitExpand(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_StLaser_GetAngle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_StLaser_GetAngle(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_SetShotDeleteEventEnable(lua_State *L) {
+  const int32_t kind = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_SetShotDeleteEventEnable(kind, enable);
+  return 0;
+}
+
+static int l_Stg_SetShotTextureFilter(lua_State *L) {
+  const int32_t minFilter = luau::checkInteger<int32_t>(L, 1);
+  const int32_t magFilter = luau::checkInteger<int32_t>(L, 2);
+  Stg_SetShotTextureFilter(minFilter, magFilter);
+  return 0;
+}
+
+static int l_Stg_SetItemTextureFilter(lua_State *L) {
+  const int32_t minFilter = luau::checkInteger<int32_t>(L, 1);
+  const int32_t magFilter = luau::checkInteger<int32_t>(L, 2);
+  Stg_SetItemTextureFilter(minFilter, magFilter);
+  return 0;
+}
+
+static int l_Stg_GetShotDataInfo(lua_State *L) {
+  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 1);
+  const int32_t player = luau::checkInteger<int32_t>(L, 2);
+  double out[14] = {};
+  const int32_t result = Stg_GetShotDataInfo(shotDataId, player, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  lua_pushnumber(L, static_cast<double>(out[7]));
+  lua_pushnumber(L, static_cast<double>(out[8]));
+  lua_pushnumber(L, static_cast<double>(out[9]));
+  lua_pushnumber(L, static_cast<double>(out[10]));
+  lua_pushnumber(L, static_cast<double>(out[11]));
+  lua_pushnumber(L, static_cast<double>(out[12]));
+  lua_pushnumber(L, static_cast<double>(out[13]));
+  return 15;
+}
+
+static int l_Stg_GetShotDataCircles(lua_State *L) {
+  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 1);
+  const int32_t player = luau::checkInteger<int32_t>(L, 2);
+  const int32_t max = luau::checkInteger<int32_t>(L, 3);
+  const usize maxUnits = luau::clampBuffer(max, 1024);
+  std::vector<float> out(maxUnits * 3);
+  const int32_t result = Stg_GetShotDataCircles(shotDataId, player, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 3);
+  return 1;
+}
+
+static int l_Stg_Enemy_GetCirclesToShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t max = luau::checkInteger<int32_t>(L, 2);
+  const usize maxUnits = luau::clampBuffer(max, 1024);
+  std::vector<float> out(maxUnits * 3);
+  const int32_t result = Stg_Enemy_GetCirclesToShot(handle, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 3);
+  return 1;
+}
+
+static int l_Stg_Enemy_GetCirclesToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t max = luau::checkInteger<int32_t>(L, 2);
+  const usize maxUnits = luau::clampBuffer(max, 1024);
+  std::vector<float> out(maxUnits * 3);
+  const int32_t result = Stg_Enemy_GetCirclesToPlayer(handle, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 3);
+  return 1;
+}
+
+static int l_Stg_Enemy_GetHitPositions(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const int32_t sorted = luau::checkInteger<int32_t>(L, 4);
+  const int32_t max = luau::checkInteger<int32_t>(L, 5);
+  const usize maxUnits = luau::clampBuffer(max, 4096);
+  std::vector<float> out(maxUnits * 2);
+  const int32_t result = Stg_Enemy_GetHitPositions(handle, x, y, sorted, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 2);
+  return 1;
+}
+
+static int l_Stg_Enemy_GetDamageRateShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Enemy_GetDamageRateShot(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_GetDamageRateSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Enemy_GetDamageRateSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_GetShotHitCount(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Enemy_GetShotHitCount(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_GetLastFrameUpdateMs(lua_State *L) {
+  const double result = Stg_GetLastFrameUpdateMs();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_GetLastFrameRenderMs(lua_State *L) {
+  const double result = Stg_GetLastFrameRenderMs();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_DrainEvents(lua_State *L) {
   const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
   const usize capacityUnits = luau::clampBuffer(capacity, 65536);
@@ -3529,6 +3710,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Texture_PreloadAsync", l_Dnh_Texture_PreloadAsync},
   {"Dnh_Texture_PreloadPending", l_Dnh_Texture_PreloadPending},
   {"Dnh_Texture_Unload", l_Dnh_Texture_Unload},
+  {"Dnh_Texture_GetSize", l_Dnh_Texture_GetSize},
   {"Dnh_Graphics_CaptureTransition", l_Dnh_Graphics_CaptureTransition},
   {"Dnh_Graphics_GetRenderWidth", l_Dnh_Graphics_GetRenderWidth},
   {"Dnh_Graphics_GetRenderHeight", l_Dnh_Graphics_GetRenderHeight},
@@ -3904,6 +4086,26 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_PatternShot_AddTransform", l_Stg_PatternShot_AddTransform},
   {"Stg_PatternShot_SetTransform", l_Stg_PatternShot_SetTransform},
   {"Stg_PatternShot_Fire", l_Stg_PatternShot_Fire},
+  {"Stg_Laser_SetItemDistance", l_Stg_Laser_SetItemDistance},
+  {"Stg_StLaser_SetEndEnable", l_Stg_StLaser_SetEndEnable},
+  {"Stg_StLaser_SetEndGraphic", l_Stg_StLaser_SetEndGraphic},
+  {"Stg_StLaser_SetDelayScale", l_Stg_StLaser_SetDelayScale},
+  {"Stg_StLaser_SetPermitExpand", l_Stg_StLaser_SetPermitExpand},
+  {"Stg_StLaser_GetPermitExpand", l_Stg_StLaser_GetPermitExpand},
+  {"Stg_StLaser_GetAngle", l_Stg_StLaser_GetAngle},
+  {"Stg_SetShotDeleteEventEnable", l_Stg_SetShotDeleteEventEnable},
+  {"Stg_SetShotTextureFilter", l_Stg_SetShotTextureFilter},
+  {"Stg_SetItemTextureFilter", l_Stg_SetItemTextureFilter},
+  {"Stg_GetShotDataInfo", l_Stg_GetShotDataInfo},
+  {"Stg_GetShotDataCircles", l_Stg_GetShotDataCircles},
+  {"Stg_Enemy_GetCirclesToShot", l_Stg_Enemy_GetCirclesToShot},
+  {"Stg_Enemy_GetCirclesToPlayer", l_Stg_Enemy_GetCirclesToPlayer},
+  {"Stg_Enemy_GetHitPositions", l_Stg_Enemy_GetHitPositions},
+  {"Stg_Enemy_GetDamageRateShot", l_Stg_Enemy_GetDamageRateShot},
+  {"Stg_Enemy_GetDamageRateSpell", l_Stg_Enemy_GetDamageRateSpell},
+  {"Stg_Enemy_GetShotHitCount", l_Stg_Enemy_GetShotHitCount},
+  {"Stg_GetLastFrameUpdateMs", l_Stg_GetLastFrameUpdateMs},
+  {"Stg_GetLastFrameRenderMs", l_Stg_GetLastFrameRenderMs},
   {"Stg_DrainEvents", l_Stg_DrainEvents},
 };
 } // namespace

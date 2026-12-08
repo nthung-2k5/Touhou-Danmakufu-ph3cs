@@ -30,6 +30,8 @@ function Item.collectInCircle(x: number, y: number, radius: number): () end
 function Item.cancelCollect(): () end
 --- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
 function Item.setDeleteClip(left: number, top: number, right: number, bottom: number): () end
+--- SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
+function Item.setTextureFilter(minFilter: number, magFilter: number): () end
 --- GetAllItemID: every item on the stage.
 function Item.all(): { Item } return {} end
 --- GetItemIdInCircleA1 / A2: the items inside a circle, of one Enums.ItemType if `itemType` is given.

@@ -247,7 +247,7 @@ DNH_INTEROP_API void Stg_Enemy_AddIntersectionCapsule(int32_t handle, float x1, 
 DNH_INTEROP_API double Stg_Enemy_GetLife(int32_t handle);
 DNH_INTEROP_API void Stg_Enemy_SetLife(int32_t handle, double life);
 DNH_INTEROP_API void Stg_Enemy_AddLife(int32_t handle, double delta);
-DNH_INTEROP_API double Stg_Enemy_GetLifeDelta(int32_t handle); // life_ delta since last frame (negative = took damage)
+DNH_INTEROP_API double Stg_Enemy_GetLifeDelta(int32_t handle); // the life lost in the previous frame (positive after damage)
 DNH_INTEROP_API void Stg_Enemy_SetAutoDelete(int32_t handle, int32_t enable);
 
 //****************************************************************************
@@ -591,6 +591,53 @@ DNH_INTEROP_API void Stg_PatternShot_SetTransform(
 );
 // Fires the pattern; idsOut (capacity `capacity`) receives the created shots' handles. Returns how many were fired.
 DNH_INTEROP_API int32_t Stg_PatternShot_Fire(int32_t handle, int32_t *idsOut, int32_t capacity);
+
+//****************************************************************************
+// More of the ph3sx API (lasers, shot data, enemy hit areas, frame timing)
+//****************************************************************************
+// ObjLaser_SetItemDistance: the spacing of the items a laser leaves when it turns into items (at least 0.1).
+DNH_INTEROP_API void Stg_Laser_SetItemDistance(int32_t handle, float distance);
+// ObjStLaser_SetEnd: whether a straight laser draws the cloud at its far end (off by default); SetEndGraphic: its shot-data id.
+DNH_INTEROP_API void Stg_StLaser_SetEndEnable(int32_t handle, int32_t enable);
+DNH_INTEROP_API void Stg_StLaser_SetEndGraphic(int32_t handle, int32_t shotDataId);
+// ObjStLaser_SetDelayScale: the size of the start and end clouds (1, 1 by default).
+DNH_INTEROP_API void Stg_StLaser_SetDelayScale(int32_t handle, float sourceScale, float endScale);
+// ObjStLaser_SetPermitExpand / GetPermitExpand: whether the laser widens once its delay is over (on by default; off for warning lines).
+DNH_INTEROP_API void Stg_StLaser_SetPermitExpand(int32_t handle, int32_t enable);
+DNH_INTEROP_API int32_t Stg_StLaser_GetPermitExpand(int32_t handle);
+// ObjStLaser_GetAngle, in degrees.
+DNH_INTEROP_API double Stg_StLaser_GetAngle(int32_t handle);
+
+// SetShotDeleteEventEnable: whether shots that disappear raise the stage event of that kind (`kind` is an Enums.ShotDeleteEffect:
+// 0 immediate, 1 fade, 2 to item; all on by default).
+DNH_INTEROP_API void Stg_SetShotDeleteEventEnable(int32_t kind, int32_t enable);
+// SetShotTextureFilter / SetItemTextureFilter: how every shot or item picture is sampled (Enums.TextureFilter; linear by default).
+DNH_INTEROP_API void Stg_SetShotTextureFilter(int32_t minFilter, int32_t magFilter);
+DNH_INTEROP_API void Stg_SetItemTextureFilter(int32_t minFilter, int32_t magFilter);
+// GetShotDataInfoA1: what the shot sheet says about one graphic (`player` 1 for the player sheet, 0 for the enemy one). Returns 0 if
+// there is no such graphic, else 1 with out = { source left, top, right, bottom (first frame), render blend, delay blend, alpha,
+// delay color (ARGB), default delay id, frame count, fixed angle (0/1), angular velocity min, max (degrees), hit circle count }.
+DNH_INTEROP_API int32_t Stg_GetShotDataInfo(int32_t shotDataId, int32_t player, double *out);
+// The hit circles of a shot graphic, as x, y, radius triples; returns how many.
+DNH_INTEROP_API int32_t Stg_GetShotDataCircles(int32_t shotDataId, int32_t player, float *out, int32_t max);
+
+// ObjEnemy_GetIntersectionCircleListToShot / ToPlayer: the circles set this frame (setIntersectionCircleToShot ...), as x, y,
+// radius triples; returns how many. Rectangles and capsules are left out, as upstream knows only circles.
+DNH_INTEROP_API int32_t Stg_Enemy_GetCirclesToShot(int32_t handle, float *out, int32_t max);
+DNH_INTEROP_API int32_t Stg_Enemy_GetCirclesToPlayer(int32_t handle, float *out, int32_t max);
+// GetEnemyIntersectionPositionByIdA1/A2 and GetAllEnemyIntersectionPosition: the centres of the enemy hit areas of last frame, as
+// x, y pairs (handle -1: every enemy that allows it, see Stg_Enemy_SetIntersectionPositionFetching). With sorted 1 they come nearest
+// to (x, y) first; else in the order they were set. Returns how many.
+DNH_INTEROP_API int32_t Stg_Enemy_GetHitPositions(int32_t handle, float x, float y, int32_t sorted, float *out, int32_t max);
+// ObjEnemy_GetInfo: INFO_DAMAGE_RATE (shot, spell) and INFO_SHOT_HIT_COUNT (player shots that hit it this frame).
+DNH_INTEROP_API double Stg_Enemy_GetDamageRateShot(int32_t handle);
+DNH_INTEROP_API double Stg_Enemy_GetDamageRateSpell(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Enemy_GetShotHitCount(int32_t handle);
+
+// GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed: how long the last frame's logic (scripts and stage) and its drawing took, in
+// milliseconds. Wall-clock times: never let them steer anything a replay has to repeat.
+DNH_INTEROP_API double Stg_GetLastFrameUpdateMs();
+DNH_INTEROP_API double Stg_GetLastFrameRenderMs();
 
 //****************************************************************************
 // Stage events (StgEvents.hpp)

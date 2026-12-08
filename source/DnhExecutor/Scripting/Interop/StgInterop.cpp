@@ -2100,3 +2100,176 @@ int32_t Stg_DrainEvents(StgEvent *buffer, const int32_t capacity) {
   if (!stage || !buffer || capacity <= 0) return 0;
   return static_cast<int32_t>(stage->GetEvents().drain(buffer, static_cast<size_t>(capacity)));
 }
+
+//****************************************************************************
+// More of the ph3sx API (lasers, shot data, enemy hit areas, frame timing)
+//****************************************************************************
+namespace {
+StgStraightLaserObject *getStraightLaser(const int32_t handle) {
+  return dynamic_cast<StgStraightLaserObject *>(getStgObject(handle));
+}
+
+D3DTEXTUREFILTERTYPE toFilter(const int32_t value) { return static_cast<D3DTEXTUREFILTERTYPE>(std::clamp(value, 0, 3)); }
+
+StgShotData *getShotData(const int32_t shotDataId, const int32_t player) {
+  StgStageController *stage = currentStage();
+  if (!stage) return nullptr;
+  StgShotManager *shots = stage->GetShotManager();
+  StgShotDataList *list = player != 0 ? shots->GetPlayerShotDataList() : shots->GetEnemyShotDataList();
+  return list ? list->GetData(shotDataId) : nullptr;
+}
+
+// The circles among an enemy's hit areas of this frame, as x, y, radius triples
+int32_t copyCircles(const Vec<std::weak_ptr<StgIntersectionTarget>> &targets, float *out, const int32_t max) {
+  if (!out || max <= 0) return 0;
+  int32_t count = 0;
+  for (const auto &weak : targets) {
+    if (count >= max) break;
+    const Rc<StgIntersectionTarget> target = weak.lock();
+    if (!target || target->GetShape() != StgIntersectionTarget::Shape::SHAPE_CIRCLE) continue;
+    const DxCircle &circle = static_cast<StgIntersectionTarget_Circle *>(target.get())->GetCircle();
+    out[count * 3] = circle.GetX();
+    out[count * 3 + 1] = circle.GetY();
+    out[count * 3 + 2] = circle.GetR();
+    ++count;
+  }
+  return count;
+}
+} // namespace
+
+void Stg_Laser_SetItemDistance(const int32_t handle, const float distance) {
+  if (auto *laser = dynamic_cast<StgLaserObject *>(getStgObject(handle))) laser->SetItemDistance(distance);
+}
+
+void Stg_StLaser_SetEndEnable(const int32_t handle, const int32_t enable) {
+  if (StgStraightLaserObject *laser = getStraightLaser(handle)) laser->SetEndEnable(enable != 0);
+}
+
+void Stg_StLaser_SetEndGraphic(const int32_t handle, const int32_t shotDataId) {
+  if (StgStraightLaserObject *laser = getStraightLaser(handle)) laser->SetEndGraphic(shotDataId);
+}
+
+void Stg_StLaser_SetDelayScale(const int32_t handle, const float sourceScale, const float endScale) {
+  if (StgStraightLaserObject *laser = getStraightLaser(handle)) laser->SetSourceEndScale(vec2{sourceScale, endScale});
+}
+
+void Stg_StLaser_SetPermitExpand(const int32_t handle, const int32_t enable) {
+  if (StgStraightLaserObject *laser = getStraightLaser(handle)) laser->SetLaserExpand(enable != 0);
+}
+
+int32_t Stg_StLaser_GetPermitExpand(const int32_t handle) {
+  StgStraightLaserObject *laser = getStraightLaser(handle);
+  return laser && laser->GetLaserExpand() ? 1 : 0;
+}
+
+double Stg_StLaser_GetAngle(const int32_t handle) {
+  StgStraightLaserObject *laser = getStraightLaser(handle);
+  return laser ? Math::RadianToDegree(laser->GetLaserAngle()) : 0.0;
+}
+
+void Stg_SetShotDeleteEventEnable(const int32_t kind, const int32_t enable) {
+  StgStageController *stage = currentStage();
+  if (!stage || kind < 0 || kind >= static_cast<int32_t>(StgShotManager::TypeDelete::_Max)) return;
+  stage->GetShotManager()->SetDeleteEventEnable(static_cast<StgShotManager::TypeDelete>(kind), enable != 0);
+}
+
+void Stg_SetShotTextureFilter(const int32_t minFilter, const int32_t magFilter) {
+  if (StgStageController *stage = currentStage()) stage->GetShotManager()->SetTextureFilter(toFilter(minFilter), toFilter(magFilter));
+}
+
+void Stg_SetItemTextureFilter(const int32_t minFilter, const int32_t magFilter) {
+  if (StgStageController *stage = currentStage()) stage->GetItemManager()->SetTextureFilter(toFilter(minFilter), toFilter(magFilter));
+}
+
+int32_t Stg_GetShotDataInfo(const int32_t shotDataId, const int32_t player, double *out) {
+  StgShotData *data = getShotData(shotDataId, player);
+  if (!data || !out) return 0;
+  const StgShotDataFrame *frame = data->GetFrameCount() > 0 ? data->GetFrame(0) : nullptr;
+  if (frame) {
+    out[0] = frame->rcSrc_.left();
+    out[1] = frame->rcSrc_.top();
+    out[2] = frame->rcSrc_.right();
+    out[3] = frame->rcSrc_.bottom();
+  }
+  out[4] = static_cast<double>(data->GetRenderType());
+  out[5] = static_cast<double>(data->GetDelayRenderType());
+  out[6] = data->GetAlpha();
+  out[7] = static_cast<double>(static_cast<uint32_t>(data->GetDelayColor()));
+  out[8] = data->GetDefaultDelayID();
+  out[9] = static_cast<double>(data->GetFrameCount());
+  out[10] = data->IsFixedAngle() ? 1.0 : 0.0;
+  out[11] = Math::RadianToDegree(data->GetAngularVelocityMin());
+  out[12] = Math::RadianToDegree(data->GetAngularVelocityMax());
+  out[13] = static_cast<double>(data->GetIntersectionCircleList().size());
+  return 1;
+}
+
+int32_t Stg_GetShotDataCircles(const int32_t shotDataId, const int32_t player, float *out, const int32_t max) {
+  StgShotData *data = getShotData(shotDataId, player);
+  if (!data || !out || max <= 0) return 0;
+  int32_t count = 0;
+  for (const DxCircle &circle : data->GetIntersectionCircleList()) {
+    if (count >= max) break;
+    out[count * 3] = circle.GetX();
+    out[count * 3 + 1] = circle.GetY();
+    out[count * 3 + 2] = circle.GetR();
+    ++count;
+  }
+  return count;
+}
+
+int32_t Stg_Enemy_GetCirclesToShot(const int32_t handle, float *out, const int32_t max) {
+  StgEnemyObject *enemy = getStgEnemy(handle);
+  return enemy ? copyCircles(*enemy->GetIntersectionListShot(), out, max) : 0;
+}
+
+int32_t Stg_Enemy_GetCirclesToPlayer(const int32_t handle, float *out, const int32_t max) {
+  StgEnemyObject *enemy = getStgEnemy(handle);
+  return enemy ? copyCircles(*enemy->GetIntersectionListPlayer(), out, max) : 0;
+}
+
+int32_t Stg_Enemy_GetHitPositions(
+  const int32_t handle, const float x, const float y, const int32_t sorted, float *out, const int32_t max
+) {
+  StgStageController *stage = currentStage();
+  if (!stage || !out || max <= 0) return 0;
+
+  Vec<std::pair<int64_t, ivec2>> found;
+  for (StgIntersectionTargetPoint &point : *stage->GetIntersectionManager()->GetAllEnemyTargetPoint()) {
+    const Rc<StgEnemyObject> obj = point.GetObjectRef().lock();
+    if (!obj || !obj->GetEnableGetIntersectionPosition()) continue;
+    if (handle != -1 && obj->GetObjectID() != handle) continue;
+    const ivec2 &pos = point.GetPoint();
+    const int64_t dx = pos.x - static_cast<int64_t>(x), dy = pos.y - static_cast<int64_t>(y);
+    found.emplace_back(dx * dx + dy * dy, pos);
+  }
+  if (sorted != 0) {
+    std::stable_sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+  }
+
+  const int32_t count = std::min(static_cast<int32_t>(found.size()), max);
+  for (int32_t i = 0; i < count; ++i) {
+    out[i * 2] = static_cast<float>(found[i].second.x);
+    out[i * 2 + 1] = static_cast<float>(found[i].second.y);
+  }
+  return count;
+}
+
+double Stg_Enemy_GetDamageRateShot(const int32_t handle) {
+  StgEnemyObject *enemy = getStgEnemy(handle);
+  return enemy ? enemy->GetShotDamageRate() : 0.0;
+}
+
+double Stg_Enemy_GetDamageRateSpell(const int32_t handle) {
+  StgEnemyObject *enemy = getStgEnemy(handle);
+  return enemy ? enemy->GetSpellDamageRate() : 0.0;
+}
+
+int32_t Stg_Enemy_GetShotHitCount(const int32_t handle) {
+  StgEnemyObject *enemy = getStgEnemy(handle);
+  return enemy ? static_cast<int32_t>(enemy->GetIntersectedPlayerShotCount()) : 0;
+}
+
+double Stg_GetLastFrameUpdateMs() { return engine().fps().lastUpdateMs(); }
+
+double Stg_GetLastFrameRenderMs() { return engine().fps().lastRenderMs(); }

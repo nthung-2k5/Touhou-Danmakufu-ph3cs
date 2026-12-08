@@ -175,6 +175,12 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_PatternShot_SetTransform": {"params": ("array", "count", 16)},
     "Stg_Replay_Start": {"frames": ("array", "count", 1 << 24)},
     "Dnh_Shader_SetFloats": {"values": ("array", "count", 16)},
+    "Stg_GetShotDataInfo": {"out": ("out", 14)},
+    "Stg_GetShotDataCircles": {"out": ("list", "max", 3, 1 << 10)},
+    "Stg_Enemy_GetCirclesToShot": {"out": ("list", "max", 3, 1 << 10)},
+    "Stg_Enemy_GetCirclesToPlayer": {"out": ("list", "max", 3, 1 << 10)},
+    "Stg_Enemy_GetHitPositions": {"out": ("list", "max", 2, 1 << 12)},
+    "Dnh_Texture_GetSize": {"out": ("out", 2)},
 }
 
 

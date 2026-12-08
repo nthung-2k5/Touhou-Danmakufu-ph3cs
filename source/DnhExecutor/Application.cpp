@@ -286,8 +286,9 @@ bool Application::loop() {
 
   const bool running = window->loop();
   const auto t3 = Clock::now();
+  const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
+  engine().fps().lastFrameTimes(ms(t0, t2), ms(t2, t3));
   if (profileMs > 0.0) {
-    const auto ms = [](const auto a, const auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     if (ms(t0, t3) > profileMs)
       DNH_LOG_INFO("Slow frame {:.1f} ms: assets {:.1f}, scripts {:.1f}, render {:.1f}", ms(t0, t3), ms(t0, t1), ms(t1, t2), ms(t2, t3));
   }

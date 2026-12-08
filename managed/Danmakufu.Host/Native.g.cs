@@ -415,6 +415,13 @@ internal static unsafe partial class Native
         fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
             Fn_Dnh_Texture_Unload(p_pathUtf8);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int*, int> Fn_Dnh_Texture_GetSize;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Texture_GetSize(string pathUtf8, int* @out)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Dnh_Texture_GetSize(p_pathUtf8, @out);
+    }
     private static delegate* unmanaged[Cdecl]<void> Fn_Dnh_Graphics_CaptureTransition;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Graphics_CaptureTransition()
@@ -2677,6 +2684,126 @@ internal static unsafe partial class Native
     internal static int Stg_PatternShot_Fire(int handle, int* idsOut, int capacity)
     {
         return Fn_Stg_PatternShot_Fire(handle, idsOut, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<int, float, void> Fn_Stg_Laser_SetItemDistance;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Laser_SetItemDistance(int handle, float distance)
+    {
+        Fn_Stg_Laser_SetItemDistance(handle, distance);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_StLaser_SetEndEnable;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_StLaser_SetEndEnable(int handle, int enable)
+    {
+        Fn_Stg_StLaser_SetEndEnable(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_StLaser_SetEndGraphic;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_StLaser_SetEndGraphic(int handle, int shotDataId)
+    {
+        Fn_Stg_StLaser_SetEndGraphic(handle, shotDataId);
+    }
+    private static delegate* unmanaged[Cdecl]<int, float, float, void> Fn_Stg_StLaser_SetDelayScale;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_StLaser_SetDelayScale(int handle, float sourceScale, float endScale)
+    {
+        Fn_Stg_StLaser_SetDelayScale(handle, sourceScale, endScale);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_StLaser_SetPermitExpand;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_StLaser_SetPermitExpand(int handle, int enable)
+    {
+        Fn_Stg_StLaser_SetPermitExpand(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_StLaser_GetPermitExpand;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_StLaser_GetPermitExpand(int handle)
+    {
+        return Fn_Stg_StLaser_GetPermitExpand(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, double> Fn_Stg_StLaser_GetAngle;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Stg_StLaser_GetAngle(int handle)
+    {
+        return Fn_Stg_StLaser_GetAngle(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_SetShotDeleteEventEnable;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_SetShotDeleteEventEnable(int kind, int enable)
+    {
+        Fn_Stg_SetShotDeleteEventEnable(kind, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_SetShotTextureFilter;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_SetShotTextureFilter(int minFilter, int magFilter)
+    {
+        Fn_Stg_SetShotTextureFilter(minFilter, magFilter);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_SetItemTextureFilter;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_SetItemTextureFilter(int minFilter, int magFilter)
+    {
+        Fn_Stg_SetItemTextureFilter(minFilter, magFilter);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, double*, int> Fn_Stg_GetShotDataInfo;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_GetShotDataInfo(int shotDataId, int player, double* @out)
+    {
+        return Fn_Stg_GetShotDataInfo(shotDataId, player, @out);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, float*, int, int> Fn_Stg_GetShotDataCircles;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_GetShotDataCircles(int shotDataId, int player, float* @out, int max)
+    {
+        return Fn_Stg_GetShotDataCircles(shotDataId, player, @out, max);
+    }
+    private static delegate* unmanaged[Cdecl]<int, float*, int, int> Fn_Stg_Enemy_GetCirclesToShot;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Enemy_GetCirclesToShot(int handle, float* @out, int max)
+    {
+        return Fn_Stg_Enemy_GetCirclesToShot(handle, @out, max);
+    }
+    private static delegate* unmanaged[Cdecl]<int, float*, int, int> Fn_Stg_Enemy_GetCirclesToPlayer;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Enemy_GetCirclesToPlayer(int handle, float* @out, int max)
+    {
+        return Fn_Stg_Enemy_GetCirclesToPlayer(handle, @out, max);
+    }
+    private static delegate* unmanaged[Cdecl]<int, float, float, int, float*, int, int> Fn_Stg_Enemy_GetHitPositions;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Enemy_GetHitPositions(int handle, float x, float y, int sorted, float* @out, int max)
+    {
+        return Fn_Stg_Enemy_GetHitPositions(handle, x, y, sorted, @out, max);
+    }
+    private static delegate* unmanaged[Cdecl]<int, double> Fn_Stg_Enemy_GetDamageRateShot;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Stg_Enemy_GetDamageRateShot(int handle)
+    {
+        return Fn_Stg_Enemy_GetDamageRateShot(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, double> Fn_Stg_Enemy_GetDamageRateSpell;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Stg_Enemy_GetDamageRateSpell(int handle)
+    {
+        return Fn_Stg_Enemy_GetDamageRateSpell(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Enemy_GetShotHitCount;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Enemy_GetShotHitCount(int handle)
+    {
+        return Fn_Stg_Enemy_GetShotHitCount(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<double> Fn_Stg_GetLastFrameUpdateMs;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Stg_GetLastFrameUpdateMs()
+    {
+        return Fn_Stg_GetLastFrameUpdateMs();
+    }
+    private static delegate* unmanaged[Cdecl]<double> Fn_Stg_GetLastFrameRenderMs;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Stg_GetLastFrameRenderMs()
+    {
+        return Fn_Stg_GetLastFrameRenderMs();
     }
     private static delegate* unmanaged[Cdecl]<StgEvent*, int, int> Fn_Stg_DrainEvents;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

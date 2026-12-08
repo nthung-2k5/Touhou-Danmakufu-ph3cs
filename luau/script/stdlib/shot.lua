@@ -162,6 +162,54 @@ function Shot:configureLaser(length, renderWidth, hitWidth, angle)
   native.Stg_Laser_Configure(self.handle, length, renderWidth, hitWidth, angle)
 end
 
+-- ObjLaser_SetItemDistance: how far apart the items a laser leaves are when it turns into items (write-only; at least 0.1).
+property(Shot, "itemDistance", nil, function(self, value) native.Stg_Laser_SetItemDistance(self.handle, value) end)
+
+-- ObjStLaser_SetEnd / SetEndGraphic: whether a straight laser draws a cloud at its far end too (off by default), and with which
+-- shot-data id (the start cloud's if left out).
+function Shot:setLaserEnd(enabled, graphic)
+  native.Stg_StLaser_SetEndEnable(self.handle, enabled and 1 or 0)
+  if graphic ~= nil then native.Stg_StLaser_SetEndGraphic(self.handle, graphic) end
+end
+
+-- ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default).
+function Shot:setLaserDelayScale(sourceScale, endScale) native.Stg_StLaser_SetDelayScale(self.handle, sourceScale, endScale) end
+
+-- ObjStLaser_SetPermitExpand / GetPermitExpand: whether a straight laser widens to its full width once its delay is over (true by
+-- default; false keeps it a thin warning line).
+property(Shot, "laserExpand",
+  function(self) return native.Stg_StLaser_GetPermitExpand(self.handle) ~= 0 end,
+  function(self, value) native.Stg_StLaser_SetPermitExpand(self.handle, value and 1 or 0) end)
+
+-- ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only).
+property(Shot, "laserAngle", function(self) return native.Stg_StLaser_GetAngle(self.handle) end, nil)
+
+-- SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event
+-- (onShotDeleteImmediate, ...). All are on at the start.
+function Shot.setDeleteEvent(effect, enabled) native.Stg_SetShotDeleteEventEnable(effect, enabled and 1 or 0) end
+
+-- SetShotTextureFilter: how every shot picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
+function Shot.setTextureFilter(minFilter, magFilter) native.Stg_SetShotTextureFilter(minFilter, magFilter) end
+
+-- GetShotDataInfoA1: what the shot sheet says about a graphic (from the enemy sheet, or the player's with `player` true), or nil if
+-- there is no such graphic. A table with sourceRect {left, top, right, bottom} (of the first frame), blend and delayBlend
+-- (Enums.BlendMode), alpha, delayColor (ARGB), delayGraphic, frameCount, fixedAngle, angularVelocityMin/Max (degrees per frame)
+-- and hitCircles (a list of {x, y, radius}).
+function Shot.dataInfo(graphic, player)
+  local who = player and 1 or 0
+  local found, l, t, r, b, blend, delayBlend, alpha, delayColor, delayGraphic, frames, fixed, avMin, avMax =
+    native.Stg_GetShotDataInfo(graphic, who)
+  if found == 0 then return nil end
+  local flat = native.Stg_GetShotDataCircles(graphic, who, 64)
+  local circles = {}
+  for i = 1, #flat, 3 do circles[#circles + 1] = { x = flat[i], y = flat[i + 1], radius = flat[i + 2] } end
+  return {
+    sourceRect = { left = l, top = t, right = r, bottom = b },
+    blend = blend, delayBlend = delayBlend, alpha = alpha, delayColor = delayColor, delayGraphic = delayGraphic,
+    frameCount = frames, fixedAngle = fixed ~= 0, angularVelocityMin = avMin, angularVelocityMax = avMax, hitCircles = circles,
+  }
+end
+
 -- ---- curve lasers (ObjCrLaser_*) ----
 -- A curve laser is a chain of nodes, the newest at the head. A node is {x, y, angle, widthScale, color}: a point, the heading the laser
 -- had there (degrees), how wide the laser is there (1 = as drawn) and a packed ARGB colour (see @std/color). Nodes are numbered from

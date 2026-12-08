@@ -6,7 +6,7 @@ local StgObject = require("@std/stgobject")
 
 export type Enemy = StgObject.StgObject & {
   life: number,
-  --- How much life changed last frame: negative means the enemy took damage since the frame before (read-only).
+  --- ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only).
   lifeDelta: number,
   --- A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves.
   addIntersectionCircle: (self: Enemy, offsetX: number, offsetY: number, radius: number) -> (),
@@ -40,6 +40,16 @@ export type Enemy = StgObject.StgObject & {
   setDamageRateByShot: (self: Enemy, shotDataId: number, rate: number) -> (),
   --- ObjEnemy_SetEnableIntersectionPositionFetching: whether the enemy's hit areas are found by Stage.nearestEnemyPosition (write-only).
   positionFetching: boolean,
+  --- ObjEnemy_GetInfo(INFO_DAMAGE_RATE): the damage rates set with setDamageRate - the rate for shots, then for spells.
+  getDamageRate: (self: Enemy) -> (number, number),
+  --- ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only).
+  shotHitCount: number,
+  --- ObjEnemy_GetIntersectionCircleListToShot: the circles set this frame with setIntersectionCircleToShot (rectangles and capsules are not listed).
+  circlesToShot: (self: Enemy) -> { { x: number, y: number, radius: number } },
+  --- ObjEnemy_GetIntersectionCircleListToPlayer: the circles set this frame with setIntersectionCircleToPlayer.
+  circlesToPlayer: (self: Enemy) -> { { x: number, y: number, radius: number } },
+  --- GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false.
+  hitPositions: (self: Enemy, x: number?, y: number?) -> { { x: number, y: number } },
 }
 
 local Enemy = {}
@@ -50,4 +60,6 @@ function Enemy.all(): { Enemy } return {} end
 function Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number): () end
 --- `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
 function Enemy.create(isBoss: boolean?): Enemy return nil :: any end
+--- GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas (see hitPositions).
+function Enemy.allHitPositions(x: number?, y: number?): { { x: number, y: number } } return {} end
 return Enemy

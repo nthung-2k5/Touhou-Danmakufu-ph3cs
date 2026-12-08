@@ -177,5 +177,20 @@ public:
   SDL::Scancode fastModeKey() const { return mFastModeKey; }
 
   void fastModeKey(const SDL::Scancode key) { mFastModeKey = key; }
+
+  // How long the last logic frame's update (input, assets, scenes and scripts) and its drawing took, in milliseconds
+  // (GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed). Application::loop measures them.
+  double lastUpdateMs() const { return mLastUpdateMs; }
+
+  double lastRenderMs() const { return mLastRenderMs; }
+
+  void lastFrameTimes(const double updateMs, const double renderMs) {
+    mLastUpdateMs = updateMs;
+    mLastRenderMs = renderMs;
+  }
+
+private:
+  double mLastUpdateMs = 0.0;
+  double mLastRenderMs = 0.0;
 };
 } // namespace danmakufu

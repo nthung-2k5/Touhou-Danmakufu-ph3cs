@@ -40,6 +40,15 @@ public static class GameSystem
     /// <summary>GetCurrentRenderFps: the pictures a second.</summary>
     public static int RenderFps => Stg_GetCurrentRenderFps();
 
+    /// <summary>
+    /// GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show
+    /// it, never let it steer the game.
+    /// </summary>
+    public static double LastUpdateMs => Stg_GetLastFrameUpdateMs();
+
+    /// <summary>GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.</summary>
+    public static double LastRenderMs => Stg_GetLastFrameRenderMs();
+
     /// <summary>IsEngineFastMode: the fast-forward key is held.</summary>
     public static bool IsFastMode => Stg_IsFastMode() != 0;
 

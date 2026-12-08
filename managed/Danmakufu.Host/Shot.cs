@@ -18,6 +18,24 @@ public enum ShotDeleteType
     Child = 2,
 }
 
+/// <summary>
+/// What GetShotDataInfoA1 tells about a graphic of a shot sheet: the first frame's source rectangle (left, top, right, bottom), its
+/// blend modes, alpha, delay colour and delay graphic, how many frames it has, whether its angle is fixed, its spin range (degrees per
+/// frame) and its hit circles.
+/// </summary>
+public sealed record ShotDataInfo(
+    (int Left, int Top, int Right, int Bottom) SourceRect,
+    BlendMode Blend,
+    BlendMode DelayBlend,
+    int Alpha,
+    Rgba DelayColor,
+    int DelayGraphic,
+    int FrameCount,
+    bool FixedAngle,
+    double AngularVelocityMin,
+    double AngularVelocityMax,
+    (float X, float Y, float Radius)[] HitCircles);
+
 /// <summary>Mirrors StgShotManager::TO_TYPE_* (Stg/StgShot.hpp).</summary>
 public enum ShotDeleteEffect
 {
@@ -38,6 +56,36 @@ public enum ShotDeleteEffect
 public sealed partial class Shot : StgObject
 {
     private Shot(int handle) : base(handle) { }
+
+    /// <summary>
+    /// SetShotDeleteEventEnable: whether shots that disappear in this way raise their stage event (OnShotDeleted). All are on at the
+    /// start.
+    /// </summary>
+    public static void SetDeleteEvent(ShotDeleteEffect effect, bool enable) => Stg_SetShotDeleteEventEnable((int)effect, enable ? 1 : 0);
+
+    /// <summary>SetShotTextureFilter: how every shot picture is sampled (Linear and Linear at the start).</summary>
+    public static void SetTextureFilter(TextureFilter min, TextureFilter mag) => Stg_SetShotTextureFilter((int)min, (int)mag);
+
+    /// <summary>
+    /// GetShotDataInfoA1: what the shot sheet says about a graphic (the enemy sheet, or the player's with <paramref name="player"/>),
+    /// or null if there is no such graphic.
+    /// </summary>
+    public static unsafe ShotDataInfo? DataInfo(int graphic, bool player = false)
+    {
+        double* v = stackalloc double[14];
+        int who = player ? 1 : 0;
+        if (Stg_GetShotDataInfo(graphic, who, v) == 0) return null;
+
+        var flat = new float[64 * 3];
+        int found;
+        fixed (float* p = flat) found = Stg_GetShotDataCircles(graphic, who, p, 64);
+        var circles = new (float X, float Y, float Radius)[Math.Max(found, 0)];
+        for (int i = 0; i < circles.Length; i++) circles[i] = (flat[3 * i], flat[3 * i + 1], flat[3 * i + 2]);
+
+        return new ShotDataInfo(
+            ((int)v[0], (int)v[1], (int)v[2], (int)v[3]), (BlendMode)(int)v[4], (BlendMode)(int)v[5], (int)v[6],
+            Rgba.FromArgb((uint)v[7]), (int)v[8], (int)v[9], v[10] != 0, v[11], v[12], circles);
+    }
 
     internal static Shot FromHandle(int handle) => new(handle);
 

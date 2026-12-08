@@ -99,4 +99,40 @@ property(Enemy, "positionFetching", nil, function(self, value) native.Stg_Enemy_
 
 function Enemy:setAutoDelete(enabled) native.Stg_Enemy_SetAutoDelete(self.handle, enabled and 1 or 0) end
 
+-- ObjEnemy_GetInfo(INFO_DAMAGE_RATE): the damage rates set with setDamageRate - returns the rate for shots, then for spells.
+function Enemy:getDamageRate()
+  return native.Stg_Enemy_GetDamageRateShot(self.handle), native.Stg_Enemy_GetDamageRateSpell(self.handle)
+end
+
+-- ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only).
+property(Enemy, "shotHitCount", function(self) return native.Stg_Enemy_GetShotHitCount(self.handle) end, nil)
+
+local function circles(flat)
+  local list = {}
+  for i = 1, #flat, 3 do list[#list + 1] = { x = flat[i], y = flat[i + 1], radius = flat[i + 2] } end
+  return list
+end
+
+-- ObjEnemy_GetIntersectionCircleListToShot / ToPlayer: the circles set this frame with setIntersectionCircleToShot / ToPlayer, as a
+-- list of {x, y, radius}. Rectangles and capsules are not listed. Like the circles themselves, ask in the frame they were set.
+function Enemy:circlesToShot() return circles(native.Stg_Enemy_GetCirclesToShot(self.handle, 256)) end
+function Enemy:circlesToPlayer() return circles(native.Stg_Enemy_GetCirclesToPlayer(self.handle, 256)) end
+
+local function positions(flat)
+  local list = {}
+  for i = 1, #flat, 2 do list[#list + 1] = { x = flat[i], y = flat[i + 1] } end
+  return list
+end
+
+-- GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas, as a list of {x, y}. Given a point, nearest to
+-- it first; without one, in the order they were set. Leaves the enemy out when positionFetching is false.
+function Enemy:hitPositions(x, y)
+  return positions(native.Stg_Enemy_GetHitPositions(self.handle, x or 0, y or 0, x ~= nil and 1 or 0, 4096))
+end
+
+-- GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas, as a list of {x, y} (see hitPositions).
+function Enemy.allHitPositions(x, y)
+  return positions(native.Stg_Enemy_GetHitPositions(-1, x or 0, y or 0, x ~= nil and 1 or 0, 4096))
+end
+
 return Enemy

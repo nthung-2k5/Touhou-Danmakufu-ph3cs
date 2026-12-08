@@ -42,7 +42,7 @@ public sealed partial class Enemy : StgObject
 
     public void AddLife(double delta) => Stg_Enemy_AddLife(Handle, delta);
 
-    /// <summary>How much Life changed last frame - negative means it took damage since the previous frame, useful for reacting to hits without polling Life yourself every frame.</summary>
+    /// <summary>ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame - positive after damage, negative after healing.</summary>
     public double LifeDelta => Stg_Enemy_GetLifeDelta(Handle);
 
     /// <summary>
@@ -108,4 +108,58 @@ public sealed partial class Enemy : StgObject
     /// <summary>SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.</summary>
     public static void SetAutoDeleteClip(int left, int top, int right, int bottom) =>
         Stg_SetEnemyAutoDeleteClip(left, top, right, bottom);
+
+    /// <summary>ObjEnemy_GetInfo(INFO_DAMAGE_RATE): the damage rates set with <see cref="SetDamageRate"/>.</summary>
+    public (double Shot, double Spell) DamageRate => (Stg_Enemy_GetDamageRateShot(Handle), Stg_Enemy_GetDamageRateSpell(Handle));
+
+    /// <summary>ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame.</summary>
+    public int ShotHitCount => Stg_Enemy_GetShotHitCount(Handle);
+
+    /// <summary>
+    /// ObjEnemy_GetIntersectionCircleListToShot: the circles set this frame with <see cref="SetIntersectionCircleToShot"/>
+    /// (rectangles and capsules are not listed).
+    /// </summary>
+    public unsafe (float X, float Y, float Radius)[] CirclesToShot()
+    {
+        var flat = new float[256 * 3];
+        int found;
+        fixed (float* p = flat) found = Stg_Enemy_GetCirclesToShot(Handle, p, 256);
+        return Triples(flat, found);
+    }
+
+    /// <summary>ObjEnemy_GetIntersectionCircleListToPlayer: the circles set this frame with <see cref="SetIntersectionCircleToPlayer"/>.</summary>
+    public unsafe (float X, float Y, float Radius)[] CirclesToPlayer()
+    {
+        var flat = new float[256 * 3];
+        int found;
+        fixed (float* p = flat) found = Stg_Enemy_GetCirclesToPlayer(Handle, p, 256);
+        return Triples(flat, found);
+    }
+
+    /// <summary>
+    /// GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without
+    /// one, in the order they were set. Empty when position fetching is off.
+    /// </summary>
+    public (float X, float Y)[] HitPositions((float X, float Y)? nearest = null) => Positions(Handle, nearest);
+
+    /// <summary>GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas (see <see cref="HitPositions"/>).</summary>
+    public static (float X, float Y)[] AllHitPositions((float X, float Y)? nearest = null) => Positions(-1, nearest);
+
+    private static unsafe (float X, float Y)[] Positions(int handle, (float X, float Y)? nearest)
+    {
+        var flat = new float[4096 * 2];
+        var (x, y) = nearest ?? (0, 0);
+        int found;
+        fixed (float* p = flat) found = Stg_Enemy_GetHitPositions(handle, x, y, nearest is null ? 0 : 1, p, 4096);
+        var positions = new (float X, float Y)[Math.Max(found, 0)];
+        for (int i = 0; i < positions.Length; i++) positions[i] = (flat[2 * i], flat[2 * i + 1]);
+        return positions;
+    }
+
+    private static (float X, float Y, float Radius)[] Triples(float[] flat, int found)
+    {
+        var circles = new (float X, float Y, float Radius)[Math.Max(found, 0)];
+        for (int i = 0; i < circles.Length; i++) circles[i] = (flat[3 * i], flat[3 * i + 1], flat[3 * i + 2]);
+        return circles;
+    }
 }

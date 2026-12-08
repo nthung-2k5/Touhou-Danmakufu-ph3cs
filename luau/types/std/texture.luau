@@ -10,5 +10,7 @@ function Texture.loadAsync(path: string): boolean return true end
 function Texture.pending(): number return 0 end
 --- RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
 function Texture.unload(path: string): () end
+--- GetTextureWidth / GetTextureHeight: the size of a picture in pixels, or nil if it cannot be loaded (or is still on its way from loadAsync). A picture not loaded yet is loaded now.
+function Texture.size(path: string): (number?, number?) return nil, nil end
 
 return Texture

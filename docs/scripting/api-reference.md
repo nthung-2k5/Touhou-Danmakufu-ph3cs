@@ -239,13 +239,14 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 - `Enemy.all(): { Enemy }` - GetAllEnemyID: every enemy on the stage.
 - `Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.
 - `Enemy.create(isBoss: boolean?): Enemy` - `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
+- `Enemy.allHitPositions(x: number?, y: number?): { { x: number, y: number } }` - GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas (see hitPositions).
 
 ### Type `Enemy` (also everything in `StgObject.StgObject`)
 
 | field | type | |
 | --- | --- | --- |
 | `life` | `number` |  |
-| `lifeDelta` | `number` | How much life changed last frame: negative means the enemy took damage since the frame before (read-only). |
+| `lifeDelta` | `number` | ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only). |
 | `addIntersectionCircle` | `(self: Enemy, offsetX: number, offsetY: number, radius: number) -> ()` | A circular hitbox at (offsetX, offsetY) from the enemy itself, following it as it moves. |
 | `addIntersectionRect` | `(self: Enemy, offsetX: number, offsetY: number, width: number, height: number, angle: number?, cornerRadius: number?) -> ()` | A hit rectangle that follows the enemy (it does not turn); width runs along angle (degrees). |
 | `addIntersectionCapsule` | `(self: Enemy, x1: number, y1: number, x2: number, y2: number, radius: number) -> ()` | A hit capsule that follows the enemy: everything within radius of a segment, in offsets from the enemy. |
@@ -263,6 +264,11 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 | `addLifeEx` | `(self: Enemy, delta: number) -> ()` | ObjEnemy_AddLifeEx: addLife, but a loss is held to maximumDamage for the frame. |
 | `setDamageRateByShot` | `(self: Enemy, shotDataId: number, rate: number) -> ()` | ObjEnemy_SetDamageRateByShotDataID: the damage rate for the shots drawn with this shot-data id. |
 | `positionFetching` | `boolean` | ObjEnemy_SetEnableIntersectionPositionFetching: whether the enemy's hit areas are found by Stage.nearestEnemyPosition (write-only). |
+| `getDamageRate` | `(self: Enemy) -> (number, number)` | ObjEnemy_GetInfo(INFO_DAMAGE_RATE): the damage rates set with setDamageRate - the rate for shots, then for spells. |
+| `shotHitCount` | `number` | ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only). |
+| `circlesToShot` | `(self: Enemy) -> { { x: number, y: number, radius: number } }` | ObjEnemy_GetIntersectionCircleListToShot: the circles set this frame with setIntersectionCircleToShot (rectangles and capsules are not listed). |
+| `circlesToPlayer` | `(self: Enemy) -> { { x: number, y: number, radius: number } }` | ObjEnemy_GetIntersectionCircleListToPlayer: the circles set this frame with setIntersectionCircleToPlayer. |
+| `hitPositions` | `(self: Enemy, x: number?, y: number?) -> { { x: number, y: number } }` | GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false. |
 
 ## enums
 
@@ -411,6 +417,7 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 - `Item.collectInCircle(x: number, y: number, radius: number)`
 - `Item.cancelCollect()`
 - `Item.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+- `Item.setTextureFilter(minFilter: number, magFilter: number)` - SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 - `Item.all(): { Item }` - GetAllItemID: every item on the stage.
 - `Item.inCircle(x: number, y: number, radius: number, itemType: number?): { Item }` - GetItemIdInCircleA1 / A2: the items inside a circle, of one Enums.ItemType if `itemType` is given.
 - `Item.createScoreText(score: number, x: number, y: number): Item?` - CreateItemScore: the number of points that floats up where an item was picked up.
@@ -462,6 +469,11 @@ The maths of the old script language that Luau's own math library does not have:
 - `Mathx.prandSeed(seed: number)` - psrand: restarts that generator from `seed`.
 - `Mathx.prandCount(): number` - count_prand / reset_count_prand: how many numbers prand and prandInt gave since the count was last reset.
 - `Mathx.resetPrandCount()`
+- `Mathx.isNan(x: number): boolean` - Float_IsNan
+- `Mathx.isInf(x: number): boolean` - Float_IsInf: either infinity.
+- `Mathx.signOf(x: number): number` - Float_GetSign: 1 or -1 by the sign bit (-0 gives -1).
+- `Mathx.copySign(magnitude: number, sign: number): number` - Float_CopySign: `magnitude` with the sign of `sign` (C's copysign).
+- `Mathx.classify(x: number): number` - Float_Classify: what kind of number x is, a Mathx.FloatType.
 
 ## matrix
 
@@ -986,6 +998,9 @@ A single bullet, laser or player shot, created and driven by the stage. Movement
 - `Shot.createLooseLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.
 - `Shot.createStraightLaser(x: number, y: number, angle: number, length: number, width: number, deleteFrame: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "telegraphed beam" laser: a fixed-direction ray that appears after `delay` frames and deletes itself after `deleteFrame` frames (0 = never).
 - `Shot.createCurveLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "snake" laser: a trail of connected nodes following the object's own path as it moves.
+- `Shot.setDeleteEvent(effect: number, enabled: boolean)` - SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (onShotDeleted). All are on at the start.
+- `Shot.setTextureFilter(minFilter: number, magFilter: number)` - SetShotTextureFilter: how every shot picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
+- `Shot.dataInfo(graphic: number, player: boolean?): ShotDataInfo?` - GetShotDataInfoA1: what the shot sheet says about a graphic (the enemy sheet, or the player's with `player` true), or nil if there is no such graphic. The source rectangle is the first frame's; angular velocities are in degrees per frame.
 
 ### Type `LaserNode`
 
@@ -1029,6 +1044,11 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `setHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. |
 | `addHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | One more hit capsule besides the shot's own. |
 | `configureLaser` | `(self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> ()` | For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading. |
+| `itemDistance` | `number` | ObjLaser_SetItemDistance: how far apart the items a laser leaves are when it turns into items (write-only; at least 0.1). |
+| `setLaserEnd` | `(self: Shot, enabled: boolean, graphic: number?) -> ()` | ObjStLaser_SetEnd / SetEndGraphic: whether a straight laser draws a cloud at its far end too (off by default), and with which shot-data id (the start cloud's if left out). |
+| `setLaserDelayScale` | `(self: Shot, sourceScale: number, endScale: number) -> ()` | ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default). |
+| `laserExpand` | `boolean` | ObjStLaser_SetPermitExpand / GetPermitExpand: whether a straight laser widens to its full width once its delay is over (true by default; false keeps it a thin warning line). |
+| `laserAngle` | `number` | ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only). |
 | `delay` | `number` | ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt. |
 | `graphic` | `number` | ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId). |
 | `owner` | `number` | ObjShot_SetOwnerType: whose shot it is, an Enums.ShotOwner (Player or Enemy) (write-only). |
@@ -1059,6 +1079,24 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `delayScaling` | `boolean` | ObjShot_SetDelayScalingEnable (write-only). |
 | `imageId` | `(self: Shot) -> number` | The shot-data id (the graphic) the shot was made with (ObjShot_GetImageID). |
 | `wasHit` | `(self: Shot) -> boolean` | True if a player shot touched an enemy since the last time this was asked. |
+
+### Type `ShotDataInfo`
+
+What GetShotDataInfoA1 tells about a graphic of a shot sheet.
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `{ left: number, top: number, right: number, bottom: number }` |  |
+| `blend` | `number` |  |
+| `delayBlend` | `number` |  |
+| `alpha` | `number` |  |
+| `delayColor` | `number` |  |
+| `delayGraphic` | `number` |  |
+| `frameCount` | `number` |  |
+| `fixedAngle` | `boolean` |  |
+| `angularVelocityMin` | `number` |  |
+| `angularVelocityMax` | `number` |  |
+| `hitCircles` | `{ { x: number, y: number, radius: number } }` |  |
 
 ## sound
 
@@ -1338,6 +1376,8 @@ The machine the game runs on: the window and the picture, how fast the game is g
 - `System.isWindowFocused(): boolean` - IsWindowFocused
 - `System.updateFps(): number` - GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
 - `System.renderFps(): number`
+- `System.lastUpdateMs(): number` - GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
+- `System.lastRenderMs(): number` - GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
 - `System.isFastMode(): boolean` - IsEngineFastMode: the fast-forward key is held.
 - `System.timeMilliseconds(): number` - GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
 - `System.timeNanoseconds(): number`
@@ -1389,6 +1429,7 @@ Textures kept ready: loading a picture before the first sprite that shows it, so
 - `Texture.loadAsync(path: string): boolean` - LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing meanwhile. True if the load began (or the picture was already loaded or on its way), false if the file does not exist. Wait for it with `while Texture.pending() > 0 do yield() end`.
 - `Texture.pending(): number` - How many pictures started with loadAsync are not ready yet (one that failed to load counts as done).
 - `Texture.unload(path: string)` - RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
+- `Texture.size(path: string): (number?, number?)` - GetTextureWidth / GetTextureHeight: the size of a picture in pixels, or nil if it cannot be loaded (or is still on its way from loadAsync). A picture not loaded yet is loaded now.
 
 ## transition
 

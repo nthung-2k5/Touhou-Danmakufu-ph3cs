@@ -129,6 +129,9 @@ DNH_INTEROP_API int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8);
 DNH_INTEROP_API int32_t Dnh_Texture_PreloadPending();
 // Lets go of a texture kept by Dnh_Texture_Preload (it is freed once no sprite uses it).
 DNH_INTEROP_API void Dnh_Texture_Unload(const char *pathUtf8);
+// GetTextureWidth / GetTextureHeight: the size of a picture in pixels (out = width, height). A picture that is not loaded yet is
+// loaded now. Returns 0 if it cannot be loaded, or is still on its way from Dnh_Texture_PreloadAsync.
+DNH_INTEROP_API int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out);
 // RenderSceneToTransitionTexture: keeps the picture that is on screen now (the last frame drawn) in the texture named
 // "__SCENE_TRANSITION__" (FrameRenderer::TRANSITION_TARGET), to be faded out over the next scene. Objects made before the next frame is
 // drawn are not part of it.

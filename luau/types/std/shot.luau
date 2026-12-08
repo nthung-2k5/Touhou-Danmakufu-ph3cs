@@ -61,6 +61,16 @@ export type Shot = StgObject.StgObject & {
   addHitCapsule: (self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> (),
   --- For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading.
   configureLaser: (self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> (),
+  --- ObjLaser_SetItemDistance: how far apart the items a laser leaves are when it turns into items (write-only; at least 0.1).
+  itemDistance: number,
+  --- ObjStLaser_SetEnd / SetEndGraphic: whether a straight laser draws a cloud at its far end too (off by default), and with which shot-data id (the start cloud's if left out).
+  setLaserEnd: (self: Shot, enabled: boolean, graphic: number?) -> (),
+  --- ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default).
+  setLaserDelayScale: (self: Shot, sourceScale: number, endScale: number) -> (),
+  --- ObjStLaser_SetPermitExpand / GetPermitExpand: whether a straight laser widens to its full width once its delay is over (true by default; false keeps it a thin warning line).
+  laserExpand: boolean,
+  --- ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only).
+  laserAngle: number,
   --- ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt.
   delay: number,
   --- ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId).
@@ -156,5 +166,27 @@ function Shot.createLooseLaser(x: number, y: number, speed: number, angle: numbe
 function Shot.createStraightLaser(x: number, y: number, angle: number, length: number, width: number, deleteFrame: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
 --- A "snake" laser: a trail of connected nodes following the object's own path as it moves.
 function Shot.createCurveLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot? return nil end
+
+--- What GetShotDataInfoA1 tells about a graphic of a shot sheet.
+export type ShotDataInfo = {
+  sourceRect: { left: number, top: number, right: number, bottom: number },
+  blend: number,
+  delayBlend: number,
+  alpha: number,
+  delayColor: number,
+  delayGraphic: number,
+  frameCount: number,
+  fixedAngle: boolean,
+  angularVelocityMin: number,
+  angularVelocityMax: number,
+  hitCircles: { { x: number, y: number, radius: number } },
+}
+
+--- SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (onShotDeleted). All are on at the start.
+function Shot.setDeleteEvent(effect: number, enabled: boolean): () end
+--- SetShotTextureFilter: how every shot picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
+function Shot.setTextureFilter(minFilter: number, magFilter: number): () end
+--- GetShotDataInfoA1: what the shot sheet says about a graphic (the enemy sheet, or the player's with `player` true), or nil if there is no such graphic. The source rectangle is the first frame's; angular velocities are in degrees per frame.
+function Shot.dataInfo(graphic: number, player: boolean?): ShotDataInfo? return nil end
 
 return Shot

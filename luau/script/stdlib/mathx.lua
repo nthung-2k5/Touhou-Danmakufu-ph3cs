@@ -309,4 +309,37 @@ end
 function Mathx.prandCount() return prandCalls end
 function Mathx.resetPrandCount() prandCalls = 0 end
 
+-- ---- Float_* ----
+-- Numbers are 64-bit floats, so these look at doubles (the original's results are the same for every value it could hold).
+
+-- Float_IsNan, Float_IsInf (either infinity).
+function Mathx.isNan(x) return x ~= x end
+function Mathx.isInf(x) return x == math.huge or x == -math.huge end
+
+-- Float_GetSign: 1 or -1 by the sign bit, so -0 gives -1 (and a NaN gives its own sign bit).
+function Mathx.signOf(x)
+  if x > 0 then return 1 elseif x < 0 then return -1 end
+  -- zero or NaN: read the sign bit (the top bit of the last byte, little-endian)
+  return string.byte(string.pack("<d", x), 8) >= 128 and -1 or 1
+end
+
+-- Float_CopySign: `magnitude` with the sign of `sign` (C's copysign). The upstream description reads the other way round; the
+-- arguments are named here so the call says which is which.
+function Mathx.copySign(magnitude, sign)
+  local size = math.abs(magnitude)
+  return Mathx.signOf(sign) < 0 and -size or size
+end
+
+-- Float_Classify: what kind of number x is, a Mathx.FloatType.
+Mathx.FloatType = { Zero = 0, Normal = 1, Subnormal = 2, Infinity = 3, NaN = 4 }
+local SMALLEST_NORMAL = 2.2250738585072014e-308
+function Mathx.classify(x)
+  if x ~= x then return Mathx.FloatType.NaN end
+  if x == 0 then return Mathx.FloatType.Zero end
+  local size = math.abs(x)
+  if size == math.huge then return Mathx.FloatType.Infinity end
+  if size < SMALLEST_NORMAL then return Mathx.FloatType.Subnormal end
+  return Mathx.FloatType.Normal
+end
+
 return Mathx

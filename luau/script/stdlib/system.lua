@@ -31,6 +31,10 @@ function System.isWindowFocused() return native.Dnh_Graphics_IsWindowFocused() ~
 -- GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
 function System.updateFps() return native.Stg_GetCurrentFps() end
 function System.renderFps() return native.Stg_GetCurrentRenderFps() end
+-- GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed: how long the last frame's logic (input, scripts, stage) and its drawing took,
+-- in milliseconds (with fractions, unlike the original's whole numbers). Wall-clock times: show them, never let them steer the game.
+function System.lastUpdateMs() return native.Stg_GetLastFrameUpdateMs() end
+function System.lastRenderMs() return native.Stg_GetLastFrameRenderMs() end
 
 -- IsEngineFastMode: the fast-forward key is held.
 function System.isFastMode() return native.Stg_IsFastMode() ~= 0 end

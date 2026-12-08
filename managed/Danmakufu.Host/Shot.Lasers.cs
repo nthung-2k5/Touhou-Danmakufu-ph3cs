@@ -62,4 +62,33 @@ public sealed partial class Shot
 
     /// <summary>ObjCrLaser_SetTipCapping: whether the tip is closed off.</summary>
     public void SetTipCapping(bool enable) => Stg_CrLaser_SetTipCapping(Handle, enable ? 1 : 0);
+
+    /// <summary>ObjLaser_SetItemDistance: how far apart the items a laser leaves are when it turns into items (at least 0.1).</summary>
+    public void SetItemDistance(float distance) => Stg_Laser_SetItemDistance(Handle, distance);
+
+    /// <summary>
+    /// ObjStLaser_SetEnd / SetEndGraphic: whether a straight laser draws a cloud at its far end too (off by default), and with which
+    /// shot-data id (the start cloud's when null).
+    /// </summary>
+    public void SetLaserEnd(bool visible, int? graphic = null)
+    {
+        Stg_StLaser_SetEndEnable(Handle, visible ? 1 : 0);
+        if (graphic is { } id) Stg_StLaser_SetEndGraphic(Handle, id);
+    }
+
+    /// <summary>ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default).</summary>
+    public void SetLaserDelayScale(float sourceScale, float endScale) => Stg_StLaser_SetDelayScale(Handle, sourceScale, endScale);
+
+    /// <summary>
+    /// ObjStLaser_SetPermitExpand / GetPermitExpand: whether a straight laser widens to its full width once its delay is over (true by
+    /// default; false keeps it a thin warning line).
+    /// </summary>
+    public bool LaserExpand
+    {
+        get => Stg_StLaser_GetPermitExpand(Handle) != 0;
+        set => Stg_StLaser_SetPermitExpand(Handle, value ? 1 : 0);
+    }
+
+    /// <summary>ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with <see cref="ConfigureLaser"/>).</summary>
+    public double LaserAngle => Stg_StLaser_GetAngle(Handle);
 }

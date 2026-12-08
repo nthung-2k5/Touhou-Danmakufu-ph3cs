@@ -107,6 +107,9 @@ public sealed partial class Item : StgObject
     public static void SetAutoDeleteClip(int left, int top, int right, int bottom) =>
         Stg_SetItemAutoDeleteClip(left, top, right, bottom);
 
+    /// <summary>SetItemTextureFilter: how every item picture is sampled (Linear and Linear at the start).</summary>
+    public static void SetTextureFilter(TextureFilter min, TextureFilter mag) => Stg_SetItemTextureFilter((int)min, (int)mag);
+
     /// <summary>
     /// An item scales evenly: <paramref name="y"/> is ignored in favour of <paramref name="x"/>. Custom items only: the built-in
     /// kinds are always drawn the same way.

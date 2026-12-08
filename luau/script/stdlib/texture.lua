@@ -15,4 +15,12 @@ function Texture.pending() return native.Dnh_Texture_PreloadPending() end
 -- RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
 function Texture.unload(path) native.Dnh_Texture_Unload(path) end
 
+-- GetTextureWidth / GetTextureHeight: the size of a picture in pixels - returns width, height, or nil if it cannot be loaded (or is
+-- still on its way from loadAsync). A picture not loaded yet is loaded now.
+function Texture.size(path)
+  local found, width, height = native.Dnh_Texture_GetSize(path)
+  if found == 0 then return nil end
+  return width, height
+end
+
 return Texture

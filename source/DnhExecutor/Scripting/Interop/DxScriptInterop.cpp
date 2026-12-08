@@ -512,6 +512,16 @@ void Dnh_Texture_Unload(const char *pathUtf8) {
   if (pathUtf8) preloadedTextures().erase(String{pathUtf8});
 }
 
+int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out) {
+  if (!pathUtf8 || !out) return 0;
+  const auto kept = preloadedTextures().find(String{pathUtf8});
+  const Rc<Texture> texture = kept != preloadedTextures().end() ? kept->second : TextureManager::instance().createFromFile(pathUtf8, true);
+  if (!texture || texture->state() != AssetState::Ready) return 0;
+  out[0] = static_cast<int32_t>(texture->width());
+  out[1] = static_cast<int32_t>(texture->height());
+  return 1;
+}
+
 //****************************************************************************
 // Tier 3: Sprite2D
 //****************************************************************************
