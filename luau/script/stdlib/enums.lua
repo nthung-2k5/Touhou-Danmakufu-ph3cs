@@ -46,10 +46,6 @@ Enums.ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 }
 -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
 Enums.ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 }
 
--- How an object moves by now (StgObject.movementType): by a heading and a speed (Angle), by a velocity along each axis (XY), by one
--- turned by an angle (XYWithAngle), towards a point (Line), as an item does (Item), or in no way yet (None)
-Enums.MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 }
-
 -- The kind of an object (Obj_GetType): what the object's objectType says
 Enums.ObjectType = {
   Base = 0, Primitive2D = 1, Sprite2D = 2, SpriteList2D = 3, Primitive3D = 4, Sprite3D = 5, Trajectory3D = 6, ParticleList2D = 7,

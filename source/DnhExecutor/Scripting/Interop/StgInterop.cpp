@@ -1627,93 +1627,19 @@ void Stg_Move_SetDestAtWeight(const int32_t handle, const double x, const double
   obj->SetPattern(MOVE(pattern));
 }
 
-void Stg_Move_AddPatternXY(
-  const int32_t handle, const int32_t frame, const int32_t reset, const double speedX, const double speedY, const double accelX,
-  const double accelY, const double maxX, const double maxY, const int32_t shotDataId
-) {
+int32_t Stg_Move_SetMotion(const int32_t handle, const double *motion, const int32_t count) {
+  StgStageController *stage = currentStage();
   StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-
-  auto pattern = std::make_unique<StgMovePattern_XY>(obj);
-  if (reset) pattern->AddCommand(StgMovePattern_XY::SET_ZERO, 0);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_S_X, speedX);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_S_Y, speedY);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_A_X, accelX);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_A_Y, accelY);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_M_X, maxX);
-  pattern->AddCommandChecked(StgMovePattern_XY::SET_M_Y, maxY);
-  if (shotDataId != static_cast<int32_t>(StgMovePattern::NO_CHANGE)) pattern->shotDataId = shotDataId;
-  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
-}
-
-void Stg_Move_AddPatternXYAngle(
-  const int32_t handle, const int32_t frame, const int32_t reset, const double speedX, const double speedY, const double accelX,
-  const double accelY, const double maxX, const double maxY, const double angleOffset, const double angularVelocity,
-  const double angularAccel, const double angularMax, const int32_t shotDataId
-) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-
-  auto pattern = std::make_unique<StgMovePattern_XY_Angle>(obj);
-  if (reset) pattern->AddCommand(StgMovePattern_XY_Angle::SET_ZERO, 0);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_X, speedX);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_S_Y, speedY);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_A_X, accelX);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_A_Y, accelY);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_M_X, maxX);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_M_Y, maxY);
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_ANGLE, angleOffset, Math::DegreeToRadian(angleOffset));
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGVEL, angularVelocity, Math::DegreeToRadian(angularVelocity));
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGACC, angularAccel, Math::DegreeToRadian(angularAccel));
-  pattern->AddCommandChecked(StgMovePattern_XY_Angle::SET_AGMAX, angularMax, Math::DegreeToRadian(angularMax));
-  if (shotDataId != static_cast<int32_t>(StgMovePattern::NO_CHANGE)) pattern->shotDataId = shotDataId;
-  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
-}
-
-void Stg_Move_AddPatternLineSpeed(const int32_t handle, const int32_t frame, const double x, const double y, const double speed) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-  auto pattern = std::make_unique<StgMovePattern_Line_Speed>(obj);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_SP, speed);
-  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
-}
-
-void Stg_Move_AddPatternLineFrame(
-  const int32_t handle, const int32_t frame, const double x, const double y, const int32_t frames, const int32_t lerpType
-) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-  auto pattern = std::make_unique<StgMovePattern_Line_Frame>(obj);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
-  pattern->AddCommand(StgMovePattern_Line::SET_FR, frames);
-  pattern->AddCommand(StgMovePattern_Line::SET_LP, std::max(0, lerpType));
-  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
-}
-
-void Stg_Move_AddPatternLineWeight(
-  const int32_t handle, const int32_t frame, const double x, const double y, const double weight, const double maxSpeed
-) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  if (!obj) return;
-  auto pattern = std::make_unique<StgMovePattern_Line_Weight>(obj);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DX, x);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_DY, y);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_WG, weight);
-  pattern->AddCommandChecked(StgMovePattern_Line::SET_MS, maxSpeed);
-  obj->AddPattern(static_cast<uint32_t>(std::max(frame, 0)), MOVE(pattern));
-}
-
-int32_t Stg_Move_GetMoveFrame(const int32_t handle) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  return obj ? obj->GetMoveFrame() : 0;
-}
-
-int32_t Stg_Move_GetMovementType(const int32_t handle) {
-  StgMoveObject *obj = getStgMoveObject(handle);
-  return obj && obj->GetPattern() ? static_cast<int32_t>(obj->GetPattern()->GetType()) : 0;
+  if (!stage || !obj) return 0;
+  stg::FireMotion start;
+  Vec<stg::FireMotion> changes;
+  String error;
+  if (!stg::FireSpec::parseMotion(motion, count, start, changes, &error)) {
+    DNH_LOG_ERROR("move: {}", error);
+    return 0;
+  }
+  stg::move(*stage, *obj, start, changes);
+  return 1;
 }
 
 void Stg_Move_SetProcessMovement(const int32_t handle, const int32_t enable) {
@@ -1723,10 +1649,6 @@ void Stg_Move_SetProcessMovement(const int32_t handle, const int32_t enable) {
 int32_t Stg_Move_GetProcessMovement(const int32_t handle) {
   StgMoveObject *obj = getStgMoveObject(handle);
   return obj ? obj->enableMovement : 1;
-}
-
-void Stg_Move_Cancel(const int32_t handle) {
-  if (StgMoveObject *obj = getStgMoveObject(handle)) obj->SetPattern(nullptr);
 }
 
 void Stg_Enemy_SetDamageRate(const int32_t handle, const double rateShot, const double rateSpell) {

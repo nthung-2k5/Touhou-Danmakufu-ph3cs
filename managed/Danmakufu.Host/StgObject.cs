@@ -29,7 +29,7 @@ public enum LerpType
 /// </summary>
 public abstract partial class StgObject : IEquatable<StgObject>
 {
-    /// <summary>Value for "leave this parameter unchanged" in a movement pattern such as <see cref="AddPatternXY"/> (StgMovePattern::NO_CHANGE).</summary>
+    /// <summary>Value for "leave this parameter unchanged" in a pattern-shot transform such as <see cref="TransformType.AddPatternA1"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;
 
     protected internal int Handle { get; }
@@ -112,6 +112,23 @@ public abstract partial class StgObject : IEquatable<StgObject>
     {
         Stg_Move_SetDestAtFrame(Handle, x, y, frames, (int)lerp);
         return Wait.Frames(frames);
+    }
+
+    /// <summary>
+    /// Moves by <paramref name="motion"/> from now on, as a bullet fired with it would, in place of how it moved and of any changes
+    /// still coming: the start at once (<c>aim</c> from where the object is), each <see cref="Motion.After"/> change that many frames
+    /// from now. Returns the wait until the last change: <c>yield return Enemy.Move(Motion.Linear(2, 90).After(60, stop));</c>.
+    /// </summary>
+    public unsafe Yield Move(Motion motion)
+    {
+        ArgumentNullException.ThrowIfNull(motion);
+        var data = new List<double>(18 * (1 + motion.Changes.Count));
+        motion.Encode(data);
+        double[] array = [.. data];
+        fixed (double* p = array) Stg_Move_SetMotion(Handle, p, array.Length);
+        int last = 0;
+        foreach (Motion change in motion.Changes) last = Math.Max(last, change.Frame);
+        return Wait.Frames(last);
     }
 
     public void SetTexture(string path) => Stg_Object_SetTexture(Handle, path);

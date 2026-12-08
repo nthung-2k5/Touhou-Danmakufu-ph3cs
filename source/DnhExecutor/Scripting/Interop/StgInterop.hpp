@@ -306,30 +306,13 @@ DNH_INTEROP_API double Stg_Move_GetSpeedY(int32_t handle);
 // how quickly, `maxSpeed` the top speed).
 DNH_INTEROP_API void Stg_Move_SetDestAtSpeed(int32_t handle, double x, double y, double speed);
 DNH_INTEROP_API void Stg_Move_SetDestAtWeight(int32_t handle, double x, double y, double weight, double maxSpeed);
-// ObjMove_AddPatternB1..B3: after `frame` frames move by axis velocities. `reset` zeroes the acceleration, the cap and the angle offset
-// first (B1 does). Pass StgMovePattern::NO_CHANGE (-0x1000000) for what should stay as it is. A cap of 0 caps at once: use
-// StgMovePattern::UNCAPPED (0x1000000) for no cap.
-DNH_INTEROP_API void Stg_Move_AddPatternXY(
-  int32_t handle, int32_t frame, int32_t reset, double speedX, double speedY, double accelX, double accelY, double maxX,
-  double maxY, int32_t shotDataId
-);
-// ObjMove_AddPatternC1..C4: the same with the whole velocity turned by an angle offset (degrees) that can itself turn.
-DNH_INTEROP_API void Stg_Move_AddPatternXYAngle(
-  int32_t handle, int32_t frame, int32_t reset, double speedX, double speedY, double accelX, double accelY, double maxX,
-  double maxY, double angleOffset, double angularVelocity, double angularAccel, double angularMax, int32_t shotDataId
-);
-// ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y) at a speed, in a number of frames (with an easing, an Enums.LerpType) or
-// by weight.
-DNH_INTEROP_API void Stg_Move_AddPatternLineSpeed(int32_t handle, int32_t frame, double x, double y, double speed);
-DNH_INTEROP_API void Stg_Move_AddPatternLineFrame(int32_t handle, int32_t frame, double x, double y, int32_t frames, int32_t lerpType);
-DNH_INTEROP_API void Stg_Move_AddPatternLineWeight(int32_t handle, int32_t frame, double x, double y, double weight, double maxSpeed);
-// ObjMove_GetMoveFrame, GetMovementType (a MovePatternType: 0 none, 1 angle, 2 XY, 3 XY with angle, 4 line, 5 item, -1 other),
-// SetProcessMovement / GetProcessMovement (false: the object does not move by itself at all) and CancelMovement (no pattern).
-DNH_INTEROP_API int32_t Stg_Move_GetMoveFrame(int32_t handle);
-DNH_INTEROP_API int32_t Stg_Move_GetMovementType(int32_t handle);
+// A motion (the motion part of a bullet description, see Stg_Fire) for any stage object, in place of how it moved and of the changes
+// it still had coming: the start applies now, each change that many frames from now. Returns 1, or 0 for a malformed motion (logged)
+// or no object.
+DNH_INTEROP_API int32_t Stg_Move_SetMotion(int32_t handle, const double *motion, int32_t count);
+// ObjMove_SetProcessMovement / GetProcessMovement (false: the object does not move by itself at all).
 DNH_INTEROP_API void Stg_Move_SetProcessMovement(int32_t handle, int32_t enable);
 DNH_INTEROP_API int32_t Stg_Move_GetProcessMovement(int32_t handle);
-DNH_INTEROP_API void Stg_Move_Cancel(int32_t handle);
 
 DNH_INTEROP_API void Stg_Enemy_SetDamageRate(int32_t handle, double rateShot, double rateSpell);
 

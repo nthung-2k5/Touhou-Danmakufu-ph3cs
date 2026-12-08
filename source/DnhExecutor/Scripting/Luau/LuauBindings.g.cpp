@@ -2428,82 +2428,10 @@ static int l_Stg_Move_SetDestAtWeight(lua_State *L) {
   return 0;
 }
 
-static int l_Stg_Move_AddPatternXY(lua_State *L) {
+static int l_Stg_Move_SetMotion(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const int32_t reset = luau::checkInteger<int32_t>(L, 3);
-  const double speedX = static_cast<double>(luaL_checknumber(L, 4));
-  const double speedY = static_cast<double>(luaL_checknumber(L, 5));
-  const double accelX = static_cast<double>(luaL_checknumber(L, 6));
-  const double accelY = static_cast<double>(luaL_checknumber(L, 7));
-  const double maxX = static_cast<double>(luaL_checknumber(L, 8));
-  const double maxY = static_cast<double>(luaL_checknumber(L, 9));
-  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 10);
-  Stg_Move_AddPatternXY(handle, frame, reset, speedX, speedY, accelX, accelY, maxX, maxY, shotDataId);
-  return 0;
-}
-
-static int l_Stg_Move_AddPatternXYAngle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const int32_t reset = luau::checkInteger<int32_t>(L, 3);
-  const double speedX = static_cast<double>(luaL_checknumber(L, 4));
-  const double speedY = static_cast<double>(luaL_checknumber(L, 5));
-  const double accelX = static_cast<double>(luaL_checknumber(L, 6));
-  const double accelY = static_cast<double>(luaL_checknumber(L, 7));
-  const double maxX = static_cast<double>(luaL_checknumber(L, 8));
-  const double maxY = static_cast<double>(luaL_checknumber(L, 9));
-  const double angleOffset = static_cast<double>(luaL_checknumber(L, 10));
-  const double angularVelocity = static_cast<double>(luaL_checknumber(L, 11));
-  const double angularAccel = static_cast<double>(luaL_checknumber(L, 12));
-  const double angularMax = static_cast<double>(luaL_checknumber(L, 13));
-  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 14);
-  Stg_Move_AddPatternXYAngle(handle, frame, reset, speedX, speedY, accelX, accelY, maxX, maxY, angleOffset, angularVelocity, angularAccel, angularMax, shotDataId);
-  return 0;
-}
-
-static int l_Stg_Move_AddPatternLineSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const double x = static_cast<double>(luaL_checknumber(L, 3));
-  const double y = static_cast<double>(luaL_checknumber(L, 4));
-  const double speed = static_cast<double>(luaL_checknumber(L, 5));
-  Stg_Move_AddPatternLineSpeed(handle, frame, x, y, speed);
-  return 0;
-}
-
-static int l_Stg_Move_AddPatternLineFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const double x = static_cast<double>(luaL_checknumber(L, 3));
-  const double y = static_cast<double>(luaL_checknumber(L, 4));
-  const int32_t frames = luau::checkInteger<int32_t>(L, 5);
-  const int32_t lerpType = luau::checkInteger<int32_t>(L, 6);
-  Stg_Move_AddPatternLineFrame(handle, frame, x, y, frames, lerpType);
-  return 0;
-}
-
-static int l_Stg_Move_AddPatternLineWeight(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  const double x = static_cast<double>(luaL_checknumber(L, 3));
-  const double y = static_cast<double>(luaL_checknumber(L, 4));
-  const double weight = static_cast<double>(luaL_checknumber(L, 5));
-  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 6));
-  Stg_Move_AddPatternLineWeight(handle, frame, x, y, weight, maxSpeed);
-  return 0;
-}
-
-static int l_Stg_Move_GetMoveFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Move_GetMoveFrame(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Move_GetMovementType(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Move_GetMovementType(handle);
+  const std::vector<double> motionValues = luau::readNumberArray<double>(L, 2, 4096);
+  const int32_t result = Stg_Move_SetMotion(handle, motionValues.empty() ? nullptr : motionValues.data(), static_cast<int32_t>(motionValues.size()));
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
@@ -2520,12 +2448,6 @@ static int l_Stg_Move_GetProcessMovement(lua_State *L) {
   const int32_t result = Stg_Move_GetProcessMovement(handle);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
-}
-
-static int l_Stg_Move_Cancel(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Move_Cancel(handle);
-  return 0;
 }
 
 static int l_Stg_Enemy_SetDamageRate(lua_State *L) {
@@ -4124,16 +4046,9 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Move_GetSpeedY", l_Stg_Move_GetSpeedY},
   {"Stg_Move_SetDestAtSpeed", l_Stg_Move_SetDestAtSpeed},
   {"Stg_Move_SetDestAtWeight", l_Stg_Move_SetDestAtWeight},
-  {"Stg_Move_AddPatternXY", l_Stg_Move_AddPatternXY},
-  {"Stg_Move_AddPatternXYAngle", l_Stg_Move_AddPatternXYAngle},
-  {"Stg_Move_AddPatternLineSpeed", l_Stg_Move_AddPatternLineSpeed},
-  {"Stg_Move_AddPatternLineFrame", l_Stg_Move_AddPatternLineFrame},
-  {"Stg_Move_AddPatternLineWeight", l_Stg_Move_AddPatternLineWeight},
-  {"Stg_Move_GetMoveFrame", l_Stg_Move_GetMoveFrame},
-  {"Stg_Move_GetMovementType", l_Stg_Move_GetMovementType},
+  {"Stg_Move_SetMotion", l_Stg_Move_SetMotion},
   {"Stg_Move_SetProcessMovement", l_Stg_Move_SetProcessMovement},
   {"Stg_Move_GetProcessMovement", l_Stg_Move_GetProcessMovement},
-  {"Stg_Move_Cancel", l_Stg_Move_Cancel},
   {"Stg_Enemy_SetDamageRate", l_Stg_Enemy_SetDamageRate},
   {"Stg_Info_GetScore", l_Stg_Info_GetScore},
   {"Stg_Info_SetScore", l_Stg_Info_SetScore},

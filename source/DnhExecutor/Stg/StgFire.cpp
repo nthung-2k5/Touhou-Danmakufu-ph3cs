@@ -55,9 +55,9 @@ struct DrawnChange {
 
 constexpr double NO_CHANGE = StgMovePattern::NO_CHANGE;
 
-void addChange(StgShotObject &shot, StgStageController &stage, const DrawnChange &change) {
+void addChange(StgMoveObject &object, StgStageController &stage, const DrawnChange &change) {
   const FireMotion &motion = *change.motion;
-  auto pattern = std::make_unique<StgMovePattern_Angle>(&shot);
+  auto pattern = std::make_unique<StgMovePattern_Angle>(&object);
   if (motion.kind == FireMotion::Reset) {
     // AddPatternA1
     pattern->AddCommand(StgMovePattern_Angle::SET_ZERO, 0);
@@ -76,7 +76,7 @@ void addChange(StgShotObject &shot, StgStageController &stage, const DrawnChange
   if (motion.aim) {
     if (Rc<StgPlayerObject> player = stage.GetPlayerObject()) pattern->SetRelativeObject(player->GetObjectID());
   }
-  shot.AddPattern(static_cast<uint32_t>(motion.frame), MOVE(pattern));
+  object.AddPattern(static_cast<uint32_t>(motion.frame), MOVE(pattern));
 }
 
 Rc<StgNormalShotObject> newShot(StgStageController &stage, int32_t &id) {
@@ -132,21 +132,71 @@ bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, Str
     if (!std::isfinite(data[i])) return fail(error, "a shape number is not finite");
   }
 
-  if (!readMotion(data + HEADER, out.start) ||
-      (out.start.kind != FireMotion::Linear && out.start.kind != FireMotion::Accelerating)) {
+  return parseMotion(data + HEADER, count - HEADER, out.start, out.changes, error);
+}
+
+bool FireSpec::parseMotion(const double *data, const int32_t count, FireMotion &start, Vec<FireMotion> &changes,
+                           String *error) {
+  if (!data || count < MOTION || count % MOTION != 0) return fail(error, "a motion is malformed");
+  if (!readMotion(data, start) || (start.kind != FireMotion::Linear && start.kind != FireMotion::Accelerating)) {
     return fail(error, "a bullet's motion does not start as linear or accelerating");
   }
-  const int changes = (count - HEADER) / MOTION - 1;
-  if (changes > MAX_CHANGES) return fail(error, std::format("a motion has at most {} later changes", MAX_CHANGES));
-  for (int i = 0; i < changes; ++i) {
+  const int later = count / MOTION - 1;
+  if (later > MAX_CHANGES) return fail(error, std::format("a motion has at most {} later changes", MAX_CHANGES));
+  changes.clear();
+  for (int i = 0; i < later; ++i) {
     FireMotion change;
-    if (!readMotion(data + HEADER + MOTION * (i + 1), change) ||
+    if (!readMotion(data + MOTION * (i + 1), change) ||
         (change.kind != FireMotion::Reset && change.kind != FireMotion::Change)) {
       return fail(error, "a later change of a motion is malformed");
     }
-    out.changes.push_back(change);
+    changes.push_back(change);
   }
   return true;
+}
+
+void danmakufu::stg::move(StgStageController &stage, StgMoveObject &object, const FireMotion &start,
+                          const Vec<FireMotion> &changes) {
+  // Drawn in the order a bullet draws them: the start's five numbers, then each change's
+  const double speed = sample(stage, start.speed, 0);
+  double angle = sample(stage, start.angle, 0);
+  const double acceleration = sample(stage, start.acceleration, 0);
+  const double maxSpeed = sample(stage, start.maxSpeed, 0);
+  const double angularVelocity = sample(stage, start.angularVelocity, 0);
+  Vec<DrawnChange> drawn;
+  drawn.reserve(changes.size());
+  for (const FireMotion &change : changes) {
+    drawn.push_back({
+      &change,
+      sample(stage, change.speed, NO_CHANGE),
+      sample(stage, change.angle, NO_CHANGE),
+      sample(stage, change.acceleration, NO_CHANGE),
+      sample(stage, change.maxSpeed, NO_CHANGE),
+      sample(stage, change.angularVelocity, NO_CHANGE),
+    });
+  }
+
+  if (start.aim) {
+    if (Rc<StgPlayerObject> player = stage.GetPlayerObject()) {
+      const double dy = static_cast<double>(player->GetPosition().y) - object.position[1];
+      const double dx = static_cast<double>(player->GetPosition().x) - object.position[0];
+      angle += std::atan2(dy, dx) * (180.0 / std::numbers::pi);
+    }
+  }
+
+  // The start replaces the movement at once, from rest: speed and angle, and for an accelerating one the rest too
+  auto pattern = std::make_unique<StgMovePattern_Angle>(&object);
+  pattern->AddCommand(StgMovePattern_Angle::SET_ZERO, 0);
+  pattern->AddCommand(StgMovePattern_Angle::SET_SPEED, speed);
+  pattern->AddCommand(StgMovePattern_Angle::SET_ANGLE, Math::DegreeToRadian(angle));
+  if (start.kind == FireMotion::Accelerating) {
+    pattern->AddCommand(StgMovePattern_Angle::SET_ACCEL, acceleration);
+    pattern->AddCommand(StgMovePattern_Angle::SET_SPMAX, maxSpeed);
+    pattern->AddCommand(StgMovePattern_Angle::SET_AGVEL, Math::DegreeToRadian(angularVelocity));
+  }
+  object.ClearScheduledPatterns();
+  object.AddPattern(0, MOVE(pattern));
+  for (const DrawnChange &change : drawn) addChange(object, stage, change);
 }
 
 int32_t danmakufu::stg::createShotA1(StgStageController &stage, const float x, const float y, const float speed,

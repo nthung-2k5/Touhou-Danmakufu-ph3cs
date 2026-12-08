@@ -24,8 +24,6 @@ local Enums = {
   ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 },
   -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
   ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 },
-  -- How an object moves by now (StgObject.movementType)
-  MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 },
   -- The kind of an object (Obj_GetType)
   ObjectType = { Base = 0, Primitive2D = 1, Sprite2D = 2, SpriteList2D = 3, Primitive3D = 4, Sprite3D = 5, Trajectory3D = 6, ParticleList2D = 7, ParticleList3D = 8, Shader = 9, Mesh = 10, Text = 11, Sound = 12, FileText = 13, FileBinary = 14, Player = 128, SpellManage = 129, Spell = 130, Enemy = 131, EnemyBoss = 132, EnemyBossScene = 133, Shot = 134, LooseLaser = 135, StraightLaser = 136, CurveLaser = 137, ShotPattern = 138, Item = 139, Invalid = 255 },
   -- How a picture is sampled (setTextureFilter)

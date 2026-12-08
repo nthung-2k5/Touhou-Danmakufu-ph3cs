@@ -1,25 +1,8 @@
 namespace Danmakufu.Host;
 
-/// <summary>How a stage object moves by now (the old <c>ObjMove_GetMovementType</c>).</summary>
-public enum MovementType
-{
-    Other = -1,
-    None = 0,
-    /// <summary>By a heading and a speed.</summary>
-    Angle = 1,
-    /// <summary>By a velocity along each axis.</summary>
-    XY = 2,
-    /// <summary>By a velocity along each axis, turned by an angle.</summary>
-    XYWithAngle = 3,
-    /// <summary>Towards a point.</summary>
-    Line = 4,
-    /// <summary>As an item does.</summary>
-    Item = 5,
-}
-
 public abstract partial class StgObject
 {
-    /// <summary>A speed cap that means none, for the axis patterns: a cap of 0 stops the object at once.</summary>
+    /// <summary>A speed cap that means none (<see cref="Motion.Accel"/>'s max): a cap of 0 stops the object at once.</summary>
     public const double Uncapped = 0x1000000;
 
     // ---- changing the movement an object has. The engine cannot report these back, so they are methods. ----
@@ -72,59 +55,7 @@ public abstract partial class StgObject
     public void MoveToWeighted(double x, double y, double weight, double maxSpeed) =>
         Stg_Move_SetDestAtWeight(Handle, x, y, weight, maxSpeed);
 
-    // ---- more queued patterns (see AddPattern for movement by speed and angle) ----
-
-    /// <summary>
-    /// ObjMove_AddPatternB1..B3: after <paramref name="frame"/> frames, move by a velocity along each axis. A value left at
-    /// <see cref="NoChange"/> stays as it is. <paramref name="reset"/> (what B1 does) first zeroes the accelerations and the
-    /// caps. A cap of 0 caps at once: give <see cref="Uncapped"/> for none.
-    /// </summary>
-    public void AddPatternXY(
-        int frame,
-        double speedX = NoChange, double speedY = NoChange,
-        double accelerationX = NoChange, double accelerationY = NoChange,
-        double maxSpeedX = NoChange, double maxSpeedY = NoChange,
-        int shotDataId = (int)NoChange,
-        bool reset = false) =>
-        Stg_Move_AddPatternXY(
-            Handle, frame, reset ? 1 : 0, speedX, speedY, accelerationX, accelerationY, maxSpeedX, maxSpeedY, shotDataId);
-
-    /// <summary>
-    /// ObjMove_AddPatternC1..C4: <see cref="AddPatternXY"/> with the whole velocity turned by an angle (degrees) that can
-    /// itself turn.
-    /// </summary>
-    public void AddPatternXYAngle(
-        int frame,
-        double speedX = NoChange, double speedY = NoChange,
-        double accelerationX = NoChange, double accelerationY = NoChange,
-        double maxSpeedX = NoChange, double maxSpeedY = NoChange,
-        double angle = NoChange, double angularVelocity = NoChange,
-        double angularAcceleration = NoChange, double angularMax = NoChange,
-        int shotDataId = (int)NoChange,
-        bool reset = false) =>
-        Stg_Move_AddPatternXYAngle(
-            Handle, frame, reset ? 1 : 0, speedX, speedY, accelerationX, accelerationY, maxSpeedX, maxSpeedY,
-            angle, angularVelocity, angularAcceleration, angularMax, shotDataId);
-
-    /// <summary>ObjMove_AddPatternD1: after <paramref name="frame"/> frames, go to (x, y) at this speed.</summary>
-    public void AddPatternMoveToAtSpeed(int frame, double x, double y, double speed) =>
-        Stg_Move_AddPatternLineSpeed(Handle, frame, x, y, speed);
-
-    /// <summary>ObjMove_AddPatternD2: after <paramref name="frame"/> frames, go to (x, y) in <paramref name="frames"/> frames.</summary>
-    public void AddPatternMoveTo(int frame, double x, double y, int frames, LerpType lerp = LerpType.Linear) =>
-        Stg_Move_AddPatternLineFrame(Handle, frame, x, y, frames, (int)lerp);
-
-    /// <summary>ObjMove_AddPatternD3: after <paramref name="frame"/> frames, go to (x, y), slowing down as it gets there.</summary>
-    public void AddPatternMoveToWeighted(int frame, double x, double y, double weight, double maxSpeed) =>
-        Stg_Move_AddPatternLineWeight(Handle, frame, x, y, weight, maxSpeed);
-
     // ---- about the movement ----
-
-    /// <summary>ObjMove_GetMoveFrame: the frames the object has moved (not counting those with <see cref="ProcessMovement"/> off).</summary>
-    public int MoveFrame => Stg_Move_GetMoveFrame(Handle);
-
-    /// <summary>ObjMove_GetMovementType.</summary>
-    public MovementType MovementType => (MovementType)Stg_Move_GetMovementType(Handle);
 
     /// <summary>ObjMove_SetProcessMovement: false keeps the object where it is; its speed and patterns are kept.</summary>
     public bool ProcessMovement
@@ -132,9 +63,6 @@ public abstract partial class StgObject
         get => Stg_Move_GetProcessMovement(Handle) != 0;
         set => Stg_Move_SetProcessMovement(Handle, value ? 1 : 0);
     }
-
-    /// <summary>ObjMove_CancelMovement: the object has no movement any more; it stands still until given one.</summary>
-    public void CancelMovement() => Stg_Move_Cancel(Handle);
 
     /// <summary>Obj_GetExistFrame: the frames the object has lived.</summary>
     public int ExistFrame => Stg_Object_GetExistFrame(Handle);

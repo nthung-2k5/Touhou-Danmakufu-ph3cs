@@ -141,14 +141,15 @@ return {
     mover.acceleration = 0.1
     mover.maxSpeed = 4
     mover.angularVelocity = 3
-    mover:addPatternXY(10, { speedX = 1, accelerationX = 0.1, maxSpeedX = StgObject.UNCAPPED, reset = true })
-    mover:addPatternXYAngle(20, { speedX = 2, angleOffset = 45, angularVelocity = 1 })
-    mover:addPatternMoveTo(30, 100, 100, { frames = 20, lerp = Enums.LerpType.Smooth })
+    local wait = mover:move(Motion.accel{ speed = 1, angle = 0, accel = 0.1, max = StgObject.UNCAPPED }
+      :after(20, Motion.change{ angle = 45, spin = 1 })
+      :after(30, Motion.linear{ speed = 2, aim = true }))
+    report("move waits", wait)
+    task.wait(mover:moveTo(100, 100, 20, Enums.LerpType.Smooth))
     mover:moveToAtSpeed(50, 50, 2)
     mover:moveToWeighted(60, 60, 0.1, 5)
     mover.processMovement = false
-    print(mover.speedX, mover.speedY, mover.moveFrame, mover.movementType == Enums.MovePatternType.XY, mover.processMovement)
-    mover:cancelMovement()
+    print(mover.speedX, mover.speedY, mover.processMovement)
     task.wait(60)
     report("after", #Shot.all(), #Item.all(), #Enemy.all(), p.life)
 

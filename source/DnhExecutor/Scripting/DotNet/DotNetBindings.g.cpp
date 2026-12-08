@@ -322,16 +322,9 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_GetSpeedY", reinterpret_cast<void *>(&Stg_Move_GetSpeedY));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetDestAtSpeed", reinterpret_cast<void *>(&Stg_Move_SetDestAtSpeed));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetDestAtWeight", reinterpret_cast<void *>(&Stg_Move_SetDestAtWeight));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternXY", reinterpret_cast<void *>(&Stg_Move_AddPatternXY));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternXYAngle", reinterpret_cast<void *>(&Stg_Move_AddPatternXYAngle));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternLineSpeed", reinterpret_cast<void *>(&Stg_Move_AddPatternLineSpeed));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternLineFrame", reinterpret_cast<void *>(&Stg_Move_AddPatternLineFrame));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_AddPatternLineWeight", reinterpret_cast<void *>(&Stg_Move_AddPatternLineWeight));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_GetMoveFrame", reinterpret_cast<void *>(&Stg_Move_GetMoveFrame));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_GetMovementType", reinterpret_cast<void *>(&Stg_Move_GetMovementType));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetMotion", reinterpret_cast<void *>(&Stg_Move_SetMotion));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_SetProcessMovement", reinterpret_cast<void *>(&Stg_Move_SetProcessMovement));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_GetProcessMovement", reinterpret_cast<void *>(&Stg_Move_GetProcessMovement));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Move_Cancel", reinterpret_cast<void *>(&Stg_Move_Cancel));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetDamageRate", reinterpret_cast<void *>(&Stg_Enemy_SetDamageRate));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_GetScore", reinterpret_cast<void *>(&Stg_Info_GetScore));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Info_SetScore", reinterpret_cast<void *>(&Stg_Info_SetScore));

@@ -58,6 +58,8 @@ public:
   void SetPattern(Box<StgMovePattern> pattern);
 
   void AddPattern(uint32_t frameDelay, Box<StgMovePattern> pattern, bool mustSchedule = false);
+  // Drops the patterns added for later frames that have not started yet
+  void ClearScheduledPatterns() { scheduledPatterns_.clear(); }
 
   int GetMoveFrame() const { return frameMove_; }
 };

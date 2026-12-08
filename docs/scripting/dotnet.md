@@ -315,7 +315,9 @@ private IEnumerable<Yield> Ball(Shot ball)
 ```
 
 `Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
-`enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`.
+`enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`. Any other path is a `Motion` given with `obj.Move(motion)`:
+it replaces how the object moved (and any changes still to come), starts at once and returns a wait until its last change
+(`yield return enemy.Move(Motion.Linear(2, 90).After(60, Motion.Linear(0)));`). An enemy moves by it exactly as a bullet fired with it.
 
 ### Getting an answer from a routine
 

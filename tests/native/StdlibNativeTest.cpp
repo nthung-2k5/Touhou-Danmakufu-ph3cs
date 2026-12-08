@@ -92,10 +92,10 @@ int record(lua_State *L, const char *name) {
   X(Stg_GetCurrentRenderFps) X(Stg_IsFastMode) X(Stg_GetStageFrame) X(Stg_GetPlayerObjectID) \
   X(Stg_Move_SetAcceleration) X(Stg_Move_SetMaxSpeed) X(Stg_Move_SetAngularVelocity) X(Stg_Move_SetAngularAcceleration)       \
   X(Stg_Move_SetAngularMaxVelocity) X(Stg_Move_SetSpeedX) X(Stg_Move_SetSpeedY) X(Stg_Move_SetSpeedXY) X(Stg_Move_GetSpeedX)  \
-  X(Stg_Move_GetSpeedY) X(Stg_Move_SetDestAtSpeed) X(Stg_Move_SetDestAtWeight) X(Stg_Move_AddPatternXY)                       \
-  X(Stg_Move_AddPatternXYAngle) X(Stg_Move_AddPatternLineSpeed) X(Stg_Move_AddPatternLineFrame)                               \
-  X(Stg_Move_AddPatternLineWeight) X(Stg_Move_GetMoveFrame) X(Stg_Move_GetMovementType) X(Stg_Move_SetProcessMovement)       \
-  X(Stg_Move_GetProcessMovement) X(Stg_Move_Cancel) X(Stg_CrLaser_GetNodeCount) X(Stg_CrLaser_GetNode)                       \
+  X(Stg_Move_GetSpeedY) X(Stg_Move_SetDestAtSpeed) X(Stg_Move_SetDestAtWeight) X(Stg_Move_SetMotion)                       \
+                                \
+  X(Stg_Move_SetProcessMovement)       \
+  X(Stg_Move_GetProcessMovement) X(Stg_CrLaser_GetNodeCount) X(Stg_CrLaser_GetNode)                       \
   X(Stg_CrLaser_SetNode) X(Stg_CrLaser_SetNodePosition) X(Stg_CrLaser_SetNodeAngle) X(Stg_CrLaser_SetNodeWidthFactor)         \
   X(Stg_CrLaser_SetNodeColor) X(Stg_CrLaser_AddNode) X(Stg_CrLaser_SetTipDecrement) X(Stg_CrLaser_SetTipCapping)            \
   X(Stg_Col_IsIntersected) X(Stg_Col_GetIntersectedCount) X(Stg_Col_GetIntersectedEnemies) X(Stg_Col_GetIntersectedShots)   \
@@ -432,13 +432,11 @@ TEST_CASE("system: the window, the frame rate and the clock") {
   CHECK_MESSAGE(log == expected, join(log));
 }
 
-TEST_CASE("movement: the ObjMove setters, getters and pattern builders") {
-  gAnswers = {{"Stg_Move_GetSpeedX", 3}, {"Stg_Move_GetSpeedY", 4}, {"Stg_Move_GetMoveFrame", 12}, {"Stg_Move_GetMovementType", 2},
-              {"Stg_Move_GetProcessMovement", 1}};
+TEST_CASE("movement: the ObjMove setters and getters, and moving by a motion") {
+  gAnswers = {{"Stg_Move_GetSpeedX", 3}, {"Stg_Move_GetSpeedY", 4}, {"Stg_Move_GetProcessMovement", 1}};
   const Lines log = run(R"lua(
     local Enemy = require("@std/enemy")
-    local StgObject = require("@std/stgobject")
-    local Enums = require("@std/enums")
+    local Motion = require("@std/motion")
     local e = Enemy.fromHandle(3)
     e.acceleration = 0.1
     e.maxSpeed = 5
@@ -448,34 +446,22 @@ TEST_CASE("movement: the ObjMove setters, getters and pattern builders") {
     e.speedX = 1.5
     e.speedY = -2
     e:setSpeedXY(3, 4)
-    print(e.speedX, e.speedY, e.moveFrame, e.movementType == Enums.MovePatternType.XY, e.processMovement)
+    print(e.speedX, e.speedY, e.processMovement)
     e.processMovement = false
-    e:cancelMovement()
     e:moveToAtSpeed(10, 20, 2)
     e:moveToWeighted(30, 40, 0.05, 8)
-    e:addPatternXY(5, { speedX = 1, speedY = 2, reset = true })
-    e:addPatternXY(6, { speedX = 1, speedY = 2, accelerationX = 0.1, accelerationY = 0.2, maxSpeedX = StgObject.UNCAPPED, maxSpeedY = 3, shotDataId = 4 })
-    e:addPatternXYAngle(7, { speedX = 1, speedY = 0, angleOffset = 45, angularVelocity = 2, reset = true })
-    e:addPatternMoveTo(8, 100, 200, { speed = 3 })
-    e:addPatternMoveTo(9, 100, 200, { frames = 30, lerp = Enums.LerpType.Smooth })
-    e:addPatternMoveTo(10, 100, 200, { frames = 30 })
-    e:addPatternMoveTo(11, 1, 2, { weight = 0.1, maxSpeed = 6 })
-    print((pcall(e.addPatternMoveTo, e, 1, 0, 0, {})))
+    -- the frames until the last change, whatever order the changes were given in
+    print(e:move(Motion.linear{ speed = 2, angle = 90 }:after(60, Motion.linear{ speed = 0 }):after(20, Motion.change{ angle = 0 })))
+    print((pcall(e.move, e, {})))
   )lua");
-  const Lines expectedLog{"3\t4\t12\ttrue\ttrue", "false"};
+  const Lines expectedLog{"3	4	true", "60", "false"};
   CHECK_MESSAGE(log == expectedLog, join(log));
   const Lines expected{
       "Stg_Move_SetAcceleration(3, 0.1)", "Stg_Move_SetMaxSpeed(3, 5)", "Stg_Move_SetAngularVelocity(3, 2)",
       "Stg_Move_SetAngularAcceleration(3, 0.5)", "Stg_Move_SetAngularMaxVelocity(3, 9)", "Stg_Move_SetSpeedX(3, 1.5)",
       "Stg_Move_SetSpeedY(3, -2)", "Stg_Move_SetSpeedXY(3, 3, 4)", "Stg_Move_GetSpeedX(3)", "Stg_Move_GetSpeedY(3)",
-      "Stg_Move_GetMoveFrame(3)", "Stg_Move_GetMovementType(3)", "Stg_Move_GetProcessMovement(3)",
-      "Stg_Move_SetProcessMovement(3, 0)", "Stg_Move_Cancel(3)", "Stg_Move_SetDestAtSpeed(3, 10, 20, 2)",
-      "Stg_Move_SetDestAtWeight(3, 30, 40, 0.05, 8)",
-      "Stg_Move_AddPatternXY(3, 5, 1, 1, 2, -16777216, -16777216, -16777216, -16777216, -16777216)",
-      "Stg_Move_AddPatternXY(3, 6, 0, 1, 2, 0.1, 0.2, 16777216, 3, 4)",
-      "Stg_Move_AddPatternXYAngle(3, 7, 1, 1, 0, -16777216, -16777216, -16777216, -16777216, 45, 2, -16777216, -16777216, -16777216)",
-      "Stg_Move_AddPatternLineSpeed(3, 8, 100, 200, 3)", "Stg_Move_AddPatternLineFrame(3, 9, 100, 200, 30, 1)",
-      "Stg_Move_AddPatternLineFrame(3, 10, 100, 200, 30, 0)", "Stg_Move_AddPatternLineWeight(3, 11, 1, 2, 0.1, 6)"};
+      "Stg_Move_GetProcessMovement(3)", "Stg_Move_SetProcessMovement(3, 0)", "Stg_Move_SetDestAtSpeed(3, 10, 20, 2)",
+      "Stg_Move_SetDestAtWeight(3, 30, 40, 0.05, 8)", "Stg_Move_SetMotion(3, ?)"};
   CHECK_MESSAGE(gCalls == expected, join(gCalls));
 }
 

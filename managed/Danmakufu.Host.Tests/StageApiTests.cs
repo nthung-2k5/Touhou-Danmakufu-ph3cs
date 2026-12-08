@@ -50,7 +50,6 @@ public class StageApiTests
     [InlineData(typeof(GamepadButton), "GamepadButton")]
     [InlineData(typeof(MouseButton), "MouseButton")]
     [InlineData(typeof(TextureFilter), "TextureFilter")]
-    [InlineData(typeof(MovementType), "MovePatternType")]
     public void An_enum_has_the_numbers_of_the_luau_table(Type type, string table)
     {
         string directory = AppContext.BaseDirectory;

@@ -259,7 +259,10 @@ function (until it returns true) or a table with `poll()` (`boss.deleted`, `enem
 | `Flow.all(a, b, ...)` | wait for every one |
 | `Flow.run(f, ...)` | run `f` as a task and wait for it |
 
-`obj:moveTo(x, y, frames)` returns `frames`, so `Flow.await(boss:moveTo(cx, 60, 60))` waits for the move.
+`obj:moveTo(x, y, frames)` returns `frames`, so `Flow.await(boss:moveTo(cx, 60, 60))` waits for the move. Any other path is a
+[motion](#firing-bullets) given with `obj:move(motion)`: it replaces how the object moved (and any changes still to come), starts at
+once and returns the frames until its last change, so `task.wait(enemy:move(Motion.linear{ speed = 2, angle = 90 }:after(60,
+Motion.linear{ speed = 0 })))` flies down for a second, stops and goes on. An enemy moves by it exactly as a bullet fired with it.
 
 ## Modules
 

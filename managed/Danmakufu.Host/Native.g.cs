@@ -1921,47 +1921,11 @@ internal static unsafe partial class Native
     {
         Fn_Stg_Move_SetDestAtWeight(handle, x, y, weight, maxSpeed);
     }
-    private static delegate* unmanaged[Cdecl]<int, int, int, double, double, double, double, double, double, int, void> Fn_Stg_Move_AddPatternXY;
+    private static delegate* unmanaged[Cdecl]<int, double*, int, int> Fn_Stg_Move_SetMotion;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternXY(int handle, int frame, int reset, double speedX, double speedY, double accelX, double accelY, double maxX, double maxY, int shotDataId)
+    internal static int Stg_Move_SetMotion(int handle, double* motion, int count)
     {
-        Fn_Stg_Move_AddPatternXY(handle, frame, reset, speedX, speedY, accelX, accelY, maxX, maxY, shotDataId);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, int, double, double, double, double, double, double, double, double, double, double, int, void> Fn_Stg_Move_AddPatternXYAngle;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternXYAngle(int handle, int frame, int reset, double speedX, double speedY, double accelX, double accelY, double maxX, double maxY, double angleOffset, double angularVelocity, double angularAccel, double angularMax, int shotDataId)
-    {
-        Fn_Stg_Move_AddPatternXYAngle(handle, frame, reset, speedX, speedY, accelX, accelY, maxX, maxY, angleOffset, angularVelocity, angularAccel, angularMax, shotDataId);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, double, double, double, void> Fn_Stg_Move_AddPatternLineSpeed;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternLineSpeed(int handle, int frame, double x, double y, double speed)
-    {
-        Fn_Stg_Move_AddPatternLineSpeed(handle, frame, x, y, speed);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, double, double, int, int, void> Fn_Stg_Move_AddPatternLineFrame;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternLineFrame(int handle, int frame, double x, double y, int frames, int lerpType)
-    {
-        Fn_Stg_Move_AddPatternLineFrame(handle, frame, x, y, frames, lerpType);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, double, double, double, double, void> Fn_Stg_Move_AddPatternLineWeight;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_AddPatternLineWeight(int handle, int frame, double x, double y, double weight, double maxSpeed)
-    {
-        Fn_Stg_Move_AddPatternLineWeight(handle, frame, x, y, weight, maxSpeed);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Move_GetMoveFrame;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_Move_GetMoveFrame(int handle)
-    {
-        return Fn_Stg_Move_GetMoveFrame(handle);
-    }
-    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Move_GetMovementType;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int Stg_Move_GetMovementType(int handle)
-    {
-        return Fn_Stg_Move_GetMovementType(handle);
+        return Fn_Stg_Move_SetMotion(handle, motion, count);
     }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Move_SetProcessMovement;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1974,12 +1938,6 @@ internal static unsafe partial class Native
     internal static int Stg_Move_GetProcessMovement(int handle)
     {
         return Fn_Stg_Move_GetProcessMovement(handle);
-    }
-    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Move_Cancel;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Stg_Move_Cancel(int handle)
-    {
-        Fn_Stg_Move_Cancel(handle);
     }
     private static delegate* unmanaged[Cdecl]<int, double, double, void> Fn_Stg_Enemy_SetDamageRate;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

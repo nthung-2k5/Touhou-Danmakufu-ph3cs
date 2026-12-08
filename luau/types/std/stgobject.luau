@@ -3,46 +3,7 @@
 -- movement every such object shares - the old ObjMove_* functions.
 local Types = require("@std/types")
 local BulletSpec = require("@std/bulletspec")
-
---- What addPatternXY changes (B1..B3): what is left out stays as it is.
-export type XYPatternOptions = {
-  speedX: number?,
-  speedY: number?,
-  accelerationX: number?,
-  accelerationY: number?,
-  --- A cap of 0 caps at once: give StgObject.UNCAPPED for none.
-  maxSpeedX: number?,
-  maxSpeedY: number?,
-  shotDataId: number?,
-  --- Zero the acceleration and the caps first (what B1 does).
-  reset: boolean?,
-}
-
---- What addPatternXYAngle changes (C1..C4): the options of addPatternXY and the angle offset the velocity is turned by (degrees).
-export type XYAnglePatternOptions = {
-  speedX: number?,
-  speedY: number?,
-  accelerationX: number?,
-  accelerationY: number?,
-  maxSpeedX: number?,
-  maxSpeedY: number?,
-  angleOffset: number?,
-  angularVelocity: number?,
-  angularAcceleration: number?,
-  angularMax: number?,
-  shotDataId: number?,
-  reset: boolean?,
-}
-
---- How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an optional `lerp`), or by `weight` (with a `maxSpeed`).
-export type MoveToOptions = {
-  speed: number?,
-  frames: number?,
-  --- An Enums.LerpType (linear by default).
-  lerp: number?,
-  weight: number?,
-  maxSpeed: number?,
-}
+local Motion = require("@std/motion")
 
 --- What obj:emit takes: a bullet description, how often and how many times.
 export type EmitOptions = BulletSpec.Spec & {
@@ -91,6 +52,10 @@ export type StgObject = {
   --- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType.
   --- Returns `frames`, so the move can be waited for: Flow.await(boss:moveTo(x, y, 60)).
   moveTo: (self: StgObject, x: number, y: number, frames: number, lerp: number?) -> number,
+  --- Moves by a Motion from now on, as a bullet fired with it would, in place of how it moved and of any changes still coming: the
+  --- start at once (`aim` from where the object is), each :after change that many frames from now. Returns the frames until the
+  --- last change, so the moves can be waited for.
+  move: (self: StgObject, motion: Motion.Motion) -> number,
   --- A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do
   --- the tasks it spawns. No more `while not obj.isDeleted` loops.
   spawn: <T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task,
@@ -109,12 +74,6 @@ export type StgObject = {
   --- Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists -
   --- natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires.
   emit: (self: StgObject, options: EmitOptions) -> Emitter,
-  --- ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis.
-  addPatternXY: (self: StgObject, frame: number, options: XYPatternOptions) -> (),
-  --- ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn.
-  addPatternXYAngle: (self: StgObject, frame: number, options: XYAnglePatternOptions) -> (),
-  --- ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at a speed, in a number of frames or by weight.
-  addPatternMoveTo: (self: StgObject, frame: number, x: number, y: number, options: MoveToOptions) -> (),
   --- ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed.
   moveToAtSpeed: (self: StgObject, x: number, y: number, speed: number) -> (),
   --- ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly, `maxSpeed` the top speed.
@@ -135,14 +94,8 @@ export type StgObject = {
   speedY: number,
   --- ObjMove_SetSpeedXY
   setSpeedXY: (self: StgObject, x: number, y: number) -> (),
-  --- ObjMove_GetMoveFrame: the frames the object has moved (not counting the ones with processMovement off) (read-only).
-  moveFrame: number,
-  --- ObjMove_GetMovementType: an Enums.MovePatternType (read-only).
-  movementType: number,
   --- ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept).
   processMovement: boolean,
-  --- ObjMove_CancelMovement: the object has no movement any more (it stands still until it is given one).
-  cancelMovement: (self: StgObject) -> (),
   --- Obj_GetType: an Enums.ObjectType (read-only).
   objectType: number,
   --- Obj_GetExistFrame: the frames the object has lived (read-only).
@@ -180,7 +133,7 @@ export type StgObject = {
 }
 
 local StgObject = {}
---- The value that leaves a parameter of a movement pattern unchanged.
+--- The value that leaves a parameter of a pattern-shot transform unchanged.
 StgObject.NO_CHANGE = -0x1000000
 --- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
 StgObject.UNCAPPED = 0x1000000

@@ -5,6 +5,7 @@
 #include <cstdint>
 
 class StgStageController;
+class StgMoveObject;
 
 // Bullets described as data and fired natively: a style (shot data id, delay), a shape (where the bullets go and at which angles),
 // a motion (how each moves, and what it changes to later). Scripts build a description once and fire it in one call, whatever the
@@ -65,6 +66,9 @@ struct FireSpec {
   // then the start motion and each change, MOTION doubles each: kind, frame, aim, then (mode, a, b) for speed, angle,
   // acceleration, max speed and angular velocity. False (with the reason in `error`) for anything malformed.
   static bool parse(const double *data, int32_t count, FireSpec &out, String *error = nullptr);
+  // A motion alone (the part after the header): the start, then each change. Same rules as in parse.
+  static bool parseMotion(const double *data, int32_t count, FireMotion &start, Vec<FireMotion> &changes,
+                          String *error = nullptr);
 
   // How many shots one fire makes
   int bulletCount() const { return shape.ways * shape.stack; }
@@ -73,6 +77,10 @@ struct FireSpec {
 // Fires `spec` from (x, y): returns how many shots were made (fewer when the shot cap is reached); their handles go to `idsOut`
 // (up to `capacity`, which may be 0).
 int32_t fire(StgStageController &stage, const FireSpec &spec, float x, float y, int32_t *idsOut, int32_t capacity);
+
+// Gives `object` a motion from now on, in place of how it moved and of the changes it still had coming: the start applies at
+// once (aimed from where the object is), each change `frame` frames from now. Random numbers are drawn as for one bullet.
+void move(StgStageController &stage, StgMoveObject &object, const FireMotion &start, const Vec<FireMotion> &changes);
 
 // The same as CreateShotA1 / CreateShotA2: -1 if the shot cap is reached.
 int32_t createShotA1(StgStageController &stage, float x, float y, float speed, float angle, int32_t shotDataId, int32_t delay,

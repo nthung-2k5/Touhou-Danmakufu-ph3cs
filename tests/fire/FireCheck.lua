@@ -126,6 +126,33 @@ return {
       same("later changes are kept by every bullet of a shape", fired, made, 120)
     end
 
+    -- An enemy given a motion with move() goes where a bullet fired with it from the same point goes, changes and aim included,
+    -- even when the enemy had moved for a while before (its changes count from the move, not from its creation)
+    do
+      local Enemy = require("@std/enemy")
+      local enemy = Enemy.create(false)
+      enemy.x, enemy.y = 300, 150
+      enemy.speed, enemy.directionAngle = 1, 180
+      for _ = 1, 5 do yield() end
+      local motion = Motion.accel{ speed = 4, angle = 30, accel = -0.1, max = 1 }
+        :after(25, Motion.linear{ speed = 2, angle = 120 })
+        :after(50, Motion.change{ speed = 3, angle = 10, aim = true })
+      local wait = enemy:move(motion)
+      local bullet = Shot.fireOne(enemy.x, enemy.y, { style = DS.BALL_S_BLUE, delay = 0, motion = motion })
+      bullet.autoDelete = false
+      check("move returns the frames until the last change", wait, 50)
+      local difference = nil
+      for frame = 0, 80 do
+        local a = string.format("%.9g,%.9g", enemy.x, enemy.y)
+        local b = string.format("%.9g,%.9g", bullet.x, bullet.y)
+        if a ~= b then difference = "frame " .. frame .. ": " .. a .. " | " .. b break end
+        yield()
+      end
+      check("an enemy moves by a motion as a bullet does", difference, nil)
+      enemy:delete()
+      bullet:delete()
+    end
+
     -- Shots start `radius` from the fire point
     do
       local fired = Shot.fire(100, 300, { style = DS.BALL_S_RED, shape = Shape.ring{ n = 4, radius = 20 }, motion = Motion.linear{ speed = 0 } })

@@ -4,10 +4,11 @@ local Class = require("@std/class")
 local BulletSpec = require("@std/bulletspec")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
+local Motion = require("@std/motion")
 
 local StgObject = Class.define()
 
--- The value that leaves a parameter of a movement pattern unchanged (StgMovePattern::NO_CHANGE)
+-- The value that leaves a parameter of a pattern-shot transform unchanged (StgMovePattern::NO_CHANGE)
 StgObject.NO_CHANGE = -0x1000000
 
 -- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
@@ -147,41 +148,17 @@ function StgObject:moveTo(x, y, frames, lerp)
   return frames
 end
 
--- ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. `options`: speedX, speedY, accelerationX,
--- accelerationY, maxSpeedX, maxSpeedY, shotDataId; what is left out stays as it is. `reset` (B1) first zeroes the acceleration and the
--- caps. A cap of 0 caps at once: give StgObject.UNCAPPED for none.
-function StgObject:addPatternXY(frame, options)
-  local keep = StgObject.NO_CHANGE
-  native.Stg_Move_AddPatternXY(
-    self.handle, frame, options.reset and 1 or 0,
-    options.speedX or keep, options.speedY or keep, options.accelerationX or keep, options.accelerationY or keep,
-    options.maxSpeedX or keep, options.maxSpeedY or keep, options.shotDataId or keep)
-end
-
--- ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn. `options`
--- adds angleOffset, angularVelocity, angularAcceleration and angularMax (degrees).
-function StgObject:addPatternXYAngle(frame, options)
-  local keep = StgObject.NO_CHANGE
-  native.Stg_Move_AddPatternXYAngle(
-    self.handle, frame, options.reset and 1 or 0,
-    options.speedX or keep, options.speedY or keep, options.accelerationX or keep, options.accelerationY or keep,
-    options.maxSpeedX or keep, options.maxSpeedY or keep,
-    options.angleOffset or keep, options.angularVelocity or keep, options.angularAcceleration or keep, options.angularMax or keep,
-    options.shotDataId or keep)
-end
-
--- ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at `options.speed` (D1), in `options.frames` frames with an
--- `options.lerp` easing, an Enums.LerpType, linear by default (D2), or by weight: `options.weight` and `options.maxSpeed` (D3).
-function StgObject:addPatternMoveTo(frame, x, y, options)
-  if options.speed then
-    native.Stg_Move_AddPatternLineSpeed(self.handle, frame, x, y, options.speed)
-  elseif options.frames then
-    native.Stg_Move_AddPatternLineFrame(self.handle, frame, x, y, options.frames, options.lerp or Enums.LerpType.Linear)
-  elseif options.weight then
-    native.Stg_Move_AddPatternLineWeight(self.handle, frame, x, y, options.weight, options.maxSpeed or 0)
-  else
-    error("addPatternMoveTo needs speed, frames or weight in its options", 2)
-  end
+-- Moves by a Motion from now on (as a bullet fired with it would), in place of how it moved and of any changes it still had coming:
+-- the start at once (`aim` from where the object is), each :after change that many frames from now. Returns the frames until the
+-- last change, so the moves can be waited for: task.wait(enemy:move(Motion.linear{ speed = 2, angle = 90 }:after(60, stop))).
+function StgObject:move(motion)
+  assert(Motion.isMotion(motion), "move needs a Motion")
+  local data = {}
+  motion:_encode(data)
+  native.Stg_Move_SetMotion(self.handle, data)
+  local last = 0
+  for _, change in ipairs(motion.changes) do last = math.max(last, change.frame) end
+  return last
 end
 
 -- ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed.
@@ -211,19 +188,10 @@ property(StgObject, "speedY",
 
 function StgObject:setSpeedXY(x, y) native.Stg_Move_SetSpeedXY(self.handle, x, y) end
 
--- ObjMove_GetMoveFrame: the frames the object has moved (not counting the ones with processMovement off).
-property(StgObject, "moveFrame", function(self) return native.Stg_Move_GetMoveFrame(self.handle) end)
-
--- ObjMove_GetMovementType: an Enums.MovePatternType.
-property(StgObject, "movementType", function(self) return native.Stg_Move_GetMovementType(self.handle) end)
-
 -- ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept).
 property(StgObject, "processMovement",
   function(self) return native.Stg_Move_GetProcessMovement(self.handle) ~= 0 end,
   function(self, value) native.Stg_Move_SetProcessMovement(self.handle, value and 1 or 0) end)
-
--- ObjMove_CancelMovement: the object has no movement any more (it stands still until it is given one).
-function StgObject:cancelMovement() native.Stg_Move_Cancel(self.handle) end
 
 -- ---- what touches what (ObjCol_*) ----
 

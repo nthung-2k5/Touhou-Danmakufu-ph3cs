@@ -410,8 +410,6 @@ Enums = {
   ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 },
   -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
   ImageFormat = { Png = 0, Bmp = 1, Jpg = 2 },
-  -- How an object moves by now (StgObject.movementType)
-  MovePatternType = { Other = -1, None = 0, Angle = 1, XY = 2, XYWithAngle = 3, Line = 4, Item = 5 },
   -- The kind of an object (Obj_GetType)
   ObjectType = { Base = 0, Primitive2D = 1, Sprite2D = 2, SpriteList2D = 3, Primitive3D = 4, Sprite3D = 5, Trajectory3D = 6, ParticleList2D = 7, ParticleList3D = 8, Shader = 9, Mesh = 10, Text = 11, Sound = 12, FileText = 13, FileBinary = 14, Player = 128, SpellManage = 129, Spell = 130, Enemy = 131, EnemyBoss = 132, EnemyBossScene = 133, Shot = 134, LooseLaser = 135, StraightLaser = 136, CurveLaser = 137, ShotPattern = 138, Item = 139, Invalid = 255 },
   -- How a picture is sampled (setTextureFilter)
@@ -1648,52 +1646,6 @@ Starting stages from a package script: a package is not a stage itself, it plays
 
 Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the movement every such object shares - the old ObjMove_* functions.
 
-### Type `XYPatternOptions`
-
-What addPatternXY changes (B1..B3): what is left out stays as it is.
-
-| field | type | |
-| --- | --- | --- |
-| `speedX` | `number?` |  |
-| `speedY` | `number?` |  |
-| `accelerationX` | `number?` |  |
-| `accelerationY` | `number?` |  |
-| `maxSpeedX` | `number?` | A cap of 0 caps at once: give StgObject.UNCAPPED for none. |
-| `maxSpeedY` | `number?` |  |
-| `shotDataId` | `number?` |  |
-| `reset` | `boolean?` | Zero the acceleration and the caps first (what B1 does). |
-
-### Type `XYAnglePatternOptions`
-
-What addPatternXYAngle changes (C1..C4): the options of addPatternXY and the angle offset the velocity is turned by (degrees).
-
-| field | type | |
-| --- | --- | --- |
-| `speedX` | `number?` |  |
-| `speedY` | `number?` |  |
-| `accelerationX` | `number?` |  |
-| `accelerationY` | `number?` |  |
-| `maxSpeedX` | `number?` |  |
-| `maxSpeedY` | `number?` |  |
-| `angleOffset` | `number?` |  |
-| `angularVelocity` | `number?` |  |
-| `angularAcceleration` | `number?` |  |
-| `angularMax` | `number?` |  |
-| `shotDataId` | `number?` |  |
-| `reset` | `boolean?` |  |
-
-### Type `MoveToOptions`
-
-How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an optional `lerp`), or by `weight` (with a `maxSpeed`).
-
-| field | type | |
-| --- | --- | --- |
-| `speed` | `number?` |  |
-| `frames` | `number?` |  |
-| `lerp` | `number?` | An Enums.LerpType (linear by default). |
-| `weight` | `number?` |  |
-| `maxSpeed` | `number?` |  |
-
 ### Type `EmitOptions` (also everything in `BulletSpec.Spec`)
 
 What obj:emit takes: a bullet description, how often and how many times.
@@ -1739,6 +1691,7 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `resetShader` | `(self: StgObject) -> ()` | ObjShader_ResetShader: back to the engine's own shader. |
 | `setMaterial` | `(self: StgObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material). True if it took it (not a built-in item); resetShader takes it off. |
 | `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> number` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. Returns `frames`, so the move can be waited for: Flow.await(boss:moveTo(x, y, 60)). |
+| `move` | `(self: StgObject, motion: Motion.Motion) -> number` | Moves by a Motion from now on, as a bullet fired with it would, in place of how it moved and of any changes still coming: the start at once (`aim` from where the object is), each :after change that many frames from now. Returns the frames until the last change, so the moves can be waited for. |
 | `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |
 | `ownTask` | `(self: StgObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
@@ -1746,9 +1699,6 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `stopAnimating` | `(self: StgObject) -> ()` | Stops animating the object: it keeps the frame it shows. |
 | `anim` | `Anim` | The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true. |
 | `emit` | `(self: StgObject, options: EmitOptions) -> Emitter` | Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires. |
-| `addPatternXY` | `(self: StgObject, frame: number, options: XYPatternOptions) -> ()` | ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. |
-| `addPatternXYAngle` | `(self: StgObject, frame: number, options: XYAnglePatternOptions) -> ()` | ObjMove_AddPatternC1..C4: addPatternXY with the whole velocity turned by an angle offset (degrees) that can itself turn. |
-| `addPatternMoveTo` | `(self: StgObject, frame: number, x: number, y: number, options: MoveToOptions) -> ()` | ObjMove_AddPatternD1..D3: after `frame` frames go to (x, y), at a speed, in a number of frames or by weight. |
 | `moveToAtSpeed` | `(self: StgObject, x: number, y: number, speed: number) -> ()` | ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed. |
 | `moveToWeighted` | `(self: StgObject, x: number, y: number, weight: number, maxSpeed: number) -> ()` | ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly, `maxSpeed` the top speed. |
 | `acceleration` | `number` | ObjMove_SetAcceleration (write-only). Like the next four, it changes the movement the object has; a different kind of movement is turned into the kind that has the value, keeping the motion it had. |
@@ -1759,10 +1709,7 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `speedX` | `number` | ObjMove_SetSpeedX / GetSpeedX: the velocity along the x axis. |
 | `speedY` | `number` | ObjMove_SetSpeedY / GetSpeedY |
 | `setSpeedXY` | `(self: StgObject, x: number, y: number) -> ()` | ObjMove_SetSpeedXY |
-| `moveFrame` | `number` | ObjMove_GetMoveFrame: the frames the object has moved (not counting the ones with processMovement off) (read-only). |
-| `movementType` | `number` | ObjMove_GetMovementType: an Enums.MovePatternType (read-only). |
 | `processMovement` | `boolean` | ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept). |
-| `cancelMovement` | `(self: StgObject) -> ()` | ObjMove_CancelMovement: the object has no movement any more (it stands still until it is given one). |
 | `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
 | `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
 | `isIntersected` | `boolean` | ObjCol_IsIntersected: something touched the object last frame (read-only; shots, enemies, the player and bombs). |
