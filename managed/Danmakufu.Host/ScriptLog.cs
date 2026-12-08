@@ -37,7 +37,7 @@ internal static partial class ScriptLog
     public static void Warning(string message) => Write(Level.Warning, message);
 
     /// <summary>
-    /// Reports an exception out of a script. <paramref name="what"/> says what was running ("Task", "OnGraze handler of Boss").
+    /// Reports an exception out of a script. <paramref name="what"/> says what was running ("Task", "Events.Graze listener").
     /// An error that repeats, as one thrown every frame does, is written in full the first time and then only as it reaches
     /// 10, 100, 1000 ... times; the panel on screen counts every one. Never throws.
     /// </summary>

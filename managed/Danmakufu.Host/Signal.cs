@@ -10,9 +10,12 @@ namespace Danmakufu.Host;
 /// A listener that throws is logged and does not stop the others. Listeners connected while a fire runs are first called on the next
 /// fire.
 /// </summary>
-public sealed class Signal<T>
+public sealed class Signal<T>(string? name = null)
 {
     private readonly List<Connection> _connections = [];
+
+    /// <summary>What the signal is called in error reports (a listener that throws is logged as "&lt;name&gt; listener").</summary>
+    public string Name { get; } = name ?? "Signal";
 
     /// <summary>A listener of a signal; <see cref="Dispose"/> (or <see cref="Disconnect"/>) ends it.</summary>
     public sealed class Connection : IDisposable
@@ -69,7 +72,7 @@ public sealed class Signal<T>
             }
             catch (Exception ex)
             {
-                ScriptLog.Error("Signal listener", ex);
+                ScriptLog.Error($"{Name} listener", ex);
             }
         }
     }
@@ -110,9 +113,12 @@ public sealed class Signal<T>
 }
 
 /// <summary>A <see cref="Signal{T}"/> that carries no value.</summary>
-public sealed class Signal
+public sealed class Signal(string? name = null)
 {
-    private readonly Signal<Unit> _inner = new();
+    private readonly Signal<Unit> _inner = new(name);
+
+    /// <summary>What the signal is called in error reports.</summary>
+    public string Name => _inner.Name;
 
     /// <summary>The value a <see cref="Signal"/> carries: nothing.</summary>
     public readonly record struct Unit;
@@ -134,37 +140,56 @@ public sealed class Signal
 }
 
 /// <summary>
-/// The stage's events as signals: connect to them, or wait for them, from any script, the player or a boss step. They carry the same
-/// values as the <see cref="StageEventHandler"/> methods, which still work; the signals fire right after them. Every connection is
-/// dropped when a stage starts, so listeners never outlive their stage.
+/// The stage's events (the old language's <c>@Event</c>): connect to them, or wait for them, from any script, the player or a boss
+/// step. Listeners are called in the order they connected; one that throws is logged and the others still run. The stage drains the
+/// native event queue once a frame, before the scripts' tasks, so the objects an event names may already be deleted: check
+/// <see cref="StgObject.IsDeleted"/> before relying on one. Every connection is dropped when a stage starts, so listeners never
+/// outlive their stage: a player connects in <c>Create</c>, a stage script in <c>Initialize</c>.
 /// </summary>
 public static class Events
 {
-    /// <summary>An enemy shot ended (see <see cref="StageEventHandler.OnShotDeleted"/>).</summary>
-    public static Signal<(Shot Shot, ShotDeleteEffect Effect, int ShotDataId, float X, float Y)> ShotDeleted { get; } = new();
+    /// <summary>
+    /// An enemy shot ended (a laser reports several times, once for each item spot along it). The shot is on its way out: use it to
+    /// recognise a shot of your own, and the other values for what and where it was.
+    /// </summary>
+    public static Signal<(Shot Shot, ShotDeleteEffect Effect, int ShotDataId, float X, float Y)> ShotDeleted { get; } = new("Events.ShotDeleted");
 
     /// <summary>A shot of the player ended; Hit is what it hit, or null.</summary>
-    public static Signal<(Shot Shot, int ShotDataId, StgObject? Hit, float X, float Y)> PlayerShotDeleted { get; } = new();
+    public static Signal<(Shot Shot, int ShotDataId, StgObject? Hit, float X, float Y)> PlayerShotDeleted { get; } = new("Events.PlayerShotDeleted");
 
-    public static Signal<(Shot Shot, float X, float Y)> Graze { get; } = new();
+    /// <summary>The player grazed an enemy shot (once per shot).</summary>
+    public static Signal<(Shot Shot, float X, float Y)> Graze { get; } = new("Events.Graze");
 
     /// <summary>The player was hit (a bomb may still save them); the value is the shot or enemy that did it, or null.</summary>
-    public static Signal<StgObject?> PlayerHit { get; } = new();
+    public static Signal<StgObject?> PlayerHit { get; } = new("Events.PlayerHit");
 
     /// <summary>The hit was not saved: a miss.</summary>
-    public static Signal PlayerShootdown { get; } = new();
+    public static Signal PlayerShootdown { get; } = new("Events.PlayerShootdown");
 
     /// <summary>Back in play after a miss.</summary>
-    public static Signal PlayerRebirth { get; } = new();
+    public static Signal PlayerRebirth { get; } = new("Events.PlayerRebirth");
 
-    /// <summary>A bomb was used.</summary>
-    public static Signal PlayerSpell { get; } = new();
+    /// <summary>The Bomb key made the player use a bomb (stock already reduced, a deathbomb already honoured). The player script performs it and calls <see cref="Player.EndSpell"/> when it is over.</summary>
+    public static Signal PlayerSpell { get; } = new("Events.PlayerSpell");
 
-    public static Signal<(Item Item, ItemType Type, float X, float Y)> ItemGet { get; } = new();
+    /// <summary>The player touched an item; it is being used up.</summary>
+    public static Signal<(Item Item, ItemType Type, float X, float Y)> ItemGet { get; } = new("Events.ItemGet");
 
-    public static Signal<(Item Item, ItemType Type, int CollectType, float Parameter)> ItemCollect { get; } = new();
+    /// <summary>An item started flying to the player (CollectType is the native CollectType).</summary>
+    public static Signal<(Item Item, ItemType Type, int CollectType, float Parameter)> ItemCollect { get; } = new("Events.ItemCollect");
 
-    public static Signal<(Item Item, ItemType Type, int CancelType)> ItemCancel { get; } = new();
+    /// <summary>An item was cancelled (CancelType is the native CancelType).</summary>
+    public static Signal<(Item Item, ItemType Type, int CancelType)> ItemCancel { get; } = new("Events.ItemCancel");
+
+    /// <summary>
+    /// The pause menu came up; the stage is held. Only the engine's own pause menu sends this, not a package that handles the pause key
+    /// itself. This is not a stage frame and a replay never pauses, so change nothing the game depends on here: no gameplay state, no
+    /// gameplay random numbers, no tasks that do either. Sound and looks are fine.
+    /// </summary>
+    public static Signal PauseEnter { get; } = new("Events.PauseEnter");
+
+    /// <summary>The player chose to carry on and the stage runs again (not sent when the pause menu stops or restarts it). The limits of <see cref="PauseEnter"/> apply.</summary>
+    public static Signal PauseLeave { get; } = new("Events.PauseLeave");
 
     // When a stage starts
     internal static void Reset()
@@ -179,9 +204,11 @@ public static class Events
         ItemGet.DisconnectAll();
         ItemCollect.DisconnectAll();
         ItemCancel.DisconnectAll();
+        PauseEnter.DisconnectAll();
+        PauseLeave.DisconnectAll();
     }
 
-    // After the handlers, for each queued event
+    // For each queued event
     internal static void Fire(in StgEvent e)
     {
         switch (e.Kind)

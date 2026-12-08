@@ -178,18 +178,15 @@ public sealed class StageRun
         }
     }
 
-    // The pause menu coming up or going away, told to the same receivers as the stage events and in the same order
+    // The pause menu coming up or going away
     internal void NotifyPause(bool entered)
     {
-        foreach (StageEventHandler? handler in new StageEventHandler?[] { StageFramework.Player, _script, BossScene.Current?.ActiveStep })
-        {
-            if (entered) handler?.Notify(nameof(handler.OnPauseEnter), handler.OnPauseEnter);
-            else handler?.Notify(nameof(handler.OnPauseLeave), handler.OnPauseLeave);
-        }
+        if (entered) Events.PauseEnter.Fire();
+        else Events.PauseLeave.Fire();
     }
 
-    // Hands the native stage's events (hits, grazes, items, bombs ...) to the player, the stage script and the active boss
-    // step. It is a task of the framework, so whatever a handler starts begins on the next frame, like anything spawned by a task.
+    // Fires the signals of the native stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so whatever a
+    // listener starts begins on the next frame, like anything spawned by a task.
     private IEnumerable<Yield> DispatchEvents()
     {
         var buffer = new StgEvent[256];
@@ -201,9 +198,6 @@ public sealed class StageRun
                 count = StageEvents.Drain(buffer);
                 for (int i = 0; i < count; i++)
                 {
-                    StageFramework.Player?.Dispatch(buffer[i]);
-                    _script?.Dispatch(buffer[i]);
-                    BossScene.Current?.ActiveStep?.Dispatch(buffer[i]); // whoever made the scene: the stage script or StageRun
                     Events.Fire(buffer[i]);
                 }
             } while (count == buffer.Length);

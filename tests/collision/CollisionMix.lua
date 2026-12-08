@@ -12,6 +12,7 @@ local Player = require("@std/player")
 local Shot = require("@std/shot")
 local SpellArea = require("@std/spellarea")
 local Stage = require("@std/stage")
+local Events = require("@std/events")
 
 local checksum = 7
 local function mix(value)
@@ -19,9 +20,11 @@ local function mix(value)
 end
 
 return {
-  -- (the player's grazes and hits arrive one by one, in the order the collision pass answered them)
-  onGraze = function(_, shot) mix(shot) end,
-  onPlayerHit = function(_, other) mix(other + 500000) end,
+  initialize = function()
+    -- (the player's grazes and hits arrive one by one, in the order the collision pass answered them)
+    Events.graze:connect(function(shot) mix(shot) end)
+    Events.playerHit:connect(function(other) mix(other + 500000) end)
+  end,
 
   mainLoop = function()
     local player = Player.current()

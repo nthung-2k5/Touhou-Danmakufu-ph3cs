@@ -416,7 +416,7 @@ Enums = {
   ItemMoveType = { None = 0, ToPosition = 1, Down = 2, ToPlayer = 3, ScoreText = 4 },
   -- Which kinds of collection send an item to the player (Item.autoCollect); add them up
   ItemAutoCollect = { None = 0, CollectAll = 1, PlayerScope = 2, CollectionLine = 4, InCircle = 8, All = 15 },
-  -- Why an item set off to the player (onItemCollect) or stopped (onItemCancel)
+  -- Why an item set off to the player (Events.itemCollect) or stopped (Events.itemCancel)
   ItemCollectType = { PlayerScope = 0, CollectionLine = 1, InCircle = 2, Single = 3, CollectAll = 4 },
   ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 },
   -- The file formats a picture can be saved in (Texture.save, System.saveSnapshot)
@@ -457,7 +457,7 @@ Enums = {
   -- How a stage ended: still going, the script finished (or closed the stage) with the player alive, the player ran out of lives, or
   -- it was ended from outside (terminate)
   StageResult = { Running = 0, Cleared = 1, PlayerDown = 2, BrokenOff = 3 },
-  -- What happened on the stage (the `kind` of an event the framework dispatches to the handlers of scripts)
+  -- What happened on the stage (the `kind` of an event the framework fires as a signal of @std/events)
   StageEvent = {
     ShotDeleteImmediate = 1, ShotDeleteFade = 2, ShotDeleteToItem = 3, PlayerShotDeleted = 4, Graze = 5, PlayerHit = 6,
     PlayerShootdown = 7, PlayerRebirth = 8, PlayerSpell = 9, ItemGet = 10, ItemCollect = 11, ItemCancel = 12,
@@ -469,7 +469,7 @@ Enums = {
 
 `require("@std/events")`
 
-The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a boss step. They carry the same values as the on<Event> handlers, which still work; the signals fire right after the handlers. Every connection is dropped when a stage starts, so listeners never outlive their stage.
+The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a boss step (the old language's @Event). Listeners are called in the order they connected; one that fails is reported. Every connection is dropped when a stage starts, so listeners never outlive their stage.
 
 ### Functions
 
@@ -564,7 +564,7 @@ Use the virtual keys for that.
 
 `require("@std/item")`
 
-Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created and driven by the stage; the script hears about it through the item events (onItemGet, onItemCollect, onItemCancel). The built-in kinds are Enums.ItemType; a User item shows a picture of an item data sheet (Item.loadData).
+Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created and driven by the stage; the script hears about it through the item events (Events.itemGet, itemCollect, itemCancel). The built-in kinds are Enums.ItemType; a User item shows a picture of an item data sheet (Item.loadData).
 
 ### Functions
 
@@ -592,7 +592,7 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 | `autoCollect` | `number` | ObjItem_SetAutoCollectEnableFlags: which kinds of collection send the item to the player, Enums.ItemAutoCollect values added up (All by default; write-only). |
 | `hitRadius` | `number` | ObjItem_SetIntersectionRadius: how close the player has to come to pick the item up (16 by default; write-only). |
 | `intersectionEnable` | `boolean` | ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it. |
-| `movingToPlayer` | `boolean` | ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises onItemCollect (true) or onItemCancel (false). |
+| `movingToPlayer` | `boolean` | ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises Events.itemCollect (true) or Events.itemCancel (false). |
 | `collect` | `(self: Item) -> ()` | ObjItem_Collect: the player gets the item now, wherever it is. |
 | `autoDelete` | `boolean` | ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip (write-only). |
 | `defaultCollectMovement` | `boolean` | ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (write-only). |
@@ -1377,7 +1377,7 @@ A single bullet, laser or player shot, created and driven by the stage. Movement
 - `Shot.createLooseLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "conveyor belt" laser: grows from a fixed origin as it travels, its tail lagging behind the head.
 - `Shot.createStraightLaser(x: number, y: number, angle: number, length: number, width: number, deleteFrame: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "telegraphed beam" laser: a fixed-direction ray that appears after `delay` frames and deletes itself after `deleteFrame` frames (0 = never).
 - `Shot.createCurveLaser(x: number, y: number, speed: number, angle: number, length: number, width: number, shotDataId: number, delay: number, owner: number?): Shot?` - A "snake" laser: a trail of connected nodes following the object's own path as it moves.
-- `Shot.setDeleteEvent(effect: number, enabled: boolean)` - SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (onShotDeleted). All are on at the start.
+- `Shot.setDeleteEvent(effect: number, enabled: boolean)` - SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (Events.shotDeleted). All are on at the start.
 - `Shot.setTextureFilter(minFilter: number, magFilter: number)` - SetShotTextureFilter: how every shot picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 - `Shot.dataInfo(graphic: number, player: boolean?): ShotDataInfo?` - GetShotDataInfoA1: what the shot sheet says about a graphic (the enemy sheet, or the player's with `player` true), or nil if there is no such graphic. The source rectangle is the first frame's; angular velocities are in degrees per frame.
 

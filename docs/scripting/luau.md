@@ -18,14 +18,16 @@ A file starts with header comments and returns a table:
 --@text Shown under the title in the script list
 
 local Stage = require("@std/stage")
+local Events = require("@std/events")
 
 return {
-  initialize = function(self) end, -- optional; runs at once when the script loads
+  initialize = function(self)       -- optional; runs at once when the script loads
+    Events.graze:connect(function(shot, x, y) end) -- what happens on the stage arrives as signals
+  end,
   mainLoop = function(self)         -- optional; the script's first task
     task.wait(60)
     Stage.closeStage()
   end,
-  onGraze = function(self, event) end, -- event handlers are named on<Event>
 }
 ```
 
@@ -42,7 +44,7 @@ script list; only their headers are read.
 | `plural` | several steps in one boss fight | a table whose `mainLoop` plays `BossScene.fight { step, step }` (see `script/ExRumia/ExRumiaPlural.lua`) |
 | `stage` | a stage timeline | a table with `mainLoop`; plays boss fights as scenes (`Scene.start(Plural.fight)`, see below), ends with `Stage.closeStage()` |
 | `package` | a whole game: title, stages, menus | a table with `mainLoop`, `--@stage false`; plays stages with `Stages.start` |
-| `player` | a player character | a module returning a table with `new()`; the object it makes has `create()`, `run()` and event handlers |
+| `player` | a player character | a module returning a table with `new()`; the object it makes has `create()` (where it connects to the events it follows) and `run()` |
 
 A stage run from the script list also gets the pause menu on the pause key (Esc): resume, stop (back to the script list) or start again; a stage a package starts with `Stages.start` is paused by the package itself (see `Pause` below). Every stage gets the default player, the HUD and the ice-mountain background unless the script names others (`--@players`,
 `--@background`, `--@system`, `--@customHud`). A stage ends when its script has no task left, or at `Stage.closeStage()`, or when the
@@ -50,15 +52,12 @@ player is out of lives; 300 frames after that the end screen follows.
 
 ## Events
 
-What happens on the stage reaches the player script, the stage script and the active boss step as method calls, if they define them:
-`onShotDeleted(effect, shotDataId, x, y)`, `onPlayerShotDeleted(shot, shotDataId, hitObject, x, y)`, `onGraze(shot, x, y)`,
-`onPlayerHit(hitObject)`, `onPlayerShootdown()`, `onPlayerRebirth()`, `onPlayerSpell()`, `onItemGet(item, type, x, y)`,
-`onItemCollect(item, type, collectType, parameter)`, `onItemCancel(item, type, cancelType)`. A handler that errors is logged and does
-not stop the stage.
-
-The same events are also **signals** in `@std/events` (`Events.playerHit`, `Events.graze`, ... named like the handlers without
-`on`), fired right after the handlers with the same values. Anything can listen, not just those three scripts, and a task can wait
-for one:
+What happens on the stage (the old `@Event`) arrives as **signals** in `@std/events`: `shotDeleted(effect, shotDataId, x, y)`,
+`playerShotDeleted(shot, shotDataId, hitObject, x, y)`, `graze(shot, x, y)`, `playerHit(hitObject)`, `playerShootdown()`,
+`playerRebirth()`, `playerSpell()`, `itemGet(item, type, x, y)`, `itemCollect(item, type, collectType, parameter)`,
+`itemCancel(item, type, cancelType)`. Any script can listen, and a task can wait for one. Connect in `initialize` (a player, in
+`create()`): every connection is dropped when a stage starts. Events are drained once a frame before the scripts' tasks, so an object
+an event names may already be deleted. There are no `on<Event>` handler methods any more.
 
 ```lua
 local Events = require("@std/events")
@@ -69,7 +68,8 @@ local by = Flow.await(Events.playerHit)                            -- the next h
 ```
 
 `@std/signal` makes signals of your own (`Signal.new()`, `:connect(fn, owner)`, `:once`, `:fire(...)`, `connection:disconnect()`).
-A listener that errors is logged and the others still run. Every connection to `Events` is dropped when a stage starts.
+A listener that errors is logged and the others still run. A signal of your own is also how scripts tell each other things (the
+old `NotifyEvent`): share it through a module both `require`.
 
 ## Coordinates and drawing order
 

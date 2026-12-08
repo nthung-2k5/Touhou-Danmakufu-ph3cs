@@ -58,7 +58,7 @@ public sealed partial class Shot : StgObject
     private Shot(int handle) : base(handle) { }
 
     /// <summary>
-    /// SetShotDeleteEventEnable: whether shots that disappear in this way raise their stage event (OnShotDeleted). All are on at the
+    /// SetShotDeleteEventEnable: whether shots that disappear in this way raise their stage event (Events.ShotDeleted). All are on at the
     /// start.
     /// </summary>
     public static void SetDeleteEvent(ShotDeleteEffect effect, bool enable) => Stg_SetShotDeleteEventEnable((int)effect, enable ? 1 : 0);

@@ -1,6 +1,6 @@
 --!strict
 -- Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created
--- and driven by the stage; the script hears about it through the item events (onItemGet, onItemCollect, onItemCancel). The built-in
+-- and driven by the stage; the script hears about it through the item events (Events.itemGet, itemCollect, itemCancel). The built-in
 -- kinds are Enums.ItemType; a User item shows a picture of an item data sheet (Item.loadData).
 local StgObject = require("@std/stgobject")
 local Enums = require("@std/enums")
@@ -20,7 +20,7 @@ export type Item = StgObject.StgObject & {
   hitRadius: number,
   --- ObjItem_SetIntersectionEnable / GetIntersectionEnable: whether the player picks the item up by touching it.
   intersectionEnable: boolean,
-  --- ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises onItemCollect (true) or onItemCancel (false).
+  --- ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is on its way to the player. Setting it raises Events.itemCollect (true) or Events.itemCancel (false).
   movingToPlayer: boolean,
   --- ObjItem_Collect: the player gets the item now, wherever it is.
   collect: (self: Item) -> (),

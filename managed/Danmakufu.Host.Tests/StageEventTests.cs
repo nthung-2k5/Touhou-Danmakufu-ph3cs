@@ -3,39 +3,39 @@ using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
-public class StageEventTests
+/// <summary>The stage's events reach scripts as signals only (Events). These fire the static signals, so they run on their own.</summary>
+[CollectionDefinition("StageEvents", DisableParallelization = true)]
+[Collection("StageEvents")]
+public class StageEventTests : IDisposable
 {
-    private sealed class Recorder : StageEventHandler
+    // Connects a listener to every stage event and records what it hears
+    private sealed class Recorder
     {
         public readonly List<string> Calls = [];
 
         // The test machine's culture must not decide how a float prints
         private static string Inv(FormattableString text) => FormattableString.Invariant(text);
 
-        // Objects print as their type and handle (a test may read Handle: it can see the host's internals through a subclass cast)
+        // Objects print as their type and handle
         private static string Id(StgObject? obj) => obj is null ? "none" : $"{obj.GetType().Name}#{obj.GetHashCode()}";
 
-        public override void OnShotDeleted(Shot shot, ShotDeleteEffect effect, int shotDataId, float x, float y) =>
-            Calls.Add(Inv($"deleted {Id(shot)} {effect} {shotDataId} {x},{y}"));
-
-        public override void OnPlayerShotDeleted(Shot shot, int shotDataId, StgObject? hit, float x, float y) =>
-            Calls.Add(Inv($"pshot {Id(shot)} {shotDataId} hit {Id(hit)}"));
-
-        public override void OnGraze(Shot shot, float x, float y) => Calls.Add(Inv($"graze {Id(shot)} {x},{y}"));
-
-        public override void OnPlayerHit(StgObject? source) => Calls.Add($"hit by {Id(source)}");
-
-        public override void OnPlayerShootdown() => Calls.Add("shootdown");
-
-        public override void OnPlayerSpell() => throw new InvalidOperationException("a script bug");
-
-        public override void OnItemGet(Item item, ItemType type, float x, float y) => Calls.Add($"item {Id(item)} {type}");
-
-        public override void OnItemCollect(Item item, ItemType type, int collectType, float parameter) =>
-            Calls.Add(Inv($"collect {Id(item)} {type} {collectType} {parameter}"));
-
-        public override void OnItemCancel(Item item, ItemType type, int cancelType) => Calls.Add($"cancel {Id(item)} {type} {cancelType}");
+        public Recorder()
+        {
+            Events.ShotDeleted.Connect(e => Calls.Add(Inv($"deleted {Id(e.Shot)} {e.Effect} {e.ShotDataId} {e.X},{e.Y}")));
+            Events.PlayerShotDeleted.Connect(e => Calls.Add(Inv($"pshot {Id(e.Shot)} {e.ShotDataId} hit {Id(e.Hit)}")));
+            Events.Graze.Connect(e => Calls.Add(Inv($"graze {Id(e.Shot)} {e.X},{e.Y}")));
+            Events.PlayerHit.Connect(source => Calls.Add($"hit by {Id(source)}"));
+            Events.PlayerShootdown.Connect(() => Calls.Add("shootdown"));
+            Events.PlayerSpell.Connect(() => throw new InvalidOperationException("a script bug"));
+            Events.ItemGet.Connect(e => Calls.Add($"item {Id(e.Item)} {e.Type}"));
+            Events.ItemCollect.Connect(e => Calls.Add(Inv($"collect {Id(e.Item)} {e.Type} {e.CollectType} {e.Parameter}")));
+            Events.ItemCancel.Connect(e => Calls.Add($"cancel {Id(e.Item)} {e.Type} {e.CancelType}"));
+        }
     }
+
+    public StageEventTests() => Events.Reset();
+
+    public void Dispose() => Events.Reset();
 
     private static StgEvent Event(
         StageEventKind kind, int objectId = -1, int a = 0, int b = 0, float x = 0, float y = 0, float value = 0,
@@ -57,20 +57,20 @@ public class StageEventTests
     }
 
     [Fact]
-    public void Events_reach_the_matching_handler_with_their_fields()
+    public void Events_reach_the_listeners_of_their_signal_with_their_fields()
     {
         var r = new Recorder();
 
-        r.Dispatch(Event(StageEventKind.ShotDeleteFade, objectId: 2, a: 7, x: 1, y: 2));
-        r.Dispatch(Event(StageEventKind.PlayerShotDeleted, objectId: 3, a: 4, b: 5, hit: StageObjectKind.EnemyBoss));
-        r.Dispatch(Event(StageEventKind.PlayerShotDeleted, objectId: 3, a: 4, b: -1));
-        r.Dispatch(Event(StageEventKind.Graze, objectId: 9, x: 10, y: 20));
-        r.Dispatch(Event(StageEventKind.PlayerHit, b: 11, hit: StageObjectKind.CurveLaser));
-        r.Dispatch(Event(StageEventKind.PlayerHit, b: -1));
-        r.Dispatch(Event(StageEventKind.PlayerShootdown));
-        r.Dispatch(Event(StageEventKind.ItemGet, objectId: 6, a: (int)ItemType.Power));
-        r.Dispatch(Event(StageEventKind.ItemCollect, objectId: 6, a: (int)ItemType.Point, b: 2, value: 1.5f));
-        r.Dispatch(Event(StageEventKind.ItemCancel, objectId: 6, a: (int)ItemType.Point, b: 3));
+        Events.Fire(Event(StageEventKind.ShotDeleteFade, objectId: 2, a: 7, x: 1, y: 2));
+        Events.Fire(Event(StageEventKind.PlayerShotDeleted, objectId: 3, a: 4, b: 5, hit: StageObjectKind.EnemyBoss));
+        Events.Fire(Event(StageEventKind.PlayerShotDeleted, objectId: 3, a: 4, b: -1));
+        Events.Fire(Event(StageEventKind.Graze, objectId: 9, x: 10, y: 20));
+        Events.Fire(Event(StageEventKind.PlayerHit, b: 11, hit: StageObjectKind.CurveLaser));
+        Events.Fire(Event(StageEventKind.PlayerHit, b: -1));
+        Events.Fire(Event(StageEventKind.PlayerShootdown));
+        Events.Fire(Event(StageEventKind.ItemGet, objectId: 6, a: (int)ItemType.Power));
+        Events.Fire(Event(StageEventKind.ItemCollect, objectId: 6, a: (int)ItemType.Point, b: 2, value: 1.5f));
+        Events.Fire(Event(StageEventKind.ItemCancel, objectId: 6, a: (int)ItemType.Point, b: 3));
 
         Assert.Equal(
             [
@@ -116,34 +116,35 @@ public class StageEventTests
     }
 
     [Fact]
-    public void A_throwing_handler_does_not_stop_the_events_after_it()
+    public void A_throwing_listener_does_not_stop_the_events_after_it()
     {
         var r = new Recorder();
 
-        r.Dispatch(Event(StageEventKind.PlayerSpell)); // OnPlayerSpell throws
-        r.Dispatch(Event(StageEventKind.PlayerShootdown));
+        Events.Fire(Event(StageEventKind.PlayerSpell)); // its listener throws
+        Events.Fire(Event(StageEventKind.PlayerShootdown));
 
         Assert.Equal(["shootdown"], r.Calls);
     }
 
     [Fact]
-    public void A_throwing_notification_is_caught_too()
+    public void A_stage_start_drops_every_listener()
     {
         var r = new Recorder();
+        Events.Reset();
 
-        r.Notify("OnTimeout", () => throw new InvalidOperationException("a script bug"));
-        r.Notify("OnPauseEnter", () => r.Calls.Add("after"));
+        Events.Fire(Event(StageEventKind.PlayerShootdown));
+        Events.PauseEnter.Fire();
 
-        Assert.Equal(["after"], r.Calls);
+        Assert.Empty(r.Calls);
     }
 
     [Fact]
-    public void Unhandled_kinds_are_ignored()
+    public void Unheard_kinds_are_ignored()
     {
         var r = new Recorder();
 
-        r.Dispatch(Event(StageEventKind.PlayerRebirth)); // not overridden: the base no-op
-        r.Dispatch(Event((StageEventKind)999));
+        Events.Fire(Event(StageEventKind.PlayerRebirth)); // no listener
+        Events.Fire(Event((StageEventKind)999));
 
         Assert.Empty(r.Calls);
     }

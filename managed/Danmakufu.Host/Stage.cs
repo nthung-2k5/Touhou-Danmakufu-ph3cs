@@ -112,7 +112,7 @@ public static partial class Stage
 
     /// <summary>
     /// SetDefaultBonusItemEnable: whether a shot cleared into an item makes the engine's own bonus item. Off, make your own in
-    /// <see cref="StageEventHandler.OnShotDeleted"/>.
+    /// <see cref="Events.ShotDeleted"/>.
     /// </summary>
     public static void SetDefaultBonusItems(bool enable) => Stg_SetDefaultBonusItemEnable(enable ? 1 : 0);
 

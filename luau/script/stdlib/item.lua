@@ -1,6 +1,6 @@
 -- Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created
 -- and driven by the stage (it falls, flies to the player when collected, is picked up ...); the script hears about it through the
--- item events (onItemGet, onItemCollect, onItemCancel). The built-in kinds are Enums.ItemType; a User item shows a picture of an
+-- item events (Events.itemGet, itemCollect, itemCancel). The built-in kinds are Enums.ItemType; a User item shows a picture of an
 -- item data sheet (Item.loadData).
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
@@ -100,7 +100,7 @@ property(Item, "intersectionEnable",
   function(self, value) native.Stg_Item_SetIntersectionEnable(self.handle, value and 1 or 0) end)
 
 -- ObjItem_SetMoveToPlayer / IsMoveToPlayer: whether the item is being collected - on its way to the player. Setting it true raises
--- onItemCollect (Enums.ItemCollectType.Single), false onItemCancel (Enums.ItemCancelType.Single), as collection would.
+-- Events.itemCollect (Enums.ItemCollectType.Single), false Events.itemCancel (Enums.ItemCancelType.Single), as collection would.
 property(Item, "movingToPlayer",
   function(self) return native.Stg_Item_IsMoveToPlayer(self.handle) ~= 0 end,
   function(self, value) native.Stg_Item_SetMoveToPlayer(self.handle, value and 1 or 0) end)
@@ -112,7 +112,7 @@ function Item:collect() native.Stg_Item_Collect(self.handle) end
 property(Item, "autoDelete", nil, function(self, value) native.Stg_Item_SetAutoDelete(self.handle, value and 1 or 0) end)
 
 -- ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (true by default). False leaves
--- the flight to the script, which hears of the collection in onItemCollect. Write-only.
+-- the flight to the script, which hears of the collection in Events.itemCollect. Write-only.
 property(Item, "defaultCollectMovement", nil,
   function(self, value) native.Stg_Item_SetDefaultCollectMovement(self.handle, value and 1 or 0) end)
 

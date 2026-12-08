@@ -8,7 +8,7 @@ namespace Danmakufu.Host;
 /// <c>@Initialize</c>/<c>@MainLoop</c> script events. Mark the subclass with <see cref="ScriptAttribute"/> so the
 /// script-select screen lists it.
 /// </summary>
-public abstract class DanmakufuScript : StageEventHandler
+public abstract class DanmakufuScript
 {
     private TaskManager? _tasks;
     private StageRun? _stage; // set when the engine runs this script as a stage (see EngineStart)

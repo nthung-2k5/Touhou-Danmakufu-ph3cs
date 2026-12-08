@@ -229,17 +229,6 @@ int stageInfo(lua_State *L) {
   return 1;
 }
 
-// stage.scriptTable(): the table the stage script returned (nil for a boss step, which has no script of its own)
-int stageScriptTable(lua_State *L) {
-  const LuauStage &stage = currentStage(L);
-  if (stage.stageScript()) {
-    stage.stageScript()->pushTable(L);
-  } else {
-    lua_pushnil(L);
-  }
-  return 1;
-}
-
 // stage.close(): the stage ends at once (the old CloseStgScene)
 int stageClose(lua_State *L) {
   currentStage(L).requestClose();
@@ -439,7 +428,6 @@ int stageReleaseStage(lua_State *L) {
 
 const NativeEntry STAGE_NATIVES[] = {
   {"info", stageInfo},
-  {"scriptTable", stageScriptTable},
   {"close", stageClose},
   {"sceneDone", stageSceneDone},
   {"isReplay", stageIsReplay},

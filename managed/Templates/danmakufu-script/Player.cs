@@ -4,7 +4,7 @@ namespace MyScript;
 
 /// <summary>
 /// A player (a character): creates the player object and drives it - pose, shots, bombs. The engine moves the player with the arrow
-/// keys and tells this script what happens to it (<c>OnPlayerSpell</c>, <c>OnPlayerHit</c>, ...). It is listed by the player-select
+/// keys; this script follows what happens to it through the stage's signals (<c>Events.PlayerSpell</c>, <c>Events.PlayerHit</c>, ...). It is listed by the player-select
 /// screen, and a stage uses the one chosen there.
 ///
 /// It borrows the picture and the shot sheet of the engine's default player (Rumia), so that it plays at once: replace
@@ -29,6 +29,10 @@ public sealed class MyPlayer : PlayerScript
         Player.SetSourceRect(Pose);
         Player.SetDestRect(new RectF(-Pose.Width / 2, -Pose.Height / 2, Pose.Width, Pose.Height));
         Player.AddIntersectionCircle(0, 0, 1, 20); // a hit circle of radius 1, and a graze ring 20 outside it
+
+        Events.PlayerSpell.Connect(Bomb);
+        Events.PlayerShootdown.Connect(StageFramework.CountShootdown); // the player was hit and no bomb saved it: a miss
+        Events.PlayerRebirth.Connect(Rebirth);
     }
 
     /// <summary>Starts the player's tasks in the stage framework's task manager.</summary>
@@ -54,18 +58,15 @@ public sealed class MyPlayer : PlayerScript
     }
 
     // The bomb: the engine already checked the stock (Player.Spell) - clear every enemy shot and be invincible for three seconds
-    public override void OnPlayerSpell()
+    private void Bomb()
     {
         StageFramework.CountBomb(); // a spell card is not "captured" if the player bombed
         Player.SetInvincibilityFrame(180);
         Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.Fade, ShotOwner.Enemy, Player.X, Player.Y);
     }
 
-    // The player was hit and no bomb saved it: it counts as a miss
-    public override void OnPlayerShootdown() => StageFramework.CountShootdown();
-
     // Back in play after a miss: a fresh bomb stock and a moment of invincibility
-    public override void OnPlayerRebirth()
+    private void Rebirth()
     {
         Player.Spell = 3;
         Player.SetInvincibilityFrame(180);

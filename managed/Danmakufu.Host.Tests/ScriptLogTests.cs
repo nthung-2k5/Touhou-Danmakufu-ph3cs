@@ -81,17 +81,14 @@ public class ScriptLogTests : IDisposable
         Assert.Contains("at ScriptLogTests.A_lambda_is_named_after_the_method_it_is_in (ScriptLogTests.cs:", summary);
     }
 
-    private sealed class Handler : StageEventHandler
-    {
-        public override void OnPlayerShootdown() => Throw($"{Marker} in a handler");
-    }
-
     [Fact]
-    public void A_handler_error_says_which_handler_of_which_class()
+    public void A_listener_error_says_which_signal()
     {
-        new Handler().Dispatch(new StgEvent { Kind = StageEventKind.PlayerShootdown });
+        var shootdown = new Signal("Events.PlayerShootdown");
+        shootdown.Connect(() => Throw($"{Marker} in a listener"));
+        shootdown.Fire();
 
-        Assert.StartsWith($"PlayerShootdown handler of Handler: ArgumentException: {Marker} in a handler\n    at ", Assert.Single(_shown));
+        Assert.StartsWith($"Events.PlayerShootdown listener: ArgumentException: {Marker} in a listener\n    at ", Assert.Single(_shown));
     }
 
     [Fact]

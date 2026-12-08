@@ -217,7 +217,7 @@ public sealed class BossScene
     {
         if (_active is null || _active.Spell) return;
         _active.Spell = true;
-        _active.Step.Notify(nameof(BossStep.OnSpellStarted), _active.Step.OnSpellStarted);
+        ScriptCall.Guarded(_active.Step, nameof(BossStep.OnSpellStarted), _active.Step.OnSpellStarted);
         SpellStarted?.Invoke();
     }
 
@@ -277,7 +277,7 @@ public sealed class BossScene
         {
             foreach (Enemy boss in cur.Bosses) boss.Life = 0;
         }
-        if (zeroTimer) cur.Step.Notify(nameof(BossStep.OnTimeout), cur.Step.OnTimeout);
+        if (zeroTimer) ScriptCall.Guarded(cur.Step, nameof(BossStep.OnTimeout), cur.Step.OnTimeout);
 
         bool ready = cur.Step.RequireAllDown
             ? cur.Bosses.All(b => b.IsDeleted || b.Life <= 0)
@@ -297,7 +297,7 @@ public sealed class BossScene
                 long score = SpellScore;
                 bonus = score;
                 Stage.AddScore(score);
-                cur.Step.Notify(nameof(BossStep.OnSpellGained), () => cur.Step.OnSpellGained(score));
+                ScriptCall.Guarded(cur.Step, nameof(BossStep.OnSpellGained), () => cur.Step.OnSpellGained(score));
                 SpellGained?.Invoke(score);
             }
         }
@@ -310,7 +310,7 @@ public sealed class BossScene
         Running? old = _active;
         if (old is not null)
         {
-            old.Step.Notify(nameof(BossStep.OnStepEnded), old.Step.OnStepEnded);
+            ScriptCall.Guarded(old.Step, nameof(BossStep.OnStepEnded), old.Step.OnStepEnded);
             StepEnded?.Invoke();
             if (old.Tasks.Count == 0) _running.Remove(old); // now, so that the scene ends in the frame its last step does
         }

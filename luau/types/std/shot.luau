@@ -189,7 +189,7 @@ export type ShotDataInfo = {
   hitCircles: { { x: number, y: number, radius: number } },
 }
 
---- SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (onShotDeleted). All are on at the start.
+--- SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event (Events.shotDeleted). All are on at the start.
 function Shot.setDeleteEvent(effect: number, enabled: boolean): () end
 --- SetShotTextureFilter: how every shot picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 function Shot.setTextureFilter(minFilter: number, magFilter: number): () end

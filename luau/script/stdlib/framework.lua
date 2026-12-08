@@ -1,6 +1,6 @@
 -- The stage framework: what the original engine supplied around every stage script through its default system and player scripts
--- (script/default_system, script/player/default_player) - the shot sheet, the player and the background - plus the dispatch of the
--- stage's events to the scripts' handlers and, for a boss-step script, the boss scene that plays it.
+-- (script/default_system, script/player/default_player) - the shot sheet, the player and the background - plus the stage's events,
+-- fired as the signals of @std/events, and, for a boss-step script, the boss scene that plays it.
 --
 -- The engine loads this script before the stage script, as a script of its own: what it starts with task.spawn runs first in every
 -- frame, before the stage script's tasks, in the order it is started here. Do not load it yourself.
@@ -18,66 +18,41 @@ local ShotDeleteEffect = Enums.ShotDeleteEffect
 
 local DEFAULT_SYSTEM = "script/default_system/"
 
--- The handler of each kind of event, and what it is called with. A script (or the player, or a boss step) names the ones it cares
--- about: onShotDeleted(effect, shotDataId, x, y), onPlayerShotDeleted(shot, shotDataId, hitObject, x, y), onGraze(shot, x, y),
--- onPlayerHit(hitObject), onPlayerShootdown(), onPlayerRebirth(), onPlayerSpell(), onItemGet(item, type, x, y),
--- onItemCollect(item, type, collectType, parameter), onItemCancel(item, type, cancelType).
--- Each entry: the handler's name, what it is called with, and the signal of @std/events fired with the same values.
-local HANDLERS = {
-  [EVENT.ShotDeleteImmediate] = { "onShotDeleted", function(e) return ShotDeleteEffect.Immediate, e.a, e.x, e.y end, "shotDeleted" },
-  [EVENT.ShotDeleteFade] = { "onShotDeleted", function(e) return ShotDeleteEffect.Fade, e.a, e.x, e.y end, "shotDeleted" },
-  [EVENT.ShotDeleteToItem] = { "onShotDeleted", function(e) return ShotDeleteEffect.ConvertToItem, e.a, e.x, e.y end, "shotDeleted" },
-  [EVENT.PlayerShotDeleted] = { "onPlayerShotDeleted", function(e) return e.objectId, e.a, e.b, e.x, e.y end, "playerShotDeleted" },
-  [EVENT.Graze] = { "onGraze", function(e) return e.objectId, e.x, e.y end, "graze" },
-  [EVENT.PlayerHit] = { "onPlayerHit", function(e) return e.b end, "playerHit" },
-  [EVENT.PlayerShootdown] = { "onPlayerShootdown", function() end, "playerShootdown" },
-  [EVENT.PlayerRebirth] = { "onPlayerRebirth", function() end, "playerRebirth" },
-  [EVENT.PlayerSpell] = { "onPlayerSpell", function() end, "playerSpell" },
-  [EVENT.ItemGet] = { "onItemGet", function(e) return e.objectId, e.a, e.x, e.y end, "itemGet" },
-  [EVENT.ItemCollect] = { "onItemCollect", function(e) return e.objectId, e.a, e.b, e.value end, "itemCollect" },
-  [EVENT.ItemCancel] = { "onItemCancel", function(e) return e.objectId, e.a, e.b end, "itemCancel" },
+-- The signal of @std/events each kind of event fires, and the values it fires with: shotDeleted(effect, shotDataId, x, y),
+-- playerShotDeleted(shot, shotDataId, hitObject, x, y), graze(shot, x, y), playerHit(hitObject), playerShootdown(), playerRebirth(),
+-- playerSpell(), itemGet(item, type, x, y), itemCollect(item, type, collectType, parameter), itemCancel(item, type, cancelType).
+local SIGNALS = {
+  [EVENT.ShotDeleteImmediate] = { "shotDeleted", function(e) return ShotDeleteEffect.Immediate, e.a, e.x, e.y end },
+  [EVENT.ShotDeleteFade] = { "shotDeleted", function(e) return ShotDeleteEffect.Fade, e.a, e.x, e.y end },
+  [EVENT.ShotDeleteToItem] = { "shotDeleted", function(e) return ShotDeleteEffect.ConvertToItem, e.a, e.x, e.y end },
+  [EVENT.PlayerShotDeleted] = { "playerShotDeleted", function(e) return e.objectId, e.a, e.b, e.x, e.y end },
+  [EVENT.Graze] = { "graze", function(e) return e.objectId, e.x, e.y end },
+  [EVENT.PlayerHit] = { "playerHit", function(e) return e.b end },
+  [EVENT.PlayerShootdown] = { "playerShootdown", function() end },
+  [EVENT.PlayerRebirth] = { "playerRebirth", function() end },
+  [EVENT.PlayerSpell] = { "playerSpell", function() end },
+  [EVENT.ItemGet] = { "itemGet", function(e) return e.objectId, e.a, e.x, e.y end },
+  [EVENT.ItemCollect] = { "itemCollect", function(e) return e.objectId, e.a, e.b, e.value end },
+  [EVENT.ItemCancel] = { "itemCancel", function(e) return e.objectId, e.a, e.b end },
 }
 
 -- Fires the signal of the event, if anyone listens (listeners that fail are reported by the signal).
 local function fireSignal(event)
-  local entry = HANDLERS[event.kind]
+  local entry = SIGNALS[event.kind]
   if entry == nil then return end
-  local signal = Events[entry[3]]
+  local signal = Events[entry[1]]
   if signal:listenerCount() > 0 then signal:fire(entry[2](event)) end
 end
 
--- Calls the handler of `target` for the event, if it has one. A handler that fails is reported and does not stop the stage.
-local function dispatch(target, event)
-  if target == nil then return end
-
-  local entry = HANDLERS[event.kind]
-  if entry == nil then return end
-
-  local handler = target[entry[1]]
-  if handler == nil then return end
-
-  local ok, err = pcall(handler, target, entry[2](event))
-  if not ok then warn(entry[1] .. " handler failed: " .. tostring(err)) end
-end
-
--- Hands the stage's events (hits, grazes, items, bombs ...) to the player, the stage script and the active boss step. It is a task
--- of the framework, so whatever a handler starts begins on the next frame, like anything spawned by a task.
+-- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so whatever a listener
+-- starts begins on the next frame, like anything spawned by a task.
 local function dispatchEvents()
   while true do
     local count
     repeat
       local events = native.Stg_DrainEvents(256)
       count = #events
-
-      local scriptTable = stage.scriptTable()
-      local scene = BossScene.current -- whoever made it: the stage script, or the framework for a boss-step script
-      for i = 1, count do
-        local event = events[i]
-        dispatch(State.player, event)
-        dispatch(scriptTable, event)
-        dispatch(scene and scene:activeStep(), event)
-        fireSignal(event)
-      end
+      for i = 1, count do fireSignal(events[i]) end
     until count < 256
 
     yield()
@@ -94,7 +69,7 @@ return {
     -- first, so the other tasks see this frame's events handled
     task.spawn(dispatchEvents)
 
-    -- The player is a module of its own: a table with new(), which makes an object with create(), run() and event handlers
+    -- The player is a module of its own: a table with new(), which makes an object with create() and run()
     local playerModule = require(info.playerPath)
 
     -- The default enemy shot sheet; the DS ids refer to it

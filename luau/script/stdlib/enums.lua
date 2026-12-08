@@ -39,7 +39,7 @@ Enums.ItemMoveType = { None = 0, ToPosition = 1, Down = 2, ToPlayer = 3, ScoreTe
 -- Which kinds of collection send an item to the player (Item.autoCollect, ObjItem_SetAutoCollectEnableFlags); add them up
 Enums.ItemAutoCollect = { None = 0, CollectAll = 1, PlayerScope = 2, CollectionLine = 4, InCircle = 8, All = 15 }
 
--- Why an item set off to the player (the collectType of onItemCollect) or stopped (the cancelType of onItemCancel)
+-- Why an item set off to the player (the collectType of Events.itemCollect) or stopped (the cancelType of Events.itemCancel)
 Enums.ItemCollectType = { PlayerScope = 0, CollectionLine = 1, InCircle = 2, Single = 3, CollectAll = 4 }
 Enums.ItemCancelType = { PlayerDead = 0, Single = 1, CancelAll = 2 }
 
@@ -102,7 +102,7 @@ Enums.PlayerState = { Normal = 0, Hit = 1, Down = 2, End = 3 }
 -- was ended from outside (terminate)
 Enums.StageResult = { Running = 0, Cleared = 1, PlayerDown = 2, BrokenOff = 3 }
 
--- What happened on the stage (the `kind` of an event the framework dispatches to the handlers of scripts)
+-- What happened on the stage (the `kind` of an event the framework fires as a signal of @std/events)
 Enums.StageEvent = {
   ShotDeleteImmediate = 1, ShotDeleteFade = 2, ShotDeleteToItem = 3, PlayerShotDeleted = 4, Graze = 5, PlayerHit = 6,
   PlayerShootdown = 7, PlayerRebirth = 8, PlayerSpell = 9, ItemGet = 10, ItemCollect = 11, ItemCancel = 12,

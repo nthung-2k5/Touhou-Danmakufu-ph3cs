@@ -535,38 +535,43 @@ A player script is configured from parts rather than written as one state machin
 
 ## Events
 
-The old `@Event` handlers are virtual methods: override the ones you care about.
+What happens on the stage (the old `@Event`) arrives as **signals** in `Events`; any script, the player or a boss step connects to
+the ones it cares about, and a task can wait for one:
 
 ```csharp
-public override void OnGraze(Shot shot, float x, float y) => _grazed++;
+public override void Initialize()
+{
+    Events.Graze.Connect(e => _grazed++);
+    Events.PlayerHit.Connect(by => AddTask(Flash()), owner: Boss);   // ends by itself once the boss is deleted
+}
 
-public override void OnPlayerSpell() => AddTask(Bomb());   // a handler cannot yield: start a task for anything that takes time
+var by = new Result<StgObject?>();
+yield return Events.PlayerHit.Next(by);                               // the next hit, and what hit
 ```
 
-A handler that throws is logged, and the stage carries on.
+A listener cannot yield: start a task for anything that takes time. One that throws is logged (as `Events.Graze listener`), and the
+others still run. Every connection is dropped when a stage starts, so connect in `Initialize` (a player, in `Create`).
 
 ### What happens on the stage
 
-The **player script**, the **stage script** and the **active boss step** get these, in that order:
-
-| Method | Old event | When |
-| --- | --- | --- |
-| `OnShotDeleted(shot, effect, shotDataId, x, y)` | `EV_DELETE_SHOT_IMMEDIATE`, `_FADE`, `_TO_ITEM` | an enemy shot is removed by the game (not by your own `Delete()`); a laser reports several, one for each item spot along it |
-| `OnPlayerShotDeleted(shot, shotDataId, hit, x, y)` | `EV_DELETE_SHOT_PLAYER` | a shot of the player ends; `hit` is the `Enemy` or enemy `Shot` it hit, or null |
-| `OnGraze(shot, x, y)` | `EV_GRAZE` | the player grazes a shot (once per shot) |
-| `OnPlayerHit(source)` | `EV_HIT` | the player is hit and the deathbomb window opens; `source` is the `Shot` or `Enemy` that did it, or null if unknown |
-| `OnPlayerShootdown()` | `EV_PLAYER_SHOOTDOWN` | the window ran out and a life is lost |
-| `OnPlayerRebirth()` | `EV_PLAYER_REBIRTH` | the player is back in play |
-| `OnPlayerSpell()` | `EV_PLAYER_SPELL` | the player bombs |
-| `OnItemGet(item, type, x, y)` | `EV_GET_ITEM` | the player touches an item |
-| `OnItemCollect(item, type, collectType, parameter)` | `EV_COLLECT_ITEM` | an item starts flying to the player |
-| `OnItemCancel(item, type, cancelType)` | `EV_CANCEL_ITEM` | an item is cancelled |
+| Signal | Value | Old event | When |
+| --- | --- | --- | --- |
+| `ShotDeleted` | `(Shot, Effect, ShotDataId, X, Y)` | `EV_DELETE_SHOT_IMMEDIATE`, `_FADE`, `_TO_ITEM` | an enemy shot is removed by the game (not by your own `Delete()`); a laser reports several, one for each item spot along it |
+| `PlayerShotDeleted` | `(Shot, ShotDataId, Hit, X, Y)` | `EV_DELETE_SHOT_PLAYER` | a shot of the player ends; `Hit` is the `Enemy` or enemy `Shot` it hit, or null |
+| `Graze` | `(Shot, X, Y)` | `EV_GRAZE` | the player grazes a shot (once per shot) |
+| `PlayerHit` | `StgObject?` | `EV_HIT` | the player is hit and the deathbomb window opens; the value is the `Shot` or `Enemy` that did it, or null if unknown |
+| `PlayerShootdown` | none | `EV_PLAYER_SHOOTDOWN` | the window ran out and a life is lost |
+| `PlayerRebirth` | none | `EV_PLAYER_REBIRTH` | the player is back in play |
+| `PlayerSpell` | none | `EV_PLAYER_SPELL` | the player bombs |
+| `ItemGet` | `(Item, Type, X, Y)` | `EV_GET_ITEM` | the player touches an item |
+| `ItemCollect` | `(Item, Type, CollectType, Parameter)` | `EV_COLLECT_ITEM` | an item starts flying to the player |
+| `ItemCancel` | `(Item, Type, CancelType)` | `EV_CANCEL_ITEM` | an item is cancelled |
+| `PauseEnter`, `PauseLeave` | none | `EV_PAUSE_ENTER`, `EV_PAUSE_LEAVE` | see [Pausing](#pausing) |
 
 Calling `Delete()` on an object yourself raises no event.
 
-The engine queues these as things happen, and they are handled at the start of the next frame, before any script task runs. A task
-started by a handler first runs on the frame after. A script run with `StartScript`, and any class of your own, gets none of these: pass
-them on from one of the three that do.
+The engine queues these as things happen, and they are fired at the start of the next frame, before any script task runs. A task
+started by a listener first runs on the frame after.
 
 **The objects in events** are ordinary `Shot`, `Enemy` and `Item` objects:
 
@@ -578,33 +583,22 @@ them on from one of the three that do.
 ```csharp
 private readonly HashSet<Shot> _marked = [];
 
-public override void OnGraze(Shot shot, float x, float y)
+Events.Graze.Connect(e =>
 {
-    if (_marked.Contains(shot) && !shot.IsDeleted) shot.DirectionAngle += 180;
-}
+    if (_marked.Contains(e.Shot) && !e.Shot.IsDeleted) e.Shot.DirectionAngle += 180;
+});
 ```
 
 The wrapper is not the very instance you made (use `==`, not `ReferenceEquals`), and what a wrapper only remembers on the C# side
 does not travel: call `SetSourceRect` on it before `SetDestCenter`.
 
-If you write a player script, call `StageFramework.CountBomb()` in `OnPlayerSpell` and `StageFramework.CountShootdown()` in
-`OnPlayerShootdown`: that is how a boss scene knows whether a spell card was captured.
-
-### The same events as signals
-
-`Events` has every event of the table above as a `Signal` (`Events.PlayerHit`, `Events.Graze`, ...), fired right after the methods
-with the same values (a tuple when there are several). Anything can listen, not just those three receivers, and a task can wait for
-one:
-
-```csharp
-Events.Graze.Connect(e => _grazes++, owner: Boss);   // ends by itself once the boss is deleted
-var by = new Result<StgObject?>();
-yield return Events.PlayerHit.Next(by);              // the next hit, and what hit
-```
+If you write a player script, call `StageFramework.CountBomb()` from its `Events.PlayerSpell` listener and
+`StageFramework.CountShootdown()` from its `Events.PlayerShootdown` one: that is how a boss scene knows whether a spell card was
+captured.
 
 `new Signal<T>()` (or `Signal` for none) makes signals of your own: `Connect(listener, owner)` returns a connection that `Dispose()`
-ends, `Fire(value)` calls the listeners in order, `Next()` is a wait. A listener that throws is logged and the others still run.
-Every connection to `Events` is dropped when a stage starts.
+ends, `Fire(value)` calls the listeners in order, `Next()` is a wait. Give it a name (`new Signal("Boss.Enraged")`) and a throwing
+listener is reported under it.
 
 ### What happens in a boss fight
 
@@ -618,27 +612,27 @@ the old `EV_START_BOSS_STEP` is `Initialize`.)
 | `OnSpellGained(bonus)` | `EV_GAIN_SPELL` | the spell card is captured; the bonus is already in the score. For a durable spell ended by its timer, in the same frame as `OnTimeout` |
 | `OnStepEnded()` | `EV_END_BOSS_STEP` | the bosses are deleted and the next step is about to start; not called if the whole stage is stopped mid-step |
 
-A handler may call `AddTask`, even after the step's `MainLoop` has returned. Code outside the step, such as the stage script, can listen
+These are methods of the step itself (override them), not stage events. One may call `AddTask`, even after the step's `MainLoop` has returned. Code outside the step, such as the stage script, can listen
 to the scene itself, which has ordinary C# events: `scene.SpellStarted`, `scene.SpellGained` and `scene.StepEnded`.
 
 ### Pausing
 
-`OnPauseEnter()` (`EV_PAUSE_ENTER`) and `OnPauseLeave()` (`EV_PAUSE_LEAVE`) go to the same three receivers when the engine's
-[pause menu](#the-pause-menu) comes up, and when the player carries on. Stopping or restarting the stage from the menu sends no
-`OnPauseLeave`. A package that handles the pause key itself gets neither.
+`Events.PauseEnter` (`EV_PAUSE_ENTER`) and `Events.PauseLeave` (`EV_PAUSE_LEAVE`) fire when the engine's
+[pause menu](#the-pause-menu) comes up, and when the player carries on. Stopping or restarting the stage from the menu fires no
+`PauseLeave`. A package that handles the pause key itself gets neither.
 
 These two run outside the stage's frames, and a replay never pauses. So **change nothing the game depends on** in them: no gameplay
 state, no gameplay random numbers, and no task that does either, or the replay of that run will go differently. Sound and looks are fine.
 
 ### Events of your own
 
-Inside one DLL, use ordinary C# `event`s and method calls; the engine's `NotifyEvent` is not needed. A player script and a stage script
-are separate DLLs that cannot see each other's types, and there is no message channel between them: `CommonData` shares values, but does
-not notify anyone.
+The old `NotifyEvent` is a `Signal` of your own: inside one DLL, a static one (or an ordinary C# `event`) that both sides can see. A player
+script and a stage script are separate DLLs that cannot see each other's types, and there is no message channel between them:
+`CommonData` shares values, but does not notify anyone.
 
 ## Script errors
 
-An exception in a task or an event handler does not stop the game: the task ends, or the handler's call is abandoned. You are told in two
+An exception in a task or a signal listener does not stop the game: the task ends, or the listener's call is abandoned. You are told in two
 places:
 
 - **On screen**, a panel at the top shows what was running, the exception, and the file and line of your code (the line needs the
