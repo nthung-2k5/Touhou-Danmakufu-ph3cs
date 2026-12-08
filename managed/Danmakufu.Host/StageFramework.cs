@@ -47,10 +47,13 @@ public static class StageFramework
         PlayerShootdowns = 0;
         PlayerBombs = 0;
         StageClosed = false;
+        Events.Reset();
     }
 
     internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player)
     {
+        Events.Reset(); // no listener outlives its stage
+
         // The default enemy shot sheet (Default_ShotConst.txt's LoadEnemyShotData); DS.* ids refer to it.
         Shot.LoadEnemyShotData(DefaultSystemDirectory + "Default_ShotData.txt");
 

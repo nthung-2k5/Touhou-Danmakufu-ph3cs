@@ -2,6 +2,7 @@
 -- The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and
 -- bombing are left to the script: poll Player.getKeyState for Shot and Bomb and make shots yourself.
 local StgObject = require("@std/stgobject")
+local Collider = require("@std/collider")
 
 export type Player = StgObject.StgObject & {
   life: number,
@@ -58,6 +59,9 @@ export type Player = StgObject.StgObject & {
   kill: (self: Player) -> (),
   --- The bomb is over; the next one may start.
   endSpell: (self: Player) -> (),
+  --- The hit circle (or circles) and the graze ring around it, attached once; they replace the ones there were.
+  --- player:collider{ hitbox = Collider.circle(1), graze = 20 }
+  collider: (self: Player, spec: Collider.PlayerSpec) -> (),
 }
 
 local Player = {}

@@ -1386,27 +1386,44 @@ int32_t Stg_CreateEnemy(const int32_t isBoss) {
 }
 
 namespace {
-void addEnemyRelativeBox(const int32_t handle, const DxRoundedBox &box) {
+// 0 = both sides, 1 = the player's shots and spells only, 2 = the player only; anything else is taken as both
+StgIntersectionObject::HitRoute hitRoute(const int32_t route) {
+  switch (route) {
+  case 1:
+    return StgIntersectionObject::HitRoute::ToShot;
+  case 2:
+    return StgIntersectionObject::HitRoute::ToPlayer;
+  default:
+    return StgIntersectionObject::HitRoute::Both;
+  }
+}
+
+void addEnemyRelativeBox(const int32_t handle, const int32_t route, const DxRoundedBox &box) {
   StgEnemyObject *obj = getStgEnemy(handle);
   if (!obj) return;
   if (auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj->GetOwnObject(), box))
-    obj->AddIntersectionRelativeTarget(target);
+    obj->AddIntersectionRelativeTarget(target, hitRoute(route));
 }
 } // namespace
 
 void Stg_Enemy_AddIntersectionRect(const int32_t handle, const float offsetX, const float offsetY, const float width,
                                    const float height, const float angle, const float cornerRadius) {
-  addEnemyRelativeBox(handle, rectShape(offsetX, offsetY, width, height, angle, cornerRadius));
+  Stg_Enemy_AddColliderRect(handle, 0, offsetX, offsetY, width, height, angle, cornerRadius);
 }
 
 void Stg_Enemy_AddIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
                                       const float radius) {
-  addEnemyRelativeBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+  Stg_Enemy_AddColliderCapsule(handle, 0, x1, y1, x2, y2, radius);
 }
 
 void Stg_Enemy_AddIntersectionCircle(
   const int32_t handle, const float offsetX, const float offsetY, const float radius
 ) {
+  Stg_Enemy_AddColliderCircle(handle, 0, offsetX, offsetY, radius);
+}
+
+void Stg_Enemy_AddColliderCircle(const int32_t handle, const int32_t route, const float offsetX, const float offsetY,
+                                 const float radius) {
   StgEnemyObject *obj = getStgEnemy(handle);
   if (!obj) return;
 
@@ -1414,7 +1431,21 @@ void Stg_Enemy_AddIntersectionCircle(
   target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
   target->SetObject(obj->GetOwnObject());
   target->SetCircle(DxCircle(offsetX, offsetY, radius));
-  obj->AddIntersectionRelativeTarget(target);
+  obj->AddIntersectionRelativeTarget(target, hitRoute(route));
+}
+
+void Stg_Enemy_AddColliderRect(const int32_t handle, const int32_t route, const float offsetX, const float offsetY,
+                               const float width, const float height, const float angle, const float cornerRadius) {
+  addEnemyRelativeBox(handle, route, rectShape(offsetX, offsetY, width, height, angle, cornerRadius));
+}
+
+void Stg_Enemy_AddColliderCapsule(const int32_t handle, const int32_t route, const float x1, const float y1, const float x2,
+                                  const float y2, const float radius) {
+  addEnemyRelativeBox(handle, route, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+}
+
+void Stg_Enemy_ClearColliders(const int32_t handle) {
+  if (StgEnemyObject *obj = getStgEnemy(handle)) obj->ClearIntersectionRelativeTarget();
 }
 
 double Stg_Enemy_GetLife(const int32_t handle) {

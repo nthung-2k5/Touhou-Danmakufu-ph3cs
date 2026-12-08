@@ -22,6 +22,7 @@ local Shot = require("@std/shot")
 local Player = require("@std/player")
 local SpellArea = require("@std/spellarea")
 local State = require("@std/framework_state")
+local Collider = require("@std/collider")
 
 local DIR = "script/player/default_player/"
 
@@ -55,7 +56,7 @@ function RumiaPlayer:create()
 
   self.player = Player.create()
   self.player:setTexture(DIR .. "Default_Player_Rumia.png")
-  self.player:addIntersectionCircle(0, 0, 1, 20) -- hit circle radius 1, graze ring 20 outside it
+  self.player:collider { hitbox = Collider.circle(1), graze = 20 } -- hit circle radius 1, graze ring 20 outside it
 end
 
 -- EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb
@@ -150,12 +151,12 @@ function RumiaPlayer:startHomingShot()
   if not shot then return end
 
   self.homingShot = shot
-  task.spawn(self.homingLoop, self, shot)
+  shot:spawn(self.homingLoop, self, shot) -- ends with the shot
 end
 
 function RumiaPlayer:homingLoop(shot)
   local player = self.player
-  while not shot.isDeleted do
+  while true do
     local sx, sy = shot.x, shot.y
     local tx, ty = player.x, player.y
     local ex, ey = Stage.nearestEnemyPosition(sx, sy)

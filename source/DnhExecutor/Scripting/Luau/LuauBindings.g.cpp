@@ -2161,6 +2161,47 @@ static int l_Stg_Enemy_AddIntersectionCapsule(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Enemy_AddColliderCircle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
+  const float radius = static_cast<float>(luaL_checknumber(L, 5));
+  Stg_Enemy_AddColliderCircle(handle, route, offsetX, offsetY, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddColliderRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
+  const float width = static_cast<float>(luaL_checknumber(L, 5));
+  const float height = static_cast<float>(luaL_checknumber(L, 6));
+  const float angle = static_cast<float>(luaL_checknumber(L, 7));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 8));
+  Stg_Enemy_AddColliderRect(handle, route, offsetX, offsetY, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddColliderCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 4));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 6));
+  const float radius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Enemy_AddColliderCapsule(handle, route, x1, y1, x2, y2, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_ClearColliders(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Enemy_ClearColliders(handle);
+  return 0;
+}
+
 static int l_Stg_Enemy_GetLife(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const double result = Stg_Enemy_GetLife(handle);
@@ -4163,6 +4204,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Enemy_AddIntersectionCircle", l_Stg_Enemy_AddIntersectionCircle},
   {"Stg_Enemy_AddIntersectionRect", l_Stg_Enemy_AddIntersectionRect},
   {"Stg_Enemy_AddIntersectionCapsule", l_Stg_Enemy_AddIntersectionCapsule},
+  {"Stg_Enemy_AddColliderCircle", l_Stg_Enemy_AddColliderCircle},
+  {"Stg_Enemy_AddColliderRect", l_Stg_Enemy_AddColliderRect},
+  {"Stg_Enemy_AddColliderCapsule", l_Stg_Enemy_AddColliderCapsule},
+  {"Stg_Enemy_ClearColliders", l_Stg_Enemy_ClearColliders},
   {"Stg_Enemy_GetLife", l_Stg_Enemy_GetLife},
   {"Stg_Enemy_SetLife", l_Stg_Enemy_SetLife},
   {"Stg_Enemy_AddLife", l_Stg_Enemy_AddLife},

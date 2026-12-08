@@ -54,6 +54,19 @@ function Player:setSpeed(fast, slow) native.Stg_Player_SetSpeed(self.handle, fas
 -- ObjPlayer_ClearIntersection: removes the hit and graze circles (add new ones afterwards).
 function Player:clearIntersections() native.Stg_Player_ClearIntersection(self.handle) end
 
+-- The player's hit circle and the graze ring around it, attached once (they replace the ones there were):
+--   player:collider{ hitbox = Collider.circle(1), graze = 20 }   -- graze: how far beyond the hit circle a bullet grazes
+-- `hitbox` may be a list of circles; each gets the same graze ring.
+function Player:collider(spec)
+  native.Stg_Player_ClearIntersection(self.handle)
+  local hitbox = spec.hitbox
+  local circles = hitbox.kind ~= nil and { hitbox } or hitbox
+  for _, circle in ipairs(circles) do
+    assert(circle.kind == "circle", "a player's hitbox is made of circles")
+    native.Stg_Player_AddIntersectionCircle(self.handle, circle.x, circle.y, circle.radius, spec.graze or 0)
+  end
+end
+
 -- SetPlayerRebirthFrame: the length of the deathbomb window after a hit, in frames.
 property(Player, "deathbombFrames", nil, function(self, value) native.Stg_Player_SetRebirthFrame(self.handle, value) end)
 

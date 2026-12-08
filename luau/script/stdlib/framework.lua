@@ -11,6 +11,7 @@ local BossScene = require("@std/bossscene").BossScene
 local Hud = require("@std/hud")
 local MagicCircle = require("@std/magiccircle")
 local IceMountain = require("@std/icemountain")
+local Events = require("@std/events")
 
 local EVENT = Enums.StageEvent
 local ShotDeleteEffect = Enums.ShotDeleteEffect
@@ -21,20 +22,29 @@ local DEFAULT_SYSTEM = "script/default_system/"
 -- about: onShotDeleted(effect, shotDataId, x, y), onPlayerShotDeleted(shot, shotDataId, hitObject, x, y), onGraze(shot, x, y),
 -- onPlayerHit(hitObject), onPlayerShootdown(), onPlayerRebirth(), onPlayerSpell(), onItemGet(item, type, x, y),
 -- onItemCollect(item, type, collectType, parameter), onItemCancel(item, type, cancelType).
+-- Each entry: the handler's name, what it is called with, and the signal of @std/events fired with the same values.
 local HANDLERS = {
-  [EVENT.ShotDeleteImmediate] = { "onShotDeleted", function(e) return ShotDeleteEffect.Immediate, e.a, e.x, e.y end },
-  [EVENT.ShotDeleteFade] = { "onShotDeleted", function(e) return ShotDeleteEffect.Fade, e.a, e.x, e.y end },
-  [EVENT.ShotDeleteToItem] = { "onShotDeleted", function(e) return ShotDeleteEffect.ConvertToItem, e.a, e.x, e.y end },
-  [EVENT.PlayerShotDeleted] = { "onPlayerShotDeleted", function(e) return e.objectId, e.a, e.b, e.x, e.y end },
-  [EVENT.Graze] = { "onGraze", function(e) return e.objectId, e.x, e.y end },
-  [EVENT.PlayerHit] = { "onPlayerHit", function(e) return e.b end },
-  [EVENT.PlayerShootdown] = { "onPlayerShootdown", function() end },
-  [EVENT.PlayerRebirth] = { "onPlayerRebirth", function() end },
-  [EVENT.PlayerSpell] = { "onPlayerSpell", function() end },
-  [EVENT.ItemGet] = { "onItemGet", function(e) return e.objectId, e.a, e.x, e.y end },
-  [EVENT.ItemCollect] = { "onItemCollect", function(e) return e.objectId, e.a, e.b, e.value end },
-  [EVENT.ItemCancel] = { "onItemCancel", function(e) return e.objectId, e.a, e.b end },
+  [EVENT.ShotDeleteImmediate] = { "onShotDeleted", function(e) return ShotDeleteEffect.Immediate, e.a, e.x, e.y end, "shotDeleted" },
+  [EVENT.ShotDeleteFade] = { "onShotDeleted", function(e) return ShotDeleteEffect.Fade, e.a, e.x, e.y end, "shotDeleted" },
+  [EVENT.ShotDeleteToItem] = { "onShotDeleted", function(e) return ShotDeleteEffect.ConvertToItem, e.a, e.x, e.y end, "shotDeleted" },
+  [EVENT.PlayerShotDeleted] = { "onPlayerShotDeleted", function(e) return e.objectId, e.a, e.b, e.x, e.y end, "playerShotDeleted" },
+  [EVENT.Graze] = { "onGraze", function(e) return e.objectId, e.x, e.y end, "graze" },
+  [EVENT.PlayerHit] = { "onPlayerHit", function(e) return e.b end, "playerHit" },
+  [EVENT.PlayerShootdown] = { "onPlayerShootdown", function() end, "playerShootdown" },
+  [EVENT.PlayerRebirth] = { "onPlayerRebirth", function() end, "playerRebirth" },
+  [EVENT.PlayerSpell] = { "onPlayerSpell", function() end, "playerSpell" },
+  [EVENT.ItemGet] = { "onItemGet", function(e) return e.objectId, e.a, e.x, e.y end, "itemGet" },
+  [EVENT.ItemCollect] = { "onItemCollect", function(e) return e.objectId, e.a, e.b, e.value end, "itemCollect" },
+  [EVENT.ItemCancel] = { "onItemCancel", function(e) return e.objectId, e.a, e.b end, "itemCancel" },
 }
+
+-- Fires the signal of the event, if anyone listens (listeners that fail are reported by the signal).
+local function fireSignal(event)
+  local entry = HANDLERS[event.kind]
+  if entry == nil then return end
+  local signal = Events[entry[3]]
+  if signal:listenerCount() > 0 then signal:fire(entry[2](event)) end
+end
 
 -- Calls the handler of `target` for the event, if it has one. A handler that fails is reported and does not stop the stage.
 local function dispatch(target, event)
@@ -66,6 +76,7 @@ local function dispatchEvents()
         dispatch(State.player, event)
         dispatch(scriptTable, event)
         dispatch(scene and scene:activeStep(), event)
+        fireSignal(event)
       end
     until count < 256
 
@@ -76,6 +87,7 @@ end
 return {
   initialize = function()
     State.reset()
+    Events.reset() -- no listener outlives its stage
     BossScene.current = nil -- a stage stopped in the middle of a fight leaves its scene behind
     local info = stage.info()
 

@@ -201,6 +201,7 @@ public sealed class StageRun
                     StageFramework.Player?.Dispatch(buffer[i]);
                     _script?.Dispatch(buffer[i]);
                     BossScene.Current?.ActiveStep?.Dispatch(buffer[i]); // whoever made the scene: the stage script or StageRun
+                    Events.Fire(buffer[i]);
                 }
             } while (count == buffer.Length);
             yield return Wait.Frame;

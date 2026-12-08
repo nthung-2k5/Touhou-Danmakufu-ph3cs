@@ -3,6 +3,7 @@
 -- An enemy has no hitbox at all until addIntersectionCircle is called, and its life starts at 0 - set it after create().
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
+local Collider = require("@std/collider")
 
 local Enemy = Class.define(StgObject)
 
@@ -41,6 +42,23 @@ end
 function Enemy:addIntersectionCapsule(x1, y1, x2, y2, radius)
   native.Stg_Enemy_AddIntersectionCapsule(self.handle, x1, y1, x2, y2, radius)
 end
+
+-- The enemy's hit shapes, attached once (they replace every shape added before; see @std/collider):
+--   hurtbox  where the player's shots and spells hit it
+--   body     where touching it hurts the player
+--   both     shapes that do both (what addIntersectionCircle adds)
+-- Each is a shape or a list of shapes. They follow the enemy and sit where it is drawn in the frame.
+--   boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }
+function Enemy:collider(spec) Collider.applyToEnemy(self.handle, spec) end
+
+-- Something to wait for (Flow.await, Flow.race): done once the enemy's life is down to 0, or it is deleted (read-only).
+property(Enemy, "defeated", function(self)
+  return {
+    poll = function()
+      return native.Stg_Object_IsDeleted(self.handle) ~= 0 or native.Stg_Enemy_GetLife(self.handle) <= 0
+    end,
+  }
+end)
 
 property(Enemy, "life",
   function(self) return native.Stg_Enemy_GetLife(self.handle) end,

@@ -367,8 +367,9 @@ void StgIntersectionObject::Copy(StgIntersectionObject *src) {
   listRelativeTarget_ = src->listRelativeTarget_;
 }
 
-void StgIntersectionObject::AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target) {
+void StgIntersectionObject::AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target, const HitRoute route) {
   IntersectionRelativeTarget newTarget;
+  newTarget.route = route;
   {
     DxShapeBase *pOrgShape = nullptr;
     switch (target->GetShape()) {
@@ -435,7 +436,18 @@ void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float p
 
 void StgIntersectionObject::RegistIntersectionRelativeTarget(StgIntersectionManager *manager) {
   for (auto &iTargetList : listRelativeTarget_) {
-    if (iTargetList.orgShape) manager->AddTarget(iTargetList.relTarget);
+    if (!iTargetList.orgShape) continue;
+    switch (iTargetList.route) {
+    case HitRoute::Both:
+      manager->AddTarget(iTargetList.relTarget);
+      break;
+    case HitRoute::ToShot:
+      manager->AddEnemyTargetToShot(iTargetList.relTarget);
+      break;
+    case HitRoute::ToPlayer:
+      manager->AddEnemyTargetToPlayer(iTargetList.relTarget);
+      break;
+    }
   }
 }
 

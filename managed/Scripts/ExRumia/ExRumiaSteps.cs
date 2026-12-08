@@ -14,10 +14,14 @@ public abstract class ExRumiaStep : BossStep
         set => _concentrating = value;
     }
 
+    /// <summary>Boss hit shapes: 32 for the player's shots, 24 for touching her.</summary>
+    protected void AttachColliders() => Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
+
     public override void Initialize()
     {
-        AddTask(Work());
-        AddTask(Render());
+        // Work and Render belong to the boss: they end with her
+        AddTask(Work(), owner: Boss);
+        AddTask(Render(), owner: Boss);
         AddTask(End());
 
         Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.ConvertToItem, ShotOwner.Enemy, 0, 0); // clear every shot on arrival
@@ -40,7 +44,7 @@ public abstract class ExRumiaStep : BossStep
     {
         Boss.SetTexture(ScriptDirectory + "ExRumia.png");
 
-        while (!Boss.IsDeleted)
+        while (true)
         {
             double angle = Boss.DirectionAngle;
             double speed = Boss.Speed;
@@ -56,7 +60,7 @@ public abstract class ExRumiaStep : BossStep
     // TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
     private IEnumerable<Yield> End()
     {
-        while (Boss.Life > 0) yield return Wait.Frame;
+        yield return Boss.Defeated;
 
         float ex = Boss.X;
         float ey = Boss.Y;
@@ -79,13 +83,13 @@ public sealed class ExRumia01 : ExRumiaStep
 
     protected override IEnumerable<Yield> Work()
     {
-        // Fly to (cx, 60) over 60 frames
+        // Fly to (cx, 60) over 60 frames; she can be hit once she is there
         float cx = Stage.FrameWidth / 2;
-        Boss.MoveTo(cx, 60, 60);
-        yield return Frames(60);
+        yield return Boss.MoveTo(cx, 60, 60);
+        AttachColliders();
 
         int frame = 0;
-        while (!Boss.IsDeleted)
+        while (true)
         {
             float ex = Boss.X;
             float ey = Boss.Y;
@@ -106,9 +110,6 @@ public sealed class ExRumia01 : ExRumiaStep
             }
 
             if (frame == 150) frame = 29;
-
-            Boss.SetIntersectionCircleToShot(ex, ey, 32);
-            Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
 
             frame++;
             yield return Wait.Frame;
@@ -135,34 +136,21 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
     {
         Boss.SetDamageRate(0.1, 0.1); // takes only 10% damage
         base.Initialize();
-        AddTask(HitCircles());
+        AttachColliders(); // (the original registered the hit circles in @MainLoop, from the first frame)
     }
 
     protected override RectF StandingPose() =>
         ConcentrationMotion ? RectF.FromLTRB(64, 1, 127, 64) : RectF.FromLTRB(1, 1, 64, 64);
 
-    // The original registered the hit circles in @MainLoop
-    private IEnumerable<Yield> HitCircles()
-    {
-        while (true)
-        {
-            float ex = Boss.X;
-            float ey = Boss.Y;
-            Boss.SetIntersectionCircleToShot(ex, ey, 32);
-            Boss.SetIntersectionCircleToPlayer(ex, ey, 24);
-            yield return Wait.Frame;
-        }
-    }
-
     protected override IEnumerable<Yield> Work()
     {
         float cx = Stage.FrameWidth / 2;
-        Boss.MoveTo(cx, 60, 60);
-        yield return Frames(60);
+        yield return Boss.MoveTo(cx, 60, 60);
 
         StartSpell();
 
-        while (!Boss.IsDeleted)
+        // (this task belongs to the boss: the loop ends with her, and so do the shot tasks it adds)
+        while (true)
         {
             yield return Frames(90);
             AddTask(ShotBlue(0, 135));
@@ -190,14 +178,16 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
         float ex = Boss.X;
         float ey = Boss.Y;
         Shot? ball = Shot.CreateA2(ex, ey, 5, angle1, -0.08f, 0, bigGraphic, 0);
-        ball?.AddPattern(60, 5, angle2);
+        if (ball is null) yield break;
+        ball.AddPattern(60, 5, angle2);
 
         yield return Frames(60);
 
+        // From here the task belongs to the ball: it stops when the ball is gone
+        yield return ball.OwnTask();
+
         for (int i = 0; i < 300; i++)
         {
-            if (ball is null || ball.IsDeleted) break;
-
             float sx = ball.X;
             float sy = ball.Y;
             Shot.CreateA1(sx, sy, (float)Stage.Rand(0.5, 1.5), (float)Stage.Rand(0, 360), smallGraphic, 60);

@@ -37,6 +37,7 @@ add_executable(DnhTests
     native/StageRunnerTest.cpp
     native/StageTraceTest.cpp
     native/StdlibCommonDataTest.cpp
+    native/StdlibFlowTest.cpp
     native/StdlibMathTest.cpp
     native/StdlibPathTest.cpp
     native/StdlibNativeTest.cpp

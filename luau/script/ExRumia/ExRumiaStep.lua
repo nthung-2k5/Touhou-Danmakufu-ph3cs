@@ -7,15 +7,23 @@ local Enums = require("@std/enums")
 local Deg = require("@std/deg")
 local Shot = require("@std/shot")
 local Effects = require("@std/effects")
+local Flow = require("@std/flow")
+local Collider = require("@std/collider")
 
 local ExRumiaStep = Class.define(BossStep)
 
 -- The spell card poses "concentrating" while this is set.
 ExRumiaStep.concentrationMotion = false
 
+-- Boss hit shapes: 32 for the player's shots, 24 for touching her
+function ExRumiaStep:attachColliders()
+  self.boss:collider { hurtbox = Collider.circle(32), body = Collider.circle(24) }
+end
+
 function ExRumiaStep:initialize()
-  task.spawn(self.work, self)
-  task.spawn(self.render, self)
+  -- work and render belong to the boss: they end with her
+  self.boss:spawn(self.work, self)
+  self.boss:spawn(self.render, self)
   task.spawn(self.finish, self)
 
   -- clear every shot on arrival
@@ -35,7 +43,7 @@ function ExRumiaStep:render()
   local boss = self.boss
   boss:setTexture(script.directory() .. "ExRumia.png")
 
-  while not boss.isDeleted do
+  while true do
     local angle = boss.directionAngle
     local speed = boss.speed
     if speed == 0 then
@@ -54,7 +62,7 @@ end
 -- TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
 function ExRumiaStep:finish()
   local boss = self.boss
-  while boss.life > 0 do yield() end
+  Flow.await(boss.defeated)
 
   local ex, ey = boss.x, boss.y
   task.spawn(Effects.explosionA, ex, ey, 10, 0.6)

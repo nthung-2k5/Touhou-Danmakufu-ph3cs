@@ -297,6 +297,26 @@ yield return Wait.Until(() => aim.IsDone);   // (already true here) ended, stopp
 
 Stopping another task ends it at once. A task that stops **itself** goes on to its next `yield` and ends there.
 
+### Tasks that belong to an object
+
+`AddTask(routine, owner: obj)` makes a task that **belongs to** a stage object: it ends at the wait it is in once the object is
+deleted, and so does every task it adds. Inside a task, `yield return obj.OwnTask();` hands the running task to `obj` from there on
+(it ends right there if `obj` is already gone). No more `while (!Boss.IsDeleted)` loops or `if (shot.IsDeleted) break;`:
+
+```csharp
+AddTask(Attack(), owner: Boss);              // Attack and the shot tasks it adds end with the boss
+
+private IEnumerable<Yield> Ball(Shot ball)
+{
+    yield return Wait.Frames(60);
+    yield return ball.OwnTask();             // from here on, only while the ball exists
+    while (true) { /* ... */ yield return Wait.Frame; }
+}
+```
+
+`Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
+`enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`.
+
 ### Getting an answer from a routine
 
 An iterator cannot return a value, so give the routine a `Result<T>` to leave it in:
@@ -354,7 +374,11 @@ Some behaviour of the engine that is easy to trip over:
 - `Shot.SetDeleteFrame` **fades** the shot out when its time comes; `SetDeleteFrameEffect` changes that.
 - Setting `SpeedX` or `SpeedY` on an object that moves by heading and speed turns its heading and speed to match; it does not start
   moving by axis velocities.
-- An enemy's hit circles last one frame. Set them every frame, and ask `Intersects` after setting them, before the next wait.
+- An enemy's hit shapes are best **attached** once: `Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24))`
+  (`hurtbox` meets the player's shots and bombs, `body` the player, `both` either; `Collider.Rect` and `Collider.Capsule` too, with
+  offsets from the enemy). They follow the enemy and replace every shape attached before. The player's is
+  `Player.Collider(Collider.Circle(1), graze: 20)`. The old per-frame circles (`SetIntersectionCircleToShot` ...) last one frame:
+  set them every frame, and ask `Intersects` after setting them, before the next wait.
 - The **built-in items** (power, point ...) are always drawn the same way: only `SetVisible` changes how they look. Custom items take
   colour, alpha, scale and angle.
 - `Input`'s keyboard and mouse, and everything in `GameSystem`, are **not part of a replay**. Decide nothing in a stage by them.
@@ -425,6 +449,22 @@ does not travel: call `SetSourceRect` on it before `SetDestCenter`.
 
 If you write a player script, call `StageFramework.CountBomb()` in `OnPlayerSpell` and `StageFramework.CountShootdown()` in
 `OnPlayerShootdown`: that is how a boss scene knows whether a spell card was captured.
+
+### The same events as signals
+
+`Events` has every event of the table above as a `Signal` (`Events.PlayerHit`, `Events.Graze`, ...), fired right after the methods
+with the same values (a tuple when there are several). Anything can listen, not just those three receivers, and a task can wait for
+one:
+
+```csharp
+Events.Graze.Connect(e => _grazes++, owner: Boss);   // ends by itself once the boss is deleted
+var by = new Result<StgObject?>();
+yield return Events.PlayerHit.Next(by);              // the next hit, and what hit
+```
+
+`new Signal<T>()` (or `Signal` for none) makes signals of your own: `Connect(listener, owner)` returns a connection that `Dispose()`
+ends, `Fire(value)` calls the listeners in order, `Next()` is a wait. A listener that throws is logged and the others still run.
+Every connection to `Events` is dropped when a stage starts.
 
 ### What happens in a boss fight
 

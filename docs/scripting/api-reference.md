@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [camera](#camera), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [bossscene](#bossscene), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## bossscene
 
@@ -109,6 +109,55 @@ The 3D camera that 3D objects of the world layer are seen through: it orbits a f
 - `Camera2D.setRatioY(ratioY: number)`
 - `Camera2D.reset()` - Reset2DCamera: back in the middle, not turned, at ratio 1.
 - `Camera2D.getMatrix(): { number }` - The matrix the camera makes now: 16 numbers in the layout of @std/matrix (a point of the frame times it is where it is drawn).
+
+## collider
+
+`require("@std/collider")`
+
+Hit shapes to attach to an enemy or the player (enemy:collider{...}, player:collider{...}). Attached once, they follow the object as it moves (they do not turn with it): nothing has to be registered again every frame. Offsets are from the object's position.
+
+### Functions
+
+- `Collider.circle(radius: number, offsetX: number?, offsetY: number?): Shape` - A circle of `radius` at (offsetX, offsetY) from the object (0, 0 by default).
+- `Collider.rect(width: number, height: number, offsetX: number?, offsetY: number?, angle: number?, cornerRadius: number?): Shape` - A rectangle centred at (offsetX, offsetY); `width` runs along `angle` (degrees); `cornerRadius` rounds its corners.
+- `Collider.capsule(x1: number, y1: number, x2: number, y2: number, radius: number): Shape` - Everything within `radius` of the segment (x1, y1)-(x2, y2), in offsets from the object.
+- `Collider.applyToEnemy(handle: number, spec: EnemySpec)` - Replaces the shapes attached to an enemy (scripts use enemy:collider).
+
+### Type `Shape`
+
+| field | type | |
+| --- | --- | --- |
+| `kind` | `string` |  |
+| `x` | `number?` |  |
+| `y` | `number?` |  |
+| `radius` | `number?` |  |
+| `width` | `number?` |  |
+| `height` | `number?` |  |
+| `angle` | `number?` |  |
+| `cornerRadius` | `number?` |  |
+| `x1` | `number?` |  |
+| `y1` | `number?` |  |
+| `x2` | `number?` |  |
+| `y2` | `number?` |  |
+
+### Type `EnemySpec`
+
+An enemy's shapes: `hurtbox` meets the player's shots and spells, `body` the player, `both` either. Each is a shape or a list.
+
+| field | type | |
+| --- | --- | --- |
+| `hurtbox` | `(Shape \| { Shape })?` |  |
+| `body` | `(Shape \| { Shape })?` |  |
+| `both` | `(Shape \| { Shape })?` |  |
+
+### Type `PlayerSpec`
+
+The player's hit circle (or circles) and how far beyond it a bullet grazes.
+
+| field | type | |
+| --- | --- | --- |
+| `hitbox` | `Shape \| { Shape }` |  |
+| `graze` | `number?` |  |
 
 ## color
 
@@ -269,6 +318,8 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 | `circlesToShot` | `(self: Enemy) -> { { x: number, y: number, radius: number } }` | ObjEnemy_GetIntersectionCircleListToShot: the circles set this frame with setIntersectionCircleToShot (rectangles and capsules are not listed). |
 | `circlesToPlayer` | `(self: Enemy) -> { { x: number, y: number, radius: number } }` | ObjEnemy_GetIntersectionCircleListToPlayer: the circles set this frame with setIntersectionCircleToPlayer. |
 | `hitPositions` | `(self: Enemy, x: number?, y: number?) -> { { x: number, y: number } }` | GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false. |
+| `collider` | `(self: Enemy, spec: Collider.EnemySpec) -> ()` | The enemy's hit shapes, attached once: they follow the enemy and replace every shape added before. `hurtbox`: where the player's shots hurt it; `body`: where touching it hurts the player; `both`: both. Each is a shape or a list of shapes. boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) } |
+| `defeated` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the life is down to 0, or the enemy is deleted (read-only). |
 
 ## enums
 
@@ -344,6 +395,36 @@ Enums = {
   },
 }
 ```
+
+## events
+
+`require("@std/events")`
+
+The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a boss step. They carry the same values as the on<Event> handlers, which still work; the signals fire right after the handlers. Every connection is dropped when a stage starts, so listeners never outlive their stage.
+
+### Functions
+
+- `Events.reset()` - Called by the stage framework when a stage starts: drops every connection.
+
+## flow
+
+`require("@std/flow")`
+
+Waiting for things, inside a task: a number of frames, another task, a signal, a condition, or the first or all of several.
+
+Flow.await(boss:moveTo(cx, 60, 60))         -- a move is a number of frames
+Flow.await(Events.playerHit)                 -- the next fire of a signal; returns its values
+local which = Flow.race(task.spawn(attack), boss.defeated, 600)  -- the first to end; spawned losers are cancelled
+
+What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a function (until it returns a
+true value) or a table with poll() (Types.Waitable). Each check happens once a frame, when the waiting task runs.
+
+### Functions
+
+- `Flow.await(waitable: any): ...any` - Waits until `waitable` is done; returns its values (a signal's fire, a poll's extra results).
+- `Flow.waitUntil(condition: () -> boolean)` - Waits until a condition holds (checked now, then once a frame).
+- `Flow.race(...: any): (number, ...any)` - Waits until the first of the waitables is done and returns its position (1 = the first), then its values. If two are done in the same check the one listed first wins. The others are dropped: tasks among them are cancelled, signals disconnected.
+- `Flow.all(...: any)` - Waits until every waitable is done.
 
 ## geometry
 
@@ -887,6 +968,7 @@ The stage's one player object, created and driven by the stage: it moves with th
 | `setRebirthPosition` | `(self: Player, x: number, y: number) -> ()` | SetPlayerRebirthPosition: where the player comes back after a hit. |
 | `kill` | `(self: Player) -> ()` | KillPlayer: the player is hit (by nothing in particular). |
 | `endSpell` | `(self: Player) -> ()` | The bomb is over; the next one may start. |
+| `collider` | `(self: Player, spec: Collider.PlayerSpec) -> ()` | The hit circle (or circles) and the graze ring around it, attached once; they replace the ones there were. player:collider{ hitbox = Collider.circle(1), graze = 20 } |
 
 ## rendertexture
 
@@ -1153,6 +1235,41 @@ What GetShotDataInfoA1 tells about a graphic of a shot sheet.
 | `angularVelocityMax` | `number` |  |
 | `hitCircles` | `{ { x: number, y: number, radius: number } }` |  |
 
+## signal
+
+`require("@std/signal")`
+
+Something that happens, that code can react to or wait for (Flow.await(signal) returns the values of its next fire).
+
+local hit = Signal.new()
+hit:connect(function(by) ... end, boss)   -- until disconnected, or the boss is deleted
+hit:fire(shot)
+
+A listener that errors is reported and does not stop the others. Listeners connected while a fire runs are first called on the
+next fire.
+
+### Functions
+
+- `Signal.new(): Signal`
+
+### Type `Connection`
+
+| field | type | |
+| --- | --- | --- |
+| `disconnect` | `(self: Connection) -> ()` | Ends the connection (safe to call twice). |
+| `connected` | `boolean` | True until disconnected (read-only). |
+
+### Type `Signal`
+
+| field | type | |
+| --- | --- | --- |
+| `connect` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage object) the connection ends by itself once the owner is deleted. |
+| `once` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | connect, for the next fire only. |
+| `fire` | `(self: Signal, ...any) -> ()` | Calls every listener with these values, in the order they connected. |
+| `disconnectAll` | `(self: Signal) -> ()` |  |
+| `listenerCount` | `(self: Signal) -> number` |  |
+| `waiter` | `(self: Signal) -> { poll: () -> ...any, cancel: () -> () }` | What Flow.await uses: a poll that is done at the next fire after this call, returning true and the fire's values. |
+
 ## sound
 
 `require("@std/sound")`
@@ -1377,7 +1494,10 @@ How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an 
 | `setShader` | `(self: StgObject, path: string) -> boolean` | ObjRender_SetShaderO: the shader the object is drawn with (a GLSL file following sprite2d.glsl's contract, or "builtin:<name>"). True if it loaded and the object took it (not a built-in item such as power or point; items of an item data sheet do). |
 | `resetShader` | `(self: StgObject) -> ()` | ObjShader_ResetShader: back to the engine's own shader. |
 | `setMaterial` | `(self: StgObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material). True if it took it (not a built-in item); resetShader takes it off. |
-| `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> ()` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. |
+| `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> number` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. Returns `frames`, so the move can be waited for: Flow.await(boss:moveTo(x, y, 60)). |
+| `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |
+| `ownTask` | `(self: StgObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
+| `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
 | `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
 | `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |
 | `addPatternXY` | `(self: StgObject, frame: number, options: XYPatternOptions) -> ()` | ObjMove_AddPatternB1..B3: after `frame` frames move by a velocity along each axis. |
@@ -1524,3 +1644,11 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 ### Type `Rgb`
 
 ### Type `Vec3`
+
+### Type `Task`
+
+A running task (task.spawn, obj:spawn return one); the same as the engine's Task.
+
+### Type `Waitable`
+
+Something Flow.await can wait for that is not a number, a task, a signal or a function: done once poll() returns true (the values after it are what the wait returns). A race that drops it calls cancel() if there is one.

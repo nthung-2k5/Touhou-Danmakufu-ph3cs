@@ -75,7 +75,16 @@ export type StgObject = {
   --- Draws the object with a material (@std/material). True if it took it (not a built-in item); resetShader takes it off.
   setMaterial: (self: StgObject, material: { handle: number }) -> boolean,
   --- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType.
-  moveTo: (self: StgObject, x: number, y: number, frames: number, lerp: number?) -> (),
+  --- Returns `frames`, so the move can be waited for: Flow.await(boss:moveTo(x, y, 60)).
+  moveTo: (self: StgObject, x: number, y: number, frames: number, lerp: number?) -> number,
+  --- A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do
+  --- the tasks it spawns. No more `while not obj.isDeleted` loops.
+  spawn: <T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task,
+  --- The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is
+  --- already gone the task ends here.
+  ownTask: (self: StgObject) -> (),
+  --- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
+  deleted: Types.Waitable,
   --- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.
   addPattern: (self: StgObject, frame: number, speed: number, angle: number) -> (),
   --- ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is.

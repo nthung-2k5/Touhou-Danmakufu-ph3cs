@@ -244,6 +244,18 @@ DNH_INTEROP_API void Stg_Enemy_AddIntersectionRect(
   int32_t handle, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius
 );
 DNH_INTEROP_API void Stg_Enemy_AddIntersectionCapsule(int32_t handle, float x1, float y1, float x2, float y2, float radius);
+// Hit areas that follow the enemy and meet only one side: `route` 0 = both (as the AddIntersection functions above), 1 = the
+// player's shots and spells only (a hurtbox), 2 = the player only (the body). Offsets from the enemy's position, as above. They
+// are registered after the enemy moved, so they sit where it is drawn this frame.
+DNH_INTEROP_API void Stg_Enemy_AddColliderCircle(int32_t handle, int32_t route, float offsetX, float offsetY, float radius);
+DNH_INTEROP_API void Stg_Enemy_AddColliderRect(
+  int32_t handle, int32_t route, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius
+);
+DNH_INTEROP_API void Stg_Enemy_AddColliderCapsule(
+  int32_t handle, int32_t route, float x1, float y1, float x2, float y2, float radius
+);
+// Removes every hit area added with the AddIntersection and AddCollider functions (not the ones set for this frame only).
+DNH_INTEROP_API void Stg_Enemy_ClearColliders(int32_t handle);
 DNH_INTEROP_API double Stg_Enemy_GetLife(int32_t handle);
 DNH_INTEROP_API void Stg_Enemy_SetLife(int32_t handle, double life);
 DNH_INTEROP_API void Stg_Enemy_AddLife(int32_t handle, double delta);

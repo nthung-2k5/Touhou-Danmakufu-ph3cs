@@ -4,6 +4,7 @@
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "LuauBindings.hpp"
+#include "Scripting/Interop/StgInterop.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
 
@@ -22,6 +23,10 @@ bool LuauBackend::initialize() {
 
   const DnhConfiguration &config = DnhConfiguration::instance();
   mRuntime->setLimits({static_cast<usize>(config.scriptMemoryLimitMB) << 20, static_cast<i64>(config.scriptInstructionBudget)});
+
+  // task.spawnFor: a task belongs to a stage object until it is deleted (handles carry a generation, so a reused slot is not
+  // mistaken for the old object)
+  mRuntime->setOwnerCheck([](const i64 object) { return Stg_Object_IsDeleted(static_cast<int32_t>(object)) == 0; });
 
   DNH_LOG_INFO("LuauBackend: initialized, scripts get {} file access", DnhConfiguration::fileAccessLevelName(access));
   if (access == FileAccessLevel::FULL) {

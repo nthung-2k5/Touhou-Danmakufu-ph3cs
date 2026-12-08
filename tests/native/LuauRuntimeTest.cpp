@@ -5,6 +5,8 @@
 #include "ScriptLuau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
+#include <set>
+
 using namespace danmakufu;
 
 namespace {
@@ -554,6 +556,125 @@ TEST_CASE("luau: modules are read again once no script is left running") {
 }
 
 // ---- task groups ----
+
+// ---- task handles and tasks that belong to an object ----
+
+TEST_CASE("luau: task.spawn returns a handle that tells when the task is done and can cancel it") {
+  Harness h;
+  LuauScript *script = h.load(R"lua(
+    return { mainLoop = function()
+      local short = task.spawn(function() print("short") end)
+      local long = task.spawn(function() for i = 1, 10 do print("long " .. i) yield() end end)
+      print(typeof(short), short:isDone(), long:isDone())
+      yield()
+      print("after one frame", short:isDone(), long:isDone())
+      long:cancel()
+      yield()
+      print("after cancel", long:isDone())
+      long:cancel() -- cancelling a finished task does nothing
+    end }
+  )lua");
+  REQUIRE(script != nullptr);
+
+  Harness::tick(script, 3);
+  // frame 2: the main loop runs first and cancels `long` before it ever ran, so it never does
+  CHECK(h.log == Lines{"task\tfalse\tfalse", "after one frame\tfalse\tfalse", "short", "after cancel\ttrue"});
+  CHECK(h.warnings.empty());
+}
+
+TEST_CASE("luau: a task that cancels itself goes on to its next wait and ends there") {
+  Harness h;
+  LuauScript *script = h.load(R"lua(
+    local handle
+    return {
+      initialize = function()
+        handle = task.spawn(function()
+          handle:cancel()
+          print("still running until the wait")
+          yield()
+          print("never")
+        end)
+      end,
+      mainLoop = function() yield() yield() print("done", handle:isDone()) end,
+    }
+  )lua");
+  REQUIRE(script != nullptr);
+
+  Harness::tick(script, 3);
+  CHECK(h.log == Lines{"still running until the wait", "done\ttrue"});
+}
+
+TEST_CASE("luau: a task that belongs to an object ends at its wait once the object is gone, with the tasks it spawned") {
+  Harness h;
+  std::set<i64> alive{7};
+  h.runtime.setOwnerCheck([&](const i64 object) { return alive.contains(object); });
+  LuauScript *script = h.load(R"lua(
+    local owned
+    return {
+      initialize = function()
+        owned = task.spawnFor(7, function()
+          task.spawn(function() while true do print("child") yield() end end) -- belongs to 7 as well
+          while true do print("owned") yield() end
+        end)
+        task.spawn(function() while true do print("free") yield() end end)
+      end,
+      mainLoop = function() while true do yield() end end,
+    }
+  )lua");
+  REQUIRE(script != nullptr);
+
+  Harness::tick(script, 2);
+  CHECK(h.log == Lines{"owned", "free", "owned", "free", "child"});
+
+  h.log.clear();
+  alive.erase(7);
+  Harness::tick(script, 2);
+  CHECK(h.log == Lines{"free", "free"});
+}
+
+TEST_CASE("luau: task.setOwner moves the running task to another object, and ends it at once if that one is gone") {
+  Harness h;
+  std::set<i64> alive{1, 2};
+  h.runtime.setOwnerCheck([&](const i64 object) { return alive.contains(object); });
+  LuauScript *script = h.load(R"lua(
+    return {
+      initialize = function()
+        task.spawnFor(1, function()
+          task.setOwner(2)
+          while true do print("now 2's") yield() end
+        end)
+        task.spawn(function()
+          task.setOwner(3) -- not there
+          print("never")
+        end)
+      end,
+    }
+  )lua");
+  REQUIRE(script != nullptr);
+
+  Harness::tick(script);
+  alive.erase(1); // the first owner going no longer matters
+  Harness::tick(script);
+  alive.erase(2);
+  Harness::tick(script);
+  CHECK(h.log == Lines{"now 2's", "now 2's"});
+  CHECK_FALSE(script->running());
+}
+
+TEST_CASE("luau: setOwner and handles need a task, and a handle is checked") {
+  Harness h;
+  CHECK(h.load(R"lua(return { initialize = function() task.setOwner(1) end })lua") == nullptr);
+  CHECK(h.runtime.lastError().find("inside a task") != String::npos);
+  LuauScript *script = h.load(R"lua(
+    return { mainLoop = function()
+      local ok, err = pcall(function() local h = task.spawn(function() end) h.cancel({}) end)
+      print(ok, string.find(tostring(err), "task") ~= nil)
+    end }
+  )lua");
+  REQUIRE(script != nullptr);
+  Harness::tick(script);
+  CHECK(h.log == Lines{"false\ttrue"});
+}
 
 TEST_CASE("luau: a task group ticks only when it is told to") {
   Harness h;

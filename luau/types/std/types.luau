@@ -4,6 +4,13 @@ export type Rect = { x: number, y: number, width: number, height: number }
 export type Rgb = { r: number, g: number, b: number }
 export type Vec3 = { x: number, y: number, z: number }
 
+--- A running task (task.spawn, obj:spawn return one); the same as the engine's Task.
+export type Task = { cancel: (self: Task) -> (), isDone: (self: Task) -> boolean }
+
+--- Something Flow.await can wait for that is not a number, a task, a signal or a function: done once poll() returns true (the values
+--- after it are what the wait returns). A race that drops it calls cancel() if there is one.
+export type Waitable = { poll: () -> ...any, cancel: (() -> ())? }
+
 local Types = {}
 
 --- A rectangle {x, y, width, height}.

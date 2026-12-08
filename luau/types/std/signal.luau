@@ -1,0 +1,34 @@
+--!strict
+-- Something that happens, that code can react to or wait for (Flow.await(signal) returns the values of its next fire).
+--
+--   local hit = Signal.new()
+--   hit:connect(function(by) ... end, boss)   -- until disconnected, or the boss is deleted
+--   hit:fire(shot)
+--
+-- A listener that errors is reported and does not stop the others. Listeners connected while a fire runs are first called on the
+-- next fire.
+
+export type Connection = {
+  --- Ends the connection (safe to call twice).
+  disconnect: (self: Connection) -> (),
+  --- True until disconnected (read-only).
+  connected: boolean,
+}
+
+export type Signal = {
+  --- Calls fn with the values of every fire from now on. With an `owner` (a stage object) the connection ends by itself once the
+  --- owner is deleted.
+  connect: (self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection,
+  --- connect, for the next fire only.
+  once: (self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection,
+  --- Calls every listener with these values, in the order they connected.
+  fire: (self: Signal, ...any) -> (),
+  disconnectAll: (self: Signal) -> (),
+  listenerCount: (self: Signal) -> number,
+  --- What Flow.await uses: a poll that is done at the next fire after this call, returning true and the fire's values.
+  waiter: (self: Signal) -> { poll: () -> ...any, cancel: () -> () },
+}
+
+local Signal = {}
+function Signal.new(): Signal return nil :: any end
+return Signal

@@ -104,9 +104,15 @@ public abstract partial class StgObject : IEquatable<StgObject>
         set => Stg_Object_SetDirectionAngle(Handle, value);
     }
 
-    /// <summary>ObjMove_SetDestAtFrame: moves to (x, y) over <paramref name="frames"/> frames, replacing the current movement.</summary>
-    public void MoveTo(double x, double y, int frames, LerpType lerp = LerpType.Linear) =>
+    /// <summary>
+    /// ObjMove_SetDestAtFrame: moves to (x, y) over <paramref name="frames"/> frames, replacing the current movement. Returns the wait for
+    /// the move, so it can be waited for: <c>yield return Boss.MoveTo(x, y, 60);</c> (or ignored).
+    /// </summary>
+    public Yield MoveTo(double x, double y, int frames, LerpType lerp = LerpType.Linear)
+    {
         Stg_Move_SetDestAtFrame(Handle, x, y, frames, (int)lerp);
+        return Wait.Frames(frames);
+    }
 
     /// <summary>ObjMove_AddPatternA1: after <paramref name="frame"/> frames, restart movement with this speed and angle.</summary>
     public void AddPattern(int frame, double speed, double angle) => Stg_Move_AddPatternA1(Handle, frame, speed, angle);

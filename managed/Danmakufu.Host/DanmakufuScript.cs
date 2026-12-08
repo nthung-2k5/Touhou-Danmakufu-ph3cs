@@ -45,8 +45,13 @@ public abstract class DanmakufuScript : StageEventHandler
     /// and every other already-running task, in the order AddTask was called, starting on the
     /// NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can
     /// stop it; ignore it if you need neither.
+    /// <para>
+    /// With an <paramref name="owner"/> the task belongs to that object: it ends at the wait it is in once the object is
+    /// deleted, and so do the tasks it adds. No more <c>while (!Boss.IsDeleted)</c> loops:
+    /// <code>AddTask(Work(), owner: Boss);</code>
+    /// </para>
     /// </summary>
-    protected TaskHandle AddTask(IEnumerable<Yield> routine)
+    protected TaskHandle AddTask(IEnumerable<Yield> routine, StgObject? owner = null)
     {
         if (_tasks is null)
         {
@@ -55,7 +60,7 @@ public abstract class DanmakufuScript : StageEventHandler
                 "the TaskManager isn't attached yet."
             );
         }
-        return _tasks.Add(routine);
+        return _tasks.Add(routine, owner);
     }
 
     /// <summary>

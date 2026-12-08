@@ -264,11 +264,16 @@ public:
     return std::make_pair<bool, Rc<StgIntersectionTarget>>(false, nullptr);
   }
 
+  // Which side an enemy's attached hit area meets: both (the classic ObjEnemy_AddIntersectionCircleA), only the player's shots
+  // and spells (a hurtbox), or only the player's body. Other objects only use Both.
+  enum class HitRoute : u8 { Both, ToShot, ToPlayer };
+
 private:
   struct IntersectionRelativeTarget {
     DxShapeBase *orgShape;
     rect orgIntersectionRect;
     Rc<StgIntersectionTarget> relTarget;
+    HitRoute route{HitRoute::Both};
   };
 
 protected:
@@ -307,7 +312,7 @@ public:
 
   Vec<std::weak_ptr<StgIntersectionObject>> &GetIntersectedIdList() { return listIntersectedID_; }
 
-  void AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target);
+  void AddIntersectionRelativeTarget(Rc<StgIntersectionTarget> target, HitRoute route = HitRoute::Both);
   void ClearIntersectionRelativeTarget();
 
   Rc<StgIntersectionTarget> GetIntersectionRelativeTarget(size_t index) { return listRelativeTarget_[index].relTarget; }

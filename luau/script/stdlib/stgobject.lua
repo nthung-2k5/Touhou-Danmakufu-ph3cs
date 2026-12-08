@@ -24,6 +24,23 @@ property(StgObject, "isDeleted", function(self) return native.Stg_Object_IsDelet
 
 function StgObject:delete() native.Stg_Object_Delete(self.handle) end
 
+-- A task that belongs to the object: fn(...) runs like task.spawn's, and ends at the wait it is in once the object is deleted, as do
+-- the tasks it spawns. Returns the task's handle. No more `while not obj.isDeleted` loops:
+--   boss:spawn(function() while true do ... yield() end end)
+function StgObject:spawn(fn, ...) return task.spawnFor(self.handle, fn, ...) end
+
+-- The running task belongs to the object from here on (instead of the object it belonged to, if any): it ends at its next wait once
+-- the object is deleted. If the object is already gone the task ends right here.
+--   local ball = Shot.createA2(...)
+--   task.wait(60)
+--   ball:ownTask() -- the rest only runs while the ball exists
+function StgObject:ownTask() task.setOwner(self.handle) end
+
+-- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
+property(StgObject, "deleted", function(self)
+  return { poll = function() return native.Stg_Object_IsDeleted(self.handle) ~= 0 end }
+end)
+
 -- ObjRender_SetShaderO / ObjShader_ResetShader: the shader a shot, item, enemy or the player is drawn with - a GLSL file following the
 -- contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:<name>" (see @std/shader for setting its values).
 -- True if it loaded and the object took it: a built-in item (power, point, ...) does not, an item of an item data sheet does. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
@@ -56,9 +73,11 @@ property(StgObject, "directionAngle",
   function(self) return native.Stg_Object_GetDirectionAngle(self.handle) end,
   function(self, value) native.Stg_Object_SetDirectionAngle(self.handle, value) end)
 
--- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement.
+-- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. Returns `frames`, so the move can
+-- be waited for: Flow.await(boss:moveTo(x, y, 60)).
 function StgObject:moveTo(x, y, frames, lerp)
   native.Stg_Move_SetDestAtFrame(self.handle, x, y, frames, lerp or Enums.LerpType.Linear)
+  return frames
 end
 
 -- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.

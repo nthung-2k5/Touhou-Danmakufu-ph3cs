@@ -10,17 +10,24 @@
 using namespace danmakufu;
 using namespace danmakufu::luau;
 
-LuauTask::LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, const int ref, const int argCount)
-    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this} {
+LuauTask::LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, const int ref, const int argCount,
+                   const i64 ownerObject, std::shared_ptr<TaskState> state)
+    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, ownerObject},
+      mState{MOVE(state)} {
   lua_setthreaddata(thread, &mContext);
 }
 
 LuauTask::~LuauTask() {
+  mState->done = true; // however it ended: ran out, failed, cancelled, or its group was closed
   lua_setthreaddata(mThread, nullptr);
   lua_unref(mRuntime.state(), mRef); // the coroutine may now be collected
 }
 
 TaskResult LuauTask::resume() {
+  // Cancelled, or the object it belongs to is gone: it ends here, at the wait it stopped in, without running again
+  if (mState->cancelled) return {TaskStatus::Finished, {}};
+  if (mContext.ownerObject >= 0 && !mRuntime.ownerAlive(mContext.ownerObject)) return {TaskStatus::Finished, {}};
+
   if (mWait > 0) {
     --mWait;
     return {TaskStatus::Yielded, {}};
@@ -68,13 +75,52 @@ TaskGroup *LuauRuntime::currentGroup(lua_State *L) {
   return context ? context->owner : nullptr;
 }
 
-void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count) {
+namespace {
+constexpr const char *TASK_METATABLE = "dnh.task";
+
+using TaskStateRef = std::shared_ptr<TaskState>;
+
+void destroyTaskHandle(lua_State * /*L*/, void *memory) { static_cast<TaskStateRef *>(memory)->~TaskStateRef(); }
+
+void pushTaskHandle(lua_State *L, TaskStateRef state) {
+  void *memory = lua_newuserdatadtor(L, sizeof(TaskStateRef), destroyTaskHandle);
+  new (memory) TaskStateRef{MOVE(state)};
+  luaL_getmetatable(L, TASK_METATABLE);
+  lua_setmetatable(L, -2);
+}
+
+TaskState &checkTaskHandle(lua_State *L, const int index) {
+  return **static_cast<TaskStateRef *>(luaL_checkudata(L, index, TASK_METATABLE));
+}
+
+// handle:cancel(): the task ends at its next resume and never runs again (one that cancels itself goes on to its next wait). Does
+// nothing to a task that has already ended. Tasks it spawned carry on, unless they belong to an object that is gone.
+int taskHandleCancel(lua_State *L) {
+  checkTaskHandle(L, 1).cancelled = true;
+  return 0;
+}
+
+// handle:isDone(): true once the task has ended, whatever the reason
+int taskHandleIsDone(lua_State *L) {
+  lua_pushboolean(L, checkTaskHandle(L, 1).done);
+  return 1;
+}
+
+int taskHandleToString(lua_State *L) {
+  lua_pushstring(L, checkTaskHandle(L, 1).done ? "task (done)" : "task");
+  return 1;
+}
+} // namespace
+
+void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, const i64 ownerObject, const bool pushHandle) {
   lua_State *thread = lua_newthread(from);
   const int ref = lua_ref(from, -1);
   lua_pop(from, 1);
   lua_xmove(from, thread, count); // the function and its arguments
 
-  owner.tasks().add(std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1));
+  auto state = std::make_shared<TaskState>();
+  owner.tasks().add(std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, ownerObject, state));
+  if (pushHandle) pushTaskHandle(from, MOVE(state));
 }
 
 namespace {
@@ -84,11 +130,36 @@ ThreadContext &requireContext(lua_State *L, const char *what) {
   return *context;
 }
 
-// task.spawn(f, ...): a new task running f(...) next to the others, first running on the next frame.
+// task.spawn(f, ...): a new task running f(...) next to the others, first running on the next frame. Returns its handle. A task
+// spawned by a task that belongs to an object belongs to that object too.
 int taskSpawn(lua_State *L) {
   luaL_checktype(L, 1, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawn");
-  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L));
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), context.ownerObject, true);
+  return 1;
+}
+
+// task.spawnFor(object, f, ...): task.spawn for a task that belongs to `object` (a stage object's handle): it ends, at the wait it
+// is in, once the object is gone, and so do the tasks it spawns. Returns its handle.
+int taskSpawnFor(lua_State *L) {
+  const i64 object = static_cast<i64>(luaL_checknumber(L, 1));
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+  ThreadContext &context = requireContext(L, "task.spawnFor");
+  lua_remove(L, 1);
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), object, true);
+  return 1;
+}
+
+// task.setOwner(object): the running task belongs to `object` from now on (nil: to no object), in place of the one it had. If the
+// object is already gone the task waits here and ends, so the code after the call never runs without its owner.
+int taskSetOwner(lua_State *L) {
+  ThreadContext *context = contextOf(L);
+  if (!context || !context->task) luaL_error(L, "task.setOwner can only be used inside a task");
+  context->ownerObject = lua_isnoneornil(L, 1) ? -1 : static_cast<i64>(luaL_checknumber(L, 1));
+  if (context->ownerObject >= 0 && !runtimeOf(L).ownerAlive(context->ownerObject)) {
+    context->task->setWait(0);
+    return lua_yield(L, 0); // the next resume sees the owner gone and ends the task
+  }
   return 0;
 }
 
@@ -128,8 +199,8 @@ int taskGroupSpawn(lua_State *L) {
   TaskGroup &group = checkGroup(L, 1);
   luaL_checktype(L, 2, LUA_TFUNCTION);
   lua_remove(L, 1);
-  runtimeOf(L).spawnTask(group, L, lua_gettop(L));
-  return 0;
+  runtimeOf(L).spawnTask(group, L, lua_gettop(L), -1, true);
+  return 1;
 }
 
 // task.groupRun(group, f, ...): calls f(...) now, with the group as the one task.spawn adds to; returns what f returns
@@ -191,12 +262,25 @@ int scriptName(lua_State *L) {
 
 void luau::openTaskLibrary(lua_State *L) {
   const luaL_Reg task[] = {
-    {"spawn", taskSpawn},           {"wait", taskWait},           {"newGroup", taskNewGroup},
+    {"spawn", taskSpawn},           {"spawnFor", taskSpawnFor},   {"setOwner", taskSetOwner}, {"wait", taskWait},           {"newGroup", taskNewGroup},
     {"groupSpawn", taskGroupSpawn}, {"groupRun", taskGroupRun},   {"groupTick", taskGroupTick},
     {"groupCount", taskGroupCount}, {"groupStop", taskGroupStop}, {"groupDestroy", taskGroupDestroy},
     {nullptr, nullptr},
   };
   luaL_register(L, "task", task);
+  lua_pop(L, 1);
+
+  // the methods of a task handle
+  luaL_newmetatable(L, TASK_METATABLE);
+  const luaL_Reg methods[] = {{"cancel", taskHandleCancel}, {"isDone", taskHandleIsDone}, {nullptr, nullptr}};
+  lua_createtable(L, 0, 2);
+  luaL_register(L, nullptr, methods);
+  lua_setfield(L, -2, "__index");
+  lua_pushcfunction(L, taskHandleToString, "__tostring");
+  lua_setfield(L, -2, "__tostring");
+  lua_pushstring(L, "task");
+  lua_setfield(L, -2, "__type");
+  lua_setreadonly(L, -1, true);
   lua_pop(L, 1);
 
   const luaL_Reg script[] = {{"close", scriptClose}, {"directory", scriptDirectory}, {"name", scriptName}, {nullptr, nullptr}};

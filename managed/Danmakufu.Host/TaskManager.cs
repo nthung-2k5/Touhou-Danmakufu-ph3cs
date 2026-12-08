@@ -25,10 +25,22 @@ public sealed class TaskManager
         Continue,
     }
 
+    /// <summary>
+    /// The task whose code is running right now (innermost, for the branches of Wait.All/Any), on this thread; null between tasks.
+    /// <see cref="StgObject.OwnTask"/> and <see cref="Add"/> read it.
+    /// </summary>
+    [ThreadStatic] private static Routine? s_advancing;
+
     /// <summary>A running task: the root routine, plus the routines it is currently inside of.</summary>
-    internal sealed class Routine(IEnumerator<Yield> root)
+    internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, StgObject? owner = null)
     {
         private readonly Stack<IEnumerator<Yield>> _stack = new([root]);
+
+        /// <summary>The scheduler it was added to (null for a branch of Wait.All/Any).</summary>
+        public TaskManager? Manager { get; } = manager;
+
+        /// <summary>The object it belongs to: once that is deleted the task ends at its next resume, without running again.</summary>
+        public StgObject? Owner { get; set; } = owner;
         private int _skip; // frames still to sit out
         private Func<bool>? _until; // condition still to wait for
         private bool _advancing; // its code is on the call stack right now
@@ -41,15 +53,23 @@ public sealed class TaskManager
         public bool Advance()
         {
             if (IsDone) return false;
+            if (Owner is { IsDeleted: true })
+            {
+                Stop(); // at the wait it stopped in: it never runs again
+                return false;
+            }
 
             bool alive;
             _advancing = true;
+            Routine? outer = s_advancing;
+            s_advancing = this;
             try
             {
                 alive = Run();
             }
             finally
             {
+                s_advancing = outer;
                 _advancing = false;
             }
 
@@ -149,7 +169,9 @@ public sealed class TaskManager
     /// </summary>
     internal static IEnumerable<Yield> Together(Yield[] branches, bool firstWins, Result<int>? winner)
     {
-        Routine[] routines = Array.ConvertAll(branches, branch => new Routine(Alone(branch).GetEnumerator()));
+        // (runs inside the task that yielded it, so the branches belong where it does: what they add inherits its owner)
+        Routine? parent = s_advancing;
+        Routine[] routines = Array.ConvertAll(branches, branch => new Routine(Alone(branch).GetEnumerator(), parent?.Manager, parent?.Owner));
         try
         {
             while (true)
@@ -199,12 +221,29 @@ public sealed class TaskManager
         }
     }
 
-    /// <summary>Queues a new task. It joins the FIFO running order on the next <see cref="Tick"/>, not this one.</summary>
-    public TaskHandle Add(IEnumerable<Yield> routine)
+    /// <summary>
+    /// Queues a new task. It joins the FIFO running order on the next <see cref="Tick"/>, not this one. With an
+    /// <paramref name="owner"/> the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a
+    /// task added by a task of this scheduler that belongs to an object belongs to that object too.
+    /// </summary>
+    public TaskHandle Add(IEnumerable<Yield> routine, StgObject? owner = null)
     {
-        var task = new Routine(routine.GetEnumerator());
+        Routine? adder = s_advancing;
+        owner ??= adder is not null && adder.Manager == this ? adder.Owner : null;
+        var task = new Routine(routine.GetEnumerator(), this, owner);
         _pending.Add(task);
         return new TaskHandle(task);
+    }
+
+    /// <summary>
+    /// What <see cref="StgObject.OwnTask"/> yields: the task running now belongs to <paramref name="owner"/> from here on. Carries on at
+    /// once, or, if the object is already gone, stops here for good.
+    /// </summary>
+    internal static Yield TakeOwnership(StgObject owner)
+    {
+        Routine task = s_advancing ?? throw new InvalidOperationException("OwnTask can only be used inside a task: yield return obj.OwnTask();");
+        task.Owner = owner;
+        return owner.IsDeleted ? Wait.Frame : Wait.Frames(0);
     }
 
     /// <summary>Ends every task at the end of the current <see cref="Tick"/> (safe to call from inside a task): CloseScript.</summary>

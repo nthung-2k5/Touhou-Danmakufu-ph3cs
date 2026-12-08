@@ -3,6 +3,8 @@
 -- what happens when it dies are up to the script. An enemy has no hitbox at all until addIntersectionCircle is called, and its life
 -- starts at 0 - set it after create().
 local StgObject = require("@std/stgobject")
+local Collider = require("@std/collider")
+local Types = require("@std/types")
 
 export type Enemy = StgObject.StgObject & {
   life: number,
@@ -50,6 +52,12 @@ export type Enemy = StgObject.StgObject & {
   circlesToPlayer: (self: Enemy) -> { { x: number, y: number, radius: number } },
   --- GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false.
   hitPositions: (self: Enemy, x: number?, y: number?) -> { { x: number, y: number } },
+  --- The enemy's hit shapes, attached once: they follow the enemy and replace every shape added before. `hurtbox`: where the
+  --- player's shots hurt it; `body`: where touching it hurts the player; `both`: both. Each is a shape or a list of shapes.
+  --- boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }
+  collider: (self: Enemy, spec: Collider.EnemySpec) -> (),
+  --- Something to wait for (Flow.await, Flow.race): done once the life is down to 0, or the enemy is deleted (read-only).
+  defeated: Types.Waitable,
 }
 
 local Enemy = {}

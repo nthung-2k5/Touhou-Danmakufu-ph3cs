@@ -1,9 +1,10 @@
 -- The shared start of SampleA01-A03 (and the other samples): a boss that flies in to (centre, restY) over 60 frames, with a 500-life
--- request (the old @Event EV_REQUEST_LIFE) and the per-frame hit circles. Each sample supplies its attack. (A module, not a script.)
+-- request (the old @Event EV_REQUEST_LIFE) and its hit circles. Each sample supplies its attack. (A module, not a script.)
 local Class = require("@std/class")
 local BossStep = require("@std/bossscene").BossStep
 local Types = require("@std/types")
 local Stage = require("@std/stage")
+local Collider = require("@std/collider")
 
 local SampleBoss = Class.define(BossStep)
 
@@ -16,7 +17,7 @@ SampleBoss.restY = 60
 -- Frames the script goes on for after the boss is down (for an effect that fades away)
 SampleBoss.closeDelay = 0
 
--- Called once per frame with the boss position (before the hit circles are registered).
+-- Called once per frame with the boss position.
 function SampleBoss:attack(ex, ey) end
 
 function SampleBoss:initialize()
@@ -24,6 +25,9 @@ function SampleBoss:initialize()
   self.boss:setTexture(script.directory() .. "ExRumia.png")
   self.boss:setSourceRect(Types.rectFromLTRB(64, 1, 127, 64))
   self.boss:setDestCenter()
+
+  -- Hit circles: 32 for player shots, 24 for touching the boss - attached once, they follow her
+  self.boss:collider { hurtbox = Collider.circle(32), body = Collider.circle(24) }
 
   -- Move to (cx, restY) over 60 frames
   self.boss:moveTo(Stage.frameWidth() / 2, self.restY, 60)
@@ -35,10 +39,6 @@ function SampleBoss:mainLoop()
     local ex, ey = boss.x, boss.y
 
     self:attack(ex, ey)
-
-    -- Hit circles: 32 for player shots, 24 for touching the boss - registered every frame
-    boss:setIntersectionCircleToShot(ex, ey, 32)
-    boss:setIntersectionCircleToPlayer(ex, ey, 24)
 
     if boss.life <= 0 then
       -- Life 0: finish at once (a real script would play an explosion task first)

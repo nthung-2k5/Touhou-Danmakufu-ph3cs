@@ -56,6 +56,21 @@ What happens on the stage reaches the player script, the stage script and the ac
 `onItemCollect(item, type, collectType, parameter)`, `onItemCancel(item, type, cancelType)`. A handler that errors is logged and does
 not stop the stage.
 
+The same events are also **signals** in `@std/events` (`Events.playerHit`, `Events.graze`, ... named like the handlers without
+`on`), fired right after the handlers with the same values. Anything can listen, not just those three scripts, and a task can wait
+for one:
+
+```lua
+local Events = require("@std/events")
+local Flow = require("@std/flow")
+
+Events.graze:connect(function(shot, x, y) grazes += 1 end, boss) -- ends by itself once the boss is deleted
+local by = Flow.await(Events.playerHit)                            -- the next hit, and what hit
+```
+
+`@std/signal` makes signals of your own (`Signal.new()`, `:connect(fn, owner)`, `:once`, `:fire(...)`, `connection:disconnect()`).
+A listener that errors is logged and the others still run. Every connection to `Events` is dropped when a stage starts.
+
 ## Coordinates and drawing order
 
 The playfield (`Stage.frame()`, 384 x 448 pixels by default) has its origin at its top left, y running down; angles are degrees,
@@ -76,6 +91,7 @@ width, height, the angle its width runs along (0 by default) and a corner radius
 | Whose | Circle | Rectangle and capsule | How long they last |
 |---|---|---|---|
 | Shot | `setHitCircle`, `addHitCircle` | `setHitRect`, `addHitRect`, `setHitCapsule`, `addHitCapsule` | until changed |
+| Enemy, attached | `enemy:collider{...}` with `Collider.circle` | `Collider.rect`, `Collider.capsule` | as long as the enemy |
 | Enemy, following it | `addIntersectionCircle` | `addIntersectionRect`, `addIntersectionCapsule` | as long as the enemy |
 | Enemy, per frame | `setIntersectionCircleToShot` / `ToPlayer` | `setIntersectionRect...`, `setIntersectionCapsule...` | one frame |
 | Bomb (`SpellArea`) | `setCircle` | `setRect`, `setCapsule` | one frame |
@@ -85,7 +101,13 @@ width, height, the angle its width runs along (0 by default) and a corner radius
   replace its line (straight) or its path (loose and curved), and the offsets are from the laser's position: its base for a
   straight laser, its head for a loose or curved one. Each area that touches is a hit of its own.
 - Enemy areas that follow an enemy move with it but do not turn.
-- The player's hit area is a circle (`addIntersectionCircle`).
+- `enemy:collider{...}` (`@std/collider`) attaches an enemy's shapes once and says what each one meets: `hurtbox` the player's
+  shots and bombs, `body` the player, `both` either. Each is a shape or a list; offsets are from the enemy. It replaces every
+  shape attached before, so there is nothing to register again every frame:
+  `boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }`.
+  (The `addIntersection...` functions attach to both sides; the per-frame `setIntersection...` ones stay for ported scripts.)
+- The player's hit area is a circle: `player:collider{ hitbox = Collider.circle(1), graze = 20 }`, or the old
+  `addIntersectionCircle`.
 - A rectangle without a width or a height, or a capsule without a radius, hits nothing.
 - Shapes are tested once a frame, so something that moves farther than the two shapes' size in a frame can pass through.
 
@@ -109,7 +131,9 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 
 | call | meaning |
 | --- | --- |
-| `task.spawn(f, ...)` | a new task; it first runs next frame |
+| `task.spawn(f, ...)` | a new task; it first runs next frame. Returns the task: `t:cancel()`, `t:isDone()` |
+| `obj:spawn(f, ...)` | a task that **belongs to** a stage object: it ends at the wait it is in once the object is deleted |
+| `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |
 | `task.wait(n)` | wait `n` frames (default 1); works at any call depth inside a task |
 | `yield()` | same as `task.wait(1)` |
 | `script.close()` | end this script |
@@ -118,6 +142,32 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 
 A script is over when its main loop and every task it started have finished. An error in a task is logged with a traceback and
 only that task ends.
+
+A task spawned by a task that belongs to an object belongs to it too, so a boss's attack and the shot tasks it starts all end with
+the boss: no `while not boss.isDeleted do` loops, no `if shot.isDeleted then break end`.
+
+```lua
+boss:spawn(function()
+  while true do        -- ends with the boss
+    fireRing()
+    task.wait(30)
+  end
+end)
+```
+
+### Waiting for things
+
+`@std/flow` waits, inside a task, for any **waitable**: a number of frames, a task (until it ends), a signal (its next fire), a
+function (until it returns true) or a table with `poll()` (`boss.deleted`, `enemy.defeated`).
+
+| call | meaning |
+| --- | --- |
+| `Flow.await(w)` | wait for `w`; returns its values (a signal's) |
+| `Flow.race(a, b, ...)` | wait for the first; returns its position and values. Tasks among the others are cancelled |
+| `Flow.all(a, b, ...)` | wait for every one |
+| `Flow.run(f, ...)` | run `f` as a task and wait for it |
+
+`obj:moveTo(x, y, frames)` returns `frames`, so `Flow.await(boss:moveTo(cx, 60, 60))` waits for the move.
 
 ## Modules
 

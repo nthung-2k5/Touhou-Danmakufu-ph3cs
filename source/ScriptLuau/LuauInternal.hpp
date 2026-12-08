@@ -5,14 +5,24 @@
 #include <lua.h>
 #include <lualib.h>
 
+#include <memory>
+
 namespace danmakufu::luau {
 class LuauTask;
 
-// What a Luau thread knows about where it is running, kept in the thread's user data: the script it belongs to and, for a
-// task, the task itself (task.wait needs it).
+// What a Luau thread knows about where it is running, kept in the thread's user data: the script it belongs to, for a task the
+// task itself (task.wait needs it), and the object the task belongs to (-1 for none), which the tasks it spawns inherit.
 struct ThreadContext {
   TaskGroup *owner{nullptr};
   LuauTask *task{nullptr};
+  i64 ownerObject{-1};
+};
+
+// What a task handle (the value task.spawn returns) shares with its task: it outlives the task, so a script can still ask a
+// finished task whether it is done.
+struct TaskState {
+  bool cancelled{false}; // the task ends at its next resume, without running again
+  bool done{false};      // it ended: ran to its end, failed, was cancelled, lost its owner, or its group closed
 };
 
 inline ThreadContext *contextOf(lua_State *L) { return static_cast<ThreadContext *>(lua_getthreaddata(L)); }
@@ -35,8 +45,10 @@ private:
 // One task of a script: a Luau coroutine, resumed once per tick by the script's TaskScheduler.
 class LuauTask final : public ITask {
 public:
-  // `thread` already holds the function and its `argCount` arguments; `ref` anchors the thread in the registry.
-  LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, int ref, int argCount);
+  // `thread` already holds the function and its `argCount` arguments; `ref` anchors the thread in the registry. With an
+  // `ownerObject` (not -1) the task ends, without running again, at its first resume once that object is gone.
+  LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, int ref, int argCount, i64 ownerObject,
+           std::shared_ptr<TaskState> state);
   ~LuauTask() override;
 
   TaskResult resume() override;
@@ -51,6 +63,7 @@ private:
   int mArgCount;
   int mWait{0};
   ThreadContext mContext;
+  std::shared_ptr<TaskState> mState;
 };
 
 // Compiles `source` and leaves it on `L` as a function (named `chunkName` in error messages). Returns the error, empty on

@@ -37,7 +37,7 @@ public sealed class RumiaPlayer : PlayerScript
 
         Player = Player.Create();
         Player.SetTexture(Dir + "Default_Player_Rumia.png");
-        Player.AddIntersectionCircle(0, 0, 1, 20); // hit circle radius 1, graze ring 20 outside it
+        Player.Collider(Collider.Circle(1), graze: 20); // hit circle radius 1, graze ring 20 outside it
     }
 
     // EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb
@@ -145,12 +145,12 @@ public sealed class RumiaPlayer : PlayerScript
         if (shot is null) return;
 
         _homingShot = shot;
-        _tasks.Add(HomingLoop(shot));
+        _tasks.Add(HomingLoop(shot), owner: shot); // ends when the shot does
     }
 
     private IEnumerable<Yield> HomingLoop(Shot shot)
     {
-        while (!shot.IsDeleted)
+        while (true)
         {
             float sx = shot.X, sy = shot.Y;
             float tx = Player.X, ty = Player.Y;

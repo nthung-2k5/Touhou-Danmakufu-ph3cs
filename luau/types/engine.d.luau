@@ -5,16 +5,31 @@
 -- A group of tasks that run and end together (see task.newGroup)
 type TaskGroup = number
 
+-- A running task (task.spawn, task.spawnFor, task.groupSpawn return one): it can be stopped, and waited for with Flow.await.
+type Task = {
+  -- Stops the task at the wait it is in (a task that cancels itself ends at its next wait).
+  cancel: (self: Task) -> (),
+  -- True once the task has ended, by finishing, being cancelled or its owner being deleted.
+  isDone: (self: Task) -> boolean,
+}
+
 declare task: {
-  -- A new task running f(...) next to the others; it first runs on the next frame.
-  spawn: <T...>(f: (T...) -> (), T...) -> (),
+  -- A new task running f(...) next to the others; it first runs on the next frame. A task spawned by a task that belongs to an object
+  -- belongs to it too.
+  spawn: <T...>(f: (T...) -> (), T...) -> Task,
+  -- task.spawn for a task that belongs to a stage object (its handle): it ends at the wait it is in once the object is deleted, and so
+  -- do the tasks it spawns. Scripts use obj:spawn(f, ...).
+  spawnFor: <T...>(object: number, f: (T...) -> (), T...) -> Task,
+  -- The running task belongs to the object (a handle; nil: to none) from here on. If the object is already gone the task ends here.
+  -- Scripts use obj:ownTask().
+  setOwner: (object: number?) -> (),
   -- Wait n frames (default 1) before the task goes on. Works from any depth of calls inside a task.
   wait: (frames: number?) -> (),
   -- A group of tasks of its own, for a boss-fight step or a child script. script.directory() inside it is `directory` (default: the
   -- folder of the script that made it).
   newGroup: (directory: string?) -> TaskGroup,
   -- A task of the group; it first runs the next time the group ticks.
-  groupSpawn: <T...>(group: TaskGroup, f: (T...) -> (), T...) -> (),
+  groupSpawn: <T...>(group: TaskGroup, f: (T...) -> (), T...) -> Task,
   -- Calls f(...) now with the group as the one task.spawn adds to; returns what f returns.
   groupRun: <T..., R...>(group: TaskGroup, f: (T...) -> R..., T...) -> R...,
   -- Advances every task of the group by one frame.

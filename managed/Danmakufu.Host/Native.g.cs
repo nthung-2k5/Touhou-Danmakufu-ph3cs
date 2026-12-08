@@ -1690,6 +1690,30 @@ internal static unsafe partial class Native
     {
         Fn_Stg_Enemy_AddIntersectionCapsule(handle, x1, y1, x2, y2, radius);
     }
+    private static delegate* unmanaged[Cdecl]<int, int, float, float, float, void> Fn_Stg_Enemy_AddColliderCircle;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Enemy_AddColliderCircle(int handle, int route, float offsetX, float offsetY, float radius)
+    {
+        Fn_Stg_Enemy_AddColliderCircle(handle, route, offsetX, offsetY, radius);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, float, float, float, float, float, float, void> Fn_Stg_Enemy_AddColliderRect;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Enemy_AddColliderRect(int handle, int route, float offsetX, float offsetY, float width, float height, float angle, float cornerRadius)
+    {
+        Fn_Stg_Enemy_AddColliderRect(handle, route, offsetX, offsetY, width, height, angle, cornerRadius);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, float, float, float, float, float, void> Fn_Stg_Enemy_AddColliderCapsule;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Enemy_AddColliderCapsule(int handle, int route, float x1, float y1, float x2, float y2, float radius)
+    {
+        Fn_Stg_Enemy_AddColliderCapsule(handle, route, x1, y1, x2, y2, radius);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Enemy_ClearColliders;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Enemy_ClearColliders(int handle)
+    {
+        Fn_Stg_Enemy_ClearColliders(handle);
+    }
     private static delegate* unmanaged[Cdecl]<int, double> Fn_Stg_Enemy_GetLife;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static double Stg_Enemy_GetLife(int handle)

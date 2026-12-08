@@ -101,7 +101,9 @@ private:
 //	  print, warn          to the engine log
 //	  require(name)        modules under the game folder, "./x" relative to the script, "@std/x" from the bundled library;
 //	                       never outside the game folder
-//	  task.spawn(f, ...)   a new task, starting next frame
+//	  task.spawn(f, ...)   a new task, starting next frame; returns its handle (cancel(), isDone())
+//	  task.spawnFor(obj, f, ...)  the same, but the task ends once the object (a stage object's handle) is gone; tasks it
+//	                       spawns belong to that object too
 //	  task.newGroup() ...  groups of tasks of their own (task.groupSpawn / groupRun / groupTick / groupCount / groupStop)
 //	  task.wait(n)         wait n frames (default 1) - works from any depth of calls inside a task
 //	  yield()              task.wait(1)
@@ -160,8 +162,15 @@ public:
   [[nodiscard]] const path_t &root() const { return mFiles.policy().root(); }
 
   // Moves the `count` values on top of `from` (a function and its arguments) into a new coroutine and queues it as a task of
-  // `owner`. It first runs on the next tick.
-  void spawnTask(TaskGroup &owner, lua_State *from, int count);
+  // `owner`. It first runs on the next tick. With an `ownerObject` (not -1) it ends at its first resume after that object is gone
+  // (see setOwnerCheck). Leaves the task's handle on `from` when `pushHandle`.
+  void spawnTask(TaskGroup &owner, lua_State *from, int count, i64 ownerObject = -1, bool pushHandle = false);
+
+  // How the runtime learns whether the object a task belongs to still exists (task.spawnFor). Without one, every owner counts
+  // as alive.
+  using OwnerCheck = std::function<bool(i64 object)>;
+  void setOwnerCheck(OwnerCheck check) { mOwnerCheck = MOVE(check); }
+  [[nodiscard]] bool ownerAlive(const i64 object) const { return !mOwnerCheck || mOwnerCheck(object); }
 
   // Task groups made by scripts (task.newGroup): owned by the runtime, gone when `creator` unloads or on destroyGroup.
   // It takes `directory` for script.directory() if one is given, else the folder of `like`.
@@ -222,6 +231,7 @@ private:
   std::unordered_map<String, Module> mModules;
   std::map<path_t, fs::file_time_type> mLoadedFiles;
   PrintHandler mPrint;
+  OwnerCheck mOwnerCheck;
   String mLastError;
 };
 } // namespace danmakufu

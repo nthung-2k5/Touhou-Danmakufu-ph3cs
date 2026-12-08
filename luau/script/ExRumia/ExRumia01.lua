@@ -5,6 +5,7 @@ local DS = require("@std/ds")
 local Stage = require("@std/stage")
 local Shot = require("@std/shot")
 local Player = require("@std/player")
+local Flow = require("@std/flow")
 
 local ExRumia01 = Class.define(ExRumiaStep)
 
@@ -16,13 +17,13 @@ function ExRumia01.new() return setmetatable({}, ExRumia01) end
 function ExRumia01:work()
   local boss = self.boss
 
-  -- Fly to (cx, 60) over 60 frames
+  -- Fly to (cx, 60) over 60 frames; she can be hit once she is there
   local cx = Stage.frameWidth() / 2
-  boss:moveTo(cx, 60, 60)
-  task.wait(60)
+  Flow.await(boss:moveTo(cx, 60, 60))
+  self:attachColliders()
 
   local frame = 0
-  while not boss.isDeleted do
+  while true do
     local ex, ey = boss.x, boss.y
 
     if frame % 8 == 0 then
@@ -38,9 +39,6 @@ function ExRumia01:work()
     end
 
     if frame == 150 then frame = 29 end
-
-    boss:setIntersectionCircleToShot(ex, ey, 32)
-    boss:setIntersectionCircleToPlayer(ex, ey, 24)
 
     frame = frame + 1
     yield()

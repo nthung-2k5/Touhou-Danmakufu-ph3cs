@@ -284,6 +284,10 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCircle", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCircle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionRect", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddIntersectionCapsule", reinterpret_cast<void *>(&Stg_Enemy_AddIntersectionCapsule));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderCircle", reinterpret_cast<void *>(&Stg_Enemy_AddColliderCircle));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderRect", reinterpret_cast<void *>(&Stg_Enemy_AddColliderRect));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddColliderCapsule", reinterpret_cast<void *>(&Stg_Enemy_AddColliderCapsule));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_ClearColliders", reinterpret_cast<void *>(&Stg_Enemy_ClearColliders));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetLife", reinterpret_cast<void *>(&Stg_Enemy_GetLife));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_SetLife", reinterpret_cast<void *>(&Stg_Enemy_SetLife));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_AddLife", reinterpret_cast<void *>(&Stg_Enemy_AddLife));
