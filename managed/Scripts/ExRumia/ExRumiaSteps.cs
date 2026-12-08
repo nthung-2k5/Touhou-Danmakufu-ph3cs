@@ -2,26 +2,19 @@ using Danmakufu.Host;
 
 namespace ExRumia;
 
-/// <summary>What both steps share: Rumia's sprite follows her movement, and both end the same way.</summary>
+/// <summary>What both steps share: Rumia's sprite follows her movement (ExRumia.anim picks the pose), and both end the same way.</summary>
 public abstract class ExRumiaStep : BossStep
 {
-    private bool _concentrating;
-
-    /// <summary>The spell card poses "concentrating" while this is set.</summary>
-    protected bool ConcentrationMotion
-    {
-        get => _concentrating;
-        set => _concentrating = value;
-    }
-
     /// <summary>Boss hit shapes: 32 for the player's shots, 24 for touching her.</summary>
     protected void AttachColliders() => Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
 
     public override void Initialize()
     {
-        // Work and Render belong to the boss: they end with her
+        // Her pose follows how she moves: the animation file picks it every frame
+        Boss.Animate(ScriptDirectory + "ExRumia.anim");
+
+        // Work belongs to the boss: it ends with her
         AddTask(Work(), owner: Boss);
-        AddTask(Render(), owner: Boss);
         AddTask(End());
 
         Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.ConvertToItem, ShotOwner.Enemy, 0, 0); // clear every shot on arrival
@@ -35,27 +28,6 @@ public abstract class ExRumiaStep : BossStep
 
     /// <summary>The boss's behaviour.</summary>
     protected abstract DanmakuTask Work();
-
-    /// <summary>The pose to show while standing still.</summary>
-    protected virtual RectF StandingPose() => RectF.FromLTRB(64, 1, 127, 64);
-
-    // TRender: pose from the movement direction
-    private async DanmakuTask Render()
-    {
-        Boss.SetTexture(ScriptDirectory + "ExRumia.png");
-
-        while (true)
-        {
-            double angle = Boss.DirectionAngle;
-            double speed = Boss.Speed;
-            if (speed == 0) Boss.SetSourceRect(StandingPose());
-            else if (Deg.Cos(angle) > 0) Boss.SetSourceRect(RectF.FromLTRB(192, 1, 255, 64));
-            else if (Deg.Cos(angle) < 0) Boss.SetSourceRect(RectF.FromLTRB(128, 1, 191, 64));
-            Boss.SetDestCenter();
-
-            await Wait.Frame;
-        }
-    }
 
     // TEnd: when her life runs out - explode, clear the shots, wait a moment, close the step
     private async DanmakuTask End()
@@ -136,11 +108,9 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
     {
         Boss.SetDamageRate(0.1, 0.1); // takes only 10% damage
         base.Initialize();
+        Boss.Anim.Set("spell", true); // standing still she poses calm, unless concentrating
         AttachColliders(); // (the original registered the hit circles in @MainLoop, from the first frame)
     }
-
-    protected override RectF StandingPose() =>
-        ConcentrationMotion ? RectF.FromLTRB(64, 1, 127, 64) : RectF.FromLTRB(1, 1, 64, 64);
 
     protected override async DanmakuTask Work()
     {
@@ -161,10 +131,10 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
             AddTask(ShotRed(180, 90));
 
             await Wait.Frames(50);
-            ConcentrationMotion = true;
+            Boss.Anim.Set("concentrate", true);
 
             await Wait.Frames(100);
-            ConcentrationMotion = false;
+            Boss.Anim.Set("concentrate", false);
         }
     }
 

@@ -71,6 +71,38 @@ function StgObject:emit(options)
   return emitter
 end
 
+-- Animates the object (an enemy, the player, a shot drawn as a sprite) with a sprite animation file: frames, clips, and the rules that
+-- pick the clip from its movement and from the values in obj.anim. The stage then shows the right frame every frame, by itself.
+-- Returns false if the file is missing or malformed (logged). See "Sprite animations" in docs/scripting/luau.md.
+--   boss:animate(script.directory() .. "ExRumia.anim")
+function StgObject:animate(path) return native.Stg_Animation_Attach(self.handle, path) ~= 0 end
+
+-- Stops animating the object: it keeps the frame it shows.
+function StgObject:stopAnimating() native.Stg_Animation_Detach(self.handle) end
+
+-- The values the object's animation rules read, by name: boss.anim.concentrate = true (true and false count as 1 and 0; unset is 0).
+-- anim:isPlaying(clip) tells whether that clip shows now.
+local Anim = {}
+function Anim.__index(self, key)
+  if key == "isPlaying" then return Anim.isPlaying end
+  return rawget(self, "_values")[key]
+end
+function Anim.__newindex(self, key, value)
+  rawget(self, "_values")[key] = value
+  local number = if value == true then 1 elseif value == false or value == nil then 0 else value
+  native.Stg_Animation_Set(rawget(self, "_handle"), key, number)
+end
+function Anim.isPlaying(self, clip) return native.Stg_Animation_IsPlaying(rawget(self, "_handle"), clip) ~= 0 end
+
+property(StgObject, "anim", function(self)
+  local anim = rawget(self, "_anim")
+  if not anim then
+    anim = setmetatable({ _handle = self.handle, _values = {} }, Anim)
+    rawset(self, "_anim", anim)
+  end
+  return anim
+end)
+
 -- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
 property(StgObject, "deleted", function(self)
   return { poll = function() return native.Stg_Object_IsDeleted(self.handle) ~= 0 end }

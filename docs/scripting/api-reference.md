@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## bossscene
 
@@ -580,6 +580,25 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 | `defaultCollectMovement` | `boolean` | ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (write-only). |
 | `positionRounding` | `boolean` | ObjItem_SetPositionRounding: the item is drawn at whole pixels (write-only). |
 
+## layers
+
+`require("@std/layers")`
+
+Named draw layers: where something is drawn, by name instead of by a layer and a render priority number.
+
+local Layers = require("@std/layers")
+Layers.define("bomb", Enums.RenderLayer.World, 0.59)   -- once, by the game (or the player script)
+local flash = Objects.Sprite2D.new { drawLayer = "effects" }
+
+A name stands for one of the three layers (Enums.RenderLayer) and the render priority inside it (0.0 to 1.0). The engine defines
+background (0.20), player (0.30), enemies and items (0.40), bullets (0.50) and effects (0.60), all on the World layer.
+
+### Functions
+
+- `Layers.define(name: string, layer: number, priority: number)` - Gives `name` a layer and a render priority within it (0.0 to 1.0). Objects already drawn on the name keep where they were.
+- `Layers.get(name: string): (number, number)` - The layer and render priority of `name`; an error if there is no such name.
+- `Layers.has(name: string): boolean` - True if `name` has been defined.
+
 ## material
 
 `require("@std/material")`
@@ -754,6 +773,7 @@ sprite.position = Types.vec3(x, y, 0)
 | `filterMip` | `number` |  |
 | `setTextureFilter` | `(self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
 | `renderPriority` | `number` | Draw order inside the layer, 0.0 (first) to 1.0 (last), default 0.5. Local to the layer: each layer orders its own objects. |
+| `drawLayer` | `string?` | A named draw layer (@std/layers): the layer and the render priority in one go, e.g. "effects". |
 | `setRenderPriority` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriority (0.0-1.0), within the object's layer. |
 | `setRenderPriorityI` | `(self: DanmakufuObject, priority: number) -> ()` | The old Obj_SetRenderPriorityI (0-100), within the object's layer. |
 
@@ -777,6 +797,7 @@ What the creators take: any property of the object being made.
 | `cullingMode` | `number?` |  |
 | `layer` | `number?` |  |
 | `renderPriority` | `number?` |  |
+| `drawLayer` | `string?` |  |
 | `visible` | `boolean?` |  |
 | `relativeObject` | `DanmakufuObject?` |  |
 | `sourceRect` | `Types.Rect?` |  |
@@ -1658,6 +1679,15 @@ An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
 | `poll` | `(self: Emitter) -> boolean` |  |
 | `cancel` | `(self: Emitter) -> ()` |  |
 
+### Type `Anim`
+
+The values an object's animation rules read (obj.anim): set any name to a number or a boolean.
+
+| field | type | |
+| --- | --- | --- |
+| `isPlaying` | `(self: Anim, clip: string) -> boolean` | True if the object shows the clip `clip` now. |
+| `[string]` | `any` |  |
+
 ### Type `StgObject`
 
 | field | type | |
@@ -1676,6 +1706,9 @@ An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
 | `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |
 | `ownTask` | `(self: StgObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
+| `animate` | `(self: StgObject, path: string) -> boolean` | Animates the object with a sprite animation file (frames, clips, and rules picking the clip from its movement and from obj.anim); the stage shows the right frame every frame. False if the file is missing or malformed. |
+| `stopAnimating` | `(self: StgObject) -> ()` | Stops animating the object: it keeps the frame it shows. |
+| `anim` | `Anim` | The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true. |
 | `emit` | `(self: StgObject, options: EmitOptions) -> Emitter` | Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires. |
 | `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
 | `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |

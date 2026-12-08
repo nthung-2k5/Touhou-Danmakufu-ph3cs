@@ -1,0 +1,17 @@
+# Rumia's poses (ExRumia.png), picked from how she moves - a sprite animation file (see "Sprite animations" in docs/scripting/luau.md).
+texture ExRumia.png
+
+frame calm    1 1 64 64       # standing still during the spell card
+frame stand   64 1 127 64     # standing still (and concentrating)
+frame left    128 1 191 64
+frame right   192 1 255 64
+
+clip stand  stand
+clip calm   calm
+clip left   left
+clip right  right
+
+when speed == 0 and spell and not concentrate -> calm
+when speed == 0 -> stand
+when vx > 0 -> right
+when vx < 0 -> left

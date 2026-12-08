@@ -4,6 +4,7 @@
 #include "StgCommon.hpp"
 #include "StgEnemy.hpp"
 #include "StgEvents.hpp"
+#include "StgAnimation.hpp"
 #include "StgFire.hpp"
 #include "StgIntersection.hpp"
 #include "StgItem.hpp"
@@ -32,6 +33,7 @@ private:
 
   StgEventQueue events_;
   danmakufu::stg::EmitterList emitters_;
+  danmakufu::stg::AnimatorList animators_;
 
   Box<CollisionDebug::Recorder> collisionStats_; // only with --collision-stats
   std::chrono::steady_clock::time_point lastWorkStart_{};
@@ -60,6 +62,7 @@ public:
   StgIntersectionManager *GetIntersectionManager() { return intersectionManager_.get(); }
   // Bullet emitters carried by objects (Stg/StgFire.hpp): they fire at the start of Work, right after the scripts.
   danmakufu::stg::EmitterList &GetEmitters() { return emitters_; }
+  danmakufu::stg::AnimatorList &GetAnimators() { return animators_; }
 
   StgEventQueue &GetEvents() { return events_; }
 

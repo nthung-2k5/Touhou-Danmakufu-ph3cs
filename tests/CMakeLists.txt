@@ -38,6 +38,7 @@ add_executable(DnhTests
     native/StageTraceTest.cpp
     native/StdlibCommonDataTest.cpp
     native/StdlibFlowTest.cpp
+    native/StgAnimationTest.cpp
     native/StgFireTest.cpp
     native/StdlibMathTest.cpp
     native/StdlibPathTest.cpp
@@ -171,7 +172,19 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/scene_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check scene_check PROPERTIES
+  # Sprite animation files (obj:animate, obj.anim) shown by the stage, and named draw layers (tests/scene/AnimationCheck.lua).
+  add_test(
+    NAME animation_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=animation_check -DSTAGE=AnimationCheck.lua -DMAX_FRAMES=120
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/animation_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  set_tests_properties(collision_shapes collision_hits fire_check scene_check animation_check PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

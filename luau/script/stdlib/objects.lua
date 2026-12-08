@@ -14,6 +14,7 @@ local Enums = require("@std/enums")
 local Objects = {}
 
 local property = Class.property
+local Layers = require("@std/layers")
 local vec3 = Types.vec3
 
 -- A property whose value is cached in the object and pushed to the engine by `push(handle, value)`. `default` is the value
@@ -101,6 +102,16 @@ property(DanmakufuObject, "layer",
 property(DanmakufuObject, "renderPriority",
   function(self) return hundredths(self) / 100 end,
   function(self, value) setHundredths(self, math.floor(Types.clamp(value, 0, 1) * 100 + 0.5)) end)
+
+-- A named draw layer (see @std/layers): sets the layer and the render priority in one go. `drawLayer = "effects"`.
+property(DanmakufuObject, "drawLayer",
+  function(self) return rawget(self, "_drawLayer") end,
+  function(self, name)
+    local layer, priority = Layers.get(name)
+    rawset(self, "_drawLayer", name)
+    rawset(self, "_layer", layer)
+    self.renderPriority = priority -- sends both
+  end)
 
 -- The old Obj_SetRenderPriority(object, priority) (0.0-1.0) and Obj_SetRenderPriorityI(object, priority) (0-100): within the object's layer.
 function DanmakufuObject:setRenderPriority(priority) self.renderPriority = priority end

@@ -63,6 +63,9 @@ void StgStageController::Work() {
 
   if (objPlayer) objPlayer->SendGrazeEvent();
 
+  // Sprite animations last: they show where everything ended up this frame, and change nothing but what is drawn
+  animators_.work(*this);
+
   infoStage_->AdvanceFrame();
 
   if (collisionStats_) {

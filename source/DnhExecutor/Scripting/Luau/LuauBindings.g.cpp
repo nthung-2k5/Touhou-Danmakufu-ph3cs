@@ -1622,6 +1622,36 @@ static int l_Stg_Emitter_Stop(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Animation_Attach(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Stg_Animation_Attach(handle, pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Animation_Detach(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Animation_Detach(handle);
+  return 0;
+}
+
+static int l_Stg_Animation_Set(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const double value = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Animation_Set(handle, name, value);
+  return 0;
+}
+
+static int l_Stg_Animation_IsPlaying(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t result = Stg_Animation_IsPlaying(handle, name);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Emitter_IsActive(lua_State *L) {
   const int32_t id = luau::checkInteger<int32_t>(L, 1);
   const int32_t result = Stg_Emitter_IsActive(id);
@@ -4172,6 +4202,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Fire", l_Stg_Fire},
   {"Stg_Emitter_Create", l_Stg_Emitter_Create},
   {"Stg_Emitter_Stop", l_Stg_Emitter_Stop},
+  {"Stg_Animation_Attach", l_Stg_Animation_Attach},
+  {"Stg_Animation_Detach", l_Stg_Animation_Detach},
+  {"Stg_Animation_Set", l_Stg_Animation_Set},
+  {"Stg_Animation_IsPlaying", l_Stg_Animation_IsPlaying},
   {"Stg_Emitter_IsActive", l_Stg_Emitter_IsActive},
   {"Stg_CreateLooseLaserA1", l_Stg_CreateLooseLaserA1},
   {"Stg_CreateStraightLaserA1", l_Stg_CreateStraightLaserA1},

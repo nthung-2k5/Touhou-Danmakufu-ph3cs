@@ -1286,6 +1286,33 @@ internal static unsafe partial class Native
     {
         Fn_Stg_Emitter_Stop(id);
     }
+    private static delegate* unmanaged[Cdecl]<int, byte*, int> Fn_Stg_Animation_Attach;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Animation_Attach(int handle, string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Stg_Animation_Attach(handle, p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Animation_Detach;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Animation_Detach(int handle)
+    {
+        Fn_Stg_Animation_Detach(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, double, void> Fn_Stg_Animation_Set;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Animation_Set(int handle, string name, double value)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Stg_Animation_Set(handle, p_name, value);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, int> Fn_Stg_Animation_IsPlaying;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Animation_IsPlaying(int handle, string name)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Stg_Animation_IsPlaying(handle, p_name);
+    }
     private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Emitter_IsActive;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_Emitter_IsActive(int id)

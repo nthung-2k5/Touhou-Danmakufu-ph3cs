@@ -120,6 +120,26 @@ int32_t Stg_Emitter_IsActive(const int32_t id) {
   return stage && stage->GetEmitters().isActive(*stage, id) ? 1 : 0;
 }
 
+int32_t Stg_Animation_Attach(const int32_t handle, const char *pathUtf8) {
+  StgStageController *stage = currentStage();
+  if (!stage || !pathUtf8) return 0;
+  return stage->GetAnimators().attach(*stage, handle, pathUtf8) ? 1 : 0;
+}
+
+void Stg_Animation_Detach(const int32_t handle) {
+  if (StgStageController *stage = currentStage()) stage->GetAnimators().detach(handle);
+}
+
+void Stg_Animation_Set(const int32_t handle, const char *name, const double value) {
+  StgStageController *stage = currentStage();
+  if (stage && name) stage->GetAnimators().set(handle, name, value);
+}
+
+int32_t Stg_Animation_IsPlaying(const int32_t handle, const char *name) {
+  StgStageController *stage = currentStage();
+  return stage && name && stage->GetAnimators().clip(handle) == name ? 1 : 0;
+}
+
 int32_t Stg_CreateShotB1(
   const float x, const float y, const float speedX, const float speedY, const int32_t idShot, const int32_t delay,
   const int32_t ownerType

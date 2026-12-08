@@ -52,6 +52,8 @@ export type DanmakufuObject = {
   setTextureFilter: (self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
   --- Draw order inside the layer, 0.0 (first) to 1.0 (last), default 0.5. Local to the layer: each layer orders its own objects.
   renderPriority: number,
+  --- A named draw layer (@std/layers): the layer and the render priority in one go, e.g. "effects".
+  drawLayer: string?,
   --- The old Obj_SetRenderPriority (0.0-1.0), within the object's layer.
   setRenderPriority: (self: DanmakufuObject, priority: number) -> (),
   --- The old Obj_SetRenderPriorityI (0-100), within the object's layer.
@@ -74,6 +76,7 @@ export type ObjectOptions = {
   cullingMode: number?,
   layer: number?,
   renderPriority: number?,
+  drawLayer: string?,
   visible: boolean?,
   relativeObject: DanmakufuObject?,
   sourceRect: Types.Rect?,

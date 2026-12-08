@@ -82,6 +82,39 @@ priorities in the world layer: the player 0.3, enemies and items 0.4, shots 0.5;
 layers. The functions that take a range (`RenderTexture.render`, `RenderTexture.setRenderPrioritiesVisible`),
 `Stage.setShotRenderPriorities` and `Camera2D.FOCUS_PERMIT_RENDER_PRIORITY` count in whole hundredths, 0-100; they refuse a fraction.
 
+A **named draw layer** (`@std/layers`) stands for a layer and a priority: `Objects.Sprite2D.new { drawLayer = "effects" }`. The engine
+names `background` (0.2), `player` (0.3), `enemies` and `items` (0.4), `bullets` (0.5) and `effects` (0.6, above the bullets), all in
+the world layer; a game names its own with `Layers.define("bomb", Enums.RenderLayer.World, 0.59)`.
+
+### Sprite animations
+
+A sprite's poses are an asset: a text file of frames, clips and rules. `boss:animate(script.directory() .. "ExRumia.anim")` attaches
+one to an enemy, the player or a 2D sprite object (and sets its texture); from then on the script only sets values,
+`boss.anim.concentrate = true`, and the stage shows the right frame by itself. `boss.anim:isPlaying("left")` tells which clip shows,
+and `boss:stopAnimating()` leaves the frame as it is.
+
+```
+# ExRumia.anim
+texture ExRumia.png                     # relative to this file
+frame calm    1 1 64 64                 # left top right bottom, in texture pixels
+frame stand   64 1 127 64
+frame left    128 1 191 64
+frame right   192 1 255 64
+clip  stand   stand                     # a clip: its frames in order
+clip  spin    a b c rate 6              # each frame shown 6 frames (default 1); loops, unless `once`
+when speed == 0 and spell and not concentrate -> calm    # rules, tried in order: the first that holds picks the clip
+when speed == 0 -> stand
+when vx > 0 -> right
+when vx < 0 -> left
+```
+
+- A condition is `name op number` (`==`, `!=`, `<`, `>`, `<=`, `>=`), `name` (not 0) or `not name` (0), joined by `and`. The object's
+  movement gives `speed`, `angle` (degrees), `vx` and `vy`; every other name is a value the script sets (0 until set).
+- When no rule holds the clip stays as it is; before any has held, it is the first clip. A clip that changes starts from its first frame,
+  and the sprite is centred on its frame.
+- The stage picks the frame once a frame, after everything has moved; it only changes what is drawn, so replays are unaffected. A
+  malformed file is refused with its line number (logged).
+
 ## Firing bullets
 
 A pattern is described once and fired in **one native call**, however many bullets it makes. A description has a **style** (how the

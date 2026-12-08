@@ -484,6 +484,38 @@ It is the old render priority as a whole number: `ObjRender_SetRenderPriority(ob
 layer the engine draws the player with 30, enemies and items with 40, and shots with 50; give an object a higher number to be sure it
 is above the shots.
 
+A **named draw layer** stands for both: `new Sprite2D { DrawLayer = "effects" }`. The engine names `background` (20), `player` (30),
+`enemies` and `items` (40), `bullets` (50) and `effects` (60), all in `World`; `Layers.Define("bomb", RenderLayer.World, 59)` adds one.
+
+### Sprite animations
+
+A sprite's poses are an asset file of frames, clips and rules. `Boss.Animate(ScriptDirectory + "ExRumia.anim")` attaches one to an
+enemy, the player or a 2D sprite object; from then on the script only sets values (`Boss.Anim.Set("concentrate", true)`,
+`Boss.Anim["phase"] = 2`) and the stage shows the right frame by itself. `Anim.IsPlaying("left")` tells which clip shows. The file is
+the one the Luau scripts use:
+
+```
+# ExRumia.anim
+texture ExRumia.png                     # relative to this file
+frame calm    1 1 64 64                 # left top right bottom, in texture pixels
+frame stand   64 1 127 64
+frame left    128 1 191 64
+frame right   192 1 255 64
+clip  stand   stand                     # a clip: its frames in order
+clip  spin    a b c rate 6              # each frame shown 6 frames (default 1); loops, unless `once`
+when speed == 0 and spell and not concentrate -> calm    # rules, tried in order: the first that holds picks the clip
+when speed == 0 -> stand
+when vx > 0 -> right
+when vx < 0 -> left
+```
+
+- A condition is `name op number` (`==`, `!=`, `<`, `>`, `<=`, `>=`), `name` (not 0) or `not name` (0), joined by `and`. The object's
+  movement gives `speed`, `angle` (degrees), `vx` and `vy`; every other name is a value the script sets (0 until set).
+- When no rule holds the clip stays as it is; before any has held, it is the first clip. A clip that changes starts from its first frame,
+  and the sprite is centred on its frame.
+- The stage picks the frame once a frame, after everything has moved; it only changes what is drawn, so replays are unaffected. A
+  malformed file is refused with its line number (logged).
+
 ## Events
 
 The old `@Event` handlers are virtual methods: override the ones you care about.

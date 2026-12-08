@@ -74,6 +74,13 @@ export type Emitter = {
   cancel: (self: Emitter) -> (),
 }
 
+--- The values an object's animation rules read (obj.anim): set any name to a number or a boolean.
+export type Anim = {
+  --- True if the object shows the clip `clip` now.
+  isPlaying: (self: Anim, clip: string) -> boolean,
+  [string]: any,
+}
+
 export type StgObject = {
   handle: number,
   --- True once the object was deleted (read-only).
@@ -104,6 +111,13 @@ export type StgObject = {
   ownTask: (self: StgObject) -> (),
   --- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
   deleted: Types.Waitable,
+  --- Animates the object with a sprite animation file (frames, clips, and rules picking the clip from its movement and from
+  --- obj.anim); the stage shows the right frame every frame. False if the file is missing or malformed.
+  animate: (self: StgObject, path: string) -> boolean,
+  --- Stops animating the object: it keeps the frame it shows.
+  stopAnimating: (self: StgObject) -> (),
+  --- The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true.
+  anim: Anim,
   --- Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists -
   --- natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires.
   emit: (self: StgObject, options: EmitOptions) -> Emitter,

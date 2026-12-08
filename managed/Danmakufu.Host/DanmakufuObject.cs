@@ -214,6 +214,23 @@ public abstract partial class DanmakufuObject
         }
     } = DefaultRenderPriority;
 
+    /// <summary>
+    /// A named draw layer (see <see cref="Layers"/>): sets <see cref="Layer"/> and <see cref="RenderPriority"/> in one go,
+    /// <c>DrawLayer = "effects"</c>. Null until set by name. Throws for a name that was never defined.
+    /// </summary>
+    public string? DrawLayer
+    {
+        get;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            (RenderLayer layer, int priority) = Layers.Get(value);
+            field = value;
+            Layer = layer;
+            RenderPriority = priority;
+        }
+    }
+
     public bool Visible
     {
         get;

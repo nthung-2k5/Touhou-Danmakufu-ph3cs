@@ -1,0 +1,16 @@
+# A sprite animation for AnimationCheck.lua (any file name works; .txt so the test runner copies it)
+frame a      0 0 8 8
+frame b      8 0 16 8
+frame c      16 0 24 8
+frame left   0 8 8 16
+frame right  8 8 16 16
+clip idle    a
+clip spin    a b c rate 2
+clip burst   b c once
+clip left    left
+clip right   right
+when bursting -> burst
+when spinning and speed == 0 -> spin
+when vx > 0.5 -> right
+when vx < -0.5 -> left
+when speed == 0 -> idle

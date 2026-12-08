@@ -53,6 +53,14 @@ DNH_INTEROP_API int32_t Stg_Fire(const double *spec, int32_t count, float x, flo
 DNH_INTEROP_API int32_t Stg_Emitter_Create(const double *spec, int32_t count, int32_t sourceHandle, int32_t every, int32_t times);
 DNH_INTEROP_API void Stg_Emitter_Stop(int32_t id);
 // 1 while the emitter has fires left and its object exists
+// Sprite animation assets (Stg/StgAnimation.hpp): attach one to a sprite object (enemy, player, 2D sprite), then set the values its
+// rules read. Attach returns 0 if the file is missing or malformed (logged) or the object is not a 2D sprite.
+DNH_INTEROP_API int32_t Stg_Animation_Attach(int32_t handle, const char *pathUtf8);
+DNH_INTEROP_API void Stg_Animation_Detach(int32_t handle);
+DNH_INTEROP_API void Stg_Animation_Set(int32_t handle, const char *name, double value);
+// 1 if the object shows clip `name` now.
+DNH_INTEROP_API int32_t Stg_Animation_IsPlaying(int32_t handle, const char *name);
+
 DNH_INTEROP_API int32_t Stg_Emitter_IsActive(int32_t id);
 
 // --- Lasers (StgLaserObject family - genuinely different native classes from StgNormalShotObject,
