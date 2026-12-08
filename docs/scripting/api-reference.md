@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [bossscene](#bossscene), [camera](#camera), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [bossscene](#bossscene), [camera](#camera), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [material](#material), [mathx](#mathx), [matrix](#matrix), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [script](#script), [shader](#shader), [shot](#shot), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## bossscene
 
@@ -448,6 +448,35 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 | `defaultCollectMovement` | `boolean` | ObjItem_SetDefaultCollectMovement: whether an item being collected flies to the player by itself (write-only). |
 | `positionRounding` | `boolean` | ObjItem_SetPositionRounding: the item is drawn at whole pixels (write-only). |
 
+## material
+
+`require("@std/material")`
+
+Materials (Godot's ShaderMaterial): a shader with values of its own. Any number of materials can share one shader file, and each object
+is drawn with the values of the material it was given - where a shader's own values (@std/shader) are seen by every object drawn with
+that file. A value a material does not set is the shader file's, else the one the GLSL source initialises it with, else zero.
+
+local glow = Material.new(script.directory() .. "Glow.glsl")
+glow:set("strength", 0.8)
+sprite:setMaterial(glow)
+boss:setMaterial(glow:duplicate())
+
+### Functions
+
+- `Material.new(shader: string | { path: string }): (Material?, string?)` - A material drawing with `shader` (a path, "builtin:<name>", or a Shader). Nil and why if it cannot load.
+
+### Type `Material`
+
+| field | type | |
+| --- | --- | --- |
+| `handle` | `number` |  |
+| `shaderPath` | `string` | The shader it draws with. |
+| `set` | `(self: Material, name: string, value: (number \| boolean \| { number } \| string)?) -> ()` | Sets uniform `name`: a number, boolean, list of numbers (vector, mat3/mat4 column by column, array), or an image file / render target name for a sampler2D. nil sets it back to the default. A name the shader does not declare is ignored. |
+| `setColor` | `(self: Material, name: string, argb: number, withAlpha: boolean?) -> ()` | A vec4 (a vec3 with `withAlpha` false) from a packed ARGB colour, as numbers from 0 to 1. |
+| `get` | `(self: Material, name: string) -> (number \| { number })?` | What the uniform holds for this material: a number, or the list of its numbers; nil for a sampler or an undeclared name. |
+| `duplicate` | `(self: Material) -> Material?` | A new material with the same shader and a copy of these values. |
+| `release` | `(self: Material) -> ()` | Lets go of the material; objects drawn with it keep it. |
+
 ## mathx
 
 `require("@std/mathx")`
@@ -551,6 +580,7 @@ sprite.position = Types.vec3(x, y, 0)
 | `relativeObject` | `DanmakufuObject?` | Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. |
 | `setShader` | `(self: DanmakufuObject, path: string) -> ()` | Loads and assigns a custom shader program by file path. |
 | `resetShader` | `(self: DanmakufuObject) -> ()` |  |
+| `setMaterial` | `(self: DanmakufuObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off. |
 | `setTexture` | `(self: DanmakufuObject, path: string) -> ()` | Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing. |
 | `delete` | `(self: DanmakufuObject) -> ()` |  |
 | `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
@@ -985,7 +1015,7 @@ shader:setFloat("frame_", t)
 
 ### Functions
 
-- `Shader.load(path: string): Shader` - Loads a shader file (or "builtin:<name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot be read.) The values belong to the program: every object drawn with it sees them; programs a script loads are let go of when its stage ends.
+- `Shader.load(path: string): Shader` - Loads a shader file (or "builtin:<name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot be read.) The values belong to the program: every object drawn with it sees them (see @std/material for values of one object's own); programs a script loads are let go of when its stage ends.
 
 ### Type `Shader`
 
@@ -995,6 +1025,8 @@ shader:setFloat("frame_", t)
 | `setFloat` | `(self: Shader, name: string, value: number) -> ()` | `uniform float name;` |
 | `setFloats` | `(self: Shader, name: string, values: { number }) -> ()` | `uniform vec2/vec3/vec4 name;` from 2-4 numbers, `mat3` from 9, `mat4` from 16 (column by column). |
 | `setTexture` | `(self: Shader, name: string, texturePath: string) -> ()` | `uniform sampler2D name;` (texture units 1 and up): an image file, or a render target name (RenderTexture.reserved(n)). |
+| `get` | `(self: Shader, name: string) -> (number \| { number })?` | What the uniform holds: a number, or the list of its numbers; nil for a sampler or an undeclared name. |
+| `reset` | `(self: Shader, name: string) -> ()` | Back to the value the GLSL source gives it. |
 
 ## shot
 
@@ -1340,6 +1372,9 @@ How addPatternMoveTo goes to its point: at `speed`, in `frames` frames (with an 
 | `speed` | `number` | px/frame; it combines with directionAngle through the object's own move pattern every frame. |
 | `directionAngle` | `number` | Degrees, 0 = +X, increasing clockwise (the original Danmakufu convention). |
 | `delete` | `(self: StgObject) -> ()` | Deletes the object (also happens when it leaves the screen, is shot down ...). |
+| `setShader` | `(self: StgObject, path: string) -> boolean` | ObjRender_SetShaderO: the shader the object is drawn with (a GLSL file following sprite2d.glsl's contract, or "builtin:<name>"). True if it loaded and the object took it (not a built-in item such as power or point; items of an item data sheet do). |
+| `resetShader` | `(self: StgObject) -> ()` | ObjShader_ResetShader: back to the engine's own shader. |
+| `setMaterial` | `(self: StgObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material). True if it took it (not a built-in item); resetShader takes it off. |
 | `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> ()` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. |
 | `addPattern` | `(self: StgObject, frame: number, speed: number, angle: number) -> ()` | ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle. |
 | `addPatternEx` | `(self: StgObject, frame: number, options: MovePatternOptions) -> ()` | ObjMove_AddPatternA2..A5: after `frame` frames change what `options` names; what is left out stays as it is. |

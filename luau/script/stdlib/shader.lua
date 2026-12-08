@@ -10,7 +10,7 @@
 --   shader:setFloats("waveColor_", {1, 0.1, 0.1}) -- uniform vec3 waveColor_;
 --   shader:setTexture("textureMask_", path)     -- uniform sampler2D textureMask_;   (texture units 1 and up)
 --
--- The values belong to the program: every object drawn with it sees them. A name the shader does not declare is ignored. Programs a script
+-- The values belong to the program: every object drawn with it sees them (for values of one object's own, see @std/material). A name the shader does not declare is ignored. Programs a script
 -- loads are let go of when its stage ends.
 local Shader = {}
 Shader.__index = Shader
@@ -28,5 +28,16 @@ function Shader:setFloats(name, values) native.Dnh_Shader_SetFloats(self.path, n
 
 -- `uniform sampler2D name`: an image file, or a render target name (RenderTexture.reserved(n)).
 function Shader:setTexture(name, texturePath) native.Dnh_Shader_SetTexture(self.path, name, texturePath) end
+
+-- What uniform `name` holds: a number, or the list of its numbers (nil for a sampler or an undeclared name).
+function Shader:get(name)
+  local values = native.Dnh_Shader_GetFloats(self.path, name, 1024)
+  if #values == 0 then return nil end
+  if #values == 1 then return values[1] end
+  return values
+end
+
+-- Back to the value the GLSL source gives it.
+function Shader:reset(name) native.Dnh_Shader_Reset(self.path, name) end
 
 return Shader

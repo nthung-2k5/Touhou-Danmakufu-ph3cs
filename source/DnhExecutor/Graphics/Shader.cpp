@@ -1,5 +1,11 @@
 #include "Shader.hpp"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <format>
+
 #include "Core/Log.hpp"
 
 #include "Assets/AssetRegistry.hpp"
@@ -61,48 +67,250 @@ Option<gl::Shader> compileStage(const GLenum type, const String &programName, co
 }
 } // namespace
 
+Rc<Program> Program::material(const Rc<Program> &base) {
+  auto result = std::make_shared<Program>(base->name());
+  result->mRoot = base->mRoot ? base->mRoot : base;
+  if (base->mRoot) result->mUniforms = base->mUniforms; // a copy of a material starts with its values
+  result->state(AssetState::Ready);
+  return result;
+}
+
 void Program::setFloats(const String &name, const Span<const float> values) {
   UniformValue &value = mUniforms[name];
   value.floats.assign(values.begin(), values.end());
   value.texture = nullptr;
+  ++mVersion;
 }
 
 void Program::setTexture(const String &name, Rc<Texture> texture) {
   UniformValue &value = mUniforms[name];
   value.floats.clear();
   value.texture = MOVE(texture);
+  ++mVersion;
 }
 
-void Program::applyUniforms() {
-  if (mUniforms.empty()) return;
+void Program::resetValue(const String &name) {
+  if (mUniforms.erase(name) > 0) ++mVersion;
+}
 
-  GLuint nextUnit = 1;
-  for (const auto &[name, value] : mUniforms) {
-    auto found = mLocations.find(name);
-    if (found == mLocations.end()) found = mLocations.emplace(name, glGetUniformLocation(handle(), name.c_str())).first;
-    const GLint location = found->second;
+const Program::UniformValue *Program::valueOf(const String &name) const {
+  if (const auto found = mUniforms.find(name); found != mUniforms.end()) return &found->second;
+  if (mRoot) {
+    if (const auto found = mRoot->mUniforms.find(name); found != mRoot->mUniforms.end()) return &found->second;
+  }
+  return nullptr;
+}
 
-    if (value.texture) {
-      const GLuint unit = nextUnit++;
-      if (location < 0 || value.texture->state() != AssetState::Ready) continue;
-      glBindTextureUnit(unit, value.texture->handle());
-      glBindSampler(unit, 0);
-      glProgramUniform1i(handle(), location, static_cast<GLint>(unit));
+namespace {
+// Numbers per element of a uniform type the scripts can set (0: a sampler; nothing: a type they cannot)
+Option<u32> componentsOf(const GLenum type) {
+  switch (type) {
+  case GL_FLOAT: case GL_INT: case GL_UNSIGNED_INT: case GL_BOOL: return 1U;
+  case GL_FLOAT_VEC2: case GL_INT_VEC2: case GL_UNSIGNED_INT_VEC2: case GL_BOOL_VEC2: return 2U;
+  case GL_FLOAT_VEC3: case GL_INT_VEC3: case GL_UNSIGNED_INT_VEC3: case GL_BOOL_VEC3: return 3U;
+  case GL_FLOAT_VEC4: case GL_INT_VEC4: case GL_UNSIGNED_INT_VEC4: case GL_BOOL_VEC4: case GL_FLOAT_MAT2: return 4U;
+  case GL_FLOAT_MAT3: return 9U;
+  case GL_FLOAT_MAT4: return 16U;
+  case GL_SAMPLER_2D: return 0U;
+  default: return None;
+  }
+}
+
+enum class Scalar : u8 { Float, Int, Uint };
+
+Scalar scalarOf(const GLenum type) {
+  switch (type) {
+  case GL_INT: case GL_INT_VEC2: case GL_INT_VEC3: case GL_INT_VEC4:
+  case GL_BOOL: case GL_BOOL_VEC2: case GL_BOOL_VEC3: case GL_BOOL_VEC4: return Scalar::Int;
+  case GL_UNSIGNED_INT: case GL_UNSIGNED_INT_VEC2: case GL_UNSIGNED_INT_VEC3: case GL_UNSIGNED_INT_VEC4: return Scalar::Uint;
+  default: return Scalar::Float;
+  }
+}
+
+bool isBool(const GLenum type) {
+  return type == GL_BOOL || type == GL_BOOL_VEC2 || type == GL_BOOL_VEC3 || type == GL_BOOL_VEC4;
+}
+
+// Sends `count` elements of `data` (components each) to the uniform at `location`, converted to its type
+void upload(const GLuint program, const GLint location, const GLenum type, const GLsizei count, const float *data, const u32 components) {
+  switch (type) {
+  case GL_FLOAT: glProgramUniform1fv(program, location, count, data); return;
+  case GL_FLOAT_VEC2: glProgramUniform2fv(program, location, count, data); return;
+  case GL_FLOAT_VEC3: glProgramUniform3fv(program, location, count, data); return;
+  case GL_FLOAT_VEC4: glProgramUniform4fv(program, location, count, data); return;
+  case GL_FLOAT_MAT2: glProgramUniformMatrix2fv(program, location, count, GL_FALSE, data); return;
+  case GL_FLOAT_MAT3: glProgramUniformMatrix3fv(program, location, count, GL_FALSE, data); return;
+  case GL_FLOAT_MAT4: glProgramUniformMatrix4fv(program, location, count, GL_FALSE, data); return;
+  default: break;
+  }
+
+  const size_t total = static_cast<size_t>(count) * components;
+  if (scalarOf(type) == Scalar::Uint) {
+    Vec<GLuint> values(total);
+    for (size_t i = 0; i < total; ++i) values[i] = static_cast<GLuint>(std::max(0.f, std::round(data[i])));
+    switch (components) {
+    case 1: glProgramUniform1uiv(program, location, count, values.data()); break;
+    case 2: glProgramUniform2uiv(program, location, count, values.data()); break;
+    case 3: glProgramUniform3uiv(program, location, count, values.data()); break;
+    default: glProgramUniform4uiv(program, location, count, values.data()); break;
+    }
+    return;
+  }
+
+  const bool boolean = isBool(type);
+  Vec<GLint> values(total);
+  for (size_t i = 0; i < total; ++i) {
+    values[i] = boolean ? (data[i] != 0.f ? 1 : 0) : static_cast<GLint>(std::round(data[i]));
+  }
+  switch (components) {
+  case 1: glProgramUniform1iv(program, location, count, values.data()); break;
+  case 2: glProgramUniform2iv(program, location, count, values.data()); break;
+  case 3: glProgramUniform3iv(program, location, count, values.data()); break;
+  default: glProgramUniform4iv(program, location, count, values.data()); break;
+  }
+}
+} // namespace
+
+void Program::reflect() {
+  mParameters.clear();
+  mAppliedId = 0;
+  const GLuint program = mProgram.get();
+
+  GLint count = 0;
+  glGetProgramInterfaceiv(program, GL_UNIFORM, GL_ACTIVE_RESOURCES, &count);
+
+  GLint nextUnit = 1;
+  for (GLint i = 0; i < count; ++i) {
+    constexpr GLenum properties[] = {GL_NAME_LENGTH, GL_TYPE, GL_LOCATION, GL_BLOCK_INDEX, GL_ARRAY_SIZE};
+    GLint values[std::size(properties)]{};
+    glGetProgramResourceiv(
+      program, GL_UNIFORM, static_cast<GLuint>(i), static_cast<GLsizei>(std::size(properties)), properties,
+      static_cast<GLsizei>(std::size(values)), nullptr, values
+    );
+    const auto [nameLength, type, location, blockIndex, arraySize] = std::to_array(values);
+    if (blockIndex != -1 || location < 0) continue; // a member of the engine's uniform blocks
+
+    const Option<u32> components = componentsOf(static_cast<GLenum>(type));
+    if (!components) continue;
+
+    String name(static_cast<size_t>(std::max(nameLength, 1)), '\0');
+    glGetProgramResourceName(program, GL_UNIFORM, static_cast<GLuint>(i), nameLength, nullptr, name.data());
+    name.resize(std::strlen(name.c_str()));
+    if (name.ends_with("[0]")) name.resize(name.size() - 3);
+    if (name.starts_with("g_") || name.starts_with("gl_")) continue; // the engine's own
+
+    Parameter parameter{
+      .name = name,
+      .location = location,
+      .type = static_cast<GLenum>(type),
+      .arraySize = std::max(arraySize, 1),
+      .components = *components,
+      .unit = -1,
+    };
+
+    if (parameter.components == 0) {
+      if (parameter.arraySize != 1) continue; // (arrays of samplers: not settable)
+      GLint binding = 0;
+      glGetUniformiv(program, location, &binding);
+      parameter.defaults = {static_cast<float>(binding)};
+      parameter.unit = nextUnit++;
+      mParameters.push_back(MOVE(parameter));
       continue;
     }
 
-    if (location < 0) continue;
-    const GLfloat *data = value.floats.data();
-    switch (value.floats.size()) {
-    case 1: glProgramUniform1fv(handle(), location, 1, data); break;
-    case 2: glProgramUniform2fv(handle(), location, 1, data); break;
-    case 3: glProgramUniform3fv(handle(), location, 1, data); break;
-    case 4: glProgramUniform4fv(handle(), location, 1, data); break;
-    case 9: glProgramUniformMatrix3fv(handle(), location, 1, GL_FALSE, data); break;
-    case 16: glProgramUniformMatrix4fv(handle(), location, 1, GL_FALSE, data); break;
-    default: break; // (a size no uniform type has: ignored)
+    // What the source initialises each element to, before any script value reaches the program
+    parameter.defaults.resize(static_cast<size_t>(parameter.arraySize) * parameter.components);
+    for (GLint element = 0; element < parameter.arraySize; ++element) {
+      const GLint elementLocation =
+        parameter.arraySize == 1 ? location
+                                 : glGetUniformLocation(program, std::format("{}[{}]", name, element).c_str());
+      if (elementLocation < 0) continue;
+      float *out = parameter.defaults.data() + static_cast<size_t>(element) * parameter.components;
+      switch (scalarOf(parameter.type)) {
+      case Scalar::Float: {
+        GLfloat buffer[16]{};
+        glGetUniformfv(program, elementLocation, buffer);
+        std::copy_n(buffer, parameter.components, out);
+        break;
+      }
+      case Scalar::Int: {
+        GLint buffer[4]{};
+        glGetUniformiv(program, elementLocation, buffer);
+        for (u32 c = 0; c < parameter.components; ++c) out[c] = static_cast<float>(buffer[c]);
+        break;
+      }
+      case Scalar::Uint: {
+        GLuint buffer[4]{};
+        glGetUniformuiv(program, elementLocation, buffer);
+        for (u32 c = 0; c < parameter.components; ++c) out[c] = static_cast<float>(buffer[c]);
+        break;
+      }
+      }
     }
+    mParameters.push_back(MOVE(parameter));
   }
+}
+
+Vec<float> Program::currentFloats(const String &name) const {
+  for (const Parameter &parameter : root().mParameters) {
+    if (parameter.name != name) continue;
+    if (parameter.components == 0) return {};
+    Vec<float> result = parameter.defaults;
+    if (const UniformValue *value = valueOf(name); value && !value->texture) {
+      std::copy_n(value->floats.begin(), std::min(value->floats.size(), result.size()), result.begin());
+    }
+    // As the shader sees them: an int or uint rounded, a bool 0 or 1
+    const Scalar scalar = scalarOf(parameter.type);
+    if (scalar != Scalar::Float) {
+      const bool boolean = isBool(parameter.type);
+      for (float &number : result) {
+        number = boolean ? (number != 0.f ? 1.f : 0.f) : std::round(scalar == Scalar::Uint ? std::max(0.f, number) : number);
+      }
+    }
+    return result;
+  }
+  return {};
+}
+
+void Program::applyUniforms() {
+  Program &root = mRoot ? *mRoot : *this;
+  if (root.mParameters.empty()) return;
+  const GLuint program = root.mProgram.get();
+
+  // The numbers stay in the program until another program's values replace them; the texture units are shared by every draw
+  const bool current =
+    root.mAppliedId == mId && root.mAppliedVersion == mVersion && root.mAppliedRootVersion == root.mVersion;
+
+  for (const Parameter &parameter : root.mParameters) {
+    const UniformValue *value = valueOf(parameter.name);
+
+    if (parameter.components == 0) {
+      const bool hasTexture = value && value->texture && value->texture->state() == AssetState::Ready;
+      if (hasTexture) {
+        glBindTextureUnit(static_cast<GLuint>(parameter.unit), value->texture->handle());
+        glBindSampler(static_cast<GLuint>(parameter.unit), 0);
+      }
+      if (!current) {
+        const GLint unit = value && value->texture ? parameter.unit : static_cast<GLint>(parameter.defaults[0]);
+        glProgramUniform1i(program, parameter.location, unit);
+      }
+      continue;
+    }
+
+    if (current) continue;
+    const float *data = parameter.defaults.data();
+    Vec<float> merged;
+    if (value && !value->floats.empty()) {
+      merged = parameter.defaults;
+      std::copy_n(value->floats.begin(), std::min(value->floats.size(), merged.size()), merged.begin());
+      data = merged.data();
+    }
+    upload(program, parameter.location, parameter.type, parameter.arraySize, data, parameter.components);
+  }
+
+  root.mAppliedId = mId;
+  root.mAppliedVersion = mVersion;
+  root.mAppliedRootVersion = root.mVersion;
 }
 
 u64 Program::nextId() {
@@ -151,6 +359,7 @@ bool Program::Loader::finalizeOnMainThread() {
   glObjectLabel(GL_PROGRAM, program.get(), static_cast<GLsizei>(name().size()), name().c_str());
 
   asset().mProgram = MOVE(program);
+  asset().reflect();
   mSource.clear();
   return true;
 }

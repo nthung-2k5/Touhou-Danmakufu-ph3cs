@@ -104,6 +104,10 @@ DNH_INTEROP_API void Dnh_Object_ResetRelativeObject(int32_t handle);
 // descendant inherits the mRenderObject->material.shader-backed one, so no dynamic_cast needed.
 DNH_INTEROP_API void Dnh_Object_SetShader(int32_t handle, const char *pathUtf8);
 DNH_INTEROP_API void Dnh_Object_ResetShader(int32_t handle);
+namespace danmakufu {
+// The program setShader means by `path` (a file, or "builtin:<name>" for one of the engine's own); null if it does not load
+Rc<Program> objectShader(const char *pathUtf8);
+}
 
 // --- Shader programs of the script's own (ObjShader_*) ---
 // A program is a GLSL file following the contract at the top of Graphics/shaders/sprite2d.glsl (or "builtin:<name>"). Dnh_Shader_Load keeps it
@@ -112,8 +116,38 @@ DNH_INTEROP_API void Dnh_Object_ResetShader(int32_t handle);
 DNH_INTEROP_API int32_t Dnh_Shader_Load(const char *pathUtf8);
 DNH_INTEROP_API void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *values, int32_t count);
 DNH_INTEROP_API void Dnh_Shader_SetTexture(const char *pathUtf8, const char *name, const char *texturePathUtf8);
-// Lets go of every program Dnh_Shader_Load kept (the end of a stage).
+// Lets go of every program Dnh_Shader_Load kept and every material handle (the end of a stage).
 DNH_INTEROP_API void Dnh_ClearShaders();
+// The current value of uniform `name` of a loaded shader file (see Dnh_Material_GetFloats); 0 if none.
+DNH_INTEROP_API int32_t Dnh_Shader_GetFloats(const char *pathUtf8, const char *name, float *out, int32_t capacity);
+// Back to the value the GLSL source gives it.
+DNH_INTEROP_API void Dnh_Shader_Reset(const char *pathUtf8, const char *name);
+
+// --- Materials (Godot's ShaderMaterial) ---
+// A material draws with a shader (a file or "builtin:<name>", as Dnh_Object_SetShader takes) but has values of its own: any number of
+// materials can share one shader, each object drawn with the values of its material. A value a material does not set is the one given
+// to the shader file (Dnh_Shader_SetFloats), else the one its GLSL source initialises it with. A handle (> 0) stays valid until
+// Dnh_Material_Release or the end of the stage; objects keep the material they were given either way.
+DNH_INTEROP_API int32_t Dnh_Material_Create(const char *shaderPathUtf8);
+// A new material with the same shader and a copy of the values (0 if `material` is not a handle).
+DNH_INTEROP_API int32_t Dnh_Material_Duplicate(int32_t material);
+// The numbers fill the uniform by its declared type: float/int/bool/uint, vectors, mat2-4 (column by column) and arrays of them; fewer
+// numbers than it holds set its first elements only. A name the shader does not declare is ignored.
+DNH_INTEROP_API void Dnh_Material_SetFloats(int32_t material, const char *name, const float *values, int32_t count);
+// `uniform sampler2D name`: an image file, or the name of a render target.
+DNH_INTEROP_API void Dnh_Material_SetTexture(int32_t material, const char *name, const char *texturePathUtf8);
+// Back to the default (the shader file's value, else the source's).
+DNH_INTEROP_API void Dnh_Material_Reset(int32_t material, const char *name);
+// The numbers uniform `name` holds for this material (all its elements, as the shader sees them: ints rounded, bools 0 or 1); the
+// count, 0 for a sampler or an undeclared name.
+DNH_INTEROP_API int32_t Dnh_Material_GetFloats(int32_t material, const char *name, float *out, int32_t capacity);
+DNH_INTEROP_API void Dnh_Material_Release(int32_t material);
+// Draws a render object with a material (ObjRender_SetShaderO with a shader object of its own); 1 if both exist.
+DNH_INTEROP_API int32_t Dnh_Object_SetMaterial(int32_t handle, int32_t material);
+namespace danmakufu {
+// The program of a material handle (null if there is none), for the stage objects' natives
+Rc<Program> scriptMaterial(int32_t material);
+}
 
 // --- Tier 2: DxScriptPrimitiveObject-generic (Sprite2D/3D, Primitive2D/3D, SpriteList2D,
 // ParticleList2D/3D, Trajectory3D - not Mesh or Text) ---

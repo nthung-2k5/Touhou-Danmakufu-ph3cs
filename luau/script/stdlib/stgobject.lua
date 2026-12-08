@@ -24,6 +24,14 @@ property(StgObject, "isDeleted", function(self) return native.Stg_Object_IsDelet
 
 function StgObject:delete() native.Stg_Object_Delete(self.handle) end
 
+-- ObjRender_SetShaderO / ObjShader_ResetShader: the shader a shot, item, enemy or the player is drawn with - a GLSL file following the
+-- contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:<name>" (see @std/shader for setting its values).
+-- True if it loaded and the object took it: a built-in item (power, point, ...) does not, an item of an item data sheet does. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
+function StgObject:setShader(path) return native.Stg_Object_SetShader(self.handle, path) ~= 0 end
+function StgObject:resetShader() native.Stg_Object_ResetShader(self.handle) end
+-- Draws the object with a material (@std/material). True if it took it (not a built-in item). resetShader takes it off.
+function StgObject:setMaterial(material) return native.Stg_Object_SetMaterial(self.handle, material.handle) ~= 0 end
+
 -- Obj_GetType: an Enums.ObjectType (read-only).
 property(StgObject, "objectType", function(self) return native.Stg_Object_GetType(self.handle) end)
 

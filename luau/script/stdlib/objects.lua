@@ -124,6 +124,8 @@ property(DanmakufuObject, "relativeObject",
 -- Loads and assigns a custom shader program by file path (an action: it triggers a load).
 function DanmakufuObject:setShader(path) native.Dnh_Object_SetShader(self.handle, path) end
 function DanmakufuObject:resetShader() native.Dnh_Object_ResetShader(self.handle) end
+-- Draws the object with a material (@std/material): its shader with the material's values. True if it took it. resetShader takes it off.
+function DanmakufuObject:setMaterial(material) return native.Dnh_Object_SetMaterial(self.handle, material.handle) ~= 0 end
 
 -- Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing.
 function DanmakufuObject:setTexture(path) native.Dnh_Object_SetTexture(self.handle, path) end

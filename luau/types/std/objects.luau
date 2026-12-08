@@ -35,6 +35,8 @@ export type DanmakufuObject = {
   --- Loads and assigns a custom shader program by file path.
   setShader: (self: DanmakufuObject, path: string) -> (),
   resetShader: (self: DanmakufuObject) -> (),
+  --- Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off.
+  setMaterial: (self: DanmakufuObject, material: { handle: number }) -> boolean,
   --- Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing.
   setTexture: (self: DanmakufuObject, path: string) -> (),
   delete: (self: DanmakufuObject) -> (),

@@ -666,6 +666,15 @@ DNH_INTEROP_API void Stg_Item_SetDefaultCollectMovement(int32_t handle, int32_t 
 // ObjItem_SetPositionRounding: the item is drawn at whole pixels.
 DNH_INTEROP_API void Stg_Item_SetPositionRounding(int32_t handle, int32_t enable);
 
+// ObjRender_SetShaderO / ObjShader_ResetShader on a shot or an item: the shader it is drawn with (a GLSL file following the contract of
+// Graphics/shaders/sprite2d.glsl, or "builtin:<name>"). Dnh_Object_SetShader cannot do this: stage objects have handles of their own.
+// Returns 1 if the shader loaded and the object took it; 0 for a built-in item (power, point, ...), which is drawn together with the
+// others of its kind - items of an item data sheet take a shader.
+DNH_INTEROP_API int32_t Stg_Object_SetShader(int32_t handle, const char *pathUtf8);
+DNH_INTEROP_API void Stg_Object_ResetShader(int32_t handle);
+// Draws a shot, item, enemy or the player with a material (see Dnh_Material_Create); 1 if it took it (not a built-in item).
+DNH_INTEROP_API int32_t Stg_Object_SetMaterial(int32_t handle, int32_t material);
+
 // GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed: how long the last frame's logic (scripts and stage) and its drawing took, in
 // milliseconds. Wall-clock times: never let them steer anything a replay has to repeat.
 DNH_INTEROP_API double Stg_GetLastFrameUpdateMs();

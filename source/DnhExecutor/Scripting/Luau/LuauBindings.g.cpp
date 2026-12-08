@@ -408,7 +408,7 @@ static int l_Dnh_Shader_Load(lua_State *L) {
 static int l_Dnh_Shader_SetFloats(lua_State *L) {
   const char *pathUtf8 = luau::checkCString(L, 1);
   const char *name = luau::checkCString(L, 2);
-  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 16);
+  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
   Dnh_Shader_SetFloats(pathUtf8, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
   return 0;
 }
@@ -424,6 +424,86 @@ static int l_Dnh_Shader_SetTexture(lua_State *L) {
 static int l_Dnh_ClearShaders(lua_State *L) {
   Dnh_ClearShaders();
   return 0;
+}
+
+static int l_Dnh_Shader_GetFloats(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
+  std::vector<float> out(capacityUnits * 1);
+  const int32_t result = Dnh_Shader_GetFloats(pathUtf8, name, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Shader_Reset(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  Dnh_Shader_Reset(pathUtf8, name);
+  return 0;
+}
+
+static int l_Dnh_Material_Create(lua_State *L) {
+  const char *shaderPathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Material_Create(shaderPathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Material_Duplicate(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Material_Duplicate(material);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Material_SetFloats(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
+  Dnh_Material_SetFloats(material, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
+  return 0;
+}
+
+static int l_Dnh_Material_SetTexture(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const char *texturePathUtf8 = luau::checkCString(L, 3);
+  Dnh_Material_SetTexture(material, name, texturePathUtf8);
+  return 0;
+}
+
+static int l_Dnh_Material_Reset(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  Dnh_Material_Reset(material, name);
+  return 0;
+}
+
+static int l_Dnh_Material_GetFloats(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
+  std::vector<float> out(capacityUnits * 1);
+  const int32_t result = Dnh_Material_GetFloats(material, name, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Material_Release(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Material_Release(material);
+  return 0;
+}
+
+static int l_Dnh_Object_SetMaterial(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t material = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Dnh_Object_SetMaterial(handle, material);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
 }
 
 static int l_Dnh_Object_SetTexture(lua_State *L) {
@@ -3767,6 +3847,28 @@ static int l_Stg_Item_SetPositionRounding(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Object_SetShader(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Stg_Object_SetShader(handle, pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_ResetShader(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Object_ResetShader(handle);
+  return 0;
+}
+
+static int l_Stg_Object_SetMaterial(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t material = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_Object_SetMaterial(handle, material);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_GetLastFrameUpdateMs(lua_State *L) {
   const double result = Stg_GetLastFrameUpdateMs();
   lua_pushnumber(L, static_cast<double>(result));
@@ -3847,6 +3949,16 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Shader_SetFloats", l_Dnh_Shader_SetFloats},
   {"Dnh_Shader_SetTexture", l_Dnh_Shader_SetTexture},
   {"Dnh_ClearShaders", l_Dnh_ClearShaders},
+  {"Dnh_Shader_GetFloats", l_Dnh_Shader_GetFloats},
+  {"Dnh_Shader_Reset", l_Dnh_Shader_Reset},
+  {"Dnh_Material_Create", l_Dnh_Material_Create},
+  {"Dnh_Material_Duplicate", l_Dnh_Material_Duplicate},
+  {"Dnh_Material_SetFloats", l_Dnh_Material_SetFloats},
+  {"Dnh_Material_SetTexture", l_Dnh_Material_SetTexture},
+  {"Dnh_Material_Reset", l_Dnh_Material_Reset},
+  {"Dnh_Material_GetFloats", l_Dnh_Material_GetFloats},
+  {"Dnh_Material_Release", l_Dnh_Material_Release},
+  {"Dnh_Object_SetMaterial", l_Dnh_Object_SetMaterial},
   {"Dnh_Object_SetTexture", l_Dnh_Object_SetTexture},
   {"Dnh_Texture_Preload", l_Dnh_Texture_Preload},
   {"Dnh_Mesh_Preload", l_Dnh_Mesh_Preload},
@@ -4265,6 +4377,9 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Item_SetAutoDelete", l_Stg_Item_SetAutoDelete},
   {"Stg_Item_SetDefaultCollectMovement", l_Stg_Item_SetDefaultCollectMovement},
   {"Stg_Item_SetPositionRounding", l_Stg_Item_SetPositionRounding},
+  {"Stg_Object_SetShader", l_Stg_Object_SetShader},
+  {"Stg_Object_ResetShader", l_Stg_Object_ResetShader},
+  {"Stg_Object_SetMaterial", l_Stg_Object_SetMaterial},
   {"Stg_GetLastFrameUpdateMs", l_Stg_GetLastFrameUpdateMs},
   {"Stg_GetLastFrameRenderMs", l_Stg_GetLastFrameRenderMs},
   {"Stg_DrainEvents", l_Stg_DrainEvents},

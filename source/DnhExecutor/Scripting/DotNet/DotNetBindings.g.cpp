@@ -70,6 +70,16 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Shader_SetFloats", reinterpret_cast<void *>(&Dnh_Shader_SetFloats));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Shader_SetTexture", reinterpret_cast<void *>(&Dnh_Shader_SetTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_ClearShaders", reinterpret_cast<void *>(&Dnh_ClearShaders));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Shader_GetFloats", reinterpret_cast<void *>(&Dnh_Shader_GetFloats));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Shader_Reset", reinterpret_cast<void *>(&Dnh_Shader_Reset));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_Create", reinterpret_cast<void *>(&Dnh_Material_Create));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_Duplicate", reinterpret_cast<void *>(&Dnh_Material_Duplicate));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_SetFloats", reinterpret_cast<void *>(&Dnh_Material_SetFloats));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_SetTexture", reinterpret_cast<void *>(&Dnh_Material_SetTexture));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_Reset", reinterpret_cast<void *>(&Dnh_Material_Reset));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_GetFloats", reinterpret_cast<void *>(&Dnh_Material_GetFloats));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Material_Release", reinterpret_cast<void *>(&Dnh_Material_Release));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetMaterial", reinterpret_cast<void *>(&Dnh_Object_SetMaterial));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetTexture", reinterpret_cast<void *>(&Dnh_Object_SetTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_Preload", reinterpret_cast<void *>(&Dnh_Texture_Preload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_Preload", reinterpret_cast<void *>(&Dnh_Mesh_Preload));
@@ -488,6 +498,9 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetAutoDelete", reinterpret_cast<void *>(&Stg_Item_SetAutoDelete));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetDefaultCollectMovement", reinterpret_cast<void *>(&Stg_Item_SetDefaultCollectMovement));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetPositionRounding", reinterpret_cast<void *>(&Stg_Item_SetPositionRounding));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetShader", reinterpret_cast<void *>(&Stg_Object_SetShader));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_ResetShader", reinterpret_cast<void *>(&Stg_Object_ResetShader));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetMaterial", reinterpret_cast<void *>(&Stg_Object_SetMaterial));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetLastFrameUpdateMs", reinterpret_cast<void *>(&Stg_GetLastFrameUpdateMs));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetLastFrameRenderMs", reinterpret_cast<void *>(&Stg_GetLastFrameRenderMs));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_DrainEvents", reinterpret_cast<void *>(&Stg_DrainEvents));

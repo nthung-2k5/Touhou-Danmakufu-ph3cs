@@ -64,6 +64,20 @@ public abstract partial class StgObject : IEquatable<StgObject>
 
     public void Delete() => Stg_Object_Delete(Handle);
 
+    /// <summary>
+    /// The shader the object is drawn with (ObjRender_SetShaderO): a GLSL file following the contract at the top of the engine's
+    /// Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;" (see <see cref="Shader"/> for its values). True if it loaded and the object took it: a built-in
+    /// item (power, point, ...) does not, an item of an item data sheet does. Shots
+    /// and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
+    /// </summary>
+    public bool SetShader(string path) => Stg_Object_SetShader(Handle, path) != 0;
+
+    /// <summary>Back to the engine's own shader (ObjShader_ResetShader).</summary>
+    public void ResetShader() => Stg_Object_ResetShader(Handle);
+
+    /// <summary>Draws the object with a material. True if it took it (not a built-in item); <see cref="ResetShader"/> takes it off.</summary>
+    public bool SetMaterial(Material material) => Stg_Object_SetMaterial(Handle, material.Handle) != 0;
+
     public float X
     {
         get => Stg_Object_GetX(Handle);

@@ -242,10 +242,13 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>Loads and assigns a custom Program (Graphics/shaders/*.hlsl-contract HLSL source) by file path - an action (triggers a load), not a property.</summary>
+    /// <summary>Loads and assigns a custom Program (a GLSL file following the contract of Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;") by file path - an action (triggers a load), not a property.</summary>
     public void SetShader(string path) => Dnh_Object_SetShader(Handle, path);
 
     public void ResetShader() => Dnh_Object_ResetShader(Handle);
+
+    /// <summary>Draws the object with a material: its shader with the material's values. True if it took it; <see cref="ResetShader"/> takes it off.</summary>
+    public bool SetMaterial(Material material) => Dnh_Object_SetMaterial(Handle, material.Handle) != 0;
 
     /// <summary>
     /// DxScriptPrimitiveObject-only (Sprite2D/3D, Primitive2D/3D, SpriteList2D, ParticleList2D/3D,

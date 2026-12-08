@@ -238,7 +238,26 @@ shader:setFloats("waveColor_", { 1, 0.1, 0.1 }) -- uniform vec3 waveColor_;
 shader:setTexture("textureMask_", "mask.png")   -- uniform sampler2D textureMask_;  (texture unit 1 and up)
 ```
 
-The values belong to the program: every object drawn with it sees them. To change how a whole range of render priorities looks (what the old
+The values belong to the program: every object drawn with it sees them. For values of one object's own, give it a material
+(`@std/material`, Godot's ShaderMaterial): a shader with values of its own, which any number of materials can share:
+
+```lua
+local glow = Material.new(script.directory() .. "Glow.glsl")
+glow:set("strength", 0.8)             -- a number, boolean, list of numbers, or a texture name; nil = back to the default
+glow:setColor("tint", 0xFFFF4040)     -- vec4 from packed ARGB
+sprite:setMaterial(glow)
+local blue = glow:duplicate()         -- same shader, a copy of the values
+blue:setColor("tint", 0xFF4040FF)
+boss:setMaterial(blue)                -- shots, items of an item data sheet, enemies and the player too
+print(blue:get("strength"))           -- 0.8
+```
+
+A value a material does not set is the shader's (`shader:setFloat`), else the one the GLSL source initialises it with
+(`uniform float strength = 0.5;`), else zero. Values fill a uniform by its declared type (float, int, bool, uint, vectors, `mat2`-`mat4`
+column by column, arrays of them). Objects with different materials are drawn in different batches: share one material between the many
+shots that look alike.
+
+To change how a whole range of render priorities looks (what the old
 `SetShaderI` did), draw them into a texture with `RenderTexture.render` and show that texture with a sprite that has the shader
 (`SamplePS01`, `SamplePS02`).
 

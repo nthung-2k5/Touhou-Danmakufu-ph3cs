@@ -2344,6 +2344,38 @@ void Stg_Item_SetPositionRounding(const int32_t handle, const int32_t enable) {
   if (StgItemObject *item = getStgItem(handle)) item->isRoundingPosition = enable != 0;
 }
 
+namespace {
+// The stage object `handle` if it can be drawn with a shader of its own. The built-in items cannot: they are drawn together through
+// the item manager's one sprite list.
+DxScriptRenderObject *shadableStgObject(const int32_t handle) {
+  DxScriptRenderObject *obj = getStgObject(handle);
+  const auto *item = dynamic_cast<StgItemObject *>(obj);
+  if (item && !dynamic_cast<const StgItemObject_User *>(item)) return nullptr;
+  return obj;
+}
+} // namespace
+
+int32_t Stg_Object_SetShader(const int32_t handle, const char *pathUtf8) {
+  DxScriptRenderObject *obj = shadableStgObject(handle);
+  if (!obj) return 0;
+  const Rc<Program> shader = objectShader(pathUtf8);
+  if (!shader) return 0;
+  obj->SetShader(shader);
+  return 1;
+}
+
+int32_t Stg_Object_SetMaterial(const int32_t handle, const int32_t material) {
+  DxScriptRenderObject *obj = shadableStgObject(handle);
+  Rc<Program> program = scriptMaterial(material);
+  if (!obj || !program) return 0;
+  obj->SetShader(MOVE(program));
+  return 1;
+}
+
+void Stg_Object_ResetShader(const int32_t handle) {
+  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetShader(nullptr);
+}
+
 double Stg_GetLastFrameUpdateMs() { return engine().fps().lastUpdateMs(); }
 
 double Stg_GetLastFrameRenderMs() { return engine().fps().lastRenderMs(); }

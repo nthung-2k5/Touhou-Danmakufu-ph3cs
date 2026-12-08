@@ -67,6 +67,13 @@ export type StgObject = {
   directionAngle: number,
   --- Deletes the object (also happens when it leaves the screen, is shot down ...).
   delete: (self: StgObject) -> (),
+  --- ObjRender_SetShaderO: the shader the object is drawn with (a GLSL file following sprite2d.glsl's contract, or "builtin:<name>").
+  --- True if it loaded and the object took it (not a built-in item such as power or point; items of an item data sheet do).
+  setShader: (self: StgObject, path: string) -> boolean,
+  --- ObjShader_ResetShader: back to the engine's own shader.
+  resetShader: (self: StgObject) -> (),
+  --- Draws the object with a material (@std/material). True if it took it (not a built-in item); resetShader takes it off.
+  setMaterial: (self: StgObject, material: { handle: number }) -> boolean,
   --- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType.
   moveTo: (self: StgObject, x: number, y: number, frames: number, lerp: number?) -> (),
   --- ObjMove_AddPatternA1: after `frame` frames, restart movement with this speed and angle.

@@ -262,9 +262,8 @@ void Dnh_Object_ResetRelativeObject(const int32_t handle) {
   if (DxScriptRenderObject *obj = getObject(handle)) obj->SetRelativeObject(Weak<DxScriptRenderObject>());
 }
 
-void Dnh_Object_SetShader(const int32_t handle, const char *pathUtf8) {
-  DxScriptRenderObject *obj = getObject(handle);
-  if (!obj || !pathUtf8) return;
+Rc<Program> danmakufu::objectShader(const char *pathUtf8) {
+  if (!pathUtf8) return nullptr;
 
   // "builtin:<name>" picks one of the engine's own shaders (e.g. "builtin:unlit3d") instead of a file
   constexpr std::string_view builtinPrefix = "builtin:";
@@ -272,7 +271,13 @@ void Dnh_Object_SetShader(const int32_t handle, const char *pathUtf8) {
   const Rc<Program> shader = path.starts_with(builtinPrefix)
                                ? ShaderManager::instance().builtin(String{path.substr(builtinPrefix.size())})
                                : ShaderManager::instance().createFromFile(pathUtf8);
-  if (shader && shader->state() != AssetState::Error) obj->SetShader(shader);
+  return shader && shader->state() != AssetState::Error ? shader : nullptr;
+}
+
+void Dnh_Object_SetShader(const int32_t handle, const char *pathUtf8) {
+  DxScriptRenderObject *obj = getObject(handle);
+  if (!obj) return;
+  if (const Rc<Program> shader = objectShader(pathUtf8)) obj->SetShader(shader);
 }
 
 void Dnh_Object_ResetShader(const int32_t handle) {
@@ -294,17 +299,54 @@ Rc<Program> findShader(const char *pathUtf8) {
 } // namespace
 
 int32_t Dnh_Shader_Load(const char *pathUtf8) {
-  if (!pathUtf8) return 0;
-
-  constexpr std::string_view builtinPrefix = "builtin:";
-  const std::string_view path{pathUtf8};
-  const Rc<Program> shader = path.starts_with(builtinPrefix)
-                               ? ShaderManager::instance().builtin(String{path.substr(builtinPrefix.size())})
-                               : ShaderManager::instance().createFromFile(pathUtf8);
-  if (!shader || shader->state() == AssetState::Error) return 0;
+  const Rc<Program> shader = objectShader(pathUtf8);
+  if (!shader) return 0;
 
   loadedShaders()[pathUtf8] = shader;
   return 1;
+}
+
+namespace {
+// The texture a shader value names: a render target or a picture already made under that name, else an image file
+Rc<Texture> shaderTexture(const char *pathUtf8) {
+  if (Rc<Texture> existing = TextureManager::instance().texture(pathUtf8)) {
+    return existing->state() != AssetState::Error ? existing : nullptr;
+  }
+  // Names starting with "__" are render-target textures (the reserved targets), not files.
+  const bool isRenderTarget = std::string_view{pathUtf8}.starts_with("__");
+  Rc<Texture> texture = isRenderTarget ? TextureManager::instance().createRenderTarget(pathUtf8)
+                                       : TextureManager::instance().createFromFile(pathUtf8, true);
+  return texture && texture->state() != AssetState::Error ? texture : nullptr;
+}
+
+int32_t copyFloats(const Vec<float> &values, float *out, const int32_t capacity) {
+  if (!out || capacity <= 0) return 0;
+  const auto count = std::min(values.size(), static_cast<size_t>(capacity));
+  std::copy_n(values.begin(), count, out);
+  return static_cast<int32_t>(count);
+}
+
+struct Materials {
+  HashMap<int32_t, Rc<Program>> byHandle;
+  int32_t nextHandle = 1; // never reused, so a released handle cannot name a new material
+};
+
+Materials &materials() {
+  static Materials registry;
+  return registry;
+}
+
+int32_t addMaterial(Rc<Program> material) {
+  Materials &registry = materials();
+  const int32_t handle = registry.nextHandle++;
+  registry.byHandle.emplace(handle, MOVE(material));
+  return handle;
+}
+} // namespace
+
+Rc<Program> danmakufu::scriptMaterial(const int32_t material) {
+  const auto found = materials().byHandle.find(material);
+  return found == materials().byHandle.end() ? nullptr : found->second;
 }
 
 void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *values, const int32_t count) {
@@ -316,15 +358,64 @@ void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *v
 void Dnh_Shader_SetTexture(const char *pathUtf8, const char *name, const char *texturePathUtf8) {
   const Rc<Program> shader = findShader(pathUtf8);
   if (!shader || !name || !texturePathUtf8) return;
-
-  // Names starting with "__" are render-target textures (the reserved targets), not files.
-  const bool isRenderTarget = std::string_view{texturePathUtf8}.starts_with("__");
-  const Rc<Texture> texture = isRenderTarget ? TextureManager::instance().createRenderTarget(texturePathUtf8)
-                                             : TextureManager::instance().createFromFile(texturePathUtf8, true);
-  if (texture && texture->state() != AssetState::Error) shader->setTexture(name, texture);
+  if (Rc<Texture> texture = shaderTexture(texturePathUtf8)) shader->setTexture(name, MOVE(texture));
 }
 
-void Dnh_ClearShaders() { loadedShaders().clear(); }
+int32_t Dnh_Shader_GetFloats(const char *pathUtf8, const char *name, float *out, const int32_t capacity) {
+  const Rc<Program> shader = findShader(pathUtf8);
+  return shader && name ? copyFloats(shader->currentFloats(name), out, capacity) : 0;
+}
+
+void Dnh_Shader_Reset(const char *pathUtf8, const char *name) {
+  if (const Rc<Program> shader = findShader(pathUtf8); shader && name) shader->resetValue(name);
+}
+
+void Dnh_ClearShaders() {
+  loadedShaders().clear();
+  materials().byHandle.clear();
+}
+
+int32_t Dnh_Material_Create(const char *shaderPathUtf8) {
+  const Rc<Program> shader = objectShader(shaderPathUtf8);
+  if (!shader || shader->state() != AssetState::Ready) return 0;
+  return addMaterial(Program::material(shader));
+}
+
+int32_t Dnh_Material_Duplicate(const int32_t material) {
+  const Rc<Program> source = scriptMaterial(material);
+  return source ? addMaterial(Program::material(source)) : 0;
+}
+
+void Dnh_Material_SetFloats(const int32_t material, const char *name, const float *values, const int32_t count) {
+  const Rc<Program> program = scriptMaterial(material);
+  if (!program || !name || !values || count <= 0) return;
+  program->setFloats(name, Span<const float>{values, static_cast<size_t>(count)});
+}
+
+void Dnh_Material_SetTexture(const int32_t material, const char *name, const char *texturePathUtf8) {
+  const Rc<Program> program = scriptMaterial(material);
+  if (!program || !name || !texturePathUtf8) return;
+  if (Rc<Texture> texture = shaderTexture(texturePathUtf8)) program->setTexture(name, MOVE(texture));
+}
+
+void Dnh_Material_Reset(const int32_t material, const char *name) {
+  if (const Rc<Program> program = scriptMaterial(material); program && name) program->resetValue(name);
+}
+
+int32_t Dnh_Material_GetFloats(const int32_t material, const char *name, float *out, const int32_t capacity) {
+  const Rc<Program> program = scriptMaterial(material);
+  return program && name ? copyFloats(program->currentFloats(name), out, capacity) : 0;
+}
+
+void Dnh_Material_Release(const int32_t material) { materials().byHandle.erase(material); }
+
+int32_t Dnh_Object_SetMaterial(const int32_t handle, const int32_t material) {
+  DxScriptRenderObject *obj = getObject(handle);
+  Rc<Program> program = scriptMaterial(material);
+  if (!obj || !program) return 0;
+  obj->SetShader(MOVE(program));
+  return 1;
+}
 
 //****************************************************************************
 // Tier 2: DxScriptPrimitiveObject-generic

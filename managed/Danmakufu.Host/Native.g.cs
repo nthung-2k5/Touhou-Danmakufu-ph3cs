@@ -374,6 +374,76 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_ClearShaders();
     }
+    private static delegate* unmanaged[Cdecl]<byte*, byte*, float*, int, int> Fn_Dnh_Shader_GetFloats;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Shader_GetFloats(string pathUtf8, string name, float* @out, int capacity)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            fixed (byte* p_name = Utf8Z(name))
+                return Fn_Dnh_Shader_GetFloats(p_pathUtf8, p_name, @out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, byte*, void> Fn_Dnh_Shader_Reset;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Shader_Reset(string pathUtf8, string name)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            fixed (byte* p_name = Utf8Z(name))
+                Fn_Dnh_Shader_Reset(p_pathUtf8, p_name);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Material_Create;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Material_Create(string shaderPathUtf8)
+    {
+        fixed (byte* p_shaderPathUtf8 = Utf8Z(shaderPathUtf8))
+            return Fn_Dnh_Material_Create(p_shaderPathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_Material_Duplicate;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Material_Duplicate(int material)
+    {
+        return Fn_Dnh_Material_Duplicate(material);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, float*, int, void> Fn_Dnh_Material_SetFloats;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Material_SetFloats(int material, string name, float* values, int count)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Dnh_Material_SetFloats(material, p_name, values, count);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, byte*, void> Fn_Dnh_Material_SetTexture;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Material_SetTexture(int material, string name, string texturePathUtf8)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            fixed (byte* p_texturePathUtf8 = Utf8Z(texturePathUtf8))
+                Fn_Dnh_Material_SetTexture(material, p_name, p_texturePathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, void> Fn_Dnh_Material_Reset;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Material_Reset(int material, string name)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Dnh_Material_Reset(material, p_name);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, float*, int, int> Fn_Dnh_Material_GetFloats;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Material_GetFloats(int material, string name, float* @out, int capacity)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Dnh_Material_GetFloats(material, p_name, @out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Material_Release;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Material_Release(int material)
+    {
+        Fn_Dnh_Material_Release(material);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Dnh_Object_SetMaterial;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Object_SetMaterial(int handle, int material)
+    {
+        return Fn_Dnh_Object_SetMaterial(handle, material);
+    }
     private static delegate* unmanaged[Cdecl]<int, byte*, void> Fn_Dnh_Object_SetTexture;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Object_SetTexture(int handle, string pathUtf8)
@@ -2903,6 +2973,25 @@ internal static unsafe partial class Native
     internal static void Stg_Item_SetPositionRounding(int handle, int enable)
     {
         Fn_Stg_Item_SetPositionRounding(handle, enable);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, int> Fn_Stg_Object_SetShader;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Object_SetShader(int handle, string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Stg_Object_SetShader(handle, p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Object_ResetShader;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Object_ResetShader(int handle)
+    {
+        Fn_Stg_Object_ResetShader(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_Object_SetMaterial;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Object_SetMaterial(int handle, int material)
+    {
+        return Fn_Stg_Object_SetMaterial(handle, material);
     }
     private static delegate* unmanaged[Cdecl]<double> Fn_Stg_GetLastFrameUpdateMs;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

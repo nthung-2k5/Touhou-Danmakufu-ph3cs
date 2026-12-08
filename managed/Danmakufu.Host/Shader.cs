@@ -11,7 +11,7 @@ namespace Danmakufu.Host;
 /// sprite.SetShader(wave.Path);      // the shader an object is drawn with
 /// wave.Set("frame_", frame);        // uniform float frame_;
 /// </code>
-/// A value belongs to the program: every object drawn with it sees it. A name the shader does not declare is ignored. The engine
+/// A value belongs to the program: every object drawn with it sees it (for values of one object's own, see <see cref="Material"/>). A name the shader does not declare is ignored. The engine
 /// lets go of the programs when the stage ends.
 /// </summary>
 public sealed class Shader
@@ -47,4 +47,16 @@ public sealed class Shader
 
     /// <summary>A <c>uniform sampler2D</c>: an image file, or a render target's name (<see cref="RenderTexture.Reserved"/>).</summary>
     public void SetTexture(string name, string texturePath) => Dnh_Shader_SetTexture(Path, name, texturePath);
+
+    /// <summary>Back to the value the GLSL source gives it.</summary>
+    public void Reset(string name) => Dnh_Shader_Reset(Path, name);
+
+    /// <summary>All the numbers the uniform holds; empty for a sampler or a name the shader does not declare.</summary>
+    public unsafe float[] Get(string name)
+    {
+        Span<float> buffer = stackalloc float[1024];
+        int count;
+        fixed (float* p = buffer) count = Dnh_Shader_GetFloats(Path, name, p, buffer.Length);
+        return buffer[..count].ToArray();
+    }
 }
