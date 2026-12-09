@@ -274,6 +274,55 @@ void spawn() { LENGTH = 80.0; WIDTH = 12.0; SPEED = 3.0; }
       clear()
     end
 
+    -- leave() on lasers: a loose laser that runs off the screen, and a straight one its program pushes off
+    do
+      local bounce = Program.source([[
+bullet_type laser;
+state int exits;
+void leave() { exits++; DELETE = exits > 1; ANGLE += 180.0; }
+]])
+      local loose = Shot.createLooseLaser(360, 200, 6, 0, 30, 8, DS.BEAM_RED, 0)
+      bounce:drive(loose)
+      local plain = Shot.createLooseLaser(360, 240, 6, 0, 30, 8, DS.BEAM_RED, 0)
+      local push = Program.source([[
+bullet_type laser;
+void update() { POSITION += vec2(8.0, 0.0); }
+void leave() { DELETE = false; POSITION = vec2(40.0, 100.0); }
+]])
+      local beam = Shot.createStraightLaser(300, 100, 90, 20, 8, 0, DS.BEAM_RED, 0)
+      push:drive(beam)
+      wait(40)
+      check("a loose laser without leave() is deleted off screen", plain.isDeleted, true)
+      check("leave() can keep a loose laser", loose.isDeleted, false)
+      check("which turned back", math.cos(math.rad(loose.directionAngle)) < 0, true)
+      check("leave() can keep a straight laser", beam.isDeleted, false)
+      check("and move it back", beam.x < 300, true)
+      clear()
+    end
+
+    -- graze() runs when the player grazes a programmed bullet or laser (the test's player is invincible, and still grazes)
+    do
+      local brush = Program.source([[
+bullet_type motion;
+state int grazed;
+void update() { if (grazed == 0) { POSITION = PLAYER_POSITION + vec2(0.0, 12.0); } }
+void graze() { grazed = 1; SPEED = 0.25; }
+]])
+      local bullet = Shot.fireOne(100, 100, { style = DS.BALL_S_RED, program = brush, motion = Motion.linear{ speed = 0 } })
+      local sweep = Program.source([[
+bullet_type laser;
+state int grazed;
+void update() { if (grazed == 0) { POSITION = PLAYER_POSITION + vec2(-60.0, 12.0); } }
+void graze() { grazed = 1; WIDTH = 30.0; }
+]])
+      local beam = Shot.createStraightLaser(100, 100, 0, 120, 8, 0, DS.BEAM_BLUE, 0)
+      sweep:drive(beam)
+      wait(20)
+      check("graze() runs for a grazed bullet", near(bullet.speed, 0.25), true)
+      check("graze() runs for a grazed laser", beam.laserWidth, 30)
+      clear()
+    end
+
     -- Compile errors reach the script as text
     do
       local ok, message = pcall(Program.source, "bullet_type motion;\nvoid update() { SPEED = ; }")
