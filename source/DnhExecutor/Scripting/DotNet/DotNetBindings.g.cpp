@@ -220,6 +220,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Emitter_IsActive", reinterpret_cast<void *>(&Stg_Emitter_IsActive));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Load", reinterpret_cast<void *>(&Stg_Program_Load));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Source", reinterpret_cast<void *>(&Stg_Program_Source));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_MotionPreset", reinterpret_cast<void *>(&Stg_Program_MotionPreset));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_DefineStyle", reinterpret_cast<void *>(&Stg_Program_DefineStyle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_UniformIndex", reinterpret_cast<void *>(&Stg_Program_UniformIndex));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_UniformLanes", reinterpret_cast<void *>(&Stg_Program_UniformLanes));

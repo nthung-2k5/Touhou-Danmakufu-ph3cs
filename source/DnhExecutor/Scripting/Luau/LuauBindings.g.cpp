@@ -1624,6 +1624,12 @@ static int l_Stg_Program_Source(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Program_MotionPreset(lua_State *L) {
+  const int32_t result = Stg_Program_MotionPreset();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Program_DefineStyle(lua_State *L) {
   const char *name = luau::checkCString(L, 1);
   const int32_t shotDataId = luau::checkInteger<int32_t>(L, 2);
@@ -4034,6 +4040,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Emitter_IsActive", l_Stg_Emitter_IsActive},
   {"Stg_Program_Load", l_Stg_Program_Load},
   {"Stg_Program_Source", l_Stg_Program_Source},
+  {"Stg_Program_MotionPreset", l_Stg_Program_MotionPreset},
   {"Stg_Program_DefineStyle", l_Stg_Program_DefineStyle},
   {"Stg_Program_UniformIndex", l_Stg_Program_UniformIndex},
   {"Stg_Program_UniformLanes", l_Stg_Program_UniformLanes},

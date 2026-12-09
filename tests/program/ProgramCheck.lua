@@ -58,6 +58,37 @@ return {
     player:setInvincibilityFrame(100000)
     yield()
 
+    -- Every Motion preset, :after chains and aim included, runs as its built-in program: fired with it named or not, the bullets
+    -- are the same, bit for bit; and the preset does not count as a programmed bullet
+    do
+      local preset = Program.motionPreset()
+      local function motion()
+        return Motion.accel{ speed = 5, angle = 10, accel = -0.10, max = 1 }
+          :after(40, Motion.linear{ speed = 2, angle = 200 })
+          :after(70, Motion.change{ speed = 3, angle = 0, accel = 0, max = 3, spin = 0, aim = true })
+      end
+      local fired = Shot.fire(240, 100, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 12 }, motion = motion() })
+      local named = Shot.fire(240, 100, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 12 }, motion = motion(),
+        program = preset })
+      local function exact()
+        for frame = 0, 130 do
+          for i = 1, #fired do
+            local a, b = fired[i], named[i]
+            if a.isDeleted ~= b.isDeleted or (not a.isDeleted and (a.x ~= b.x or a.y ~= b.y or a.speed ~= b.speed
+              or a.directionAngle ~= b.directionAngle)) then
+              return "frame " .. frame .. ", bullet " .. i
+            end
+          end
+          if frame == 1 then check("presets are not counted as programmed bullets", Program.bulletCount(), 0) end
+          yield()
+        end
+        return nil
+      end
+      check("a Motion chain is its built-in program, bit for bit", exact(), nil)
+      check("the preset is one program", Program.motionPreset().id, preset.id)
+      clear()
+    end
+
     -- A program that sets speed and turns the fired angle moves the bullets as the motion with those numbers does
     do
       local start = Program.source([[

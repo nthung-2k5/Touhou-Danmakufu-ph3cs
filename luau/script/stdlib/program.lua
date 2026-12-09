@@ -50,6 +50,10 @@ end
 
 function Program.isProgram(value) return getmetatable(value) == Program end
 
+-- The built-in program the Motion presets compile to: every bullet fired without a program runs it. It has no hooks (the engine's
+-- movement does it all) and, unlike other programs, keeps the motion's :after changes.
+function Program.motionPreset() return wrap(native.Stg_Program_MotionPreset(), "<motion>") end
+
 -- A style name programs may use, for a shot-data id (a Style works too).
 function Program.defineStyle(name, style)
   defineStyles()

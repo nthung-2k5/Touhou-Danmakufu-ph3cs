@@ -92,6 +92,11 @@ int32_t ProgramCatalog::load(const String &path) {
   return finish(id, errors, path);
 }
 
+int32_t ProgramCatalog::motionPreset() {
+  if (mMotionPreset < 0) mMotionPreset = source(motionPresetSource);
+  return mMotionPreset;
+}
+
 int32_t ProgramCatalog::source(const String &text) {
   Vec<bullet::Diagnostic> errors;
   const Option<int> id = mLibrary.loadSource(text, errors);
@@ -104,6 +109,9 @@ struct ProgramRunner::Program {
   int32_t id = -1;
   const bullet::CompiledProgram *code = nullptr;
   Vec<int32_t> styles;
+  bool stepHooks = false;    // spawn() or update(): runs in the programs step
+  bool collideHooks = false; // graze() or leave(): runs after collision
+  bool preset = false;       // the Motion preset
 
   // The shots, in the order they were bound: (object id, the binding's serial)
   struct Entry {
@@ -166,6 +174,10 @@ ProgramRunner::Program &ProgramRunner::programSlot(const int32_t id) {
   auto program = std::make_unique<Program>();
   program->id = id;
   program->code = &programCatalog().library().program(id);
+  const auto has = [&](const bullet::Hook hook) { return program->code->hook(hook).present; };
+  program->stepHooks = has(bullet::Hook::Spawn) || has(bullet::Hook::Update);
+  program->collideHooks = has(bullet::Hook::Graze) || has(bullet::Hook::Leave);
+  program->preset = id == programCatalog().motionPreset();
   mProgramIndex[id] = mPrograms.size();
   mPrograms.push_back(MOVE(program));
   return *mPrograms.back();
@@ -262,7 +274,8 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
     }
     program.styles = *styles;
   }
-  if (group <= 0 || !mGroups.contains(group)) group = newGroup();
+  // A group of its own only where there are group uniforms to set
+  if (group <= 0 || !mGroups.contains(group)) group = code.groupSlots > 0 ? newGroup() : 0;
 
   const int32_t row = program.newBatch();
   uint32_t *batch = program.batchRow(row);
@@ -277,6 +290,7 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
   if (emit) code.applyEmitUniforms(batch, emit->uniformCount, emit->uniforms.data());
 
   const bool hasLeave = code.hook(bullet::Hook::Leave).present;
+  const bool seeded = code.reads[static_cast<size_t>(Column::Seed)];
   RandProvider *rand = stage.GetStageInformation()->GetRandProvider().get();
   for (size_t i = 0; i < shots.size(); ++i) {
     StgShotObject *shot = shots[i];
@@ -286,14 +300,18 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
     binding->batch = row;
     binding->group = group;
     // A fire draws each bullet's SEED from the stage's generator; children replay from their parent's emit
-    binding->seed = emit ? bullet::childSeed(emit->seed, static_cast<int32_t>(i)) : static_cast<uint32_t>(rand->getInt());
+    if (emit) {
+      binding->seed = bullet::childSeed(emit->seed, static_cast<int32_t>(i));
+    } else if (seeded) {
+      binding->seed = static_cast<uint32_t>(rand->getInt());
+    }
     binding->index = static_cast<int32_t>(i);
     binding->count = static_cast<int32_t>(shots.size());
     binding->originX = x;
     binding->originY = y;
     binding->hasLeave = hasLeave;
-    // The motion's later changes are the program's to make
-    shot->ClearScheduledPatterns();
+    // The motion's later changes are the program's to make; the preset keeps them
+    if (!program.preset) shot->ClearScheduledPatterns();
     program.shots.push_back({shot->GetObjectID(), binding->serial, row});
     ++program.batchRefs[static_cast<size_t>(row)];
     shot->SetProgram(MOVE(binding));
@@ -572,13 +590,17 @@ void ProgramRunner::runHook(StgStageController &stage, Program &program, const b
 
 void ProgramRunner::runPrograms(StgStageController &stage) {
   if (mPrograms.empty()) return;
-  const Snapshot snapshot = takeSnapshot(stage);
+  const bool any = std::ranges::any_of(mPrograms, [](const Box<Program> &program) { return program->stepHooks; });
+  const Snapshot snapshot = any ? takeSnapshot(stage) : Snapshot{};
   gSnapshot = &snapshot;
   mStats.bullets = 0;
   Vec<StgShotObject *> active;
   Vec<StgShotObject *> fresh;
+  const uint32_t frame = stage.GetStageInformation()->GetCurrentFrame();
   for (const Box<Program> &slot : mPrograms) {
     Program &program = *slot;
+    // The Motion preset (every bullet fired without a program) costs nothing per frame: its list is only tidied now and then
+    if (program.preset && frame % 64 != 0) continue;
     active.clear();
     fresh.clear();
     // Drop the shots that are gone, keeping the order of the rest
@@ -598,7 +620,8 @@ void ProgramRunner::runPrograms(StgStageController &stage) {
       if (!binding->spawned) fresh.push_back(shot);
     }
     program.shots.resize(write);
-    mStats.bullets += active.size();
+    if (!program.preset) mStats.bullets += active.size();
+    if (!program.stepHooks) continue;
 
     runHook(stage, program, bullet::Hook::Spawn, fresh);
     for (StgShotObject *shot : fresh) shot->GetProgram()->spawned = true;
@@ -611,13 +634,17 @@ void ProgramRunner::runPrograms(StgStageController &stage) {
 }
 
 void ProgramRunner::afterCollision(StgStageController &stage) {
-  if (mPrograms.empty()) return;
+  if (std::ranges::none_of(mPrograms, [](const Box<Program> &program) { return program->collideHooks; })) {
+    spawnEmits(stage);
+    return;
+  }
   const Snapshot snapshot = takeSnapshot(stage);
   gSnapshot = &snapshot;
   Vec<StgShotObject *> grazed;
   Vec<StgShotObject *> leaving;
   for (const Box<Program> &slot : mPrograms) {
     Program &program = *slot;
+    if (!program.collideHooks) continue;
     grazed.clear();
     leaving.clear();
     for (const Program::Entry &entry : program.shots) {

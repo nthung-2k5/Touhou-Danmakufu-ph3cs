@@ -221,6 +221,7 @@ declare native: {
   Stg_Emitter_IsActive: (id: number) -> number,
   Stg_Program_Load: (pathUtf8: string) -> number,
   Stg_Program_Source: (sourceUtf8: string) -> number,
+  Stg_Program_MotionPreset: () -> number,
   Stg_Program_DefineStyle: (name: string, shotDataId: number) -> (),
   Stg_Program_UniformIndex: (program: number, name: string) -> number,
   Stg_Program_UniformLanes: (program: number, index: number) -> number,

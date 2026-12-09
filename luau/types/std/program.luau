@@ -29,6 +29,9 @@ function Program.load(path: string): Program return nil :: any end
 --- A program from its text.
 function Program.source(text: string): Program return nil :: any end
 function Program.isProgram(value: any): boolean return false end
+--- The built-in program the Motion presets compile to (every bullet fired without a program runs it): no hooks, and the motion's
+--- :after changes are kept.
+function Program.motionPreset(): Program return nil :: any end
 --- A style name programs may use (the DS names are defined already).
 function Program.defineStyle(name: string, style: Style.Style | number) end
 --- How many programmed bullets are alive.

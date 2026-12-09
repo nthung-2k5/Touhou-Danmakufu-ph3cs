@@ -46,6 +46,8 @@ DNH_INTEROP_API int32_t Stg_Emitter_IsActive(int32_t id);
 // errors are logged). Loading the same file again gives the same id. Programs outlive stages.
 DNH_INTEROP_API int32_t Stg_Program_Load(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_Program_Source(const char *sourceUtf8);
+// The built-in program every bullet fired without one runs (the Motion presets: no hooks, the motion's changes kept)
+DNH_INTEROP_API int32_t Stg_Program_MotionPreset();
 // A style name programs may use (style "BALL_S_RED"), and the shot-data id it stands for
 DNH_INTEROP_API void Stg_Program_DefineStyle(const char *name, int32_t shotDataId);
 // A uniform of a program: its index (-1 if it has none of that name), how many numbers it holds and whether it is a group uniform

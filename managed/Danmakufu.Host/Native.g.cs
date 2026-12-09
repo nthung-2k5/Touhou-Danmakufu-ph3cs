@@ -1309,6 +1309,12 @@ internal static unsafe partial class Native
         fixed (byte* p_sourceUtf8 = Utf8Z(sourceUtf8))
             return Fn_Stg_Program_Source(p_sourceUtf8);
     }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_Program_MotionPreset;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_MotionPreset()
+    {
+        return Fn_Stg_Program_MotionPreset();
+    }
     private static delegate* unmanaged[Cdecl]<byte*, int, void> Fn_Stg_Program_DefineStyle;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Program_DefineStyle(string name, int shotDataId)

@@ -268,8 +268,10 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
     }
   }
 
-  // A bullet program drives the bullets in place of the motion's later changes
-  const bool programmed = spec.program >= 0;
+  // A bullet program drives the bullets in place of the motion's later changes; without one they run the Motion preset's
+  // built-in program, which keeps them
+  const int32_t preset = programCatalog().motionPreset();
+  const bool programmed = spec.program >= 0 && spec.program != preset;
   Vec<StgShotObject *> bound;
   Vec<DrawnChange> drawn(spec.changes.size());
   int32_t made = 0;
@@ -324,20 +326,20 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
         break;
       }
 
-      if (programmed) {
-        if (auto *shot = dynamic_cast<StgShotObject *>(stage.GetMainObjectManager()->GetObjectPointer(id))) {
-          bound.push_back(shot);
-        }
-      } else if (!drawn.empty()) {
-        if (auto *shot = dynamic_cast<StgShotObject *>(stage.GetMainObjectManager()->GetObjectPointer(id))) {
+      if (auto *shot = dynamic_cast<StgShotObject *>(stage.GetMainObjectManager()->GetObjectPointer(id))) {
+        if (!programmed) {
           for (const DrawnChange &change : drawn) addChange(*shot, stage, change);
         }
+        bound.push_back(shot);
       }
       if (made < capacity && idsOut) idsOut[made] = id;
       ++made;
     }
   }
-  if (programmed && !bound.empty()) stage.GetPrograms().bind(stage, spec.program, spec.group, spec.uniforms, bound, x, y);
+  if (!bound.empty()) {
+    const int32_t program = programmed ? spec.program : preset;
+    stage.GetPrograms().bind(stage, program, spec.group, spec.uniforms, bound, x, y);
+  }
   return made;
 }
 

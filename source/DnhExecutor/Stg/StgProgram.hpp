@@ -68,8 +68,18 @@ public:
   int32_t load(const String &path);
   int32_t source(const String &text);
 
+  // The built-in program of the Motion presets (Motion.linear, Motion.accel): no hooks, so the engine's movement does it all;
+  // their later changes stay the engine's own patterns, which keeps them exact. Every bullet fired without a program runs it.
+  int32_t motionPreset();
+  static constexpr const char *motionPresetSource =
+    "bullet_type motion;\n"
+    "// built-in: the Motion presets. SPEED, ANGLE, ACCEL, MAX_SPEED and TURN come from the motion at fire time;\n"
+    "// the engine's movement step does the rest, so the program has no hooks.\n";
+
 private:
   int32_t finish(Option<int> id, const Vec<bullet::Diagnostic> &errors, const String &what);
+
+  int32_t mMotionPreset = -1;
 
   bullet::ProgramLibrary mLibrary;
   std::map<String, int32_t> mStyles;
@@ -81,8 +91,10 @@ public:
   ProgramRunner();
   ~ProgramRunner();
 
-  // Gives `shots` (one batch, fired from (x, y)) the program `program`, its batch uniforms and a group (0: a new one).
-  // Returns false (and binds nothing) if the program cannot run here, with the reason in the log.
+  // Gives `shots` (one batch, fired from (x, y)) the program `program`, its batch uniforms and a group (0: a new one, when the
+  // program has group uniforms). Their motion's later changes are dropped (the program's to make), except for the Motion preset.
+  // A bullet draws its SEED from the stage's generator only if the program reads it. Returns false (and binds nothing) if the
+  // program cannot run here, with the reason in the log.
   bool bind(StgStageController &stage, int32_t program, int32_t group, const Vec<FireUniform> &uniforms,
             const Vec<StgShotObject *> &shots, float x, float y);
 

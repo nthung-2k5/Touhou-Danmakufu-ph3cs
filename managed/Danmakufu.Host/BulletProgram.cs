@@ -41,6 +41,12 @@ public sealed class BulletProgram
     /// <summary>A program from its text.</summary>
     public static BulletProgram Source(string text) => Wrap(Stg_Program_Source(text), "<inline>");
 
+    /// <summary>
+    /// The built-in program the Motion presets compile to: every bullet fired without a program runs it. It has no hooks (the
+    /// engine's movement does it all) and, unlike other programs, keeps the motion's later changes.
+    /// </summary>
+    public static BulletProgram MotionPreset => Wrap(Stg_Program_MotionPreset(), "<motion>");
+
     /// <summary>A style name programs may use, for a shot-data id.</summary>
     public static void DefineStyle(string name, BulletStyle style)
     {

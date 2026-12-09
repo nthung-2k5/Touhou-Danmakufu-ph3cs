@@ -101,6 +101,8 @@ int32_t Stg_Program_Load(const char *pathUtf8) { return stg::programCatalog().lo
 
 int32_t Stg_Program_Source(const char *sourceUtf8) { return stg::programCatalog().source(sourceUtf8 ? sourceUtf8 : ""); }
 
+int32_t Stg_Program_MotionPreset() { return stg::programCatalog().motionPreset(); }
+
 void Stg_Program_DefineStyle(const char *name, const int32_t shotDataId) {
   if (name && *name) stg::programCatalog().defineStyle(name, shotDataId);
 }

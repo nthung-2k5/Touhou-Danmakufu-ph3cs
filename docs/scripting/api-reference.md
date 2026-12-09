@@ -1153,6 +1153,7 @@ Bullet programs: small programs in their own language that run natively on every
 - `Program.load(path: string): Program` - A program file, loaded once; loading it again gives the same program. Errors (with the compile errors in the log) if it does not compile.
 - `Program.source(text: string): Program` - A program from its text.
 - `Program.isProgram(value: any): boolean`
+- `Program.motionPreset(): Program` - The built-in program the Motion presets compile to (every bullet fired without a program runs it): no hooks, and the motion's :after changes are kept.
 - `Program.defineStyle(name: string, style: Style.Style | number)` - A style name programs may use (the DS names are defined already).
 - `Program.bulletCount(): number` - How many programmed bullets are alive.
 - `Program.droppedEmits(): number` - How many emits the emit limit or the shot cap dropped this stage.
