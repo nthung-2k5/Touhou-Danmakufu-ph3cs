@@ -11,10 +11,10 @@
 --
 -- The package is the root of one tree of scenes: the title and end screens are scenes it plays for their answer, each stage is a
 -- stage run it waits for (its Enums.StageResult), and the stage plays the boss fight as a scene of its own (ExRumiaStage.lua).
+local Actions = require("@std/actions")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
-local Player = require("@std/player")
 local Stages = require("@std/stages")
 local Replay = require("@std/replayfiles")
 local ReplayScenes = require("@std/replayscenes")
@@ -31,8 +31,6 @@ local TITLE_START, TITLE_REPLAY, TITLE_QUIT = 1, 2, 3
 local END_SAVE_REPLAY, END_TITLE, END_RETRY = 1, 2, 3
 
 local StageResult = Enums.StageResult
-local KeyState = Enums.KeyState
-local VirtualKey = Enums.VirtualKey
 
 -- The picture behind the screens
 local function background()
@@ -107,8 +105,8 @@ local function playStages(playback)
     while not run:isFinished() do
       if playback then
         -- Cancel stops a replay
-        if Player.getKeyState(VirtualKey.Cancel) == KeyState.Push then run:terminate() end
-      elseif Player.getKeyState(VirtualKey.Pause) == KeyState.Push then
+        if Actions.pressed("cancel") then run:terminate() end
+      elseif Actions.pressed("pause") then
         run:setPaused(true)
         local choice = Pause.run()
         if choice ~= "resume" then

@@ -7,6 +7,8 @@ namespace Danmakufu.Host;
 /// if (Actions.Shot.IsDown) ...        // pressed this frame, or held
 /// if (Actions.Bomb.IsPressed) ...     // pressed this frame
 /// </code>
+/// The menu keys (ok, cancel, pause and the four directions) are actions too; <see cref="Input.VirtualKeyState"/> reads a virtual
+/// key itself.
 /// </summary>
 public sealed class InputAction(string name, VirtualKey key)
 {
@@ -17,7 +19,7 @@ public sealed class InputAction(string name, VirtualKey key)
     public VirtualKey Key { get; set; } = key;
 
     /// <summary>The state of the key this frame.</summary>
-    public KeyState State => Player.GetKeyState(Key);
+    public KeyState State => (KeyState)Stg_Input_GetVirtualKeyState((int)Key);
 
     /// <summary>Pressed this frame, or held.</summary>
     public bool IsDown => State is KeyState.Push or KeyState.Hold;
@@ -30,6 +32,9 @@ public sealed class InputAction(string name, VirtualKey key)
 
     /// <summary>Let go this frame.</summary>
     public bool IsReleased => State == KeyState.Pull;
+
+    /// <summary>Not pressed, and not let go just now either.</summary>
+    public bool IsFree => State == KeyState.Free;
 
     public override string ToString() => $"{Name} ({Key})";
 }

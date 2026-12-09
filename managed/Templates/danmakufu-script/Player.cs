@@ -44,8 +44,7 @@ public sealed class MyPlayer : PlayerScript
         int frame = 0;
         while (true)
         {
-            KeyState shot = Player.GetKeyState(VirtualKey.Shot);
-            bool firing = Player.State == PlayerState.Normal && shot is KeyState.Push or KeyState.Hold;
+            bool firing = Player.State == PlayerState.Normal && Actions.Shot.IsDown;
             if (firing && frame++ % 6 == 0)
             {
                 float x = Player.X, y = Player.Y - 16;

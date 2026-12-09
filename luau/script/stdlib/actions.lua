@@ -4,6 +4,8 @@
 --   local Actions = require("@std/actions")
 --   if Actions.down("shot") then ... end        -- pressed this frame or held
 --   if Actions.pressed("bomb") then ... end     -- pressed this frame
+--
+-- The menu keys (ok, cancel, pause and the four directions) are actions too. Input.virtualKeyState reads a virtual key itself.
 local Enums = require("@std/enums")
 
 local VirtualKey, KeyState = Enums.VirtualKey, Enums.KeyState
@@ -30,6 +32,9 @@ local function state(action)
   return native.Stg_Input_GetVirtualKeyState(key)
 end
 
+-- The state of the key behind `action` this frame, as an Enums.KeyState (Free, Push, Hold, Pull).
+function Actions.state(action) return state(action) end
+
 -- Pressed this frame, or held.
 function Actions.down(action)
   local s = state(action)
@@ -44,5 +49,8 @@ function Actions.held(action) return state(action) == KeyState.Hold end
 
 -- Let go this frame.
 function Actions.released(action) return state(action) == KeyState.Pull end
+
+-- Not pressed, and not let go just now either.
+function Actions.free(action) return state(action) == KeyState.Free end
 
 return Actions

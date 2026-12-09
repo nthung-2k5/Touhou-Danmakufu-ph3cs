@@ -42,7 +42,7 @@ public static class ReplayScenes
         ShowPage();
 
         // The key that brought us here has to be let go of first
-        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
+        while (!Actions.Ok.IsFree) yield return Wait.Frame;
 
         var pad = new DirectionPad(20, 5);
         ReplayFile? chosen = null;
@@ -50,12 +50,12 @@ public static class ReplayScenes
         {
             int onPage = list.Count == 0 ? 0 : page == pageMax ? list.Count - page * perPage : perPage;
 
-            if (Player.GetKeyState(VirtualKey.Ok) == KeyState.Push && onPage > 0)
+            if (Actions.Ok.IsPressed && onPage > 0)
             {
                 chosen = list[page * perPage + cursor];
                 break;
             }
-            if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) break;
+            if (Actions.Cancel.IsPressed) break;
 
             (int dx, int dy) = pad.Update();
             cursor += dy;
@@ -159,7 +159,7 @@ public static class ReplayScenes
         }
         ShowPage();
 
-        while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
+        while (!Actions.Ok.IsFree) yield return Wait.Frame;
 
         var pad = new DirectionPad(20, 10);
         int slot = 0;
@@ -167,12 +167,12 @@ public static class ReplayScenes
         {
             int onPage = page == pageMax ? lastPageCount : perPage;
 
-            if (Player.GetKeyState(VirtualKey.Ok) == KeyState.Push)
+            if (Actions.Ok.IsPressed)
             {
                 slot = page * perPage + cursor + 1;
                 break;
             }
-            if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) break;
+            if (Actions.Cancel.IsPressed) break;
 
             (int dx, int dy) = pad.Update();
             cursor += dy;
@@ -219,13 +219,13 @@ public static class ReplayScenes
             cellGlow.BlendMode = BlendMode.AddRgb;
 
             int cx = 0, cy = 0;
-            while (Player.GetKeyState(VirtualKey.Ok) != KeyState.Free) yield return Wait.Frame;
+            while (!Actions.Ok.IsFree) yield return Wait.Frame;
 
             var cellPad = new DirectionPad(20, 10);
             bool done = false;
             while (!done)
             {
-                if (Player.GetKeyState(VirtualKey.Ok) == KeyState.Push)
+                if (Actions.Ok.IsPressed)
                 {
                     if (cx == GridColumns - 1 && cy == CharRows.Length - 1)
                     {
@@ -239,7 +239,7 @@ public static class ReplayScenes
                         name += ch;
                     }
                 }
-                if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push && name.Length > 0) name = name[..^1];
+                if (Actions.Cancel.IsPressed && name.Length > 0) name = name[..^1];
 
                 if (nameText.Content != name) nameText.Content = name;
                 caret.Visible = name.Length < MaxName;

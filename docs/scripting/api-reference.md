@@ -19,12 +19,16 @@ local Actions = require("@std/actions")
 if Actions.down("shot") then ... end        -- pressed this frame or held
 if Actions.pressed("bomb") then ... end     -- pressed this frame
 
+The menu keys (ok, cancel, pause and the four directions) are actions too. Input.virtualKeyState reads a virtual key itself.
+
 ### Functions
 
+- `Actions.state(action: string): number` - The state of the key behind `action` this frame, as an Enums.KeyState (Free, Push, Hold, Pull).
 - `Actions.down(action: string): boolean` - Pressed this frame, or held.
 - `Actions.pressed(action: string): boolean` - Pressed this frame (not held from before).
 - `Actions.held(action: string): boolean` - Held from an earlier frame (not pressed just now).
 - `Actions.released(action: string): boolean` - Let go this frame.
+- `Actions.free(action: string): boolean` - Not pressed, and not let go just now either.
 
 ## bossscene
 
@@ -1045,12 +1049,11 @@ run:setPaused(false)
 
 `require("@std/player")`
 
-The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and bombing are left to the script: poll Player.getKeyState for Shot and Bomb and make shots yourself.
+The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
 
 ### Functions
 
 - `Player.create(): Player` - Creates the stage's player object. There is only one meaningful player per stage.
-- `Player.getKeyState(key: number): number` - The raw state of a virtual key (Enums.VirtualKey) as an Enums.KeyState.
 - `Player.current(): Player` - The stage's player object. (It is nil while none has been made, which a script running inside a stage never sees: typed as present so that `Player.current().x` checks.)
 
 ### Type `Player` (also everything in `StgObject.StgObject`)

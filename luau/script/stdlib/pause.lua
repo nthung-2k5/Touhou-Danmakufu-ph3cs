@@ -4,14 +4,12 @@
 --   run:setPaused(true)
 --   local choice = Pause.run()      -- "resume" | "end" | "retry"
 --   run:setPaused(false)
+local Actions = require("@std/actions")
 local Types = require("@std/types")
-local Enums = require("@std/enums")
 local Objects = require("@std/objects")
-local Player = require("@std/player")
 local Stage = require("@std/stage")
 local TextMenu = require("@std/textmenu").TextMenu
 
-local KeyState, VirtualKey = Enums.KeyState, Enums.VirtualKey
 
 local Pause = {}
 
@@ -26,7 +24,7 @@ function Pause.run()
   local menu = TextMenu.new({ "再開", "再生終了", "最初からやり直す" }, 48, 32)
 
   -- The key that paused has to be let go of first
-  while Player.getKeyState(VirtualKey.Pause) ~= KeyState.Free do yield() end
+  while not Actions.free("pause") do yield() end
 
   local choice
   local frames = 0
@@ -37,7 +35,7 @@ function Pause.run()
     local picked = menu:update()
     if picked then
       choice = CHOICES[picked]
-    elseif Player.getKeyState(VirtualKey.Cancel) == KeyState.Pull or Player.getKeyState(VirtualKey.Pause) == KeyState.Pull then
+    elseif Actions.released("cancel") or Actions.released("pause") then
       choice = "resume"
     else
       yield()

@@ -529,8 +529,9 @@ when vx < 0 -> left
 
 A player script is configured from parts rather than written as one state machine (see `Scripts/DefaultPlayer/RumiaPlayer.cs`):
 
-- **Input actions**: `Actions.Shot.IsDown` (pressed or held), `IsPressed`, `IsHeld`, `IsReleased`; `Actions.Focus.Key` is the virtual
-  key behind an action, and a game may point it elsewhere. Replays record the keys, so actions replay too.
+- **Input actions**: `Actions.Shot.IsDown` (pressed or held), `IsPressed`, `IsHeld`, `IsReleased`, `IsFree` and
+  `State`; the menu keys are actions too (`Actions.Ok`, `Cancel`, `Pause`, `Up` ...). `Actions.Focus.Key` is the virtual key behind an
+  action, and a game may point it elsewhere. Replays record the keys, so actions replay too.
 - **Its sprite** is an animation: `Player.Animate(Dir + "Rumia.anim")` with rules such as `when key.left -> left`.
 - **The shot controller**: `new BurstFire { Period = 5, Length = 30, OffsetY = -16, Unfocused = [...], Focused = [...] }` fires a burst
   of `Length` frames, a volley every `Period`, on a press of shot (a tap still fires a whole burst; holding starts the next one right

@@ -8,7 +8,7 @@
 --
 -- A "virtual key" is a button of the game (Enums.VirtualKey: the arrows, Ok, Shot, Bomb ...) that a keyboard key and a gamepad button
 -- stand for. What the keyboard and the mouse say directly (keyState, mouseState, the mouse position) is NOT recorded in a replay, so a
--- stage that decides anything by it plays back differently; use the virtual keys for that (Player.getKeyState, and
+-- stage that decides anything by it plays back differently; use the virtual keys for that (@std/actions, Input.virtualKeyState, and
 -- Input.addReplayTarget for the ones you make up).
 local Input = {}
 

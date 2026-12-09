@@ -1,15 +1,14 @@
 -- The replay screens: picking a saved replay to watch (ExRumia_Package_ReplaySelectScene.txt) and saving the run that just ended
 -- (Default_ReplaySaveScene.txt) - choosing a slot, then entering a name on a character grid. Each is written as one function that
 -- waits as it goes: call it from a task and it returns when the screen is done.
+local Actions = require("@std/actions")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
-local Player = require("@std/player")
 local Menus = require("@std/textmenu")
 local Replay = require("@std/replayfiles")
 
 local TextMenu, DirectionPad = Menus.TextMenu, Menus.DirectionPad
-local KeyState, VirtualKey = Enums.KeyState, Enums.VirtualKey
 local makeText = TextMenu.makeText
 
 local ReplayScenes = {}
@@ -73,8 +72,8 @@ local function dim(background)
   return image
 end
 
-local function waitUntilFree(key)
-  while Player.getKeyState(key) ~= KeyState.Free do yield() end
+local function waitUntilFree(action)
+  while not Actions.free(action) do yield() end
 end
 
 -- Lists the replays saved under `storeName` and returns the one the player picks (a replay file, see replayfiles.lua), or nil when
@@ -114,18 +113,18 @@ function ReplayScenes.select(storeName, background)
   end
 
   -- The key that brought us here has to be let go of first
-  waitUntilFree(VirtualKey.Ok)
+  waitUntilFree("ok")
 
   local pad = DirectionPad.new(20, 5)
   local chosen = nil
   while true do
     local onPage = countOnPage()
 
-    if Player.getKeyState(VirtualKey.Ok) == KeyState.Push and onPage > 0 then
+    if Actions.pressed("ok") and onPage > 0 then
       chosen = page * PER_PAGE + cursor + 1
       break
     end
-    if Player.getKeyState(VirtualKey.Cancel) == KeyState.Push then break end
+    if Actions.pressed("cancel") then break end
 
     local dx, dy = pad:update()
     cursor = cursor + dy
@@ -215,18 +214,18 @@ function ReplayScenes.save(storeName, background, file)
   end
   showPage()
 
-  waitUntilFree(VirtualKey.Ok)
+  waitUntilFree("ok")
 
   local pad = DirectionPad.new(20, 10)
   local slot = 0
   while slot == 0 do
     local onPage = page == pageMax and lastPageCount or PER_PAGE
 
-    if Player.getKeyState(VirtualKey.Ok) == KeyState.Push then
+    if Actions.pressed("ok") then
       slot = page * PER_PAGE + cursor + 1
       break
     end
-    if Player.getKeyState(VirtualKey.Cancel) == KeyState.Push then break end
+    if Actions.pressed("cancel") then break end
 
     local dx, dy = pad:update()
     cursor = cursor + dy
@@ -280,12 +279,12 @@ function ReplayScenes.save(storeName, background, file)
     cellGlow.blendMode = Enums.BlendMode.AddRgb
 
     local cx, cy = 0, 0
-    waitUntilFree(VirtualKey.Ok)
+    waitUntilFree("ok")
 
     local cellPad = DirectionPad.new(20, 10)
     local done = false
     while not done do
-      if Player.getKeyState(VirtualKey.Ok) == KeyState.Push then
+      if Actions.pressed("ok") then
         if cx == GRID_COLUMNS - 1 and cy == #CHAR_ROWS - 1 then
           -- The end button: an empty name becomes "No Name" and has to be confirmed once more
           if #name == 0 then
@@ -298,7 +297,7 @@ function ReplayScenes.save(storeName, background, file)
           name = name .. (cx < #row and string.sub(row, cx + 1, cx + 1) or " ")
         end
       end
-      if Player.getKeyState(VirtualKey.Cancel) == KeyState.Push and #name > 0 then name = string.sub(name, 1, #name - 1) end
+      if Actions.pressed("cancel") and #name > 0 then name = string.sub(name, 1, #name - 1) end
 
       if nameText.content ~= name then nameText.content = name end
       caret.visible = #name < MAX_NAME

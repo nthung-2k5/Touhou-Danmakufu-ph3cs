@@ -129,8 +129,9 @@ when vx < 0 -> left
 
 A player script is configured from parts rather than written as one state machine (see `player/default_player/RumiaPlayer.lua`):
 
-- **Input actions** (`@std/actions`): `Actions.down("shot")` (pressed or held), `pressed`, `held`, `released`, by name instead of by
-  key. `Actions.keys.focus` is the virtual key behind an action; a game may point it elsewhere. Replays record the keys, so actions
+- **Input actions** (`@std/actions`): `Actions.down("shot")` (pressed or held), `pressed`, `held`, `released`, `free`, and
+  `Actions.state(name)` (an `Enums.KeyState`), by name instead of by key. The menu keys are actions too (`ok`, `cancel`, `pause`, `up`
+  ...). `Actions.keys.focus` is the virtual key behind an action; a game may point it elsewhere. Replays record the keys, so actions
   replay too.
 - **Its sprite** is an animation: `player:animate(DIR .. "Rumia.anim")` with rules such as `when key.left -> left`.
 - **The shot controller** (`@std/playerparts`): `Parts.burst{ period = 5, length = 30, offsetY = -16, unfocused = {...}, focused =

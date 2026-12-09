@@ -44,7 +44,7 @@ public sealed class TextMenu
     public int Update()
     {
         // The key that opened the menu has to be let go of first
-        KeyState ok = Player.GetKeyState(VirtualKey.Ok);
+        KeyState ok = Actions.Ok.State;
         if (!_armed)
         {
             _armed = ok == KeyState.Free;
@@ -53,8 +53,8 @@ public sealed class TextMenu
 
         if (ok == KeyState.Push) return _selected;
 
-        KeyState up = Player.GetKeyState(VirtualKey.Up);
-        KeyState down = Player.GetKeyState(VirtualKey.Down);
+        KeyState up = Actions.Up.State;
+        KeyState down = Actions.Down.State;
         if (up == KeyState.Push) _selected--;
         else if (down == KeyState.Push) _selected++;
         else if (up == KeyState.Hold || down == KeyState.Hold)
@@ -83,17 +83,17 @@ public sealed class TextMenu
 /// </summary>
 public sealed class DirectionPad(int delay = 20, int interval = 10)
 {
-    private static readonly (VirtualKey Key, int X, int Y)[] Directions =
-        [(VirtualKey.Up, 0, -1), (VirtualKey.Down, 0, 1), (VirtualKey.Left, -1, 0), (VirtualKey.Right, 1, 0)];
+    private static readonly (InputAction Action, int X, int Y)[] Directions =
+        [(Actions.Up, 0, -1), (Actions.Down, 0, 1), (Actions.Left, -1, 0), (Actions.Right, 1, 0)];
 
     private int _hold;
 
     /// <summary>The step to take this frame, (0, 0) for none.</summary>
     public (int X, int Y) Update()
     {
-        foreach ((VirtualKey key, int x, int y) in Directions)
+        foreach ((InputAction action, int x, int y) in Directions)
         {
-            KeyState state = Player.GetKeyState(key);
+            KeyState state = action.State;
             if (state is not (KeyState.Push or KeyState.Hold)) continue;
 
             _hold++;

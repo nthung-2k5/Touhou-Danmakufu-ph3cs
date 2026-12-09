@@ -52,7 +52,7 @@ internal sealed class PauseController
     {
         while (true)
         {
-            if (Player.GetKeyState(VirtualKey.Pause) == KeyState.Push)
+            if (Actions.Pause.IsPressed)
             {
                 _run.Hold(true);
                 _run.NotifyPause(entered: true);
@@ -82,7 +82,7 @@ internal sealed class PauseController
         _menu = new TextMenu(Labels, 48, 32);
 
         // The key that paused has to be let go of first
-        while (Player.GetKeyState(VirtualKey.Pause) != KeyState.Free) yield return Wait.Frame;
+        while (!Actions.Pause.IsFree) yield return Wait.Frame;
 
         int frames = 0;
         while (true)
@@ -96,7 +96,7 @@ internal sealed class PauseController
                 _choice = (Choice)picked;
                 break;
             }
-            if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Pull || Player.GetKeyState(VirtualKey.Pause) == KeyState.Pull)
+            if (Actions.Cancel.IsReleased || Actions.Pause.IsReleased)
             {
                 _choice = Choice.Resume;
                 break;

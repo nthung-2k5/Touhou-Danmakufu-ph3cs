@@ -1,14 +1,13 @@
 -- The menus of the engine's own screens: a vertical text menu, and the arrow keys as a cursor.
+local Actions = require("@std/actions")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")
-local Player = require("@std/player")
 
 local TextMenu = {}
 TextMenu.__index = TextMenu
 
 local KeyState = Enums.KeyState
-local VirtualKey = Enums.VirtualKey
 
 -- A line of text in the look of the engine's menus: blue letters with a white border, on the stage layer.
 function TextMenu.makeText(content, x, y, size, borderWidth)
@@ -46,7 +45,7 @@ end
 -- One frame of input: the number (from 1) of the chosen entry, or nil while still choosing.
 function TextMenu:update()
   -- The key that opened the menu has to be let go of first
-  local ok = Player.getKeyState(VirtualKey.Ok)
+  local ok = Actions.state("ok")
   if not self.armed then
     self.armed = ok == KeyState.Free
     return nil
@@ -54,8 +53,8 @@ function TextMenu:update()
 
   if ok == KeyState.Push then return self.selected + 1 end
 
-  local up = Player.getKeyState(VirtualKey.Up)
-  local down = Player.getKeyState(VirtualKey.Down)
+  local up = Actions.state("up")
+  local down = Actions.state("down")
   if up == KeyState.Push then
     self.selected = self.selected - 1
   elseif down == KeyState.Push then
@@ -87,7 +86,7 @@ local DirectionPad = {}
 DirectionPad.__index = DirectionPad
 
 local DIRECTIONS = {
-  { VirtualKey.Up, 0, -1 }, { VirtualKey.Down, 0, 1 }, { VirtualKey.Left, -1, 0 }, { VirtualKey.Right, 1, 0 },
+  { "up", 0, -1 }, { "down", 0, 1 }, { "left", -1, 0 }, { "right", 1, 0 },
 }
 
 function DirectionPad.new(delay, interval)
@@ -97,7 +96,7 @@ end
 -- The step to take this frame as dx, dy: 0, 0 for none.
 function DirectionPad:update()
   for _, direction in ipairs(DIRECTIONS) do
-    local state = Player.getKeyState(direction[1])
+    local state = Actions.state(direction[1])
     if state == KeyState.Push or state == KeyState.Hold then
       self.hold = self.hold + 1
       local fire = state == KeyState.Push or self.hold == self.delay

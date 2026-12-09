@@ -52,10 +52,10 @@ public static class Input
     public static KeyState KeyState(Key key) => (KeyState)Dnh_Input_GetKeyState((int)key);
 
     /// <summary>
-    /// GetVirtualKeyState: a virtual key. For the keys of the stage this is what was recorded, while a replay plays (the same as
-    /// <see cref="Player.GetKeyState"/>).
+    /// GetVirtualKeyState: a virtual key. For the keys of the stage this is what was recorded, while a replay plays (the keys behind
+    /// <see cref="Actions"/>).
     /// </summary>
-    public static KeyState VirtualKeyState(VirtualKey key) => Player.GetKeyState(key);
+    public static KeyState VirtualKeyState(VirtualKey key) => (KeyState)Stg_Input_GetVirtualKeyState((int)key);
 
     /// <summary>GetMouseState: a mouse button. Not recorded in replays.</summary>
     public static KeyState MouseState(MouseButton button) => (KeyState)Dnh_Input_GetMouseState((int)button);

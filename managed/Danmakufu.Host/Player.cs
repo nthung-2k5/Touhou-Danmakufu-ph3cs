@@ -49,7 +49,7 @@ public enum PlayerState
 /// handle space: the stage's own StgObjectManager, not ScriptObjectRegistry). Movement (arrow keys + slow-move via <see cref="VirtualKey.SlowMove"/>)
 /// happens automatically every frame once created - StgPlayerObject reads keyboard state
 /// directly, no per-frame call needed here. Firing/bombing is left entirely to the script: poll
-/// <see cref="GetKeyState"/> for <see cref="VirtualKey.Shot"/>/<see cref="VirtualKey.Bomb"/> and
+/// <see cref="Actions.Shot"/>/<see cref="Actions.Bomb"/> and
 /// call <see cref="Shot.CreatePlayerShot"/> yourself, matching how a real player script would.
 /// </summary>
 public sealed partial class Player : StgObject
@@ -58,9 +58,6 @@ public sealed partial class Player : StgObject
 
     /// <summary>Creates the stage's player object. There is only ever one meaningful player per stage - calling this again creates a second, independently-moving object sharing the same input, which is almost never what you want.</summary>
     public static Player Create() => new(Stg_CreatePlayer());
-
-    /// <summary>Raw virtual-key state - lets a script implement its own shot-firing/spell-timing logic instead of relying on built-in behavior.</summary>
-    public static KeyState GetKeyState(VirtualKey key) => (KeyState)Stg_Input_GetVirtualKeyState((int)key);
 
     public double Life
     {

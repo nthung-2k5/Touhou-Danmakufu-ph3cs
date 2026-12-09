@@ -110,7 +110,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
     {
         while (!run.IsFinished)
         {
-            if (Player.GetKeyState(VirtualKey.Cancel) == KeyState.Push) run.Terminate();
+            if (Actions.Cancel.IsPressed) run.Terminate();
             await Wait.Frame;
         }
     }

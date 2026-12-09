@@ -1,6 +1,6 @@
 --!strict
 -- The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and
--- bombing are left to the script: poll Player.getKeyState for Shot and Bomb and make shots yourself.
+-- bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
 local StgObject = require("@std/stgobject")
 local Collider = require("@std/collider")
 
@@ -63,8 +63,6 @@ export type Player = StgObject.StgObject & {
 local Player = {}
 --- Creates the stage's player object. There is only one meaningful player per stage.
 function Player.create(): Player return nil :: any end
---- The raw state of a virtual key (Enums.VirtualKey) as an Enums.KeyState.
-function Player.getKeyState(key: number): number return 0 end
 --- The stage's player object. (It is nil while none has been made, which a script running inside a stage never sees: typed as present so
 --- that `Player.current().x` checks.)
 function Player.current(): Player return nil :: any end
