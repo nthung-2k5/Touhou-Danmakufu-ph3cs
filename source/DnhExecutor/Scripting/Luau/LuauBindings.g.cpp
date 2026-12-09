@@ -2394,6 +2394,30 @@ static int l_Stg_Replay_IsExhausted(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Replay_ProgramRecordLength(lua_State *L) {
+  const int32_t result = Stg_Replay_ProgramRecordLength();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Replay_CopyProgramRecord(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 16777216);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Stg_Replay_CopyProgramRecord(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Replay_CheckPrograms(lua_State *L) {
+  const std::vector<uint8_t> recordValues = luau::readNumberArray<uint8_t>(L, 1, 16777216);
+  const int32_t hasRecord = luau::checkInteger<int32_t>(L, 2);
+  const char *stage = luau::checkCString(L, 3);
+  const int32_t result = Stg_Replay_CheckPrograms(recordValues.empty() ? nullptr : recordValues.data(), static_cast<int32_t>(recordValues.size()), hasRecord, stage);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Object_IsDeleted(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t result = Stg_Object_IsDeleted(handle);
@@ -4138,6 +4162,9 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Replay_GetFrameCount", l_Stg_Replay_GetFrameCount},
   {"Stg_Replay_CopyFrames", l_Stg_Replay_CopyFrames},
   {"Stg_Replay_IsExhausted", l_Stg_Replay_IsExhausted},
+  {"Stg_Replay_ProgramRecordLength", l_Stg_Replay_ProgramRecordLength},
+  {"Stg_Replay_CopyProgramRecord", l_Stg_Replay_CopyProgramRecord},
+  {"Stg_Replay_CheckPrograms", l_Stg_Replay_CheckPrograms},
   {"Stg_Object_IsDeleted", l_Stg_Object_IsDeleted},
   {"Stg_Object_GetDirectionAngle", l_Stg_Object_GetDirectionAngle},
   {"Stg_Rand", l_Stg_Rand},

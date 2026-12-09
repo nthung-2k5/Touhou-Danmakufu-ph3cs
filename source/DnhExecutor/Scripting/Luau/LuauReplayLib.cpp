@@ -1,6 +1,9 @@
 #include "LuauStage.hpp"
 
 #include "ScriptCore/ReplayFile.hpp"
+#include "Stg/StgProgram.hpp"
+
+#include <format>
 
 #include <lua.h>
 #include <lualib.h>
@@ -250,6 +253,22 @@ int replayStage(lua_State *L) {
   return 1;
 }
 
+// replay.checkPrograms(file): nil if every stage may play back, else why not: a bullet program file it was recorded with has changed
+// (shown and logged; with --replay-ignore-program-hash only a warning, and nil). A stage also checks itself when it starts.
+int replayCheckPrograms(lua_State *L) {
+  const ReplayFile &file = checkFile(L, 1);
+  for (usize i = 0; i < file.stages.size(); ++i) {
+    const String why =
+      danmakufu::stg::programCatalog().checkReplay(file.stages[i].programs, std::format("stage {}", i + 1), false);
+    if (!why.empty()) {
+      lua_pushlstring(L, why.data(), why.size());
+      return 1;
+    }
+  }
+  lua_pushnil(L);
+  return 1;
+}
+
 // ---- stage replays ----
 
 // replay.newStage(): an empty stage replay: a stage started with it records into it
@@ -276,7 +295,7 @@ const NativeEntry REPLAY_NATIVES[] = {
   {"lastRun", replayLastRun},   {"fromLastRun", replayFromLastRun}, {"slots", replaySlots},
   {"load", replayLoad},         {"list", replayList},               {"saveFile", replaySaveFile},
   {"newFile", replayNewFile},   {"info", replayInfo},               {"addStage", replayAddStage},
-  {"userData", replayUserData}, {"setUserData", replaySetUserData},
+  {"userData", replayUserData}, {"setUserData", replaySetUserData}, {"checkPrograms", replayCheckPrograms},
   {"stage", replayStage},       {"newStage", replayNewStage},       {"stageScore", replayStageScore},
   {"release", replayRelease},
 };

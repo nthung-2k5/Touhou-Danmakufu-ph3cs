@@ -174,6 +174,8 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_Fire": {"spec": ("array", "count", 1 << 16), "idsOut": ("list", "capacity", 1, 1 << 16)},
     "Stg_Emitter_Create": {"spec": ("array", "count", 1 << 16)},
     "Stg_ProgramGroup_Set": {"values": ("array", "count", 3)},
+    "Stg_Replay_CopyProgramRecord": {"out": ("list", "capacity", 1, 1 << 24)},
+    "Stg_Replay_CheckPrograms": {"record": ("array", "count", 1 << 24)},
     "Stg_ProgramGroup_Get": {"out": ("list", "capacity", 1, 3)},
     "Stg_Move_SetMotion": {"motion": ("array", "count", 1 << 12)},
     "Stg_DrainEvents": {"buffer": ("events", "capacity", 1, 1 << 16)},

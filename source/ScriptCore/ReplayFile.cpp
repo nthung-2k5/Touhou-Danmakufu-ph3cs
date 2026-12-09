@@ -12,7 +12,7 @@ using namespace danmakufu;
 
 namespace {
 constexpr Str MAGIC = "DNHR";
-constexpr u8 VERSION = 2; // 1 had no common data and no user data
+constexpr u8 VERSION = 3; // 1 had no common data and no user data, 2 no bullet program record
 
 // .NET ticks (100 ns) of 1970-01-01 00:00:00
 constexpr i64 UNIX_EPOCH_TICKS = 621355968000000000LL;
@@ -107,6 +107,10 @@ Vec<byte> ReplayFile::serialize() const {
       out.putI32(static_cast<i32>(blob.size()));
       out.putRaw({reinterpret_cast<const byte *>(blob.data()), blob.size()});
     }
+
+    // -1: no record (recorded before programs)
+    out.putI32(stage.programs ? static_cast<i32>(stage.programs->size()) : -1);
+    if (stage.programs) out.putRaw({reinterpret_cast<const byte *>(stage.programs->data()), stage.programs->size()});
   }
 
   out.putI32(static_cast<i32>(userData.size()));
@@ -165,6 +169,14 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
           if (length < 0 || length > MAX_BLOB_BYTES || static_cast<usize>(length) > in.remaining()) return {};
           const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
           stage.commonData[MOVE(name)] = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
+        }
+      }
+      if (version >= 3) {
+        const i32 length = in.getI32();
+        if (length < -1 || length > MAX_BLOB_BYTES || (length > 0 && static_cast<usize>(length) > in.remaining())) return {};
+        if (length >= 0) {
+          const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
+          stage.programs = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
         }
       }
 

@@ -50,6 +50,10 @@ function Replay.slots(store) return replay.slots(store) end
 -- { index, userName, playerName, date, totalScore, stageCount }
 function File:info() return replay.info(self.id) end
 
+-- nil if the replay can be played back, else why not: a bullet program file it was recorded with has changed since, so it would
+-- drift (with --replay-ignore-program-hash it plays anyway, with a warning). A stage started with it checks this too.
+function File:checkPrograms() return replay.checkPrograms(self.id) end
+
 -- A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage.
 function File:stage(n)
   local id = replay.stage(self.id, n)

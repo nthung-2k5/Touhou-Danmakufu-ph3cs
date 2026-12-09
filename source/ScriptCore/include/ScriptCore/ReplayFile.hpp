@@ -15,6 +15,10 @@ struct StageReplay {
   // it came (the engine never looks inside).
   std::map<String, String> commonData;
 
+  // The bullet programs the stage ran, as the engine records them (opaque here): checked before the stage plays back, since a
+  // changed program would make it drift. Nothing for a replay older than programs (version 3 of the file).
+  Option<String> programs;
+
   [[nodiscard]] usize frames() const { return keys.size(); }
   [[nodiscard]] bool isRecorded() const { return !keys.empty(); }
 };
@@ -22,8 +26,8 @@ struct StageReplay {
 // One saved replay: who played, what the result was, and the recording of each stage played.
 //
 // The file is this engine's own: magic "DNHR", a version, the three strings, the date as .NET ticks, the total score, then per
-// stage the seed, score, frame count and the key words deflated (version 2 goes on with the stage's common data areas) and, in
-// version 2, the user data of the file after the stages. Strings and numbers are in .NET BinaryWriter's format. Files of version 1
+// stage the seed, score, frame count and the key words deflated (version 2 goes on with the stage's common data areas, version 3
+// then with its bullet program record) and, from version 2, the user data of the file after the stages. Strings and numbers are in .NET BinaryWriter's format. Files of version 1
 // (without those) still read.
 struct ReplayFile {
   // Sanity limits for what a file may claim (a package has a handful of stages; 2^24 frames is 77 hours at 60 fps).

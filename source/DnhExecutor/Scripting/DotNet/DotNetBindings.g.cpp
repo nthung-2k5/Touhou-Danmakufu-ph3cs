@@ -318,6 +318,9 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_GetFrameCount", reinterpret_cast<void *>(&Stg_Replay_GetFrameCount));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_CopyFrames", reinterpret_cast<void *>(&Stg_Replay_CopyFrames));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_IsExhausted", reinterpret_cast<void *>(&Stg_Replay_IsExhausted));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_ProgramRecordLength", reinterpret_cast<void *>(&Stg_Replay_ProgramRecordLength));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_CopyProgramRecord", reinterpret_cast<void *>(&Stg_Replay_CopyProgramRecord));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Replay_CheckPrograms", reinterpret_cast<void *>(&Stg_Replay_CheckPrograms));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_IsDeleted", reinterpret_cast<void *>(&Stg_Object_IsDeleted));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_GetDirectionAngle", reinterpret_cast<void *>(&Stg_Object_GetDirectionAngle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Rand", reinterpret_cast<void *>(&Stg_Rand));

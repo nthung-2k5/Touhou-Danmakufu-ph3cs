@@ -25,13 +25,23 @@ public sealed class StageReplay
 
     /// <summary>Set by the stage when it plays this back.</summary>
     internal bool Playing { get; set; }
+
+    /// <summary>
+    /// The bullet programs the stage ran, as the engine records them (opaque here): checked before the stage plays back, since a
+    /// changed program would make it drift. Null for a replay older than programs.
+    /// </summary>
+    internal byte[]? Programs { get; set; }
 }
 
 /// <summary>One saved replay: who played, what the result was, and the recording of each stage played.</summary>
 public sealed class ReplayFile
 {
     private const string Magic = "DNHR";
-    private const byte Version = 1;
+    private const byte Version = 3; // 1 had no common data and no user data, 2 no bullet program record
+
+    // What a file may hold of the engine's own replays (common data areas and user data: kept by the Luau side, skipped here)
+    private const int MaxAreasPerStage = 256;
+    private const int MaxBlobBytes = 1 << 24;
 
     // Sanity limits for what a file may claim (a package has a handful of stages; 2^24 frames is 77 hours at 60 fps).
     private const int MaxStages = 256;
@@ -77,7 +87,12 @@ public sealed class ReplayFile
                 deflate.Write(MemoryMarshal.AsBytes(stage.Keys.AsSpan()));
             writer.Write((int)packed.Length);
             writer.Write(packed.GetBuffer(), 0, (int)packed.Length);
+
+            writer.Write(0); // no common data areas
+            writer.Write(stage.Programs?.Length ?? -1);
+            if (stage.Programs is not null) writer.Write(stage.Programs);
         }
+        writer.Write(0); // no user data
     }
 
     /// <summary>Reads a replay, or returns null if the file is missing or not one.</summary>
@@ -86,7 +101,9 @@ public sealed class ReplayFile
         try
         {
             using var reader = new BinaryReader(File.OpenRead(path));
-            if (new string(reader.ReadChars(Magic.Length)) != Magic || reader.ReadByte() != Version) return null;
+            if (new string(reader.ReadChars(Magic.Length)) != Magic) return null;
+            byte version = reader.ReadByte();
+            if (version is < 1 or > Version) return null;
 
             var file = new ReplayFile
             {
@@ -117,6 +134,24 @@ public sealed class ReplayFile
                 inflate.ReadExactly(MemoryMarshal.AsBytes(keys.AsSpan()));
 
                 stage.Keys = keys;
+                if (version >= 2)
+                {
+                    int areas = reader.ReadInt32();
+                    if (areas is < 0 or > MaxAreasPerStage) return null;
+                    for (int a = 0; a < areas; a++)
+                    {
+                        reader.ReadString();
+                        int length = reader.ReadInt32();
+                        if (length is < 0 or > MaxBlobBytes) return null;
+                        reader.ReadBytes(length);
+                    }
+                }
+                if (version >= 3)
+                {
+                    int length = reader.ReadInt32();
+                    if (length is < -1 or > MaxBlobBytes) return null;
+                    if (length >= 0) stage.Programs = reader.ReadBytes(length);
+                }
                 file.Stages.Add(stage);
             }
             return file;
@@ -182,6 +217,24 @@ internal static unsafe partial class ReplayInput
     }
 
     public static void Stop() => Stg_Replay_Start(0, null, 0);
+
+    /// <summary>The bullet programs the recording ran so far, as the engine records them.</summary>
+    public static byte[] RecordedPrograms()
+    {
+        var record = new byte[Stg_Replay_ProgramRecordLength()];
+        fixed (byte* p = record) Stg_Replay_CopyProgramRecord(p, record.Length);
+        return record;
+    }
+
+    /// <summary>
+    /// False if the replay must not play back: a bullet program file it was recorded with has changed (logged and shown; with
+    /// --replay-ignore-program-hash it may, with a warning).
+    /// </summary>
+    public static bool CheckPrograms(StageReplay replay, string stageName)
+    {
+        byte[] record = replay.Programs ?? [];
+        fixed (byte* p = record) return Stg_Replay_CheckPrograms(p, record.Length, replay.Programs is null ? 0 : 1, stageName) != 0;
+    }
 
     /// <summary>What has been recorded so far.</summary>
     public static uint[] Recorded()

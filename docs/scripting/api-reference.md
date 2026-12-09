@@ -1237,6 +1237,7 @@ One stage's seed, keys and score. Empty (from newStage) it records when a stage 
 | --- | --- | --- |
 | `id` | `number` |  |
 | `info` | `(self: ReplayFile) -> ReplayInfo` |  |
+| `checkPrograms` | `(self: ReplayFile) -> string?` | nil if the replay can be played back, else why not: a bullet program file it was recorded with has changed since (it would drift). A stage started with it checks this too. |
 | `stage` | `(self: ReplayFile, n: number) -> StageReplay?` | A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage. |
 | `addStage` | `(self: ReplayFile, stage: StageReplay) -> ()` | A copy of a stage replay joins the file's stages, and its score the file's total. |
 | `save` | `(self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?)` | Files the replay in a slot as played by `userName`. true, or nil and why. |

@@ -1903,6 +1903,25 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Replay_IsExhausted();
     }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_Replay_ProgramRecordLength;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Replay_ProgramRecordLength()
+    {
+        return Fn_Stg_Replay_ProgramRecordLength();
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int> Fn_Stg_Replay_CopyProgramRecord;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Replay_CopyProgramRecord(byte* @out, int capacity)
+    {
+        return Fn_Stg_Replay_CopyProgramRecord(@out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int, byte*, int> Fn_Stg_Replay_CheckPrograms;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Replay_CheckPrograms(byte* record, int count, int hasRecord, string stage)
+    {
+        fixed (byte* p_stage = Utf8Z(stage))
+            return Fn_Stg_Replay_CheckPrograms(record, count, hasRecord, p_stage);
+    }
     private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Object_IsDeleted;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_Object_IsDeleted(int handle)

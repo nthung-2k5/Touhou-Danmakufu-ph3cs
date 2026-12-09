@@ -108,6 +108,7 @@ public:
   void replayPlay(Span<const u32> keys) override;
   void replayStop() override;
   [[nodiscard]] Vec<u32> replayRecorded() const override;
+  [[nodiscard]] Option<String> replayPrograms() const override;
   void stageEnded() override;
 
 private:

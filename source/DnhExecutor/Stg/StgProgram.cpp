@@ -2,14 +2,17 @@
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"
+#include "Scene/ScriptErrorOverlay.hpp"
 #include "StgFire.hpp"
 #include "StgShot.hpp"
 #include "StgStageController.hpp"
 
+#include "BulletProgram/Compiler.hpp"
 #include "BulletProgram/Random.hpp"
 
 #include <bit>
 #include <cmath>
+#include <format>
 #include <numbers>
 
 #include "../File/FileManager.hpp"
@@ -53,16 +56,6 @@ uint64_t nextSerial() {
 
 ProgramCatalog &danmakufu::stg::programCatalog() { return engine().scriptWorld().programs(); }
 
-ProgramCatalog::ProgramCatalog()
-  : mLibrary(
-      [](const std::string &path) -> std::optional<std::string> {
-        const Rc<Stream> stream = engine().files().getFileStream(path);
-        if (!stream) return std::nullopt;
-        Vec<byte> buffer(stream->length());
-        stream->read(buffer);
-        return std::string(reinterpret_cast<const char *>(buffer.data()), buffer.size());
-      },
-      "") {}
 
 Option<int32_t> ProgramCatalog::style(const String &name) const {
   if (const auto found = mStyles.find(name); found != mStyles.end()) return found->second;
@@ -90,6 +83,111 @@ int32_t ProgramCatalog::load(const String &path) {
   Vec<bullet::Diagnostic> errors;
   const Option<int> id = mLibrary.load(path, errors);
   return finish(id, errors, path);
+}
+
+namespace {
+bool gIgnoreReplayHash = false;
+
+std::optional<std::string> readProgramFile(const std::string &path) {
+  const Rc<Stream> stream = engine().files().getFileStream(path);
+  if (!stream) return std::nullopt;
+  Vec<byte> buffer(stream->length());
+  stream->read(buffer);
+  return std::string(reinterpret_cast<const char *>(buffer.data()), buffer.size());
+}
+} // namespace
+
+ProgramCatalog::ProgramCatalog() : mLibrary([](const std::string &path) { return readProgramFile(path); }, "") {}
+
+void ProgramCatalog::parseOptions(const Vec<String> &args) {
+  for (const String &arg : args) {
+    if (arg == "--replay-ignore-program-hash") gIgnoreReplayHash = true;
+  }
+}
+
+bool ProgramCatalog::ignoreReplayHash() { return gIgnoreReplayHash; }
+
+String ProgramCatalog::recordLine(const int32_t id) const {
+  const bullet::CompiledProgram &code = mLibrary.program(id);
+  return std::format("{:016x} {}", code.hash, code.path);
+}
+
+void ProgramCatalog::replayStart(const int32_t mode) {
+  mReplayMode = mode;
+  mDriftReported.clear();
+  if (mode == 1) mUsed.clear();
+  if (mode != 2) mExpect.reset();
+}
+
+String ProgramCatalog::replayRecord() const {
+  String record;
+  for (const String &line : mUsed) record += line + '\n';
+  return record;
+}
+
+void ProgramCatalog::noteBound(const int32_t id) {
+  if (id == mMotionPreset) return; // the preset is the engine's own movement, exact whatever the compiler does
+  if (mReplayMode == 1) {
+    mUsed.insert(recordLine(id));
+  } else if (mReplayMode == 2 && mExpect) {
+    String line = recordLine(id);
+    if (mExpect->contains(line) || mDriftReported.contains(line)) return;
+    const String text = std::format(
+      "This replay may drift: its bullets run the program {}, which is not the one it was recorded with",
+      mLibrary.program(id).path
+    );
+    DNH_LOG_WARNING("{}", text);
+    engine().errorOverlay().report(text);
+    mDriftReported.insert(MOVE(line));
+  }
+}
+
+String ProgramCatalog::checkReplay(const Option<String> &record, const String &stage, const bool expect) {
+  if (expect) mExpect.reset();
+  if (!record) return {};
+
+  std::set<String> lines;
+  String problem;
+  size_t start = 0;
+  while (start < record->size()) {
+    size_t end = record->find('\n', start);
+    if (end == String::npos) end = record->size();
+    const String line = record->substr(start, end - start);
+    start = end + 1;
+    if (line.empty()) continue;
+    lines.insert(line);
+
+    const size_t space = line.find(' ');
+    if (space == String::npos) continue;
+    const String path = line.substr(space + 1);
+    if (!problem.empty() || path.starts_with('<')) continue; // inline programs are checked as they are bound
+
+    const std::optional<std::string> source = readProgramFile(path);
+    if (!source) {
+      problem = std::format("the bullet program {} it was recorded with is missing", path);
+      continue;
+    }
+    Vec<bullet::Diagnostic> errors;
+    const std::optional<bullet::CompiledProgram> now = bullet::compileProgram(*source, path, errors);
+    if (!now) {
+      problem = std::format("the bullet program {} it was recorded with no longer compiles", path);
+    } else if (std::format("{:016x} {}", now->hash, path) != line) {
+      problem = std::format("the bullet program {} has changed since it was recorded", path);
+    }
+  }
+  if (expect) mExpect = MOVE(lines);
+  if (problem.empty()) return {};
+
+  if (gIgnoreReplayHash) {
+    const String text = std::format("This replay of {} may drift: {} (playing anyway: --replay-ignore-program-hash)", stage, problem);
+    DNH_LOG_WARNING("{}", text);
+    engine().errorOverlay().report(text);
+    return {};
+  }
+  String text = std::format("The replay of {} cannot be played: {}. (--replay-ignore-program-hash plays it anyway)", stage, problem);
+  DNH_LOG_ERROR("{}", text);
+  engine().errorOverlay().report(text);
+  return text;
 }
 
 int32_t ProgramCatalog::motionPreset() {
@@ -292,6 +390,7 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
   const bool hasLeave = code.hook(bullet::Hook::Leave).present;
   const bool seeded = code.reads[static_cast<size_t>(Column::Seed)];
   RandProvider *rand = stage.GetStageInformation()->GetRandProvider().get();
+  if (!shots.empty()) programCatalog().noteBound(programId);
   for (size_t i = 0; i < shots.size(); ++i) {
     StgShotObject *shot = shots[i];
     auto binding = std::make_unique<ProgramBinding>();

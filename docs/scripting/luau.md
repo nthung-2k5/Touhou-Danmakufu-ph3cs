@@ -290,6 +290,12 @@ A replay stores only the keys pressed, so a stage must play out the same every t
 
 While a replay plays back, a script's own file writes are refused (reads still work).
 
+A replay also notes, per stage, each bullet program its bullets ran (the file and a hash of its compiled code). If a program file
+changed since, the replay would drift, so it is refused: the stage does not start, and the reason (program and stage) is logged and
+shown. `file:checkPrograms()` asks first (nil, or why not), for a replay menu to refuse at load. `--replay-ignore-program-hash`
+plays such a replay anyway, with a warning that it may drift. Inline programs (`Program.source`) can only be checked as bullets are
+bound to them: a changed one is a warning, not a refusal.
+
 ## Files
 
 What a script may do on disk is decided by the game's `th_dnh.def`, never by the script:

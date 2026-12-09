@@ -148,6 +148,7 @@ bool Application::initialize() {
   // --replay-test: a headless regression run (no log window, no vsync wait, as fast as the machine allows)
   const auto replayTest = parseReplayTestOptions(args());
   CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
+  danmakufu::stg::ProgramCatalog::parseOptions(args()); // --replay-ignore-program-hash
   const Vec<String> missingScriptDirectories = parseScriptDirectories(args()); // --script-dir (logged once the log is up)
 
   auto &config = DnhConfiguration::instance();

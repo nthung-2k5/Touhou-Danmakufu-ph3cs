@@ -1537,6 +1537,7 @@ void Stg_Rand_SetSeed(const uint32_t seed) {
 }
 
 void Stg_Replay_Start(const int32_t mode, const uint32_t *frames, const int32_t count) {
+  stg::programCatalog().replayStart(mode);
   Input &input = Input::instance();
   if (mode == 0) {
     input.replayStop();
@@ -1555,6 +1556,21 @@ int32_t Stg_Replay_CopyFrames(uint32_t *out, const int32_t capacity) {
   const auto count = static_cast<int32_t>(std::min<size_t>(frames.size(), std::max(capacity, 0)));
   if (out && count > 0) std::copy_n(frames.begin(), count, out);
   return count;
+}
+
+int32_t Stg_Replay_ProgramRecordLength() { return static_cast<int32_t>(stg::programCatalog().replayRecord().size()); }
+
+int32_t Stg_Replay_CopyProgramRecord(uint8_t *out, const int32_t capacity) {
+  const String record = stg::programCatalog().replayRecord();
+  const auto count = static_cast<int32_t>(std::min<size_t>(record.size(), std::max(capacity, 0)));
+  if (out && count > 0) std::copy_n(reinterpret_cast<const uint8_t *>(record.data()), count, out);
+  return count;
+}
+
+int32_t Stg_Replay_CheckPrograms(const uint8_t *record, const int32_t count, const int32_t hasRecord, const char *stage) {
+  Option<String> programs;
+  if (hasRecord) programs = String(reinterpret_cast<const char *>(record), record ? static_cast<size_t>(std::max(count, 0)) : 0);
+  return stg::programCatalog().checkReplay(programs, stage ? stage : "the stage", true).empty() ? 1 : 0;
 }
 
 int32_t Stg_Replay_IsExhausted() { return Input::instance().replayExhausted() ? 1 : 0; }

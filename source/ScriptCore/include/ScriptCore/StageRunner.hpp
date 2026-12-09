@@ -47,6 +47,8 @@ public:
   virtual void replayPlay(Span<const u32> keys) = 0;
   virtual void replayStop() = 0;
   [[nodiscard]] virtual Vec<u32> replayRecorded() const = 0;
+  // The bullet programs the recording ran (StageReplay::programs), or nothing where there are none to record
+  [[nodiscard]] virtual Option<String> replayPrograms() const { return {}; }
 
   // The stage is over and its framework state (the player, boss scene counters ...) goes away.
   virtual void stageEnded() = 0;

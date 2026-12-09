@@ -8,6 +8,9 @@
 #include "ScriptLuau/LuauCatalog.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Scripting/Interop/StgInterop.hpp"
+#include "Stg/StgProgram.hpp"
+
+#include <format>
 
 #include <lua.h>
 #include <lualib.h>
@@ -84,6 +87,12 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
   sCurrent = stage.get();
 
   StageReplay *replay = stage->mReplay;
+  // A replay whose bullet programs changed would drift: refused before anything starts
+  if (replay && replay->isRecorded()) {
+    if (!danmakufu::stg::programCatalog().checkReplay(replay->programs, std::format("stage {}", stage->mScriptName), true).empty()) {
+      return nullptr;
+    }
+  }
   StageRunner::startReplay(*stage, replay);
   stage->mReplayStarted = replay != nullptr;
 
@@ -186,6 +195,8 @@ void LuauStage::replayStop() {
   mRuntime.setWritesBlocked(false);
   Stg_Replay_Start(REPLAY_OFF, nullptr, 0);
 }
+
+Option<String> LuauStage::replayPrograms() const { return danmakufu::stg::programCatalog().replayRecord(); }
 
 Vec<u32> LuauStage::replayRecorded() const {
   Vec<u32> keys(static_cast<usize>(std::max(Stg_Replay_GetFrameCount(), 0)));

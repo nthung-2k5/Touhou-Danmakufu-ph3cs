@@ -123,6 +123,7 @@ void StageRunner::finish(const StageResult result) {
   if (mReplay) {
     if (!mReplay->playing) { // a recording: keep what was pressed and how it ended
       mReplay->keys = mHost.replayRecorded();
+      mReplay->programs = mHost.replayPrograms();
       mReplay->score = mHost.score();
     }
     mHost.replayStop();

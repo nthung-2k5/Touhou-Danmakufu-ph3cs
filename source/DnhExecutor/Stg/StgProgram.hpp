@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 
 class StgStageController;
 class StgShotObject;
@@ -76,10 +77,34 @@ public:
     "// built-in: the Motion presets. SPEED, ANGLE, ACCEL, MAX_SPEED and TURN come from the motion at fire time;\n"
     "// the engine's movement step does the rest, so the program has no hooks.\n";
 
+  // --- Replays: a recording keeps, per stage, which programs its bullets ran (each as "<hash> <path>", one a line: the record);
+  // playing it back is refused when a program file no longer compiles to the same code, since the replay would drift. ---
+
+  // From Stg_Replay_Start: 1 starts recording (the record starts empty), 2 starts playing back, 0 stops either
+  void replayStart(int32_t mode);
+  // The record of the programs used since recording started
+  String replayRecord() const;
+  // Checks a stage's record against the program files as they are now. Empty if the replay may play; else why not (also logged and
+  // shown). With --replay-ignore-program-hash a mismatch is only a warning that the replay may drift. With `expect`, the playback
+  // that follows also checks the programs bound as it goes (inline ones cannot be checked before the script runs). No record (a
+  // replay older than programs) checks nothing.
+  String checkReplay(const Option<String> &record, const String &stage, bool expect);
+  // A bullet was bound to program `id`
+  void noteBound(int32_t id);
+
+  // Reads --replay-ignore-program-hash
+  static void parseOptions(const Vec<String> &args);
+  static bool ignoreReplayHash();
+
 private:
   int32_t finish(Option<int> id, const Vec<bullet::Diagnostic> &errors, const String &what);
+  String recordLine(int32_t id) const;
 
   int32_t mMotionPreset = -1;
+  int32_t mReplayMode = 0;
+  std::set<String> mUsed;           // recording: the record's lines
+  Option<std::set<String>> mExpect; // playing back: the recorded lines, when the replay has a record
+  std::set<String> mDriftReported;
 
   bullet::ProgramLibrary mLibrary;
   std::map<String, int32_t> mStyles;

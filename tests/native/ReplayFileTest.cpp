@@ -30,6 +30,7 @@ ReplayFile sample() {
   second.keys = {1, 2, 3};
   second.commonData["score"] = String{"a\0b\xFF", 4}; // (the engine does not look inside: any bytes)
   second.commonData["empty"] = "";
+  second.programs = "0123456789abcdef shots/split.bullet\n"; // (the first stage has none: recorded before programs)
   file.stages.push_back(second);
   file.userData = "user data of the file";
   return file;
@@ -47,6 +48,7 @@ void expectSame(const ReplayFile &a, const ReplayFile &b) {
     CHECK(a.stages[i].score == b.stages[i].score);
     CHECK(a.stages[i].keys == b.stages[i].keys);
     CHECK(a.stages[i].commonData == b.stages[i].commonData);
+    CHECK(a.stages[i].programs == b.stages[i].programs);
   }
   CHECK(a.userData == b.userData);
 }
@@ -64,6 +66,17 @@ TEST_CASE("replay file: the file the managed host wrote reads back") {
   CHECK(file->stages[0].seed == 0x1234ABCDU);
   CHECK(file->stages[0].frames() == 2400);
   CHECK(file->stages[0].isRecorded());
+  CHECK_FALSE(file->stages[0].programs.has_value()); // version 1: older than programs, so nothing to check
+}
+
+TEST_CASE("replay file: an empty program record stays apart from none") {
+  ReplayFile file;
+  file.stages.emplace_back().programs = "";
+  file.stages.emplace_back();
+  const Option<ReplayFile> back = ReplayFile::parse(file.serialize());
+  REQUIRE(back.has_value());
+  CHECK(back->stages[0].programs == Option<String>{""});
+  CHECK_FALSE(back->stages[1].programs.has_value());
 }
 
 TEST_CASE("replay file: what is written reads back identically") {
@@ -88,7 +101,7 @@ TEST_CASE("replay file: the header follows the documented layout") {
   const Vec<byte> data = file.serialize();
 
   CHECK(String{reinterpret_cast<const char *>(data.data()), 4} == "DNHR");
-  CHECK(data[4] == 2);         // version
+  CHECK(data[4] == 3);         // version
   CHECK(data[5] == 1);         // "u": length 1
   CHECK(data[6] == 'u');
   CHECK(data[7] == 0);         // player name: empty
@@ -124,7 +137,7 @@ TEST_CASE("replay file: a missing file, a foreign file and a newer version are n
   CHECK_FALSE(ReplayFile::load(dir / "text.rpy").has_value());
 
   Vec<byte> newer = sample().serialize();
-  newer[4] = 3;
+  newer[4] = 4;
   CHECK_FALSE(ReplayFile::parse(newer).has_value());
 
   Vec<byte> wrongMagic = sample().serialize();

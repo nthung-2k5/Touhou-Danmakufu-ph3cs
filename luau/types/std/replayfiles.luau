@@ -22,6 +22,9 @@ export type ReplayInfo = {
 export type ReplayFile = {
   id: number,
   info: (self: ReplayFile) -> ReplayInfo,
+  --- nil if the replay can be played back, else why not: a bullet program file it was recorded with has changed since (it would
+  --- drift). A stage started with it checks this too.
+  checkPrograms: (self: ReplayFile) -> string?,
   --- A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage.
   stage: (self: ReplayFile, n: number) -> StageReplay?,
   --- A copy of a stage replay joins the file's stages, and its score the file's total.

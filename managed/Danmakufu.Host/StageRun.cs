@@ -65,7 +65,7 @@ public sealed class StageRun
         _replay = replay;
         try
         {
-            if (replay is not null) StartReplay(replay);
+            if (replay is not null) StartReplay(replay, $"stage {script.GetType().Name}");
             _framework.Add(DispatchEvents()); // first, so the others see this frame's events handled
             StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default));
 
@@ -207,10 +207,13 @@ public sealed class StageRun
 
     // Record from this very frame on, or restore the recorded seed and feed the recorded keys. Either way the keys read as
     // free until the first stage frame, so the start does not depend on what the player was holding.
-    private static void StartReplay(StageReplay replay)
+    private static void StartReplay(StageReplay replay, string stageName)
     {
         if (replay.IsRecorded)
         {
+            // A replay whose bullet programs changed would drift: refused before anything starts
+            if (!ReplayInput.CheckPrograms(replay, stageName))
+                throw new InvalidOperationException($"The replay of {stageName} cannot be played: a bullet program it was recorded with has changed (see the log).");
             replay.Playing = true;
             Stage.RandSeed = replay.Seed;
             ReplayInput.Play(replay.Keys);
@@ -272,6 +275,7 @@ public sealed class StageRun
             if (!_replay.Playing) // a recording: keep what was pressed and how it ended
             {
                 _replay.Keys = ReplayInput.Recorded();
+                _replay.Programs = ReplayInput.RecordedPrograms();
                 _replay.Score = Stage.Score;
             }
             ReplayInput.Stop();

@@ -302,6 +302,12 @@ DNH_INTEROP_API void Stg_Replay_Start(int32_t mode, const uint32_t *frames, int3
 DNH_INTEROP_API int32_t Stg_Replay_GetFrameCount();
 DNH_INTEROP_API int32_t Stg_Replay_CopyFrames(uint32_t *out, int32_t capacity);
 DNH_INTEROP_API int32_t Stg_Replay_IsExhausted();
+// The bullet programs a recording ran (one "<hash> <path>" a line), kept with each stage of a replay; and the check before one plays
+// back: 1 if it may, 0 if a program file changed since (logged and shown; --replay-ignore-program-hash plays it anyway). `hasRecord`
+// 0 is a replay older than programs (nothing to check). `stage` names the stage in the message.
+DNH_INTEROP_API int32_t Stg_Replay_ProgramRecordLength();
+DNH_INTEROP_API int32_t Stg_Replay_CopyProgramRecord(uint8_t *out, int32_t capacity);
+DNH_INTEROP_API int32_t Stg_Replay_CheckPrograms(const uint8_t *record, int32_t count, int32_t hasRecord, const char *stage);
 
 // 1 if the handle no longer refers to a live object (deleted, never existed) - Obj_IsDeleted.
 DNH_INTEROP_API int32_t Stg_Object_IsDeleted(int32_t handle);
