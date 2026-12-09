@@ -1463,6 +1463,9 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `setHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | The shot's own hit capsule (everything within radius of a segment, in stage offsets from it). Replaces its other hit areas. |
 | `addHitCapsule` | `(self: Shot, radius: number, x1: number, y1: number, x2: number, y2: number) -> ()` | One more hit capsule besides the shot's own. |
 | `configureLaser` | `(self: Shot, length: number, renderWidth: number, hitWidth: number, angle: number) -> ()` | For a laser: its length, widths (drawn and hurting, in pixels) and, for a straight one, its heading. |
+| `takeControl` | `(self: Shot) -> boolean` | Bullet programs, manual tier: pauses the shot's program (its hooks stop; AGE and state are kept) so the script moves it itself. False if the shot runs no program. |
+| `release` | `(self: Shot, program: any?, options: { uniforms: { [string]: any }?, group: any? }?) -> boolean` | Hands the shot back: with no program, or the one it ran, that program resumes where it stopped; with another, that one starts over on it (AGE 0; `options` as for Program:drive). |
+| `isControlled` | `boolean` | Whether a script has the shot (takeControl, until release). |
 | `itemDistance` | `number` | ObjLaser_SetItemDistance: how far apart the items a laser leaves are when it turns into items (write-only; at least 0.1). |
 | `setLaserEnd` | `(self: Shot, enabled: boolean, graphic: number?) -> ()` | ObjStLaser_SetEnd / SetEndGraphic: whether a straight laser draws a cloud at its far end too (off by default), and with which shot-data id (the start cloud's if left out). |
 | `setLaserDelayScale` | `(self: Shot, sourceScale: number, endScale: number) -> ()` | ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default). |

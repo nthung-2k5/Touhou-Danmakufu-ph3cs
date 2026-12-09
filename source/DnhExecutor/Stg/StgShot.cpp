@@ -783,7 +783,7 @@ void StgShotObject::_DeleteInAutoClip() {
 }
 
 bool StgShotObject::_LeaveByProgram(const bool outside) {
-  if (!program_) return false;
+  if (!program_ || program_->controlled) return false;
   if (!outside) {
     program_->outside = false;
     return false;

@@ -29,8 +29,16 @@ local function defineStyles()
   for name, id in pairs(DS) do native.Stg_Program_DefineStyle(name, id) end
 end
 
+-- The errors of the last load that failed, as text
+local function lastErrors()
+  local bytes = native.Stg_Program_CopyLastErrors(native.Stg_Program_LastErrorsLength())
+  local parts = {}
+  for i = 1, #bytes, 4096 do parts[#parts + 1] = string.char(table.unpack(bytes, i, math.min(i + 4095, #bytes))) end
+  return table.concat(parts)
+end
+
 local function wrap(id, what)
-  if id < 0 then error(("bullet program %s does not compile (the errors are in the log)"):format(what), 3) end
+  if id < 0 then error(("bullet program %s does not compile:\n%s"):format(what, lastErrors()), 3) end
   return setmetatable({ id = id, name = what }, Program)
 end
 

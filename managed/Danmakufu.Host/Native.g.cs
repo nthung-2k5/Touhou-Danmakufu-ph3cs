@@ -1315,6 +1315,42 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Program_MotionPreset();
     }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_Program_LastErrorsLength;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_LastErrorsLength()
+    {
+        return Fn_Stg_Program_LastErrorsLength();
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int> Fn_Stg_Program_CopyLastErrors;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_CopyLastErrors(byte* @out, int capacity)
+    {
+        return Fn_Stg_Program_CopyLastErrors(@out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Program_Of;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_Of(int handle)
+    {
+        return Fn_Stg_Program_Of(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Program_TakeControl;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_TakeControl(int handle)
+    {
+        return Fn_Stg_Program_TakeControl(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Program_Release;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_Release(int handle)
+    {
+        return Fn_Stg_Program_Release(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Program_IsControlled;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_IsControlled(int handle)
+    {
+        return Fn_Stg_Program_IsControlled(handle);
+    }
     private static delegate* unmanaged[Cdecl]<int, double*, int, int> Fn_Stg_Program_Bind;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_Program_Bind(int handle, double* section, int count)

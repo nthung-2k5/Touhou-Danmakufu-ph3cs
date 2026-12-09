@@ -33,7 +33,17 @@ public sealed class BulletProgram
 
     private static BulletProgram Wrap(int id, string name) =>
         id >= 0 ? new BulletProgram(id, name)
-                : throw new InvalidOperationException($"bullet program {name} does not compile (the errors are in the log)");
+                : throw new InvalidOperationException($"bullet program {name} does not compile:\n{LastErrors()}");
+
+    // The errors of the last load that failed, one per line
+    private static unsafe string LastErrors()
+    {
+        var bytes = new byte[Stg_Program_LastErrorsLength()];
+        int count;
+        fixed (byte* p = bytes) count = Stg_Program_CopyLastErrors(p, bytes.Length);
+        return System.Text.Encoding.UTF8.GetString(bytes, 0, count);
+    }
+
 
     /// <summary>A program file, loaded once: loading it again gives the same program.</summary>
     public static BulletProgram Load(string path) => Wrap(Stg_Program_Load(path), path);
@@ -145,4 +155,28 @@ public sealed class ProgramGroup
 
     /// <summary>Deletes its bullets (with the delete effect unless <paramref name="immediate"/>); returns how many.</summary>
     public int DeleteBullets(bool immediate = false) => Stg_ProgramGroup_DeleteBullets(Id, immediate ? 0 : 1);
+}
+
+public sealed partial class Shot
+{
+    /// <summary>
+    /// The manual tier of bullet programs: pauses the shot's program (its hooks stop; AGE and state are kept) so the script moves it
+    /// itself, until <see cref="Release"/>. False if the shot runs no program.
+    /// </summary>
+    public bool TakeControl() => Stg_Program_TakeControl(Handle) != 0;
+
+    /// <summary>
+    /// Hands the shot back after <see cref="TakeControl"/>: with no program, or the one it ran, that program resumes where it
+    /// stopped; with another, that one starts over on it (AGE 0), as <see cref="BulletProgram.Drive"/>. False if the shot runs no
+    /// program.
+    /// </summary>
+    public bool Release(BulletProgram? program = null, ProgramUniforms? uniforms = null, ProgramGroup? group = null)
+    {
+        if (program is null || program.Id == Stg_Program_Of(Handle)) return Stg_Program_Release(Handle) != 0;
+        program.Drive(this, uniforms, group);
+        return true;
+    }
+
+    /// <summary>Whether a script has the shot (<see cref="TakeControl"/>, until <see cref="Release"/>).</summary>
+    public bool IsControlled => Stg_Program_IsControlled(Handle) != 0;
 }

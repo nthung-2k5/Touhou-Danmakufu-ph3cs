@@ -221,6 +221,12 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Load", reinterpret_cast<void *>(&Stg_Program_Load));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Source", reinterpret_cast<void *>(&Stg_Program_Source));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_MotionPreset", reinterpret_cast<void *>(&Stg_Program_MotionPreset));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_LastErrorsLength", reinterpret_cast<void *>(&Stg_Program_LastErrorsLength));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_CopyLastErrors", reinterpret_cast<void *>(&Stg_Program_CopyLastErrors));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Of", reinterpret_cast<void *>(&Stg_Program_Of));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_TakeControl", reinterpret_cast<void *>(&Stg_Program_TakeControl));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Release", reinterpret_cast<void *>(&Stg_Program_Release));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_IsControlled", reinterpret_cast<void *>(&Stg_Program_IsControlled));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_Bind", reinterpret_cast<void *>(&Stg_Program_Bind));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_DefineStyle", reinterpret_cast<void *>(&Stg_Program_DefineStyle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Program_UniformIndex", reinterpret_cast<void *>(&Stg_Program_UniformIndex));

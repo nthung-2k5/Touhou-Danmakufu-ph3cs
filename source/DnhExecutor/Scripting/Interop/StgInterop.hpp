@@ -48,6 +48,16 @@ DNH_INTEROP_API int32_t Stg_Program_Load(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_Program_Source(const char *sourceUtf8);
 // The built-in program every bullet fired without one runs (the Motion presets: no hooks, the motion's changes kept)
 DNH_INTEROP_API int32_t Stg_Program_MotionPreset();
+// The errors of the last load or compile that failed, one per line (path:line:column: message): their length in bytes, and a copy
+DNH_INTEROP_API int32_t Stg_Program_LastErrorsLength();
+DNH_INTEROP_API int32_t Stg_Program_CopyLastErrors(uint8_t *out, int32_t capacity);
+// The program a shot runs (the Motion preset's for a bullet fired without one), or -1
+DNH_INTEROP_API int32_t Stg_Program_Of(int32_t handle);
+// The manual tier: takeControl pauses a shot's program (its hooks stop; AGE and state are kept) so a script can drive it; release
+// resumes the same program where it stopped. 1 if the shot has a program, else 0. Whether it is paused now.
+DNH_INTEROP_API int32_t Stg_Program_TakeControl(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Program_Release(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Program_IsControlled(int32_t handle);
 // Gives a shot a program from now on (its AGE and state start again): a laser program for a straight or loose laser, a motion
 // program for any other shot (not a curvy laser). `section` is a description's program section: program, group (0 a new one),
 // L, then L doubles of uniforms. 1 if it took, 0 if not (logged).

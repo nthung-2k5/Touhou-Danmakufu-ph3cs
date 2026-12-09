@@ -43,6 +43,7 @@ struct ProgramBinding {
   bool leaving = false;   // left the auto-delete area this frame: leave() runs after collision
   bool outside = false;   // outside the area after a leave() that kept it alive (leave() runs once per exit)
   bool cartesian = false; // last moved by VELOCITY: ACCEL and TURN are kept here, not applied
+  bool controlled = false; // a script took control (takeControl): the program is paused, AGE and state kept, until release
   float accel = 0;
   float turn = 0;
   // Lasers (laser programs): which kind, and what the engine has no place for
@@ -97,6 +98,9 @@ public:
   // A bullet was bound to program `id`
   void noteBound(int32_t id);
 
+  // A fire gave program `id` a motion with later changes (:after), which the program replaces: warned once per program
+  void warnDroppedChanges(int32_t id);
+
   // Reads --replay-ignore-program-hash
   static void parseOptions(const Vec<String> &args);
   static bool ignoreReplayHash();
@@ -110,6 +114,7 @@ private:
   std::set<String> mUsed;           // recording: the record's lines
   Option<std::set<String>> mExpect; // playing back: the recorded lines, when the replay has a record
   std::set<String> mDriftReported;
+  std::set<int32_t> mWarnedChanges;
 
   bullet::ProgramLibrary mLibrary;
   std::map<String, int32_t> mStyles;

@@ -142,6 +142,15 @@ void ProgramCatalog::noteBound(const int32_t id) {
   }
 }
 
+void ProgramCatalog::warnDroppedChanges(const int32_t id) {
+  if (id < 0 || static_cast<size_t>(id) >= mLibrary.size() || !mWarnedChanges.insert(id).second) return;
+  DNH_LOG_WARNING(
+    "bullet program {}: bullets fired with it take only the start of their motion; its later changes (:after) are ignored, "
+    "since the program moves them",
+    mLibrary.program(id).path
+  );
+}
+
 String ProgramCatalog::checkReplay(const Option<String> &record, const String &stage, const bool expect) {
   if (expect) mExpect.reset();
   if (!record) return {};
@@ -783,6 +792,7 @@ void ProgramRunner::runPrograms(StgStageController &stage) {
         continue;
       }
       program.shots[write++] = entry;
+      if (binding->controlled) continue; // a script has it (takeControl): AGE and state wait for release
       // A straight laser's warning line is the program's too (WARNING); other shots start once their delay is over
       const bool straight = binding->laser == ProgramBinding::Laser::Straight;
       if ((shot->GetDelay() > 0 && !straight) || shot->IsFading()) continue;
@@ -825,8 +835,8 @@ void ProgramRunner::afterCollision(StgStageController &stage) {
       StgShotObject *shot = liveShot(stage, entry.object, entry.serial);
       if (!shot) continue;
       ProgramBinding &b = *shot->GetProgram();
-      if (b.grazed) grazed.push_back(shot);
-      if (b.leaving) leaving.push_back(shot);
+      if (b.grazed && !b.controlled) grazed.push_back(shot);
+      if (b.leaving && !b.controlled) leaving.push_back(shot);
       b.grazed = false;
       b.leaving = false;
     }

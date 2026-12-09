@@ -320,6 +320,7 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
   // built-in program, which keeps them
   const int32_t preset = programCatalog().motionPreset();
   const bool programmed = spec.program >= 0 && spec.program != preset;
+  if (programmed && !spec.changes.empty()) programCatalog().warnDroppedChanges(spec.program);
   Vec<StgShotObject *> bound;
   Vec<DrawnChange> drawn(spec.changes.size());
   int32_t made = 0;

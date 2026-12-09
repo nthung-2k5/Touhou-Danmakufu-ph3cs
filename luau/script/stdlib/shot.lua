@@ -186,6 +186,23 @@ property(Shot, "laserExpand",
 -- ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only).
 property(Shot, "laserAngle", function(self) return native.Stg_StLaser_GetAngle(self.handle) end, nil)
 
+-- The manual tier of bullet programs. takeControl pauses the shot's program (its hooks stop; AGE and state are kept) so the script
+-- moves it itself; release hands it back: with no program, or the one it ran, that program resumes where it stopped; with
+-- another, that one starts over on it (AGE 0; `options` as for Program:drive). False if the shot runs no program.
+function Shot:takeControl() return native.Stg_Program_TakeControl(self.handle) ~= 0 end
+
+function Shot:release(program, options)
+  local Program = require("@std/program")
+  local current = native.Stg_Program_Of(self.handle)
+  if program == nil or program.id == current then return native.Stg_Program_Release(self.handle) ~= 0 end
+  if not Program.isProgram(program) then error("release takes a Program, or nothing", 2) end
+  program:drive(self, options)
+  return true
+end
+
+-- Whether a script has the shot (takeControl, until release).
+property(Shot, "isControlled", function(self) return native.Stg_Program_IsControlled(self.handle) ~= 0 end, nil)
+
 -- ObjLaser_GetLength / GetRenderWidth / GetIntersectionWidth: a laser's length, drawn width and hurting width in pixels (set them
 -- with configureLaser; read-only).
 property(Shot, "laserLength", function(self) return native.Stg_Laser_GetLength(self.handle) end, nil)

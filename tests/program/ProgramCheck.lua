@@ -274,6 +274,43 @@ void spawn() { LENGTH = 80.0; WIDTH = 12.0; SPEED = 3.0; }
       clear()
     end
 
+    -- Compile errors reach the script as text
+    do
+      local ok, message = pcall(Program.source, "bullet_type motion;\nvoid update() { SPEED = ; }")
+      check("a compile error is raised", ok, false)
+      check("with the compiler's message", string.find(tostring(message), "expected an expression", 1, true) ~= nil, true)
+    end
+
+    -- The manual tier: takeControl pauses the program (AGE and state kept), release resumes it or hands over to another
+    do
+      local speedUp = Program.source("bullet_type motion;\nvoid update() { SPEED = float(AGE) * 0.1; }\n")
+      local stop = Program.source("bullet_type motion;\nvoid update() { SPEED = 0.0; }\n")
+      local shot = Shot.fireOne(100, 400, { style = DS.BALL_S_RED, program = speedUp, motion = Motion.linear{ speed = 0 } })
+      wait(5)
+      check("takeControl on a programmed shot", shot:takeControl(), true)
+      check("isControlled while a script has it", shot.isControlled, true)
+      local held = shot.speed
+      shot.speed = 3
+      wait(5)
+      check("the program leaves a controlled shot alone", near(shot.speed, 3), true)
+      check("release resumes the same program", shot:release(), true)
+      check("isControlled after release", shot.isControlled, false)
+      wait(1)
+      check("where it stopped (AGE kept)", near(shot.speed, held + 0.1), true)
+      shot:takeControl()
+      check("release to another program", shot:release(stop), true)
+      wait(2)
+      check("which starts over on it", near(shot.speed, 0), true)
+      -- A program with a motion's later changes: they are dropped, with a warning in the log (once per program)
+      local chained = Shot.fireOne(150, 400, { style = DS.BALL_S_RED, program = stop,
+        motion = Motion.linear{ speed = 1 }:after(3, Motion.linear{ speed = 5 }) })
+      wait(5)
+      check("a program's bullet drops the motion's :after", near(chained.speed, 0), true)
+      local plain = Shot.createLooseLaser(10, 10, 0, 0, 10, 10, DS.BEAM_RED, 0)
+      check("takeControl on a shot with no program", plain:takeControl(), false)
+      clear()
+    end
+
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end
   end,

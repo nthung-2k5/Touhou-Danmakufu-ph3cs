@@ -103,6 +103,47 @@ int32_t Stg_Program_Source(const char *sourceUtf8) { return stg::programCatalog(
 
 int32_t Stg_Program_MotionPreset() { return stg::programCatalog().motionPreset(); }
 
+int32_t Stg_Program_LastErrorsLength() { return static_cast<int32_t>(stg::programCatalog().lastErrors().size()); }
+
+int32_t Stg_Program_CopyLastErrors(uint8_t *out, const int32_t capacity) {
+  const String &errors = stg::programCatalog().lastErrors();
+  const auto count = static_cast<int32_t>(std::min<size_t>(errors.size(), std::max(capacity, 0)));
+  if (out && count > 0) std::copy_n(reinterpret_cast<const uint8_t *>(errors.data()), count, out);
+  return count;
+}
+
+namespace {
+stg::ProgramBinding *programOf(const int32_t handle) {
+  StgStageController *stage = currentStage();
+  auto *shot = stage ? dynamic_cast<StgShotObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle)) : nullptr;
+  return shot && !shot->IsDeleted() ? shot->GetProgram() : nullptr;
+}
+} // namespace
+
+int32_t Stg_Program_Of(const int32_t handle) {
+  const stg::ProgramBinding *binding = programOf(handle);
+  return binding ? binding->program : -1;
+}
+
+int32_t Stg_Program_TakeControl(const int32_t handle) {
+  stg::ProgramBinding *binding = programOf(handle);
+  if (!binding) return 0;
+  binding->controlled = true;
+  return 1;
+}
+
+int32_t Stg_Program_Release(const int32_t handle) {
+  stg::ProgramBinding *binding = programOf(handle);
+  if (!binding) return 0;
+  binding->controlled = false;
+  return 1;
+}
+
+int32_t Stg_Program_IsControlled(const int32_t handle) {
+  const stg::ProgramBinding *binding = programOf(handle);
+  return binding && binding->controlled ? 1 : 0;
+}
+
 int32_t Stg_Program_Bind(const int32_t handle, const double *section, const int32_t count) {
   StgStageController *stage = currentStage();
   if (!stage) return 0;

@@ -1630,6 +1630,49 @@ static int l_Stg_Program_MotionPreset(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Program_LastErrorsLength(lua_State *L) {
+  const int32_t result = Stg_Program_LastErrorsLength();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_CopyLastErrors(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1048576);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Stg_Program_CopyLastErrors(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Program_Of(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Program_Of(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_TakeControl(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Program_TakeControl(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_Release(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Program_Release(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_IsControlled(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Program_IsControlled(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Program_Bind(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const std::vector<double> sectionValues = luau::readNumberArray<double>(L, 2, 65536);
@@ -4094,6 +4137,12 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Program_Load", l_Stg_Program_Load},
   {"Stg_Program_Source", l_Stg_Program_Source},
   {"Stg_Program_MotionPreset", l_Stg_Program_MotionPreset},
+  {"Stg_Program_LastErrorsLength", l_Stg_Program_LastErrorsLength},
+  {"Stg_Program_CopyLastErrors", l_Stg_Program_CopyLastErrors},
+  {"Stg_Program_Of", l_Stg_Program_Of},
+  {"Stg_Program_TakeControl", l_Stg_Program_TakeControl},
+  {"Stg_Program_Release", l_Stg_Program_Release},
+  {"Stg_Program_IsControlled", l_Stg_Program_IsControlled},
   {"Stg_Program_Bind", l_Stg_Program_Bind},
   {"Stg_Program_DefineStyle", l_Stg_Program_DefineStyle},
   {"Stg_Program_UniformIndex", l_Stg_Program_UniformIndex},
