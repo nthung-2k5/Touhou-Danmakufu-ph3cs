@@ -106,10 +106,37 @@ void place(StgNormalShotObject &obj, float x, float y, float speed, float angle,
 
 bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, String *error) {
   if (!data || count < HEADER + MOTION) return fail(error, "a bullet description is too short");
-  if (static_cast<int>(data[0]) != VERSION) return fail(error, std::format("unknown bullet description version {}", data[0]));
-  if ((count - HEADER) % MOTION != 0) return fail(error, "a bullet description has a partial motion");
+  const int version = static_cast<int>(data[0]);
+  if (version != 1 && version != VERSION) return fail(error, std::format("unknown bullet description version {}", data[0]));
 
   out = FireSpec{};
+  int motions = HEADER;
+  if (version == 2) {
+    if (count < HEADER + PROGRAM + MOTION) return fail(error, "a bullet description is too short");
+    out.program = static_cast<int>(data[11]);
+    out.group = static_cast<int>(data[12]);
+    const int length = static_cast<int>(data[13]);
+    if (length < 0 || HEADER + PROGRAM + length > count) return fail(error, "a bullet description's uniforms are malformed");
+    const double *at = data + HEADER + PROGRAM;
+    const double *end = at + length;
+    while (at < end) {
+      if (end - at < 2) return fail(error, "a bullet description's uniforms are malformed");
+      FireUniform uniform;
+      uniform.index = static_cast<int>(at[0]);
+      uniform.lanes = static_cast<int>(at[1]);
+      if (uniform.index < 0 || uniform.lanes < 1 || uniform.lanes > 3 || end - at < 2 + uniform.lanes) {
+        return fail(error, "a bullet description's uniforms are malformed");
+      }
+      for (int i = 0; i < uniform.lanes; ++i) uniform.values[i] = at[2 + i];
+      out.uniforms.push_back(uniform);
+      at += 2 + uniform.lanes;
+    }
+    motions = HEADER + PROGRAM + length;
+  }
+  if (count - motions < MOTION || (count - motions) % MOTION != 0) {
+    return fail(error, "a bullet description has a partial motion");
+  }
+
   out.shotDataId = static_cast<int>(data[1]);
   out.delay = std::max(0, static_cast<int>(data[2]));
   out.ownerType = data[3] == 0 ? 0 : 1;
@@ -132,7 +159,7 @@ bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, Str
     if (!std::isfinite(data[i])) return fail(error, "a shape number is not finite");
   }
 
-  return parseMotion(data + HEADER, count - HEADER, out.start, out.changes, error);
+  return parseMotion(data + motions, count - motions, out.start, out.changes, error);
 }
 
 bool FireSpec::parseMotion(const double *data, const int32_t count, FireMotion &start, Vec<FireMotion> &changes,
@@ -241,9 +268,13 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
     }
   }
 
+  // A bullet program drives the bullets in place of the motion's later changes
+  const bool programmed = spec.program >= 0;
+  Vec<StgShotObject *> bound;
   Vec<DrawnChange> drawn(spec.changes.size());
   int32_t made = 0;
-  for (int way = 0; way < shape.ways; ++way) {
+  bool full = false;
+  for (int way = 0; way < shape.ways && !full; ++way) {
     double offset = shape.angle;
     if (shape.kind == FireShape::Ring) {
       offset = shape.angle + way * 360.0 / shape.ways;
@@ -288,9 +319,16 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
                          static_cast<float>(angularVelocity), spec.shotDataId, spec.delay, spec.ownerType)
           : createShotA1(stage, px, py, static_cast<float>(layerSpeed), static_cast<float>(angle), spec.shotDataId,
                          spec.delay, spec.ownerType);
-      if (id < 0) return made; // the shot cap
+      if (id < 0) { // the shot cap
+        full = true;
+        break;
+      }
 
-      if (!drawn.empty()) {
+      if (programmed) {
+        if (auto *shot = dynamic_cast<StgShotObject *>(stage.GetMainObjectManager()->GetObjectPointer(id))) {
+          bound.push_back(shot);
+        }
+      } else if (!drawn.empty()) {
         if (auto *shot = dynamic_cast<StgShotObject *>(stage.GetMainObjectManager()->GetObjectPointer(id))) {
           for (const DrawnChange &change : drawn) addChange(*shot, stage, change);
         }
@@ -299,6 +337,7 @@ int32_t danmakufu::stg::fire(StgStageController &stage, const FireSpec &spec, co
       ++made;
     }
   }
+  if (programmed && !bound.empty()) stage.GetPrograms().bind(stage, spec.program, spec.group, spec.uniforms, bound, x, y);
   return made;
 }
 

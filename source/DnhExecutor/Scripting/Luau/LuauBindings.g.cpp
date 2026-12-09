@@ -1610,6 +1610,103 @@ static int l_Stg_Emitter_IsActive(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Program_Load(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Stg_Program_Load(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_Source(lua_State *L) {
+  const char *sourceUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Stg_Program_Source(sourceUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_DefineStyle(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 2);
+  Stg_Program_DefineStyle(name, shotDataId);
+  return 0;
+}
+
+static int l_Stg_Program_UniformIndex(lua_State *L) {
+  const int32_t program = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t result = Stg_Program_UniformIndex(program, name);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_UniformLanes(lua_State *L) {
+  const int32_t program = luau::checkInteger<int32_t>(L, 1);
+  const int32_t index = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_Program_UniformLanes(program, index);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_UniformIsGroup(lua_State *L) {
+  const int32_t program = luau::checkInteger<int32_t>(L, 1);
+  const int32_t index = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_Program_UniformIsGroup(program, index);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_BulletCount(lua_State *L) {
+  const int32_t result = Stg_Program_BulletCount();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Program_DroppedEmits(lua_State *L) {
+  const int32_t result = Stg_Program_DroppedEmits();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_ProgramGroup_Create(lua_State *L) {
+  const int32_t result = Stg_ProgramGroup_Create();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_ProgramGroup_Set(lua_State *L) {
+  const int32_t group = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const std::vector<double> valuesValues = luau::readNumberArray<double>(L, 3, 3);
+  Stg_ProgramGroup_Set(group, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
+  return 0;
+}
+
+static int l_Stg_ProgramGroup_Get(lua_State *L) {
+  const int32_t group = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
+  const usize capacityUnits = luau::clampBuffer(capacity, 3);
+  std::vector<double> out(capacityUnits * 1);
+  const int32_t result = Stg_ProgramGroup_Get(group, name, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_ProgramGroup_DeleteBullets(lua_State *L) {
+  const int32_t group = luau::checkInteger<int32_t>(L, 1);
+  const int32_t effect = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_ProgramGroup_DeleteBullets(group, effect);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_ProgramGroup_Count(lua_State *L) {
+  const int32_t group = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_ProgramGroup_Count(group);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_CreateLooseLaserA1(lua_State *L) {
   const float x = static_cast<float>(luaL_checknumber(L, 1));
   const float y = static_cast<float>(luaL_checknumber(L, 2));
@@ -3935,6 +4032,19 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Animation_Set", l_Stg_Animation_Set},
   {"Stg_Animation_IsPlaying", l_Stg_Animation_IsPlaying},
   {"Stg_Emitter_IsActive", l_Stg_Emitter_IsActive},
+  {"Stg_Program_Load", l_Stg_Program_Load},
+  {"Stg_Program_Source", l_Stg_Program_Source},
+  {"Stg_Program_DefineStyle", l_Stg_Program_DefineStyle},
+  {"Stg_Program_UniformIndex", l_Stg_Program_UniformIndex},
+  {"Stg_Program_UniformLanes", l_Stg_Program_UniformLanes},
+  {"Stg_Program_UniformIsGroup", l_Stg_Program_UniformIsGroup},
+  {"Stg_Program_BulletCount", l_Stg_Program_BulletCount},
+  {"Stg_Program_DroppedEmits", l_Stg_Program_DroppedEmits},
+  {"Stg_ProgramGroup_Create", l_Stg_ProgramGroup_Create},
+  {"Stg_ProgramGroup_Set", l_Stg_ProgramGroup_Set},
+  {"Stg_ProgramGroup_Get", l_Stg_ProgramGroup_Get},
+  {"Stg_ProgramGroup_DeleteBullets", l_Stg_ProgramGroup_DeleteBullets},
+  {"Stg_ProgramGroup_Count", l_Stg_ProgramGroup_Count},
   {"Stg_CreateLooseLaserA1", l_Stg_CreateLooseLaserA1},
   {"Stg_CreateStraightLaserA1", l_Stg_CreateStraightLaserA1},
   {"Stg_CreateCurveLaserA1", l_Stg_CreateCurveLaserA1},

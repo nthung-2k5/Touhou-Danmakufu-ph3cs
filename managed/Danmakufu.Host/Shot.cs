@@ -89,7 +89,7 @@ public sealed partial class Shot : StgObject
 
     internal static Shot FromHandle(int handle) => new(handle);
 
-    /// <summary>Loads a shot-data sheet (the classic #ShotData script format) - call at least once before <see cref="Fire"/> so a given shotDataId resolves to a real texture/hitbox.</summary>
+    /// <summary>Loads a shot-data sheet (the classic #ShotData script format) - call at least once before <see cref="Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/> so a given shotDataId resolves to a real texture/hitbox.</summary>
     public static bool LoadEnemyShotData(string path) => Stg_LoadEnemyShotData(path) != 0;
 
     public static bool LoadPlayerShotData(string path) => Stg_LoadPlayerShotData(path) != 0;

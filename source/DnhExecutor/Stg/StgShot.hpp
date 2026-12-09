@@ -15,6 +15,10 @@ struct StgShotDataFrame;
 class StgShotVertexBufferContainer;
 class StgShotObject;
 
+namespace danmakufu::stg {
+struct ProgramBinding;
+}
+
 //*******************************************************************
 // StgShotManager
 //*******************************************************************
@@ -410,6 +414,12 @@ public:
   bool bRoundingPosition_;
   double roundingAngle_;
 
+protected:
+  Box<danmakufu::stg::ProgramBinding> program_;
+  bool bGrazeable_ = true;
+
+public:
+
 public:
   StgShotData *_GetShotData() { return _GetShotData(idShotData_); }
 
@@ -507,7 +517,19 @@ public:
 
   void SetGrazeFrame(int frame) { frameGrazeInvalid_ = frame; }
 
-  bool IsValidGraze() { return frameGrazeInvalid_ <= 0; }
+  bool IsValidGraze() { return frameGrazeInvalid_ <= 0 && bGrazeable_; }
+
+  // A bullet program (Stg/StgProgram.hpp) drives this shot, or null
+  danmakufu::stg::ProgramBinding *GetProgram() { return program_.get(); }
+  void SetProgram(Box<danmakufu::stg::ProgramBinding> program);
+  // The player grazed it this frame (StgPlayerObject counts the graze)
+  void NotifyGrazed();
+  // GRAZEABLE of a program: false keeps the player from grazing it
+  bool IsGrazeable() const { return bGrazeable_; }
+  void SetGrazeable(bool grazeable) { bGrazeable_ = grazeable; }
+  // Fading out after SetFadeDelete
+  bool IsFading() const { return frameFadeDelete_ >= 0; }
+  D3DCOLOR GetColor() const { return color_; }
 
   void SetPenetrateShotEnable(bool enable) { bPenetrateShot_ = enable; }
 
@@ -664,6 +686,7 @@ public:
   virtual void SetShotDataID(int id);
 
   void SetGraphicAngularVelocity(double agv) { angularVelocity_ = agv; }
+  double GetGraphicAngularVelocity() const { return angularVelocity_; }
 
   void SetFixedAngle(bool fix) { bFixedAngle_ = fix; }
 };

@@ -297,6 +297,7 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
       }
     } else if (enableGrazeInvincible_ || frameInvincibility_ <= 0) {
       if (objShot != nullptr && objShot->IsValidGraze()) {
+        objShot->NotifyGrazed();
         listGrazedShot_.push_back(wObj);
       }
     }

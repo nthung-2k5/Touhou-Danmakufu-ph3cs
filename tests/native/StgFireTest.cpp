@@ -67,3 +67,36 @@ TEST_CASE("a description is checked before it is fired") {
   pushMotion(badMode, 0, 0, 0, {7, 0, 0}, C(0), U, U, U);
   CHECK_FALSE(FireSpec::parse(badMode.data(), static_cast<int32_t>(badMode.size()), spec, &error));
 }
+
+TEST_CASE("version 2 carries a bullet program, its group and uniforms") {
+  FireSpec spec;
+  String error;
+
+  auto good = header(5, 0, 1, 8);
+  good[0] = 2;
+  // program 3, group 7, then a float uniform (index 0) and a vec2 (index 2)
+  good.insert(good.end(), {3, 7, 7, 0, 1, 2.5, 2, 2, 1, -1});
+  pushMotion(good, 0, 0, 0, C(0), C(0), U, U, U);
+  REQUIRE(FireSpec::parse(good.data(), static_cast<int32_t>(good.size()), spec, &error));
+  CHECK(spec.program == 3);
+  CHECK(spec.group == 7);
+  REQUIRE(spec.uniforms.size() == 2);
+  CHECK(spec.uniforms[0].index == 0);
+  CHECK(spec.uniforms[0].values[0] == 2.5);
+  CHECK(spec.uniforms[1].lanes == 2);
+  CHECK(spec.uniforms[1].values[1] == -1);
+  CHECK(spec.bulletCount() == 8);
+
+  auto noProgram = header(5, 0, 0, 1); // version 1 has no program
+  pushMotion(noProgram, 0, 0, 0, C(3), C(0), U, U, U);
+  REQUIRE(FireSpec::parse(noProgram.data(), static_cast<int32_t>(noProgram.size()), spec, &error));
+  CHECK(spec.program == -1);
+
+  auto overlong = good; // a uniform section longer than the description
+  overlong[13] = 99;
+  CHECK_FALSE(FireSpec::parse(overlong.data(), static_cast<int32_t>(overlong.size()), spec, &error));
+
+  auto badLanes = good; // a uniform of 4 lanes
+  badLanes[15] = 4;
+  CHECK_FALSE(FireSpec::parse(badLanes.data(), static_cast<int32_t>(badLanes.size()), spec, &error));
+}

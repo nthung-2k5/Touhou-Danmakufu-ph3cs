@@ -46,7 +46,7 @@ public static class Rng
 }
 
 /// <summary>
-/// How a bullet moves, as a value: built once, fired as often as you like (<see cref="Shot.Fire"/>, <see cref="StgObject.Emit"/>). It
+/// How a bullet moves, as a value: built once, fired as often as you like (<see cref="Shot.Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/>, <see cref="StgObject.Emit"/>). It
 /// starts as <see cref="Linear"/> or <see cref="Accel"/> and may change later with <see cref="After"/>, counting from when the bullet
 /// is fired. Any number may be an <see cref="Rng.Range"/>.
 /// <code>Motion.Accel(speed: 5, angle: 90, accel: -0.08f, max: 0).After(60, Motion.Linear(speed: 5, angle: 135))</code>
@@ -200,12 +200,20 @@ public readonly record struct BulletStyle(int Graphic, int Delay = 0)
 internal static class BulletSpec
 {
     private const int Version = 1;
+    private const int VersionProgram = 2;
 
-    public static double[] Encode(BulletStyle style, Motion motion, Shape shape, ShotOwner owner)
+    public static double[] Encode(BulletStyle style, Motion motion, Shape shape, ShotOwner owner) =>
+        Encode(style, motion, shape, owner, null, null, null);
+
+    public static double[] Encode(BulletStyle style, Motion? motion, Shape shape, ShotOwner owner, BulletProgram? program,
+                                  ProgramUniforms? uniforms, ProgramGroup? group)
     {
+        // A programmed bullet may start at rest and take its speed from spawn()
+        motion ??= program != null ? Motion.Linear(0) : null;
         ArgumentNullException.ThrowIfNull(motion);
-        var data = new List<double>(32) { Version, style.Graphic, style.Delay, (int)owner };
+        var data = new List<double>(32) { program != null ? VersionProgram : Version, style.Graphic, style.Delay, (int)owner };
         shape.Encode(data);
+        program?.Encode(data, uniforms, group);
         motion.Encode(data);
         return [.. data];
     }
@@ -251,7 +259,32 @@ public sealed partial class Shot
         return shots;
     }
 
-    /// <summary><see cref="Fire"/> for one bullet: the shot, or a dead one (deleted; every call does nothing) at the shot cap - never null.</summary>
+    /// <summary>
+    /// Fires bullets a bullet program drives (in place of the motion's later changes): <paramref name="motion"/> is how they start
+    /// (at rest if left out), <paramref name="uniforms"/> the program's batch uniforms for this fire, <paramref name="group"/> a
+    /// group whose group uniforms they read (a new one of their own by default).
+    /// <code>Shot.Fire(x, y, DS.RICE_S_BLUE, wave, Shape.Ring(24), uniforms: new() { { "amplitude", 40 } });</code>
+    /// </summary>
+    public static unsafe Shot[] Fire(float x, float y, BulletStyle style, BulletProgram program, Shape shape = default,
+                                     Motion? motion = null, ProgramUniforms? uniforms = null, ProgramGroup? group = null,
+                                     ShotOwner owner = ShotOwner.Enemy)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        double[] data = BulletSpec.Encode(style, motion, shape, owner, program, uniforms, group);
+        int capacity = shape.Ways == 0 ? 1 : shape.Count;
+        Span<int> ids = capacity <= 256 ? stackalloc int[capacity] : new int[capacity];
+        int made;
+        fixed (double* spec = data)
+        fixed (int* p = ids)
+        {
+            made = Stg_Fire(spec, data.Length, x, y, p, capacity);
+        }
+        var shots = new Shot[made];
+        for (int i = 0; i < made; i++) shots[i] = new Shot(ids[i]);
+        return shots;
+    }
+
+    /// <summary><see cref="Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/> for one bullet: the shot, or a dead one (deleted; every call does nothing) at the shot cap - never null.</summary>
     public static unsafe Shot FireOne(float x, float y, BulletStyle style, Motion motion, ShotOwner owner = ShotOwner.Enemy)
     {
         double[] data = BulletSpec.Encode(style, motion, default, owner);

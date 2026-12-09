@@ -48,9 +48,18 @@ struct FireShape {
   double stackSpeed = 0;
 };
 
+// A batch uniform of a bullet program, set when the bullets are fired: the uniform's index in the program's declarations and
+// its lanes (a vec2 has two, a style holds its id)
+struct FireUniform {
+  int index = 0;
+  int lanes = 1;
+  Array<double, 3> values{};
+};
+
 struct FireSpec {
-  static constexpr int VERSION = 1;
+  static constexpr int VERSION = 2;
   static constexpr int HEADER = 11;     // version, shot data id, delay, owner, shape (7)
+  static constexpr int PROGRAM = 3;     // version 2: program, group, length of the uniforms that follow
   static constexpr int MOTION = 18;     // kind, frame, aim, five values of (mode, a, b)
   static constexpr int MAX_CHANGES = 16;
 
@@ -60,9 +69,14 @@ struct FireSpec {
   FireShape shape;
   FireMotion start;
   Vec<FireMotion> changes;
+  int program = -1; // a bullet program (ProgramLibrary id), or -1
+  int group = 0;    // its group: 0 = a new group for this fire
+  Vec<FireUniform> uniforms;
 
   // [0] version, [1] shot data id, [2] delay, [3] owner (0 player, 1 enemy),
   // [4] shape kind, [5] ways, [6] arc, [7] angle, [8] radius, [9] stack, [10] stack speed,
+  // version 2 only: [11] program (-1 none), [12] group (0 a new one), [13] L, then L doubles of uniforms, each
+  // (index, lanes, value...),
   // then the start motion and each change, MOTION doubles each: kind, frame, aim, then (mode, a, b) for speed, angle,
   // acceleration, max speed and angular velocity. False (with the reason in `error`) for anything malformed.
   static bool parse(const double *data, int32_t count, FireSpec &out, String *error = nullptr);

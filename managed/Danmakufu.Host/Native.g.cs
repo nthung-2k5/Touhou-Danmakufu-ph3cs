@@ -1295,6 +1295,90 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Emitter_IsActive(id);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Stg_Program_Load;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_Load(string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Stg_Program_Load(p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Stg_Program_Source;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_Source(string sourceUtf8)
+    {
+        fixed (byte* p_sourceUtf8 = Utf8Z(sourceUtf8))
+            return Fn_Stg_Program_Source(p_sourceUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, void> Fn_Stg_Program_DefineStyle;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Program_DefineStyle(string name, int shotDataId)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Stg_Program_DefineStyle(p_name, shotDataId);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, int> Fn_Stg_Program_UniformIndex;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_UniformIndex(int program, string name)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Stg_Program_UniformIndex(program, p_name);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_Program_UniformLanes;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_UniformLanes(int program, int index)
+    {
+        return Fn_Stg_Program_UniformLanes(program, index);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_Program_UniformIsGroup;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_UniformIsGroup(int program, int index)
+    {
+        return Fn_Stg_Program_UniformIsGroup(program, index);
+    }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_Program_BulletCount;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_BulletCount()
+    {
+        return Fn_Stg_Program_BulletCount();
+    }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_Program_DroppedEmits;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_DroppedEmits()
+    {
+        return Fn_Stg_Program_DroppedEmits();
+    }
+    private static delegate* unmanaged[Cdecl]<int> Fn_Stg_ProgramGroup_Create;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_ProgramGroup_Create()
+    {
+        return Fn_Stg_ProgramGroup_Create();
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, double*, int, void> Fn_Stg_ProgramGroup_Set;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_ProgramGroup_Set(int group, string name, double* values, int count)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            Fn_Stg_ProgramGroup_Set(group, p_name, values, count);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, double*, int, int> Fn_Stg_ProgramGroup_Get;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_ProgramGroup_Get(int group, string name, double* @out, int capacity)
+    {
+        fixed (byte* p_name = Utf8Z(name))
+            return Fn_Stg_ProgramGroup_Get(group, p_name, @out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_ProgramGroup_DeleteBullets;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_ProgramGroup_DeleteBullets(int group, int effect)
+    {
+        return Fn_Stg_ProgramGroup_DeleteBullets(group, effect);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_ProgramGroup_Count;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_ProgramGroup_Count(int group)
+    {
+        return Fn_Stg_ProgramGroup_Count(group);
+    }
     private static delegate* unmanaged[Cdecl]<float, float, float, float, int, int, int, int, int, int> Fn_Stg_CreateLooseLaserA1;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Stg_CreateLooseLaserA1(float x, float y, float speed, float angle, int length, int width, int idShot, int delay, int ownerType)

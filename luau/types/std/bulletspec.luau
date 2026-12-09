@@ -3,6 +3,7 @@
 local Motion = require("@std/motion")
 local Shape = require("@std/shape")
 local Style = require("@std/style")
+local Program = require("@std/program")
 
 --- What Shot.fire and obj:emit take.
 export type Spec = {
@@ -12,9 +13,16 @@ export type Spec = {
   delay: number?,
   --- One bullet by default.
   shape: Shape.Shape?,
-  motion: Motion.Motion,
+  motion: Motion.Motion?,
   --- An Enums.ShotOwner (enemy by default).
   owner: number?,
+  --- A bullet program that drives the bullets (in place of the motion's later changes). With one, `motion` may be left out:
+  --- the bullets start at rest.
+  program: Program.Program?,
+  --- The program's batch uniforms, by name: a number, a boolean, a Style or { x, y [, z] }.
+  uniforms: { [string]: any }?,
+  --- A group whose group uniforms the bullets read (a new one of their own by default).
+  group: Program.Group?,
 }
 
 local BulletSpec = {}

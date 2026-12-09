@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## actions
 
@@ -131,8 +131,11 @@ What Shot.fire and obj:emit take.
 | `style` | `Style.Style \| number` | A Style or a graphic id. |
 | `delay` | `number?` | Replaces the style's delay. |
 | `shape` | `Shape.Shape?` | One bullet by default. |
-| `motion` | `Motion.Motion` |  |
+| `motion` | `Motion.Motion?` |  |
 | `owner` | `number?` | An Enums.ShotOwner (enemy by default). |
+| `program` | `Program.Program?` | A bullet program that drives the bullets (in place of the motion's later changes). With one, `motion` may be left out: the bullets start at rest. |
+| `uniforms` | `{ [string]: any }?` | The program's batch uniforms, by name: a number, a boolean, a Style or { x, y [, z] }. |
+| `group` | `Program.Group?` | A group whose group uniforms the bullets read (a new one of their own by default). |
 
 ## camera
 
@@ -1138,6 +1141,39 @@ One player shot of a volley: speed in px/frame, angle in degrees.
 | `step` | `(self: Burst, player: Player.Player) -> ()` | One frame of the controller: nothing while the player is not in its normal state. |
 | `isFiring` | `(self: Burst) -> boolean` | True while a burst is on. |
 | `run` | `(self: Burst, player: Player.Player) -> ()` | Works every frame, forever: run it as a task. |
+
+## program
+
+`require("@std/program")`
+
+Bullet programs: small programs in their own language that run natively on every bullet they drive. Load one, then fire bullets with it (Shot.fire's program, uniforms and group). local Wave = Program.load("program/wave.bp") Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
+
+### Functions
+
+- `Program.load(path: string): Program` - A program file, loaded once; loading it again gives the same program. Errors (with the compile errors in the log) if it does not compile.
+- `Program.source(text: string): Program` - A program from its text.
+- `Program.isProgram(value: any): boolean`
+- `Program.defineStyle(name: string, style: Style.Style | number)` - A style name programs may use (the DS names are defined already).
+- `Program.bulletCount(): number` - How many programmed bullets are alive.
+- `Program.droppedEmits(): number` - How many emits the emit limit or the shot cap dropped this stage.
+- `Program.group(): Group` - A new group for this stage.
+
+### Type `Program`
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `name` | `string` |  |
+
+### Type `Group`
+
+| field | type | |
+| --- | --- | --- |
+| `id` | `number` |  |
+| `set` | `(self: Group, name: string, value: number \| boolean \| Style.Style \| { number }) -> ()` | Sets a group uniform (by name) of every program its bullets run, from their next hook on. |
+| `get` | `(self: Group, name: string) -> (number \| { number })?` | The value last set: a number, or a table of 2 or 3 numbers; nil if never set. |
+| `count` | `(self: Group) -> number` | How many of its bullets are alive. |
+| `deleteBullets` | `(self: Group, immediate: boolean?) -> number` | Deletes its bullets (with the delete effect unless `immediate`); returns how many. |
 
 ## rendertexture
 

@@ -161,6 +161,18 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/fire_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # Bullet programs on the stage (tests/program/ProgramCheck.lua): against motions, uniforms, groups, leave(), emitted children.
+  add_test(
+    NAME program_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/program"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=program_check -DSTAGE=ProgramCheck.lua -DMAX_FRAMES=900
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/program_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
   # Scenes (Scene.start / Scene.play): their results, the tasks they own, closing, when they first run; and boss steps declared as data
   # (tests/scene/SceneCheck.lua).
   add_test(
@@ -196,7 +208,7 @@ if(TARGET DnhExecutor)
       "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
       -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check scene_check animation_check sample_smoke PROPERTIES
+  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check sample_smoke PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

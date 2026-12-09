@@ -10,6 +10,7 @@
 #include "StgItem.hpp"
 #include "StgObjectManager.hpp"
 #include "StgPlayer.hpp"
+#include "StgProgram.hpp"
 #include "StgShot.hpp"
 
 class StgStageInformation;
@@ -34,6 +35,7 @@ private:
   StgEventQueue events_;
   danmakufu::stg::EmitterList emitters_;
   danmakufu::stg::AnimatorList animators_;
+  danmakufu::stg::ProgramRunner programs_;
 
   Box<CollisionDebug::Recorder> collisionStats_; // only with --collision-stats
   std::chrono::steady_clock::time_point lastWorkStart_{};
@@ -63,6 +65,7 @@ public:
   // Bullet emitters carried by objects (Stg/StgFire.hpp): they fire at the start of Work, right after the scripts.
   danmakufu::stg::EmitterList &GetEmitters() { return emitters_; }
   danmakufu::stg::AnimatorList &GetAnimators() { return animators_; }
+  danmakufu::stg::ProgramRunner &GetPrograms() { return programs_; }
 
   StgEventQueue &GetEvents() { return events_; }
 

@@ -1,0 +1,145 @@
+#pragma once
+
+// Bullet programs on the stage (docs: "Bullet program language - specification"). The library (source/BulletProgram) compiles
+// and runs programs over columns of bullet state; this is the engine's side of it:
+//
+//  - ProgramBinding: what a programmed shot carries (its program, batch, group, AGE, SEED and state)
+//  - ProgramRunner: the programs step of the stage frame, and the graze, leave and spawn-buffer steps after collision. Each
+//    step gathers the built-ins a program touches from its shots into columns, runs the hook, and writes back what changed.
+//
+// Programmed shots still move by the engine's own angle pattern (the movement step): a program reads and writes its speed,
+// angle, acceleration, max speed and turn. Only values a hook changed are written back, so a shot no program touches moves
+// exactly as it would have without one.
+
+#include "Core/Std.hpp"
+
+#include "BulletProgram/Library.hpp"
+#include "BulletProgram/Vm.hpp"
+
+#include <cstdint>
+#include <map>
+
+class StgStageController;
+class StgShotObject;
+
+namespace danmakufu::stg {
+struct FireUniform;
+
+struct ProgramBinding {
+  uint64_t serial = 0;  // tells this binding from a later one on a reused object id
+  int32_t program = -1; // ProgramLibrary id
+  int32_t batch = 0;    // row of the program's batch-uniform table
+  int32_t group = 0;
+  int32_t age = 0;
+  uint32_t seed = 0;
+  int32_t index = 0;
+  int32_t count = 1;
+  float originX = 0;
+  float originY = 0;
+  bool spawned = false;   // spawn() ran
+  bool hasLeave = false;  // the program has a leave() hook
+  bool grazed = false;    // grazed this frame: graze() runs after collision
+  bool leaving = false;   // left the auto-delete area this frame: leave() runs after collision
+  bool outside = false;   // outside the area after a leave() that kept it alive (leave() runs once per exit)
+  bool cartesian = false; // last moved by VELOCITY: ACCEL and TURN are kept here, not applied
+  float accel = 0;
+  float turn = 0;
+  uint16_t emitted = 0;      // bullets emitted in frame emittedFrame (the emit limit is per frame)
+  uint32_t emittedFrame = 0;
+  Array<uint32_t, bullet::maxStateSlots> state{};
+};
+
+// The program library of the scripts, and the names programs give shot styles (scripts register them: @std/program registers
+// every DS name). Lives as long as the scripting world, across stages.
+class ProgramCatalog {
+public:
+  ProgramCatalog();
+
+  bullet::ProgramLibrary &library() { return mLibrary; }
+
+  void defineStyle(const String &name, int32_t id) { mStyles[name] = id; }
+
+  Option<int32_t> style(const String &name) const;
+
+  // The errors of the last failed load, one per line
+  const String &lastErrors() const { return mLastErrors; }
+
+  // Loads a program file, or compiles source text: the id, or -1 with the errors in lastErrors() and the log
+  int32_t load(const String &path);
+  int32_t source(const String &text);
+
+private:
+  int32_t finish(Option<int> id, const Vec<bullet::Diagnostic> &errors, const String &what);
+
+  bullet::ProgramLibrary mLibrary;
+  std::map<String, int32_t> mStyles;
+  String mLastErrors;
+};
+
+class ProgramRunner {
+public:
+  ProgramRunner();
+  ~ProgramRunner();
+
+  // Gives `shots` (one batch, fired from (x, y)) the program `program`, its batch uniforms and a group (0: a new one).
+  // Returns false (and binds nothing) if the program cannot run here, with the reason in the log.
+  bool bind(StgStageController &stage, int32_t program, int32_t group, const Vec<FireUniform> &uniforms,
+            const Vec<StgShotObject *> &shots, float x, float y);
+
+  // The programs step: spawn() and update() of every program, before the shots move
+  void runPrograms(StgStageController &stage);
+  // After collision: graze() and leave(), then the bullets emitted this frame become shots
+  void afterCollision(StgStageController &stage);
+
+  // Groups: handles scripts keep to steer the group uniforms of every bullet in them
+  int32_t createGroup();
+  void setGroupValue(int32_t group, const String &name, const Vec<double> &values);
+  // The lanes of the last value set (0 if none), into `out`
+  int32_t getGroupValue(int32_t group, const String &name, double *out) const;
+  // Deletes every bullet of the group (with the delete effect, or at once); returns how many
+  int32_t deleteGroup(StgStageController &stage, int32_t group, bool effect);
+  int32_t groupCount(StgStageController &stage, int32_t group);
+
+  // Counters for the debug overlay and the tests
+  struct Stats {
+    uint64_t droppedEmits = 0;
+    uint64_t invalidPositions = 0;
+    uint64_t unknownStyles = 0;
+    size_t bullets = 0; // running ones (not waiting out a delay or fading), as of the last programs step
+  };
+
+  const Stats &stats() const { return mStats; }
+
+private:
+  struct Program;
+  struct Group {
+    std::map<String, Vec<double>> values;
+    uint64_t version = 1;
+  };
+
+  Program &programSlot(int32_t id);
+  // bind(); for the children of an emit, `emit` gives their seeds and uniforms (no draw from the stage's generator)
+  bool bindShots(StgStageController &stage, int32_t program, int32_t group, const Vec<FireUniform> &uniforms,
+                 const bullet::EmitRequest *emit, const Vec<StgShotObject *> &shots, float x, float y);
+  int32_t newGroup();
+  void runHook(StgStageController &stage, Program &program, bullet::Hook hook, Vec<StgShotObject *> &shots);
+  void spawnEmits(StgStageController &stage);
+
+  Vec<Box<Program>> mPrograms; // in the order they were first used: the order programs run and emit in
+  std::map<int32_t, size_t> mProgramIndex;
+  std::map<int32_t, Group> mGroups;
+  int32_t mNextGroup = 1;
+  bullet::Vm mVm;
+  struct PendingEmit {
+    int32_t program; // the emitting program's library id
+    int32_t group;
+    int32_t owner;
+    bullet::EmitRequest request;
+  };
+  Vec<PendingEmit> mEmits;
+  Stats mStats;
+};
+
+// The scripts' catalog: engine().scriptWorld().programs()
+ProgramCatalog &programCatalog();
+} // namespace danmakufu::stg

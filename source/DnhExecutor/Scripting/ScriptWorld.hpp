@@ -3,6 +3,7 @@
 #include "Interop/AudioInterop.hpp"
 #include "Interop/DxScriptInterop.hpp"
 #include "Stg/StgHarness.hpp"
+#include "Stg/StgProgram.hpp"
 
 namespace danmakufu {
 //****************************************************************************
@@ -15,6 +16,7 @@ namespace danmakufu {
 class ScriptWorld final {
   friend class Engine; // the one owner: engine().scriptWorld()
 
+  stg::ProgramCatalog mPrograms; // before the stage: its shots point into the compiled programs
   StgHarness mHarness;
   ScriptObjectRegistry mObjects;
   SoundRegistry mSounds;
@@ -34,6 +36,9 @@ public:
   ScriptObjectRegistry &objects() { return mObjects; }
 
   SoundRegistry &sounds() { return mSounds; }
+
+  // The bullet programs the scripts loaded and the style names they use; kept across stages
+  stg::ProgramCatalog &programs() { return mPrograms; }
 
   // Makes the stage. Idempotent.
   void initialize() { mHarness.initialize(); }

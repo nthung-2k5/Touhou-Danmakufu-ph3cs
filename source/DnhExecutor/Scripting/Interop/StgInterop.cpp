@@ -97,6 +97,87 @@ void Stg_Emitter_Stop(const int32_t id) {
   if (StgStageController *stage = currentStage()) stage->GetEmitters().stop(id);
 }
 
+int32_t Stg_Program_Load(const char *pathUtf8) { return stg::programCatalog().load(pathUtf8 ? pathUtf8 : ""); }
+
+int32_t Stg_Program_Source(const char *sourceUtf8) { return stg::programCatalog().source(sourceUtf8 ? sourceUtf8 : ""); }
+
+void Stg_Program_DefineStyle(const char *name, const int32_t shotDataId) {
+  if (name && *name) stg::programCatalog().defineStyle(name, shotDataId);
+}
+
+namespace {
+const bullet::UniformInfo *uniformOf(const int32_t program, const int32_t index) {
+  bullet::ProgramLibrary &library = stg::programCatalog().library();
+  if (program < 0 || static_cast<size_t>(program) >= library.size()) return nullptr;
+  const bullet::CompiledProgram &code = library.program(program);
+  if (index < 0 || static_cast<size_t>(index) >= code.uniforms.size()) return nullptr;
+  return &code.uniforms[static_cast<size_t>(index)];
+}
+} // namespace
+
+int32_t Stg_Program_UniformIndex(const int32_t program, const char *name) {
+  bullet::ProgramLibrary &library = stg::programCatalog().library();
+  if (!name || program < 0 || static_cast<size_t>(program) >= library.size()) return -1;
+  const bullet::CompiledProgram &code = library.program(program);
+  for (size_t i = 0; i < code.uniforms.size(); ++i) {
+    if (code.uniforms[i].name == name) return static_cast<int32_t>(i);
+  }
+  return -1;
+}
+
+int32_t Stg_Program_UniformLanes(const int32_t program, const int32_t index) {
+  const bullet::UniformInfo *info = uniformOf(program, index);
+  return info ? bullet::laneCount(info->type) : 0;
+}
+
+int32_t Stg_Program_UniformIsGroup(const int32_t program, const int32_t index) {
+  const bullet::UniformInfo *info = uniformOf(program, index);
+  return info && info->group ? 1 : 0;
+}
+
+int32_t Stg_Program_BulletCount() {
+  StgStageController *stage = currentStage();
+  return stage ? static_cast<int32_t>(stage->GetPrograms().stats().bullets) : 0;
+}
+
+int32_t Stg_Program_DroppedEmits() {
+  StgStageController *stage = currentStage();
+  return stage ? static_cast<int32_t>(stage->GetPrograms().stats().droppedEmits) : 0;
+}
+
+int32_t Stg_ProgramGroup_Create() {
+  StgStageController *stage = currentStage();
+  return stage ? stage->GetPrograms().createGroup() : 0;
+}
+
+void Stg_ProgramGroup_Set(const int32_t group, const char *name, const double *values, const int32_t count) {
+  StgStageController *stage = currentStage();
+  if (!stage || !name) return;
+  Vec<double> lanes;
+  for (int32_t i = 0; i < std::min(count, 3); ++i) lanes.push_back(values[i]);
+  stage->GetPrograms().setGroupValue(group, name, lanes);
+}
+
+int32_t Stg_ProgramGroup_Get(const int32_t group, const char *name, double *out, const int32_t capacity) {
+  StgStageController *stage = currentStage();
+  if (!stage || !name || !out) return 0;
+  double lanes[3] = {};
+  const int32_t count = stage->GetPrograms().getGroupValue(group, name, lanes);
+  const int32_t written = std::min(count, capacity);
+  for (int32_t i = 0; i < written; ++i) out[i] = lanes[i];
+  return written;
+}
+
+int32_t Stg_ProgramGroup_DeleteBullets(const int32_t group, const int32_t effect) {
+  StgStageController *stage = currentStage();
+  return stage ? stage->GetPrograms().deleteGroup(*stage, group, effect != 0) : 0;
+}
+
+int32_t Stg_ProgramGroup_Count(const int32_t group) {
+  StgStageController *stage = currentStage();
+  return stage ? stage->GetPrograms().groupCount(*stage, group) : 0;
+}
+
 int32_t Stg_Emitter_IsActive(const int32_t id) {
   StgStageController *stage = currentStage();
   return stage && stage->GetEmitters().isActive(*stage, id) ? 1 : 0;

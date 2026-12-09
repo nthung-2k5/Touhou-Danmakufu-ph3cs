@@ -1,0 +1,13 @@
+bullet_type motion;
+// Slows down, then bursts into six shards (shard.bullet), each told how fast to speed up, and goes
+program shard = "shard.bullet";
+uniform int split_at = 20;
+void update() {
+    SPEED = approach(SPEED, 0.0, 0.1);
+    at(split_at) {
+        for (int k = 0; k < 6; k++) {
+            emit(STYLE, POSITION, shard, 1.5, ANGLE + float(k) * 60.0, 0.5);
+        }
+        DELETE = true;
+    }
+}

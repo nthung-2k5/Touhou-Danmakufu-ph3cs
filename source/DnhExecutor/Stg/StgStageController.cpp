@@ -42,6 +42,8 @@ void StgStageController::Work() {
   // Emitters first: they stand in for script tasks that fired from an object, so they fire where those did - after the
   // scripts, before anything is cleaned up or moves.
   emitters_.work(*this);
+  // Bullet programs: spawn() and update() before the shots move
+  programs_.runPrograms(*this);
 
   objectManagerMain_->CleanupObject();
 
@@ -62,6 +64,8 @@ void StgStageController::Work() {
   intersectionManager_->Work();
 
   if (objPlayer) objPlayer->SendGrazeEvent();
+  // graze() and leave(), then this frame's emitted bullets
+  programs_.afterCollision(*this);
 
   // Sprite animations last: they show where everything ended up this frame, and change nothing but what is drawn
   animators_.work(*this);

@@ -41,6 +41,30 @@ DNH_INTEROP_API int32_t Stg_Animation_IsPlaying(int32_t handle, const char *name
 
 DNH_INTEROP_API int32_t Stg_Emitter_IsActive(int32_t id);
 
+// --- Bullet programs (Stg/StgProgram.hpp): loaded once, given to fired bullets through the program section of a description ---
+// Loads a program file (with the programs it names), or compiles program text: its id (>= 0), or -1 if it does not compile (the
+// errors are logged). Loading the same file again gives the same id. Programs outlive stages.
+DNH_INTEROP_API int32_t Stg_Program_Load(const char *pathUtf8);
+DNH_INTEROP_API int32_t Stg_Program_Source(const char *sourceUtf8);
+// A style name programs may use (style "BALL_S_RED"), and the shot-data id it stands for
+DNH_INTEROP_API void Stg_Program_DefineStyle(const char *name, int32_t shotDataId);
+// A uniform of a program: its index (-1 if it has none of that name), how many numbers it holds and whether it is a group uniform
+DNH_INTEROP_API int32_t Stg_Program_UniformIndex(int32_t program, const char *name);
+DNH_INTEROP_API int32_t Stg_Program_UniformLanes(int32_t program, int32_t index);
+DNH_INTEROP_API int32_t Stg_Program_UniformIsGroup(int32_t program, int32_t index);
+// How many programmed bullets are alive, and how many emits the limits or the shot cap dropped so far (this stage)
+DNH_INTEROP_API int32_t Stg_Program_BulletCount();
+DNH_INTEROP_API int32_t Stg_Program_DroppedEmits();
+// Groups: one handle steers the group uniforms of every bullet fired into it. 0 when there is no stage.
+DNH_INTEROP_API int32_t Stg_ProgramGroup_Create();
+// Sets a group uniform by name (1 to 3 numbers), for every program its bullets run, from the next hook on
+DNH_INTEROP_API void Stg_ProgramGroup_Set(int32_t group, const char *name, const double *values, int32_t count);
+// The numbers last set, in `out`; returns how many (0 if never set)
+DNH_INTEROP_API int32_t Stg_ProgramGroup_Get(int32_t group, const char *name, double *out, int32_t capacity);
+// Deletes the group's bullets (with the delete effect when `effect` is 1); returns how many
+DNH_INTEROP_API int32_t Stg_ProgramGroup_DeleteBullets(int32_t group, int32_t effect);
+DNH_INTEROP_API int32_t Stg_ProgramGroup_Count(int32_t group);
+
 // --- Lasers (StgLaserObject family - genuinely different native classes from StgNormalShotObject,
 // not just argument variations) ---
 // StgLooseLaserObject: grows from a fixed origin point as it travels, tail lagging behind the

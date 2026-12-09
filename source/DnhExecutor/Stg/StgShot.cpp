@@ -6,6 +6,7 @@
 #include "StgIntersection.hpp"
 #include "StgItem.hpp"
 #include "StgShot.hpp"
+#include "StgProgram.hpp"
 #include "StgStageController.hpp"
 #include "Engine.hpp"
 
@@ -646,6 +647,12 @@ StgShotObject::StgShotObject(StgStageController *stageController) : StgMoveObjec
 
 StgShotObject::~StgShotObject() {}
 
+void StgShotObject::SetProgram(Box<danmakufu::stg::ProgramBinding> program) { program_ = MOVE(program); }
+
+void StgShotObject::NotifyGrazed() {
+  if (program_) program_->grazed = true;
+}
+
 void StgShotObject::Clone(DxScriptObjectBase *_src) {
   DxScriptShaderObject::Clone(_src);
 
@@ -770,8 +777,15 @@ void StgShotObject::_DeleteInAutoClip() {
   irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])})) {
+    // A program with a leave() hook decides after collision (ProgramRunner::afterCollision), once per exit
+    if (program_ && program_->hasLeave) {
+      if (!program_->outside) program_->leaving = true;
+      return;
+    }
     auto objectManager = stageController_->GetMainObjectManager();
     objectManager->DeleteObject(this);
+  } else if (program_) {
+    program_->outside = false;
   }
 }
 

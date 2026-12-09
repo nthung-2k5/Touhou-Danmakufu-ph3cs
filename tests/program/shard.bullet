@@ -1,0 +1,4 @@
+bullet_type motion;
+// A shard: speeds up by `accel` (set by the bullet that made it)
+uniform float accel = 0.0;
+void spawn() { ACCEL = accel; MAX_SPEED = 4.0; }

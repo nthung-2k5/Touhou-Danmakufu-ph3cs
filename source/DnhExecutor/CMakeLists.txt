@@ -100,6 +100,8 @@ add_library(DnhEngine STATIC
     Stg/StgObjectManager.hpp
     Stg/StgPlayer.cpp
     Stg/StgPlayer.hpp
+    Stg/StgProgram.cpp
+    Stg/StgProgram.hpp
     Stg/StgAnimation.cpp
     Stg/StgFire.cpp
     Stg/StgShot.cpp
@@ -139,6 +141,7 @@ target_link_libraries(DnhEngine PUBLIC
     DnhWindowing
     DnhScriptCore
     DnhScriptLuau
+    DnhBulletProgram
     unofficial::luau::Luau.VM
 
     lfreist-hwinfo::hwinfo
