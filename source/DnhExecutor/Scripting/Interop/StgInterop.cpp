@@ -103,6 +103,25 @@ int32_t Stg_Program_Source(const char *sourceUtf8) { return stg::programCatalog(
 
 int32_t Stg_Program_MotionPreset() { return stg::programCatalog().motionPreset(); }
 
+int32_t Stg_Program_Bind(const int32_t handle, const double *section, const int32_t count) {
+  StgStageController *stage = currentStage();
+  if (!stage) return 0;
+  auto *shot = dynamic_cast<StgShotObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
+  if (!shot || shot->IsDeleted()) return 0;
+  int program = -1;
+  int group = 0;
+  Vec<stg::FireUniform> uniforms;
+  int used = 0;
+  String error;
+  if (!stg::FireSpec::parseProgram(section, count, program, group, uniforms, used, &error)) {
+    DNH_LOG_ERROR("program bind: {}", error);
+    return 0;
+  }
+  const auto x = static_cast<float>(shot->position[0]);
+  const auto y = static_cast<float>(shot->position[1]);
+  return stage->GetPrograms().bind(*stage, program, group, uniforms, {shot}, x, y) ? 1 : 0;
+}
+
 void Stg_Program_DefineStyle(const char *name, const int32_t shotDataId) {
   if (name && *name) stg::programCatalog().defineStyle(name, shotDataId);
 }
@@ -211,27 +230,7 @@ int32_t Stg_CreateLooseLaserA1(
 ) {
   StgStageController *stage = currentStage();
   if (!stage) return -1;
-
-  StgShotManager *shotManager = stage->GetShotManager();
-  if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return -1;
-
-  Rc<StgLooseLaserObject> obj(new StgLooseLaserObject(stage));
-  const int id = stage->GetMainObjectManager()->AddObject(obj);
-  if (id < 0) return -1;
-
-  shotManager->AddShot(obj);
-
-  obj->SetX(x);
-  obj->SetY(y);
-  obj->SetSpeed(speed);
-  obj->SetDirectionAngle(Math::DegreeToRadian(angle));
-  obj->SetLength(length);
-  obj->SetRenderWidth(width);
-  obj->SetShotDataID(idShot);
-  obj->SetDelay(delay);
-  obj->SetOwnerType(ownerType);
-
-  return id;
+  return stg::createLooseLaserA1(*stage, x, y, speed, angle, length, width, idShot, delay, ownerType);
 }
 
 int32_t Stg_CreateStraightLaserA1(
@@ -240,27 +239,7 @@ int32_t Stg_CreateStraightLaserA1(
 ) {
   StgStageController *stage = currentStage();
   if (!stage) return -1;
-
-  StgShotManager *shotManager = stage->GetShotManager();
-  if (shotManager->GetShotCountAll() >= StgShotManager::SHOT_MAX) return -1;
-
-  Rc<StgStraightLaserObject> obj(new StgStraightLaserObject(stage));
-  const int id = stage->GetMainObjectManager()->AddObject(obj);
-  if (id < 0) return -1;
-
-  shotManager->AddShot(obj);
-
-  obj->SetX(x);
-  obj->SetY(y);
-  obj->SetLaserAngle(Math::DegreeToRadian(angle));
-  obj->SetLength(length);
-  obj->SetRenderWidth(width);
-  if (deleteFrame > 0) obj->SetAutoDeleteFrame(deleteFrame); // 0 = never: handed on as it is, it would fade out at once
-  obj->SetShotDataID(idShot);
-  obj->SetDelay(delay);
-  obj->SetOwnerType(ownerType);
-
-  return id;
+  return stg::createStraightLaserA1(*stage, x, y, angle, length, width, deleteFrame, idShot, delay, ownerType);
 }
 
 int32_t Stg_CreateCurveLaserA1(
@@ -2048,6 +2027,25 @@ int32_t Stg_StLaser_GetPermitExpand(const int32_t handle) {
 double Stg_StLaser_GetAngle(const int32_t handle) {
   StgStraightLaserObject *laser = getStraightLaser(handle);
   return laser ? Math::RadianToDegree(laser->GetLaserAngle()) : 0.0;
+}
+
+namespace {
+StgLaserObject *getLaser(const int32_t handle) { return dynamic_cast<StgLaserObject *>(getStgShot(handle)); }
+} // namespace
+
+int32_t Stg_Laser_GetLength(const int32_t handle) {
+  StgLaserObject *laser = getLaser(handle);
+  return laser ? laser->GetLength() : 0;
+}
+
+int32_t Stg_Laser_GetRenderWidth(const int32_t handle) {
+  StgLaserObject *laser = getLaser(handle);
+  return laser ? laser->GetRenderWidth() : 0;
+}
+
+int32_t Stg_Laser_GetIntersectionWidth(const int32_t handle) {
+  StgLaserObject *laser = getLaser(handle);
+  return laser ? laser->GetIntersectionWidth() : 0;
 }
 
 void Stg_SetShotDeleteEventEnable(const int32_t kind, const int32_t enable) {

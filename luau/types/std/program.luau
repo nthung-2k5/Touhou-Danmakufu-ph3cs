@@ -5,9 +5,20 @@
 --   Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
 local Style = require("@std/style")
 
+export type DriveOptions = {
+  --- The program's batch uniforms by name, as for Shot.fire
+  uniforms: { [string]: number | boolean | Style.Style | { number } }?,
+  --- The group whose group uniforms steer it
+  group: Group?,
+}
+
 export type Program = {
   id: number,
   name: string,
+  --- Drives a shot that already exists with this program from now on: a laser program a straight or loose laser
+  --- (Shot.createStraightLaser / Shot.createLooseLaser), a motion program any other shot but a curvy laser. The program starts
+  --- over on it (AGE 0, spawn() next frame). Errors if the program cannot drive that shot.
+  drive: (self: Program, shot: { handle: number }, options: DriveOptions?) -> (),
 }
 
 export type Group = {

@@ -217,6 +217,63 @@ void update() { at(2) { set_style("BALL_S_BLUE"); } }
       clear()
     end
 
+    -- Laser programs: a straight laser's LENGTH, WIDTH, GROW, TURN and its warning line (WARNING); a loose laser's length and speed
+    do
+      local sweep = Program.source([[
+bullet_type laser;
+uniform float spin = 0.0;
+void spawn() { LENGTH = 100.0; WIDTH = 16.0; GROW = 2.0; TURN = spin; WARNING = true; }
+void update() { at(10) { WARNING = false; } }
+]])
+      local beam = Shot.createStraightLaser(200, 200, 90, 0, 0, 0, DS.BEAM_RED, 0)
+      sweep:drive(beam, { uniforms = { spin = 1.5 } })
+      wait(1)
+      check("spawn() sets a straight laser's length", beam.laserLength, 100)
+      check("and its width", beam.laserWidth, 16)
+      check("the hitbox keeps the style's share of the width", beam.laserHitWidth, 4)
+      check("WARNING holds the warning line", beam.delay > 0, true)
+      local length, angle = beam.laserLength, beam.laserAngle
+      wait(5)
+      check("GROW lengthens it each frame", beam.laserLength - length, 10)
+      check("TURN turns it each frame", near(beam.laserAngle - angle, 7.5), true)
+      check("the warning line stays while WARNING is true", beam.delay > 0, true)
+      wait(6)
+      check("WARNING = false ends the warning line", beam.delay, 0)
+
+      local glide = Program.source([[
+bullet_type laser;
+void spawn() { LENGTH = 80.0; WIDTH = 12.0; SPEED = 3.0; }
+]])
+      local loose = Shot.createLooseLaser(100, 300, 1, 0, 10, 10, DS.BEAM_BLUE, 0)
+      glide:drive(loose)
+      wait(2)
+      check("a loose laser takes LENGTH", loose.laserLength, 80)
+      check("and moves at SPEED", near(loose.speed, 3), true)
+
+      local motion = Program.source("bullet_type motion;\nvoid update() { SPEED = 1.0; }\n")
+      check("a motion program does not drive a laser", (pcall(motion.drive, motion, loose)), false)
+      local bullet = Shot.fireOne(50, 50, { style = DS.BALL_S_RED, motion = Motion.linear{ speed = 0 } })
+      check("a laser program does not drive a bullet", (pcall(glide.drive, glide, bullet)), false)
+      check("a motion program drives a bullet that exists", (pcall(motion.drive, motion, bullet)), true)
+      wait(2)
+      check("and runs on it", near(bullet.speed, 1), true)
+      clear()
+
+      -- A bullet program emits lasers: at rest a straight one, moving a loose one, each run by the laser program it names
+      local caster = Program.load(script.directory() .. "caster.bullet")
+      Shot.fireOne(240, 240, { style = DS.BALL_M_RED, program = caster, motion = Motion.linear{ speed = 0 } })
+      wait(4)
+      local straight, moving = 0, 0
+      for _, shot in Shot.all(Enums.ShotOwner.Enemy) do
+        if not shot.isDeleted and shot.laserLength == 64 and shot.laserWidth == 8 then
+          if near(shot.laserAngle, 90) then straight += 1 elseif near(shot.speed, 2) then moving += 1 end
+        end
+      end
+      check("an emit at rest makes a straight laser", straight, 1)
+      check("an emit with a speed makes a loose laser", moving, 1)
+      clear()
+    end
+
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end
   end,

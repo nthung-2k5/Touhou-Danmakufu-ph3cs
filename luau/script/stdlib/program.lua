@@ -110,6 +110,22 @@ function Program:_encode(out, group, uniforms, level)
   for _, v in section do table.insert(out, v) end
 end
 
+-- Drives a shot that already exists with this program from now on: a laser program a straight or loose laser (made with
+-- Shot.createStraightLaser / Shot.createLooseLaser), a motion program any other shot but a curvy laser. `options` may give its
+-- `uniforms` and `group` as for Shot.fire. The program starts over on it (AGE 0, spawn() next frame).
+--
+--   local beam = Shot.createStraightLaser(x, y, 90, 0, 16, 0, DS.BEAM_RED, 0)
+--   Sweep:drive(beam, { uniforms = { span = 60 } })
+function Program:drive(shot, options)
+  if type(shot) ~= "table" or type(shot.handle) ~= "number" then error("drive takes a Shot", 2) end
+  options = options or {}
+  local section = {}
+  self:_encode(section, options.group, options.uniforms, 2)
+  if native.Stg_Program_Bind(shot.handle, section) == 0 then
+    error(("%s cannot drive that shot (the reason is in the log)"):format(self.name), 2)
+  end
+end
+
 -- A new group for this stage.
 function Program.group() return setmetatable({ id = native.Stg_ProgramGroup_Create() }, Group) end
 

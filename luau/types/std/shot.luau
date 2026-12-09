@@ -72,6 +72,11 @@ export type Shot = StgObject.StgObject & {
   laserExpand: boolean,
   --- ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only).
   laserAngle: number,
+  --- ObjLaser_GetLength / GetRenderWidth / GetIntersectionWidth: a laser's length, drawn width and hurting width in pixels
+  --- (read-only; set them with configureLaser).
+  laserLength: number,
+  laserWidth: number,
+  laserHitWidth: number,
   --- ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt.
   delay: number,
   --- ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId).

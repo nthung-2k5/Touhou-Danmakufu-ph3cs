@@ -1315,6 +1315,12 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Program_MotionPreset();
     }
+    private static delegate* unmanaged[Cdecl]<int, double*, int, int> Fn_Stg_Program_Bind;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Program_Bind(int handle, double* section, int count)
+    {
+        return Fn_Stg_Program_Bind(handle, section, count);
+    }
     private static delegate* unmanaged[Cdecl]<byte*, int, void> Fn_Stg_Program_DefineStyle;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Program_DefineStyle(string name, int shotDataId)
@@ -2875,6 +2881,24 @@ internal static unsafe partial class Native
     internal static double Stg_StLaser_GetAngle(int handle)
     {
         return Fn_Stg_StLaser_GetAngle(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Laser_GetLength;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Laser_GetLength(int handle)
+    {
+        return Fn_Stg_Laser_GetLength(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Laser_GetRenderWidth;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Laser_GetRenderWidth(int handle)
+    {
+        return Fn_Stg_Laser_GetRenderWidth(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Laser_GetIntersectionWidth;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Laser_GetIntersectionWidth(int handle)
+    {
+        return Fn_Stg_Laser_GetIntersectionWidth(handle);
     }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_SetShotDeleteEventEnable;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

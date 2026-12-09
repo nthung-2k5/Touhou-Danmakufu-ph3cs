@@ -48,6 +48,10 @@ DNH_INTEROP_API int32_t Stg_Program_Load(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_Program_Source(const char *sourceUtf8);
 // The built-in program every bullet fired without one runs (the Motion presets: no hooks, the motion's changes kept)
 DNH_INTEROP_API int32_t Stg_Program_MotionPreset();
+// Gives a shot a program from now on (its AGE and state start again): a laser program for a straight or loose laser, a motion
+// program for any other shot (not a curvy laser). `section` is a description's program section: program, group (0 a new one),
+// L, then L doubles of uniforms. 1 if it took, 0 if not (logged).
+DNH_INTEROP_API int32_t Stg_Program_Bind(int32_t handle, const double *section, int32_t count);
 // A style name programs may use (style "BALL_S_RED"), and the shot-data id it stands for
 DNH_INTEROP_API void Stg_Program_DefineStyle(const char *name, int32_t shotDataId);
 // A uniform of a program: its index (-1 if it has none of that name), how many numbers it holds and whether it is a group uniform
@@ -597,6 +601,10 @@ DNH_INTEROP_API void Stg_StLaser_SetPermitExpand(int32_t handle, int32_t enable)
 DNH_INTEROP_API int32_t Stg_StLaser_GetPermitExpand(int32_t handle);
 // ObjStLaser_GetAngle, in degrees.
 DNH_INTEROP_API double Stg_StLaser_GetAngle(int32_t handle);
+// ObjLaser_GetLength / GetRenderWidth / GetIntersectionWidth: a laser's length and widths in pixels (0 for other objects).
+DNH_INTEROP_API int32_t Stg_Laser_GetLength(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Laser_GetRenderWidth(int32_t handle);
+DNH_INTEROP_API int32_t Stg_Laser_GetIntersectionWidth(int32_t handle);
 
 // SetShotDeleteEventEnable: whether shots that disappear raise the stage event of that kind (`kind` is an Enums.ShotDeleteEffect:
 // 0 immediate, 1 fade, 2 to item; all on by default).

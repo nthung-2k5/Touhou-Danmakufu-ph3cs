@@ -45,6 +45,11 @@ struct ProgramBinding {
   bool cartesian = false; // last moved by VELOCITY: ACCEL and TURN are kept here, not applied
   float accel = 0;
   float turn = 0;
+  // Lasers (laser programs): which kind, and what the engine has no place for
+  enum class Laser : uint8_t { None, Straight, Loose } laser = Laser::None;
+  float length = 0;         // LENGTH with its fraction (the engine keeps whole pixels)
+  float grow = 0;           // straight lasers: GROW, added to LENGTH each frame
+  bool warningHeld = false; // straight lasers: WARNING written true, so the warning line stays until it is written false
   uint16_t emitted = 0;      // bullets emitted in frame emittedFrame (the emit limit is per frame)
   uint32_t emittedFrame = 0;
   Array<uint32_t, bullet::maxStateSlots> state{};

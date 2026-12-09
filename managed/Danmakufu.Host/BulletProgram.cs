@@ -59,6 +59,22 @@ public sealed class BulletProgram
     /// <summary>How many emits the emit limit or the shot cap dropped this stage.</summary>
     public static int DroppedEmits => Stg_Program_DroppedEmits();
 
+    /// <summary>
+    /// Drives a shot that already exists with this program from now on: a laser program a straight or loose laser
+    /// (<c>Shot.CreateStraightLaser</c> / <c>Shot.CreateLooseLaser</c>), a motion program any other shot but a curvy laser. The
+    /// program starts over on it (AGE 0, spawn() next frame). Throws if the program cannot drive that shot (the reason is logged).
+    /// </summary>
+    public unsafe void Drive(Shot shot, ProgramUniforms? uniforms = null, ProgramGroup? group = null)
+    {
+        ArgumentNullException.ThrowIfNull(shot);
+        var section = new List<double>();
+        Encode(section, uniforms, group);
+        double[] values = [.. section];
+        int ok;
+        fixed (double* p = values) ok = Stg_Program_Bind(shot.Handle, p, values.Length);
+        if (ok == 0) throw new InvalidOperationException($"{Name} cannot drive that shot (the reason is in the log)");
+    }
+
     internal void Encode(List<double> into, ProgramUniforms? uniforms, ProgramGroup? group)
     {
         var section = new List<double>();

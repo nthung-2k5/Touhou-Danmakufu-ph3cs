@@ -79,18 +79,20 @@ void addChange(StgMoveObject &object, StgStageController &stage, const DrawnChan
   object.AddPattern(static_cast<uint32_t>(motion.frame), MOVE(pattern));
 }
 
-Rc<StgNormalShotObject> newShot(StgStageController &stage, int32_t &id) {
+template <class Shot> Rc<Shot> newShotOf(StgStageController &stage, int32_t &id) {
   id = -1;
   StgShotManager *shots = stage.GetShotManager();
   if (shots->GetShotCountAll() >= StgShotManager::SHOT_MAX) return nullptr;
 
-  Rc<StgNormalShotObject> obj(new StgNormalShotObject(&stage));
+  Rc<Shot> obj(new Shot(&stage));
   id = stage.GetMainObjectManager()->AddObject(obj);
   if (id < 0) return nullptr;
 
   shots->AddShot(obj);
   return obj;
 }
+
+Rc<StgNormalShotObject> newShot(StgStageController &stage, int32_t &id) { return newShotOf<StgNormalShotObject>(stage, id); }
 
 void place(StgNormalShotObject &obj, float x, float y, float speed, float angle, int32_t shotDataId, int32_t delay,
            int32_t ownerType) {
@@ -104,6 +106,32 @@ void place(StgNormalShotObject &obj, float x, float y, float speed, float angle,
 }
 } // namespace
 
+bool FireSpec::parseProgram(const double *data, const int32_t count, int &program, int &group, Vec<FireUniform> &uniforms,
+                            int &used, String *error) {
+  if (!data || count < PROGRAM) return fail(error, "a bullet program section is too short");
+  program = static_cast<int>(data[0]);
+  group = static_cast<int>(data[1]);
+  const int length = static_cast<int>(data[2]);
+  if (length < 0 || PROGRAM + length > count) return fail(error, "a bullet description's uniforms are malformed");
+  uniforms.clear();
+  const double *at = data + PROGRAM;
+  const double *end = at + length;
+  while (at < end) {
+    if (end - at < 2) return fail(error, "a bullet description's uniforms are malformed");
+    FireUniform uniform;
+    uniform.index = static_cast<int>(at[0]);
+    uniform.lanes = static_cast<int>(at[1]);
+    if (uniform.index < 0 || uniform.lanes < 1 || uniform.lanes > 3 || end - at < 2 + uniform.lanes) {
+      return fail(error, "a bullet description's uniforms are malformed");
+    }
+    for (int i = 0; i < uniform.lanes; ++i) uniform.values[i] = at[2 + i];
+    uniforms.push_back(uniform);
+    at += 2 + uniform.lanes;
+  }
+  used = PROGRAM + length;
+  return true;
+}
+
 bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, String *error) {
   if (!data || count < HEADER + MOTION) return fail(error, "a bullet description is too short");
   const int version = static_cast<int>(data[0]);
@@ -113,25 +141,9 @@ bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, Str
   int motions = HEADER;
   if (version == 2) {
     if (count < HEADER + PROGRAM + MOTION) return fail(error, "a bullet description is too short");
-    out.program = static_cast<int>(data[11]);
-    out.group = static_cast<int>(data[12]);
-    const int length = static_cast<int>(data[13]);
-    if (length < 0 || HEADER + PROGRAM + length > count) return fail(error, "a bullet description's uniforms are malformed");
-    const double *at = data + HEADER + PROGRAM;
-    const double *end = at + length;
-    while (at < end) {
-      if (end - at < 2) return fail(error, "a bullet description's uniforms are malformed");
-      FireUniform uniform;
-      uniform.index = static_cast<int>(at[0]);
-      uniform.lanes = static_cast<int>(at[1]);
-      if (uniform.index < 0 || uniform.lanes < 1 || uniform.lanes > 3 || end - at < 2 + uniform.lanes) {
-        return fail(error, "a bullet description's uniforms are malformed");
-      }
-      for (int i = 0; i < uniform.lanes; ++i) uniform.values[i] = at[2 + i];
-      out.uniforms.push_back(uniform);
-      at += 2 + uniform.lanes;
-    }
-    motions = HEADER + PROGRAM + length;
+    int used = 0;
+    if (!parseProgram(data + HEADER, count - HEADER, out.program, out.group, out.uniforms, used, error)) return false;
+    motions = HEADER + used;
   }
   if (count - motions < MOTION || (count - motions) % MOTION != 0) {
     return fail(error, "a bullet description has a partial motion");
@@ -233,6 +245,42 @@ int32_t danmakufu::stg::createShotA1(StgStageController &stage, const float x, c
   Rc<StgNormalShotObject> obj = newShot(stage, id);
   if (!obj) return -1;
   place(*obj, x, y, speed, angle, shotDataId, delay, ownerType);
+  return id;
+}
+
+int32_t danmakufu::stg::createLooseLaserA1(StgStageController &stage, const float x, const float y, const float speed,
+                                           const float angle, const int32_t length, const int32_t width,
+                                           const int32_t shotDataId, const int32_t delay, const int32_t ownerType) {
+  int32_t id;
+  Rc<StgLooseLaserObject> obj = newShotOf<StgLooseLaserObject>(stage, id);
+  if (!obj) return -1;
+  obj->SetX(x);
+  obj->SetY(y);
+  obj->SetSpeed(speed);
+  obj->SetDirectionAngle(Math::DegreeToRadian(angle));
+  obj->SetLength(length);
+  obj->SetRenderWidth(width);
+  obj->SetShotDataID(shotDataId);
+  obj->SetDelay(delay);
+  obj->SetOwnerType(ownerType);
+  return id;
+}
+
+int32_t danmakufu::stg::createStraightLaserA1(StgStageController &stage, const float x, const float y, const float angle,
+                                              const int32_t length, const int32_t width, const int32_t deleteFrame,
+                                              const int32_t shotDataId, const int32_t delay, const int32_t ownerType) {
+  int32_t id;
+  Rc<StgStraightLaserObject> obj = newShotOf<StgStraightLaserObject>(stage, id);
+  if (!obj) return -1;
+  obj->SetX(x);
+  obj->SetY(y);
+  obj->SetLaserAngle(Math::DegreeToRadian(angle));
+  obj->SetLength(length);
+  obj->SetRenderWidth(width);
+  if (deleteFrame > 0) obj->SetAutoDeleteFrame(deleteFrame); // 0 = never: handed on as it is, it would fade out at once
+  obj->SetShotDataID(shotDataId);
+  obj->SetDelay(delay);
+  obj->SetOwnerType(ownerType);
   return id;
 }
 

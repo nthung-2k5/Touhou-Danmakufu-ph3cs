@@ -91,4 +91,13 @@ public sealed partial class Shot
 
     /// <summary>ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with <see cref="ConfigureLaser"/>).</summary>
     public double LaserAngle => Stg_StLaser_GetAngle(Handle);
+
+    /// <summary>ObjLaser_GetLength: a laser's length in pixels (set it with <see cref="ConfigureLaser"/>).</summary>
+    public int LaserLength => Stg_Laser_GetLength(Handle);
+
+    /// <summary>ObjLaser_GetRenderWidth: a laser's drawn width in pixels.</summary>
+    public int LaserWidth => Stg_Laser_GetRenderWidth(Handle);
+
+    /// <summary>ObjLaser_GetIntersectionWidth: the width of a laser that hurts, in pixels.</summary>
+    public int LaserHitWidth => Stg_Laser_GetIntersectionWidth(Handle);
 }

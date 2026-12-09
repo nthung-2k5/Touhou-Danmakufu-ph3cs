@@ -80,6 +80,9 @@ struct FireSpec {
   // then the start motion and each change, MOTION doubles each: kind, frame, aim, then (mode, a, b) for speed, angle,
   // acceleration, max speed and angular velocity. False (with the reason in `error`) for anything malformed.
   static bool parse(const double *data, int32_t count, FireSpec &out, String *error = nullptr);
+  // The program section alone ([11] onwards above: program, group, L, then the uniforms); `used` is how many doubles it took
+  static bool parseProgram(const double *data, int32_t count, int &program, int &group, Vec<FireUniform> &uniforms, int &used,
+                           String *error = nullptr);
   // A motion alone (the part after the header): the start, then each change. Same rules as in parse.
   static bool parseMotion(const double *data, int32_t count, FireMotion &start, Vec<FireMotion> &changes,
                           String *error = nullptr);
@@ -99,6 +102,11 @@ void move(StgStageController &stage, StgMoveObject &object, const FireMotion &st
 // The same as CreateShotA1 / CreateShotA2: -1 if the shot cap is reached.
 int32_t createShotA1(StgStageController &stage, float x, float y, float speed, float angle, int32_t shotDataId, int32_t delay,
                      int32_t ownerType);
+// The same as CreateLooseLaserA1 / CreateStraightLaserA1: -1 if the shot cap is reached.
+int32_t createLooseLaserA1(StgStageController &stage, float x, float y, float speed, float angle, int32_t length, int32_t width,
+                           int32_t shotDataId, int32_t delay, int32_t ownerType);
+int32_t createStraightLaserA1(StgStageController &stage, float x, float y, float angle, int32_t length, int32_t width,
+                              int32_t deleteFrame, int32_t shotDataId, int32_t delay, int32_t ownerType);
 int32_t createShotA2(StgStageController &stage, float x, float y, float speed, float angle, float acceleration, float maxSpeed,
                      float angularVelocity, int32_t shotDataId, int32_t delay, int32_t ownerType);
 

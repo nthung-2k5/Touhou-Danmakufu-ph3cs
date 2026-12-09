@@ -521,6 +521,8 @@ public:
 
   // A bullet program (Stg/StgProgram.hpp) drives this shot, or null
   danmakufu::stg::ProgramBinding *GetProgram() { return program_.get(); }
+  // Out of the auto-delete area (or back in): true if a program's leave() hook takes over the deletion (after collision, once per exit)
+  bool _LeaveByProgram(bool outside);
   void SetProgram(Box<danmakufu::stg::ProgramBinding> program);
   // The player grazed it this frame (StgPlayerObject counts the graze)
   void NotifyGrazed();

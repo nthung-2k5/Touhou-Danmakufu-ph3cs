@@ -186,6 +186,12 @@ property(Shot, "laserExpand",
 -- ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only).
 property(Shot, "laserAngle", function(self) return native.Stg_StLaser_GetAngle(self.handle) end, nil)
 
+-- ObjLaser_GetLength / GetRenderWidth / GetIntersectionWidth: a laser's length, drawn width and hurting width in pixels (set them
+-- with configureLaser; read-only).
+property(Shot, "laserLength", function(self) return native.Stg_Laser_GetLength(self.handle) end, nil)
+property(Shot, "laserWidth", function(self) return native.Stg_Laser_GetRenderWidth(self.handle) end, nil)
+property(Shot, "laserHitWidth", function(self) return native.Stg_Laser_GetIntersectionWidth(self.handle) end, nil)
+
 -- SetShotDeleteEventEnable: whether shots that disappear in this way (an Enums.ShotDeleteEffect) raise their stage event
 -- (Events.shotDeleted). All are on at the start.
 function Shot.setDeleteEvent(effect, enabled) native.Stg_SetShotDeleteEventEnable(effect, enabled and 1 or 0) end

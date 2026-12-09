@@ -1159,12 +1159,20 @@ Bullet programs: small programs in their own language that run natively on every
 - `Program.droppedEmits(): number` - How many emits the emit limit or the shot cap dropped this stage.
 - `Program.group(): Group` - A new group for this stage.
 
+### Type `DriveOptions`
+
+| field | type | |
+| --- | --- | --- |
+| `uniforms` | `{ [string]: number \| boolean \| Style.Style \| { number } }?` | The program's batch uniforms by name, as for Shot.fire |
+| `group` | `Group?` | The group whose group uniforms steer it |
+
 ### Type `Program`
 
 | field | type | |
 | --- | --- | --- |
 | `id` | `number` |  |
 | `name` | `string` |  |
+| `drive` | `(self: Program, shot: { handle: number }, options: DriveOptions?) -> ()` | Drives a shot that already exists with this program from now on: a laser program a straight or loose laser (Shot.createStraightLaser / Shot.createLooseLaser), a motion program any other shot but a curvy laser. The program starts over on it (AGE 0, spawn() next frame). Errors if the program cannot drive that shot. |
 
 ### Type `Group`
 
@@ -1460,6 +1468,9 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `setLaserDelayScale` | `(self: Shot, sourceScale: number, endScale: number) -> ()` | ObjStLaser_SetDelayScale: the size of a straight laser's start and end clouds (1 and 1 by default). |
 | `laserExpand` | `boolean` | ObjStLaser_SetPermitExpand / GetPermitExpand: whether a straight laser widens to its full width once its delay is over (true by default; false keeps it a thin warning line). |
 | `laserAngle` | `number` | ObjStLaser_GetAngle: the heading of a straight laser in degrees (set it with configureLaser; read-only). |
+| `laserLength` | `number` | ObjLaser_GetLength / GetRenderWidth / GetIntersectionWidth: a laser's length, drawn width and hurting width in pixels (read-only; set them with configureLaser). |
+| `laserWidth` | `number` |  |
+| `laserHitWidth` | `number` |  |
 | `delay` | `number` | ObjShot_SetDelay / GetDelay: the frames the shot spends in its spawn animation, before it moves and can hurt. |
 | `graphic` | `number` | ObjShot_SetGraphic: changes the shot-data id the shot is drawn with (write-only; read it back with imageId). |
 | `owner` | `number` | ObjShot_SetOwnerType: whose shot it is, an Enums.ShotOwner (Player or Enemy) (write-only). |

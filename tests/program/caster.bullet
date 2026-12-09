@@ -1,0 +1,10 @@
+bullet_type motion;
+// Emits two lasers and goes: a straight one (emitted at rest) and a loose one (emitted moving)
+program beam = "beam.bullet";
+void update() {
+    at(1) {
+        emit("BEAM_RED", POSITION, beam, 0.0, 90.0);
+        emit("BEAM_BLUE", POSITION, beam, 2.0, 0.0);
+        DELETE = true;
+    }
+}

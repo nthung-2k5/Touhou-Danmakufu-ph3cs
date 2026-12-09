@@ -357,9 +357,18 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
     return false;
   }
   const bullet::CompiledProgram &code = library.program(programId);
-  if (code.kind == bullet::ProgramKind::Laser) {
-    DNH_LOG_ERROR("fire: {}: laser programs run on lasers, which programs do not drive yet", code.path);
-    return false;
+  // A laser program drives straight and loose lasers, a motion program the other shots
+  const bool laserProgram = code.kind == bullet::ProgramKind::Laser;
+  for (StgShotObject *shot : shots) {
+    if (dynamic_cast<StgCurveLaserObject *>(shot)) {
+      DNH_LOG_ERROR("{}: curvy lasers do not run programs", code.path);
+      return false;
+    }
+    if (laserProgram != (dynamic_cast<StgLaserObject *>(shot) != nullptr)) {
+      DNH_LOG_ERROR("{}: a {} program drives {}", code.path, laserProgram ? "laser" : "motion",
+                    laserProgram ? "straight and loose lasers" : "bullets, not lasers");
+      return false;
+    }
   }
   Program &program = programSlot(programId);
   if (program.styles.size() != code.styleNames.size()) {
@@ -409,6 +418,10 @@ bool ProgramRunner::bindShots(StgStageController &stage, const int32_t programId
     binding->originX = x;
     binding->originY = y;
     binding->hasLeave = hasLeave;
+    if (auto *laser = dynamic_cast<StgLaserObject *>(shot)) {
+      binding->laser = dynamic_cast<StgStraightLaserObject *>(shot) ? ProgramBinding::Laser::Straight : ProgramBinding::Laser::Loose;
+      binding->length = static_cast<float>(laser->GetLength());
+    }
     // The motion's later changes are the program's to make; the preset keeps them
     if (!program.preset) shot->ClearScheduledPatterns();
     program.shots.push_back({shot->GetObjectID(), binding->serial, row});
@@ -552,6 +565,19 @@ void ProgramRunner::runHook(StgStageController &stage, Program &program, const b
     if (auto *normal = dynamic_cast<StgNormalShotObject *>(&shot)) {
       cols[col(Column::Spin)][i] = fbits(static_cast<float>(normal->GetGraphicAngularVelocity() * radToDeg));
     }
+    if (auto *laser = dynamic_cast<StgLaserObject *>(&shot)) {
+      // The engine keeps whole pixels: LENGTH keeps its fraction unless a script changed the length meanwhile
+      if (std::lround(b.length) != laser->GetLength()) b.length = static_cast<float>(laser->GetLength());
+      cols[col(Column::Length)][i] = fbits(b.length);
+      cols[col(Column::Width)][i] = fbits(static_cast<float>(laser->GetRenderWidth()));
+      if (auto *straight = dynamic_cast<StgStraightLaserObject *>(laser)) {
+        // A straight laser points by its own angle and turns by the program's TURN
+        cols[col(Column::Angle)][i] = fbits(static_cast<float>(straight->GetLaserAngle() * radToDeg));
+        cols[col(Column::Turn)][i] = fbits(b.turn);
+        cols[col(Column::Grow)][i] = fbits(b.grow);
+      }
+      cols[col(Column::Warning)][i] = shot.GetDelay() > 0 ? 1u : 0u;
+    }
     cols[col(Column::Grazeable)][i] = shot.IsGrazeable() ? 1u : 0u;
     cols[col(Column::Collides)][i] = shot.IsIntersectionEnable() ? 1u : 0u;
     cols[col(Column::Delete)][i] = pass == Pass::Leave ? 1u : 0u;
@@ -605,9 +631,38 @@ void ProgramRunner::runHook(StgStageController &stage, Program &program, const b
       shot.SetY(static_cast<float>(shot.position[1]));
     }
 
-    const bool velocity = changed(Column::VelocityX, i) || changed(Column::VelocityY, i);
-    const bool motion = velocity || changed(Column::Speed, i) || changed(Column::Angle, i) || changed(Column::Accel, i) ||
-                        changed(Column::MaxSpeed, i) || changed(Column::Turn, i) || changed(Column::MoveMode, i);
+    auto *laser = dynamic_cast<StgLaserObject *>(&shot);
+    auto *straight = dynamic_cast<StgStraightLaserObject *>(&shot);
+    if (straight) {
+      // A straight laser moves only by POSITION: its ANGLE is where it points, TURN and GROW act each frame
+      if (changed(Column::Angle, i)) straight->SetLaserAngle(bitsf(cols[col(Column::Angle)][i]) * degToRad);
+      if (changed(Column::Turn, i)) b.turn = bitsf(cols[col(Column::Turn)][i]);
+      if (changed(Column::Grow, i)) b.grow = bitsf(cols[col(Column::Grow)][i]);
+      if (changed(Column::Warning, i)) {
+        b.warningHeld = cols[col(Column::Warning)][i] != 0;
+        shot.SetDelay(b.warningHeld ? std::max(shot.GetDelay(), 2) : 0);
+      }
+    }
+    if (laser) {
+      if (changed(Column::Length, i)) {
+        b.length = std::max(bitsf(cols[col(Column::Length)][i]), 0.0f);
+        laser->SetLength(static_cast<int>(std::lround(b.length)));
+      }
+      if (changed(Column::Width, i)) {
+        // The hitbox keeps its share of the drawn width
+        const int before = laser->GetRenderWidth();
+        const int hit = laser->GetIntersectionWidth();
+        const float width = std::max(bitsf(cols[col(Column::Width)][i]), 0.0f);
+        laser->SetRenderWidth(static_cast<int>(std::lround(width)));
+        laser->SetIntersectionWidth(static_cast<int>(
+          std::lround(before > 0 ? width * static_cast<float>(hit) / static_cast<float>(before) : width / 4.0f)));
+      }
+    }
+
+    const bool velocity = !straight && (changed(Column::VelocityX, i) || changed(Column::VelocityY, i));
+    const bool motion = !straight && (velocity || changed(Column::Speed, i) || changed(Column::Angle, i) ||
+                                      changed(Column::Accel, i) || changed(Column::MaxSpeed, i) || changed(Column::Turn, i) ||
+                                      changed(Column::MoveMode, i));
     if (motion) {
       StgMovePattern_Angle *angle = anglePattern(shot);
       const bool cartesian = cols[col(Column::MoveMode)][i] != 0;
@@ -687,6 +742,20 @@ void ProgramRunner::runHook(StgStageController &stage, Program &program, const b
 
 // ------------------------------------------------------------------------------------------------------------- steps
 
+namespace {
+// What a straight laser does each frame that the engine has no place for: TURN, GROW, and a warning line held by WARNING
+void stepStraightLaser(StgStraightLaserObject &laser, ProgramBinding &b) {
+  if (b.turn != 0) laser.SetLaserAngle(laser.GetLaserAngle() + static_cast<double>(b.turn) * degToRad);
+  if (b.grow != 0) {
+    if (std::lround(b.length) != laser.GetLength()) b.length = static_cast<float>(laser.GetLength());
+    b.length = std::max(b.length + b.grow, 0.0f);
+    laser.SetLength(static_cast<int>(std::lround(b.length)));
+  }
+  // (the engine counts the delay down before the programs step: kept above 1, the line stays)
+  if (b.warningHeld) laser.SetDelay(std::max(laser.GetDelay(), 2));
+}
+} // namespace
+
 void ProgramRunner::runPrograms(StgStageController &stage) {
   if (mPrograms.empty()) return;
   const bool any = std::ranges::any_of(mPrograms, [](const Box<Program> &program) { return program->stepHooks; });
@@ -714,9 +783,15 @@ void ProgramRunner::runPrograms(StgStageController &stage) {
         continue;
       }
       program.shots[write++] = entry;
-      if (shot->GetDelay() > 0 || shot->IsFading()) continue;
+      // A straight laser's warning line is the program's too (WARNING); other shots start once their delay is over
+      const bool straight = binding->laser == ProgramBinding::Laser::Straight;
+      if ((shot->GetDelay() > 0 && !straight) || shot->IsFading()) continue;
       active.push_back(shot);
-      if (!binding->spawned) fresh.push_back(shot);
+      if (!binding->spawned) {
+        fresh.push_back(shot);
+      } else if (straight) {
+        stepStraightLaser(static_cast<StgStraightLaserObject &>(*shot), *binding);
+      }
     }
     program.shots.resize(write);
     if (!program.preset) mStats.bullets += active.size();
@@ -780,11 +855,18 @@ void ProgramRunner::spawnEmits(StgStageController &stage) {
       if (static_cast<size_t>(request.program) < children.size()) child = children[static_cast<size_t>(request.program)];
     }
 
+    // A laser program's children are lasers: straight ones emitted at rest, loose ones moving at their speed. They start with
+    // no length and no width, which their spawn() gives them.
+    const bool laser = child >= 0 && library.program(child).kind == bullet::ProgramKind::Laser;
     made.clear();
     bool full = false;
     for (int32_t i = 0; i < request.count; ++i) {
-      const int32_t id = createShotA1(stage, request.x, request.y, request.speed, bullet::emitAngle(request, i), request.style,
-                                      0, pending.owner);
+      const float angle = bullet::emitAngle(request, i);
+      const int32_t id =
+        !laser                ? createShotA1(stage, request.x, request.y, request.speed, angle, request.style, 0, pending.owner)
+        : request.speed == 0 ? createStraightLaserA1(stage, request.x, request.y, angle, 0, 0, 0, request.style, 0, pending.owner)
+                              : createLooseLaserA1(stage, request.x, request.y, request.speed, angle, 0, 0, request.style, 0,
+                                                   pending.owner);
       if (id < 0) {
         full = true;
         break;

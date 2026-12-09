@@ -776,17 +776,22 @@ void StgShotObject::_DeleteInAutoClip() {
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
   irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
-  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])})) {
-    // A program with a leave() hook decides after collision (ProgramRunner::afterCollision), once per exit
-    if (program_ && program_->hasLeave) {
-      if (!program_->outside) program_->leaving = true;
-      return;
-    }
-    auto objectManager = stageController_->GetMainObjectManager();
-    objectManager->DeleteObject(this);
-  } else if (program_) {
+  const bool outside = !rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])});
+  if (_LeaveByProgram(outside) || !outside) return;
+  auto objectManager = stageController_->GetMainObjectManager();
+  objectManager->DeleteObject(this);
+}
+
+bool StgShotObject::_LeaveByProgram(const bool outside) {
+  if (!program_) return false;
+  if (!outside) {
     program_->outside = false;
+    return false;
   }
+  // A program with a leave() hook decides after collision (ProgramRunner::afterCollision), once per exit
+  if (!program_->hasLeave) return false;
+  if (!program_->outside) program_->leaving = true;
+  return true;
 }
 
 void StgShotObject::_DeleteInFadeDelete() {
@@ -1767,11 +1772,11 @@ void StgLooseLaserObject::_DeleteInAutoClip() {
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
   irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
-  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
-      !rcDeleteClip.contains(ivec2{static_cast<int>(posTail_[0]), static_cast<int>(posTail_[1])})) {
-    auto objectManager = stageController_->GetMainObjectManager();
-    objectManager->DeleteObject(this);
-  }
+  const bool outside = !rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
+                       !rcDeleteClip.contains(ivec2{static_cast<int>(posTail_[0]), static_cast<int>(posTail_[1])});
+  if (_LeaveByProgram(outside) || !outside) return;
+  auto objectManager = stageController_->GetMainObjectManager();
+  objectManager->DeleteObject(this);
 }
 
 bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {
@@ -1976,11 +1981,11 @@ void StgStraightLaserObject::_DeleteInAutoClip() {
   double posXE = position[0] + length_ * move_.x;
   double posYE = position[1] + length_ * move_.y;
 
-  if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
-      !rcDeleteClip.contains(ivec2{static_cast<int>(posXE), static_cast<int>(posYE)})) {
-    auto objectManager = stageController_->GetMainObjectManager();
-    objectManager->DeleteObject(this);
-  }
+  const bool outside = !rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
+                       !rcDeleteClip.contains(ivec2{static_cast<int>(posXE), static_cast<int>(posYE)});
+  if (_LeaveByProgram(outside) || !outside) return;
+  auto objectManager = stageController_->GetMainObjectManager();
+  objectManager->DeleteObject(this);
 }
 
 bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotData) {

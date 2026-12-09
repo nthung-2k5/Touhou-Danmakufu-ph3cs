@@ -1,0 +1,3 @@
+bullet_type laser;
+// A laser emitted by caster.bullet: emitted lasers start with no length and no width, so spawn() gives them
+void spawn() { LENGTH = 64.0; WIDTH = 8.0; }
