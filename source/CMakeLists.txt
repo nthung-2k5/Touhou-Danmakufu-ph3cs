@@ -2,6 +2,7 @@
 # Libraries
 # ---------------------------------------------------------------------------
 add_subdirectory(Core)
+add_subdirectory(BulletProgram)
 add_subdirectory(ScriptCore)
 add_subdirectory(ScriptLuau)
 add_subdirectory(Windowing)

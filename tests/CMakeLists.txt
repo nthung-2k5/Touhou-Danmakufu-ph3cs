@@ -20,6 +20,7 @@ add_executable(DnhTests
     native/ArchiveTest.cpp
     native/AssetManagerTest.cpp
     native/BinaryIOTest.cpp
+    native/BulletProgramTest.cpp
     native/CollisionTest.cpp
     native/CommonDataTest.cpp
     native/ConfigurationTest.cpp
@@ -59,6 +60,7 @@ target_link_libraries(DnhTests PRIVATE
     DnhCore
     DnhArchive::Reader
     DnhArchive::Writer
+    DnhBulletProgram
     DnhConfiguration
     DnhScriptCore
     DnhScriptLuau
