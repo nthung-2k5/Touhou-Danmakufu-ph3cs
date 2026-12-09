@@ -12,7 +12,7 @@ using namespace danmakufu;
 
 namespace {
 constexpr Str MAGIC = "DNHR";
-constexpr u8 VERSION = 3; // 1 had no common data and no user data, 2 no bullet program record
+constexpr u8 VERSION = 2; // 1 had no common data and no user data
 
 // .NET ticks (100 ns) of 1970-01-01 00:00:00
 constexpr i64 UNIX_EPOCH_TICKS = 621355968000000000LL;
@@ -107,14 +107,16 @@ Vec<byte> ReplayFile::serialize() const {
       out.putI32(static_cast<i32>(blob.size()));
       out.putRaw({reinterpret_cast<const byte *>(blob.data()), blob.size()});
     }
-
-    // -1: no record (recorded before programs)
-    out.putI32(stage.programs ? static_cast<i32>(stage.programs->size()) : -1);
-    if (stage.programs) out.putRaw({reinterpret_cast<const byte *>(stage.programs->data()), stage.programs->size()});
   }
 
   out.putI32(static_cast<i32>(userData.size()));
   out.putRaw({reinterpret_cast<const byte *>(userData.data()), userData.size()});
+
+  // The bullet program records, one a stage, after everything else: a file written before them simply ends here.
+  for (const StageReplay &stage : stages) {
+    out.putI32(stage.programs ? static_cast<i32>(stage.programs->size()) : -1); // -1: none (recorded without programs)
+    if (stage.programs) out.putRaw({reinterpret_cast<const byte *>(stage.programs->data()), stage.programs->size()});
+  }
   return out.bytes();
 }
 
@@ -171,14 +173,6 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
           stage.commonData[MOVE(name)] = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
         }
       }
-      if (version >= 3) {
-        const i32 length = in.getI32();
-        if (length < -1 || length > MAX_BLOB_BYTES || (length > 0 && static_cast<usize>(length) > in.remaining())) return {};
-        if (length >= 0) {
-          const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
-          stage.programs = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
-        }
-      }
 
       file.stages.push_back(MOVE(stage));
     }
@@ -188,6 +182,18 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
       if (length < 0 || length > MAX_BLOB_BYTES || static_cast<usize>(length) > in.remaining()) return {};
       const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
       file.userData.assign(reinterpret_cast<const char *>(blob.data()), blob.size());
+
+      // Bullet program records, when the file has them (it was written since they exist)
+      if (in.remaining() > 0) {
+        for (StageReplay &stage : file.stages) {
+          const i32 length = in.getI32();
+          if (length < -1 || length > MAX_BLOB_BYTES || (length > 0 && static_cast<usize>(length) > in.remaining())) return {};
+          if (length >= 0) {
+            const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
+            stage.programs = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
+          }
+        }
+      }
     }
     return file;
   } catch (const FormatError &) {

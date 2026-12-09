@@ -87,6 +87,60 @@ public static class CommonData
         }
     }
 
+    // An area's values as bytes: what its file holds, and what a replay keeps of it
+    internal static byte[] Encode(IReadOnlyDictionary<string, object>? values)
+    {
+        using var bytes = new MemoryStream();
+        using (var writer = new BinaryWriter(bytes, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write(Magic);
+            writer.Write(Version);
+            writer.Write(values?.Count ?? 0);
+            if (values is not null)
+            {
+                foreach (var (key, value) in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) // stable bytes
+                {
+                    writer.Write(key);
+                    WriteValue(writer, value);
+                }
+            }
+        }
+        return bytes.ToArray();
+    }
+
+    // The values Encode wrote, or null if the bytes are not an area
+    internal static Dictionary<string, object>? Decode(byte[] bytes)
+    {
+        try
+        {
+            using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
+            if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version) return null;
+
+            int count = reader.ReadInt32();
+            if (count < 0 || count > bytes.Length) return null;
+            var values = new Dictionary<string, object>(StringComparer.Ordinal);
+            for (int i = 0; i < count; i++) values[reader.ReadString()] = ReadValue(reader);
+            return values;
+        }
+        catch (Exception ex) when (ex is EndOfStreamException or InvalidDataException or IOException)
+        {
+            return null;
+        }
+    }
+
+    // GetAreaCommonData and its kin: the value of key as a T, or fallback if it is missing or of another type
+    internal static T Get<T>(IReadOnlyDictionary<string, object>? values, string key, T fallback)
+    {
+        if (values is not null && values.TryGetValue(key, out object? value))
+        {
+            if (value is T typed) return typed;
+            if (value is double number && typeof(T) == typeof(int)) return (T)(object)(int)number;
+            if (value is double asFloat && typeof(T) == typeof(float)) return (T)(object)(float)asFloat;
+            if (value is double asLong && typeof(T) == typeof(long)) return (T)(object)(long)asLong;
+        }
+        return fallback;
+    }
+
     internal static void WriteValue(BinaryWriter writer, object value)
     {
         switch (value)
@@ -171,17 +225,7 @@ public readonly struct CommonDataArea
     }
 
     /// <summary>GetAreaCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
-    public T Get<T>(string key, T fallback)
-    {
-        if (Values is { } values && values.TryGetValue(key, out object? value))
-        {
-            if (value is T typed) return typed;
-            if (value is double number && typeof(T) == typeof(int)) return (T)(object)(int)number;
-            if (value is double asFloat && typeof(T) == typeof(float)) return (T)(object)(float)asFloat;
-            if (value is double asLong && typeof(T) == typeof(long)) return (T)(object)(long)asLong;
-        }
-        return fallback;
-    }
+    public T Get<T>(string key, T fallback) => CommonData.Get(Values, key, fallback);
 
     /// <summary>IsExistAreaCommonData.</summary>
     public bool Contains(string key) => Values?.ContainsKey(key) == true;
@@ -204,17 +248,7 @@ public readonly struct CommonDataArea
         path ??= CommonData.DefaultPath(Name);
         if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
 
-        using var writer = new BinaryWriter(File.Create(path));
-        writer.Write(CommonData.Magic);
-        writer.Write(CommonData.Version);
-
-        var values = Values ?? [];
-        writer.Write(values.Count);
-        foreach (var (key, value) in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) // stable files
-        {
-            writer.Write(key);
-            CommonData.WriteValue(writer, value);
-        }
+        File.WriteAllBytes(path, CommonData.Encode(Values));
     }
 
     /// <summary>
@@ -223,21 +257,44 @@ public readonly struct CommonDataArea
     /// </summary>
     public bool Load(string? path = null)
     {
+        byte[] bytes;
         try
         {
-            using var reader = new BinaryReader(File.OpenRead(path ?? CommonData.DefaultPath(Name)));
-            if (reader.ReadUInt32() != CommonData.Magic || reader.ReadInt32() != CommonData.Version) return false;
-
-            int count = reader.ReadInt32();
-            var loaded = new Dictionary<string, object>(StringComparer.Ordinal);
-            for (int i = 0; i < count; i++) loaded[reader.ReadString()] = CommonData.ReadValue(reader);
-
-            CommonData.Store[Name] = loaded;
-            return true;
+            bytes = File.ReadAllBytes(path ?? CommonData.DefaultPath(Name));
         }
-        catch (Exception ex) when (ex is IOException or EndOfStreamException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
         }
+        if (CommonData.Decode(bytes) is not { } loaded) return false;
+        CommonData.Store[Name] = loaded;
+        return true;
+    }
+
+    /// <summary>
+    /// SaveCommonDataAreaToReplayFile: keeps the area, as it is now, in the replay the running stage records, so playing it back can
+    /// start from the same values (<see cref="LoadFromReplay"/>). False when the stage records nothing, or the replay cannot hold it.
+    /// </summary>
+    public bool SaveToReplay()
+    {
+        if (StageRun.Active?.Replay is not { Playing: false } replay) return false;
+        if (!replay.CommonData.ContainsKey(Name) && replay.CommonData.Count >= ReplayFile.MaxAreasPerStage) return false;
+
+        byte[] bytes = CommonData.Encode(Values);
+        if (bytes.Length > ReplayFile.MaxBlobBytes) return false;
+        replay.CommonData[Name] = bytes;
+        return true;
+    }
+
+    /// <summary>
+    /// LoadCommonDataAreaFromReplayFile: replaces the area with what the running stage's replay kept of it (<see cref="SaveToReplay"/>);
+    /// false (and the area untouched) when the stage has no replay or the replay kept no such area.
+    /// </summary>
+    public bool LoadFromReplay()
+    {
+        if (StageRun.Active?.Replay is not { } replay || !replay.CommonData.TryGetValue(Name, out byte[]? bytes)) return false;
+        if (CommonData.Decode(bytes) is not { } loaded) return false;
+        CommonData.Store[Name] = loaded;
+        return true;
     }
 }

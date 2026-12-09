@@ -101,7 +101,7 @@ TEST_CASE("replay file: the header follows the documented layout") {
   const Vec<byte> data = file.serialize();
 
   CHECK(String{reinterpret_cast<const char *>(data.data()), 4} == "DNHR");
-  CHECK(data[4] == 3);         // version
+  CHECK(data[4] == 2);         // version
   CHECK(data[5] == 1);         // "u": length 1
   CHECK(data[6] == 'u');
   CHECK(data[7] == 0);         // player name: empty
@@ -137,7 +137,7 @@ TEST_CASE("replay file: a missing file, a foreign file and a newer version are n
   CHECK_FALSE(ReplayFile::load(dir / "text.rpy").has_value());
 
   Vec<byte> newer = sample().serialize();
-  newer[4] = 4;
+  newer[4] = 3;
   CHECK_FALSE(ReplayFile::parse(newer).has_value());
 
   Vec<byte> wrongMagic = sample().serialize();
@@ -145,13 +145,35 @@ TEST_CASE("replay file: a missing file, a foreign file and a newer version are n
   CHECK_FALSE(ReplayFile::parse(wrongMagic).has_value());
 }
 
+// The bullet program records end the file: one i32 a stage, and the text of those that have one
+static usize programRecordBytes(const ReplayFile &file) {
+  usize bytes = 0;
+  for (const StageReplay &stage : file.stages) bytes += 4 + (stage.programs ? stage.programs->size() : 0);
+  return bytes;
+}
+
 TEST_CASE("replay file: a truncated file is refused at every length") {
-  const Vec<byte> data = sample().serialize();
+  const ReplayFile original = sample();
+  const Vec<byte> data = original.serialize();
+  const usize withoutPrograms = data.size() - programRecordBytes(original); // where a file from before programs ends
   for (usize length = 0; length < data.size(); ++length) {
+    if (length == withoutPrograms) continue;
     CAPTURE(length);
     CHECK_FALSE(ReplayFile::parse(ReadOnlySpan<byte>{data.data(), length}).has_value());
   }
   CHECK(ReplayFile::parse(data).has_value());
+}
+
+TEST_CASE("replay file: a version 2 file from before bullet programs reads, with no records") {
+  const ReplayFile original = sample();
+  const Vec<byte> data = original.serialize();
+  const Option<ReplayFile> back = ReplayFile::parse(ReadOnlySpan<byte>{data.data(), data.size() - programRecordBytes(original)});
+  REQUIRE(back.has_value());
+  REQUIRE(back->stages.size() == 2);
+  CHECK_FALSE(back->stages[0].programs.has_value());
+  CHECK_FALSE(back->stages[1].programs.has_value());
+  CHECK(back->stages[1].commonData == original.stages[1].commonData);
+  CHECK(back->userData == original.userData);
 }
 
 TEST_CASE("replay file: counts that cannot be true are refused before they size anything") {

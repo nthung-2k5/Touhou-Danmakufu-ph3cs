@@ -50,6 +50,12 @@ public sealed class StageRun
 
     private readonly StageReplay? _replay;
 
+    /// <summary>The stage running now (one runs at a time), for what its scripts keep in its replay.</summary>
+    internal static StageRun? Active { get; private set; }
+
+    /// <summary>What the stage records into, or plays back.</summary>
+    internal StageReplay? Replay => _replay;
+
     /// <summary>True while a recorded stage is being played back.</summary>
     public bool IsReplay => _replay is { Playing: true };
 
@@ -63,6 +69,7 @@ public sealed class StageRun
         PlayerChoice? player = null)
     {
         _replay = replay;
+        Active = this;
         try
         {
             if (replay is not null) StartReplay(replay, $"stage {script.GetType().Name}");
@@ -280,6 +287,7 @@ public sealed class StageRun
             }
             ReplayInput.Stop();
         }
+        if (Active == this) Active = null;
         ReleasePause();
         _tasks.Clear();
         _framework.Clear();
@@ -291,6 +299,7 @@ public sealed class StageRun
     /// <summary>Stops everything without a result - the scheduler dropping a script mid-stage.</summary>
     internal void Release(bool resetStage)
     {
+        if (Active == this) Active = null;
         ReleasePause();
         _tasks.Clear();
         _framework.Clear();

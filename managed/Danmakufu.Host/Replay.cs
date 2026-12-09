@@ -31,17 +31,20 @@ public sealed class StageReplay
     /// changed program would make it drift. Null for a replay older than programs.
     /// </summary>
     internal byte[]? Programs { get; set; }
+
+    /// <summary>The common data areas the stage kept (<see cref="CommonDataArea.SaveToReplay"/>), by name, as bytes.</summary>
+    internal Dictionary<string, byte[]> CommonData { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>One saved replay: who played, what the result was, and the recording of each stage played.</summary>
 public sealed class ReplayFile
 {
     private const string Magic = "DNHR";
-    private const byte Version = 3; // 1 had no common data and no user data, 2 no bullet program record
+    private const byte Version = 2; // 1 had no common data and no user data
 
-    // What a file may hold of the engine's own replays (common data areas and user data: kept by the Luau side, skipped here)
-    private const int MaxAreasPerStage = 256;
-    private const int MaxBlobBytes = 1 << 24;
+    // What a stage may keep of common data, and how big one area or the user data may be
+    internal const int MaxAreasPerStage = 256;
+    internal const int MaxBlobBytes = 1 << 24;
 
     // Sanity limits for what a file may claim (a package has a handful of stages; 2^24 frames is 77 hours at 60 fps).
     private const int MaxStages = 256;
@@ -60,6 +63,27 @@ public sealed class ReplayFile
     public int Index { get; internal set; }
 
     public string Path { get; internal set; } = "";
+
+    // The user data as the file holds it (an encoded area), and its values once read
+    internal byte[] UserData { get; set; } = [];
+    private Dictionary<string, object>? _userValues;
+
+    private Dictionary<string, object> UserValues =>
+        _userValues ??= Host.CommonData.Decode(UserData) ?? new Dictionary<string, object>(StringComparer.Ordinal);
+
+    /// <summary>SetReplayUserData: keeps a number, bool, string or an array of those with the replay (saved with it).</summary>
+    public void SetUserData(string key, object value)
+    {
+        Host.CommonData.Validate(value);
+        UserValues[key] = Host.CommonData.Normalize(value);
+        UserData = Host.CommonData.Encode(UserValues);
+    }
+
+    /// <summary>GetReplayUserData: the value kept under <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/>.</summary>
+    public T GetUserData<T>(string key, T fallback) => Host.CommonData.Get(UserValues, key, fallback);
+
+    /// <summary>IsReplayUserDataExists.</summary>
+    public bool HasUserData(string key) => UserValues.ContainsKey(key);
 
     public void Save(string path)
     {
@@ -88,11 +112,32 @@ public sealed class ReplayFile
             writer.Write((int)packed.Length);
             writer.Write(packed.GetBuffer(), 0, (int)packed.Length);
 
-            writer.Write(0); // no common data areas
-            writer.Write(stage.Programs?.Length ?? -1);
+            writer.Write(stage.CommonData.Count);
+            foreach (var (name, bytes) in stage.CommonData.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            {
+                writer.Write(name);
+                writer.Write(bytes.Length);
+                writer.Write(bytes);
+            }
+        }
+        writer.Write(UserData.Length);
+        writer.Write(UserData);
+
+        // The bullet program records, one a stage, after everything else: a file written before them simply ends here.
+        foreach (StageReplay stage in Stages)
+        {
+            writer.Write(stage.Programs?.Length ?? -1); // -1: none (recorded without programs)
             if (stage.Programs is not null) writer.Write(stage.Programs);
         }
-        writer.Write(0); // no user data
+    }
+
+    // An i32 length and that many bytes; null if the length cannot be true
+    private static byte[]? ReadBlob(BinaryReader reader, int max)
+    {
+        int length = reader.ReadInt32();
+        long remaining = reader.BaseStream.Length - reader.BaseStream.Position;
+        if (length < 0 || length > max || length > remaining) return null;
+        return reader.ReadBytes(length);
     }
 
     /// <summary>Reads a replay, or returns null if the file is missing or not one.</summary>
@@ -140,19 +185,28 @@ public sealed class ReplayFile
                     if (areas is < 0 or > MaxAreasPerStage) return null;
                     for (int a = 0; a < areas; a++)
                     {
-                        reader.ReadString();
-                        int length = reader.ReadInt32();
-                        if (length is < 0 or > MaxBlobBytes) return null;
-                        reader.ReadBytes(length);
+                        string name = reader.ReadString();
+                        stage.CommonData[name] = ReadBlob(reader, MaxBlobBytes) ?? throw new InvalidDataException();
                     }
                 }
-                if (version >= 3)
-                {
-                    int length = reader.ReadInt32();
-                    if (length is < -1 or > MaxBlobBytes) return null;
-                    if (length >= 0) stage.Programs = reader.ReadBytes(length);
-                }
                 file.Stages.Add(stage);
+            }
+
+            if (version >= 2)
+            {
+                file.UserData = ReadBlob(reader, MaxBlobBytes) ?? throw new InvalidDataException();
+
+                // Bullet program records, when the file has them (it was written since they exist)
+                if (reader.BaseStream.Position < reader.BaseStream.Length)
+                {
+                    foreach (StageReplay stage in file.Stages)
+                    {
+                        int length = reader.ReadInt32();
+                        long remaining = reader.BaseStream.Length - reader.BaseStream.Position;
+                        if (length < -1 || length > MaxBlobBytes || length > remaining) return null;
+                        if (length >= 0) stage.Programs = reader.ReadBytes(length);
+                    }
+                }
             }
             return file;
         }

@@ -50,6 +50,62 @@ public sealed class ReplayFileTests : IDisposable
     }
 
     [Fact]
+    public void Common_data_user_data_and_program_records_round_trip()
+    {
+        var original = new ReplayFile();
+        StageReplay first = Stage(1, 10, 1, 2, 3);
+        first.CommonData["Score"] = CommonData.Encode(new Dictionary<string, object> { ["hi"] = 5.0, ["name"] = "a" });
+        first.CommonData["raw"] = [0, 1, 2, 0xFF]; // (not ours to read: kept as it is)
+        first.Programs = Encoding.UTF8.GetBytes("0123456789abcdef shots/split.bullet\n");
+        original.Stages.Add(first);
+        original.Stages.Add(Stage(2, 20, 4)); // no areas, no record
+        original.SetUserData("difficulty", 3);
+        original.SetUserData("route", new object[] { "A", true });
+
+        original.Save(PathIn("data.rpy"));
+        ReplayFile? loaded = ReplayFile.Load(PathIn("data.rpy"));
+
+        Assert.NotNull(loaded);
+        Assert.Equal(original.Stages[0].CommonData, loaded.Stages[0].CommonData);
+        Assert.Empty(loaded.Stages[1].CommonData);
+        Assert.Equal(first.Programs, loaded.Stages[0].Programs);
+        Assert.Null(loaded.Stages[1].Programs);
+        Assert.Equal(3, loaded.GetUserData("difficulty", 0));
+        Assert.Equal(new object[] { "A", true }, loaded.GetUserData<object[]>("route", []));
+        Assert.True(loaded.HasUserData("route"));
+        Assert.False(loaded.HasUserData("lives"));
+    }
+
+    [Fact]
+    public void A_version_2_file_from_before_bullet_programs_reads_with_no_records()
+    {
+        var original = new ReplayFile();
+        original.Stages.Add(Stage(1, 10, 1, 2, 3));
+        original.SetUserData("difficulty", 3);
+        original.Save(PathIn("new.rpy"));
+        byte[] bytes = File.ReadAllBytes(PathIn("new.rpy"));
+        File.WriteAllBytes(PathIn("old.rpy"), bytes[..^4]); // without the one stage's record (-1)
+
+        ReplayFile? loaded = ReplayFile.Load(PathIn("old.rpy"));
+        Assert.NotNull(loaded);
+        Assert.Null(loaded.Stages[0].Programs);
+        Assert.Equal(3, loaded.GetUserData("difficulty", 0));
+    }
+
+    [Fact]
+    public void User_data_another_backend_wrote_is_kept_until_replaced()
+    {
+        var original = new ReplayFile { UserData = [9, 8, 7] };
+        original.Save(PathIn("foreign.rpy"));
+        ReplayFile? loaded = ReplayFile.Load(PathIn("foreign.rpy"));
+
+        Assert.NotNull(loaded);
+        Assert.Equal(new byte[] { 9, 8, 7 }, loaded.UserData);
+        Assert.False(loaded.HasUserData("x"));
+        Assert.Equal(new byte[] { 9, 8, 7 }, loaded.UserData); // reading did not rewrite it
+    }
+
+    [Fact]
     public void Repetitive_key_streams_are_stored_compressed()
     {
         var file = new ReplayFile();
@@ -117,8 +173,10 @@ public sealed class ReplayFileTests : IDisposable
         file.Save(PathIn("full.rpy"));
         byte[] full = File.ReadAllBytes(PathIn("full.rpy"));
 
+        int withoutPrograms = full.Length - 4; // where a file from before bullet programs ends (one stage, no record: -1)
         for (int length = 0; length < full.Length; length++)
         {
+            if (length == withoutPrograms) continue;
             string path = PathIn($"cut{length}.rpy");
             File.WriteAllBytes(path, full[..length]);
             Assert.Null(ReplayFile.Load(path));
