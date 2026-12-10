@@ -75,6 +75,6 @@ void ReplayInputManager::writeRecord(RecordBuffer &record) {
   // Flatten frames data from map
   const Vec<ReplayData> flattenedData = mReplayData | views::values | views::join | ranges::to<Vec<ReplayData>>();
 
-  record.setRecord<uint32_t>("count", flattenedData.size());
+  record.setRecord<uint32_t>("count", static_cast<uint32_t>(flattenedData.size()));
   record.setRecord("data", memory::asBytes(flattenedData));
 }

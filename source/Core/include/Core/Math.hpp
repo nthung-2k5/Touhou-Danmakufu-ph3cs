@@ -336,7 +336,7 @@ constexpr T BaseLerp(const T &a, const T &b, L t) {
   if constexpr (std::is_floating_point_v<T> && std::is_same_v<T, L>) {
     return std::lerp(a, b, t);
   } else {
-    return a + (b - a) * t;
+    return static_cast<T>(a + (b - a) * t);
   }
 }
 

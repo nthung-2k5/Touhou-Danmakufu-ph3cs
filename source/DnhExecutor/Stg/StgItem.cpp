@@ -58,9 +58,9 @@ void StgItemManager::Work() {
   auto objPlayer = stageController_->GetPlayerObject();
   if (objPlayer == nullptr) return;
 
-  float px = objPlayer->GetX();
-  float py = objPlayer->GetY();
-  int playerRadiusSq = objPlayer->GetItemIntersectionRadius() * objPlayer->GetItemIntersectionRadius();
+  float px = static_cast<float>(objPlayer->GetX());
+  float py = static_cast<float>(objPlayer->GetY());
+  int playerRadiusSq = static_cast<int>(objPlayer->GetItemIntersectionRadius() * objPlayer->GetItemIntersectionRadius());
   int playerPOC = objPlayer->GetAutoItemCollectY();
 
   for (auto itr = listObj_.begin(); itr != listObj_.end();) {
@@ -77,13 +77,13 @@ void StgItemManager::Work() {
           obj->NotifyItemCancelEvent(StgItemObject::CancelType::PlayerDead);
         }
       } else {
-        float dx = px - obj->position[0];
-        float dy = py - obj->position[1];
-        int radius = dx * dx + dy * dy;
+        float dx = static_cast<float>(px - obj->position[0]);
+        float dy = static_cast<float>(py - obj->position[1]);
+        int radius = static_cast<int>(dx * dx + dy * dy);
 
         // The player picks an item up within its own item radius (24 pixels by default, ph3's GetItemIntersectionRadius), or within the
         // item's, whichever is larger
-        if (obj->isIntersectEnable && (radius <= obj->itemIntersectRadius || radius <= playerRadiusSq)) {
+        if (obj->isIntersectEnable && (static_cast<uint32_t>(radius) <= obj->itemIntersectRadius || radius <= playerRadiusSq)) {
           obj->Intersect(nullptr, nullptr);
         } else {
           int flags = obj->moveToPlayerFlags;
@@ -270,7 +270,7 @@ Vec<int> StgItemManager::GetItemIdInCircle(int cx, int cy, Option<int> radius, O
     if (obj->IsDeleted()) continue;
     if (itemType.has_value() && (*itemType != obj->itemType)) continue;
 
-    bool inRadius = Math::HypotSq<int>(cx - obj->position[0], cy - obj->position[1]) <= rr;
+    bool inRadius = Math::HypotSq<int>(static_cast<int>(cx - obj->position[0]), static_cast<int>(cy - obj->position[1])) <= rr;
     if (!radius.has_value() || inRadius) res.push_back(obj->GetObjectID());
   }
 
@@ -619,8 +619,8 @@ void StgItemObject::Work() {
   }
 
   StgMoveObject::_Move();
-  SetX(position[0]);
-  SetY(position[1]);
+  SetX(static_cast<float>(position[0]));
+  SetY(static_cast<float>(position[1]));
 
   _DeleteInAutoClip();
 
@@ -730,7 +730,7 @@ void StgItemObject::RenderOnItemManager() {
       if (score2 == 0) break;
     }
 
-    for (int iNum = listNum.size() - 1; iNum >= 0; iNum--) {
+    for (int iNum = static_cast<int>(listNum.size()) - 1; iNum >= 0; iNum--) {
       constexpr int fontSize = 14;
 
       irect rcSrc = irect::fromLTRB(listNum[iNum] * 36, 0, (listNum[iNum] + 1) * 36 - 1, 31);
@@ -772,8 +772,8 @@ void StgItemObject::_CreateScoreItem() {
   if (itemManager->GetItemCount() < StgItemManager::ITEM_MAX) {
     Rc<StgItemObject_ScoreText> obj(new StgItemObject_ScoreText(stageController_));
 
-    obj->SetX(position[0]);
-    obj->SetY(position[1]);
+    obj->SetX(static_cast<float>(position[0]));
+    obj->SetY(static_cast<float>(position[1]));
     obj->score = score;
 
     objectManager->AddObject(obj);
@@ -792,12 +792,12 @@ void StgItemObject::_NotifyItemGet() {
 }
 
 void StgItemObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(alpha)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void StgItemObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(r)) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(g)) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(b));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void StgItemObject::SetToPosition(const Math::DVec2 &pos) {
@@ -910,8 +910,8 @@ StgItemObject_Bonus::StgItemObject_Bonus(StgStageController *stageController) : 
   itemType = ItemType::Bonus;
   SetMoveType(StgMovePattern_Item::ItemMoveType::ToPlayer);
 
-  int graze = stageController->GetStageInformation()->GetGraze();
-  score = graze / 40.0 * 10 + 300;
+  int graze = static_cast<int>(stageController->GetStageInformation()->GetGraze());
+  score = static_cast<int64_t>(graze / 40.0 * 10 + 300);
 }
 
 void StgItemObject_Bonus::Work() {
@@ -1043,7 +1043,7 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
     rScale = vec2(scale_);
     rAngle = vec2(cosf(angle_.z), sinf(angle_.z));
   } else {
-    rPos.y = (rcSrc->bottom() - rcSrc->top()) / 2;
+    rPos.y = static_cast<float>((rcSrc->bottom() - rcSrc->top()) / 2);
     rScale = vec2(1, 1);
     rAngle = vec2(1, 0);
   }

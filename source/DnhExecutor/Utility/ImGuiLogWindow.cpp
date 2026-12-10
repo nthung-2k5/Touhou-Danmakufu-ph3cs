@@ -336,7 +336,8 @@ void ImGuiLogWindow::EventLogPanel::processGui() {
     const size_t m = s / 60;
     const size_t h = m / 60;
 
-    ImGui::Text("Time elapsed: %llu:%llu:%llu.%04llu", h, m % 60, s % 60, elapsedMs % 1000);
+    // size_t is unsigned long on Linux and macOS, so %zu rather than %llu
+    ImGui::Text("Time elapsed: %zu:%zu:%zu.%04zu", h, m % 60, s % 60, static_cast<size_t>(elapsedMs % 1000));
   }
 }
 
@@ -433,5 +434,5 @@ void ImGuiLogWindow::InfoPanel::update() {
   // Get CPU info
   static Vec<hwinfo::CPU> cpus = hwinfo::getAllCPUs();
 
-  mCpuUsageRate = std::clamp<double>(cpus.front().currentUtilisation(), 0, 100);
+  mCpuUsageRate = static_cast<float>(std::clamp<double>(cpus.front().currentUtilisation(), 0, 100));
 }

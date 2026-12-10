@@ -14,7 +14,9 @@
 #include <set>
 
 #ifdef _WIN32
-	#define NOMINMAX
+	#ifndef NOMINMAX // the engine defines it for every target
+		#define NOMINMAX
+	#endif
 	#include <Windows.h>
 #endif
 

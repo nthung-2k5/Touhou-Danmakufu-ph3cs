@@ -33,7 +33,7 @@ Pair<bool, bool> StaticFpsController::advance() {
   bool renderFrame = false;
   bool updateFrame = false;
 
-  const int targetFps = std::min<int>(mFastMode ? mFastModeFps : std::min(mFps, regulatedFps()), 1000);
+  const int targetFps = std::min<int>(static_cast<int>(mFastMode ? mFastModeFps : std::min(mFps, regulatedFps())), 1000);
   const auto targetNs = duration<double, std::nano>(std::nano::den / static_cast<double>(targetFps));
 
   const auto timeCurrent = System::cpuTime();
@@ -96,7 +96,7 @@ Pair<bool, bool> VariableFpsController::advance() {
   bool renderFrame = false;
   bool updateFrame = false;
 
-  const int targetFps = std::min<int>(mFastMode ? mFastModeFps : std::min(mFps, regulatedFps()), 1000);
+  const int targetFps = std::min<int>(static_cast<int>(mFastMode ? mFastModeFps : std::min(mFps, regulatedFps())), 1000);
   const auto targetNs = duration<double, std::nano>(std::nano::den / static_cast<double>(targetFps));
 
   const auto currentTime = System::cpuTime();

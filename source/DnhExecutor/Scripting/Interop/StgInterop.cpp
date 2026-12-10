@@ -1926,7 +1926,7 @@ void Stg_PatternShot_SetBasePointOffset(const int32_t handle, const float x, con
 
 void Stg_PatternShot_SetBasePointOffsetCircle(const int32_t handle, const float angle, const float radius) {
   if (auto *obj = getPatternShot(handle)) {
-    const float rad = Math::DegreeToRadian(angle);
+    const float rad = static_cast<float>(Math::DegreeToRadian(angle));
     obj->SetOffsetFromBasePoint(radius * std::cos(rad), radius * std::sin(rad));
   }
 }

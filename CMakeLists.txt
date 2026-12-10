@@ -39,6 +39,8 @@ if(MSVC)
     add_compile_definitions(
         _UNICODE
         UNICODE
+        # The engine reads environment variables with std::getenv, which the CRT's "use _dupenv_s" deprecation flags
+        _CRT_SECURE_NO_WARNINGS
     )
 
     add_link_options($<$<NOT:$<CONFIG:Debug>>:/MANIFESTUAC:NO>)

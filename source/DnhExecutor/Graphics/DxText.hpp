@@ -603,7 +603,7 @@ public:
 
   GETTER(fontSize, mFont.mSDLFont->GetSize())
 
-  void fontSize(auto value) { mFont.mSDLFont->SetSize(value); }
+  void fontSize(auto value) { mFont.mSDLFont->SetSize(static_cast<float>(value)); }
 
   // Bold/italic/underline are tracked here, NOT read back from the SDL font: layout applies each
   // span's resolved style onto the (shared, mutable) SDL::Font (see applyStyle in DxText.cpp), which

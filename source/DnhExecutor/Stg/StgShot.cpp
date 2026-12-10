@@ -149,8 +149,8 @@ void StgShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, i
     if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
     if (typeDelete == DEL_TYPE_SHOT && obj->IsSpellResist()) continue;
 
-    int sx = obj->position[0];
-    int sy = obj->position[1];
+    int sx = static_cast<int>(obj->position[0]);
+    int sy = static_cast<int>(obj->position[1]);
 
     bool bInRadius = rcBox.contains(ivec2{sx, sy}) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
     if (!radius.has_value() || bInRadius) {
@@ -175,8 +175,8 @@ Vec<int> StgShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, Option
     if (obj->IsDeleted()) continue;
     if ((typeOwner != StgShotObject::OWNER_NULL) && (obj->GetOwnerType() != typeOwner)) continue;
 
-    int sx = obj->position[0];
-    int sy = obj->position[1];
+    int sx = static_cast<int>(obj->position[0]);
+    int sy = static_cast<int>(obj->position[1]);
 
     bool bInRadius = rcBox.contains(ivec2{sx, sy}) && Math::HypotSq<int64_t>(cx - sx, cy - sy) <= rr;
     if (!radius.has_value() || bInRadius) {
@@ -420,11 +420,11 @@ void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanne
     DxCircle circle;
     Vec<String> list = s.GetArgumentList();
     if (list.size() == 1) {
-      circle.SetR(atof(list[0].c_str()));
+      circle.SetR(static_cast<float>(atof(list[0].c_str())));
     } else if (list.size() == 3) {
-      circle.SetR(atof(list[0].c_str()));
-      circle.SetX(atof(list[1].c_str()));
-      circle.SetY(atof(list[2].c_str()));
+      circle.SetR(static_cast<float>(atof(list[0].c_str())));
+      circle.SetX(static_cast<float>(atof(list[1].c_str())));
+      circle.SetY(static_cast<float>(atof(list[2].c_str())));
     }
     i->shotData->listCol_.push_back(circle);
   };
@@ -717,8 +717,8 @@ void StgShotObject::Work() {}
 void StgShotObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
 
-  SetX(position[0]);
-  SetY(position[1]);
+  SetX(static_cast<float>(position[0]));
+  SetY(static_cast<float>(position[1]));
 }
 
 void StgShotObject::_DeleteInLife() {
@@ -918,12 +918,12 @@ StgShotData *StgShotObject::_GetShotData(int id) {
 }
 
 void StgShotObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(alpha)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void StgShotObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(r)) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(g)) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(b));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void StgShotObject::ConvertToItem() {
@@ -959,8 +959,8 @@ void StgShotObject::_ProcessTransformAct() {
       timerTransform_ += std::max((int)param[0], 0);
       break;
     case StgShotPatternTransform::TRANSFORM_ADD_SPEED_ANGLE: {
-      int duration = param[0];
-      int delay = param[1];
+      int duration = static_cast<int>(param[0]);
+      int delay = static_cast<int>(param[1]);
       double accel = param[2];
       double agvel = param[3];
 
@@ -984,7 +984,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ANGULAR_MOVE: {
-      int duration = param[0];
+      int duration = static_cast<int>(param[0]);
       double agvel = param[1];
       double spin = param[2];
 
@@ -1008,9 +1008,9 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_N_DECEL_CHANGE: {
-      int timer = param[0];
-      int countRep = param[1];
-      int typeChange = param[2];
+      int timer = static_cast<int>(param[0]);
+      int countRep = static_cast<int>(param[1]);
+      int typeChange = static_cast<int>(param[2]);
       double changeSpeed = param[3];
       double changeAngle = param[4];
 
@@ -1079,7 +1079,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_GRAPHIC_CHANGE: {
-      idShotData_ = param[0];
+      idShotData_ = static_cast<int>(param[0]);
       break;
     }
     case StgShotPatternTransform::TRANSFORM_BLEND_CHANGE: {
@@ -1087,7 +1087,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_TO_SPEED_ANGLE: {
-      int duration = param[0];
+      int duration = static_cast<int>(param[0]);
       double targetSpeed = param[1];
       double targetAngle = param[2];
 
@@ -1128,7 +1128,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_A1: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speed = param[1];
       double angle = param[2];
@@ -1143,7 +1143,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_A2: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speed = param[1];
       double angle = param[2];
@@ -1152,8 +1152,8 @@ void StgShotObject::_ProcessTransformAct() {
       double maxsp = param[4];
       double agvel = param[5];
 
-      int shotID = param[6];
-      int relativeObj = param[7];
+      int shotID = static_cast<int>(param[6]);
+      int relativeObj = static_cast<int>(param[7]);
 
       auto pattern = std::make_unique<StgMovePattern_Angle>(this);
 
@@ -1172,7 +1172,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_B1: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speedX = param[1];
       double speedY = param[2];
@@ -1188,7 +1188,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_B2: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speedX = param[1];
       double speedY = param[2];
@@ -1197,7 +1197,7 @@ void StgShotObject::_ProcessTransformAct() {
       double maxspX = param[5];
       double maxspY = param[6];
 
-      int shotID = param[7];
+      int shotID = static_cast<int>(param[7]);
 
       auto pattern = std::make_unique<StgMovePattern_XY>(this);
 
@@ -1214,7 +1214,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_C1: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speedX = param[1];
       double speedY = param[2];
@@ -1232,7 +1232,7 @@ void StgShotObject::_ProcessTransformAct() {
       break;
     }
     case StgShotPatternTransform::TRANSFORM_ADDPATTERN_C2: {
-      int time = param[0];
+      int time = static_cast<int>(param[0]);
 
       double speedX = param[1];
       double speedY = param[2];
@@ -1243,7 +1243,7 @@ void StgShotObject::_ProcessTransformAct() {
       double angOff = param[7];
       double angVel = param[8];
 
-      int shotID = param[9];
+      int shotID = static_cast<int>(param[9]);
 
       auto pattern = std::make_unique<StgMovePattern_XY_Angle>(this);
 
@@ -1323,7 +1323,7 @@ void StgNormalShotObject::Work() {
     }
 
     {
-      angle_.z += angularVelocity_;
+      angle_.z = static_cast<float>(angle_.z + angularVelocity_);
 
       bool bDelay = delay_.time > 0 && delay_.angle.y != 0;
 
@@ -1334,7 +1334,7 @@ void StgNormalShotObject::Work() {
 
       if (angleZ != lastAngle_) {
         double ang = (roundingAngle_ > 0) ? round(angleZ / roundingAngle_) * roundingAngle_ : angleZ;
-        move_ = vec2(cosf(ang), sinf(ang));
+        move_ = vec2(cosf(static_cast<float>(ang)), sinf(static_cast<float>(ang)));
         lastAngle_ = angleZ;
       }
     }
@@ -1404,11 +1404,11 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     if (pSrcCircle->GetX() != 0 || pSrcCircle->GetY() != 0) {
       vec2 offset = _TurnedOffset(pSrcCircle->GetX(), pSrcCircle->GetY());
       if (own) offset = vec2{pSrcCircle->GetX(), pSrcCircle->GetY()};
-      pDstCircle->SetX(position[0] + offset.x * intersectionScale);
-      pDstCircle->SetY(position[1] + offset.y * intersectionScale);
+      pDstCircle->SetX(static_cast<float>(position[0] + offset.x * intersectionScale));
+      pDstCircle->SetY(static_cast<float>(position[1] + offset.y * intersectionScale));
     } else {
-      pDstCircle->SetX(position[0]);
-      pDstCircle->SetY(position[1]);
+      pDstCircle->SetX(static_cast<float>(position[0]));
+      pDstCircle->SetY(static_cast<float>(position[1]));
     }
     pDstCircle->SetR(pSrcCircle->GetR() * intersectionScale);
 
@@ -1668,8 +1668,8 @@ void StgLaserObject::_SetOwnShapeTargets() {
     if (src.GetR() <= 0) continue;
     IntersectionPairType &slot = listIntersectionTarget_[i];
     auto *pTarget = targetInSlot<StgIntersectionTarget_Circle>(slot, StgIntersectionTarget::SHAPE_CIRCLE);
-    pTarget->GetCircle().SetX(position[0] + src.GetX());
-    pTarget->GetCircle().SetY(position[1] + src.GetY());
+    pTarget->GetCircle().SetX(static_cast<float>(position[0] + src.GetX()));
+    pTarget->GetCircle().SetY(static_cast<float>(position[1] + src.GetY()));
     pTarget->GetCircle().SetR(src.GetR());
     finish(slot, pTarget);
   }
@@ -1748,8 +1748,8 @@ void StgLooseLaserObject::Work() {
 
 void StgLooseLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
-  DxScriptRenderObject::SetX(position[0]);
-  DxScriptRenderObject::SetY(position[1]);
+  DxScriptRenderObject::SetX(static_cast<float>(position[0]));
+  DxScriptRenderObject::SetY(static_cast<float>(position[1]));
 
   double angleZ = GetDirectionAngle();
 
@@ -1763,7 +1763,7 @@ void StgLooseLaserObject::_Move() {
   }
   if (lastAngle_ != angleZ) {
     lastAngle_ = angleZ;
-    move_ = vec2(cosf(lastAngle_), sinf(lastAngle_));
+    move_ = vec2(cosf(static_cast<float>(lastAngle_)), sinf(static_cast<float>(lastAngle_)));
   }
 }
 
@@ -1791,10 +1791,10 @@ bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   float invLengthS = (1.0f - (1.0f - invalidLengthStart_) * hitboxScale_.y) * 0.5f;
   float invLengthE = (1.0f - (1.0f - invalidLengthEnd_) * hitboxScale_.y) * 0.5f;
 
-  float lineXS = Math::Lerp::Linear(position[0], posTail_[0], invLengthS);
-  float lineYS = Math::Lerp::Linear(position[1], posTail_[1], invLengthS);
-  float lineXE = Math::Lerp::Linear(posTail_[0], position[0], invLengthE);
-  float lineYE = Math::Lerp::Linear(posTail_[1], position[1], invLengthE);
+  float lineXS = static_cast<float>(Math::Lerp::Linear(position[0], posTail_[0], invLengthS));
+  float lineYS = static_cast<float>(Math::Lerp::Linear(position[1], posTail_[1], invLengthS));
+  float lineXE = static_cast<float>(Math::Lerp::Linear(posTail_[0], position[0], invLengthE));
+  float lineYE = static_cast<float>(Math::Lerp::Linear(posTail_[1], position[1], invLengthE));
 
   {
     // (the slots after the first held the script's own hit areas, if it ever gave some)
@@ -1864,8 +1864,8 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
     if (objBlendType == targetBlend) {
       StgShotDataFrame *shotFrame = shotData->GetFrame(frameWork_);
 
-      float dx = posTail_[0] - position[0];
-      float dy = posTail_[1] - position[1];
+      float dx = static_cast<float>(posTail_[0] - position[0]);
+      float dy = static_cast<float>(posTail_[1] - position[1]);
 
       if (currentLength_ > 0 && widthRender_ != 0) {
         rPos = vec2(position[0] + posTail_[0], position[1] + posTail_[1]);
@@ -1877,7 +1877,7 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
 
         rect *rcDst = shotFrame->GetDestRect();
         rScale.x = widthRender_ / rcDst->width() * scale_.x;
-        rScale.y = currentLength_ / rcDst->height() * scale_.y;
+        rScale.y = static_cast<float>(currentLength_ / rcDst->height() * scale_.y);
 
         rAngle = vec2(dy, -dx) / static_cast<float>(currentLength_);
 
@@ -1966,7 +1966,7 @@ void StgStraightLaserObject::Work() {
 
     if (lastAngle_ != angLaser_) {
       lastAngle_ = angLaser_;
-      move_ = vec2(cosf(angLaser_), sinf(angLaser_));
+      move_ = vec2(cosf(static_cast<float>(angLaser_)), sinf(static_cast<float>(angLaser_)));
     }
   }
 
@@ -2006,10 +2006,10 @@ bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *sho
   float invLenHalfS = invalidLengthStart_ * 0.5f;
   float invLenHalfE = invalidLengthEnd_ * 0.5f;
 
-  float lineXS = Math::Lerp::Linear(position[0], posXE, invLenHalfS);
-  float lineYS = Math::Lerp::Linear(position[1], posYE, invLenHalfS);
-  float lineXE = Math::Lerp::Linear(posXE, position[0], invLenHalfE);
-  float lineYE = Math::Lerp::Linear(posYE, position[1], invLenHalfE);
+  float lineXS = static_cast<float>(Math::Lerp::Linear(position[0], posXE, invLenHalfS));
+  float lineYS = static_cast<float>(Math::Lerp::Linear(position[1], posYE, invLenHalfS));
+  float lineXE = static_cast<float>(Math::Lerp::Linear(posXE, position[0], invLenHalfE));
+  float lineYE = static_cast<float>(Math::Lerp::Linear(posYE, position[1], invLenHalfE));
 
   {
     IntersectionPairType *pPair = &listIntersectionTarget_[0];
@@ -2117,7 +2117,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
         _AddDelay(delayPos, delay_.id, delaySize_.x);
       }
       if (bUseEnd_) {
-        vec2 delayPos(position_.x + length_ * cosf(angLaser_), position_.y + length_ * sinf(angLaser_));
+        vec2 delayPos(position_.x + length_ * cosf(static_cast<float>(angLaser_)), position_.y + length_ * sinf(static_cast<float>(angLaser_)));
         _AddDelay(delayPos, idImageEnd_, delaySize_.y);
       }
     }
@@ -2168,8 +2168,8 @@ void StgCurveLaserObject::Clone(DxScriptObjectBase *_src) {
 
 void StgCurveLaserObject::Work() {
   if (frameWork_ == 0) {
-    posOrigin_.x = position[0];
-    posOrigin_.y = position[1];
+    posOrigin_.x = static_cast<float>(position[0]);
+    posOrigin_.y = static_cast<float>(position[1]);
   }
 
   if (enableMovement) {
@@ -2188,14 +2188,14 @@ void StgCurveLaserObject::Work() {
 
 void StgCurveLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
-  DxScriptRenderObject::SetX(position[0]);
-  DxScriptRenderObject::SetY(position[1]);
+  DxScriptRenderObject::SetX(static_cast<float>(position[0]));
+  DxScriptRenderObject::SetY(static_cast<float>(position[1]));
 
   {
     double angleZ = GetDirectionAngle();
     if (lastAngle_ != angleZ) {
       lastAngle_ = angleZ;
-      move_ = vec2(cosf(lastAngle_), sinf(lastAngle_));
+      move_ = vec2(cosf(static_cast<float>(lastAngle_)), sinf(static_cast<float>(lastAngle_)));
     }
 
     vec2 newNodePos(position[0], position[1]);
@@ -2384,10 +2384,10 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       float alphaRateShot = shotData->GetAlpha() / 255.0f;
       if (frameFadeDelete_ >= 0) alphaRateShot *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
 
-      float baseAlpha = (color_ >> 24) & 0xff;
+      float baseAlpha = static_cast<float>((color_ >> 24) & 0xff);
       float tipAlpha = baseAlpha * (1.0f - tipDecrement_);
 
-      float rcLen = rcSrcOrg->bottom() - rcSrcOrg->top();
+      float rcLen = static_cast<float>(rcSrcOrg->bottom() - rcSrcOrg->top());
       float rcLenH = rcLen * 0.5f;
 
       float rcInc = (rcLen / (float)countRect) * texSizeInv.y;
@@ -2397,7 +2397,7 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
       float rcMidPt = rcLenH * texSizeInv.y;
 
       listRectIncrement_.resize(countPos);
-      std::fill(listRectIncrement_.begin(), listRectIncrement_.end(), 0);
+      std::fill(listRectIncrement_.begin(), listRectIncrement_.end(), 0.0f);
       {
         bool bCappable = false;
         if (bCap_) {
@@ -2527,7 +2527,7 @@ void StgCurveLaserObject::_SendDeleteEvent(TypeDelete type) {
 
       float createDist = 0U;
       while (lengthAcc >= itemDistance_) {
-        float lerpMul = (itemDistance_ >= nodeDist) ? 0.0 : (createDist / nodeDist);
+        float lerpMul = static_cast<float>((itemDistance_ >= nodeDist) ? 0.0 : (createDist / nodeDist));
         _RequestItem(Math::Lerp::Linear(pos->x, posNext->x, lerpMul), Math::Lerp::Linear(pos->y, posNext->y, lerpMul));
         createDist += itemDistance_;
         lengthAcc -= itemDistance_;
@@ -2630,8 +2630,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
   float basePosX = basePointX_;
   float basePosY = basePointY_;
   if (auto parent = parent_.lock()) {
-    if (basePointX_ == BASEPOINT_RESET) basePosX = parent->position[0];
-    if (basePointY_ == BASEPOINT_RESET) basePosY = parent->position[1];
+    if (basePointX_ == BASEPOINT_RESET) basePosX = static_cast<float>(parent->position[0]);
+    if (basePointY_ == BASEPOINT_RESET) basePosY = static_cast<float>(parent->position[1]);
   }
   basePosX += basePointOffsetX_;
   basePosY += basePointOffsetY_;
@@ -2716,8 +2716,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
           double ss = speedBase_;
           if (shotStack_ > 1) ss += (speedArgument_ - speedBase_) * (iStack / ((double)shotStack_ - 1));
 
-          float sx = basePosX + fireRadiusOffset_ * r_fac[0];
-          float sy = basePosY + fireRadiusOffset_ * r_fac[1];
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * r_fac[0]);
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * r_fac[1]);
 
           CreateShot(sx, sy, ss, sa);
         }
@@ -2738,8 +2738,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
           if (shotStack_ > 1) ss += (speedArgument_ - speedBase_) * (iStack / ((double)shotStack_ - 1));
 
           double sa = sa_b + iStack * angleArgument_;
-          float sx = basePosX + fireRadiusOffset_ * cos(sa);
-          float sy = basePosY + fireRadiusOffset_ * sin(sa);
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * cos(sa));
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * sin(sa));
 
           CreateShot(sx, sy, ss, sa);
         }
@@ -2758,7 +2758,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
         if (shotStack_ > 1) {
           if (shotStack_ % 2 == 0) {
             if (shotStack_ > 2) {
-              double tmp = (iStack < stk_cen) ? (stk_cen - iStack - 1) : (iStack - stk_cen);
+              double tmp = static_cast<double>((iStack < stk_cen) ? (stk_cen - iStack - 1) : (iStack - stk_cen));
               ss = speedBase_ + (speedArgument_ - speedBase_) * (tmp / (stk_cen - 1));
             }
           } else {
@@ -2774,8 +2774,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
                   angleArgument_;
           }
 
-          float sx = basePosX + fireRadiusOffset_ * cos(sa);
-          float sy = basePosY + fireRadiusOffset_ * sin(sa);
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * cos(sa));
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * sin(sa));
 
           CreateShot(sx, sy, ss, sa);
         }
@@ -2790,7 +2790,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
 
       size_t numEdges = shotWay_;
       size_t numShotPerEdge = shotStack_;
-      int edgeSkip = std::round(Math::RadianToDegree(angleArgument_));
+      int edgeSkip = static_cast<int>(std::round(Math::RadianToDegree(angleArgument_)));
 
       double r_fac[2] = {cos(ini_angle), sin(ini_angle)};
 
@@ -2808,8 +2808,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
           double _sy_b = Math::Lerp::Linear(from_pos[1], to_pos[1], rate);
           double _sx = _sx_b * r_fac[0] + _sy_b * r_fac[1];
           double _sy = _sx_b * r_fac[1] - _sy_b * r_fac[0];
-          float sx = basePosX + fireRadiusOffset_ * _sx;
-          float sy = basePosY + fireRadiusOffset_ * _sy;
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * _sx);
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * _sy);
 
           double sa = atan2(_sy, _sx);
           double ss = hypot(_sx, _sy) * speedBase_;
@@ -2835,8 +2835,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
 
         double sa = atan2(rpos[1], rpos[0]);
         double ss = hypot(rpos[0], rpos[1]) * speedBase_;
-        float sx = basePosX + fireRadiusOffset_ * rpos[0];
-        float sy = basePosY + fireRadiusOffset_ * rpos[1];
+        float sx = static_cast<float>(basePosX + fireRadiusOffset_ * rpos[0]);
+        float sy = static_cast<float>(basePosY + fireRadiusOffset_ * rpos[1]);
 
         CreateShot(sx, sy, ss, sa);
       }
@@ -2858,8 +2858,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
                                        ? ((2.0 * std::numbers::pi) / (double)shotWay_ * iWay) + angleArgument_ * iStack
                                        : randGenerator->getReal(-angleArgument_, angleArgument_));
 
-          float sx = basePosX + fireRadiusOffset_ * cos(sa);
-          float sy = basePosY + fireRadiusOffset_ * sin(sa);
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * cos(sa));
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * sin(sa));
 
           CreateShot(sx, sy, ss, sa);
         }
@@ -2885,8 +2885,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
 
         double _sx = Math::Lerp::Linear(from_pos[0], to_pos[0], rate);
         double _sy = Math::Lerp::Linear(from_pos[1], to_pos[1], rate);
-        float sx = basePosX + fireRadiusOffset_ * _sx;
-        float sy = basePosY + fireRadiusOffset_ * _sy;
+        float sx = static_cast<float>(basePosX + fireRadiusOffset_ * _sx);
+        float sy = static_cast<float>(basePosY + fireRadiusOffset_ * _sy);
 
         double sa = atan2(_sy, _sx);
         double _ss = hypot(_sx, _sy);
@@ -2908,7 +2908,7 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
 
       size_t numPetal = shotWay_;
       size_t numShotPerPetal = shotStack_;
-      int petalSkip = std::round(Math::RadianToDegree(angleArgument_));
+      int petalSkip = static_cast<int>(std::round(Math::RadianToDegree(angleArgument_)));
 
       double petalGap = (2.0 * std::numbers::pi) / numPetal;
       double angGap = ((2.0 * std::numbers::pi) / (numPetal * numShotPerPetal) * petalSkip);
@@ -2918,8 +2918,8 @@ void StgShotPatternGeneratorObject::FireSet(void *scriptData, StgStageController
 
         for (size_t iShot = 0; iShot < numPetal; ++iShot) {
           double sa = ini_angle + iShot * petalGap + iStack * angGap;
-          float sx = basePosX + fireRadiusOffset_ * cos(sa);
-          float sy = basePosY + fireRadiusOffset_ * sin(sa);
+          float sx = static_cast<float>(basePosX + fireRadiusOffset_ * cos(sa));
+          float sy = static_cast<float>(basePosY + fireRadiusOffset_ * sin(sa));
 
           CreateShot(sx, sy, ss, sa);
         }

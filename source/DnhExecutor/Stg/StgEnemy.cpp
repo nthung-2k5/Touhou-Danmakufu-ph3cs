@@ -139,14 +139,14 @@ void StgEnemyObject::_DeleteInAutoDeleteFrame() {
 
 void StgEnemyObject::_Move() {
   StgMoveObject::_Move();
-  SetX(position[0]);
-  SetY(position[1]);
+  SetX(static_cast<float>(position[0]));
+  SetY(static_cast<float>(position[1]));
 }
 
 void StgEnemyObject::_AddRelativeIntersection() {
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
-  UpdateIntersectionRelativeTarget(position[0], position[1], 0);
+  UpdateIntersectionRelativeTarget(static_cast<float>(position[0]), static_cast<float>(position[1]), 0);
   RegistIntersectionRelativeTarget(intersectionManager);
 }
 

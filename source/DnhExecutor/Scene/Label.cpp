@@ -33,7 +33,7 @@ void Label::rebuild(const LabelStyle &style, const String &text) {
   mText->fontBottomColor(style.bottom);
   mText->fontBorderType(style.border);
   // (the original's border fades out over its width, so it reads thinner than SDL_ttf's solid stroke of the same width)
-  mText->fontBorderWidth(f > 1.f ? std::round(style.borderWidth * f * 0.75f) : style.borderWidth);
+  mText->fontBorderWidth(static_cast<int>(f > 1.f ? std::round(style.borderWidth * f * 0.75f) : style.borderWidth));
   mText->fontBorderColor(style.borderColor);
   mText->isSyntacticAnalysis(style.markup);
   mText->maxWidth(static_cast<int>(static_cast<float>(style.maxWidth) * f));

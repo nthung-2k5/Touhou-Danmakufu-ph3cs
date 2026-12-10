@@ -59,7 +59,7 @@ bool FileArchiver::createArchiveFile(
       Box<FileInputStream> file = std::make_unique<FileInputStream>(filePath);
       if (!file->isOpen()) throw Exception(std::format("Cannot open file for reading. [{}]", entry->path));
 
-      entry->sizeFull = file->length();
+      entry->sizeFull = static_cast<uint32_t>(file->length());
 
       // Small files don't benefit from compression
       if (entry->sizeFull < 0x100) entry->compressionType = ArchiveFileEntry::CompressionType::NONE;

@@ -352,7 +352,7 @@ namespace {
 // swapping in a differently-configured font per span, just mutating one shared SDL::Font in
 // place instead of juggling GDI font handles.
 void applyStyle(SDL::FontRef font, const TextStyle &style, const Text *dxText) {
-  font.SetSize(style.size.value_or(dxText->fontSize()));
+  font.SetSize(static_cast<float>(style.size.value_or(dxText->fontSize())));
   SDL::FontStyleFlags flags = dxText->baseFontStyle() & SDL::STYLE_UNDERLINE;
   if (style.italic.value_or(dxText->isFontItalic())) flags |= SDL::STYLE_ITALIC;
   if (style.weight.value_or(dxText->fontWeight()) >= 700) flags |= SDL::STYLE_BOLD;
@@ -437,7 +437,7 @@ TextInfo TextRenderer::createTextInfo(Text *dxText) {
   const irect margin = dxText->margin();
 
   const TextStyle baseStyle{
-    .size = dxText->fontSize(),
+    .size = static_cast<int>(dxText->fontSize()),
     .weight = dxText->fontWeight(),
     .italic = dxText->isFontItalic(),
     .topColor = font.color.first.rgb(),
@@ -687,7 +687,7 @@ bool TextRenderer::addFontFromFile(const Str path) {
   }
 
   Lock libraryLock(imageLibraryMutex());
-  auto font = std::make_shared<SDL::Font>(stream->baseStream(), 16);
+  auto font = std::make_shared<SDL::Font>(stream->baseStream(), 16.0f);
   if (font) {
     Lock lock(mLock);
     mFontCacheMap.insert_or_assign(Path::sanitize(path).value(), font);
@@ -716,7 +716,7 @@ Text::Text() {
   Rc<SDL::Font> font;
   try {
     Lock libraryLock(imageLibraryMutex());
-    font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20);
+    font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20.0f);
   } catch (...) {
     for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP",
                              "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic", "DejaVu Sans", "Liberation Sans", "Arial"}) {
@@ -724,7 +724,7 @@ Text::Text() {
       if (!path) continue;
       try {
         Lock libraryLock(imageLibraryMutex());
-        font = std::make_shared<SDL::Font>(path->string(), 20);
+        font = std::make_shared<SDL::Font>(path->string(), 20.0f);
         break;
       } catch (...) {
       }

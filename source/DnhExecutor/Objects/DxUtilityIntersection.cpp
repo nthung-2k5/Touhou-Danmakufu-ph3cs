@@ -151,10 +151,10 @@ bool DxIntersect::Point_RegularPolygon(const DxPoint *pos, const DxRegularPolygo
     }
   }
 
-  float f = std::numbers::pi / polygon->GetSide();
+  float f = static_cast<float>(std::numbers::pi / polygon->GetSide());
   float cf = cosf(f);
-  float dx = cpos[0] - polygon->GetX();
-  float dy = cpos[1] - polygon->GetY();
+  float dx = static_cast<float>(cpos[0] - polygon->GetX());
+  float dy = static_cast<float>(cpos[1] - polygon->GetY());
   float dist = hypotf(dy, dx);
 
   bool res = dist <= polygon->GetR();
@@ -386,7 +386,7 @@ bool DxIntersect::Circle_RegularPolygon(const DxCircle *circle, const DxRegularP
     size_t ps = polygon->GetSide();
     float pa = polygon->GetAngle();
 
-    float f = (2.0 * std::numbers::pi) / ps;
+    float f = static_cast<float>((2.0 * std::numbers::pi) / ps);
     for (size_t i = 0; i < ps; i++, pa += f) {
       float d_pe_cx = (px + pr * cosf(pa)) - cx;
       float d_pe_cy = (py + pr * sinf(pa)) - cy;
@@ -487,7 +487,7 @@ bool DxIntersect::Line_RegularPolygon(const DxLine *line, const DxRegularPolygon
   Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
-  float f = (2.0 * std::numbers::pi) / ps;
+  float f = static_cast<float>((2.0 * std::numbers::pi) / ps);
   for (size_t i = 0; i < ps; i++, pa += f) {
     float p_sx = polygon->GetX() + pr * cosf(pa);
     float p_sy = polygon->GetY() + pr * sinf(pa);
@@ -638,7 +638,7 @@ bool DxIntersect::Polygon_RegularPolygon(const Vec<DxPoint> *verts, const DxRegu
   Vec<DxPoint> tmpVerts;
   tmpVerts.resize(ps);
 
-  float f = (2.0 * std::numbers::pi) / ps;
+  float f = static_cast<float>((2.0 * std::numbers::pi) / ps);
   for (size_t i = 0; i < ps; i++, pa += f) {
     float p_sx = polygon->GetX() + pr * cosf(pa);
     float p_sy = polygon->GetY() + pr * sinf(pa);

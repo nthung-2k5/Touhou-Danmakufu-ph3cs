@@ -170,7 +170,10 @@ TEST_CASE("script files: what is written reads back, bytes and all") {
   const Game game;
   const ScriptFiles files = game.files(FileAccessLevel::GAME);
 
-  const String data = String("line1\r\nline2\n") + String(1, '\0') + "binary\xFF" + "end";
+  // A literal with its NUL inside, by length (a chain of string + string trips GCC 14's -Wstringop-overflow in Release)
+  static constexpr char bytes[] = "line1\r\nline2\n\0binary\xFF"
+                                  "end";
+  const String data(bytes, sizeof(bytes) - 1);
   REQUIRE(files.write("out/deep/file.bin", data).has_value());
 
   const FileResult<String> back = files.read("out/deep/file.bin");

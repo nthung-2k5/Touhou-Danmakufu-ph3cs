@@ -8,7 +8,7 @@ namespace danmakufu {
 #pragma pack(push, 1)
 
 struct ArchiveFileHeader {
-  static constexpr uint32_t MAGIC_LENGTH = ArchiveEncryption::HEADER_ARCHIVEFILE.size();
+  static constexpr uint32_t MAGIC_LENGTH = static_cast<uint32_t>(ArchiveEncryption::HEADER_ARCHIVEFILE.size());
 
   Array<char, MAGIC_LENGTH> magic; // "DNHA3\0\0\0"
   uint32_t version;

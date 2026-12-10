@@ -173,7 +173,7 @@ void MainWindow::processGui() {
           "To start archiving the selected files, use the \"Start Archive\" button."
         );
       });
-      createPopup(&versionPopup, "Version", [] { ImGui::TextUnformatted(FILE_ARCHIVER_VERSION_STRING.c_str()); }, 0);
+      createPopup(&versionPopup, "Version", [] { ImGui::TextUnformatted(FILE_ARCHIVER_VERSION_STRING.c_str()); }, 0.0f);
     }
 
     {

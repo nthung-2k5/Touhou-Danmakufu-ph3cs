@@ -804,7 +804,7 @@ Scanner::Scanner(const Vec<char> &buf) {
   bufStr_ = nullptr;
 
   typeEncoding_ = Encoding::Detect(buf.data(), buf.size());
-  textStartPointer_ = Encoding::GetBomSize(typeEncoding_);
+  textStartPointer_ = static_cast<int>(Encoding::GetBomSize(typeEncoding_));
 
   buffer_.push_back(0);
   if (typeEncoding_ == Encoding::Type::UTF16LE || typeEncoding_ == Encoding::Type::UTF16BE) {
@@ -849,7 +849,7 @@ wchar_t Scanner::_NextChar() {
     // return L'\0';
   }
 
-  pointer_ += Encoding::GetCharSize(typeEncoding_);
+  pointer_ += static_cast<int>(Encoding::GetCharSize(typeEncoding_));
   bufStr_ = &buffer_[pointer_];
 
   return _CurrentChar();

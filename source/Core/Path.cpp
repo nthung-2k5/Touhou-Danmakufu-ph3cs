@@ -12,7 +12,7 @@
 path_t Path::getExecutablePathImpl() {
 #ifdef _WIN32
   Array<wchar_t, MAX_PATH> buffer;
-  GetModuleFileNameW(nullptr, buffer.data(), buffer.size());
+  GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
   return buffer.data();
 
 #elif __APPLE__

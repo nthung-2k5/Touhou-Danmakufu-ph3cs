@@ -243,7 +243,7 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
 
   if (windowSizeList.empty()) {
     for (const float mult : {1.0f, 1.25f, 1.5f, 2.0f}) {
-      addWindowSize(windowSizeList, renderWidth * mult, renderHeight * mult);
+      addWindowSize(windowSizeList, static_cast<int>(renderWidth * mult), static_cast<int>(renderHeight * mult));
     }
   }
 
@@ -335,7 +335,7 @@ bool DnhConfiguration::saveConfigFile() {
   {
     RecordBuffer keyMappingRecord;
 
-    keyMappingRecord.setRecord<uint32_t>("count", keyMap.size());
+    keyMappingRecord.setRecord<uint32_t>("count", static_cast<uint32_t>(keyMap.size()));
 
     MemoryStream bufData;
     BinaryWriter writer{bufData};

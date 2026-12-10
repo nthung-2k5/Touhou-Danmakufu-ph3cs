@@ -68,8 +68,8 @@ void StgPlayerObject::Clone(DxScriptObjectBase *_src) {
 void StgPlayerObject::_InitializeRebirth() {
   irect *rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
 
-  SetX((rebirthX_ == REBIRTH_DEFAULT) ? (rcStgFrame->right() - rcStgFrame->left()) / 2.0 : rebirthX_);
-  SetY((rebirthY_ == REBIRTH_DEFAULT) ? rcStgFrame->bottom() - 48 : rebirthY_);
+  SetX(static_cast<float>((rebirthX_ == REBIRTH_DEFAULT) ? (rcStgFrame->right() - rcStgFrame->left()) / 2.0 : rebirthX_));
+  SetY(static_cast<float>((rebirthY_ == REBIRTH_DEFAULT) ? rcStgFrame->bottom() - 48 : rebirthY_));
 }
 
 void StgPlayerObject::Work() {
@@ -188,15 +188,15 @@ void StgPlayerObject::_Move() {
   {
     double px = position[0] + sx;
     double py = position[1] + sy;
-    SetX(std::clamp<double>(px, rcClip_.left(), rcClip_.right()));
-    SetY(std::clamp<double>(py, rcClip_.top(), rcClip_.bottom()));
+    SetX(static_cast<float>(std::clamp<double>(px, rcClip_.left(), rcClip_.right())));
+    SetY(static_cast<float>(std::clamp<double>(py, rcClip_.top(), rcClip_.bottom())));
   }
 }
 
 void StgPlayerObject::_AddIntersection() {
   StgIntersectionManager *intersectionManager = stageController_->GetIntersectionManager();
 
-  UpdateIntersectionRelativeTarget(position[0], position[1], 0);
+  UpdateIntersectionRelativeTarget(static_cast<float>(position[0]), static_cast<float>(position[1]), 0);
   RegistIntersectionRelativeTarget(intersectionManager);
 }
 

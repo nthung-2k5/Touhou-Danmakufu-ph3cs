@@ -218,7 +218,7 @@ void DxScriptPrimitiveObject::Clone(DxScriptObjectBase *_src) {
 }
 
 void DxScriptPrimitiveObject::SetAngleX(float x) {
-  x = Math::DegreeToRadian(x);
+  x = static_cast<float>(Math::DegreeToRadian(x));
   if (angle_.x != x) {
     angle_.x = x;
     angX_ = vec2(cosf(-x), sinf(-x));
@@ -226,7 +226,7 @@ void DxScriptPrimitiveObject::SetAngleX(float x) {
 }
 
 void DxScriptPrimitiveObject::SetAngleY(float y) {
-  y = Math::DegreeToRadian(y);
+  y = static_cast<float>(Math::DegreeToRadian(y));
   if (angle_.y != y) {
     angle_.y = y;
     angY_ = vec2(cosf(-y), sinf(-y));
@@ -234,7 +234,7 @@ void DxScriptPrimitiveObject::SetAngleY(float y) {
 }
 
 void DxScriptPrimitiveObject::SetAngleZ(float z) {
-  z = Math::DegreeToRadian(z);
+  z = static_cast<float>(Math::DegreeToRadian(z));
   if (angle_.z != z) {
     angle_.z = z;
     angZ_ = vec2(cosf(-z), sinf(-z));
@@ -1003,13 +1003,13 @@ Vec<size_t> DxScriptTextObject::GetTextCountCU() {
 }
 
 void DxScriptTextObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(alpha)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
   SetVertexColor(color_);
 }
 
 void DxScriptTextObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(r)) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(g)) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(b));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
   SetVertexColor(color_);
 }
 
@@ -1068,7 +1068,7 @@ bool DxScriptObjectManager::SetMaxObject(size_t size) {
   size = std::min<size_t>(size, 131072U);
 
   for (size_t iObj = obj_.size(); iObj < size; ++iObj)
-    listUnusedIndex_.push_back(iObj);
+    listUnusedIndex_.push_back(static_cast<int>(iObj));
   obj_.resize(size, nullptr);
   generation_.resize(size, static_cast<u16>(nextFirstGeneration_));
   return true;
@@ -1188,7 +1188,7 @@ void DxScriptObjectManager::ClearObject() {
 
   listUnusedIndex_.clear();
   for (size_t iObj = 0; iObj < obj_.size(); ++iObj) {
-    listUnusedIndex_.push_back(iObj);
+    listUnusedIndex_.push_back(static_cast<int>(iObj));
   }
 }
 

@@ -67,9 +67,9 @@ TEST_CASE("collision: thin line segments agree with exact arithmetic on every pa
   size_t wrong = 0;
   String first;
   for (const auto &[a, b] : segments) {
-    const DxLine one(a.x, a.y, b.x, b.y);
+    const DxLine one(static_cast<float>(a.x), static_cast<float>(a.y), static_cast<float>(b.x), static_cast<float>(b.y));
     for (const auto &[c, d] : segments) {
-      const DxLine two(c.x, c.y, d.x, d.y);
+      const DxLine two(static_cast<float>(c.x), static_cast<float>(c.y), static_cast<float>(d.x), static_cast<float>(d.y));
       const bool want = segmentsTouch(a, b, c, d);
       if (DxIntersect::Line_Line(&one, &two) != want && wrong++ == 0) {
         first = std::format("({},{})-({},{}) with ({},{})-({},{}) should be {}", a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y,

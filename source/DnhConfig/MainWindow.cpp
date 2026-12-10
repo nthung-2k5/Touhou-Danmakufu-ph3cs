@@ -620,10 +620,10 @@ void KeyPanel::processGui() {
                 const ImVec4 &orgColor = mMainWindow.defaultStyleColors.at(ImGuiCol_Button);
                 const float rate = std::clamp<float>(timeDiff / static_cast<float>(KeyBindData::FADE_DURATION), 0, 1);
                 return IM_COL32(
-                  Math::Lerp::Smooth<int>(64, orgColor.x * 255, rate),
-                  Math::Lerp::Smooth<int>(128, orgColor.y * 255, rate),
-                  Math::Lerp::Smooth<int>(255, orgColor.z * 255, rate),
-                  Math::Lerp::Smooth<int>(255, orgColor.w * 255, rate)
+                  Math::Lerp::Smooth<int>(64, static_cast<int>(orgColor.x * 255), rate),
+                  Math::Lerp::Smooth<int>(128, static_cast<int>(orgColor.y * 255), rate),
+                  Math::Lerp::Smooth<int>(255, static_cast<int>(orgColor.z * 255), rate),
+                  Math::Lerp::Smooth<int>(255, static_cast<int>(orgColor.w * 255), rate)
                 );
               };
 

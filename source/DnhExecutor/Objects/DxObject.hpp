@@ -144,11 +144,11 @@ public:
 
   virtual void SetZ(float z) { position_.z = z; }
 
-  virtual void SetAngleX(float x) { angle_.x = Math::DegreeToRadian(x); }
+  virtual void SetAngleX(float x) { angle_.x = static_cast<float>(Math::DegreeToRadian(x)); }
 
-  virtual void SetAngleY(float y) { angle_.y = Math::DegreeToRadian(y); }
+  virtual void SetAngleY(float y) { angle_.y = static_cast<float>(Math::DegreeToRadian(y)); }
 
-  virtual void SetAngleZ(float z) { angle_.z = Math::DegreeToRadian(z); }
+  virtual void SetAngleZ(float z) { angle_.z = static_cast<float>(Math::DegreeToRadian(z)); }
 
   virtual void SetScaleX(float x) { scale_.x = x; }
 

@@ -686,7 +686,7 @@ void StgMovePattern_Line_Speed::SetAtSpeed(double tx, double ty, double speed) {
 
   // speed_ = speed;
   direction_ = atan2(dy, dx);
-  maxFrame_ = std::floor(dist / speed + 0.001);
+  maxFrame_ = static_cast<uint32_t>(std::floor(dist / speed + 0.001));
   speed_ = dist / maxFrame_; // Speed correction to reach the destination in integer frames
 
   c_ = dx / dist;
