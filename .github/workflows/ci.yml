@@ -36,6 +36,9 @@ jobs:
     name: windows-mingw (${{ matrix.label }})
     runs-on: windows-2025
     timeout-minutes: 120
+    env:
+      LLVM_MINGW_RELEASE: "20261202"
+      LLVM_MINGW_SHA256: 89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158
     strategy: &configs
       fail-fast: false
       matrix:
@@ -57,14 +60,30 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The same MinGW-w64 family the project is developed with (GCC with C++23 library support), from Chocolatey's
-      # package of the niXman builds; its bin goes first on PATH, ahead of the image's older MinGW.
-      - name: Install MinGW-w64 and Ninja
+      # The toolchain the project is developed with: LLVM-MinGW (clang, libc++, lld, UCRT), the same release as on the
+      # developer's machine, pinned with its SHA-256. The mingw presets expect it in C:\LLVM-MinGW and put its bin first on
+      # PATH themselves, ahead of the image's GCC MinGW. Ninja from Chocolatey.
+      - name: Restore LLVM-MinGW
+        id: llvm-mingw
+        uses: actions/cache@v6
+        with:
+          path: C:\LLVM-MinGW
+          key: llvm-mingw-${{ env.LLVM_MINGW_RELEASE }}-ucrt-x86_64
+
+      - name: Install LLVM-MinGW and Ninja
         shell: pwsh
         run: |
-          choco upgrade mingw ninja -y --no-progress
+          if ("${{ steps.llvm-mingw.outputs.cache-hit }}" -ne "true") {
+            $name = "llvm-mingw-$env:LLVM_MINGW_RELEASE-ucrt-x86_64"
+            $zip = "$env:RUNNER_TEMP\$name.zip"
+            Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_RELEASE/$name.zip" -OutFile $zip
+            $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($hash -ne $env:LLVM_MINGW_SHA256) { throw "$name.zip: SHA-256 $hash, expected $env:LLVM_MINGW_SHA256" }
+            Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+            Move-Item "$env:RUNNER_TEMP\$name" C:\LLVM-MinGW
+          }
+          choco upgrade ninja -y --no-progress
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "C:\ProgramData\mingw64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       # One cache per platform, named after the files it holds: the newest is restored here, and saved again after
       # Configure only if those files changed (see "Fingerprint dependency caches"). All three runs share it: vcpkg
@@ -89,7 +108,7 @@ jobs:
       - name: Configure
         id: configure
         run: |
-          g++ --version
+          C:/LLVM-MinGW/bin/clang++ --version
           cmake --preset mingw-${{ matrix.config }} -DDNH_ENABLE_DOTNET=${{ matrix.dotnet }}
 
       # Whether Configure worked or not, so the packages that did build are kept even when a later step fails. After a

@@ -204,7 +204,7 @@ bool ScriptCatalog::ready() {
 void ScriptCatalog::wait() {
   if (mReady) return;
   mFuture.wait();
-  ready();
+  (void)ready();
 }
 
 const char *danmakufu::scriptFilterName(const ScriptFilter filter) {

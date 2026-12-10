@@ -39,7 +39,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] Stage framework, in C# (`Danmakufu.Host`) and as a Luau library (`script/stdlib`): default player and HUD, boss scenes, magic circle, end scene, pause, transitions, replay screens, pattern shots, render-to-texture. The determinism-critical parts (task scheduler, stage runner, replay and common-data formats, trace) are C++.
 - [x] Frame-exact replays for package scripts.
 - [x] The ph3sx sample scripts, ExRumia (a stage and a whole package) and the default player, ported to Luau.
-- [x] Builds on every platform: Windows with MinGW (GCC) and with MSVC, Linux (GCC 14+) and macOS (Apple silicon, Homebrew LLVM). The game has been played on Windows and on Fedora 43 (WSL2/WSLg, software OpenGL); on Linux with a real GPU and on macOS it builds and passes the tests but has not been played yet. See [Building](#building).
+- [x] Builds on every platform: Windows with LLVM-MinGW (clang) and with MSVC, Linux (GCC 14+) and macOS (Apple silicon, Homebrew LLVM). The game has been played on Windows and on Fedora 43 (WSL2/WSLg, software OpenGL); on Linux with a real GPU and on macOS it builds and passes the tests but has not been played yet. See [Building](#building).
 - [x] Automated tests: native (doctest), a check of the generated script bindings, a type check of the bundled Luau scripts against the editor definitions, and headless replay regressions for both backends. GitHub Actions builds all four platforms on every push and runs the tests that need no GL context there.
 - [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to scripts through a typed event queue (`onGraze`, `onPlayerHit`, ...).
 - [x] Script hot reload (save a script or a module while its stage runs, or press F5) and editor support for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp): completion, hover docs and type checking for the engine and the library. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
@@ -52,7 +52,7 @@ You need CMake 3.28+, Ninja, Python 3, a C++23 compiler and [vcpkg](https://vcpk
 
 | Platform | Preset | Notes |
 | --- | --- | --- |
-| Windows, MinGW (GCC 16) | `mingw-debug`, `mingw-release` | |
+| Windows, LLVM-MinGW (clang 23) | `mingw-debug`, `mingw-release` | expects [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) (the `ucrt-x86_64` build) unpacked to `C:\LLVM-MinGW`; CI pins the release it uses in `.github/workflows/ci.yml` |
 | Windows, MSVC | `msvc-debug`, `msvc-release` | run from a Visual Studio x64 developer prompt |
 | Linux (GCC 14+) | `linux-debug`, `linux-release` | needs SDL3's development packages; see [Linux](#linux) |
 | macOS (Apple silicon) | `macos-debug`, `macos-release` | needs Homebrew's LLVM; see [macOS](#macos) |

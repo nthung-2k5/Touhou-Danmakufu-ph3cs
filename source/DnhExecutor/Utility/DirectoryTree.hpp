@@ -58,8 +58,9 @@ public:
   template <ranges::input_range R>
     requires std::convertible_to<ranges::range_value_t<R>, Str>
   void insertAll(R &&paths) {
-    for (const Str path : paths) {
-      insert(path);
+    // By reference: a range of std::string temporaries (FileManager's) would leave a Str copy viewing a destroyed string.
+    for (auto &&path : paths) {
+      insert(Str(path));
     }
   }
 

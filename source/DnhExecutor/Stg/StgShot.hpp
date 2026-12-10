@@ -279,7 +279,7 @@ struct StgShotPatternTransform {
   };
 
   uint8_t act = 0xff;
-  double param[8]{};
+  double param[10]{}; // TRANSFORM_ADDPATTERN_C2 takes ten
 };
 
 //*******************************************************************
@@ -423,7 +423,7 @@ public:
 public:
   StgShotData *_GetShotData() { return _GetShotData(idShotData_); }
 
-  inline StgShotData *_GetShotData(int id);
+  StgShotData *_GetShotData(int id);
 
 protected:
   virtual void _DeleteInLife();

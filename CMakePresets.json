@@ -23,20 +23,24 @@
       "hidden": true,
       "inherits": "ninja",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "environment": { "PATH": "C:/LLVM-MinGW/bin;$penv{PATH}" },
       "cacheVariables": {
-        "VCPKG_TARGET_TRIPLET": "x64-mingw-static"
+        "CMAKE_C_COMPILER": "C:/LLVM-MinGW/bin/clang.exe",
+        "CMAKE_CXX_COMPILER": "C:/LLVM-MinGW/bin/clang++.exe",
+        "CMAKE_RC_COMPILER": "C:/LLVM-MinGW/bin/llvm-windres.exe",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-clang-static"
       }
     },
     {
       "name": "mingw-debug",
-      "displayName": "Debug (MinGW-w64, Ninja)",
+      "displayName": "Debug (LLVM-MinGW, Ninja)",
       "inherits": "mingw",
       "binaryDir": "${sourceDir}/build/mingw-debug",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "mingw-release",
-      "displayName": "Release (MinGW-w64, Ninja)",
+      "displayName": "Release (LLVM-MinGW, Ninja)",
       "inherits": "mingw",
       "binaryDir": "${sourceDir}/build/mingw-release",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }

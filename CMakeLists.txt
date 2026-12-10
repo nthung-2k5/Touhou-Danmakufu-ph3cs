@@ -49,9 +49,9 @@ else ()
 endif()
 
 if(MINGW)
-    # Link everything statically: with the static vcpkg triplet, this also takes in libstdc++, libgcc and GCC's thread
-    # library (libmcfgthread or libwinpthread), so the executables need nothing beside them but Windows' own DLLs, the UCRT
-    # included (and nethost.dll with the .NET backend).
+    # Link everything statically: with the static vcpkg triplet, this also takes in LLVM-MinGW's libc++, libunwind and
+    # compiler-rt, and libwinpthread, so the executables need nothing beside them but Windows' own DLLs, the UCRT included
+    # (and nethost.dll with the .NET backend).
     add_link_options(-static)
 endif()
 
