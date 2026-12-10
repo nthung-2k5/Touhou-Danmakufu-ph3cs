@@ -1,3 +1,5 @@
+#include "Core/Time.hpp"
+
 #include <chrono>
 #include <cstdlib>
 #include "StageScene.hpp"

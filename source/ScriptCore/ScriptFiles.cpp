@@ -1,5 +1,6 @@
 #include "ScriptCore/ScriptFiles.hpp"
 
+#include <chrono>
 #include <atomic>
 #include <format>
 #include <fstream>

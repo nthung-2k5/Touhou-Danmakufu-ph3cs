@@ -1,11 +1,12 @@
 #pragma once
 
+#include <concepts>
 class DirectoryTree {
 public:
   struct Node;
 
   struct Node {
-    Dictionary<Box<Node>> children;
+    HashMap<String, Box<Node>> children;
     bool isTerminal{false}; // True if this exact path was explicitly inserted
   };
 

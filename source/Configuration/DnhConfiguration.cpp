@@ -1,5 +1,9 @@
-﻿#include <limits>
-#include "DnhConfiguration.hpp"
+﻿#include "DnhConfiguration.hpp"
+
+#include "Core/Macros.hpp"
+
+#include <limits>
+#include <regex>
 
 #include "RecordBuffer.hpp"
 
@@ -232,9 +236,9 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
   if (auto sizeList = table.at_path("window.sizeList").as_array()) {
     for (const auto &item : *sizeList) {
       if (auto str = item.value<String>()) {
-        static const Regex reg("([0-9]+)x([0-9]+)");
+        static const std::regex reg("([0-9]+)x([0-9]+)");
 
-        if (Match match; std::regex_match(*str, match, reg)) {
+        if (std::smatch match; std::regex_match(*str, match, reg)) {
           addWindowSize(windowSizeList, std::stoi(match[1].str(), nullptr, 10), std::stoi(match[2].str(), nullptr, 10));
         }
       }

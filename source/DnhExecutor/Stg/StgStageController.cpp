@@ -1,3 +1,4 @@
+#include "Core/Time.hpp"
 #include "../Graphics/Camera.hpp"
 #include "../Graphics/FrameRenderer.hpp"
 #include "Configuration/DnhConfiguration.hpp"

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Macros.hpp"
+
 namespace danmakufu {
 
 struct WindowConfiguration {

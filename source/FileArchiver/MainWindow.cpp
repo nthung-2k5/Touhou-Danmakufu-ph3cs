@@ -1,5 +1,8 @@
 #include "MainWindow.hpp"
 
+#include "Core/Functional.hpp"
+#include "Core/Time.hpp"
+
 #include "Archive/FileArchiver.hpp"
 #include "Constant.hpp"
 

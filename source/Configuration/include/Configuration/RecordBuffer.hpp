@@ -1,4 +1,6 @@
 #pragma once
+
+#include "Core/Functional.hpp"
 #include "Core/Memory.hpp"
 
 #include "Core/IO.hpp"

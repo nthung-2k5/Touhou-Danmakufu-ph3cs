@@ -1,6 +1,6 @@
 #pragma once
-#include "Core/Std.hpp"
 
+#include <atomic>
 namespace danmakufu {
 enum class AssetState : uint8_t { Loading, Loaded, Ready, Error };
 

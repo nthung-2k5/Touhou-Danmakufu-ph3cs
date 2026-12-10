@@ -10,3 +10,4 @@ target_link_libraries(FileArchiver PRIVATE
 )
 
 target_optimize_binary(FileArchiver)
+dnh_precompiled_headers(FileArchiver)

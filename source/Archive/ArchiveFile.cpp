@@ -1,4 +1,6 @@
 ﻿#include "ArchiveFile.hpp"
+
+#include "Core/Functional.hpp"
 #include "CompressorStream.hpp"
 
 #include <Version.hpp>

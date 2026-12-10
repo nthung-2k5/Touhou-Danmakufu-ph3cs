@@ -1,5 +1,7 @@
 #include "SystemPanel.hpp"
 
+#include "Core/Time.hpp"
+
 #include "Core/Log.hpp"
 #include "Utility/System.hpp"
 

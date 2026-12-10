@@ -11,3 +11,4 @@ add_library(DnhScriptLuau STATIC
 target_include_directories(DnhScriptLuau PUBLIC include PRIVATE include/ScriptLuau)
 target_link_libraries(DnhScriptLuau PUBLIC DnhScriptCore DnhCore PRIVATE unofficial::luau::Luau.VM unofficial::luau::Luau.Compiler)
 target_optimize_binary(DnhScriptLuau)
+dnh_precompiled_headers(DnhScriptLuau)

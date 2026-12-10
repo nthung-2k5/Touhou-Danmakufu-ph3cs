@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Core/Macros.hpp"
+#include <atomic>
+
 #include "AudioSource.hpp"
 
 namespace danmakufu {

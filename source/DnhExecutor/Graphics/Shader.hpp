@@ -101,7 +101,7 @@ private:
   bool mReadsScreen{false};
   Rc<Program> mRoot; // set for a material
   u64 mId{nextId()};
-  Dictionary<UniformValue> mUniforms;
+  HashMap<String, UniformValue> mUniforms;
   Vec<Parameter> mParameters; // the root's, read once it is linked
   u64 mVersion{0};            // bumped when a value changes
   // What the GL program holds now: the program (root or material) whose values were sent last, and the versions they had
@@ -140,7 +140,7 @@ class ShaderManager final : public AssetManager<Program> {
   explicit ShaderManager(tf::Executor &executor);
 
   Rc<AssetInfoPanel<Program>> mInfoPanel;
-  Dictionary<Rc<Program>> mBuiltins;
+  HashMap<String, Rc<Program>> mBuiltins;
 
   Vec<AssetColumn<Program>> infoColumns();
 

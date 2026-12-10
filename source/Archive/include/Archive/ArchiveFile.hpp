@@ -1,4 +1,6 @@
 #pragma once
+
+#include "Core/Functional.hpp"
 #include "ArchiveEncryption.hpp"
 #include "ArchiveFileEntry.hpp"
 

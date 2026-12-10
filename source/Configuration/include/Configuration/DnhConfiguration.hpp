@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "Core/Singleton.hpp"
 #include <Version.hpp>
 
 #include "Core/Types.hpp"

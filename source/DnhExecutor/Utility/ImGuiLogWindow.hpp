@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Core/Sync.hpp"
+#include "Core/Time.hpp"
+
 #include "System.hpp"
 #include <Windowing/ImGuiWindow.hpp>
 #include <utility>

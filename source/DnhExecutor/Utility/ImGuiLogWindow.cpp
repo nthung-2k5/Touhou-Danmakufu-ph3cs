@@ -1,5 +1,8 @@
 #include "ImGuiLogWindow.hpp"
 
+#include "Core/Sync.hpp"
+#include "Core/Time.hpp"
+
 #include "Configuration/RecordBuffer.hpp"
 #include "Core/Math.hpp"
 #include "Core/Path.hpp"
@@ -11,6 +14,8 @@
 #include <hwinfo/utils/unit.h>
 
 #include <quill/Frontend.h>
+
+#include <sstream>
 
 using namespace danmakufu;
 
@@ -38,7 +43,6 @@ bool ImGuiLogWindow::initialize(const Rc<EventLogPanel> &eventLog) {
   if (!isInitialized()) return false;
 
   if (!initializeImGui()) return false;
-
 
   SDL_GL_MakeCurrent(window().get(), glContext());
 
@@ -348,7 +352,7 @@ void ImGuiLogWindow::EventLogPanel::clearEvents() {
 }
 
 void ImGuiLogWindow::EventLogPanel::copyEventsToClipboard() const {
-  StringStream clipboardText;
+  std::stringstream clipboardText;
   for (const auto &[level, text] : mEvents) {
     clipboardText << text << "\r\n";
   }

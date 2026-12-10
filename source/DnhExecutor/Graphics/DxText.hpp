@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Core/Sync.hpp"
+#include "Core/Macros.hpp"
+
 #include <tuple>
 
 #include "RenderObject.hpp"

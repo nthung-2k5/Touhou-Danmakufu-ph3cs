@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Macros.hpp"
+
 #include "Window.hpp"
 
 // #define IMGUI_DISABLE_OBSOLETE_FUNCTIONS // TODO: move from vcpkg to CPM to allow this

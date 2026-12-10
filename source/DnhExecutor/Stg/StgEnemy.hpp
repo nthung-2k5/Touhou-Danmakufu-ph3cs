@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "Core/Sync.hpp"
 #include "StgCommon.hpp"
 #include "StgIntersection.hpp"
 

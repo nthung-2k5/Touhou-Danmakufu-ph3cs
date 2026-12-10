@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Macros.hpp"
+
 #include "Assets/AssetManager.hpp"
 
 #include <SDL3_mixer/SDL_mixer.h>

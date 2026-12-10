@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 // Must be defined before the FIRST include of any glm header, anywhere in the translation
 // unit - glm's clip-space/handedness behavior is baked in at header-parse time via these
 // macros, not re-checked per-include. Keeping them here at the very top (rather than next to
@@ -10,6 +11,15 @@
 #define GLM_FORCE_LEFT_HANDED
 
 #include <glm/glm.hpp>
+
+#include <numbers>
+
+// A full turn, 2π, next to std::numbers::pi
+namespace std::numbers {
+inline constexpr double tau = pi * 2;
+
+template <typename _Tp> inline constexpr _Tp tau_v = pi_v<_Tp> * 2;
+} // namespace std::numbers
 
 // NOLINTBEGIN(readability-identifier-naming)
 namespace Math {

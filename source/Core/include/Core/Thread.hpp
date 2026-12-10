@@ -1,5 +1,7 @@
 #pragma once
-#include "Std.hpp"
+#include "Core/Sync.hpp"
+#include <chrono>
+#include <condition_variable>
 #include <thread>
 
 namespace danmakufu {
@@ -20,7 +22,7 @@ public:
   std::atomic<Status> mStatus{Status::STOP};
 
   Mutex mJoinMutex;
-  Condvar mJoinCv;
+  std::condition_variable mJoinCv;
   bool mFinished{true};
 
 protected:
@@ -116,7 +118,7 @@ public:
 //****************************************************************************
 class ThreadSignal {
   Mutex mMutex;
-  Condvar mCv;
+  std::condition_variable mCv;
   bool mSignaled{false};
   bool mManualReset;
 

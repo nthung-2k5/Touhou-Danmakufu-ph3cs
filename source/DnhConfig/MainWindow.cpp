@@ -1,5 +1,7 @@
 #include "MainWindow.hpp"
 
+#include "Core/Time.hpp"
+
 #include <glad/gl.h>
 #include "Constant.hpp"
 #include "Core/Math.hpp"

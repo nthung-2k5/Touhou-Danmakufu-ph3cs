@@ -1,5 +1,6 @@
 #include "FileManager.hpp"
 
+#include "Core/Sync.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 

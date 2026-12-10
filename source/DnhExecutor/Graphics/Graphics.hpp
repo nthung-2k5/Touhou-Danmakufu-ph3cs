@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Macros.hpp"
 #include "GLState.hpp"
 #include "Pipeline.hpp"
 #include "RenderState.hpp"

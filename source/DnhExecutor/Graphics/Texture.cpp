@@ -1,4 +1,7 @@
 #include "Texture.hpp"
+
+#include "Core/Sync.hpp"
+
 #include "Assets/AssetRegistry.hpp"
 #include "Graphics.hpp"
 

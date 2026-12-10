@@ -1,5 +1,7 @@
 #include "AudioPlayer.hpp"
 
+#include <atomic>
+
 #include "Audio.hpp"
 #include "Core/Log.hpp"
 

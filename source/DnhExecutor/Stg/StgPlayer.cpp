@@ -1,4 +1,4 @@
-
+#include <numbers>
 #include "Input/Input.hpp"
 #include "StgPlayer.hpp"
 #include "StgStageController.hpp"

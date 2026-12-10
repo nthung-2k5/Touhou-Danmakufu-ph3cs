@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Sync.hpp"
+#include "Core/Time.hpp"
 #include "Assets/AssetInfoPanel.hpp"
 #include "Assets/AssetManager.hpp"
 

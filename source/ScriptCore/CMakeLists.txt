@@ -16,3 +16,4 @@ add_library(DnhScriptCore STATIC
 target_include_directories(DnhScriptCore PUBLIC include PRIVATE include/ScriptCore)
 target_link_libraries(DnhScriptCore PUBLIC DnhCore PRIVATE ZLIB::ZLIB)
 target_optimize_binary(DnhScriptCore)
+dnh_precompiled_headers(DnhScriptCore)

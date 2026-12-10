@@ -1,5 +1,8 @@
 #include "DxText.hpp"
 
+#include "Core/Functional.hpp"
+#include "Core/Sync.hpp"
+
 #include <glm/ext/matrix_transform.hpp>
 
 #include "Camera.hpp"

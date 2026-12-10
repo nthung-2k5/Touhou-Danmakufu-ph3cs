@@ -11,8 +11,6 @@
 // angle, acceleration, max speed and turn. Only values a hook changed are written back, so a shot no program touches moves
 // exactly as it would have without one.
 
-#include "Core/Std.hpp"
-
 #include "BulletProgram/Library.hpp"
 #include "BulletProgram/Vm.hpp"
 

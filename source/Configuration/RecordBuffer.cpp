@@ -1,5 +1,6 @@
 #include "RecordBuffer.hpp"
 
+#include "Core/Functional.hpp"
 #include "Core/Memory.hpp"
 
 void RecordEntry::writeEntryRecord(BinaryWriter &writer) const { writer << mKey << mStream.getBuffer(); }

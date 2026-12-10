@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include "StgCollisionDebug.hpp"
 #include "StgCommon.hpp"
 #include "StgEnemy.hpp"

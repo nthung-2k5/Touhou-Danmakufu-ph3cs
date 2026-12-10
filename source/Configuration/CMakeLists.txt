@@ -7,3 +7,4 @@ target_include_directories(DnhConfiguration PUBLIC include PRIVATE include/Confi
 
 target_link_libraries(DnhConfiguration PUBLIC DnhCore PRIVATE tomlplusplus::tomlplusplus)
 target_optimize_binary(DnhConfiguration)
+dnh_precompiled_headers(DnhConfiguration)

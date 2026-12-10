@@ -1,5 +1,6 @@
 #include "ScriptErrorOverlay.hpp"
 
+#include <mutex>
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Engine.hpp"

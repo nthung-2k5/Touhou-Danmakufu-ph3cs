@@ -4,23 +4,30 @@ add_library(DnhCore STATIC
 )
 
 target_sources(DnhCore PUBLIC
+    include/Core/Containers.hpp
     include/Core/DisplayScaling.hpp
     include/Core/Exception.hpp
+    include/Core/Functional.hpp
     include/Core/IO.hpp
     include/Core/Log.hpp
+    include/Core/Macros.hpp
     include/Core/Math.hpp
     include/Core/Memory.hpp
     include/Core/Path.hpp
+    include/Core/Ranges.hpp
+    include/Core/Singleton.hpp
     include/Core/Std.hpp
     include/Core/Steering.hpp
     include/Core/Stream.hpp
+    include/Core/Sync.hpp
     include/Core/Thread.hpp
+    include/Core/Time.hpp
     include/Core/Types.hpp
     include/Core/Unicode.hpp
     include/Core/VLArray.hpp
 )
 
-target_precompile_headers(DnhCore PUBLIC include/Core/Std.hpp <SDL3pp/SDL3pp.h>)
+dnh_precompiled_headers(DnhCore OWN)
 target_include_directories(DnhCore PUBLIC include PRIVATE include/Core)
 
 target_link_libraries(DnhCore PUBLIC quill::quill SDL3::SDL3 SDL3pp glm::glm-header-only)

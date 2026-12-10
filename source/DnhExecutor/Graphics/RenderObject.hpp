@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Macros.hpp"
+#include <concepts>
 #include <numeric>
 
 #include "Core/Memory.hpp"

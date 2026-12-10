@@ -1,4 +1,6 @@
 #pragma once
+
+#include <concepts>
 #include "Asset.hpp"
 
 namespace danmakufu {

@@ -1,5 +1,6 @@
 #include "Shader.hpp"
 
+#include <atomic>
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -1,5 +1,6 @@
 #include "ScriptCatalog.hpp"
 
+#include <chrono>
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "Scripting/ScriptHost.hpp"

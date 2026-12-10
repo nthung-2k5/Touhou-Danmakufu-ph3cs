@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Time.hpp"
 #include "Utility/ImGuiLogWindow.hpp"
 
 #include <hwinfo/cpu.h>

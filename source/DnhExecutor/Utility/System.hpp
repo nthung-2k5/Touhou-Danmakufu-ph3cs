@@ -1,4 +1,6 @@
 #pragma once
+
+#include "Core/Time.hpp"
 class System {
 public:
   static void testSIMDSupport();

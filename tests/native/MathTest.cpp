@@ -1,3 +1,4 @@
+#include <numbers>
 #include <doctest/doctest.h>
 
 #include "Core/Math.hpp"

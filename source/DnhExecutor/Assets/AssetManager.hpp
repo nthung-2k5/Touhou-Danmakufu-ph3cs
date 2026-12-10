@@ -1,4 +1,7 @@
 #pragma once
+
+#include "Core/Sync.hpp"
+#include <concepts>
 #include "AssetLoader.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
@@ -59,7 +62,7 @@ class AssetManager : public IAssetManager {
   Mutex mQueueMutex;
 
   // --- The cache ---
-  mutable Dictionary<Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
+  mutable HashMap<String, Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
   HashSet<String> mInFlight;          // keys currently being loaded (sync or async)
   HashSet<String> mAsyncInFlight;     // the subset of mInFlight that a worker thread is decoding (or that waits to be finalized)
   mutable Mutex mCacheMutex;          // protects mCache and mInFlight together

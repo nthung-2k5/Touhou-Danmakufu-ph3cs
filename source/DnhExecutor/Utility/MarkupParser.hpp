@@ -1,4 +1,5 @@
 #pragma once
+
 #include <ctre.hpp>
 
 enum class NodeType : u8 { Text, Tag };
@@ -9,7 +10,7 @@ struct MarkupNode {
   // Tag data
   String tagName;
   Option<String> tagValue;               // The primary value (e.g., [color=red])
-  Dictionary<Option<String>> parameters; // Extended params (e.g., size=10 or clear)
+  HashMap<String, Option<String>> parameters; // Extended params (e.g., size=10 or clear)
 
   // Text data
   String textContent;

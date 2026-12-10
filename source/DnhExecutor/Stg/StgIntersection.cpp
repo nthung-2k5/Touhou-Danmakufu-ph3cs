@@ -1,4 +1,4 @@
-
+#include "Core/Time.hpp"
 #include "StgCollisionDebug.hpp"
 #include "StgEnemy.hpp"
 #include "StgIntersection.hpp"

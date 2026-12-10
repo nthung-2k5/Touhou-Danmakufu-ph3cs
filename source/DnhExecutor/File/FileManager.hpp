@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Sync.hpp"
 #include "Archive/ArchiveFile.hpp"
 
 #include "Core/Exception.hpp"

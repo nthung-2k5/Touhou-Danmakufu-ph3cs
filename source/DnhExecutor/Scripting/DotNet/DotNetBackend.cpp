@@ -1,5 +1,6 @@
 #include "DotNetBackend.hpp"
 
+#include <mutex>
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "DotNetBindings.hpp"

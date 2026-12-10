@@ -1,4 +1,7 @@
 #pragma once
+
+#include "Core/Singleton.hpp"
+
 #include "Core/Types.hpp"
 
 #include <glm/vec2.hpp>

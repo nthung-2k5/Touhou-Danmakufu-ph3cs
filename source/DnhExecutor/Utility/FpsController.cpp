@@ -1,5 +1,7 @@
 #include "FpsController.hpp"
 
+#include "Core/Time.hpp"
+
 #include "Configuration/DnhConfiguration.hpp"
 #include "System.hpp"
 

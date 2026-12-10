@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Core/Std.hpp"
 #include "Core/Types.hpp"
 #include "RenderState.hpp"
 

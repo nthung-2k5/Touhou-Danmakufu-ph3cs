@@ -1,4 +1,6 @@
 #pragma once
+
+#include "Core/Functional.hpp"
 #include "ArchiveFileEntry.hpp"
 
 namespace danmakufu {

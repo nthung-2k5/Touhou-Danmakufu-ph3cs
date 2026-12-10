@@ -1,4 +1,7 @@
 #include "DxScriptInterop.hpp"
+
+#include <atomic>
+
 #include "../ScriptWorld.hpp"
 
 #include "../../Graphics/Camera.hpp"
@@ -282,8 +285,8 @@ void Dnh_Object_ResetShader(const int32_t handle) {
 
 namespace {
 // Programs kept alive for the script by Dnh_Shader_Load (the cache itself holds only weak references)
-Dictionary<Rc<Program>> &loadedShaders() {
-  static Dictionary<Rc<Program>> shaders;
+HashMap<String, Rc<Program>> &loadedShaders() {
+  static HashMap<String, Rc<Program>> shaders;
   return shaders;
 }
 
@@ -419,9 +422,9 @@ int32_t Dnh_Object_SetMaterial(const int32_t handle, const int32_t material) {
 namespace {
 // Textures kept alive by Dnh_Texture_Preload and by every picture a sprite has asked for (the cache itself only holds weak references,
 // so a picture whose sprites are all gone would be read from the disk and decoded again the next time one is made)
-Dictionary<Rc<Texture>> &preloadedTextures();
-Dictionary<Rc<Mesh>> &pinnedMeshes() {
-  static Dictionary<Rc<Mesh>> meshes;
+HashMap<String, Rc<Texture>> &preloadedTextures();
+HashMap<String, Rc<Mesh>> &pinnedMeshes() {
+  static HashMap<String, Rc<Mesh>> meshes;
   return meshes;
 }
 } // namespace
@@ -539,8 +542,8 @@ int64_t Dnh_System_GetTimeNanoseconds() {
 
 namespace {
 // Textures kept alive by Dnh_Texture_Preload (the cache itself only holds weak references)
-Dictionary<Rc<Texture>> &preloadedTextures() {
-  static Dictionary<Rc<Texture>> textures;
+HashMap<String, Rc<Texture>> &preloadedTextures() {
+  static HashMap<String, Rc<Texture>> textures;
   return textures;
 }
 } // namespace

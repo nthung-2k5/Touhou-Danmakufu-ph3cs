@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Time.hpp"
+
 #include "Core/Types.hpp"
 
 #include "Configuration/DnhConfiguration.hpp"
@@ -67,7 +69,6 @@ class DevicePanel final : public Panel {
   Vec<MultisampleInfo> mMSAAList;
   int mSelectedMSAA{};
   String rendererName;
-
 
 public:
   explicit DevicePanel(MainWindow &window);

@@ -1,5 +1,7 @@
 #include "Main/Application.hpp"
 
+#include "Core/Time.hpp"
+
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Path.hpp"
 #include "File/FileManager.hpp"
@@ -36,8 +38,6 @@
 #include <quill/sinks/FileSink.h>
 
 #include <fstream>
-
-
 
 using namespace danmakufu;
 
