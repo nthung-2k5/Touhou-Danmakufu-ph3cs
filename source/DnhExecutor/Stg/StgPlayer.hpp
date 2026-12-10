@@ -55,9 +55,8 @@ public:
     STATE_HIT,
     STATE_DOWN,
     STATE_END,
-
-    REBIRTH_DEFAULT = -99999,
   };
+  static constexpr int REBIRTH_DEFAULT = -99999; // the rebirth position's "not set", compared with doubles
 
 protected:
 
@@ -100,13 +99,13 @@ public:
   StgPlayerObject(StgStageController *stageController);
   virtual ~StgPlayerObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  void Clone(DxScriptObjectBase *src) override;
 
   void Clear() { ClearIntersectionRelativeTarget(); }
 
-  virtual void Work();
+  void Work() override;
   void Move();
-  virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
+  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
   void CallSpell();
   void KillSelf(int hitObj);
 

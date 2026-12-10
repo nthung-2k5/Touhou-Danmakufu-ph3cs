@@ -91,12 +91,12 @@ public:
   StgEnemyObject(StgStageController *stageController);
   virtual ~StgEnemyObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  void Clone(DxScriptObjectBase *src) override;
 
-  virtual void Work();
+  void Work() override;
   virtual void Activate();
 
-  virtual void SetAlpha(int alpha) {
+  void SetAlpha(int alpha) override {
     bPlaceholderAlpha_ = false;
     DxScriptSpriteObject2D::SetAlpha(alpha);
   }
@@ -106,7 +106,7 @@ public:
     bPlaceholderAlpha_ = false;
     DxScriptSpriteObject2D::SetAlpha(255);
   }
-  virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);
+  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
 
   virtual void ClearEnemyObject() { ClearIntersectionRelativeTarget(); }
 

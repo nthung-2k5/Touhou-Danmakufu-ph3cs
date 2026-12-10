@@ -667,6 +667,8 @@ void StgMovePattern_Line::Activate(StgMovePattern *src) {
       pattern->SetAtWeight(tx, ty, weight, maxSpeed);
     }
     break;
+  case LineType::Other:
+    break;
   }
 
   _RegisterShotDataID();

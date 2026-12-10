@@ -309,6 +309,8 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
     }
     break;
   }
+  default: // the player's own objects do not hurt it
+    break;
   }
 }
 
@@ -367,6 +369,8 @@ void StgPlayerSpellObject::Intersect(StgIntersectionTarget *ownTarget, StgInters
     damage = 1;
     break;
   }
+  default: // only enemies and their bullets wear a spell down
+    break;
   }
   life_ -= damage;
   life_ = std::max(life_, 0.0);

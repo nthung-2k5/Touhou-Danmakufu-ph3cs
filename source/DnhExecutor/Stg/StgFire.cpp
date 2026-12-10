@@ -5,11 +5,15 @@
 #include <cmath>
 #include <format>
 #include <numbers>
+#include <utility>
 
 using namespace danmakufu;
 using namespace danmakufu::stg;
 
 namespace {
+// An enumerator as the double a fire record holds it as (C++20 deprecates comparing an enum with a double directly)
+template <typename E> constexpr double number(E value) { return static_cast<double>(std::to_underlying(value)); }
+
 bool fail(String *error, String message) {
   if (error) *error = MOVE(message);
   return false;
@@ -17,7 +21,9 @@ bool fail(String *error, String message) {
 
 bool readValue(const double *at, FireValue &out) {
   const double mode = at[0];
-  if (mode != FireValue::Constant && mode != FireValue::Random && mode != FireValue::Unset) return false;
+  if (mode != number(FireValue::Constant) && mode != number(FireValue::Random) && mode != number(FireValue::Unset)) {
+    return false;
+  }
   out.mode = static_cast<FireValue::Mode>(static_cast<int>(mode));
   out.a = at[1];
   out.b = at[2];
@@ -26,7 +32,7 @@ bool readValue(const double *at, FireValue &out) {
 
 bool readMotion(const double *at, FireMotion &out) {
   const double kind = at[0];
-  if (kind < FireMotion::Linear || kind > FireMotion::Change || kind != std::floor(kind)) return false;
+  if (kind < number(FireMotion::Linear) || kind > number(FireMotion::Change) || kind != std::floor(kind)) return false;
   out.kind = static_cast<FireMotion::Kind>(static_cast<int>(kind));
   out.frame = static_cast<int>(at[1]);
   out.aim = at[2] != 0;
@@ -154,7 +160,8 @@ bool FireSpec::parse(const double *data, const int32_t count, FireSpec &out, Str
   out.ownerType = data[3] == 0 ? 0 : 1;
 
   const double shapeKind = data[4];
-  if (shapeKind != FireShape::Single && shapeKind != FireShape::Ring && shapeKind != FireShape::Spread) {
+  if (shapeKind != number(FireShape::Single) && shapeKind != number(FireShape::Ring) &&
+      shapeKind != number(FireShape::Spread)) {
     return fail(error, std::format("unknown bullet shape {}", shapeKind));
   }
   out.shape.kind = static_cast<FireShape::Kind>(static_cast<int>(shapeKind));

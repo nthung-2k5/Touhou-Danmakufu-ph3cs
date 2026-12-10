@@ -294,10 +294,9 @@ public:
     OWNER_PLAYER = 0,
     OWNER_ENEMY,
     OWNER_NULL,
-
-    FRAME_FADEDELETE = 30,
-    FRAME_FADEDELETE_LASER = 30,
   };
+  static constexpr int FRAME_FADEDELETE = 30;
+  static constexpr int FRAME_FADEDELETE_LASER = 30;
 
 public:
   struct DelayParameter {
@@ -942,9 +941,8 @@ public:
     PATTERN_TYPE_LINE_AIMED,
     PATTERN_TYPE_ROSE,
     PATTERN_TYPE_ROSE_AIMED,
-
-    BASEPOINT_RESET = -256 * 256,
   };
+  static constexpr int BASEPOINT_RESET = -256 * 256; // the base point's "follow the parent", compared with floats
 
 private:
   std::weak_ptr<StgMoveObject> parent_;

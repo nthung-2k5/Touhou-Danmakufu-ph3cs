@@ -1,6 +1,7 @@
 # The toolchain the x64-mingw-clang-static triplet builds packages with: vcpkg's scripts/toolchains/mingw.cmake, with
-# LLVM-MinGW's clang named instead of the x86_64-w64-mingw32-gcc/g++ that one looks up. The compilers are found on PATH
-# (C:\LLVM-MinGW\bin, or the copy CI unpacks).
+# LLVM-MinGW's clang named instead of the x86_64-w64-mingw32-gcc/g++ that one looks up. The compilers are looked for in
+# C:\LLVM-MinGW\bin (where the mingw presets and CI expect it) before PATH: CMake re-runs itself from whatever shell runs
+# the build, and that PATH may not have LLVM-MinGW on it.
 if(NOT _DNH_MINGW_CLANG_TOOLCHAIN)
     set(_DNH_MINGW_CLANG_TOOLCHAIN 1)
 
@@ -22,9 +23,10 @@ if(NOT _DNH_MINGW_CLANG_TOOLCHAIN)
         set(CMAKE_${lang}_COMPILER_TARGET "x86_64-w64-windows-gnu" CACHE STRING "")
     endforeach()
 
-    find_program(CMAKE_C_COMPILER clang REQUIRED)
-    find_program(CMAKE_CXX_COMPILER clang++ REQUIRED)
-    find_program(CMAKE_RC_COMPILER NAMES llvm-windres windres)
+    set(_dnh_llvm_mingw_bin "C:/LLVM-MinGW/bin")
+    find_program(CMAKE_C_COMPILER clang HINTS "${_dnh_llvm_mingw_bin}" REQUIRED)
+    find_program(CMAKE_CXX_COMPILER clang++ HINTS "${_dnh_llvm_mingw_bin}" REQUIRED)
+    find_program(CMAKE_RC_COMPILER NAMES llvm-windres windres HINTS "${_dnh_llvm_mingw_bin}")
 
     string(APPEND CMAKE_C_FLAGS_INIT " ${VCPKG_C_FLAGS} ")
     string(APPEND CMAKE_CXX_FLAGS_INIT " ${VCPKG_CXX_FLAGS} ")

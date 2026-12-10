@@ -83,12 +83,12 @@ class StgMovePattern {
   friend StgMoveObject;
 
 public:
-  enum {
-    NO_CHANGE = -0x1000000,
-    TOPLAYER_CHANGE = 0x1000000,
-    UNCAPPED = TOPLAYER_CHANGE,
-    SET_ZERO = -1,
-  };
+  // Sentinels in the commands' double arguments (constants rather than an enum: C++20 deprecates comparing an enum with
+  // a floating-point value)
+  static constexpr int NO_CHANGE = -0x1000000;
+  static constexpr int TOPLAYER_CHANGE = 0x1000000;
+  static constexpr int UNCAPPED = TOPLAYER_CHANGE;
+  static constexpr int SET_ZERO = -1;
 
 protected:
   StgMoveObject *target_;

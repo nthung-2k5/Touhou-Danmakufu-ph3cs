@@ -207,6 +207,8 @@ StgEventType StgShotManager::_TypeDeleteToEventType(TypeDelete type) {
     return StgEventType::ShotDeleteFade;
   case TypeDelete::Item:
     return StgEventType::ShotDeleteToItem;
+  case TypeDelete::_Max:
+    break;
   }
   return StgEventType::ShotDeleteImmediate;
 }
