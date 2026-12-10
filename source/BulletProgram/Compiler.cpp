@@ -959,7 +959,10 @@ private:
         v = toFloat(v);
         for (int i = 0; i < v.lanes(); ++i) lanes.push_back(v.l[i]);
       }
-      if (values.size() == 1 && values[0].type == ValueType::Float) lanes.assign(static_cast<size_t>(n), lanes[0]);
+      if (values.size() == 1 && values[0].type == ValueType::Float) {
+        const auto lane = lanes[0]; // a copy: assign() may not be given a value that lives in the vector it refills
+        lanes.assign(static_cast<size_t>(n), lane);
+      }
       if (static_cast<int>(lanes.size()) != n)
         fail(pos, name + "() needs " + std::to_string(n) + " components, not " + std::to_string(lanes.size()));
       Val v;
