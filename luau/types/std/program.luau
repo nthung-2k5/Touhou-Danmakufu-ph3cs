@@ -1,7 +1,7 @@
 --!strict
 -- Bullet programs: small programs in their own language that run natively on every bullet they drive. Load one, then fire bullets
 -- with it (Shot.fire's program, uniforms and group).
---   local Wave = Program.load("program/wave.bp")
+--   local Wave = Program.load("program/wave.bullet")
 --   Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
 local Style = require("@std/style")
 
@@ -39,6 +39,7 @@ local Program = {}
 function Program.load(path: string): Program return nil :: any end
 --- A program from its text.
 function Program.source(text: string): Program return nil :: any end
+--- Whether `value` is a program (made by load or source).
 function Program.isProgram(value: any): boolean return false end
 --- The built-in program the Motion presets compile to (every bullet fired without a program runs it): no hooks, and the motion's
 --- :after changes are kept.

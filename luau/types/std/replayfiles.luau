@@ -42,6 +42,7 @@ export type ReplayFile = {
 
 local Replay = {}
 
+--- An empty stage replay, to start a stage with so that it records.
 function Replay.newStage(): StageReplay return nil :: any end
 --- An empty replay file played by `playerName`, dated now.
 function Replay.newFile(playerName: string): ReplayFile return nil :: any end

@@ -146,43 +146,43 @@ The 3D camera that 3D objects of the world layer are seen through: it orbits a f
 ### Functions
 
 - `Camera.set(focus: Types.Vec3, radius: number, elevationDegrees: number, azimuthDegrees: number)` - Sets everything at once: the focus {x, y, z}, the distance from it, and the two angles in degrees.
-- `Camera.setFocus(value: Types.Vec3)`
-- `Camera.setRadius(value: number)`
-- `Camera.setElevationAngle(value: number)`
-- `Camera.setAzimuthAngle(value: number)`
-- `Camera.getFocus(): Types.Vec3`
-- `Camera.getRadius(): number`
-- `Camera.getElevationAngle(): number`
-- `Camera.getAzimuthAngle(): number`
-- `Camera.setMode(mode: number)`
+- `Camera.setFocus(value: Types.Vec3)` - SetCameraFocusX / Y / Z: the point the camera orbits.
+- `Camera.setRadius(value: number)` - SetCameraRadius: the distance from the focus.
+- `Camera.setElevationAngle(value: number)` - SetCameraElevationAngle: the angle above the ground plane, in degrees.
+- `Camera.setAzimuthAngle(value: number)` - SetCameraAzimuthAngle: the angle around the vertical axis, in degrees.
+- `Camera.getFocus(): Types.Vec3` - GetCameraFocusX / Y / Z: the point the camera orbits.
+- `Camera.getRadius(): number` - GetCameraRadius: the distance from the focus.
+- `Camera.getElevationAngle(): number` - GetCameraElevationAngle, in degrees.
+- `Camera.getAzimuthAngle(): number` - GetCameraAzimuthAngle, in degrees.
+- `Camera.setMode(mode: number)` - SetCameraMode: one of Camera.Mode.
 - `Camera.setLookAt(point: Types.Vec3)` - SetCameraPosLookAt: the point a LookAt camera looks at.
 - `Camera.setYaw(degrees: number)` - SetCameraYaw / SetCameraPitch / SetCameraRoll (degrees): turn the camera on the spot, whatever its mode.
-- `Camera.setPitch(degrees: number)`
-- `Camera.setRoll(degrees: number)`
-- `Camera.getYaw(): number`
-- `Camera.getPitch(): number`
-- `Camera.getRoll(): number`
+- `Camera.setPitch(degrees: number)` - SetCameraPitch, in degrees.
+- `Camera.setRoll(degrees: number)` - SetCameraRoll, in degrees.
+- `Camera.getYaw(): number` - GetCameraYaw, in degrees.
+- `Camera.getPitch(): number` - GetCameraPitch, in degrees.
+- `Camera.getRoll(): number` - GetCameraRoll, in degrees.
 - `Camera.setPerspectiveClip(nearPlane: number, farPlane: number)` - SetCameraPerspectiveClip: the nearest and the farthest distance that is drawn (at least 1).
 - `Camera.getPosition(): Types.Vec3` - GetCameraX / GetCameraY / GetCameraZ: where the camera is now.
 - `Camera.getViewMatrix(): { number }` - GetCameraViewMatrix / GetCameraProjectionMatrix / GetCameraViewProjectionMatrix: 16 numbers in the layout of @std/matrix (Direct3D's: left-handed, row by row, for row vectors), so they can go straight into its functions.
-- `Camera.getProjectionMatrix(): { number }`
-- `Camera.getViewProjectionMatrix(): { number }`
-- `Fog.set(start: number, finish: number, red: number, green: number, blue: number)`
-- `Fog.disable()`
+- `Camera.getProjectionMatrix(): { number }` - GetCameraProjectionMatrix, in the layout of @std/matrix.
+- `Camera.getViewProjectionMatrix(): { number }` - GetCameraViewProjectionMatrix: the view matrix times the projection matrix.
+- `Fog.set(start: number, finish: number, red: number, green: number, blue: number)` - SetFogParam: linear fog for 3D objects, from `start` to `finish` (distances from the camera), in the colour red, green, blue (0-255 each).
+- `Fog.disable()` - SetFogEnable(false): no fog.
 - `Camera2D.getFocus(): (number, number)` - Get2DCameraX / Get2DCameraY: the point it looks at.
-- `Camera2D.getFocusX(): number`
-- `Camera2D.getFocusY(): number`
-- `Camera2D.getAngleZ(): number`
-- `Camera2D.getRatioX(): number`
-- `Camera2D.getRatioY(): number`
+- `Camera2D.getFocusX(): number` - Get2DCameraX
+- `Camera2D.getFocusY(): number` - Get2DCameraY
+- `Camera2D.getAngleZ(): number` - Get2DCameraAngleZ, in degrees.
+- `Camera2D.getRatioX(): number` - Get2DCameraRatioX: the scale across.
+- `Camera2D.getRatioY(): number` - Get2DCameraRatioY: the scale down.
 - `Camera2D.getRatio(): number` - Get2DCameraRatio: the smaller of the two ratios.
-- `Camera2D.setFocus(x: number, y: number)`
-- `Camera2D.setFocusX(x: number)`
-- `Camera2D.setFocusY(y: number)`
+- `Camera2D.setFocus(x: number, y: number)` - Set2DCameraFocusX and Set2DCameraFocusY at once.
+- `Camera2D.setFocusX(x: number)` - Set2DCameraFocusX
+- `Camera2D.setFocusY(y: number)` - Set2DCameraFocusY
 - `Camera2D.setAngleZ(degrees: number)` - Set2DCameraAngleZ: degrees.
 - `Camera2D.setRatio(ratio: number)` - Set2DCameraRatio: both ratios at once (2 shows the frame twice as big).
-- `Camera2D.setRatioX(ratioX: number)`
-- `Camera2D.setRatioY(ratioY: number)`
+- `Camera2D.setRatioX(ratioX: number)` - Set2DCameraRatioX: the scale across.
+- `Camera2D.setRatioY(ratioY: number)` - Set2DCameraRatioY: the scale down.
 - `Camera2D.reset()` - Reset2DCamera: back in the middle, not turned, at ratio 1.
 - `Camera2D.getMatrix(): { number }` - The matrix the camera makes now: 16 numbers in the layout of @std/matrix (a point of the frame times it is where it is drawn).
 
@@ -277,17 +277,17 @@ does (it starts empty with every run).
 
 - `CommonData.area(name: string): Area` - The area `name` (made if it does not exist yet; CreateCommonDataArea).
 - `CommonData.set(key: string, value: CommonValue)` - SetCommonData / GetCommonData / DeleteCommonData / ClearCommonData and the key list of the default area.
-- `CommonData.get(key: string, default: CommonValue?): CommonValue?`
-- `CommonData.has(key: string): boolean`
-- `CommonData.delete(key: string)`
-- `CommonData.clear()`
-- `CommonData.keys(): { string }`
+- `CommonData.get(key: string, default: CommonValue?): CommonValue?` - GetCommonData: the value of `key` in the default area, or `default` if it has none.
+- `CommonData.has(key: string): boolean` - Whether the default area has a value under `key`.
+- `CommonData.delete(key: string)` - DeleteCommonData: removes `key` from the default area.
+- `CommonData.clear()` - ClearCommonData: empties the default area.
+- `CommonData.keys(): { string }` - GetCommonDataValueKeyList: the keys of the default area, sorted.
 - `CommonData.ref(key: string, default: CommonValue?): Ref` - LoadCommonDataValuePointer
 - `CommonData.exists(name: string): boolean` - IsCommonDataAreaExists
 - `CommonData.areaNames(): { string }` - GetCommonDataAreaKeyList: the names of the areas, in order.
 - `CommonData.deleteArea(name: string)` - DeleteWholeAreaCommonData: the area and everything in it.
 - `CommonData.copyArea(destination: string, source: string)` - CopyCommonDataArea: `destination` becomes a copy of `source` (made if need be).
-- `CommonData.savePath(area: string): string`
+- `CommonData.savePath(area: string): string` - The file an area is saved to when no path is given: data/<saveName>_common_<area>.dat.
 - `CommonData.detached(bytes: string?): Area` - An area of its own, outside the run's data, with the contents `bytes` (what encode made; empty if nil or not that). A replay file keeps its user data like this.
 
 ### Type `CommonValue`
@@ -334,13 +334,13 @@ The old script language works in degrees; these mirror its sin/cos/tan/atan2 so 
 
 ### Functions
 
-- `Deg.sin(degrees: number): number`
-- `Deg.cos(degrees: number): number`
-- `Deg.tan(degrees: number): number`
-- `Deg.atan2(y: number, x: number): number`
-- `Deg.asin(value: number): number`
-- `Deg.acos(value: number): number`
-- `Deg.toRadians(degrees: number): number`
+- `Deg.sin(degrees: number): number` - sin of an angle in degrees.
+- `Deg.cos(degrees: number): number` - cos of an angle in degrees.
+- `Deg.tan(degrees: number): number` - tan of an angle in degrees.
+- `Deg.atan2(y: number, x: number): number` - atan2: the heading of (x, y) from the origin, in degrees (y runs down, so 90 is straight down the screen).
+- `Deg.asin(value: number): number` - asin, in degrees.
+- `Deg.acos(value: number): number` - acos, in degrees.
+- `Deg.toRadians(degrees: number): number` - ToRadians: degrees to radians (math.deg goes the other way).
 
 ## effects
 
@@ -360,7 +360,7 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 
 ### Functions
 
-- `Enemy.fromHandle(handle: number): Enemy`
+- `Enemy.fromHandle(handle: number): Enemy` - The enemy behind an object handle (one an event or a native call gave you).
 - `Enemy.all(): { Enemy }` - GetAllEnemyID: every enemy on the stage.
 - `Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.
 - `Enemy.create(isBoss: boolean?): Enemy` - `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
@@ -496,25 +496,25 @@ Do two shapes overlap? The tests of the old language's IsIntersected_<shape>_<sh
 
 ### Functions
 
-- `Geometry.pointPolygon(px: number, py: number, polygon: { any }): boolean`
-- `Geometry.pointCircle(px: number, py: number, cx: number, cy: number, radius: number): boolean`
-- `Geometry.pointEllipse(px: number, py: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
-- `Geometry.pointLine(px: number, py: number, x1: number, y1: number, x2: number, y2: number, width: number): boolean`
-- `Geometry.pointRegularPolygon(px: number, py: number, x: number, y: number, radius: number, sides: number, angle: number): boolean`
-- `Geometry.circlePolygon(cx: number, cy: number, radius: number, polygon: { any }): boolean`
-- `Geometry.circleCircle(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean`
-- `Geometry.circleEllipse(cx: number, cy: number, radius: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
-- `Geometry.circleRegularPolygon(cx: number, cy: number, radius: number, x: number, y: number, polygonRadius: number, sides: number, angle: number): boolean`
-- `Geometry.linePolygon(x1: number, y1: number, x2: number, y2: number, width: number, polygon: { any }): boolean`
-- `Geometry.lineCircle(x1: number, y1: number, x2: number, y2: number, width: number, cx: number, cy: number, radius: number): boolean`
-- `Geometry.lineEllipse(x1: number, y1: number, x2: number, y2: number, width: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
-- `Geometry.lineLine(ax1: number, ay1: number, ax2: number, ay2: number, aWidth: number, bx1: number, by1: number, bx2: number, by2: number, bWidth: number): boolean`
-- `Geometry.lineRegularPolygon(x1: number, y1: number, x2: number, y2: number, width: number, x: number, y: number, radius: number, sides: number, angle: number): boolean`
-- `Geometry.polygonPolygon(a: { any }, b: { any }): boolean`
-- `Geometry.polygonEllipse(polygon: { any }, ex: number, ey: number, radiusX: number, radiusY: number): boolean`
-- `Geometry.polygonRegularPolygon(polygon: { any }, x: number, y: number, radius: number, sides: number, angle: number): boolean`
+- `Geometry.pointPolygon(px: number, py: number, polygon: { any }): boolean` - IsIntersected_Point_Polygon: is the point inside the polygon?
+- `Geometry.pointCircle(px: number, py: number, cx: number, cy: number, radius: number): boolean` - IsIntersected_Point_Circle: is the point inside the circle?
+- `Geometry.pointEllipse(px: number, py: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean` - IsIntersected_Point_Ellipse: is the point inside the ellipse?
+- `Geometry.pointLine(px: number, py: number, x1: number, y1: number, x2: number, y2: number, width: number): boolean` - IsIntersected_Point_Line: is the point on the line of that width?
+- `Geometry.pointRegularPolygon(px: number, py: number, x: number, y: number, radius: number, sides: number, angle: number): boolean` - IsIntersected_Point_RegularPolygon: is the point inside the regular polygon?
+- `Geometry.circlePolygon(cx: number, cy: number, radius: number, polygon: { any }): boolean` - IsIntersected_Circle_Polygon: do the circle and the polygon overlap?
+- `Geometry.circleCircle(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean` - IsIntersected_Circle_Circle: do the two circles overlap?
+- `Geometry.circleEllipse(cx: number, cy: number, radius: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean` - IsIntersected_Circle_Ellipse: do the circle and the ellipse overlap?
+- `Geometry.circleRegularPolygon(cx: number, cy: number, radius: number, x: number, y: number, polygonRadius: number, sides: number, angle: number): boolean` - IsIntersected_Circle_RegularPolygon: do the circle and the regular polygon overlap?
+- `Geometry.linePolygon(x1: number, y1: number, x2: number, y2: number, width: number, polygon: { any }): boolean` - IsIntersected_Line_Polygon: do the line and the polygon overlap?
+- `Geometry.lineCircle(x1: number, y1: number, x2: number, y2: number, width: number, cx: number, cy: number, radius: number): boolean` - IsIntersected_Line_Circle: do the line and the circle overlap?
+- `Geometry.lineEllipse(x1: number, y1: number, x2: number, y2: number, width: number, ex: number, ey: number, radiusX: number, radiusY: number): boolean` - IsIntersected_Line_Ellipse: do the line and the ellipse overlap?
+- `Geometry.lineLine(ax1: number, ay1: number, ax2: number, ay2: number, aWidth: number, bx1: number, by1: number, bx2: number, by2: number, bWidth: number): boolean` - IsIntersected_Line_Line: do the two lines overlap?
+- `Geometry.lineRegularPolygon(x1: number, y1: number, x2: number, y2: number, width: number, x: number, y: number, radius: number, sides: number, angle: number): boolean` - IsIntersected_Line_RegularPolygon: do the line and the regular polygon overlap?
+- `Geometry.polygonPolygon(a: { any }, b: { any }): boolean` - IsIntersected_Polygon_Polygon: do the two polygons overlap?
+- `Geometry.polygonEllipse(polygon: { any }, ex: number, ey: number, radiusX: number, radiusY: number): boolean` - IsIntersected_Polygon_Ellipse: do the polygon and the ellipse overlap?
+- `Geometry.polygonRegularPolygon(polygon: { any }, x: number, y: number, radius: number, sides: number, angle: number): boolean` - IsIntersected_Polygon_RegularPolygon: do the polygon and the regular polygon overlap?
 - `Geometry.objectDistance(a: any, b: any): number` - GetObjectDistance / GetObjectDistanceSq: between two objects (of the stage or drawn ones), in the plane.
-- `Geometry.objectDistanceSq(a: any, b: any): number`
+- `Geometry.objectDistanceSq(a: any, b: any): number` - GetObjectDistanceSq: the square of objectDistance (cheaper, for comparing).
 - `Geometry.objectDeltaAngle(from: any, to: any): number` - GetObjectDeltaAngle: the heading from the first object to the second, in degrees.
 - `Geometry.angleToPlayer(object: any): number` - GetAngleToPlayer: the heading from an object to the player, in degrees.
 
@@ -543,8 +543,8 @@ Use the virtual keys for that.
 - `Input.keyState(key: number): number` - GetKeyState: a keyboard key (Enums.Key) as an Enums.KeyState (Free, Push, Pull, Hold).
 - `Input.mouseState(button: number): number` - GetMouseState: a mouse button (Enums.MouseButton) as an Enums.KeyState.
 - `Input.mouseX(): number` - GetMouseX / GetMouseY: where the mouse is in the picture the game draws (y down). Outside 0..width / 0..height over the bars round the picture or off the window.
-- `Input.mouseY(): number`
-- `Input.mousePosition(): (number, number)`
+- `Input.mouseY(): number` - GetMouseY: see mouseX.
+- `Input.mousePosition(): (number, number)` - GetMouseX and GetMouseY at once.
 - `Input.mouseWheel(): number` - GetMouseMoveZ: how far the wheel turned this frame.
 - `Input.virtualKeyState(key: number): number` - GetVirtualKeyState: a virtual key (Enums.VirtualKey, or one added with addVirtualKey) as an Enums.KeyState. For the keys of the stage this is what a replay recorded, when one plays.
 - `Input.setVirtualKeyState(key: number, state: number)` - SetVirtualKeyState: makes the key read as `state` (an Enums.KeyState) for the rest of this frame; the next frame it is what the keyboard says again. Not recorded.
@@ -561,13 +561,13 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 
 ### Functions
 
-- `Item.fromHandle(handle: number): Item`
+- `Item.fromHandle(handle: number): Item` - The item behind an object handle (one an event or a native call gave you).
 - `Item.loadData(path: string): boolean` - LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
 - `Item.create(itemType: number, x: number, y: number, score: number?): Item?` - CreateItemA1: a built-in item (an Enums.ItemType) at (x, y) worth `score` points, moving as items do by default. Nil if the item cap was reached or no stage is active.
 - `Item.createUser(imageId: number, x: number, y: number, score: number?, destX: number?, destY: number?): Item?` - CreateItemU1 / CreateItemU2: an item that shows picture `imageId` of the item data sheet. With `destX` and `destY` it flies to that point.
 - `Item.collectAll()` - CollectAllItems / CollectItemsInCircle / CancelCollectItems: send every item (or the ones inside a circle) to the player, or stop the ones on their way.
-- `Item.collectInCircle(x: number, y: number, radius: number)`
-- `Item.cancelCollect()`
+- `Item.collectInCircle(x: number, y: number, radius: number)` - CollectItemsInCircle: sends the items inside the circle to the player.
+- `Item.cancelCollect()` - CancelCollectItems: the items on their way to the player stop and fall again.
 - `Item.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
 - `Item.setTextureFilter(minFilter: number, magFilter: number)` - SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 - `Item.all(): { Item }` - GetAllItemID: every item on the stage.
@@ -668,20 +668,20 @@ The maths of the old script language that Luau's own math library does not have:
 ### Functions
 
 - `Mathx.normalizeAngle(angle: number): number` - NormalizeAngle: the angle in [0, 360).
-- `Mathx.normalizeAngleRad(angle: number): number`
+- `Mathx.normalizeAngleRad(angle: number): number` - NormalizeAngleR: the angle in [0, 2pi).
 - `Mathx.angularDistance(from: number, to: number): number` - AngularDistance: how far to turn from `from` to `to` by the short way, in (-180, 180].
-- `Mathx.angularDistanceRad(from: number, to: number): number`
+- `Mathx.angularDistanceRad(from: number, to: number): number` - AngularDistanceR: in (-pi, pi].
 - `Mathx.reflectAngle(ray: number, surface: number): number` - ReflectAngle: the heading of a ray travelling at `ray` after it bounces off a surface lying along `surface`.
-- `Mathx.reflectAngleRad(ray: number, surface: number): number`
-- `Mathx.distance(x1: number, y1: number, x2: number, y2: number): number`
-- `Mathx.distanceSq(x1: number, y1: number, x2: number, y2: number): number`
+- `Mathx.reflectAngleRad(ray: number, surface: number): number` - ReflectAngleR: reflectAngle in radians.
+- `Mathx.distance(x1: number, y1: number, x2: number, y2: number): number` - The distance between two points.
+- `Mathx.distanceSq(x1: number, y1: number, x2: number, y2: number): number` - The square of the distance between two points (cheaper, for comparing).
 - `Mathx.angleBetween(x1: number, y1: number, x2: number, y2: number): number` - dottheta / rdottheta: the heading from the first point to the second (y runs down, so 90 is straight down the screen).
-- `Mathx.angleBetweenRad(x1: number, y1: number, x2: number, y2: number): number`
+- `Mathx.angleBetweenRad(x1: number, y1: number, x2: number, y2: number): number` - rdottheta: angleBetween in radians.
 - `Mathx.rotate2D(x: number, y: number, angle: number, ox: number?, oy: number?): (number, number)` - Rotate2D: (x, y) turned by `angle` degrees about (ox, oy) (the origin by default). Returns the new x, y.
 - `Mathx.rotate3D(x: number, y: number, z: number, angleX: number, angleY: number, angleZ: number, ox: number?, oy: number?, oz: number?): (number, number, number)` - Rotate3D: (x, y, z) turned about the x, y and z axes (degrees) about (ox, oy, oz). Returns the new x, y, z.
 - `Mathx.sincos(angle: number): (number, number)` - sincos / rsincos: the sine and the cosine in one call.
-- `Mathx.sincosRad(angle: number): (number, number)`
-- `Mathx.cbrt(x: number): number`
+- `Mathx.sincosRad(angle: number): (number, number)` - rsincos: sincos of an angle in radians.
+- `Mathx.cbrt(x: number): number` - cbrt: the cube root, negative for a negative x.
 - `Mathx.nroot(x: number, n: number): number` - nroot: the n-th root of x (1 when n is 0, as in the old language).
 - `Mathx.erf(x: number): number` - The error function.
 - `Mathx.gamma(x: number): number` - The gamma function (a factorial for whole numbers).
@@ -693,12 +693,12 @@ The maths of the old script language that Luau's own math library does not have:
 - `Mathx.interpolateHermite(sx: number, sy: number, ex: number, ey: number, startLength: number, startAngle: number, endLength: number, endAngle: number, x: number): (number, number)` - Interpolate_Hermite: the point at x of the Hermite curve from (sx, sy) to (ex, ey) whose tangents have the given lengths and headings (degrees) at the two ends. Returns x, y.
 - `Mathx.interpolatePacked(a: number, b: number, x: number, lerpType: number?): number` - Interpolate_X_PackedInt: a and b are colours packed into 32 bits (4 bytes); each byte goes from a's to b's on its own.
 - `Mathx.interpolateAngle(a: number, b: number, x: number, lerpType: number?): number` - Interpolate_X_Angle / _AngleR: an angle (degrees / radians) to another by the short way, kept in [0, 360) / [0, 2pi).
-- `Mathx.interpolateAngleRad(a: number, b: number, x: number, lerpType: number?): number`
+- `Mathx.interpolateAngleRad(a: number, b: number, x: number, lerpType: number?): number` - Interpolate_X_AngleR: interpolateAngle in radians.
 - `Mathx.prand(min: number, max: number): number` - prand: a real number in [min, max] from a generator of its own that a replay does not record, for things that do not change the game (particles, background motion). Anything that does must use Stage.rand.
 - `Mathx.prandInt(min: number, max: number): number` - prand_int: an integer in [min, max] from the same generator.
 - `Mathx.prandSeed(seed: number)` - psrand: restarts that generator from `seed`.
 - `Mathx.prandCount(): number` - count_prand / reset_count_prand: how many numbers prand and prandInt gave since the count was last reset.
-- `Mathx.resetPrandCount()`
+- `Mathx.resetPrandCount()` - reset_count_prand: starts prandCount again from 0.
 - `Mathx.isNan(x: number): boolean` - Float_IsNan
 - `Mathx.isInf(x: number): boolean` - Float_IsInf: either infinity.
 - `Mathx.signOf(x: number): number` - Float_GetSign: 1 or -1 by the sign bit (-0 gives -1).
@@ -713,16 +713,16 @@ The maths of the old script language that Luau's own math library does not have:
 
 ### Functions
 
-- `Matrix.identity(): Matrix4`
-- `Matrix.add(a: Matrix4, b: Matrix4): Matrix4`
-- `Matrix.subtract(a: Matrix4, b: Matrix4): Matrix4`
+- `Matrix.identity(): Matrix4` - MatrixIdentity: the matrix that changes nothing.
+- `Matrix.add(a: Matrix4, b: Matrix4): Matrix4` - MatrixAdd: a + b, element by element.
+- `Matrix.subtract(a: Matrix4, b: Matrix4): Matrix4` - MatrixSubtract: a - b, element by element.
 - `Matrix.multiply(a: Matrix4, b: Matrix4): Matrix4` - a * b: with row vectors this applies a first, then b.
 - `Matrix.divide(a: Matrix4, b: Matrix4): Matrix4` - a / b: a times the inverse of b.
-- `Matrix.transpose(m: Matrix4): Matrix4`
-- `Matrix.determinant(m: Matrix4): number`
+- `Matrix.transpose(m: Matrix4): Matrix4` - MatrixTranspose: rows become columns.
+- `Matrix.determinant(m: Matrix4): number` - MatrixDeterminant
 - `Matrix.inverse(m: Matrix4): Matrix4` - The inverse. A matrix with no inverse comes back unchanged, as the original's does.
 - `Matrix.lookAtLH(eye: Types.Vec3, target: Types.Vec3, up: Types.Vec3): Matrix4` - MatrixLookatLH / MatrixLookatRH: the view matrix of a camera at `eye` looking at `target` with `up` as its up, in a left- or right-handed coordinate system.
-- `Matrix.lookAtRH(eye: Types.Vec3, target: Types.Vec3, up: Types.Vec3): Matrix4`
+- `Matrix.lookAtRH(eye: Types.Vec3, target: Types.Vec3, up: Types.Vec3): Matrix4` - MatrixLookatRH: lookAtLH in a right-handed coordinate system.
 - `Matrix.transformVector(v: Types.Vec3, m: Matrix4): { x: number, y: number, z: number, w: number }` - MatrixTransformVector: the vector (taken as x, y, z, 1) times the matrix.
 - `Matrix.rotate(m: Matrix4, angleX: number, angleY: number, angleZ: number): Matrix4` - MatrixRotate: the matrix followed by a rotation of angleX, angleY and angleZ degrees (roll about z, then pitch about x, then yaw about y, like D3DXMatrixRotationYawPitchRoll).
 
@@ -739,7 +739,7 @@ How a bullet moves, as a value: built once, fired as often as you like (Shot.fir
 - `Motion.linear(options: Options): Motion` - Straight on at `speed` toward `angle` (degrees, 0 = right, clockwise).
 - `Motion.accel(options: Options): Motion` - Speeding up by `accel` a frame until `max`, turning by `spin` degrees a frame. Without a `max`, a bullet that slows down stops at 0 and one that speeds up has no cap.
 - `Motion.change(options: Options): Motion` - For :after only: changes just what is given, leaving the rest as it is.
-- `Motion.isMotion(value: any): boolean`
+- `Motion.isMotion(value: any): boolean` - Whether `value` is a motion (made by this module).
 
 ### Type `Num`
 
@@ -1146,13 +1146,13 @@ One player shot of a volley: speed in px/frame, angle in degrees.
 
 `require("@std/program")`
 
-Bullet programs: small programs in their own language that run natively on every bullet they drive. Load one, then fire bullets with it (Shot.fire's program, uniforms and group). local Wave = Program.load("program/wave.bp") Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
+Bullet programs: small programs in their own language that run natively on every bullet they drive. Load one, then fire bullets with it (Shot.fire's program, uniforms and group). local Wave = Program.load("program/wave.bullet") Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
 
 ### Functions
 
 - `Program.load(path: string): Program` - A program file, loaded once; loading it again gives the same program. Errors (with the compile errors in the log) if it does not compile.
 - `Program.source(text: string): Program` - A program from its text.
-- `Program.isProgram(value: any): boolean`
+- `Program.isProgram(value: any): boolean` - Whether `value` is a program (made by load or source).
 - `Program.motionPreset(): Program` - The built-in program the Motion presets compile to (every bullet fired without a program runs it): no hooks, and the motion's :after changes are kept.
 - `Program.defineStyle(name: string, style: Style.Style | number)` - A style name programs may use (the DS names are defined already).
 - `Program.bulletCount(): number` - How many programmed bullets are alive.
@@ -1211,7 +1211,7 @@ Replays as objects: what one stage recorded (a stage replay), and a saved or to-
 
 ### Functions
 
-- `Replay.newStage(): StageReplay`
+- `Replay.newStage(): StageReplay` - An empty stage replay, to start a stage with so that it records.
 - `Replay.newFile(playerName: string): ReplayFile` - An empty replay file played by `playerName`, dated now.
 - `Replay.load(store: string, slot: number): ReplayFile?` - The replay file in a slot of a store, or nil.
 - `Replay.list(store: string): { ReplayFile }` - Every replay file of a store, by slot.
@@ -1404,11 +1404,11 @@ A single bullet, laser or player shot, created and driven by the stage. Movement
 
 ### Functions
 
-- `Shot.fromHandle(handle: number): Shot`
+- `Shot.fromHandle(handle: number): Shot` - The shot behind an object handle (one an event or a native call gave you).
 - `Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot }` - Fires a bullet description from (x, y) in one native call, whatever the bullet count; returns the shots it made (fewer at the shot cap). Rng values are drawn per bullet, in shape order. Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 3 } })
 - `Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot` - Shot.fire for one bullet: the shot, or a dead one (isDeleted, every call does nothing) at the shot cap - never nil.
 - `Shot.loadEnemyShotData(path: string): boolean` - Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
-- `Shot.loadPlayerShotData(path: string): boolean`
+- `Shot.loadPlayerShotData(path: string): boolean` - The same for player shots (#UserShotData sheets the player's shots refer to).
 - `Shot.all(owner: number?): { Shot }` - GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
 - `Shot.count(): number` - Total live shots of both sides.
 - `Shot.inCircle(owner: number, x: number, y: number, radius: number): { Shot }` - The shots of `owner` (an Enums.ShotOwner) inside a circle (at most 2000), to steer or inspect.
@@ -1538,7 +1538,7 @@ next fire.
 
 ### Functions
 
-- `Signal.new(): Signal`
+- `Signal.new(): Signal` - A signal of your own, with no listeners yet.
 
 ### Type `Connection`
 
@@ -1567,13 +1567,13 @@ Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) 
 ### Functions
 
 - `Sound.preload(path: string): boolean` - Preloads a file so playing it later does not read the disk; true if it loaded.
-- `Sound.unload(path: string)`
+- `Sound.unload(path: string)` - Forgets a preloaded file (RemoveSound); playing it again reads the disk.
 - `Sound.playSe(path: string): boolean` - Plays a sound effect once, in the SE division; true if it started.
 - `Sound.playBgm(path: string, loopStart: number?, loopEnd: number?): boolean` - Plays a file once as music, looping from `loopStart` to `loopEnd` seconds (0 = the end of the file).
 - `Sound.stop(path: string, fadeMs: number?)` - Stops every sound playing `path`, fading out over `fadeMs` milliseconds if given.
-- `Sound.stopAll(fadeMs: number?)`
+- `Sound.stopAll(fadeMs: number?)` - Stops every sound, fading out over `fadeMs` milliseconds if given.
 - `Sound.setDivisionVolume(division: number, volume: number)` - SetSoundDivisionVolumeRate / GetSoundDivisionVolumeRate: the master volume (0 to 1) of a division, for everything playing in it.
-- `Sound.getDivisionVolume(division: number): number`
+- `Sound.getDivisionVolume(division: number): number` - The master volume of a division, 0 to 1.
 - `Sound.create(path: string, division: number?): SoundObject?` - ObjSound_Create + ObjSound_Load: a sound of its own. Nil if the file could not be loaded. `division` (Sound.Division, SE by default) picks the master volume it follows. Delete it when done (the engine also drops every sound object when the stage ends).
 
 ### Type `SoundObject`
@@ -1637,31 +1637,31 @@ Stage-wide queries: the playfield rectangle, the score counters and the replay-s
 ### Functions
 
 - `Stage.frame(): Types.Rect` - The playfield (the STG frame) in screen pixels, as a rectangle {x, y, width, height}.
-- `Stage.frameWidth(): number`
-- `Stage.frameHeight(): number`
-- `Stage.setFrame(rect: Types.Rect)`
-- `Stage.getScore(): number`
-- `Stage.setScore(value: number)`
-- `Stage.addScore(delta: number)`
-- `Stage.getGraze(): number`
-- `Stage.setGraze(value: number)`
-- `Stage.addGraze(delta: number)`
-- `Stage.getPoint(): number`
-- `Stage.setPoint(value: number)`
-- `Stage.addPoint(delta: number)`
+- `Stage.frameWidth(): number` - GetStgFrameWidth: the playfield's width in pixels.
+- `Stage.frameHeight(): number` - GetStgFrameHeight: the playfield's height in pixels.
+- `Stage.setFrame(rect: Types.Rect)` - SetStgFrame: moves and sizes the playfield on the screen.
+- `Stage.getScore(): number` - GetScore
+- `Stage.setScore(value: number)` - Sets the score.
+- `Stage.addScore(delta: number)` - AddScore
+- `Stage.getGraze(): number` - GetGraze: how many shots the player grazed this stage.
+- `Stage.setGraze(value: number)` - SetGraze
+- `Stage.addGraze(delta: number)` - AddGraze
+- `Stage.getPoint(): number` - GetPoint: the point items collected this stage.
+- `Stage.setPoint(value: number)` - SetPoint
+- `Stage.addPoint(delta: number)` - AddPoint
 - `Stage.rand(min: number, max: number): number` - A real number in [min, max] from the stage's random generator. Use this (there is no math.random) so replays stay the same.
 - `Stage.randInt(min: number, max: number): number` - An integer in [min, max] (inclusive) from the stage's random generator.
 - `Stage.randCount(): number` - count_rand / reset_count_rand: how many numbers rand and randInt gave since the count was last reset.
-- `Stage.resetRandCount()`
+- `Stage.resetRandCount()` - reset_count_rand: starts randCount again from 0.
 - `Stage.getRandSeed(): number` - The seed of the random generator; setting it restarts the sequence (what a replay restores).
-- `Stage.setRandSeed(seed: number)`
+- `Stage.setRandSeed(seed: number)` - Restarts the random generator from `seed`.
 - `Stage.nearestEnemyPositions(x: number, y: number, count: number): { { x: number, y: number } }` - The positions of up to `count` enemy hit areas, nearest first.
 - `Stage.nearestEnemyPosition(x: number, y: number): (number?, number?)` - The position of the enemy hit area closest to (x, y): x, y, or nothing if there is none.
 - `Stage.shake(x: number, y: number)` - Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
 - `Stage.setHitboxDisplay(enabled: boolean)` - Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
-- `Stage.isHitboxDisplayEnabled(): boolean`
+- `Stage.isHitboxDisplayEnabled(): boolean` - Whether the hit areas are drawn (setHitboxDisplay, the --show-hitboxes flag).
 - `Stage.setShotDrawLayers(shots: string, items: string)` - The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
-- `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)`
+- `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)` - SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 - `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item makes the engine's own bonus item.
 - `Stage.takePlayerShotHits(): number` - The number of player shots that touched an enemy since the last call (it starts the count again).
 - `Stage.closeStage()` - Ends the whole stage right now, with no end delay (the old CloseStgScene()), and the script that asked.
@@ -1802,7 +1802,7 @@ How a bullet looks: a graphic of the loaded shot sheet (a DS id) and the frames 
 
 ### Functions
 
-- `Style.new(options: { graphic: number, delay: number? }): Style`
+- `Style.new(options: { graphic: number, delay: number? }): Style` - A style: the graphic (a DS id) and the frames of its spawn effect (`delay`, 0 by default).
 - `Style.resolve(style: Style | number): (number, number)` - The graphic and delay of a style or a bare id.
 
 ### Type `Style`
@@ -1830,13 +1830,13 @@ The machine the game runs on: the window and the picture, how fast the game is g
 - `System.isFullscreen(): boolean` - IsFullscreenMode
 - `System.isWindowFocused(): boolean` - IsWindowFocused
 - `System.updateFps(): number` - GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
-- `System.renderFps(): number`
+- `System.renderFps(): number` - GetCurrentRenderFps: pictures drawn per second.
 - `System.lastUpdateMs(): number` - GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
 - `System.lastRenderMs(): number` - GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
 - `System.saveSnapshot(path: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): (boolean, string?)` - SaveSnapShotA1-A3: writes the screen as last drawn to `path` (all of it, or `rect`), in the format its extension names unless `format` says otherwise. The same rules as Texture.save.
 - `System.isFastMode(): boolean` - IsEngineFastMode: the fast-forward key is held.
 - `System.timeMilliseconds(): number` - GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
-- `System.timeNanoseconds(): number`
+- `System.timeNanoseconds(): number` - GetSystemTimeNanoS: the wall clock, in nanoseconds since 1970.
 - `System.dateTime(): string` - GetCurrentDateTimeS: the local date and time as "YYYYMMDDhhmmss".
 
 ## textmenu
@@ -1849,7 +1849,7 @@ The menus of the engine's own screens: a vertical text menu, and the arrow keys 
 
 - `TextMenu.makeText(content: string, x: number, y: number, size: number, borderWidth: number?): Objects.Text` - A line of text in the look of the engine's menus: blue letters with a white border, on the stage layer.
 - `TextMenu.new(labels: { string }, x: number, y: number, pitch: number?): TextMenu` - A menu with one entry per label, the first at (x, y), `pitch` pixels (default 32) apart.
-- `DirectionPad.new(delay: number?, interval: number?): DirectionPad`
+- `DirectionPad.new(delay: number?, interval: number?): DirectionPad` - A pad that repeats after `delay` frames held (20 by default), then every `interval` frames (10 by default).
 
 ### Type `TextMenu`
 
@@ -1914,7 +1914,7 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 - `Types.vec3(x: number, y: number?, z: number?): Vec3` - A vector {x, y, z}; z defaults to 0.
 - `Types.roundEven(value: number): number` - Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
 - `Types.truncate(value: number): number` - Cuts the fraction off (towards zero), as a cast to an integer does.
-- `Types.clamp(value: number, low: number, high: number): number`
+- `Types.clamp(value: number, low: number, high: number): number` - `value` kept within [low, high].
 
 ### Type `Rect`
 

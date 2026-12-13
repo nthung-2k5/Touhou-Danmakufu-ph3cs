@@ -16,7 +16,9 @@ function Input.keyState(key: number): number return 0 end
 function Input.mouseState(button: number): number return 0 end
 --- GetMouseX / GetMouseY: where the mouse is in the picture the game draws (y down). Outside 0..width / 0..height over the bars round the picture or off the window.
 function Input.mouseX(): number return 0 end
+--- GetMouseY: see mouseX.
 function Input.mouseY(): number return 0 end
+--- GetMouseX and GetMouseY at once.
 function Input.mousePosition(): (number, number) return 0, 0 end
 --- GetMouseMoveZ: how far the wheel turned this frame.
 function Input.mouseWheel(): number return 0 end

@@ -28,6 +28,7 @@ function TextMenu.makeText(content: string, x: number, y: number, size: number, 
 function TextMenu.new(labels: { string }, x: number, y: number, pitch: number?): TextMenu return nil :: any end
 
 local DirectionPad = {}
+--- A pad that repeats after `delay` frames held (20 by default), then every `interval` frames (10 by default).
 function DirectionPad.new(delay: number?, interval: number?): DirectionPad return nil :: any end
 
 return { TextMenu = TextMenu, DirectionPad = DirectionPad }

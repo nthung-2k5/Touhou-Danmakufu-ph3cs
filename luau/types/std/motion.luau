@@ -30,5 +30,6 @@ function Motion.linear(options: Options): Motion return nil :: any end
 function Motion.accel(options: Options): Motion return nil :: any end
 --- For :after only: changes just what is given, leaving the rest as it is.
 function Motion.change(options: Options): Motion return nil :: any end
+--- Whether `value` is a motion (made by this module).
 function Motion.isMotion(value: any): boolean return false end
 return Motion

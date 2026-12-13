@@ -21,6 +21,7 @@ function System.isFullscreen(): boolean return false end
 function System.isWindowFocused(): boolean return true end
 --- GetCurrentUpdateFps / GetCurrentRenderFps: how many updates and how many pictures a second the game is managing now.
 function System.updateFps(): number return 0 end
+--- GetCurrentRenderFps: pictures drawn per second.
 function System.renderFps(): number return 0 end
 --- GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
 function System.lastUpdateMs(): number return 0 end
@@ -32,6 +33,7 @@ function System.saveSnapshot(path: string, rect: { left: number, top: number, ri
 function System.isFastMode(): boolean return false end
 --- GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
 function System.timeMilliseconds(): number return 0 end
+--- GetSystemTimeNanoS: the wall clock, in nanoseconds since 1970.
 function System.timeNanoseconds(): number return 0 end
 --- GetCurrentDateTimeS: the local date and time as "YYYYMMDDhhmmss".
 function System.dateTime(): string return "" end

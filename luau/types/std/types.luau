@@ -25,6 +25,7 @@ function Types.vec3(x: number, y: number?, z: number?): Vec3 return nil :: any e
 function Types.roundEven(value: number): number return 0 end
 --- Cuts the fraction off (towards zero), as a cast to an integer does.
 function Types.truncate(value: number): number return 0 end
+--- `value` kept within [low, high].
 function Types.clamp(value: number, low: number, high: number): number return 0 end
 
 return Types

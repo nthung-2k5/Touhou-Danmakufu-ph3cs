@@ -11,6 +11,7 @@ export type Style = {
 }
 
 local Style = {}
+--- A style: the graphic (a DS id) and the frames of its spawn effect (`delay`, 0 by default).
 function Style.new(options: { graphic: number, delay: number? }): Style return nil :: any end
 --- The graphic and delay of a style or a bare id.
 function Style.resolve(style: Style | number): (number, number) return 0, 0 end

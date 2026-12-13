@@ -149,6 +149,7 @@ export type Shot = StgObject.StgObject & {
 
 local Shot = {}
 
+--- The shot behind an object handle (one an event or a native call gave you).
 function Shot.fromHandle(handle: number): Shot return nil :: any end
 --- Fires a bullet description from (x, y) in one native call, whatever the bullet count; returns the shots it made (fewer at the
 --- shot cap). Rng values are drawn per bullet, in shape order.
@@ -158,6 +159,7 @@ function Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot } return
 function Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot return nil :: any end
 --- Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
 function Shot.loadEnemyShotData(path: string): boolean return true end
+--- The same for player shots (#UserShotData sheets the player's shots refer to).
 function Shot.loadPlayerShotData(path: string): boolean return true end
 --- GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
 function Shot.all(owner: number?): { Shot } return {} end

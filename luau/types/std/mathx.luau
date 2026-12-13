@@ -6,17 +6,23 @@ local Mathx = {}
 
 --- NormalizeAngle: the angle in [0, 360).
 function Mathx.normalizeAngle(angle: number): number return 0 end
+--- NormalizeAngleR: the angle in [0, 2pi).
 function Mathx.normalizeAngleRad(angle: number): number return 0 end
 --- AngularDistance: how far to turn from `from` to `to` by the short way, in (-180, 180].
 function Mathx.angularDistance(from: number, to: number): number return 0 end
+--- AngularDistanceR: in (-pi, pi].
 function Mathx.angularDistanceRad(from: number, to: number): number return 0 end
 --- ReflectAngle: the heading of a ray travelling at `ray` after it bounces off a surface lying along `surface`.
 function Mathx.reflectAngle(ray: number, surface: number): number return 0 end
+--- ReflectAngleR: reflectAngle in radians.
 function Mathx.reflectAngleRad(ray: number, surface: number): number return 0 end
+--- The distance between two points.
 function Mathx.distance(x1: number, y1: number, x2: number, y2: number): number return 0 end
+--- The square of the distance between two points (cheaper, for comparing).
 function Mathx.distanceSq(x1: number, y1: number, x2: number, y2: number): number return 0 end
 --- dottheta / rdottheta: the heading from the first point to the second (y runs down, so 90 is straight down the screen).
 function Mathx.angleBetween(x1: number, y1: number, x2: number, y2: number): number return 0 end
+--- rdottheta: angleBetween in radians.
 function Mathx.angleBetweenRad(x1: number, y1: number, x2: number, y2: number): number return 0 end
 --- Rotate2D: (x, y) turned by `angle` degrees about (ox, oy) (the origin by default). Returns the new x, y.
 function Mathx.rotate2D(x: number, y: number, angle: number, ox: number?, oy: number?): (number, number) return 0, 0 end
@@ -24,8 +30,10 @@ function Mathx.rotate2D(x: number, y: number, angle: number, ox: number?, oy: nu
 function Mathx.rotate3D(x: number, y: number, z: number, angleX: number, angleY: number, angleZ: number, ox: number?, oy: number?, oz: number?): (number, number, number) return 0, 0, 0 end
 --- sincos / rsincos: the sine and the cosine in one call.
 function Mathx.sincos(angle: number): (number, number) return 0, 0 end
+--- rsincos: sincos of an angle in radians.
 function Mathx.sincosRad(angle: number): (number, number) return 0, 0 end
 
+--- cbrt: the cube root, negative for a negative x.
 function Mathx.cbrt(x: number): number return 0 end
 --- nroot: the n-th root of x (1 when n is 0, as in the old language).
 function Mathx.nroot(x: number, n: number): number return 0 end
@@ -40,9 +48,13 @@ function Mathx.ease(lerpType: number, x: number): number return 0 end
 function Mathx.interpolate<T>(a: T, b: T, x: number, lerpType: number?): T return a end
 --- Interpolate_Linear / _Smooth / _Smoother / _Accelerate / _Decelerate
 function Mathx.interpolateLinear<T>(a: T, b: T, x: number): T return a end
+--- Interpolate_Smooth: eases in and out.
 function Mathx.interpolateSmooth<T>(a: T, b: T, x: number): T return a end
+--- Interpolate_Smoother: eases in and out, more gently at the ends.
 function Mathx.interpolateSmoother<T>(a: T, b: T, x: number): T return a end
+--- Interpolate_Accelerate: starts slow, ends fast.
 function Mathx.interpolateAccelerate<T>(a: T, b: T, x: number): T return a end
+--- Interpolate_Decelerate: starts fast, ends slow.
 function Mathx.interpolateDecelerate<T>(a: T, b: T, x: number): T return a end
 --- Interpolate_Modulate: linear with a wobble of strength c added.
 function Mathx.interpolateModulate(a: number, b: number, c: number, x: number): number return 0 end
@@ -58,6 +70,7 @@ function Mathx.interpolateHermite(sx: number, sy: number, ex: number, ey: number
 function Mathx.interpolatePacked(a: number, b: number, x: number, lerpType: number?): number return 0 end
 --- Interpolate_X_Angle / _AngleR: an angle (degrees / radians) to another by the short way, kept in [0, 360) / [0, 2pi).
 function Mathx.interpolateAngle(a: number, b: number, x: number, lerpType: number?): number return 0 end
+--- Interpolate_X_AngleR: interpolateAngle in radians.
 function Mathx.interpolateAngleRad(a: number, b: number, x: number, lerpType: number?): number return 0 end
 --- Interpolate_X_Array: a position x along a closed loop of values (a list): 0 is values[1], 1 is values[2] ... and it wraps round.
 function Mathx.interpolateArray<T>(values: { T }, x: number, lerpType: number?): T return values[1] end
@@ -70,6 +83,7 @@ function Mathx.prandInt(min: number, max: number): number return 0 end
 function Mathx.prandSeed(seed: number): () end
 --- count_prand / reset_count_prand: how many numbers prand and prandInt gave since the count was last reset.
 function Mathx.prandCount(): number return 0 end
+--- reset_count_prand: starts prandCount again from 0.
 function Mathx.resetPrandCount(): () end
 
 --- Float_IsNan

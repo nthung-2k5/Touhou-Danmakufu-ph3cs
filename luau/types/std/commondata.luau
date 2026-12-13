@@ -64,10 +64,15 @@ CommonData.defaultArea = (nil :: any) :: Area
 
 --- SetCommonData / GetCommonData / DeleteCommonData / ClearCommonData and the key list of the default area.
 function CommonData.set(key: string, value: CommonValue): () end
+--- GetCommonData: the value of `key` in the default area, or `default` if it has none.
 function CommonData.get(key: string, default: CommonValue?): CommonValue? return nil end
+--- Whether the default area has a value under `key`.
 function CommonData.has(key: string): boolean return false end
+--- DeleteCommonData: removes `key` from the default area.
 function CommonData.delete(key: string): () end
+--- ClearCommonData: empties the default area.
 function CommonData.clear(): () end
+--- GetCommonDataValueKeyList: the keys of the default area, sorted.
 function CommonData.keys(): { string } return {} end
 --- LoadCommonDataValuePointer
 function CommonData.ref(key: string, default: CommonValue?): Ref return nil :: any end
@@ -83,6 +88,7 @@ function CommonData.copyArea(destination: string, source: string): () end
 
 --- Where save and load go when no path is given: data/<saveName>_common_<area>.dat in the game folder. Set it to your own name once.
 CommonData.saveName = "game" :: string
+--- The file an area is saved to when no path is given: data/<saveName>_common_<area>.dat.
 function CommonData.savePath(area: string): string return "" end
 
 --- An area of its own, outside the run's data, with the contents `bytes` (what encode made; empty if nil or not that). A replay file keeps its user data like this.

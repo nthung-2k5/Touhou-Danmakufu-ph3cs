@@ -39,6 +39,7 @@ export type Enemy = StgObject.StgObject & {
 }
 
 local Enemy = {}
+--- The enemy behind an object handle (one an event or a native call gave you).
 function Enemy.fromHandle(handle: number): Enemy return nil :: any end
 --- GetAllEnemyID: every enemy on the stage.
 function Enemy.all(): { Enemy } return {} end

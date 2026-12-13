@@ -54,6 +54,7 @@ export type SoundObject = {
 
 --- Preloads a file so playing it later does not read the disk; true if it loaded.
 function Sound.preload(path: string): boolean return true end
+--- Forgets a preloaded file (RemoveSound); playing it again reads the disk.
 function Sound.unload(path: string): () end
 --- Plays a sound effect once, in the SE division; true if it started.
 function Sound.playSe(path: string): boolean return true end
@@ -61,9 +62,11 @@ function Sound.playSe(path: string): boolean return true end
 function Sound.playBgm(path: string, loopStart: number?, loopEnd: number?): boolean return true end
 --- Stops every sound playing `path`, fading out over `fadeMs` milliseconds if given.
 function Sound.stop(path: string, fadeMs: number?): () end
+--- Stops every sound, fading out over `fadeMs` milliseconds if given.
 function Sound.stopAll(fadeMs: number?): () end
 --- SetSoundDivisionVolumeRate / GetSoundDivisionVolumeRate: the master volume (0 to 1) of a division, for everything playing in it.
 function Sound.setDivisionVolume(division: number, volume: number): () end
+--- The master volume of a division, 0 to 1.
 function Sound.getDivisionVolume(division: number): number return 0 end
 --- ObjSound_Create + ObjSound_Load: a sound of its own. Nil if the file could not be loaded. `division` (Sound.Division, SE by default) picks the master volume it follows. Delete it when done (the engine also drops every sound object when the stage ends).
 function Sound.create(path: string, division: number?): SoundObject? return nil end

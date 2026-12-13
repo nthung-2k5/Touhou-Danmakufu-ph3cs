@@ -30,5 +30,6 @@ export type Signal = {
 }
 
 local Signal = {}
+--- A signal of your own, with no listeners yet.
 function Signal.new(): Signal return nil :: any end
 return Signal

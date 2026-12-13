@@ -37,6 +37,7 @@ local Item = {}
 --- The same as Enums.ItemType.
 Item.Type = Enums.ItemType
 
+--- The item behind an object handle (one an event or a native call gave you).
 function Item.fromHandle(handle: number): Item return nil :: any end
 --- LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
 function Item.loadData(path: string): boolean return true end
@@ -46,7 +47,9 @@ function Item.create(itemType: number, x: number, y: number, score: number?): It
 function Item.createUser(imageId: number, x: number, y: number, score: number?, destX: number?, destY: number?): Item? return nil end
 --- CollectAllItems / CollectItemsInCircle / CancelCollectItems: send every item (or the ones inside a circle) to the player, or stop the ones on their way.
 function Item.collectAll(): () end
+--- CollectItemsInCircle: sends the items inside the circle to the player.
 function Item.collectInCircle(x: number, y: number, radius: number): () end
+--- CancelCollectItems: the items on their way to the player stop and fall again.
 function Item.cancelCollect(): () end
 --- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
 function Item.setDeleteClip(left: number, top: number, right: number, bottom: number): () end

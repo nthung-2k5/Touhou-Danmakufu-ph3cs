@@ -13,7 +13,8 @@ writes
 so a signature exists in one place only and cannot drift.
 
     gen_bindings.py            rewrite the generated files
-    gen_bindings.py --check    fail if a generated file is out of date, or if an export is defined without a declaration
+    gen_bindings.py --check    fail if a generated file is out of date, if an export is defined without a declaration, or if a
+                               library function in luau/types/std has no --- comment
                                (used by the `interop_bindings` test)
 
 Every declaration has to fit on its own: `DNH_INTEROP_API <type> <Name>(<params>);`, with a comment before it rather than
@@ -497,6 +498,20 @@ def render_module_doc(path: Path) -> str:
 API_HIDDEN = {"ds", "framework_state", "class"}
 
 
+def undocumented_functions() -> list[str]:
+    """Every library function of the reference has a `---` line above it: the editor's tooltip and the reference come from it."""
+    problems = []
+    for path in sorted(STUBS.glob("*.luau")):
+        if path.stem in API_HIDDEN:
+            continue
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines, 1):
+            if line.startswith("function ") and (number < 2 or not lines[number - 2].startswith("---")):
+                name = line[len("function "):].split("(", 1)[0].split("<", 1)[0]
+                problems.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {name} has no --- comment above it")
+    return problems
+
+
 def render_api_docs() -> str:
     out = [
         "# API reference (Luau)",
@@ -656,7 +671,7 @@ def main() -> int:
     ]
 
     if args.check:
-        problems = undeclared_definitions({fn.name for fn in functions})
+        problems = undeclared_definitions({fn.name for fn in functions}) + undocumented_functions()
         for path, text in outputs:
             current = path.read_text(encoding="utf-8") if path.exists() else ""
             if current.replace("\r\n", "\n") != text:

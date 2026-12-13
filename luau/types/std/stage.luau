@@ -6,18 +6,30 @@ local Stage = {}
 
 --- The playfield (the STG frame) in screen pixels, as a rectangle {x, y, width, height}.
 function Stage.frame(): Types.Rect return nil :: any end
+--- GetStgFrameWidth: the playfield's width in pixels.
 function Stage.frameWidth(): number return 0 end
+--- GetStgFrameHeight: the playfield's height in pixels.
 function Stage.frameHeight(): number return 0 end
+--- SetStgFrame: moves and sizes the playfield on the screen.
 function Stage.setFrame(rect: Types.Rect): () end
 
+--- GetScore
 function Stage.getScore(): number return 0 end
+--- Sets the score.
 function Stage.setScore(value: number): () end
+--- AddScore
 function Stage.addScore(delta: number): () end
+--- GetGraze: how many shots the player grazed this stage.
 function Stage.getGraze(): number return 0 end
+--- SetGraze
 function Stage.setGraze(value: number): () end
+--- AddGraze
 function Stage.addGraze(delta: number): () end
+--- GetPoint: the point items collected this stage.
 function Stage.getPoint(): number return 0 end
+--- SetPoint
 function Stage.setPoint(value: number): () end
+--- AddPoint
 function Stage.addPoint(delta: number): () end
 
 --- A real number in [min, max] from the stage's random generator. Use this (there is no math.random) so replays stay the same.
@@ -26,9 +38,11 @@ function Stage.rand(min: number, max: number): number return 0 end
 function Stage.randInt(min: number, max: number): number return 0 end
 --- count_rand / reset_count_rand: how many numbers rand and randInt gave since the count was last reset.
 function Stage.randCount(): number return 0 end
+--- reset_count_rand: starts randCount again from 0.
 function Stage.resetRandCount(): () end
 --- The seed of the random generator; setting it restarts the sequence (what a replay restores).
 function Stage.getRandSeed(): number return 0 end
+--- Restarts the random generator from `seed`.
 function Stage.setRandSeed(seed: number): () end
 
 --- The positions of up to `count` enemy hit areas, nearest first.
@@ -39,11 +53,12 @@ function Stage.nearestEnemyPosition(x: number, y: number): (number?, number?) re
 function Stage.shake(x: number, y: number): () end
 --- Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
 function Stage.setHitboxDisplay(enabled: boolean): () end
+--- Whether the hit areas are drawn (setHitboxDisplay, the --show-hitboxes flag).
 function Stage.isHitboxDisplayEnabled(): boolean return false end
 --- The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
 function Stage.setShotDrawLayers(shots: string, items: string): () end
 
--- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
+--- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 function Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number): () end
 --- Whether a shot cleared into an item makes the engine's own bonus item.
 function Stage.setDefaultBonusItems(enabled: boolean): () end
