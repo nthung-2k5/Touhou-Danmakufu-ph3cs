@@ -90,7 +90,7 @@ Emitter emitter = ball.Emit(DS.BALL_S_BLUE, Motion.Linear(speed: Rng.Range(0.5, 
 after the scripts, from where the object is then. `emitter.Stop()`, `emitter.IsActive`, and `yield return emitter.Done` waits for it.
 Called from a task, the emitter counts as that task's work: the script is not over while it still fires.
 
-`PatternShot` is the old `ObjPatternShot` (patterns with transforms); `BulletProgram` runs bullets by a program of their own.
+`PatternShot` is the old `ObjPatternShot` (patterns with transforms); `BulletProgram` runs bullets by a program of their own ([Bullet programs](../bullet-programs.md)).
 
 ## Events
 

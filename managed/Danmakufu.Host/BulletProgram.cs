@@ -5,7 +5,7 @@ using static Danmakufu.Host.Native;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// A bullet program (docs: "Bullet program language - specification"): a small program in its own language that runs natively on
+/// A bullet program (docs/scripting/bullet-programs.md): a small program in its own language that runs natively on
 /// every bullet it drives, each frame, with no script call per bullet. Load it once, then fire bullets with it
 /// (<see cref="Shot.Fire(float, float, BulletStyle, BulletProgram, Shape, Motion?, ProgramUniforms?, ProgramGroup?, ShotOwner)"/>).
 /// Programs name shot styles by the <see cref="DS"/> names (<c>style BALL_S_RED</c>); <see cref="DefineStyle"/> adds others.

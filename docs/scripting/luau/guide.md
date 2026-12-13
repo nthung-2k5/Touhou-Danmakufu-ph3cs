@@ -147,6 +147,9 @@ right after the scripts, from where the object is then: where a task firing from
 `emitter:isActive()`, and `Flow.await(emitter)` waits for it. An emitter counts as work of the task that made it: a script or boss
 step is not over while one of its emitters still fires.
 
+For logic of each bullet's own (homing, splitting, waving) at thousands of bullets, `Shot.fire` takes a `program`: a small program
+the engine runs on every bullet, every frame, with no Luau call per bullet ([Bullet programs](../bullet-programs.md)).
+
 ## Hit areas
 
 `enemy:collider{...}` (`@std/collider`) attaches an enemy's shapes once: `boss:collider{ hurtbox = Collider.circle(32), body =

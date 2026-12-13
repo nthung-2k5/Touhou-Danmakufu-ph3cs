@@ -660,7 +660,7 @@ public sealed class BulletProgram
 
 **Class**
 
-A bullet program (docs: "Bullet program language - specification"): a small program in its own language that runs natively on every bullet it drives, each frame, with no script call per bullet. Load it once, then fire bullets with it ([`Shot.Fire`](#shot-fire-2)). Programs name shot styles by the [`DS`](#ds) names (`style BALL_S_RED`); [`DefineStyle`](#bulletprogram-definestyle) adds others.
+A bullet program (docs/scripting/bullet-programs.md): a small program in its own language that runs natively on every bullet it drives, each frame, with no script call per bullet. Load it once, then fire bullets with it ([`Shot.Fire`](#shot-fire-2)). Programs name shot styles by the [`DS`](#ds) names (`style BALL_S_RED`); [`DefineStyle`](#bulletprogram-definestyle) adds others.
 
 ### Properties
 

@@ -32,7 +32,8 @@ quick experiments and for scripts that must run sandboxed.
 | [Scripting in Luau](luau/guide.md) | you want to understand how a Luau script runs: the file contract, kinds of script, events, tasks, modules, files, limits, scenes, packages, editor support |
 | [API reference (Luau)](luau/api-reference.md) | you know what you want to do and need the Luau function for it (generated from the typed stubs the editor uses) |
 | **Both** | |
-| [The engine](engine.md) | coordinates, draw layers, `.anim` sprite files, hit areas and shot sheets, the stage events, determinism and replays, the game folder (`th_dnh.def`), script errors |
+| [The engine](engine.md) | coordinates, draw layers, `.anim` sprite files, hit areas, shot and item sheets, the stage events, determinism and replays, the game folder (`th_dnh.def`), the command line, script errors |
+| [Bullet programs](bullet-programs.md) | you want thousands of bullets with logic of their own (homing, splitting, waving) without a task per bullet: the `.bullet` language |
 | [Shaders](shaders.md) | you want to draw with a shader of your own: shader files, materials, the Godot-style shader language |
 | [Porting from Danmakufu (.dnh)](porting-from-dnh.md) | you have a script in the old language and want to bring it over to C# or Luau |
 

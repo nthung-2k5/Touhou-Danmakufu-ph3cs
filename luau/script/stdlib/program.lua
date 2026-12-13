@@ -1,7 +1,7 @@
--- Bullet programs (docs: "Bullet program language - specification"): small programs in their own language that run natively on
+-- Bullet programs (docs/scripting/bullet-programs.md): small programs in their own language that run natively on
 -- every bullet they drive, each frame, with no script call per bullet. Load one, then fire bullets with it:
 --
---   local Wave = Program.load("program/wave.bp")
+--   local Wave = Program.load("program/wave.bullet")
 --   Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
 --
 -- `uniforms` sets the program's batch uniforms by name for the bullets of that fire. A group (Program.group()) steers the group
