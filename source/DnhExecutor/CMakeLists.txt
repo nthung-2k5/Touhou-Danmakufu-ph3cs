@@ -238,7 +238,7 @@ if(DNH_ENABLE_DOTNET)
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/player/default_player" --nologo -v q
     COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Scripts/ExRumia/ExRumia.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/ExRumia" --nologo -v q
-    # the project template: `dotnet new install <engine>/template/csharp`, then `dotnet new danmakufu-script` (docs/scripting/dotnet.md)
+    # the project template: `dotnet new install <engine>/template/csharp`, then `dotnet new danmakufu-script` (docs/scripting/csharp/getting-started.md)
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
             "${CMAKE_SOURCE_DIR}/managed/Templates/danmakufu-script" "$<TARGET_FILE_DIR:DnhExecutor>/template/csharp"
     # the packages script projects build with (Danmakufu.Sdk, and the Danmakufu.Host API it references), as a local NuGet feed:

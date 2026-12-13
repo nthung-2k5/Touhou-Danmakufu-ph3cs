@@ -1,6 +1,6 @@
 --!strict
 -- Shader programs of a script's own (the old ObjShader_*). A file that starts with `shader_type canvas_item;` or `shader_type spatial;` is
--- in the engine's Godot-style shader language (docs/scripting/luau.md, "The shader language"). Otherwise it is
+-- in the engine's Godot-style shader language (docs/scripting/shaders.md, "The shader language"). Otherwise it is
 -- a GLSL file that follows the contract at the top of the engine's
 -- Graphics/shaders/sprite2d.glsl (one file, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`, no #version line). Values the script gives
 -- it are `uniform`s of the shader, by name. To change how a whole range of render priorities looks (the old SetShaderI) draw them into a texture

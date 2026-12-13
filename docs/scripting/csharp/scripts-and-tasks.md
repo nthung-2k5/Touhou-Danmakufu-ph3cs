@@ -1,0 +1,213 @@
+# Scripts and tasks (C#)
+
+How a C# script is declared, and how it does things over time. The objects it works with are in [The stage](the-stage.md); every
+member is in the [API reference](api-reference.md).
+
+## A script
+
+```csharp
+using Danmakufu.Host;
+
+[Script(ScriptType.Single, Title = "Hello", Text = "Waits, then loops", Stage = false)]
+public sealed class Hello : DanmakufuScript
+{
+    public override IEnumerable<Yield> MainLoop()
+    {
+        yield return Wait.Frames(60);          // 60 frames from now
+        AddTask(Blink());                      // a task of its own, running from the next frame
+        while (true) yield return Wait.Frame;  // the old language's `yield;`
+    }
+
+    private bool _go;
+
+    private IEnumerable<Yield> Blink()
+    {
+        yield return Wait.Until(() => _go);    // when a condition holds
+        yield return Wait.Frames(10);
+    }
+}
+```
+
+`[Script(...)]` is read from the assembly's metadata without loading it, which is how the script list is built. It takes the kind
+(`ScriptType.Single`, `Plural`, `Stage`, `Package`, `Player`) and `Title`, `Text`, `Image`, `Id`, `ReplayName`, `Background`, `System`
+and `Players`. `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a key
+recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
+
+A script derives from `DanmakufuScript` (`Initialize`, then `MainLoop` as its first task), or from one of the classes the stage
+framework builds on it: `BossStep` for one attack or spell card, `Scene<T>` for a part of the game with a result, `PlayerScript` for a
+player. `ScriptDirectory` is the folder of the script's DLL ([Assets](getting-started.md#assets)); `CloseScript()` ends the script.
+
+## Tasks and `Yield`
+
+A task is an iterator method returning `IEnumerable<Yield>`. What it yields says how it wants to be resumed, and `Yield` is a C# 15
+**union** of the possible answers, so the scheduler's `switch` over it is checked by the compiler:
+
+| `yield return` | resumes |
+| --- | --- |
+| `Wait.Frame` | next frame |
+| `Wait.Frames(n)` | `n` frames from now (`n <= 0` does not wait) |
+| `Wait.Until(() => ...)` | the first frame the condition holds (it is checked right away, then once per frame) |
+| another routine, e.g. `Shoot()` | when that routine has ended, as part of the same task |
+| `Wait.All(a, b, ...)` | when every one of them has ended |
+| `Wait.Any(a, b, ...)` | when the first of them has ended; the others are stopped |
+
+Tasks run in creation order every frame; a task started during a frame first runs on the next one; a script is over when its main
+loop and every task it started have ended. Adding a case to `Yield` makes every `switch` that forgets it fail to build
+(`CS8509` is an error in `Danmakufu.Host.csproj`).
+
+### Waiting for several things
+
+The branches of `Wait.All` and `Wait.Any` are anything a task can yield, routines and waits alike:
+
+```csharp
+yield return Wait.All(MoveIn(), FadeIn());               // both, side by side
+
+var winner = new Result<int>();                          // optional: which branch ended
+yield return Wait.Any(winner,
+    Attack(),                                            // 0: the pattern runs out,
+    Wait.Until(() => Boss.Life <= 0),                    // 1: the boss goes down,
+    Wait.Frames(600));                                   // 2: or ten seconds pass
+```
+
+- The branches start at once and are part of the task that yields them: stopping that task stops them, and an exception in one ends the
+  task and stops the others. Each frame they run in the order listed.
+- When a branch of `Wait.Any` ends, the others are stopped **right then**, running their `using` and `finally` blocks, and the task
+  carries on in the same frame. If two would end in the same frame the one listed first wins, and the branches after the winner do not
+  run that frame: a condition that already holds, listed first, means the later ones never start.
+- `Wait.All()` of nothing does not wait; `Wait.Any()` of nothing is an error.
+- Only what a branch owns is stopped. A task a branch started with `AddTask` carries on.
+
+### Stopping one task
+
+`AddTask` returns a `TaskHandle` (ignore it if you do not need it). `CloseScript()` still ends the whole script.
+
+```csharp
+TaskHandle aim = AddTask(AimAtPlayer());
+yield return Wait.Frames(120);
+aim.Stop();                                  // its using/finally blocks run now
+yield return Wait.Until(() => aim.IsDone);   // (already true here) ended, stopped or failed
+```
+
+Stopping another task ends it at once. A task that stops **itself** goes on to its next `yield` and ends there.
+
+### Tasks that belong to an object
+
+`AddTask(routine, owner: obj)` makes a task that **belongs to** a stage object: it ends at the wait it is in once the object is
+deleted, and so does every task it adds. Inside a task, `yield return obj.OwnTask();` hands the running task to `obj` from there on
+(it ends right there if `obj` is already gone). No more `while (!Boss.IsDeleted)` loops or `if (shot.IsDeleted) break;`:
+
+```csharp
+AddTask(Attack(), owner: Boss);              // Attack and the shot tasks it adds end with the boss
+
+private IEnumerable<Yield> Ball(Shot ball)
+{
+    yield return Wait.Frames(60);
+    yield return ball.OwnTask();             // from here on, only while the ball exists
+    while (true) { /* ... */ yield return Wait.Frame; }
+}
+```
+
+`Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
+`enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`. Any other path is a `Motion` given with `obj.Move(motion)`:
+it replaces how the object moved (and any changes still to come), starts at once and returns a wait until its last change
+(`yield return enemy.Move(Motion.Linear(2, 90).After(60, Motion.Linear(0)));`). An enemy moves by it exactly as a bullet fired with it
+([Firing bullets](the-stage.md#firing-bullets)).
+
+### Getting an answer from a routine
+
+An iterator cannot return a value, so give the routine a `Result<T>` to leave it in:
+
+```csharp
+var choice = new Result<int>();
+yield return Menu(choice);
+if (choice.Value == 2) CloseScript();
+
+private IEnumerable<Yield> Menu(Result<int> choice)
+{
+    /* ... wait for the player ... */
+    choice.Set(picked);
+}
+```
+
+Reading `Value` throws if nothing was set, for instance because the routine lost a `Wait.Any`; check `HasValue`, or use
+`ValueOr(fallback)`. Make a new `Result` for each call.
+
+## Async routines: `await` and return values
+
+A routine can also be an `async` method returning `DanmakuTask` (or `DanmakuTask<T>` for a result). `await` takes the place of
+`yield return`, and every wait above can be awaited:
+
+```csharp
+protected override async DanmakuTask Work()
+{
+    await Boss.MoveTo(cx, 60, 60);
+    while (true)
+    {
+        await Wait.Frames(90);
+        AddTask(BigBall(0, 135));              // a task of its own
+        int hits = await Volley(12);           // part of this task, with its result
+    }
+}
+
+private async DanmakuTask<int> Volley(int n) { /* ... */ return hits; }
+```
+
+- It runs on the script's tasks, a frame at a time, on the engine's thread: no thread pool, no `SynchronizationContext`. It is **cold**:
+  calling the method runs nothing; its code starts when a task runs it (`AddTask`, `await`, or `yield return` from an iterator).
+  Frame for frame it does what the same iterator would (the C# ExRumia steps are written this way, with the same replay report).
+- What can be awaited: any `Yield` (`Wait.Frame`, `Wait.Frames`, `Wait.Until`, `Wait.All`, `Wait.Any`, `obj.MoveTo(...)`,
+  `obj.OwnTask()`, `enemy.Defeated` ...), an iterator routine, another `DanmakuTask`, and a signal, for its value
+  (`var (shot, x, y) = await Events.Graze;`). Awaiting a `System.Threading.Tasks.Task` throws.
+- An awaited `DanmakuTask` that has not started runs as part of the awaiting task; one already running on its own is waited for.
+- A stopped task (its owner deleted, `TaskHandle.Stop()`, the script closed) is stopped at the `await` it waits in: that await throws a
+  `TaskStoppedException`, so `finally` and `using` blocks run. Do not catch it. An exception reaches the task that awaits; nothing
+  awaiting, it ends the task and is logged, as with an iterator.
+- A `DanmakuTask` runs once. A method overriding `IEnumerable<Yield> MainLoop()` (or a boss step's routine) may return `DanmakuTask`.
+- A wait used without awaiting it, such as a move that should only start, gets a `CS4014` warning: write `_ = Boss.MoveTo(...);`.
+
+## Scenes: one tree with typed results
+
+A `Scene<T>` is a script whose main loop is `async DanmakuTask<T> Play()`: a part of the game that runs on tasks of its own and ends with
+a result. `StartScene` runs one alongside the script (as `StartScript` does) and returns a `SceneRun<T>` to await, ask (`IsDone`,
+`Result`) or `Close()`; `PlayScene` plays one to its end:
+
+```csharp
+public sealed class ExRumiaPlural : Scene<IReadOnlyList<StepResult>>
+{
+    protected override DanmakuTask<IReadOnlyList<StepResult>> Play() => BossScene.Fight(new ExRumia01(), new ExRumiaSpell01());
+}
+
+var fight = StartScene(new ExRumiaPlural());           // in the stage
+await Wait.Until(() => fight.IsDone || Player.Current!.State == PlayerState.End);
+IReadOnlyList<StepResult> results = await PlayScene(new ExRumiaPlural());   // or wait for the result
+StageResult result = await StartStage(new MyStage(), replay);               // a stage run is awaited for its result too
+```
+
+The scene is over once `Play` has returned and every task it added has ended; closing it, or stopping the task that started it, stops
+them all at once. Like `StartScript`, it first runs next frame. `BossScene.Fight(steps)` plays a boss fight and returns one
+`StepResult(Step, Spell, Captured, Bonus)` per step. The ExRumia package awaits its screens for their choices instead of leaving them
+in fields.
+
+A package plays stages with `StartStage(script, replay, player)`, which returns a `StageRun` (`IsFinished`, `Result`, `IsReplay`,
+`Terminate()`; awaitable for its `StageResult`). One stage runs at a time.
+
+## Cleaning up objects
+
+Everything a script creates stays until it is deleted or the stage ends (then the engine removes it all), and dropping the C# variable
+deletes nothing. `obj.Delete()` removes one. The objects a script owns (`Sprite2D`, `Sprite3D`, `SpriteList2D`, `Text`,
+`Primitive2D`/`3D`, `Mesh`, `Trajectory3D`, `ParticleList2D`/`3D`) are also `IDisposable` (`Dispose` is `Delete`), so a task can tie an
+object to its own life: it is deleted when the task ends, **or when the task is stopped** (`CloseScript()`, the stage closing, the script
+unloading), which an explicit `Delete()` at the end of the loop would miss. That goes for every task: a boss step's, those of a script run
+with `StartScript`, and those of a stage that a package started. The same is true of any `finally` block; one that throws is logged, and
+the others still run.
+
+```csharp
+IEnumerable<Yield> Orbit()
+{
+    using Sprite2D sprite = NewSprite();
+    for (int i = 0; i < 150; i++) { /* ... */ yield return Wait.Frame; }
+}   // the sprite is gone here, however the task ended
+```
+
+Shots, enemies, items, the player and the like are the engine's: they delete themselves (a shot that leaves the screen) and are not
+`IDisposable`; use `Delete()` and `IsDeleted` for those. There is no finalizer: letting go of the variable never deletes an object.

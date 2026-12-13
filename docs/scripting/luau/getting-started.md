@@ -1,11 +1,11 @@
 # Getting started with Luau
 
 This page is for Luau scripts. A C# script starts from the `dotnet new` template instead: see
-[Your own script: the project template](dotnet.md#your-own-script-the-project-template).
+[Getting started with C#](../csharp/getting-started.md#your-own-script-the-project-template).
 
 Luau scripts are source files in the game folder: no SDK to install, nothing to build. You need the engine's folder (the one that
 holds `th_dnh_ph3sx.exe`) and a text editor; VS Code with the *Luau Language Server* extension gives you completion and type checking
-(see [Editor support](luau.md#editor-support-completion-and-type-checking)).
+(see [Editor support](guide.md#editor-support-completion-and-type-checking)).
 
 ## Your first script
 
@@ -20,7 +20,7 @@ holds `th_dnh_ph3sx.exe`) and a text editor; VS Code with the *Luau Language Ser
 ```
 
 The engine reads these header lines to list the script and never runs a script to do so. The rest of the file is the script: see
-[Scripting in Luau](luau.md) for the file contract, tasks and modules, and [Samples](#samples) for working examples.
+[Scripting in Luau](guide.md) for the file contract, tasks and modules, and [Samples](#samples) for working examples.
 
 Put the assets a script loads (images, sounds, models) next to it and load them with `script.directory() .. "name.png"`. A path
 that starts with `./` in a header (`--@image ./preview.png`) is relative to the script's folder, anything else to the game folder.
@@ -41,30 +41,13 @@ running stage restarts on the new code. **F5** (or **Backspace**) restarts the s
 reload is a restart, not a patch of the running script: the stage begins again from frame 0.
 
 `print(...)` and `warn(...)` go to the engine's log (the console it was started from). A task that errors is logged with a traceback
-and ends; the other tasks go on. A script that loops without ever yielding is stopped with an error ([limits](luau.md#limits)).
+and ends; the other tasks go on. A script that loops without ever yielding is stopped with an error ([limits](guide.md#limits)).
 
 ## A game folder that starts by itself
 
 The select screen is for trying scripts out. A finished game skips it: put a `th_dnh.def` next to the executable that names the
-package script to run.
-
-```toml
-[package]
-scriptPath = "script/MyGame/MyGame.lua"   # relative to the executable; a script with --@kind package
-
-[window]
-title = "My Game"
-scaling = "bilinear"      # how the frame is scaled to the window: nearest, bilinear, bicubic, integer, sharp-bilinear, lanczos, pixel-art
-
-[input]
-mouseControl = "off"     # the mouse steers the player in a stage: off, on or auto-slow (the player's own choice in config.exe wins)
-
-[scripting]
-fileAccess = "sandbox"   # what the scripts may do on disk: sandbox, game or full
-```
-
-With a `package.scriptPath` the executor starts that package at once, has no title menu and no script-select screen, and ends when the
-package script closes.
+package script to run (`scriptPath = "script/MyGame/MyGame.lua"` under `[package]`, a script with `--@kind package`). The file and its
+other settings are described in [The game folder](../engine.md#the-game-folder-th_dnhdef).
 
 ## Handing a script to someone else
 

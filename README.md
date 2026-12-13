@@ -21,7 +21,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
   - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
   - Rendering: DirectX 9 → OpenGL 4.6
   - Audio: DirectSound → SDL3_mixer
-  - Scripting: Custom DNH scripting language → C# on .NET 11, compiled to a `.dll` per script and hosted in the engine through [Coral](https://github.com/StudioCherno/Coral), with tasks written as coroutines over a C# 15 union (see [Scripting in C#](docs/scripting/dotnet.md)). Luau is the secondary backend: scripts loaded from source, each in its own sandbox, run as coroutines driven by the engine (see [Scripting in Luau](docs/scripting/luau.md)).
+  - Scripting: Custom DNH scripting language → C# on .NET 11, compiled to a `.dll` per script and hosted in the engine through [Coral](https://github.com/StudioCherno/Coral), with tasks written as coroutines over a C# 15 union (see [Getting started with C#](docs/scripting/csharp/getting-started.md)). Luau is the secondary backend: scripts loaded from source, each in its own sandbox, run as coroutines driven by the engine (see [Scripting in Luau](docs/scripting/luau/guide.md)). The [scripting documentation](docs/scripting/README.md) covers both.
   - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
   - Compression: Zlib's DEFLATE algorithm → Zstd
   - Encryption: Custom XOR-based encryption → ChaCha20-Poly1305 AEAD encryption
@@ -32,7 +32,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] SDL3 window, keyboard and gamepad input.
 - [x] OpenGL 4.6 core renderer (layered frame renderer, render-to-texture, 3D camera and fog, Assimp meshes).
 - [x] SDL3_mixer audio.
-- [x] C# scripting on .NET 11: each script is a `.dll` (a `dotnet new` template makes the project), loaded into its own collectible load context so a rebuild reloads it while the stage runs; the stage framework, the ExRumia stage and package and the default player are written in C#, and play the regression replay frame for frame like the Luau ones. See [Scripting in C#](docs/scripting/dotnet.md).
+- [x] C# scripting on .NET 11: each script is a `.dll` (a `dotnet new` template makes the project), loaded into its own collectible load context so a rebuild reloads it while the stage runs; the stage framework, the ExRumia stage and package and the default player are written in C#, and play the regression replay frame for frame like the Luau ones. See [Getting started with C#](docs/scripting/csharp/getting-started.md).
 - [x] Luau scripting (secondary backend): scripts are plain `.lua` files with a header, listed without being run, each in a sandbox with a per-frame instruction budget and a memory limit; three levels of file access granted only by `th_dnh.def`.
 - [x] Title, script select and player select screens, in the style of the original executor.
 - [x] Script-free STG gameplay core (shots, enemies, items, player, intersections) driven from the scripts.
@@ -48,7 +48,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 
 ## Building
 
-You need CMake 3.28+, Ninja, Python 3, a C++23 compiler and [vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set. The first configure builds the vcpkg dependencies and takes a while. For C# scripts, add the .NET 11 SDK and `-DDNH_ENABLE_DOTNET=ON` (see [Scripting in C#](docs/scripting/dotnet.md)).
+You need CMake 3.28+, Ninja, Python 3, a C++23 compiler and [vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set. The first configure builds the vcpkg dependencies and takes a while. For C# scripts, add the .NET 11 SDK and `-DDNH_ENABLE_DOTNET=ON` (see [Getting started with C#](docs/scripting/csharp/getting-started.md#what-you-need)).
 
 | Platform | Preset | Notes |
 | --- | --- | --- |

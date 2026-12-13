@@ -9,7 +9,7 @@ writes
   managed/Danmakufu.Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
   luau/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
   luau/types/std/ds.luau                                          the shot-graphic constants of luau/script/stdlib/ds.lua, as a typed stub
-  docs/scripting/api-reference.md                                 the reference of the standard library, from the typed stubs in luau/types/std
+  docs/scripting/luau/api-reference.md                            the reference of the standard library, from the typed stubs in luau/types/std
 so a signature exists in one place only and cannot drift.
 
     gen_bindings.py            rewrite the generated files
@@ -36,7 +36,7 @@ LUAU_TYPES_OUTPUT = ROOT / "luau" / "types" / "native.d.luau"
 DS_SOURCE = ROOT / "luau" / "script" / "stdlib" / "ds.lua"
 DS_TYPES_OUTPUT = ROOT / "luau" / "types" / "std" / "ds.luau"
 STUBS = ROOT / "luau" / "types" / "std"
-API_DOC_OUTPUT = ROOT / "docs" / "scripting" / "api-reference.md"
+API_DOC_OUTPUT = ROOT / "docs" / "scripting" / "luau" / "api-reference.md"
 
 # C type -> (the type name it was mapped from, is a UTF-8 string)
 SCALARS = {
@@ -499,12 +499,12 @@ API_HIDDEN = {"ds", "framework_state", "class"}
 
 def render_api_docs() -> str:
     out = [
-        "# API reference",
+        "# API reference (Luau)",
         "",
         "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->",
         "",
         "The standard library, `require(\"@std/<module>\")`, as the editor sees it. The engine's own globals (`task`, `script`, `fs`, `io`,",
-        "`yield`, ...) are in [the Luau guide](luau.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without",
+        "`yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without",
         "the prefix.",
         "",
         "Contents: " + ", ".join(f"[{p.stem}](#{p.stem})" for p in sorted(STUBS.glob("*.luau")) if p.stem not in API_HIDDEN),

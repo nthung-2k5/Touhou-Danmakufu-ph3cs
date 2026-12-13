@@ -62,4 +62,5 @@ debugger when asked); breakpoints in your script bind through the `.pdb`.
 | `.vscode/`, `Properties/launchSettings.json` | VS Code and Rider settings |
 
 Tasks are iterator methods returning `IEnumerable<Yield>`: `yield return Wait.Frame;`, `Wait.Frames(60)`, `Wait.Until(() => ...)`,
-or another routine. See the engine's `docs/scripting/dotnet.md`.
+or another routine. See the engine's `docs/scripting/csharp/` (start with `getting-started.md`), and
+`docs/scripting/csharp/api-reference.md` for every type and member.

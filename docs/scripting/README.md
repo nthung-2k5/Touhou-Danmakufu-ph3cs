@@ -1,20 +1,40 @@
 # Scripting documentation
 
-Scripts for this engine are written in **C#** on .NET 11: each script is a small project that `dotnet build` turns into a `.dll`,
-which the engine loads into its own load context and reloads when you rebuild it. **Luau** (Roblox's typed Lua dialect) is the
-second, lighter choice: plain `.lua` files that the engine loads from source, runs in a sandbox, and restarts when you save them,
-with no SDK to install. The script-select screen lists both kinds side by side. The C# backend is built with the CMake option
-`DNH_ENABLE_DOTNET` and needs the .NET 11 SDK (and runtime); without it, an engine build runs Luau scripts only.
+Scripts for this engine are written in **C#** or in **Luau**, and the script-select screen lists both kinds side by side.
 
-The documentation is split by what you are trying to do:
+## Choosing a language
+
+| | C# (.NET 11) | Luau |
+| --- | --- | --- |
+| What it is | the engine's main language: each script is a small project that `dotnet build` turns into a `.dll` | the second, lighter choice: Roblox's typed Lua dialect, plain `.lua` files loaded from source |
+| What you need | the .NET 11 SDK, and an engine built with `DNH_ENABLE_DOTNET` | a text editor; nothing to install or build |
+| Change and see | build again: the running stage restarts on the new DLL | save the file: the running stage restarts |
+| Safety | ordinary .NET code, trusted like any program | a sandbox: file access, memory and instruction limits set by the game's `th_dnh.def` |
+| Editor | Rider or VS Code with the C# extension: completion, documentation, a debugger | VS Code with luau-lsp: completion, documentation, type checking |
+| Written in it | the stage framework, the ExRumia stage and package, the default player | the same ExRumia package and default player, and the ported ph3sx samples |
+
+Both reach the same engine through the same functions, so a stage plays the same in either (the replay tests check it frame for
+frame). An engine built without the C# backend runs Luau scripts only. Pick C# for a larger game or if you know the language, Luau for
+quick experiments and for scripts that must run sandboxed.
+
+## Where to read
 
 | Page | Read it when |
 | --- | --- |
-| [Scripting in C#](dotnet.md) | you want to write a script in C#: the `dotnet new` template and its kinds of script, assets, how scripts are built and hosted, tasks and the `Yield` union, the C# side of the API (the editor shows its documentation from `Danmakufu.Host.xml`) |
-| [Getting started with Luau](getting-started.md) | you want a Luau script running: where it goes, how it is listed, hot reload, a game folder that starts by itself |
-| [Scripting in Luau](luau.md) | you want to understand how a Luau script runs: the file contract, kinds of script, events, tasks, modules, determinism, file access, limits, packages, editor support |
-| [API reference (Luau)](api-reference.md) | you know what you want to do and need the Luau function for it (generated from the typed stubs the editor uses) |
-| [Porting from Danmakufu (.dnh)](porting-from-dnh.md) | you have a script in the old language and want to bring it over to Luau (for C#, [Scripting in C#](dotnet.md) gives the C# name of each old function it covers) |
+| **C#** | |
+| [Getting started with C#](csharp/getting-started.md) | you want a C# script running: the SDK, the `dotnet new` template and its kinds of script, run, build and deploy, assets, editors and debugging, hot reload |
+| [Scripts and tasks](csharp/scripts-and-tasks.md) | you want to understand how a C# script runs: `[Script]`, tasks and the `Yield` union, waiting for several things, `async DanmakuTask`, scenes, cleaning up |
+| [The stage](csharp/the-stage.md) | you are writing a stage, a boss or a player: stage objects, firing bullets, events, boss events, pausing, common data, textures, fonts, sound |
+| [Hosting](csharp/hosting.md) | you work on the engine's own C# side: how .NET is hosted, the repository's projects, the replay tests |
+| [API reference (C#)](csharp/api-reference.md) | you know what you want to do and need the C# member for it (generated from the documentation the editor shows) |
+| **Luau** | |
+| [Getting started with Luau](luau/getting-started.md) | you want a Luau script running: where it goes, how it is listed, the samples, hot reload |
+| [Scripting in Luau](luau/guide.md) | you want to understand how a Luau script runs: the file contract, kinds of script, events, tasks, modules, files, limits, scenes, packages, editor support |
+| [API reference (Luau)](luau/api-reference.md) | you know what you want to do and need the Luau function for it (generated from the typed stubs the editor uses) |
+| **Both** | |
+| [The engine](engine.md) | coordinates, draw layers, `.anim` sprite files, hit areas and shot sheets, the stage events, determinism and replays, the game folder (`th_dnh.def`), script errors |
+| [Shaders](shaders.md) | you want to draw with a shader of your own: shader files, materials, the Godot-style shader language |
+| [Porting from Danmakufu (.dnh)](porting-from-dnh.md) | you have a script in the old language and want to bring it over to C# or Luau |
 
 ## A script in thirty seconds
 
@@ -56,8 +76,9 @@ public sealed class RingAttack : BossStep
 ```
 
 Make the project with `dotnet new danmakufu-script -n Ring --kind single --engine <engine folder>` (install the template once from
-`<engine>/template/csharp`, see [Scripting in C#](dotnet.md#your-own-script-the-project-template)), put this in its source file and run
-`dotnet run`: it builds the DLL into the project's `bin/Debug/` and starts the engine on it.
+`<engine>/template/csharp`, see [Getting started with C#](csharp/getting-started.md#your-own-script-the-project-template)), put this in its source file and run
+`dotnet run`: it builds the DLL into the project's `bin/Debug/` and starts the engine on it. Every type and member is in the
+[API reference (C#)](csharp/api-reference.md); the editor shows the same documentation.
 
 The same attack in Luau:
 
@@ -102,4 +123,4 @@ return Ring
 ```
 
 Save it under `script/Ring/Ring.lua`, start the engine and pick it from the list. The Luau library (`@std/...`) is documented in the
-[API reference](api-reference.md); the same declarations give an editor completion and type checking.
+[API reference (Luau)](luau/api-reference.md); the same declarations give an editor completion and type checking.

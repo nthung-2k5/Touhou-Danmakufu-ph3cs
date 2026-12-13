@@ -1,7 +1,7 @@
 # ph3sx documents (historical)
 
 These came with Touhou Danmakufu ph3sx, the engine this project derives from. They describe its `.dnh` script language,
-its functions and its tools, none of which this engine runs any more: scripts are written in Luau (or C#), see
+its functions and its tools, none of which this engine runs any more: scripts are written in C# or Luau, see
 [the scripting documentation](../scripting/README.md). They are kept for reference, mostly for porting `.dnh` scripts
 (see [porting-from-dnh.md](../scripting/porting-from-dnh.md)).
 

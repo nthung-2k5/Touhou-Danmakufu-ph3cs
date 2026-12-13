@@ -2,8 +2,11 @@
 
 Luau scripts are plain `.lua` (or `.luau`) files that the engine loads from source: no SDK, no build step. Edit a file while the
 game runs and the stage restarts by itself (the script, the modules it `require`s, and the bundled library are all watched).
-Luau is the engine's second scripting language, beside C# ([Scripting in C#](dotnet.md)), and the one that needs no SDK. The [API reference](api-reference.md) lists the standard library; [porting from .dnh](porting-from-dnh.md) is the guide
-for bringing over a script written in the original Danmakufu language.
+Luau is the engine's second scripting language, beside C# ([Getting started with C#](../csharp/getting-started.md)), and the one
+that needs no SDK. [Getting started with Luau](getting-started.md) gets a first script running, the [API reference](api-reference.md)
+lists the standard library, and [porting from .dnh](../porting-from-dnh.md) is the guide for bringing over a script written in the
+original Danmakufu language. What Luau and C# share (coordinates, draw layers, `.anim` files, hit areas, the stage events, replays,
+`th_dnh.def`) is in [The engine](../engine.md); shaders are in [Shaders](../shaders.md).
 
 A worked example: `script/ExRumia/` (a boss stage and a package with title, replay and end screens) and
 `script/player/default_player/RumiaPlayer.lua` in the game folder.
@@ -55,9 +58,10 @@ player is out of lives; 300 frames after that the end screen follows.
 What happens on the stage (the old `@Event`) arrives as **signals** in `@std/events`: `shotDeleted(effect, shotDataId, x, y)`,
 `playerShotDeleted(shot, shotDataId, hitObject, x, y)`, `graze(shot, x, y)`, `playerHit(hitObject)`, `playerShootdown()`,
 `playerRebirth()`, `playerSpell()`, `itemGet(item, type, x, y)`, `itemCollect(item, type, collectType, parameter)`,
-`itemCancel(item, type, cancelType)`. Any script can listen, and a task can wait for one. Connect in `initialize` (a player, in
-`create()`): every connection is dropped when a stage starts. Events are drained once a frame before the scripts' tasks, so an object
-an event names may already be deleted. There are no `on<Event>` handler methods any more.
+`itemCancel(item, type, cancelType)` (the old event of each is in [Stage events](../engine.md#stage-events)). Any script can
+listen, and a task can wait for one. Connect in `initialize` (a player, in `create()`): every connection is dropped when a stage
+starts. Events are drained once a frame before the scripts' tasks, so an object an event names may already be deleted. There are no
+`on<Event>` handler methods any more.
 
 ```lua
 local Events = require("@std/events")
@@ -71,61 +75,16 @@ local by = Flow.await(Events.playerHit)                            -- the next h
 A listener that errors is logged and the others still run. A signal of your own is also how scripts tell each other things (the
 old `NotifyEvent`): share it through a module both `require`.
 
-## Coordinates and drawing order
+## Coordinates, draw layers and animations
 
 The playfield (`Stage.frame()`, 384 x 448 pixels by default) has its origin at its top left, y running down; angles are degrees,
-0 pointing right and increasing clockwise.
+0 pointing right and increasing clockwise. Objects are drawn on **named draw layers** (`@std/layers`), not by numbers:
+`Objects.Sprite2D.new { drawLayer = "effects" }`, and a game adds its own with `Layers.define("bomb", { above = "bullets" })`. A
+sprite's poses can be an animation file: `boss:animate(script.directory() .. "ExRumia.anim")`, then `boss.anim.concentrate = true`.
+All three are described for both languages in [The engine](../engine.md): [the playfield](../engine.md#the-playfield-and-coordinates),
+[draw layers](../engine.md#draw-layers) and their ranges, and [sprite animations](../engine.md#sprite-animations).
 
-Objects are drawn on **named draw layers** (`@std/layers`), not by numbers: `Objects.Sprite2D.new { drawLayer = "effects" }`. Each
-name says which space it is in, whether the 2D camera moves it, and where it sits among the other names of its space. The spaces are
-drawn in this order:
-
-- `background`, behind the stage frame, in screen pixels: `backdrop`, `panel`, `panel.text`;
-- `frame`, the stage frame, in its own pixels: `background` .. `background.top` (the stage background), `player` and `magiccircle`,
-  `enemies` and `items`, `bullets`, `effects`, `effects.top` (all moved by the 2D camera), then `hud`, `hud.top`, which stay put;
-- `screen`, over everything, in screen pixels: `overlay`, `menu`, `menu.highlight`, `transition`.
-
-Objects on the same name are drawn in the order they were made. A game adds its own names next to these:
-`Layers.define("bomb", { above = "bullets" })`, or `Layers.define("cutin", { below = "hud", camera = false })` for one the 2D camera
-leaves alone. Defining a name again the same way does nothing, so every script that uses a name may define it. `Layers.describe(name)`
-gives its space and camera flag, `Layers.isBelow(a, b)` the order.
-
-The functions that work on several layers at once take a **range**: one name, `{ from = "player" }` (to the top of its space),
-`{ from = "background", to = "background.top" }`, or `{ space = "frame" }` - `RenderTexture.render(target, range)`,
-`RenderTexture.setVisible(range, false)` and `RenderTexture.showAll()`. `Stage.setShotDrawLayers(shots, items)` moves the shots and
-items made from then on to other frame names.
-
-### Sprite animations
-
-A sprite's poses are an asset: a text file of frames, clips and rules. `boss:animate(script.directory() .. "ExRumia.anim")` attaches
-one to an enemy, the player or a 2D sprite object (and sets its texture); from then on the script only sets values,
-`boss.anim.concentrate = true`, and the stage shows the right frame by itself. `boss.anim:isPlaying("left")` tells which clip shows,
-and `boss:stopAnimating()` leaves the frame as it is.
-
-```
-# ExRumia.anim
-texture ExRumia.png                     # relative to this file
-frame calm    1 1 64 64                 # left top right bottom, in texture pixels
-frame stand   64 1 127 64
-frame left    128 1 191 64
-frame right   192 1 255 64
-clip  stand   stand                     # a clip: its frames in order
-clip  spin    a b c rate 6              # each frame shown 6 frames (default 1); loops, unless `once`
-when speed == 0 and spell and not concentrate -> calm    # rules, tried in order: the first that holds picks the clip
-when speed == 0 -> stand
-when vx > 0 -> right
-when vx < 0 -> left
-```
-
-- A condition is `name op number` (`==`, `!=`, `<`, `>`, `<=`, `>=`), `name` (not 0) or `not name` (0), joined by `and`. The object's
-  movement gives `speed`, `angle` (degrees), `vx` and `vy`, and the player's keys give `key.left`, `key.right`, `key.up`, `key.down`,
-  `key.shot`, `key.bomb` and `key.focus` (1 while pressed or held); every other name is a value the script sets (0 until set).
-- When no rule holds the clip stays as it is; before any has held, it is the first clip. A clip that changes starts from its first frame,
-  and the sprite is centred on its frame.
-- The stage picks the frame once a frame, after everything has moved; it only changes what is drawn, so replays are unaffected. A
-  malformed file is refused with its line number (logged).
-
-### Players from parts
+## Players from parts
 
 A player script is configured from parts rather than written as one state machine (see `player/default_player/RumiaPlayer.lua`):
 
@@ -190,42 +149,10 @@ step is not over while one of its emitters still fires.
 
 ## Hit areas
 
-Collision shapes are circles, lasers (flat-ended lines), and rectangles and capsules. A **rectangle** is given by its centre,
-width, height, the angle its width runs along (0 by default) and a corner radius that rounds the corners within that size. A
-**capsule** is everything within a radius of a segment. `--show-hitboxes` (or `Stage.setHitboxDisplay(true)`) draws them all.
-
-| Whose | Circle | Rectangle and capsule | How long they last |
-|---|---|---|---|
-| Shot | `setHitCircle`, `addHitCircle` | `setHitRect`, `addHitRect`, `setHitCapsule`, `addHitCapsule` | until changed |
-| Enemy, attached | `enemy:collider{...}` with `Collider.circle` | `Collider.rect`, `Collider.capsule` | as long as the enemy |
-| Bomb (`SpellArea`) | `setCircle` | `setRect`, `setCapsule` | one frame |
-
-- A script's own hit areas on a shot are offsets **in stage coordinates** and do not turn with the shot. `set...` replaces every
-  one the script gave before and `add...` adds one; either way the graphic's own hit areas are no longer used. On a laser they
-  replace its line (straight) or its path (loose and curved), and the offsets are from the laser's position: its base for a
-  straight laser, its head for a loose or curved one. Each area that touches is a hit of its own.
-- Enemy shapes move with the enemy but do not turn; attach them again to turn one.
-- `enemy:collider{...}` (`@std/collider`) attaches an enemy's shapes once and says what each one meets: `hurtbox` the player's
-  shots and bombs, `body` the player, `both` either. Each is a shape or a list; offsets are from the enemy. It replaces every
-  shape attached before, so there is nothing to register again every frame:
-  `boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) }`.
-- The player's hit area is a circle: `player:collider{ hitbox = Collider.circle(1), graze = 20 }`.
-- A rectangle without a width or a height, or a capsule without a radius, hits nothing.
-- Shapes are tested once a frame, so something that moves farther than the two shapes' size in a frame can pass through.
-
-### In a shot sheet
-
-Beside `collision = (radius)` or `collision = (radius, x, y)`, a `ShotData` block can have any number of:
-
-```
-collision_capsule = (radius, x1, y1, x2, y2)
-collision_rect    = (width, height)
-collision_rect    = (width, height, x, y, angle, cornerRadius)   // angle and cornerRadius may be left out
-```
-
-These **turn with the graphic**. Their coordinates are those of `collision`, as in ph3: from the graphic's centre as it is drawn
-in the sheet, **x to its right and y toward its top** (so a blade pointing up reaches toward positive y), and angles (in
-degrees) turn from right toward the top. A block that gives any hit area gets no default circle.
+`enemy:collider{...}` (`@std/collider`) attaches an enemy's shapes once: `boss:collider{ hurtbox = Collider.circle(32), body =
+Collider.circle(24) }`; the player's is `player:collider{ hitbox = Collider.circle(1), graze = 20 }`, and a shot has `setHitCircle`,
+`setHitRect`, `setHitCapsule` and their `add...` forms. What each shape means, how long it lasts, and the `collision_rect` /
+`collision_capsule` lines of a shot sheet are in [Hit areas](../engine.md#hit-areas).
 
 ## Tasks
 
@@ -282,23 +209,16 @@ Motion.linear{ speed = 0 })))` flies down for a second, stops and goes on. An en
 
 ## Determinism
 
-A replay stores only the keys pressed, so a stage must play out the same every time:
+A replay stores only the keys pressed, so a stage must play out the same every time ([Determinism and
+replays](../engine.md#determinism-and-replays) has the rules for both languages and the bullet-program check). For Luau in particular:
 
 - `math.random` is removed. Use `Stage.rand` / `Stage.randInt`, which draw from the stage's seeded generator.
 - Luau numbers are doubles. Where a port of float code must round like it, use `math.fround(x)`.
-- Don't read the clock or other outside state to decide what happens in a stage.
-
-While a replay plays back, a script's own file writes are refused (reads still work).
-
-A replay also notes, per stage, each bullet program its bullets ran (the file and a hash of its compiled code). If a program file
-changed since, the replay would drift, so it is refused: the stage does not start, and the reason (program and stage) is logged and
-shown. `file:checkPrograms()` asks first (nil, or why not), for a replay menu to refuse at load. `--replay-ignore-program-hash`
-plays such a replay anyway, with a warning that it may drift. Inline programs (`Program.source`) can only be checked as bullets are
-bound to them: a changed one is a warning, not a refusal.
+- While a replay plays back, a script's own file writes are refused (reads still work).
 
 ## Files
 
-What a script may do on disk is decided by the game's `th_dnh.def`, never by the script:
+What a script may do on disk is decided by the game's [`th_dnh.def`](../engine.md#the-game-folder-th_dnhdef), never by the script:
 
 ```toml
 [scripting]
@@ -410,101 +330,9 @@ sprite:setTexture(RenderTexture.reserved(0))
 
 ## Shaders
 
-An object can be drawn with a shader of your own: a GLSL file (one file for both stages, `#ifdef VERTEX_SHADER` / `#ifdef FRAGMENT_SHADER`,
-no `#version` line) that follows the contract at the top of the engine's `Graphics/shaders/sprite2d.glsl` - the samples' `.glsl` files are
-good starting points. `@std/shader` loads it and hands it values by the name of its `uniform`s:
-
-```lua
-local shader = Shader.load(script.directory() .. "Wave.glsl")
-sprite:setShader(shader.path)
-shader:setFloat("frame_", t)                    -- uniform float frame_;
-shader:setFloats("waveColor_", { 1, 0.1, 0.1 }) -- uniform vec3 waveColor_;
-shader:setTexture("textureMask_", "mask.png")   -- uniform sampler2D textureMask_;  (texture unit 1 and up)
-```
-
-The values belong to the program: every object drawn with it sees them. For values of one object's own, give it a material
-(`@std/material`, Godot's ShaderMaterial): a shader with values of its own, which any number of materials can share:
-
-```lua
-local glow = Material.new(script.directory() .. "Glow.glsl")
-glow:set("strength", 0.8)             -- a number, boolean, list of numbers, or a texture name; nil = back to the default
-glow:setColor("tint", 0xFFFF4040)     -- vec4 from packed ARGB
-sprite:setMaterial(glow)
-local blue = glow:duplicate()         -- same shader, a copy of the values
-blue:setColor("tint", 0xFF4040FF)
-boss:setMaterial(blue)                -- shots, items of an item data sheet, enemies and the player too
-print(blue:get("strength"))           -- 0.8
-```
-
-A value a material does not set is the shader's (`shader:setFloat`), else the one the GLSL source initialises it with
-(`uniform float strength = 0.5;`), else zero. Values fill a uniform by its declared type (float, int, bool, uint, vectors, `mat2`-`mat4`
-column by column, arrays of them). Objects with different materials are drawn in different batches: share one material between the many
-shots that look alike.
-
-To change how a whole range of render priorities looks (what the old
-`SetShaderI` did), draw them into a texture with `RenderTexture.render` and show that texture with a sprite that has the shader
-(`SamplePS01`, `SamplePS02`).
-
-### The shader language (Godot-style)
-
-A shader file that starts with `shader_type canvas_item;` or `shader_type spatial;` is written the way Godot's are, and the engine
-translates it into the GLSL contract above when it loads it. Everything that takes a shader takes such a file: `setShader`,
-`Shader.load`, `Material.new`.
-
-```glsl
-shader_type canvas_item;
-render_mode blend_add;
-
-uniform vec4 tint : source_color = vec4(1.0, 0.5, 0.2, 1.0);
-uniform float strength : hint_range(0.0, 1.0) = 0.5;
-uniform sampler2D mask;
-varying vec2 local;
-
-void vertex() {
-    local = VERTEX;
-}
-
-void fragment() {
-    float wave = sin(UV.y * 20.0 + TIME * 4.0) * strength;
-    COLOR = texture(TEXTURE, UV + vec2(wave * 0.01, 0.0)) * tint;
-    COLOR.a *= texture(mask, UV).r;
-}
-```
-
-- `canvas_item` is for everything 2D: sprites, primitives, text, shots, items. `vertex()` gets `VERTEX` (vec2, the object's own space),
-  `UV` and `COLOR`; `fragment()` gets `UV`, `COLOR` (the vertex colour already times the texture, as in Godot), `TEXTURE`,
-  `TEXTURE_PIXEL_SIZE` and `FRAGCOORD`, and writes `COLOR`.
-- `spatial` is for 3D sprites, primitives and meshes. `vertex()` can move `VERTEX` and `NORMAL`; `fragment()` sets `ALBEDO`, `ALPHA`,
-  `EMISSION` and `NORMAL`, and the engine then lights the result (its one directional light) and fogs it, as its own 3D shader does.
-  Unlike Godot, `ALBEDO` and `ALPHA` start as the vertex colour times the object's texture, so a shader that only adds `EMISSION` keeps
-  the object's look, and `VERTEX` and `NORMAL` in `fragment()` are in world space, not view space.
-- Both: `TIME`, `MODEL_MATRIX`, `VIEW_MATRIX`, `PROJECTION_MATRIX`, `INV_VIEW_MATRIX`, `CAMERA_POSITION_WORLD`, `PI`, `TAU`, `E`,
-  `SCREEN_UV` and `SCREEN_PIXEL_SIZE`.
-- Reading the screen (distortion, heat haze, a lens): declare `uniform sampler2D screen_tex : hint_screen_texture;` (Godot 4) or use
-  `SCREEN_TEXTURE` (Godot 3), and sample it at `SCREEN_UV`:
-
-  ```glsl
-  shader_type canvas_item;
-  uniform sampler2D screen_tex : hint_screen_texture;
-  void fragment() {
-      vec2 wobble = vec2(sin(SCREEN_UV.y * 40.0 + TIME * 6.0), 0.0) * SCREEN_PIXEL_SIZE * 3.0;
-      COLOR = vec4(texture(screen_tex, SCREEN_UV + wobble).rgb, 1.0);
-  }
-  ```
-
-  The picture is what has been drawn so far, copied at the first object of each render priority whose shader reads it: everything
-  in lower priorities (and the layers below) is in it, and objects of the same priority share one copy, so they do not see each
-  other. Inside a `RenderTexture.render` pass it is that texture's picture so far. Each copy costs one full-screen copy, so give a
-  screen-reading shader to a few large objects rather than to many bullets in different priorities. A plain GLSL shader gets the
-  same picture by declaring `uniform sampler2D g_ScreenTexture;` (and `g_TargetSize` in `ObjectData` is the screen's size in pixels).
-- `render_mode`: `blend_mix`, `blend_add`, `blend_sub`, `blend_mul`, `blend_disabled` (in place of the object's blend mode), `unshaded`;
-  for `spatial` also `fog_disabled`, `cull_back`, `cull_front`, `cull_disabled`, `depth_draw_opaque`, `depth_draw_always`,
-  `depth_draw_never`, `depth_test_disabled`.
-- Uniform hints (`: hint_range(...)`, `: source_color`, `: filter_nearest` ...) are accepted and have no effect yet; defaults (`= 0.5`)
-  are kept and are what a material starts from. A uniform the shader never uses is dropped by the GLSL compiler and cannot be set.
-- Compile errors name the lines of your file: in `0(12) : error ...` the `0` is your file and `12` its line.
-- Not available yet: `light()`, `instance` and `global` uniforms, `hint_depth_texture` and `hint_normal_roughness_texture`, and 3D
-  particle lists, which draw instanced and need a hand-written GLSL shader.
+`obj:setShader(path)` draws an object with a shader of your own (GLSL, or the engine's Godot-style shader language),
+`Shader.load(path)` (`@std/shader`) sets its values and `Material.new(path)` (`@std/material`) gives one object values of its own.
+All of it, with the shader language, is in [Shaders](../shaders.md).
 
 ## Editor support (completion and type checking)
 

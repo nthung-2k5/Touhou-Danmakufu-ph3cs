@@ -1,4 +1,4 @@
-# Rumia's poses (ExRumia.png), picked from how she moves - a sprite animation file (see "Sprite animations" in docs/scripting/luau.md).
+# Rumia's poses (ExRumia.png), picked from how she moves - a sprite animation file (see "Sprite animations" in docs/scripting/engine.md).
 texture ExRumia.png
 
 frame calm    1 1 64 64       # standing still during the spell card
