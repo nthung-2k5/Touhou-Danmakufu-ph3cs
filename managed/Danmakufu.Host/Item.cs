@@ -78,7 +78,7 @@ public sealed partial class Item : StgObject
 
     internal static Item FromHandle(int handle) => new(handle);
 
-    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#ItemData</c> format) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
+    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#UserItemData</c> format, see "Shot and item sheets" in docs/scripting/engine.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
     public static bool LoadItemData(string path) => Stg_LoadItemData(path) != 0;
 
     /// <summary>CreateItemA1: makes a built-in item worth <paramref name="score"/> at (<paramref name="x"/>, <paramref name="y"/>); null at the item cap. <see cref="ItemType.Bonus"/> and <see cref="ItemType.ScoreText"/> come out as plain custom items: use <see cref="CreateScore"/> for a score number.</summary>

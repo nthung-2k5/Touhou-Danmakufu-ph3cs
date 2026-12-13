@@ -98,6 +98,23 @@ prints a warning, and the project finds an engine when it needs one, in this ord
 When none of them gives an engine, `dotnet build` still builds and warns (`DMK0001`, silenced by `-p:DanmakufuWarnNoEngine=false`), and
 `dotnet run` stops with an error saying what to set (`DMK0002`).
 
+### Project settings
+
+Every setting of the SDK is an MSBuild property: set it in the `.csproj`, or for one command with `-p:Name=value`.
+
+| property | default | what it does |
+| --- | --- | --- |
+| `DanmakufuEngineDir` | empty: looked up as above | the engine's folder, absolute or relative to the project |
+| `DanmakufuEngineExecutable` | `<DanmakufuEngineDir>/<DanmakufuEngineName>` | the engine's executable itself, for one that is not in its own folder or has another name |
+| `DanmakufuEngineName` | `th_dnh_ph3sx` | the executable's name in that folder, without `.exe` |
+| `DanmakufuEngineRegistration` | `ph3cs/engine.txt` in the user's profile, as above | the file the last engine started wrote its path into |
+| `DanmakufuWarnNoEngine` | `true` | `false` silences the `DMK0001` warning when no engine is found |
+| `DanmakufuDeployDir` | `<engine>/script/<AssemblyName>/` | where `DanmakufuDeploy` copies the output |
+| `DanmakufuAssetsFolder` | `assets` | the folder copied next to the DLL ([Assets](#assets)) |
+| `DanmakufuReferenceHost` | `true` | `false` leaves out the reference to the `Danmakufu.Host` package, for a project that brings its own |
+
+`DanmakufuApiVersion` is the scripting API version of the SDK in use ([API versions](#api-versions)); read it, do not set it.
+
 ## Assets
 
 The template has an `assets/` folder; everything under it (subfolders too) is copied by `dotnet build` next to the DLL, without the

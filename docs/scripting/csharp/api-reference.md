@@ -4269,7 +4269,7 @@ GetItemIdInCircleA1/A2: the items inside a circle, of one type if `type` is give
 public static bool LoadItemData(string path)
 ```
 
-LoadItemData: loads an item data sheet (the classic `#ItemData` format) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.
+LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see "Shot and item sheets" in docs/scripting/engine.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.
 
 <a id="item-movetoplayer"></a>
 
@@ -8712,7 +8712,7 @@ GetShotIdInCircleA1/A2: the shots of `owner` inside a circle.
 public static bool LoadEnemyShotData(string path)
 ```
 
-LoadEnemyShotData: loads a shot-data sheet (the classic `#ShotData` format) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](#ds)). False if it could not be read.
+LoadEnemyShotData: loads a shot-data sheet (the classic `#UserShotData` format, see "Shot and item sheets" in docs/scripting/engine.md) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](#ds)). False if it could not be read.
 
 <a id="shot-loadplayershotdata"></a>
 

@@ -107,7 +107,7 @@ public sealed partial class Shot : StgObject
     internal static Shot FromHandle(int handle) => new(handle);
 
     /// <summary>
-    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#ShotData</c> format) that enemy shot graphics come from. Load one before
+    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#UserShotData</c> format, see "Shot and item sheets" in docs/scripting/engine.md) that enemy shot graphics come from. Load one before
     /// firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet (<see cref="DS"/>). False if
     /// it could not be read.
     /// </summary>

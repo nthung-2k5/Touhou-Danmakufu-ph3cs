@@ -118,7 +118,7 @@ everything within a radius of a segment. `--show-hitboxes` (or `Stage.setHitboxD
 
 ### In a shot sheet
 
-Beside `collision = (radius)` or `collision = (radius, x, y)`, a `ShotData` block can have any number of:
+(The rest of the format is in [Shot and item sheets](#shot-and-item-sheets).) Beside `collision = (radius)` or `collision = (radius, x, y)`, a `ShotData` block can have any number of:
 
 ```
 collision_capsule = (radius, x1, y1, x2, y2)
@@ -129,6 +129,57 @@ collision_rect    = (width, height, x, y, angle, cornerRadius)   // angle and co
 These **turn with the graphic**. Their coordinates are those of `collision`, as in ph3: from the graphic's centre as it is drawn
 in the sheet, **x to its right and y toward its top** (so a blade pointing up reaches toward positive y), and angles (in
 degrees) turn from right toward the top. A block that gives any hit area gets no default circle.
+
+## Shot and item sheets
+
+A shot sheet names the graphics of a texture by id, as ph3's do: `Shot.LoadEnemyShotData` / `LoadPlayerShotData` in C#,
+`Shot.loadEnemyShotData` / `loadPlayerShotData` in Luau, then a bullet's graphic is one of those ids (the `DS` ids, for the
+default sheet). An item sheet does the same for items (`Item.LoadItemData` / `Item.loadData`). The format is ph3's, so a ph3 sheet
+loads as it is.
+
+```
+#UserShotData
+
+shot_image = "./shots.png"      // the texture, "./" being the sheet's folder; required
+delay_id = 1                    // the spawn effect's graphic, for every ShotData below that names none
+delay_color = (255, 128, 128)   // its colour
+
+ShotData {
+    id = 1
+    rect = (0, 0, 16, 16)       // left, top, right, bottom in the texture
+    render = ADD
+    collision = (3)
+}
+ShotData {
+    id = 2
+    AnimationData {             // instead of rect: the frames, in a loop
+        animation_data = (4, 16, 0, 32, 16)   // frames shown, then left, top, right, bottom
+        animation_data = (4, 32, 0, 48, 16)
+    }
+    angular_velocity = rand(-3, 3)   // spins, degrees a frame (a fixed number, or rand(min, max) per bullet)
+}
+```
+
+In a `ShotData` block:
+
+| key | what it is |
+| --- | --- |
+| `id` | the graphic's id; a block without one is skipped |
+| `rect = (left, top, right, bottom)` | its picture in the texture |
+| `AnimationData { animation_data = (frames, left, top, right, bottom) ... }` | instead of `rect`: pictures shown in turn, each for that many frames, looping |
+| `render` | its blend: `ALPHA` (the default), `ADD` or `ADD_RGB`, `ADD_ARGB`, `MULTIPLY`, `SUBTRACT`, `SHADOW`, `ALPHA_INV` |
+| `alpha` | its opacity, 0-255 (255 by default) |
+| `delay_id`, `delay_color = (r, g, b)`, `delay_render` | the graphic, colour and blend of its spawn effect (`delay_render` takes the `render` names) |
+| `angular_velocity` | how fast the picture spins, in degrees a frame: a number, or `rand(min, max)` for each bullet |
+| `fixed_angle` | `true`: the picture keeps its angle instead of facing the way the bullet goes |
+| `collision = (radius)` or `(radius, x, y)` | a hit circle; any number of them. With no hit area at all a bullet gets a circle of a third of its picture's smaller side, less 3 |
+| `collision_capsule`, `collision_rect` | the engine's other hit shapes ([In a shot sheet](#in-a-shot-sheet)) |
+
+An item sheet starts with `#UserItemData`, names its texture with `item_image`, and has `ItemData` blocks with `id`, `rect`,
+`AnimationData`, `render` and `alpha` as above, and `out = (left, top, right, bottom)`: the picture shown at the top edge while the
+item is above the playfield. An item's type (power, point ...) is not in the sheet: it is what the script made it as.
+
+A sheet that fails to load is logged with the line it stopped at, and the call returns false.
 
 ## Stage events
 
@@ -196,14 +247,34 @@ scriptPath = "script/MyGame/MyGame.dll"   # relative to the executable; a packag
 
 [window]
 title = "My Game"
-scaling = "bilinear"      # how the frame is scaled to the window: nearest, bilinear, bicubic, integer, sharp-bilinear, lanczos, pixel-art
+scaling = "bilinear"
 
 [input]
-mouseControl = "off"     # the mouse steers the player in a stage: off, on or auto-slow (the player's own choice in config.exe wins)
+mouseControl = "off"
 
 [scripting]
-fileAccess = "sandbox"   # what Luau scripts may do on disk: sandbox, game or full
+fileAccess = "sandbox"
 ```
+
+Every key is optional. The file is TOML; a value that is out of range is clamped, and an unknown name for a choice is logged and the
+default used.
+
+| key | default | what it does |
+| --- | --- | --- |
+| `package.scriptPath` | none | the package script to start, relative to the executable: a C# `.dll` or a Luau file with `--@kind package` |
+| `package.typeName` | the first script class | for a C# DLL that holds more than one script: the full name (`Namespace.Class`) of the one to start |
+| `window.title` | the engine's | the title bar's text (Luau scripts read it back with `System.configWindowTitle`) |
+| `window.width`, `window.height` | 640, 480 | the size of the picture the game draws, 150-3840 by 150-2160; the stage frame is laid out inside it |
+| `window.sizeList` | the size x1, x1.25, x1.5, x2 | the window sizes the configuration tool offers, as strings: `["640x480", "1280x960"]` |
+| `window.scaling` | `"bilinear"` | how the picture is scaled to the window: `nearest`, `bilinear`, `bicubic`, `integer`, `sharp-bilinear`, `lanczos`, `pixel-art` |
+| `window.fps` | 60 | updates a second (at least 1) |
+| `window.skipRate` | 20 | how many times faster the game runs while the fast-forward key is held, 1-50 |
+| `window.showFps` | true | the frame-rate counter in the corner |
+| `window.unfocusedProcessing` | false | keep running while another window has the focus (scripts can change it later) |
+| `input.mouseControl` | `"off"` | the mouse steers the player in a stage: `off`, `on` or `auto-slow`; the player's own choice in the configuration tool wins |
+| `scripting.fileAccess` | `"sandbox"` | what Luau scripts may do on disk: `sandbox`, `game` or `full` ([Files](luau/guide.md#files)) |
+| `scripting.memoryLimitMB` | 512 | everything Luau scripts allocate, in MB; 0 is no limit ([Limits](luau/guide.md#limits)) |
+| `scripting.instructionBudget` | 20000000 | function calls and loop turns a Luau task may make in one frame before it is stopped; 0 is no limit ([Limits](luau/guide.md#limits)) |
 
 With a `package.scriptPath` the executor starts that package at once, has no title menu and no script-select screen, and ends when the
 package script closes. A C# package has to be deployed into the game folder first (`dotnet build -t:DanmakufuDeploy`, see
@@ -215,6 +286,42 @@ The `[scripting]` keys `fileAccess`, `memoryLimitMB` and `instructionBudget` are
 
 Neither the engine nor its libraries have a stable version number yet: a script is only known to work with the build it was written
 against. C# scripts are checked against the version of the scripting API they were built with ([API versions](csharp/getting-started.md#api-versions)).
+
+## Command line
+
+`th_dnh_ph3sx` with no arguments opens the title menu, or starts the package of `th_dnh.def`. These flags are for development and
+testing:
+
+| flag | what it does |
+| --- | --- |
+| `--script-dir <folder>` | lists the scripts of a folder outside `script/` as if they were in it; any number of times. `dotnet run` passes it ([Getting started with C#](csharp/getting-started.md#run-build-deploy)) |
+| `--show-hitboxes` | draws every hit area over every stage (what `Stage.setHitboxDisplay(true)` does for one) |
+| `--replay-ignore-program-hash` | plays a replay even when a bullet program it ran has changed since, with a warning ([Determinism and replays](#determinism-and-replays)) |
+| `--collision-stats <out.json>` | writes timings and counts of the collision checks, averaged over the stage after its first 60 frames, when the stage ends (`tools/collision_bench.ps1` uses it) |
+
+### Replay tests
+
+`--replay-test` plays the first stage of a replay as fast as the machine allows (the keys held are ignored), writes a report, and exits
+when the stage ends.
+The regression tests in `tests/replays` run this way.
+
+```
+th_dnh_ph3sx --replay-test tests/replays/exrumia_synthetic.rpy --script script/ExRumia/ExRumia.dll --report out.json
+```
+
+| flag | what it does |
+| --- | --- |
+| `--replay-test <file.rpy>` | the replay to play |
+| `--script <file>` | the stage script, relative to the executable; required |
+| `--type <class>` | for a C# DLL: the full name of the script class (`Namespace.Class`); the first script class if left out or empty |
+| `--player <file>`, `--player-type <class>` | the player script, if not the one the stage picks; `--player-type` is its class, for a C# DLL |
+| `--report <out.json>` | where the report goes; `replay-report.json` in the working folder by default |
+| `--max-frames <n>` | stops after `n` frames; 0 (the default) plays until the stage ends |
+| `--invincible` | keeps the player invincible, so a stage plays on past where the replay was hit (scripts see the player as invincible too) |
+
+The report gives the result (how the stage ended), the frames played, the final score and graze, the most shots alive at once, a hash
+of the whole run, and every 60 frames a sample of the counters and the player's position with a hash of the stage up to then. Two
+runs of the same replay give identical reports, so a changed report means the stage played differently.
 
 ## Script errors
 
