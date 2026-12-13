@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Danmakufu.Host\Danmakufu.Host.csproj" />
+    <!-- ApiReferenceTests: the generated C# API reference page must match the API -->
+    <ProjectReference Include="..\Danmakufu.ApiReference\Danmakufu.ApiReference.csproj" />
   </ItemGroup>
 
   <ItemGroup>

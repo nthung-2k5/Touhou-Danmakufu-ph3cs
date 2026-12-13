@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Writes docs/scripting/csharp/api-reference.md from the public API of Danmakufu.Host and its XML documentation. Run it with
+    "dotnet run" on this project to write the page, and with the extra argument "check" behind two dashes to exit 1 when the page
+    is stale. It only reflects over the assembly, it never calls into it (the natives only resolve inside the engine).
+    Danmakufu.Host.Tests runs the same check (ApiReferenceTests), so CI fails when the page is stale.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Danmakufu.ApiReference</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Danmakufu.Host\Danmakufu.Host.csproj" />
+  </ItemGroup>
+
+</Project>
