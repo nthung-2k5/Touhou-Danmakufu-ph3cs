@@ -139,7 +139,7 @@
       "description": "Warning: no engine was given (--engine), so the project names none.",
       "manualInstructions": [
         {
-          "text": "`dotnet build` needs no engine, once Danmakufu.Sdk can be restored (from nuget.org, or a package source you add). `dotnet run` and DanmakufuDeploy need one: they use the DANMAKUFU_ENGINE environment variable, else the engine you started last. To name one, set DanmakufuEngineDir in the .csproj, or create the project again with --engine path/to/engine (which also adds the engine's packages/ folder to a nuget.config)."
+          "text": "`dotnet build` needs no engine, once Danmakufu.Sdk can be restored: add the engine's packages folder as a package source (dotnet nuget add source <engine>/packages --name ph3cs-engine). `dotnet run` and DanmakufuDeploy need one: they use the DANMAKUFU_ENGINE environment variable, else the engine you started last. To name one, set DanmakufuEngineDir in the .csproj, or create the project again with --engine path/to/engine (which also adds the engine's packages/ folder to a nuget.config)."
         }
       ],
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",

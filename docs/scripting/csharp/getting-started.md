@@ -67,8 +67,54 @@ card is only "captured", and its bonus paid, when the player neither bombed nor 
 **The project needs no engine to build.** It uses the `Danmakufu.Sdk` project SDK (`<Project Sdk="Danmakufu.Sdk/1.0.0">`), which
 references the `Danmakufu.Host` package: the API as a reference assembly only, the public types and members without their code, with
 its XML documentation. Nothing of it is copied next to the script; the engine runs every script against the `Danmakufu.Host` it loaded
-itself. The engine's build puts both packages in `<engine>/packages/`; a project made with `--engine` lists that folder in its
-`nuget.config`, one made without restores them from your usual package sources (nuget.org once they are published there).
+itself. The engine's build puts both packages in `<engine>/packages/`, a local package source ([below](#the-local-package-source)).
+
+### The local package source
+
+`Danmakufu.Sdk` and `Danmakufu.Host` are not on nuget.org yet: a script project gets them from the engine's `packages/` folder, used
+as a local NuGet source (a folder of `.nupkg` files). The engine's build makes that folder; to make the packages without building the
+engine, pack them from the repository:
+
+```
+dotnet pack managed/Danmakufu.Host -c Release -o <folder>
+dotnet pack managed/Danmakufu.Sdk -c Release -o <folder>
+```
+
+Then tell NuGet about the folder, in one of three ways:
+
+- **`dotnet new danmakufu-script --engine <engine>`** does it for you: the new project gets a `nuget.config` that adds
+  `<engine>/packages` beside your other sources. Nothing else to do.
+- **For one project** made without `--engine` (or one of your own): add a `nuget.config` next to it.
+
+  ```
+  dotnet new nugetconfig
+  dotnet nuget add source <engine>/packages --name ph3cs-engine --configfile nuget.config
+  ```
+
+  `dotnet new nugetconfig` writes a file that starts with `<clear />` and lists nuget.org only, so the project sees nuget.org and the
+  engine's folder and none of your machine's other sources; delete the `<clear />` line to keep them.
+- **For every project on the machine**: add the folder to your user NuGet configuration (`%APPDATA%\NuGet\NuGet.Config` on Windows,
+  `~/.nuget/NuGet/NuGet.Config` elsewhere).
+
+  ```
+  dotnet nuget add source <engine>/packages --name ph3cs-engine
+  ```
+
+Use an absolute path, or one relative to the `nuget.config` it is written in. `dotnet nuget list source` shows the sources a folder
+sees, and `dotnet restore` then finds `Danmakufu.Sdk` (an error that the SDK `Danmakufu.Sdk/1.0.0` could not be resolved means no
+source has it). On Windows, run `dotnet nuget add source` from PowerShell or cmd: from Git Bash it may reject the path as invalid.
+
+**Rebuilt packages of the same version are not picked up.** NuGet copies a package into its cache (`~/.nuget/packages`) the first time
+it restores it and never looks at the source again for that version. The engine raises the version whenever the API changes
+([API versions](#api-versions)), so this only bites while you change `Danmakufu.Host` yourself: then clear the two packages from the
+cache before building the script again.
+
+```
+dotnet nuget locals global-packages --list      # where the cache is
+```
+
+and delete its `danmakufu.host` and `danmakufu.sdk` folders (or `dotnet nuget locals global-packages --clear`, which empties all of
+it).
 
 ## Run, build, deploy
 

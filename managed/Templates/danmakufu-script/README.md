@@ -26,7 +26,8 @@ and the stage restarts with the new code (or press F5 / Backspace in the stage).
 hits a locked file.
 
 **Where the packages come from.** A project made with `--engine` has a `nuget.config` that adds the engine's `packages/` folder (its
-build puts `Danmakufu.Sdk` and `Danmakufu.Host` there). Without one, they are restored from your usual package sources.
+build puts `Danmakufu.Sdk` and `Danmakufu.Host` there). Without one, add that folder as a package source yourself: they are not on
+nuget.org yet ("The local package source" in the engine's docs/scripting/csharp/getting-started.md).
 
 ## Editors
 
