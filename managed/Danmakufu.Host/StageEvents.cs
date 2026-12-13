@@ -2,20 +2,32 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>What happened on the stage. Mirrors StgEventType (Stg/StgEvents.hpp).</summary>
+/// <summary>What happened on the stage: the old <c>EV_*</c> numbers. Each arrives as a signal of <see cref="Events"/>.</summary>
 public enum StageEventKind : ushort
 {
+    /// <summary>An enemy shot was removed at once (<c>EV_DELETE_SHOT_IMMEDIATE</c>; <see cref="Events.ShotDeleted"/>).</summary>
     ShotDeleteImmediate = 1,
+    /// <summary>An enemy shot was faded out (<c>EV_DELETE_SHOT_FADE</c>; <see cref="Events.ShotDeleted"/>).</summary>
     ShotDeleteFade,
+    /// <summary>An enemy shot was turned into an item (<c>EV_DELETE_SHOT_TO_ITEM</c>; <see cref="Events.ShotDeleted"/>).</summary>
     ShotDeleteToItem,
+    /// <summary>A shot of the player ended (<c>EV_DELETE_SHOT_PLAYER</c>; <see cref="Events.PlayerShotDeleted"/>).</summary>
     PlayerShotDeleted,
+    /// <summary>The player grazed a shot (<c>EV_GRAZE</c>; <see cref="Events.Graze"/>).</summary>
     Graze,
+    /// <summary>The player was hit (<c>EV_HIT</c>; <see cref="Events.PlayerHit"/>).</summary>
     PlayerHit,
+    /// <summary>The player lost a life (<c>EV_PLAYER_SHOOTDOWN</c>; <see cref="Events.PlayerShootdown"/>).</summary>
     PlayerShootdown,
+    /// <summary>The player came back (<c>EV_PLAYER_REBIRTH</c>; <see cref="Events.PlayerRebirth"/>).</summary>
     PlayerRebirth,
+    /// <summary>The player bombed (<c>EV_PLAYER_SPELL</c>; <see cref="Events.PlayerSpell"/>).</summary>
     PlayerSpell,
+    /// <summary>The player touched an item (<c>EV_GET_ITEM</c>; <see cref="Events.ItemGet"/>).</summary>
     ItemGet,
+    /// <summary>An item started flying to the player (<c>EV_COLLECT_ITEM</c>; <see cref="Events.ItemCollect"/>).</summary>
     ItemCollect,
+    /// <summary>An item stopped flying to the player (<c>EV_CANCEL_ITEM</c>; <see cref="Events.ItemCancel"/>).</summary>
     ItemCancel,
 }
 

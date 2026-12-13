@@ -2,25 +2,33 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors Math::Lerp::Type (Core/Math.hpp) - easing used by <see cref="StgObject.MoveTo"/>.</summary>
+/// <summary>The easing of a move over a number of frames (<see cref="StgObject.MoveTo"/>; the old <c>LERP_*</c>).</summary>
 public enum LerpType
 {
+    /// <summary>The same speed all the way (<c>LERP_LINEAR</c>).</summary>
     Linear = 0,
+    /// <summary>Speeds up, then slows down (<c>LERP_SMOOTH</c>).</summary>
     Smooth = 1,
+    /// <summary>Like <see cref="Smooth"/>, gentler at both ends (<c>LERP_SMOOTHER</c>).</summary>
     Smoother = 2,
+    /// <summary>Starts slow and speeds up (<c>LERP_ACCELERATE</c>).</summary>
     Accelerate = 3,
+    /// <summary>Starts fast and slows down (<c>LERP_DECELERATE</c>).</summary>
     Decelerate = 4,
+    /// <summary>Cubic ease-in: starts very slow.</summary>
     CubicIn = 5,
+    /// <summary>Cubic ease-out: ends very slow.</summary>
     CubicOut = 6,
+    /// <summary>Sine ease-in.</summary>
     SineIn = 7,
+    /// <summary>Sine ease-out.</summary>
     SineOut = 8,
 }
 
 /// <summary>
-/// Base of everything created inside the native STG stage (<see cref="Shot"/>, <see cref="Enemy"/>, <see cref="Item"/>,
-/// <see cref="Player"/>): a handle into the stage's own object space (a different handle space from
-/// <see cref="DanmakufuObject"/>) plus the movement API every such object shares - the equivalent of the old
-/// <c>ObjMove_*</c> functions.
+/// What the objects of the stage share: <see cref="Shot"/>, <see cref="Enemy"/>, <see cref="Item"/> and <see cref="Player"/>. They
+/// belong to the stage (not to a script, unlike a <see cref="DanmakufuObject"/>) and move, hit and delete themselves; this is their
+/// position, movement (the old <c>ObjMove_*</c> functions), looks and hits.
 /// <para>
 /// A wrapper stays with its one object for good: once that is deleted, <see cref="IsDeleted"/> stays true and the wrapper does
 /// nothing. Wrappers of the same object are equal (<c>==</c>, and as dictionary or set keys), whether you made the object
@@ -32,18 +40,25 @@ public abstract partial class StgObject : IEquatable<StgObject>
     /// <summary>Value for "leave this parameter unchanged" in a pattern-shot transform such as <see cref="TransformType.AddPatternA1"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;
 
+    /// <summary>The stage's number for the object (the old object ID).</summary>
     protected internal int Handle { get; }
 
+    /// <summary>Wraps an object the stage already made; <paramref name="handle"/> is its number.</summary>
     protected StgObject(int handle) => Handle = handle;
 
+    /// <summary>Whether <paramref name="other"/> wraps the same object.</summary>
     public bool Equals(StgObject? other) => other is not null && other.Handle == Handle;
 
+    /// <summary>Whether <paramref name="obj"/> wraps the same object.</summary>
     public sealed override bool Equals(object? obj) => Equals(obj as StgObject);
 
+    /// <summary>The same for every wrapper of one object, so wrappers work as dictionary and set keys.</summary>
     public sealed override int GetHashCode() => Handle;
 
+    /// <summary>Whether both wrap the same object (or both are null).</summary>
     public static bool operator ==(StgObject? left, StgObject? right) => left is null ? right is null : left.Equals(right);
 
+    /// <summary>Whether they wrap different objects.</summary>
     public static bool operator !=(StgObject? left, StgObject? right) => !(left == right);
 
     // The wrapper for an object an event names by handle and kind; null for no object, or a kind scripts have no wrapper for
@@ -62,6 +77,7 @@ public abstract partial class StgObject : IEquatable<StgObject>
     /// <summary>True once the object was deleted (by the script, by leaving the screen, by being shot down...). Obj_IsDeleted.</summary>
     public bool IsDeleted => Stg_Object_IsDeleted(Handle) != 0;
 
+    /// <summary>Obj_Delete: removes the object at once, raising no event. Using it afterwards does nothing.</summary>
     public void Delete() => Stg_Object_Delete(Handle);
 
     /// <summary>
@@ -78,12 +94,14 @@ public abstract partial class StgObject : IEquatable<StgObject>
     /// <summary>Draws the object with a material. True if it took it (not a built-in item); <see cref="ResetShader"/> takes it off.</summary>
     public bool SetMaterial(Material material) => Stg_Object_SetMaterial(Handle, material.Handle) != 0;
 
+    /// <summary>ObjMove_SetX / GetX: the position across the stage frame, in pixels from its left edge.</summary>
     public float X
     {
         get => Stg_Object_GetX(Handle);
         set => Stg_Object_SetX(Handle, value);
     }
 
+    /// <summary>ObjMove_SetY / GetY: the position down the stage frame, in pixels from its top edge.</summary>
     public float Y
     {
         get => Stg_Object_GetY(Handle);
@@ -131,8 +149,10 @@ public abstract partial class StgObject : IEquatable<StgObject>
         return Wait.Frames(last);
     }
 
+    /// <summary>ObjPrim_SetTexture: the picture the object is drawn from (enemies and the player; shots and items take theirs from a sheet).</summary>
     public void SetTexture(string path) => Stg_Object_SetTexture(Handle, path);
 
+    /// <summary>ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels.</summary>
     public void SetSourceRect(RectF rect)
     {
         _sourceSize = (rect.Width, rect.Height);
@@ -145,5 +165,6 @@ public abstract partial class StgObject : IEquatable<StgObject>
     public void SetDestCenter() =>
         SetDestRect(new RectF(-_sourceSize.Width / 2, -_sourceSize.Height / 2, _sourceSize.Width, _sourceSize.Height));
 
+    /// <summary>ObjSprite2D_SetDestRect: where the picture is drawn, relative to the object's position.</summary>
     public void SetDestRect(RectF rect) => Stg_Sprite_SetDestRect(Handle, rect.X, rect.Y, rect.Width, rect.Height);
 }

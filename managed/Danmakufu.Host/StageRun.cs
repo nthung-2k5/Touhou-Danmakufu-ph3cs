@@ -38,8 +38,10 @@ public sealed class StageRun
     private bool _held;
     private bool _skippingSlowFrame; // what the native stage was last told (StartSlow)
 
+    /// <summary>How the stage ended; <see cref="StageResult.Running"/> while it plays.</summary>
     public StageResult Result { get; private set; } = StageResult.Running;
 
+    /// <summary>Whether the stage has ended.</summary>
     public bool IsFinished => Result != StageResult.Running;
 
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the stage's end: <c>StageResult result = await StartStage(...);</c>.</summary>

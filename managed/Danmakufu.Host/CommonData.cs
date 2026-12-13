@@ -209,6 +209,7 @@ public readonly struct CommonDataArea
 {
     internal CommonDataArea(string name) => Name = name ?? throw new ArgumentNullException(nameof(name));
 
+    /// <summary>The area's name.</summary>
     public string Name { get; }
 
     private Dictionary<string, object>? Values => CommonData.Store.GetValueOrDefault(Name);

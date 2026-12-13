@@ -8,6 +8,7 @@ namespace Danmakufu.Host;
 /// </summary>
 public static class StageFramework
 {
+    /// <summary>The folder of the engine's default HUD, background and shot pictures, relative to the engine folder.</summary>
     public const string DefaultSystemDirectory = "script/default_system/";
 
     /// <summary>The running default player, or null before the stage framework started.</summary>

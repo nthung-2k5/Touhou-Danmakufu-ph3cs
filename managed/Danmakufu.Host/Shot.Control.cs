@@ -3,6 +3,7 @@ namespace Danmakufu.Host;
 /// <summary>What sort of shot a <see cref="Shot"/> is.</summary>
 public enum ShotKind
 {
+    /// <summary>An ordinary bullet.</summary>
     Bullet,
     /// <summary>Grows from where it was made as it travels, its tail lagging behind.</summary>
     LooseLaser,
@@ -15,6 +16,7 @@ public enum ShotKind
 /// <summary>The style of a shot's spawn animation (ObjShot_SetDelayMode).</summary>
 public enum DelayStyle
 {
+    /// <summary>ph3's own spawn animation (<c>DELAY_DEFAULT</c>).</summary>
     Original = 0,
     /// <summary>As in the official games.</summary>
     Zun = 1,

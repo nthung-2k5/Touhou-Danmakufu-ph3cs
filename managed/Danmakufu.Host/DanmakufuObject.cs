@@ -3,26 +3,39 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors danmakufu::BlendMode (Core/Types.hpp) exactly - passed as a raw int across the interop boundary.</summary>
+/// <summary>How an object's pixels are combined with what is already drawn (the old <c>BLEND_*</c>).</summary>
 public enum BlendMode
 {
+    /// <summary>No blend mode given (<c>BLEND_NONE</c>).</summary>
     None = 0,
+    /// <summary>Ordinary transparency by alpha (<c>BLEND_ALPHA</c>).</summary>
     Alpha = 1,
+    /// <summary>Adds the colour, ignoring alpha: glows (<c>BLEND_ADD_RGB</c>).</summary>
     AddRgb = 2,
+    /// <summary>Adds the colour scaled by alpha (<c>BLEND_ADD_ARGB</c>).</summary>
     AddArgb = 3,
+    /// <summary>Multiplies what is below by the colour: darkens (<c>BLEND_MULTIPLY</c>).</summary>
     Multiply = 4,
+    /// <summary>Subtracts the colour from what is below (<c>BLEND_SUBTRACT</c>).</summary>
     Subtract = 5,
+    /// <summary>Darkens what is below by the picture's shape, as a shadow (<c>BLEND_SHADOW</c>).</summary>
     Shadow = 6,
+    /// <summary>Inverts the colours of what is below (<c>BLEND_INV_DESTRGB</c>).</summary>
     InvDestRgb = 7,
+    /// <summary>Transparency by alpha with the colours inverted (<c>BLEND_ALPHA_INV</c>).</summary>
     AlphaInv = 8,
 }
 
 /// <summary>How a picture is sampled (ObjRender_SetTextureFilter).</summary>
 public enum TextureFilter
 {
+    /// <summary>No filtering (as a mip filter: no mipmaps) (<c>FILTER_NONE</c>).</summary>
     None = 0,
+    /// <summary>The nearest pixel: sharp, blocky pixels (<c>FILTER_POINT</c>).</summary>
     Point = 1,
+    /// <summary>Blends the neighbouring pixels: smooth (<c>FILTER_LINEAR</c>).</summary>
     Linear = 2,
+    /// <summary>Linear, and sharper on surfaces seen at a slant (<c>FILTER_ANISOTROPIC</c>).</summary>
     Anisotropic = 3,
 }
 
@@ -34,35 +47,48 @@ internal enum RenderLayer
     Stage = 2,
 }
 
-/// <summary>Mirrors danmakufu::CullMode (Graphics/RenderState.hpp) - not a D3D9 enum, despite the native setter taking a D3DCULL internally.</summary>
+/// <summary>Which triangles of a 3D object are not drawn, by the order of their corners on screen (ObjRender_SetCullingMode).</summary>
 public enum CullMode
 {
+    /// <summary>Both sides are drawn (<c>CULL_NONE</c>).</summary>
     None = 0,
+    /// <summary>Triangles whose corners run clockwise are skipped (<c>CULL_CW</c>).</summary>
     Clockwise = 1,
+    /// <summary>Triangles whose corners run counter-clockwise are skipped (<c>CULL_CCW</c>).</summary>
     CounterClockwise = 2,
 }
 
+// Maintainer notes: DanmakufuObject is the base class for every wrapper over a GcLib/DxScriptInterop.hpp handle - it holds the handle and
+// the "Tier 1" (any object) / "Tier 2" (DxScriptPrimitiveObject-backed types only, silently a
+// no-op otherwise - see the native header) properties/methods shared by every concrete object
+// type, mirroring the DxScriptRenderObject/DxScriptPrimitiveObject split in GcLib/DxObject.hpp.
+// Subclasses provide their own Create() (each maps to a different native factory
+// function) and family-specific members.
+//
+// Property setters use C# 14's field keyword to cache the value locally (no separately
+// declared backing fields) and push it to the native side; getters read the cache back rather
+// than round-tripping through native - there is no native-side getter for any of these (the old
+// D3D9 script API didn't expose one either for most of them). This is safe as long as nothing
+// on the native side silently clamps/transforms what was set - if that ever stops holding for a
+// given property, its cache would need replacing with a real native getter.
 /// <summary>
-/// Base class for every wrapper over a GcLib/DxScriptInterop.hpp handle - holds the handle and
-/// the "Tier 1" (any object) / "Tier 2" (DxScriptPrimitiveObject-backed types only, silently a
-/// no-op otherwise - see the native header) properties/methods shared by every concrete object
-/// type, mirroring the DxScriptRenderObject/DxScriptPrimitiveObject split in GcLib/DxObject.hpp.
-/// Subclasses provide their own <c>Create()</c> (each maps to a different native factory
-/// function) and family-specific members.
-///
-/// Property setters use C# 14's <c>field</c> keyword to cache the value locally (no separately
-/// declared backing fields) and push it to the native side; getters read the cache back rather
-/// than round-tripping through native - there is no native-side getter for any of these (the old
-/// D3D9 script API didn't expose one either for most of them). This is safe as long as nothing
-/// on the native side silently clamps/transforms what was set - if that ever stops holding for a
-/// given property, its cache would need replacing with a real native getter.
+/// An object a script makes to draw with (the old <c>ObjRender_*</c> / <c>Obj_*</c> functions): <see cref="Sprite2D"/>,
+/// <see cref="Sprite3D"/>, <see cref="SpriteList2D"/>, <see cref="Primitive2D"/>, <see cref="Primitive3D"/>, <see cref="Mesh"/>,
+/// <see cref="Text"/>, <see cref="ParticleList2D"/>, <see cref="ParticleList3D"/> and <see cref="Trajectory3D"/>.
+/// <para>
+/// It stays until <see cref="Delete"/> or the end of the stage; letting go of the variable deletes nothing. Its properties read back
+/// what the script set. Make one with its constructor and place it with <see cref="DrawLayer"/>.
+/// </para>
 /// </summary>
 public abstract partial class DanmakufuObject
 {
+    /// <summary>The engine's number for the object (the old object ID).</summary>
     protected internal readonly int Handle;
 
+    /// <summary>Wraps an object the engine already made; <paramref name="handle"/> is its number.</summary>
     protected DanmakufuObject(int handle) => Handle = handle;
 
+    /// <summary>ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D.</summary>
     public Vector3 Position
     {
         get;
@@ -73,13 +99,14 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>All three axes at once, in degrees - a computed property chaining through AngleX/Y/Z, which each keep their own single-axis native call so setting one never disturbs the other two.</summary>
+    /// <summary>ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting <see cref="AngleX"/>, <see cref="AngleY"/> and <see cref="AngleZ"/>).</summary>
     public Vector3 Angle
     {
         get => new(AngleX, AngleY, AngleZ);
         set => (AngleX, AngleY, AngleZ) = (value.X, value.Y, value.Z);
     }
 
+    /// <summary>ObjRender_SetAngleX: rotation about the X axis, in degrees.</summary>
     public float AngleX
     {
         get;
@@ -90,6 +117,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
+    /// <summary>ObjRender_SetAngleY: rotation about the Y axis, in degrees.</summary>
     public float AngleY
     {
         get;
@@ -100,6 +128,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
+    /// <summary>ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its turn on screen (clockwise).</summary>
     public float AngleZ
     {
         get;
@@ -110,6 +139,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
+    /// <summary>ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size).</summary>
     public Vector3 Scale
     {
         get;
@@ -120,6 +150,7 @@ public abstract partial class DanmakufuObject
         }
     } = Vector3.One;
 
+    /// <summary>ObjRender_SetColor: the colour the picture is multiplied by (white leaves it as it is).</summary>
     public Rgb Color
     {
         get;
@@ -130,6 +161,7 @@ public abstract partial class DanmakufuObject
         }
     } = new(255, 255, 255);
 
+    /// <summary>ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque).</summary>
     public int Alpha
     {
         get;
@@ -140,6 +172,7 @@ public abstract partial class DanmakufuObject
         }
     } = 255;
 
+    /// <summary>ObjRender_SetBlendType: how the object is combined with what is drawn below it.</summary>
     public BlendMode BlendMode
     {
         get;
@@ -150,7 +183,7 @@ public abstract partial class DanmakufuObject
         }
     } = BlendMode.Alpha;
 
-    /// <summary>Whether this object writes to the depth buffer (3D scenes only - see the native GetCurrentTransformMatrix/depth pipeline, Graphics/RenderObject.hpp). Defaults false, matching DxScriptRenderObject's own ctor default.</summary>
+    /// <summary>ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. False at first.</summary>
     public bool ZWrite
     {
         get;
@@ -161,7 +194,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>Whether this object is depth-tested against the depth buffer. Defaults false, matching DxScriptRenderObject's own ctor default.</summary>
+    /// <summary>ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. False at first.</summary>
     public bool ZTest
     {
         get;
@@ -172,6 +205,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
+    /// <summary>ObjRender_SetCullingMode: which sides of the object's triangles are not drawn.</summary>
     public CullMode CullingMode
     {
         get;
@@ -198,6 +232,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
+    /// <summary>Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves.</summary>
     public bool Visible
     {
         get;
@@ -209,11 +244,9 @@ public abstract partial class DanmakufuObject
     } = true;
 
     /// <summary>
-    /// Composes this object's Position/Angle/Scale under another object's current world
-    /// transform each frame (native: DxScriptRenderObject::SetRenderState(), GcLib/DxObject.cpp) -
-    /// e.g. a Trajectory3D trailing a moving sprite. The native side holds only a weak reference,
-    /// so setting this then letting the target get deleted just stops the composition (falls back
-    /// to identity) rather than keeping it alive or throwing. Set to null to detach.
+    /// ObjRender_SetRelativeObject: draws this object relative to another one, its <see cref="Position"/>, <see cref="Angle"/> and
+    /// <see cref="Scale"/> taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once
+    /// the other object is deleted this one is drawn as if it had none; null detaches it.
     /// </summary>
     public DanmakufuObject? RelativeObject
     {
@@ -226,18 +259,23 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>Loads and assigns a custom Program (a GLSL file following the contract of Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;") by file path - an action (triggers a load), not a property.</summary>
+    /// <summary>
+    /// ObjRender_SetShaderO: draws the object with a shader of your own, a file in the engine's shader language or GLSL, or
+    /// <c>"builtin:&lt;name&gt;"</c> (see <see cref="Shader"/>). Set its values with <see cref="Shader"/>, or use <see cref="SetMaterial"/>
+    /// for values of this object's own.
+    /// </summary>
     public void SetShader(string path) => Dnh_Object_SetShader(Handle, path);
 
+    /// <summary>ObjShader_ResetShader: back to the engine's own shader (also takes a material off).</summary>
     public void ResetShader() => Dnh_Object_ResetShader(Handle);
 
     /// <summary>Draws the object with a material: its shader with the material's values. True if it took it; <see cref="ResetShader"/> takes it off.</summary>
     public bool SetMaterial(Material material) => Dnh_Object_SetMaterial(Handle, material.Handle) != 0;
 
     /// <summary>
-    /// DxScriptPrimitiveObject-only (Sprite2D/3D, Primitive2D/3D, SpriteList2D, ParticleList2D/3D,
-    /// Trajectory3D) - a documented no-op on Mesh/Text handles (see the native header). An action
-    /// (triggers a texture load), not a property.
+    /// ObjPrim_SetTexture: the picture file the object draws; loaded now if it was not loaded
+    /// before. Sprites, primitives, sprite and particle lists and trajectories have one; on a <see cref="Mesh"/> or <see cref="Text"/>
+    /// it does nothing.
     /// </summary>
     public void SetTexture(string path) => Dnh_Object_SetTexture(Handle, path);
 
@@ -254,5 +292,6 @@ public abstract partial class DanmakufuObject
     /// <summary>The same filter for all three.</summary>
     public void SetTextureFilter(TextureFilter filter) => SetTextureFilter(filter, filter, filter);
 
+    /// <summary>Obj_Delete: removes the object. Using it afterwards does nothing.</summary>
     public void Delete() => Dnh_Object_Delete(Handle);
 }

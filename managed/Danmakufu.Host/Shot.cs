@@ -2,19 +2,25 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
+/// <summary>Whose a shot is: the player's hit enemies, the enemies' hit the player.</summary>
 public enum ShotOwner
 {
+    /// <summary>A shot of the player.</summary>
     Player = 0,
+    /// <summary>An enemy shot.</summary>
     Enemy = 1,
     /// <summary>Both owners at once - only valid for <see cref="Shot.DeleteInCircle"/>, not shot creation.</summary>
     Both = 2,
 }
 
-/// <summary>Mirrors StgShotManager::DEL_TYPE_* (Stg/StgShot.hpp).</summary>
+/// <summary>Which shots a mass delete removes (the old <c>TYPE_ALL</c>, <c>TYPE_SHOT</c>, <c>TYPE_CHILD</c>).</summary>
 public enum ShotDeleteType
 {
+    /// <summary>Every shot, spell-resistant ones too (<c>TYPE_ALL</c>).</summary>
     All = 0,
-    ShotOnly = 1, // Keeps lasers
+    /// <summary>Every shot that is not spell-resistant (<c>TYPE_SHOT</c>).</summary>
+    ShotOnly = 1,
+    /// <summary>The old <c>TYPE_CHILD</c>; deletes as <see cref="All"/> does.</summary>
     Child = 2,
 }
 
@@ -23,6 +29,17 @@ public enum ShotDeleteType
 /// blend modes, alpha, delay colour and delay graphic, how many frames it has, whether its angle is fixed, its spin range (degrees per
 /// frame) and its hit circles.
 /// </summary>
+/// <param name="SourceRect">The first frame's rectangle in the sheet's texture.</param>
+/// <param name="Blend">How it is drawn.</param>
+/// <param name="DelayBlend">How its spawn effect is drawn.</param>
+/// <param name="Alpha">Its opacity, 0 to 255.</param>
+/// <param name="DelayColor">The colour of its spawn effect.</param>
+/// <param name="DelayGraphic">The graphic its spawn effect shows.</param>
+/// <param name="FrameCount">How many frames its animation has.</param>
+/// <param name="FixedAngle">Whether it is drawn upright whatever its heading.</param>
+/// <param name="AngularVelocityMin">Its spin range, low end, in degrees a frame.</param>
+/// <param name="AngularVelocityMax">Its spin range, high end.</param>
+/// <param name="HitCircles">Its hit circles, from its centre.</param>
 public sealed record ShotDataInfo(
     (int Left, int Top, int Right, int Bottom) SourceRect,
     BlendMode Blend,
@@ -36,22 +53,22 @@ public sealed record ShotDataInfo(
     double AngularVelocityMax,
     (float X, float Y, float Radius)[] HitCircles);
 
-/// <summary>Mirrors StgShotManager::TO_TYPE_* (Stg/StgShot.hpp).</summary>
+/// <summary>How a deleted shot goes (the old <c>TYPE_IMMEDIATE</c>, <c>TYPE_FADE</c>, <c>TYPE_ITEM</c>).</summary>
 public enum ShotDeleteEffect
 {
+    /// <summary>Gone at once (<c>TYPE_IMMEDIATE</c>).</summary>
     Immediate = 0,
+    /// <summary>Fades out over a few frames, hitting nothing meanwhile (<c>TYPE_FADE</c>).</summary>
     Fade = 1,
+    /// <summary>Turns into a bonus item (<c>TYPE_ITEM</c>).</summary>
     ConvertToItem = 2,
 }
 
 /// <summary>
-/// A single STG bullet, created and driven by the native stage (Stg/StgHarness.hpp) -
-/// deliberately NOT a <see cref="DanmakufuObject"/>, since it lives in an entirely separate
-/// native handle space (the stage's own StgObjectManager/StgShotManager, not
-/// ScriptObjectRegistry/Scripting/Interop/DxScriptInterop.hpp). Movement (via the shot's
-/// own move pattern), rendering, auto-delete-off-screen, and collision registration all happen
-/// natively once created - nothing here needs to be called every frame to keep a shot alive or
-/// moving; the stage itself is ticked once per frame from the native Application::loop().
+/// A bullet or laser (the old <c>ObjShot_*</c>, <c>ObjLaser_*</c> and <c>CreateShot*</c> functions), a stage object: once made it moves,
+/// draws, hits and deletes itself off screen by itself, with nothing to call every frame. Fire bullets with
+/// <see cref="Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/> or <see cref="FireOne"/>; the static members also find,
+/// count and delete shots.
 /// </summary>
 public sealed partial class Shot : StgObject
 {
@@ -89,12 +106,17 @@ public sealed partial class Shot : StgObject
 
     internal static Shot FromHandle(int handle) => new(handle);
 
-    /// <summary>Loads a shot-data sheet (the classic #ShotData script format) - call at least once before <see cref="Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/> so a given shotDataId resolves to a real texture/hitbox.</summary>
+    /// <summary>
+    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#ShotData</c> format) that enemy shot graphics come from. Load one before
+    /// firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet (<see cref="DS"/>). False if
+    /// it could not be read.
+    /// </summary>
     public static bool LoadEnemyShotData(string path) => Stg_LoadEnemyShotData(path) != 0;
 
+    /// <summary>LoadPlayerShotData: loads the shot-data sheet the player's shots take their graphics from. False if it could not be read.</summary>
     public static bool LoadPlayerShotData(string path) => Stg_LoadPlayerShotData(path) != 0;
 
-    /// <summary>Total live shots across both owner types - compare against a self-imposed cap before spawning more (native cap is StgShotManager::SHOT_MAX = 10000).</summary>
+    /// <summary>GetShotCount(TYPE_ALL): how many shots of either owner exist. The stage holds at most 10000; past that, fired shots are dead on arrival.</summary>
     public static int Count => Stg_GetShotCountAll();
 
     /// <summary>

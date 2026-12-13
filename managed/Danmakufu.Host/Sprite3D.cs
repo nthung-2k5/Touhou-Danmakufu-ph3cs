@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Managed wrapper over <c>ObjSprite3D</c> (a 4-vertex textured quad in 3D space, optional billboard mode).</summary>
+/// <summary>A rectangle of a picture drawn in the 3D scene, optionally always facing the camera (the old <c>ObjSprite3D_*</c> functions).</summary>
 public sealed partial class Sprite3D : DanmakufuObject, IDisposable
 {
     /// <summary>
@@ -12,8 +12,10 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjPrim_Create(OBJ_SPRITE_3D): makes a sprite in the 3D scene.</summary>
     public Sprite3D() : base(Dnh_Sprite3D_Create()) { }
 
+    /// <summary>ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).</summary>
     public RectF SourceRect
     {
         get;
@@ -24,6 +26,7 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height).</summary>
     public RectF DestRect
     {
         get;
@@ -45,13 +48,7 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>
-    /// Convenience for setting <see cref="SourceRect"/> and <see cref="DestRect"/> to the same
-    /// rect - goes through both properties' own setters (two native calls) rather than the
-    /// dedicated single-call native SetSourceDestRect, since `field` is only writable from
-    /// inside its own property, so there'd be no way to keep the cached SourceRect/DestRect in
-    /// sync with a single call that bypasses their setters.
-    /// </summary>
+    /// <summary>Sets <see cref="SourceRect"/> and <see cref="DestRect"/> to the same rectangle (ObjSprite3D_SetSourceDestRect).</summary>
     public void SetSourceDestRect(RectF rect)
     {
         SourceRect = rect;

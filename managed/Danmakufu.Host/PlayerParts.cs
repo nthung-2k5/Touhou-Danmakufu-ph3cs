@@ -1,6 +1,11 @@
 namespace Danmakufu.Host;
 
 /// <summary>One player shot of a volley: speed in px/frame, angle in degrees, and the graphic's id in the player shot sheet.</summary>
+/// <param name="Speed">Speed in pixels a frame.</param>
+/// <param name="Angle">Direction in degrees (270 is up).</param>
+/// <param name="Damage">Damage to an enemy it hits.</param>
+/// <param name="Penetration">How many hits it survives.</param>
+/// <param name="Graphic">The graphic id in the player shot sheet.</param>
 public readonly record struct VolleyShot(double Speed, double Angle, double Damage, double Penetration, int Graphic);
 
 /// <summary>
@@ -29,6 +34,7 @@ public sealed class BurstFire
 
     /// <summary>Where the shots start, relative to the player.</summary>
     public float OffsetX { get; init; }
+    /// <summary>How far below the player (negative: above) the shots start, in pixels.</summary>
     public float OffsetY { get; init; }
 
     /// <summary>The volley fired while focus is not held.</summary>

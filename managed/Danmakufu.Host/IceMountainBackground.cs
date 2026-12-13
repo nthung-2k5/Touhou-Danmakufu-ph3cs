@@ -22,6 +22,7 @@ public static class IceMountainBackground
 
     private const float TileLength = 1000;
 
+    /// <summary>Draws the scrolling background for as long as the task that runs it lives: <c>AddTask(IceMountainBackground.Run());</c>.</summary>
     public static IEnumerable<Yield> Run()
     {
         // The camera looks at the range from above and slightly behind, down its length; the fog hides where it ends

@@ -260,6 +260,7 @@ public sealed class TaskManager
         else Clear();
     }
 
+    /// <summary>Runs one frame: every task that is due, in the order they were added; tasks added meanwhile wait for the next call.</summary>
     public void Tick()
     {
         if (_pending.Count > 0)

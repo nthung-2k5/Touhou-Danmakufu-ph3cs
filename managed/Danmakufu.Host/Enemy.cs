@@ -3,15 +3,11 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// An enemy, created and driven by the native stage (Stg/StgHarness.hpp) - like
-/// <see cref="Shot"/>/<see cref="Player"/>/<see cref="Item"/>, a separate native handle space
-/// from <see cref="DanmakufuObject"/>. Unlike shots/items, an enemy has no built-in behavior at
-/// all beyond life/damage bookkeeping and collision - movement, attack patterns, and death
-/// handling are entirely up to the script (set <see cref="StgObject.Speed"/>/<see cref="StgObject.DirectionAngle"/>
-/// every frame, or fire shots with <see cref="Shot.Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/>, exactly matching how a real enemy
-/// script would drive an <c>ObjEnemy</c>). <see cref="Life"/> defaults to 0 - set it right after
-/// <see cref="Create"/>. An enemy has no hitbox at all until <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/>
-/// attaches one.
+/// An enemy or a boss (the old <c>ObjEnemy_*</c> functions), a stage object like <see cref="Shot"/> and <see cref="Item"/>. Apart from
+/// its life, damage and hits it does nothing by itself: the script moves it (<see cref="StgObject.MoveTo"/>, <see cref="StgObject.Move"/>,
+/// <see cref="StgObject.Speed"/>) and fires its shots. <see cref="Life"/> is 0 until set, and an enemy hits nothing until
+/// <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/> attaches its shapes. A boss step gets its bosses made for it
+/// (<see cref="BossStep.Bosses"/>).
 /// </summary>
 public sealed partial class Enemy : StgObject
 {
@@ -22,12 +18,14 @@ public sealed partial class Enemy : StgObject
     /// <summary>isBoss only affects object-type bookkeeping (matches original Danmakufu's ObjEnemyBoss vs ObjEnemy) - movement/collision/rendering behave identically either way.</summary>
     public static Enemy Create(bool isBoss = false) => new(Stg_CreateEnemy(isBoss ? 1 : 0));
 
+    /// <summary>ObjEnemy_SetLife / ObjEnemy_GetInfo(INFO_LIFE): the enemy's life. It is down when this reaches 0.</summary>
     public double Life
     {
         get => Stg_Enemy_GetLife(Handle);
         set => Stg_Enemy_SetLife(Handle, value);
     }
 
+    /// <summary>ObjEnemy_AddLife: adds <paramref name="delta"/> to its life (negative to damage it).</summary>
     public void AddLife(double delta) => Stg_Enemy_AddLife(Handle, delta);
 
     /// <summary>ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame - positive after damage, negative after healing.</summary>
@@ -36,6 +34,7 @@ public sealed partial class Enemy : StgObject
     /// <summary>ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells.</summary>
     public void SetDamageRate(double shot, double spell) => Stg_Enemy_SetDamageRate(Handle, shot, spell);
 
+    /// <summary>ObjEnemy_SetAutoDelete: whether the enemy is deleted once it leaves the delete area around the stage frame (<see cref="SetAutoDeleteClip"/>). Off at first.</summary>
     public void SetAutoDelete(bool enable) => Stg_Enemy_SetAutoDelete(Handle, enable ? 1 : 0);
 
     /// <summary>GetAllEnemyID: every enemy on the stage.</summary>

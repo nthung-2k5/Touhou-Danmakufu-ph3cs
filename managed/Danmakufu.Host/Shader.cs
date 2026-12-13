@@ -4,7 +4,7 @@ namespace Danmakufu.Host;
 
 /// <summary>
 /// A shader program of your own (the old <c>ObjShader_*</c>). A file that starts with <c>shader_type canvas_item;</c> or
-/// <c>shader_type spatial;</c> is in the engine's Godot-style shader language (docs/scripting/luau.md, "The shader language");
+/// <c>shader_type spatial;</c> is in the engine's Godot-style shader language (docs/scripting/shaders.md);
 /// otherwise it is a GLSL file that follows the contract at the top of the engine's
 /// <c>Graphics/shaders/sprite2d.glsl</c> - both stages in the one file, under <c>#ifdef VERTEX_SHADER</c> and
 /// <c>#ifdef FRAGMENT_SHADER</c>, without a <c>#version</c> line.
@@ -26,12 +26,16 @@ public sealed class Shader
     /// <summary>Loads a shader file, or one of the engine's own as <c>builtin:name</c>; null if it cannot be loaded.</summary>
     public static Shader? Load(string path) => Dnh_Shader_Load(path) != 0 ? new Shader(path) : null;
 
+    /// <summary>ObjShader_SetFloat: sets a <c>float</c> uniform of the shader.</summary>
     public void Set(string name, float value) => Set(name, [value]);
 
+    /// <summary>ObjShader_SetVector: sets a <c>vec2</c> uniform.</summary>
     public void Set(string name, Vector2 value) => Set(name, [value.X, value.Y]);
 
+    /// <summary>ObjShader_SetVector: sets a <c>vec3</c> uniform.</summary>
     public void Set(string name, Vector3 value) => Set(name, [value.X, value.Y, value.Z]);
 
+    /// <summary>ObjShader_SetVector: sets a <c>vec4</c> uniform.</summary>
     public void Set(string name, Vector4 value) => Set(name, [value.X, value.Y, value.Z, value.W]);
 
     /// <summary>

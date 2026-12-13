@@ -24,6 +24,7 @@ public abstract class BossStep : DanmakufuScript
     /// <summary>EV_REQUEST_SPELL_SCORE: the bonus for capturing the spell card.</summary>
     public virtual long SpellScore => 0;
 
+    /// <summary>EV_REQUEST_IS_LAST_SPELL: the last spell card of the fight (the HUD and effects may treat it differently).</summary>
     public virtual bool IsLastSpell => false;
 
     /// <summary>A durable spell keeps its full bonus no matter how long it took.</summary>
@@ -136,6 +137,7 @@ public sealed class BossScene
     /// <summary>The active step ended and the next one is about to start.</summary>
     public event Action? StepEnded;
 
+    /// <summary>ObjEnemyBossScene_Add: adds a step to group <paramref name="group"/> (from 0). The steps of a group play one after another, its bosses sharing the life bar; the groups follow each other.</summary>
     public void Add(int group, BossStep step)
     {
         while (_groups.Count <= group) _groups.Add([]);
@@ -143,11 +145,15 @@ public sealed class BossScene
     }
 
     // --- Information for the HUD (the old INFO_* values) ---
+    /// <summary>Whether a step is being played.</summary>
     public bool IsActive => _active is not null;
     /// <summary>The step being played, if any (it receives the stage's events).</summary>
     internal BossStep? ActiveStep => _active?.Step;
+    /// <summary>Whether the step being played is a spell card (INFO_IS_SPELL).</summary>
     public bool IsSpell => _active?.Spell ?? false;
+    /// <summary>Whether the step being played is the last spell (INFO_IS_LAST_SPELL).</summary>
     public bool IsLastSpell => _active?.Step.IsLastSpell ?? false;
+    /// <summary>Whether the step being played is a durable spell (INFO_IS_DURABLE_SPELL).</summary>
     public bool IsDurable => _active?.Step.IsDurable ?? false;
     /// <summary>The first boss of the active step (what the magic circle follows), if it still exists.</summary>
     public Enemy? PrimaryBoss => _active is { Bosses: [var boss, ..] } && !boss.IsDeleted ? boss : null;
@@ -155,9 +161,12 @@ public sealed class BossScene
     /// <summary>How often the player was hit / used a bomb during the active step (INFO_PLAYER_SHOOTDOWN_COUNT / SPELL_COUNT).</summary>
     public int ShootdownCount => _active is null ? 0 : StageFramework.PlayerShootdowns - _active.ShootdownsAtStart;
 
+    /// <summary>How often the player bombed during the active step (INFO_PLAYER_SPELL_COUNT).</summary>
     public int BombCount => _active is null ? 0 : StageFramework.PlayerBombs - _active.BombsAtStart;
 
+    /// <summary>Frames left on the active step's timer (INFO_TIMERF).</summary>
     public int TimerFrames => _active?.Timer ?? 0;
+    /// <summary>The active step's full timer, in frames (INFO_ORGTIMERF).</summary>
     public int OriginalTimerFrames => _active?.OriginalTimer ?? 0;
 
     /// <summary>Whole seconds left (INFO_TIMER).</summary>
@@ -178,8 +187,10 @@ public sealed class BossScene
     /// <summary>How many step groups are still to come after the current one.</summary>
     public int RemainingSteps => Math.Max(_groups.Count - _group - 1, 0);
 
+    /// <summary>The full life of the current group's steps added up (INFO_ACTIVE_STEP_TOTAL_MAX_LIFE): the length of the life bar.</summary>
     public double ActiveStepTotalMaxLife => _group < _groups.Count ? _groups[_group].Sum(s => s.Lives.Sum()) : 0;
 
+    /// <summary>The life left in the current group, the step being played and those after it (INFO_ACTIVE_STEP_TOTAL_LIFE).</summary>
     public double ActiveStepTotalLife
     {
         get
@@ -384,4 +395,8 @@ public sealed class BossScene
 }
 
 /// <summary>How a step of a boss fight ended: was it a spell card, was it captured, and the bonus that added (0 when not captured).</summary>
+/// <param name="Step">The step that was played.</param>
+/// <param name="Spell">Whether it was a spell card.</param>
+/// <param name="Captured">Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).</param>
+/// <param name="Bonus">The bonus added to the score; 0 when not captured.</param>
 public sealed record StepResult(BossStep Step, bool Spell, bool Captured, long Bonus);

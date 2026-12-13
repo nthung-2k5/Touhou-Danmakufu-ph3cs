@@ -3,9 +3,8 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Managed wrapper over <c>ObjSprite2D</c> (a 4-vertex textured quad) - see
-/// <c>GcLib/DxScriptInterop.hpp</c>'s Sprite2D section. Generic position/color/texture/shader
-/// properties are inherited from <see cref="DanmakufuObject"/>.
+/// A rectangle of a picture drawn in 2D (the old <c>ObjSprite2D_*</c> functions): set its texture, <see cref="SourceRect"/> and
+/// <see cref="DestRect"/>, then place it with the members of <see cref="DanmakufuObject"/>.
 /// </summary>
 public sealed partial class Sprite2D : DanmakufuObject, IDisposable
 {
@@ -16,8 +15,10 @@ public sealed partial class Sprite2D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rectangles.</summary>
     public Sprite2D() : base(Dnh_Sprite2D_Create()) { }
 
+    /// <summary>ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).</summary>
     public RectF SourceRect
     {
         get;
@@ -28,6 +29,7 @@ public sealed partial class Sprite2D : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjSprite2D_SetDestRect: where the picture is drawn, relative to <see cref="DanmakufuObject.Position"/>, in pixels (x, y, width, height).</summary>
     public RectF DestRect
     {
         get;

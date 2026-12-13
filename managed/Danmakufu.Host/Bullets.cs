@@ -21,8 +21,11 @@ public readonly record struct Num
         B = b;
     }
 
+    /// <summary>A constant.</summary>
     public static implicit operator Num(float value) => new(Kind.Constant, value, 0);
+    /// <summary>A constant.</summary>
     public static implicit operator Num(double value) => new(Kind.Constant, value, 0);
+    /// <summary>A constant.</summary>
     public static implicit operator Num(int value) => new(Kind.Constant, value, 0);
 
     internal static Num Range(double min, double max) => new(Kind.Random, min, max);
@@ -152,11 +155,17 @@ public readonly record struct Shape
     internal enum Kind : byte { Single = 0, Ring = 1, Spread = 2 }
 
     internal Kind ShapeKind { get; private init; }
+    /// <summary>Bullets per fire across (the <c>n</c> of <see cref="Ring"/> and <see cref="Spread"/>).</summary>
     public int Ways { get; private init; }
+    /// <summary>The fan of a <see cref="Spread"/>, in degrees (0 for the others).</summary>
     public double Arc { get; private init; }
+    /// <summary>Turns the whole shape, in degrees, added to the motion's angle.</summary>
     public double Angle { get; private init; }
+    /// <summary>How far from the fire point the bullets start, in pixels, along their own direction.</summary>
     public double Radius { get; private init; }
+    /// <summary>Copies of each bullet (1: none).</summary>
     public int Stack { get; private init; }
+    /// <summary>How much faster each copy is than the one before, in pixels a frame.</summary>
     public double StackSpeed { get; private init; }
 
     /// <summary>How many bullets one fire makes.</summary>
@@ -189,8 +198,11 @@ public readonly record struct Shape
 }
 
 /// <summary>How a bullet looks: a graphic of the loaded shot sheet and the frames of its spawn effect. A bare graphic id converts to one.</summary>
+/// <param name="Graphic">The graphic id in the loaded shot sheet (<see cref="DS"/> for the default one).</param>
+/// <param name="Delay">Frames of spawn effect before the bullet acts (0: none).</param>
 public readonly record struct BulletStyle(int Graphic, int Delay = 0)
 {
+    /// <summary>A graphic with no spawn effect: <c>DS.BALL_M_RED</c> wherever a style is asked for.</summary>
     public static implicit operator BulletStyle(int graphic) => new(graphic);
 
     /// <summary>This style with another delay.</summary>

@@ -11,6 +11,7 @@ public sealed class TextMenu
     private int _hold;
     private bool _armed;
 
+    /// <summary>A menu of <paramref name="labels"/>, one under another from (<paramref name="x"/>, <paramref name="y"/>), <paramref name="pitch"/> pixels apart.</summary>
     public TextMenu(string[] labels, float x, float y, float pitch = 32)
     {
         _items = new Text[labels.Length];
@@ -26,6 +27,7 @@ public sealed class TextMenu
         }
     }
 
+    /// <summary>A menu-style text (bold, blue, white outline, on the "menu" layer) at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public static Text MakeText(string content, float x, float y, int size, int borderWidth = 2) => new()
     {
         Content = content,
@@ -70,6 +72,7 @@ public sealed class TextMenu
         return -1;
     }
 
+    /// <summary>Deletes the menu's texts.</summary>
     public void Delete()
     {
         foreach (Text t in _items) t.Delete();
@@ -81,6 +84,8 @@ public sealed class TextMenu
 /// The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held. A single
 /// counter serves all four directions, as in the original menus.
 /// </summary>
+/// <param name="delay">Frames held before it repeats.</param>
+/// <param name="interval">Frames between repeats.</param>
 public sealed class DirectionPad(int delay = 20, int interval = 10)
 {
     private static readonly (InputAction Action, int X, int Y)[] Directions =

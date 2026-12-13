@@ -3,8 +3,11 @@ namespace Danmakufu.Host;
 /// <summary>The file formats a picture can be saved in (SaveSnapShotA3 / SaveRenderedTextureA3).</summary>
 public enum ImageFormat
 {
+    /// <summary>PNG.</summary>
     Png = 0,
+    /// <summary>BMP.</summary>
     Bmp = 1,
+    /// <summary>JPEG.</summary>
     Jpg = 2,
 }
 
@@ -81,6 +84,7 @@ public static class Texture
         _ => ImageFormat.Png,
     };
 
+    /// <summary>GetTextureWidth / GetTextureHeight: the size of a picture in pixels (loading it if needed); null if it cannot be loaded.</summary>
     public static unsafe (int Width, int Height)? Size(string path)
     {
         int* v = stackalloc int[2];

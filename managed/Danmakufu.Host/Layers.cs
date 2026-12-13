@@ -183,6 +183,9 @@ public static class Layers
 /// A run of draw layers in one space, for <see cref="RenderTexture"/>: one name (<c>"background"</c>), from one name to another
 /// (<see cref="Between"/>; either end may be left out for the bottom or the top of the space) or all of a space (<see cref="All"/>).
 /// </summary>
+/// <param name="From">The lowest layer of the run; null for the bottom of the space.</param>
+/// <param name="To">The highest layer of the run; null for the top of the space.</param>
+/// <param name="Space">The space, when neither end names a layer.</param>
 public readonly record struct LayerRange(string? From, string? To, LayerSpace? Space = null)
 {
     /// <summary>That draw layer alone.</summary>

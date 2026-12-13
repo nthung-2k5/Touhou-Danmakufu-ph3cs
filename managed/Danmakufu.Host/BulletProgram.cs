@@ -116,12 +116,18 @@ public sealed class ProgramUniforms : IEnumerable<(string Name, double[] Values)
 {
     private readonly List<(string, double[])> _values = [];
 
+    /// <summary>Adds a number uniform.</summary>
     public void Add(string name, double value) => _values.Add((name, [value]));
+    /// <summary>Adds a true/false uniform (1 or 0).</summary>
     public void Add(string name, bool value) => _values.Add((name, [value ? 1 : 0]));
+    /// <summary>Adds a style uniform: its graphic id.</summary>
     public void Add(string name, BulletStyle style) => _values.Add((name, [style.Graphic]));
+    /// <summary>Adds a two-number uniform.</summary>
     public void Add(string name, double x, double y) => _values.Add((name, [x, y]));
+    /// <summary>Adds a three-number uniform.</summary>
     public void Add(string name, double x, double y, double z) => _values.Add((name, [x, y, z]));
 
+    /// <summary>The uniforms in the order added.</summary>
     public IEnumerator<(string Name, double[] Values)> GetEnumerator() => _values.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
@@ -140,6 +146,7 @@ public sealed class ProgramGroup
         fixed (double* p = values) Stg_ProgramGroup_Set(Id, name, p, values.Length);
     }
 
+    /// <summary>Sets a true/false group uniform (1 or 0).</summary>
     public void Set(string name, bool value) => Set(name, value ? 1 : 0);
 
     /// <summary>The numbers last set (empty if never set).</summary>

@@ -28,6 +28,7 @@ public abstract class Scene<T> : DanmakufuScript
     /// <summary>The scene: what it does, and what it ends with.</summary>
     protected abstract DanmakuTask<T> Play();
 
+    /// <summary>Runs <see cref="Play"/> and keeps its result; a scene overrides <see cref="Play"/> instead.</summary>
     public sealed override IEnumerable<Yield> MainLoop() => Main();
 
     private async DanmakuTask Main()

@@ -10,6 +10,7 @@ namespace Danmakufu.Host;
 /// </summary>
 public sealed class StageReplay
 {
+    /// <summary>The seed of the stage's random generator at the start.</summary>
     public uint Seed { get; internal set; }
 
     /// <summary>One packed word per frame (2 bits of key state per replay key).</summary>
@@ -18,6 +19,7 @@ public sealed class StageReplay
     /// <summary>The score at the end of the stage.</summary>
     public long Score { get; internal set; }
 
+    /// <summary>How many frames were recorded.</summary>
     public int Frames => Keys.Length;
 
     /// <summary>True once it holds a recording (it can be played back).</summary>
@@ -50,10 +52,15 @@ public sealed class ReplayFile
     private const int MaxStages = 256;
     private const int MaxFramesPerStage = 1 << 24;
 
+    /// <summary>The name the player saved it under.</summary>
     public string UserName { get; set; } = "";
+    /// <summary>The player character's name.</summary>
     public string PlayerName { get; set; } = "";
+    /// <summary>A comment of the game's choosing (difficulty, for example).</summary>
     public string Comment { get; set; } = "";
+    /// <summary>When it was played (now, for a new file).</summary>
     public DateTime Date { get; set; } = DateTime.Now;
+    /// <summary>The final score of the run.</summary>
     public long TotalScore { get; set; }
 
     /// <summary>The recorded stages, in the order they were played.</summary>
@@ -62,6 +69,7 @@ public sealed class ReplayFile
     /// <summary>The slot (1-99) this was loaded from, 0 when it has not been saved.</summary>
     public int Index { get; internal set; }
 
+    /// <summary>The file it was loaded from or saved to; empty before.</summary>
     public string Path { get; internal set; } = "";
 
     // The user data as the file holds it (an encoded area), and its values once read
@@ -85,6 +93,7 @@ public sealed class ReplayFile
     /// <summary>IsReplayUserDataExists.</summary>
     public bool HasUserData(string key) => UserValues.ContainsKey(key);
 
+    /// <summary>Writes the replay to <paramref name="path"/> in this engine's replay format, making the folder if needed. Throws an <see cref="IOException"/> if it cannot write.</summary>
     public void Save(string path)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
@@ -221,13 +230,18 @@ public sealed class ReplayFile
 /// The replay slots of one script (a package): <c>replay/&lt;name&gt;_replay01.rpy</c> ... <c>_replay99.rpy</c> next to the
 /// executable, like the original's.
 /// </summary>
+/// <param name="name">The script's name, which the files are named after.</param>
 public sealed class ReplayStore(string name)
 {
+    /// <summary>The first slot number.</summary>
     public const int FirstIndex = 1;
+    /// <summary>The last slot number.</summary>
     public const int LastIndex = 99;
 
+    /// <summary>The folder the slots are in, relative to the executable.</summary>
     public const string Directory = "replay/";
 
+    /// <summary>The file of slot <paramref name="index"/>.</summary>
     public string PathOf(int index) => $"{Directory}{name}_replay{index:00}.rpy";
 
     /// <summary>The replay in slot <paramref name="index"/>, or null if it is empty.</summary>
@@ -253,6 +267,7 @@ public sealed class ReplayStore(string name)
         return list;
     }
 
+    /// <summary>Saves <paramref name="file"/> in slot <paramref name="index"/>, replacing what was there.</summary>
     public void Save(ReplayFile file, int index)
     {
         file.Index = index;

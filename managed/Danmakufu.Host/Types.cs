@@ -1,9 +1,16 @@
 namespace Danmakufu.Host;
 
-/// <summary>An opaque-color-channel triple (no alpha) - used by property setters that pair with a separate Alpha property, matching the native SetColor/SetAlpha split.</summary>
+/// <summary>A colour without alpha, each part 0 to 255 (opacity is set apart, by an <c>Alpha</c>).</summary>
+/// <param name="R">Red.</param>
+/// <param name="G">Green.</param>
+/// <param name="B">Blue.</param>
 public readonly record struct Rgb(byte R, byte G, byte B);
 
-/// <summary>A color+alpha quad, for the handful of native calls that take all four channels together (e.g. Text.VertexColor).</summary>
+/// <summary>A colour with alpha, each part 0 to 255 (for example <see cref="Text.VertexColor"/>).</summary>
+/// <param name="R">Red.</param>
+/// <param name="G">Green.</param>
+/// <param name="B">Blue.</param>
+/// <param name="A">Alpha: 0 invisible, 255 opaque.</param>
 public readonly record struct Rgba(byte R, byte G, byte B, byte A)
 {
     // The engine's packed colour: 0xAARRGGBB (D3DCOLOR)
@@ -12,7 +19,12 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A)
     internal static Rgba FromArgb(uint argb) => new((byte)(argb >> 16), (byte)(argb >> 8), (byte)argb, (byte)(argb >> 24));
 }
 
-/// <summary>A float (x, y, width, height) rectangle - this project's own type rather than System.Drawing.RectangleF, which needs the System.Drawing.Common package (Windows-only support historically) and this engine is deliberately cross-platform.</summary>
+// Our own type rather than System.Drawing.RectangleF, which needs System.Drawing.Common (Windows-only historically).
+/// <summary>A rectangle by its top-left corner and size, in pixels. The old functions took left, top, right, bottom: <see cref="FromLTRB"/>.</summary>
+/// <param name="X">Left edge.</param>
+/// <param name="Y">Top edge.</param>
+/// <param name="Width">Width.</param>
+/// <param name="Height">Height.</param>
 public readonly record struct RectF(float X, float Y, float Width, float Height)
 {
     /// <summary>The old script API's rect convention: left, top, right, bottom (the new one is x, y, width, height).</summary>

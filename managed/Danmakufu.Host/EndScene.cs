@@ -12,6 +12,7 @@ public sealed partial class EndScene : DanmakufuScript
 {
     private enum Choice { SaveReplay, End, Retry }
 
+    /// <inheritdoc/>
     public override IEnumerable<Yield> MainLoop()
     {
         Dnh_SetSceneResult(0);

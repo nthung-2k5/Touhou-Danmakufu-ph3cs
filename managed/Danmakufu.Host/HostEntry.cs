@@ -2,7 +2,8 @@ using System.Text;
 
 namespace Danmakufu.Host;
 
-/// <summary>Static entry points the executor calls through Coral (see Scripting/DotNet/DotNetBackend.cpp).</summary>
+// Static entry points the executor calls through Coral (see Scripting/DotNet/DotNetBackend.cpp).
+/// <summary>The engine's way into the C# host. Not for scripts.</summary>
 public static class HostEntry
 {
     /// <summary>

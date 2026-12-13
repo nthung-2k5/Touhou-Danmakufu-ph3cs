@@ -3,10 +3,9 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Managed wrapper over <c>ObjSpriteList2D</c> - a batch of 2D sprites sharing one texture and
-/// draw call. Usage matches the native/old-Danmakufu idiom: set Position/AngleZ/Scale/Color
-/// (inherited from <see cref="DanmakufuObject"/>) then call <see cref="AddVertex"/> to bake the
-/// current transform into the next quad, repeat, then optionally <see cref="CloseVertex"/>.
+/// Many 2D quads of one texture drawn in one go (the old <c>ObjSpriteList2D_*</c> functions): set the position, angle, scale and colour
+/// (the members of <see cref="DanmakufuObject"/>) and the rectangles, call <see cref="AddVertex"/> to add a quad there, repeat, then
+/// <see cref="CloseVertex"/> if you like.
 /// </summary>
 public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
 {
@@ -17,8 +16,10 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjPrim_Create(OBJ_SPRITE_LIST_2D): makes an empty list of quads drawn in one go.</summary>
     public SpriteList2D() : base(Dnh_SpriteList2D_Create()) { }
 
+    /// <summary>ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels.</summary>
     public RectF SourceRect
     {
         get;
@@ -29,6 +30,7 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels.</summary>
     public RectF DestRect
     {
         get;
@@ -50,6 +52,7 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjSpriteList2D_SetDestCenter: centres the next quad on the position, at the size of <see cref="SourceRect"/>.</summary>
     public void SetDestCenter() => Dnh_SpriteList2D_SetDestCenter(Handle);
 
     /// <summary>Bakes the object's current Position/AngleZ/Scale (see <see cref="DanmakufuObject"/>) as the next quad in the batch.</summary>
@@ -58,6 +61,6 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
     /// <summary>ObjSpriteList2D_ClearVertexCount: drops every baked quad - call each frame before re-adding them.</summary>
     public void ClearVertexCount() => Dnh_SpriteList2D_ClearVertexCount(Handle);
 
-    /// <summary>Marks the batch closed and resets Position/Angle/Scale to identity, matching the native AddVertex/CloseVertex idiom.</summary>
+    /// <summary>ObjSpriteList2D_CloseVertex: ends the batch and puts the position, angle and scale back to where they started.</summary>
     public void CloseVertex() => Dnh_SpriteList2D_CloseVertex(Handle);
 }

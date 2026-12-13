@@ -1,12 +1,17 @@
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors the legacy <c>#TouhouDanmakufu[Single|Plural|Stage|Package|Player]</c> header kinds (Common/DnhCommon.hpp ScriptInformation::Type).</summary>
+/// <summary>What kind of script a class is: the old <c>#TouhouDanmakufu[Single|Plural|Stage|Package|Player]</c> header.</summary>
 public enum ScriptType
 {
+    /// <summary>One boss attack or spell card: a <see cref="BossStep"/> (<c>#TouhouDanmakufu[Single]</c>).</summary>
     Single = 0,
+    /// <summary>A boss fight of several steps (<c>[Plural]</c>).</summary>
     Plural = 1,
+    /// <summary>A stage (<c>[Stage]</c>).</summary>
     Stage = 2,
+    /// <summary>A whole game: title, stages, menus (<c>[Package]</c>); not run as a stage.</summary>
     Package = 3,
+    /// <summary>A player character: a <see cref="PlayerScript"/> (<c>[Player]</c>).</summary>
     Player = 4,
 }
 
@@ -16,9 +21,11 @@ public enum ScriptType
 /// this straight from the assembly's metadata (<see cref="ScriptCatalog"/>) WITHOUT loading or running the DLL, so
 /// every argument must be a compile-time constant. One DLL may contain several scripts.
 /// </summary>
+/// <param name="type">What kind of script it is.</param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class ScriptAttribute(ScriptType type) : Attribute
 {
+    /// <summary>What kind of script it is.</summary>
     public ScriptType Type { get; } = type;
 
     /// <summary>Optional stable id (used by the old header's #ID); defaults to the class name.</summary>
@@ -45,6 +52,7 @@ public sealed class ScriptAttribute(ScriptType type) : Attribute
     /// <summary>Optional background / system script paths (#Background, #System) - only metadata for now.</summary>
     public string Background { get; init; } = "";
 
+    /// <summary>The system script it asks for (#System); kept as information, not used yet.</summary>
     public string System { get; init; } = "";
 
     /// <summary>Player scripts this script offers (#Player), empty = the default player list.</summary>

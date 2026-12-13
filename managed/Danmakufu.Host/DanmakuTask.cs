@@ -118,6 +118,7 @@ public class DanmakuTask : IEnumerable<Yield>
         if (_failure is { SourceException: not TaskStoppedException }) _failure.Throw(); // its cleanup threw: reported by the scheduler
     }
 
+    /// <summary>Runs it as an iterator routine (what <c>AddTask</c> and <c>yield return</c> do with it). Throws if it already ran.</summary>
     public IEnumerator<Yield> GetEnumerator()
     {
         if (_started) throw new InvalidOperationException("A DanmakuTask runs once: call its method again for another run.");
@@ -181,13 +182,16 @@ public readonly struct YieldAwaiter(Yield what) : ICriticalNotifyCompletion, IDa
     /// <summary>Only once its task is being stopped (the await then throws right away); the scheduler decides the rest.</summary>
     public bool IsCompleted => DanmakuTask.RunningIsStopping;
 
+    /// <summary>Ends the await (called by the compiler): throws <see cref="TaskStoppedException"/> if the task is being stopped, or what the awaited code threw.</summary>
     public void GetResult()
     {
         if (DanmakuTask.RunningIsStopping) throw new TaskStoppedException();
     }
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
@@ -214,16 +218,20 @@ public readonly struct DanmakuTaskAwaiter : ICriticalNotifyCompletion, IDanmakuA
         }
     }
 
+    /// <summary>Whether the await can carry on at once (asked by the compiler): when the awaited task has ended, or the awaiting one is being stopped.</summary>
     public bool IsCompleted => DanmakuTask.RunningIsStopping || _task.IsCompleted;
 
+    /// <summary>Ends the await (called by the compiler): throws <see cref="TaskStoppedException"/> if the task is being stopped, or what the awaited code threw.</summary>
     public void GetResult()
     {
         if (DanmakuTask.RunningIsStopping) throw new TaskStoppedException();
         _task.ThrowIfFailed();
     }
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
@@ -241,16 +249,20 @@ public readonly struct DanmakuTaskAwaiter<T> : ICriticalNotifyCompletion, IDanma
 
     Yield IDanmakuAwaiter.WaitingFor => ((IDanmakuAwaiter)_inner).WaitingFor;
 
+    /// <summary>Whether the await can carry on at once (asked by the compiler): when the awaited task has ended, or the awaiting one is being stopped.</summary>
     public bool IsCompleted => _inner.IsCompleted;
 
+    /// <summary>Ends the await with its value (called by the compiler); throws <see cref="TaskStoppedException"/> if the task is being stopped, or what the awaited code threw.</summary>
     public T GetResult()
     {
         _inner.GetResult();
         return _task.Result;
     }
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
@@ -268,16 +280,20 @@ public readonly struct SignalAwaiter<T> : ICriticalNotifyCompletion, IDanmakuAwa
 
     Yield IDanmakuAwaiter.WaitingFor => _next;
 
+    /// <summary>Whether the await can carry on at once (asked by the compiler): when the awaited task has ended, or the awaiting one is being stopped.</summary>
     public bool IsCompleted => DanmakuTask.RunningIsStopping;
 
+    /// <summary>Ends the await with its value (called by the compiler); throws <see cref="TaskStoppedException"/> if the task is being stopped, or what the awaited code threw.</summary>
     public T GetResult()
     {
         if (DanmakuTask.RunningIsStopping) throw new TaskStoppedException();
         return _value.Value;
     }
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
@@ -295,16 +311,20 @@ public readonly struct ResultAwaiter<T> : ICriticalNotifyCompletion, IDanmakuAwa
 
     Yield IDanmakuAwaiter.WaitingFor => _wait;
 
+    /// <summary>Whether the await can carry on at once (asked by the compiler): when the awaited task has ended, or the awaiting one is being stopped.</summary>
     public bool IsCompleted => DanmakuTask.RunningIsStopping;
 
+    /// <summary>Ends the await with its value (called by the compiler); throws <see cref="TaskStoppedException"/> if the task is being stopped, or what the awaited code threw.</summary>
     public T GetResult()
     {
         if (DanmakuTask.RunningIsStopping) throw new TaskStoppedException();
         return _result();
     }
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void OnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 
+    /// <summary>Throws: this can only be awaited inside an <c>async DanmakuTask</c> method, which hands the wait to the scheduler instead.</summary>
     public void UnsafeOnCompleted(Action continuation) => throw DanmakuTaskBuilder.OnlyInDanmakuTask();
 }
 
@@ -323,8 +343,10 @@ public struct DanmakuTaskBuilder
 {
     private DanmakuTask? _task;
 
+    /// <summary>Makes the builder of one call (called by the compiler).</summary>
     public static DanmakuTaskBuilder Create() => default;
 
+    /// <summary>The task the <c>async</c> method returns.</summary>
     public DanmakuTask Task => _task ??= new DanmakuTask();
 
     /// <summary>Does not run the code: a DanmakuTask starts when a task runs it.</summary>
@@ -334,16 +356,21 @@ public struct DanmakuTaskBuilder
         task.Begin(stateMachine);
     }
 
+    /// <summary>Not used (part of the builder pattern).</summary>
     public void SetStateMachine(IAsyncStateMachine stateMachine) { }
 
+    /// <summary>Called by the compiler when the method returns: the task has ended.</summary>
     public void SetResult() => Task.Complete();
 
+    /// <summary>Called by the compiler when the method throws: the task has failed with <paramref name="exception"/>.</summary>
     public void SetException(Exception exception) => Task.Fail(exception);
 
+    /// <summary>Called by the compiler at an await: hands what is awaited to the scheduler. Throws for anything that is not a wait of this engine (a <see cref="System.Threading.Tasks.Task"/>, for one).</summary>
     public void AwaitOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter awaiter, ref TStateMachine stateMachine)
         where TAwaiter : INotifyCompletion where TStateMachine : IAsyncStateMachine
         => Task.WaitFor(WaitOf(awaiter));
 
+    /// <summary>Called by the compiler at an await: hands what is awaited to the scheduler. Throws for anything that is not a wait of this engine (a <see cref="System.Threading.Tasks.Task"/>, for one).</summary>
     public void AwaitUnsafeOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter awaiter, ref TStateMachine stateMachine)
         where TAwaiter : ICriticalNotifyCompletion where TStateMachine : IAsyncStateMachine
         => Task.WaitFor(WaitOf(awaiter));
@@ -362,26 +389,34 @@ public struct DanmakuTaskBuilder<T>
 {
     private DanmakuTask<T>? _task;
 
+    /// <summary>Makes the builder of one call (called by the compiler).</summary>
     public static DanmakuTaskBuilder<T> Create() => default;
 
+    /// <summary>The task the <c>async</c> method returns.</summary>
     public DanmakuTask<T> Task => _task ??= new DanmakuTask<T>();
 
+    /// <summary>Does not run the code: a DanmakuTask starts when a task runs it.</summary>
     public void Start<TStateMachine>(ref TStateMachine stateMachine) where TStateMachine : IAsyncStateMachine
     {
         DanmakuTask<T> task = Task;
         task.Begin(stateMachine);
     }
 
+    /// <summary>Not used (part of the builder pattern).</summary>
     public void SetStateMachine(IAsyncStateMachine stateMachine) { }
 
+    /// <summary>Called by the compiler when the method returns: the task has ended.</summary>
     public void SetResult(T result) => Task.Complete(result);
 
+    /// <summary>Called by the compiler when the method throws: the task has failed with <paramref name="exception"/>.</summary>
     public void SetException(Exception exception) => Task.Fail(exception);
 
+    /// <summary>Called by the compiler at an await: hands what is awaited to the scheduler. Throws for anything that is not a wait of this engine (a <see cref="System.Threading.Tasks.Task"/>, for one).</summary>
     public void AwaitOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter awaiter, ref TStateMachine stateMachine)
         where TAwaiter : INotifyCompletion where TStateMachine : IAsyncStateMachine
         => Task.WaitFor(DanmakuTaskBuilder.WaitOf(awaiter));
 
+    /// <summary>Called by the compiler at an await: hands what is awaited to the scheduler. Throws for anything that is not a wait of this engine (a <see cref="System.Threading.Tasks.Task"/>, for one).</summary>
     public void AwaitUnsafeOnCompleted<TAwaiter, TStateMachine>(ref TAwaiter awaiter, ref TStateMachine stateMachine)
         where TAwaiter : ICriticalNotifyCompletion where TStateMachine : IAsyncStateMachine
         => Task.WaitFor(DanmakuTaskBuilder.WaitOf(awaiter));

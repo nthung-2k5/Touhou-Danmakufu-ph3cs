@@ -38,7 +38,7 @@ public abstract partial class StgObject
     /// <summary>
     /// Animates the object (an enemy, the player, a 2D sprite shot) with a sprite animation file: frames, clips, and the rules that pick
     /// the clip from its movement and from <see cref="Anim"/>. The stage then shows the right frame every frame, by itself. False if the
-    /// file is missing or malformed (logged). See "Sprite animations" in docs/scripting/dotnet.md.
+    /// file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
     /// <code>Boss.Animate(ScriptDirectory + "ExRumia.anim");</code>
     /// </summary>
     public bool Animate(string path) => Stg_Animation_Attach(Handle, path) != 0;

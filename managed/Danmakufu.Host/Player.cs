@@ -2,29 +2,48 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors Core/Types.hpp's KeyState.</summary>
+/// <summary>What a key or button did this frame (the old <c>KEY_FREE</c>, <c>KEY_PUSH</c>, <c>KEY_PULL</c>, <c>KEY_HOLD</c>).</summary>
 public enum KeyState
 {
+    /// <summary>Up, and it was up last frame too.</summary>
     Free = 0,
+    /// <summary>Pressed this frame.</summary>
     Push = 1,
+    /// <summary>Let go this frame.</summary>
     Pull = 2,
+    /// <summary>Down since an earlier frame.</summary>
     Hold = 3,
 }
 
-/// <summary>Mirrors Core/Types.hpp's VirtualKey (the subset the stage maps - see StgStageController's constructor, Stg/StgStageController.cpp).</summary>
+/// <summary>
+/// The buttons of the game (the old <c>VK_*</c>), each bound to a keyboard key and a gamepad button. The stage's keys are recorded in
+/// replays. Most scripts read them through <see cref="Actions"/>; <see cref="Input.VirtualKeyState"/> reads one directly.
+/// </summary>
 public enum VirtualKey
 {
+    /// <summary>Move left (<c>VK_LEFT</c>).</summary>
     Left = 0,
+    /// <summary>Move right (<c>VK_RIGHT</c>).</summary>
     Right = 1,
+    /// <summary>Move up (<c>VK_UP</c>).</summary>
     Up = 2,
+    /// <summary>Move down (<c>VK_DOWN</c>).</summary>
     Down = 3,
+    /// <summary>Confirm in menus (<c>VK_OK</c>).</summary>
     Ok = 4,
+    /// <summary>Cancel in menus (<c>VK_CANCEL</c>).</summary>
     Cancel = 5,
+    /// <summary>Fire (<c>VK_SHOT</c>).</summary>
     Shot = 6,
+    /// <summary>Bomb (<c>VK_BOMB</c>).</summary>
     Bomb = 7,
+    /// <summary>Focus: move slowly and show the hitbox (<c>VK_SLOWMOVE</c>).</summary>
     SlowMove = 8,
+    /// <summary>A spare button for the game's own use (<c>VK_USER1</c>).</summary>
     User1 = 9,
+    /// <summary>A second spare button (<c>VK_USER2</c>).</summary>
     User2 = 10,
+    /// <summary>Pause (<c>VK_PAUSE</c>).</summary>
     Pause = 11,
 
     /// <summary>Where the numbers of keys a stage makes up start (<see cref="Input.Bind"/>).</summary>
@@ -34,23 +53,24 @@ public enum VirtualKey
     FirstPlayerKey = 512,
 }
 
-/// <summary>Mirrors StgPlayerObject::STATE_* (Stg/StgPlayer.hpp).</summary>
+/// <summary>Where the player is between being hit and coming back (<see cref="Player.State"/>, the old <c>STATE_*</c>).</summary>
 public enum PlayerState
 {
+    /// <summary>In play (<c>STATE_NORMAL</c>).</summary>
     Normal = 0,
+    /// <summary>Just hit: the deathbomb window is open, and a bomb now still saves the player (<c>STATE_HIT</c>).</summary>
     Hit = 1,
+    /// <summary>Shot down, waiting to come back (<c>STATE_DOWN</c>).</summary>
     Down = 2,
+    /// <summary>Out of lives: the stage is over for the player (<c>STATE_END</c>).</summary>
     End = 3,
 }
 
 /// <summary>
-/// The stage's one player object, created and driven by the native stage (Stg/StgHarness.hpp) -
-/// like <see cref="Shot"/>, deliberately NOT a <see cref="DanmakufuObject"/> (a separate native
-/// handle space: the stage's own StgObjectManager, not ScriptObjectRegistry). Movement (arrow keys + slow-move via <see cref="VirtualKey.SlowMove"/>)
-/// happens automatically every frame once created - StgPlayerObject reads keyboard state
-/// directly, no per-frame call needed here. Firing/bombing is left entirely to the script: poll
-/// <see cref="Actions.Shot"/>/<see cref="Actions.Bomb"/> and
-/// call <see cref="Shot.CreatePlayerShot"/> yourself, matching how a real player script would.
+/// The stage's one player object (the old <c>ObjPlayer_*</c> and <c>GetPlayer*</c> functions). It is a stage object like
+/// <see cref="Shot"/>, not a <see cref="DanmakufuObject"/>. It moves by itself with the arrow keys, slowly while
+/// <see cref="VirtualKey.SlowMove"/> is held; firing and bombing are the player script's: read <see cref="Actions.Shot"/> and
+/// <see cref="Actions.Bomb"/> and make shots with <see cref="Shot.CreatePlayerShot"/> (or a <see cref="BurstFire"/>).
 /// </summary>
 public sealed partial class Player : StgObject
 {
@@ -59,18 +79,21 @@ public sealed partial class Player : StgObject
     /// <summary>Creates the stage's player object. There is only ever one meaningful player per stage - calling this again creates a second, independently-moving object sharing the same input, which is almost never what you want.</summary>
     public static Player Create() => new(Stg_CreatePlayer());
 
+    /// <summary>Lives left (GetPlayerLife / SetPlayerLife). A hit with no lives left ends the stage for the player.</summary>
     public double Life
     {
         get => Stg_Player_GetLife(Handle);
         set => Stg_Player_SetLife(Handle, value);
     }
 
+    /// <summary>Bombs left (GetPlayerSpell / SetPlayerSpell).</summary>
     public double Spell
     {
         get => Stg_Player_GetSpell(Handle);
         set => Stg_Player_SetSpell(Handle, value);
     }
 
+    /// <summary>The player's power (GetPlayerPower / SetPlayerPower); what it does is up to the player script.</summary>
     public double Power
     {
         get => Stg_Player_GetPower(Handle);
@@ -87,8 +110,10 @@ public sealed partial class Player : StgObject
         }
     }
 
+    /// <summary>Where the player is between a hit and coming back (GetPlayerState).</summary>
     public PlayerState State => (PlayerState)Stg_Player_GetState(Handle);
 
+    /// <summary>SetPlayerInvincibilityFrame: makes the player invincible for <paramref name="frame"/> frames from now.</summary>
     public void SetInvincibilityFrame(int frame) => Stg_Player_SetInvincibilityFrame(Handle, frame);
 
     /// <summary>Frames of invincibility left (GetPlayerInvincibilityFrame).</summary>

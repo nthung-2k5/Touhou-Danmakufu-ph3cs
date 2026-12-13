@@ -20,7 +20,9 @@ public static partial class Stage
         set => Stg_SetStgFrame((int)value.X, (int)value.Y, (int)(value.X + value.Width), (int)(value.Y + value.Height));
     }
 
+    /// <summary>The stage frame's width in pixels (GetStgFrameWidth; 384 by default).</summary>
     public static float FrameWidth => Frame.Width;
+    /// <summary>The stage frame's height in pixels (GetStgFrameHeight; 448 by default).</summary>
     public static float FrameHeight => Frame.Height;
 
     /// <summary>The score counter (GetScore / AddScore).</summary>
@@ -30,22 +32,27 @@ public static partial class Stage
         set => Stg_Info_SetScore(value);
     }
 
+    /// <summary>AddScore: adds to the score.</summary>
     public static void AddScore(long delta) => Stg_Info_AddScore(delta);
 
+    /// <summary>GetGraze / SetGraze: how many shots the player grazed this stage.</summary>
     public static long Graze
     {
         get => Stg_Info_GetGraze();
         set => Stg_Info_SetGraze(value);
     }
 
+    /// <summary>AddGraze: adds to the graze count.</summary>
     public static void AddGraze(long delta) => Stg_Info_AddGraze(delta);
 
+    /// <summary>GetPoint / SetPoint: the point items collected this stage.</summary>
     public static long Point
     {
         get => Stg_Info_GetPoint();
         set => Stg_Info_SetPoint(value);
     }
 
+    /// <summary>AddPoint: adds to the point count.</summary>
     public static void AddPoint(long delta) => Stg_Info_AddPoint(delta);
 
     /// <summary>A real number in [min, max] from the stage's random generator - use this (not <see cref="Random"/>) so replays stay deterministic.</summary>
@@ -144,11 +151,18 @@ public static class Deg
     private const double ToRad = Math.PI / 180.0;
     private const double ToDeg = 180.0 / Math.PI;
 
+    /// <summary>Sine of an angle in degrees (the old <c>sin</c>).</summary>
     public static double Sin(double degrees) => Math.Sin(degrees * ToRad);
+    /// <summary>Cosine of an angle in degrees (the old <c>cos</c>).</summary>
     public static double Cos(double degrees) => Math.Cos(degrees * ToRad);
+    /// <summary>Tangent of an angle in degrees (the old <c>tan</c>).</summary>
     public static double Tan(double degrees) => Math.Tan(degrees * ToRad);
+    /// <summary>The angle of the point (<paramref name="x"/>, <paramref name="y"/>) in degrees, -180 to 180 (the old <c>atan2</c>): <c>Deg.Atan2(py - y, px - x)</c> aims at (px, py).</summary>
     public static double Atan2(double y, double x) => Math.Atan2(y, x) * ToDeg;
+    /// <summary>Arcsine, in degrees.</summary>
     public static double Asin(double v) => Math.Asin(v) * ToDeg;
+    /// <summary>Arccosine, in degrees.</summary>
     public static double Acos(double v) => Math.Acos(v) * ToDeg;
+    /// <summary>Degrees to radians.</summary>
     public static double ToRadians(double degrees) => degrees * ToRad;
 }

@@ -2,36 +2,40 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>Mirrors danmakufu::TextBorderType (Graphics/DxText.hpp).</summary>
+/// <summary>The outline drawn around the letters of a <see cref="Text"/> (the old <c>BORDER_*</c>).</summary>
 public enum TextBorderType
 {
+    /// <summary>No outline (<c>BORDER_NONE</c>).</summary>
     None = 0,
+    /// <summary>An outline all around (<c>BORDER_FULL</c>).</summary>
     Full = 1,
+    /// <summary>The old drop shadow (<c>BORDER_SHADOW</c>); this engine draws it as <see cref="Full"/>.</summary>
     Shadow = 2,
 }
 
 /// <summary>
-/// Mirrors danmakufu::TextAlignment (Graphics/DxText.hpp) - a single enum shared by both
-/// <see cref="Text.HorizontalAlignment"/> (valid: Left/Right/Center) and
-/// <see cref="Text.VerticalAlignment"/> (valid: Top/Bottom/Center).
+/// How a <see cref="Text"/> is aligned (the old <c>ALIGNMENT_*</c>): <see cref="Text.HorizontalAlignment"/> takes Left, Right and
+/// Center, <see cref="Text.VerticalAlignment"/> Top, Bottom and Center.
 /// </summary>
 public enum TextAlignment
 {
+    /// <summary>Lines start at the left edge.</summary>
     Left = 0,
+    /// <summary>Lines end at the right edge.</summary>
     Right = 1,
+    /// <summary>Centred, across or down.</summary>
     Center = 2,
+    /// <summary>The text starts at the top.</summary>
     Top = 3,
+    /// <summary>The text ends at the bottom.</summary>
     Bottom = 4,
 }
 
 /// <summary>
-/// Managed wrapper over <c>ObjText</c> - laid-out, glyph-cached text (Graphics/DxText.hpp/.cpp).
-/// No texture-via-material support (unlike the primitive-backed types) since a Text renders one
-/// Sprite2D per glyph internally, not a single owned RenderObject - <see cref="DanmakufuObject.SetTexture"/>
-/// is a no-op here, but <see cref="DanmakufuObject.SetShader"/> still works (it routes through
-/// DxScriptTextObject's own SetShader override). <see cref="TotalWidth"/>/<see cref="TotalHeight"/>
-/// are the only properties on this whole object hierarchy backed by a real native getter rather
-/// than a local cache, since the native side actually computes them from layout.
+/// Text drawn on screen (the old <c>ObjText_*</c> functions): <c>new Text { Content = "Spell Card", FontSize = 24 }</c>. Its look is
+/// set by the <c>Font...</c> properties, its layout by <see cref="MaxWidth"/>, the pitches and the alignments; <see cref="TotalWidth"/>
+/// and <see cref="TotalHeight"/> measure the result. <see cref="DanmakufuObject.SetTexture"/> does nothing on a text;
+/// <see cref="DanmakufuObject.SetShader"/> works.
 /// </summary>
 public sealed partial class Text : DanmakufuObject, IDisposable
 {
@@ -42,9 +46,10 @@ public sealed partial class Text : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjText_Create: makes an empty text.</summary>
     public Text() : base(Dnh_Text_Create()) { }
 
-    /// <summary>The displayed string (named Content because C# forbids a member named after its enclosing type).</summary>
+    /// <summary>ObjText_SetText: the text shown. (It is not called <c>Text</c>, the name of the class.)</summary>
     public string Content
     {
         get;
@@ -79,6 +84,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         return true;
     }
 
+    /// <summary>ObjText_SetFontSize: the height of the letters, in pixels. 20 at first.</summary>
     public int FontSize
     {
         get;
@@ -89,6 +95,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = 20;
 
+    /// <summary>ObjText_SetFontBold: draws the bold face of the font.</summary>
     public bool FontBold
     {
         get;
@@ -99,6 +106,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>Draws the italic face of the font.</summary>
     public bool FontItalic
     {
         get;
@@ -109,6 +117,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>Underlines the text.</summary>
     public bool FontUnderline
     {
         get;
@@ -119,6 +128,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjText_SetFontColorTop: the colour at the top of each letter; it shades into <see cref="FontColorBottom"/> downwards.</summary>
     public Rgb FontColorTop
     {
         get;
@@ -129,6 +139,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = new(255, 128, 128);
 
+    /// <summary>ObjText_SetFontColorBottom: the colour at the bottom of each letter.</summary>
     public Rgb FontColorBottom
     {
         get;
@@ -139,6 +150,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = new(255, 32, 32);
 
+    /// <summary>ObjText_SetFontBorderWidth: how thick the outline is, in pixels (when <see cref="FontBorderType"/> draws one).</summary>
     public int FontBorderWidth
     {
         get;
@@ -149,6 +161,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = 2;
 
+    /// <summary>ObjText_SetFontBorderType: the outline drawn around the letters. None at first.</summary>
     public TextBorderType FontBorderType
     {
         get;
@@ -159,6 +172,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextBorderType.None;
 
+    /// <summary>ObjText_SetFontBorderColor: the colour of the outline.</summary>
     public Rgb FontBorderColor
     {
         get;
@@ -169,6 +183,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = new(128, 255, 255);
 
+    /// <summary>ObjText_SetMaxWidth: the width, in pixels, at which a line wraps.</summary>
     public int MaxWidth
     {
         get;
@@ -179,6 +194,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn.</summary>
     public int MaxHeight
     {
         get;
@@ -189,6 +205,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjText_SetLinePitch: extra space between lines, in pixels. 4 at first.</summary>
     public float LinePitch
     {
         get;
@@ -199,6 +216,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = 4f;
 
+    /// <summary>ObjText_SetSidePitch: extra space between letters, in pixels.</summary>
     public float SidePitch
     {
         get;
@@ -209,6 +227,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width).</summary>
     public float FixedWidth
     {
         get;
@@ -219,6 +238,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
+    /// <summary>ObjText_SetHorizontalAlignment: how lines sit in <see cref="MaxWidth"/>: <see cref="TextAlignment.Left"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Right"/>.</summary>
     public TextAlignment HorizontalAlignment
     {
         get;
@@ -229,6 +249,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextAlignment.Left;
 
+    /// <summary>ObjText_SetVerticalAlignment: how the text sits in <see cref="MaxHeight"/>: <see cref="TextAlignment.Top"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Bottom"/>.</summary>
     public TextAlignment VerticalAlignment
     {
         get;
@@ -239,6 +260,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextAlignment.Top;
 
+    /// <summary>ObjText_SetSyntacticAnalysis: whether tags in the text such as <c>[r]</c> (a line break) and <c>[ruby rb="..." rt="..."]</c> are read as tags. True at first; false shows them as written.</summary>
     public bool SyntacticAnalysis
     {
         get;
@@ -249,6 +271,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = true;
 
+    /// <summary>ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top of the font colours.</summary>
     public Rgba VertexColor
     {
         get;
@@ -291,9 +314,9 @@ public sealed partial class Text : DanmakufuObject, IDisposable
     /// <summary>ObjText_GetTextLengthCUL: how many glyphs line <paramref name="line"/> (from 0) has.</summary>
     public int GetLineLength(int line) => Dnh_Text_GetLineLength(Handle, line);
 
-    /// <summary>Backed by a real native getter (post-layout measurement), unlike every other property on this class.</summary>
+    /// <summary>ObjText_GetTotalWidth: the width of the laid-out text, in pixels.</summary>
     public int TotalWidth => Dnh_Text_GetTotalWidth(Handle);
 
-    /// <summary>Backed by a real native getter (post-layout measurement), unlike every other property on this class.</summary>
+    /// <summary>ObjText_GetTotalHeight: the height of the laid-out text, in pixels.</summary>
     public int TotalHeight => Dnh_Text_GetTotalHeight(Handle);
 }

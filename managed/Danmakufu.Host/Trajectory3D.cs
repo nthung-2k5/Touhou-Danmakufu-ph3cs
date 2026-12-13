@@ -4,11 +4,9 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Managed wrapper over <c>ObjTrajectory3D</c> - a 3D line-strip trail that records this object's
-/// own position (see <see cref="DanmakufuObject.Position"/>) once per frame, or - once
-/// relative-object support lands, see the native header's Dnh_Object_SetRelativeObject comment -
-/// another object's live position. Smoothed via Catmull-Rom interpolation (<see cref="ComplementCount"/>)
-/// and a head-to-tail alpha fade (<see cref="AlphaVariation"/>).
+/// A trail in 3D (the old <c>ObjTrajectory3D_*</c> functions): it records where the object is once a frame (relative to
+/// <see cref="DanmakufuObject.RelativeObject"/> if it has one) and draws a ribbon through those points, smoothed by
+/// <see cref="ComplementCount"/> and fading towards its tail by <see cref="AlphaVariation"/>.
 /// </summary>
 public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
 {
@@ -19,12 +17,14 @@ public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjTrajectory3D_Create: makes an empty trail.</summary>
     public Trajectory3D() : base(Dnh_Trajectory3D_Create()) { }
 
     /// <summary>0 = uniform opacity along the whole trail; 1 = the tail fades fully to transparent.</summary>
     /// <summary>The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.</summary>
     public int PointCount => Dnh_Trajectory3D_GetPointCount(Handle);
 
+    /// <summary>ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 (not at all) to 1 (invisible at the end); the head is opaque.</summary>
     public float AlphaVariation
     {
         get;

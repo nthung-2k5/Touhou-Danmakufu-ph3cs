@@ -3,10 +3,9 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// Managed wrapper over <c>ObjMesh</c> - a static 3D model loaded through Assimp (Graphics/
-/// Mesh.hpp - glTF/.glb/.fbx/.obj/... but not Metasequoia .mqo, which is dropped). No per-mesh
-/// texture setter (unlike <see cref="DanmakufuObject.SetTexture"/> on the primitive-backed
-/// types) - each material bucket's texture comes from the model file itself.
+/// A 3D model (the old <c>ObjMesh_*</c> functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads;
+/// Metasequoia .mqo files are not read (convert them, for example with the engine's <c>tools/mqo2obj.py</c>). Its textures come from
+/// the model file, so <see cref="DanmakufuObject.SetTexture"/> does nothing on a mesh.
 /// </summary>
 public sealed partial class Mesh : DanmakufuObject, IDisposable
 {
@@ -17,6 +16,7 @@ public sealed partial class Mesh : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    /// <summary>ObjMesh_Create: makes an empty mesh; load a model into it.</summary>
     public Mesh() : base(Dnh_Mesh_Create()) { }
 
     /// <returns>true if the model loaded successfully.</returns>

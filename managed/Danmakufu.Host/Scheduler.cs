@@ -12,8 +12,12 @@ namespace Danmakufu.Host;
 public static class Scheduler
 {
     /// <summary>What the end scene needs to save a replay of the stage script that just ran.</summary>
+/// <param name="ScriptName">The stage script's name.</param>
+/// <param name="Run">The run, with how it ended.</param>
+/// <param name="Replay">What was recorded.</param>
     public sealed record LastRunInfo(string ScriptName, StageRun Run, StageReplay Replay);
 
+    /// <summary>The stage that ran last, for the end screen's "save replay"; null before any.</summary>
     public static LastRunInfo? LastRun { get; internal set; }
 
     /// <summary>A recorded stage the next stage script to start plays back (the replay test), instead of recording a new one.</summary>

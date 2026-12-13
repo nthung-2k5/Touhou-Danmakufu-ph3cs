@@ -50,14 +50,19 @@ public sealed class Material
         return new Material(handle, ShaderPath);
     }
 
+    /// <summary>Sets a <c>float</c> uniform of this material.</summary>
     public void Set(string name, float value) => Set(name, [value]);
 
+    /// <summary>Sets a <c>bool</c> uniform of this material.</summary>
     public void Set(string name, bool value) => Set(name, [value ? 1f : 0f]);
 
+    /// <summary>Sets a <c>vec2</c> uniform of this material.</summary>
     public void Set(string name, Vector2 value) => Set(name, [value.X, value.Y]);
 
+    /// <summary>Sets a <c>vec3</c> uniform of this material.</summary>
     public void Set(string name, Vector3 value) => Set(name, [value.X, value.Y, value.Z]);
 
+    /// <summary>Sets a <c>vec4</c> uniform of this material.</summary>
     public void Set(string name, Vector4 value) => Set(name, [value.X, value.Y, value.Z, value.W]);
 
     /// <summary>A <c>vec4</c> from a colour, as numbers from 0 to 1.</summary>

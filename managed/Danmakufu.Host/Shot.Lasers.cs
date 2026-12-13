@@ -4,6 +4,11 @@ namespace Danmakufu.Host;
 /// One node of a curve laser: a point of the trail, the heading the laser had there (degrees), how wide it is there (1 = as drawn)
 /// and its colour.
 /// </summary>
+/// <param name="X">Position across the frame.</param>
+/// <param name="Y">Position down the frame.</param>
+/// <param name="Angle">The laser's heading there, in degrees.</param>
+/// <param name="WidthScale">The width there, as a fraction of the laser's width.</param>
+/// <param name="Color">The colour there.</param>
 public readonly record struct LaserNode(float X, float Y, double Angle, float WidthScale, Rgba Color);
 
 /// <summary>The laser side of <see cref="Shot"/>. These do nothing on a shot that is not the kind of laser they are for.</summary>
@@ -45,12 +50,16 @@ public sealed partial class Shot
     public void SetNode(int index, LaserNode node) =>
         Stg_CrLaser_SetNode(Handle, index, node.X, node.Y, node.Angle, node.Color.ToArgb(), node.WidthScale);
 
+    /// <summary>ObjCrLaser_SetNodePosition: moves node <paramref name="index"/> (from 0 at the head).</summary>
     public void SetNodePosition(int index, float x, float y) => Stg_CrLaser_SetNodePosition(Handle, index, x, y);
 
+    /// <summary>ObjCrLaser_SetNodeAngle: the direction of node <paramref name="index"/>, in degrees.</summary>
     public void SetNodeAngle(int index, double degrees) => Stg_CrLaser_SetNodeAngle(Handle, index, degrees);
 
+    /// <summary>ObjCrLaser_SetNodeWidthScale: the width of the laser at node <paramref name="index"/>, as a fraction of its width.</summary>
     public void SetNodeWidthScale(int index, float scale) => Stg_CrLaser_SetNodeWidthFactor(Handle, index, scale);
 
+    /// <summary>ObjCrLaser_SetNodeColor: the colour of node <paramref name="index"/>.</summary>
     public void SetNodeColor(int index, Rgba color) => Stg_CrLaser_SetNodeColor(Handle, index, color.ToArgb());
 
     /// <summary>ObjCrLaser_AddNode: a new head. The oldest node is dropped when the laser is already at its length.</summary>

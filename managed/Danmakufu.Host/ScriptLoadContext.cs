@@ -22,6 +22,7 @@ public sealed class ScriptLoadContext : AssemblyLoadContext
     private readonly AssemblyDependencyResolver _resolver;
     private readonly string _origin;
 
+    /// <summary>A collectible context for the script DLL at <paramref name="scriptAssemblyPath"/>.</summary>
     public ScriptLoadContext(string scriptAssemblyPath) : base(isCollectible: true)
     {
         _origin = scriptAssemblyPath;
@@ -58,6 +59,7 @@ public sealed class ScriptLoadContext : AssemblyLoadContext
         return assembly.Location is { Length: > 0 } location ? location : null;
     }
 
+    /// <summary>Resolves a script's references: <c>Danmakufu.Host</c> from the shared context, anything else the script's own dependencies name (read from memory), the rest left to the default context.</summary>
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         // Danmakufu.Host itself (and anything a script references transitively from it) must

@@ -34,6 +34,8 @@ public abstract class PlayerScript
 }
 
 /// <summary>Which player script a stage uses: the DLL (relative to the executable) and the class inside it.</summary>
+/// <param name="AssemblyPath">The player script's DLL, relative to the executable.</param>
+/// <param name="TypeName">The full name of the <see cref="PlayerScript"/> class in it.</param>
 public sealed record PlayerChoice(string AssemblyPath, string TypeName)
 {
     /// <summary>The player a stage gets when none was chosen (the original's Default_Player_Rumia).</summary>

@@ -10,6 +10,7 @@ public sealed partial class SpellArea : StgObject
 {
     private SpellArea(int handle) : base(handle) { }
 
+    /// <summary>ObjSpell_Create: makes a bomb area (the player's, for a bomb); null if it could not be made.</summary>
     public static SpellArea? Create()
     {
         int handle = Stg_Spell_Create();

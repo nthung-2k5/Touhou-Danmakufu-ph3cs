@@ -211,8 +211,10 @@ public static partial class Camera2D
 /// <summary>Linear fog for 3D objects: the colour fades in between <c>start</c> and <c>end</c> (the old <c>SetFogParam</c>).</summary>
 public static partial class Fog
 {
+    /// <summary>SetFogParam: turns fog on, from <paramref name="start"/> to <paramref name="end"/> (distances from the camera), in that colour.</summary>
     public static void Set(float start, float end, byte red, byte green, byte blue) =>
         Dnh_Fog_Set(1, start, end, red, green, blue);
 
+    /// <summary>SetFogEnable(false): turns fog off.</summary>
     public static void Disable() => Dnh_Fog_Set(0, 0, 1, 0, 0, 0);
 }

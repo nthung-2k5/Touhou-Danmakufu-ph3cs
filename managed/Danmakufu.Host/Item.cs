@@ -2,13 +2,18 @@ using System.Runtime.InteropServices;
 
 namespace Danmakufu.Host;
 
-/// <summary>How an item moves (ObjItem_SetDefinedMovePatternA1); mirrors StgMovePattern_Item::ItemMoveType.</summary>
+/// <summary>How an item moves (ObjItem_SetDefinedMovePatternA1, ObjItem_GetInfo(INFO_ITEM_MOVE_TYPE)).</summary>
 public enum ItemMoveType
 {
+    /// <summary>The item does not move by itself.</summary>
     None = 0,
+    /// <summary>Flies to the point it was given, then falls.</summary>
     ToPosition = 1,
+    /// <summary>Falls down the screen (how an item moves at first).</summary>
     Down = 2,
+    /// <summary>Flies to the player (being collected).</summary>
     ToPlayer = 3,
+    /// <summary>A score number that floats up and fades.</summary>
     ScoreText = 4,
 }
 
@@ -16,41 +21,56 @@ public enum ItemMoveType
 [Flags]
 public enum ItemAutoCollect
 {
+    /// <summary>Nothing collects the item: the player has to touch it.</summary>
     None = 0,
+    /// <summary><see cref="Item.CollectAll"/> (CollectAllItems) collects it.</summary>
     CollectAll = 1,
+    /// <summary>The player's item scope collects it (<see cref="Player.SetItemPickupRadius"/>).</summary>
     PlayerScope = 2,
+    /// <summary>The player being above the collection line collects it.</summary>
     CollectionLine = 4,
+    /// <summary><see cref="Item.CollectInCircle"/> (CollectItemsInCircle) collects it.</summary>
     InCircle = 8,
+    /// <summary>Every kind of collection (the default).</summary>
     All = CollectAll | PlayerScope | CollectionLine | InCircle,
 }
 
 /// <summary>
-/// Mirrors danmakufu::ItemType (Stg/StgItem.hpp) exactly - not a small, contiguous enum
-/// (built-in types are negative offsets from -256*256), so these values are the native ones
-/// verbatim, not renumbered.
+/// The engine's built-in items (the old <c>ITEM_1UP</c>, <c>ITEM_SPELL</c> ...), and <see cref="User"/> for an item of an item data
+/// sheet. The built-in ones are negative numbers far from 0, so they never meet the picture numbers of a sheet.
 /// </summary>
 public enum ItemType
 {
+    /// <summary>An extra life (<c>ITEM_1UP</c>).</summary>
     OneUp = -256 * 256,
+    /// <summary>A piece of an extra life (<c>ITEM_1UP_S</c>).</summary>
     OneUpSmall,
+    /// <summary>An extra bomb (<c>ITEM_SPELL</c>).</summary>
     Spell,
+    /// <summary>A piece of a bomb (<c>ITEM_SPELL_S</c>).</summary>
     SpellSmall,
+    /// <summary>Large power item (<c>ITEM_POWER</c>).</summary>
     Power,
+    /// <summary>Small power item (<c>ITEM_POWER_S</c>).</summary>
     PowerSmall,
+    /// <summary>Large point item (<c>ITEM_POINT</c>).</summary>
     Point,
+    /// <summary>Small point item (<c>ITEM_POINT_S</c>).</summary>
     PointSmall,
 
+    /// <summary>A score number shown where something was collected (<c>ITEM_SCORE</c>).</summary>
     ScoreText,
+    /// <summary>The bonus item a cancelled shot turns into (<c>ITEM_BONUS</c>).</summary>
     Bonus,
 
+    /// <summary>An item of the loaded item data sheet (<c>ITEM_USER</c>); its picture is its own image id.</summary>
     User = 0,
 }
 
 /// <summary>
-/// A pickup item, created and driven by the native stage (Stg/StgHarness.hpp) -
-/// like <see cref="Shot"/> and <see cref="Player"/>, a separate native handle space from
-/// <see cref="DanmakufuObject"/>. Movement (homing toward the player once collected, falling
-/// otherwise), rendering, and auto-delete-off-screen all happen natively once created.
+/// An item the player picks up (the old <c>ObjItem_*</c> and <c>CreateItem*</c> functions), a stage object like <see cref="Shot"/>.
+/// Once made it moves, draws, flies to the player when collected and deletes itself off screen by itself; what picking it up does
+/// is the script's, through <see cref="Events.ItemGet"/>.
 /// </summary>
 public sealed partial class Item : StgObject
 {
@@ -58,10 +78,10 @@ public sealed partial class Item : StgObject
 
     internal static Item FromHandle(int handle) => new(handle);
 
-    /// <summary>Loads an item-data sheet (the classic #ItemData script format) - only needed before <see cref="CreateCustomA1"/>; built-in types (<see cref="ItemType"/> other than <see cref="ItemType.User"/>) render via a fixed sprite sheet baked into the native item manager.</summary>
+    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#ItemData</c> format) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
     public static bool LoadItemData(string path) => Stg_LoadItemData(path) != 0;
 
-    /// <summary>Spawns a built-in item type (1UP/Bomb/Power/Point/ScoreText/Bonus). Note: a native pre-existing quirk (not fixed here) means Bonus and ScoreText both actually spawn as a plain custom-graphic item rather than their own dedicated visuals.</summary>
+    /// <summary>CreateItemA1: makes a built-in item worth <paramref name="score"/> at (<paramref name="x"/>, <paramref name="y"/>); null at the item cap. <see cref="ItemType.Bonus"/> and <see cref="ItemType.ScoreText"/> come out as plain custom items: use <see cref="CreateScore"/> for a score number.</summary>
     public static Item? CreateA1(ItemType type, float x, float y, long score)
     {
         int handle = Stg_CreateItemA1((int)type, x, y, score);

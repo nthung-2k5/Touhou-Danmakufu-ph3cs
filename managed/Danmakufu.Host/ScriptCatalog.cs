@@ -6,6 +6,17 @@ using System.Text;
 namespace Danmakufu.Host;
 
 /// <summary>One script found by <see cref="ScriptCatalog"/>.</summary>
+/// <param name="AssemblyPath">The DLL it is in.</param>
+/// <param name="TypeName">The full name of its class.</param>
+/// <param name="Type">Its kind.</param>
+/// <param name="Id">Its id (<see cref="ScriptAttribute.Id"/>, else the class name).</param>
+/// <param name="Title"><see cref="ScriptAttribute.Title"/>.</param>
+/// <param name="Text"><see cref="ScriptAttribute.Text"/>.</param>
+/// <param name="Image"><see cref="ScriptAttribute.Image"/>.</param>
+/// <param name="ReplayName"><see cref="ScriptAttribute.ReplayName"/>.</param>
+/// <param name="Background"><see cref="ScriptAttribute.Background"/>.</param>
+/// <param name="System"><see cref="ScriptAttribute.System"/>.</param>
+/// <param name="Players"><see cref="ScriptAttribute.Players"/>.</param>
 public sealed record ScriptEntry(
     string AssemblyPath,
     string TypeName,

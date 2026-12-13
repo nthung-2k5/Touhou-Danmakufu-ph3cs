@@ -31,8 +31,10 @@ public sealed class Signal<T>(string? name = null)
             Owner = owner;
         }
 
+        /// <summary>Whether the listener is still called.</summary>
         public bool IsConnected { get; private set; } = true;
 
+        /// <summary>Stops calling the listener. Doing it twice does nothing.</summary>
         public void Disconnect()
         {
             if (!IsConnected) return;
@@ -40,6 +42,7 @@ public sealed class Signal<T>(string? name = null)
             _signal._connections.Remove(this);
         }
 
+        /// <summary>The same as <see cref="Disconnect"/>, for <c>using</c>.</summary>
         public void Dispose() => Disconnect();
     }
 
@@ -113,6 +116,7 @@ public sealed class Signal<T>(string? name = null)
 }
 
 /// <summary>A <see cref="Signal{T}"/> that carries no value.</summary>
+/// <param name="name">What it is called in error reports.</param>
 public sealed class Signal(string? name = null)
 {
     private readonly Signal<Unit> _inner = new(name);
@@ -126,6 +130,7 @@ public sealed class Signal(string? name = null)
     /// <summary>See <see cref="Signal{T}.Connect"/>.</summary>
     public Signal<Unit>.Connection Connect(Action listener, StgObject? owner = null) => _inner.Connect(_ => listener(), owner);
 
+    /// <summary>Calls every listener, in the order they connected, and ends every wait for it.</summary>
     public void Fire() => _inner.Fire(default);
 
     /// <summary>Something to wait for: done at the next fire after this call. <c>yield return Events.PlayerSpell.Next();</c></summary>
@@ -134,8 +139,10 @@ public sealed class Signal(string? name = null)
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the next fire: <c>await Events.PlayerSpell;</c>.</summary>
     public YieldAwaiter GetAwaiter() => new(Next());
 
+    /// <summary>How many listeners are connected.</summary>
     public int ListenerCount => _inner.ListenerCount;
 
+    /// <summary>Drops every listener.</summary>
     public void DisconnectAll() => _inner.DisconnectAll();
 }
 
@@ -175,10 +182,10 @@ public static class Events
     /// <summary>The player touched an item; it is being used up.</summary>
     public static Signal<(Item Item, ItemType Type, float X, float Y)> ItemGet { get; } = new("Events.ItemGet");
 
-    /// <summary>An item started flying to the player (CollectType is the native CollectType).</summary>
+    /// <summary>An item started flying to the player (EV_COLLECT_ITEM). <c>CollectType</c> says what collected it: 0 the player's item scope, 1 the collection line, 2 <see cref="Item.CollectInCircle"/>, 3 the item alone (<see cref="Item.MoveToPlayer"/>), 4 <see cref="Item.CollectAll"/>; <c>Parameter</c> goes with it.</summary>
     public static Signal<(Item Item, ItemType Type, int CollectType, float Parameter)> ItemCollect { get; } = new("Events.ItemCollect");
 
-    /// <summary>An item was cancelled (CancelType is the native CancelType).</summary>
+    /// <summary>An item stopped flying to the player (EV_CANCEL_ITEM). <c>CancelType</c> says why: 0 the player went down, 1 the item alone, 2 every item at once.</summary>
     public static Signal<(Item Item, ItemType Type, int CancelType)> ItemCancel { get; } = new("Events.ItemCancel");
 
     /// <summary>

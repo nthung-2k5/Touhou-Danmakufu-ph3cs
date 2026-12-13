@@ -5,12 +5,15 @@ public sealed class NextFrame
 {
     private NextFrame() { }
 
+    /// <summary>The one value: <see cref="Wait.Frame"/> returns it.</summary>
     public static readonly NextFrame Instance = new();
 }
 
 /// <summary>Carries on <see cref="Count"/> frames from now. Zero or less does not wait at all.</summary>
+/// <param name="count">How many frames to wait.</param>
 public sealed class WaitFrames(int count)
 {
+    /// <summary>How many frames to wait.</summary>
     public int Count { get; } = count;
 }
 
@@ -18,8 +21,10 @@ public sealed class WaitFrames(int count)
 /// Carries on once <see cref="Condition"/> holds: it is checked right away, then once per frame. Same as
 /// <c>while (!condition()) yield return Wait.Frame;</c>.
 /// </summary>
+/// <param name="condition">What is checked each frame.</param>
 public sealed class WaitUntil(Func<bool> condition)
 {
+    /// <summary>What is checked each frame.</summary>
     public Func<bool> Condition { get; } = condition;
 }
 
