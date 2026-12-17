@@ -75,6 +75,9 @@ private:
   // Frees a script's load context and checks that the runtime really let go of it.
   void release(Loaded &loaded);
 
+  // With no script left, drops what scripts defined in Danmakufu.Host itself (it is never unloaded). Call with mManaged held.
+  void forgetScriptsIfIdle();
+
   bool mReady{false};
   mutable std::mutex mManaged; // guards every call into managed code
   Coral::HostInstance mHost;

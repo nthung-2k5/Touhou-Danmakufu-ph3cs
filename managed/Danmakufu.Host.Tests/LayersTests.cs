@@ -72,6 +72,45 @@ public partial class LayersTests
     }
 
     [Fact]
+    public void Names_scripts_defined_go_when_the_last_script_is_unloaded()
+    {
+        var engineNames = LuauBuiltins().Select(builtin => builtin.Name).Append(IceMountainBackground.SpellLayer).ToList();
+        var places = engineNames.Select(name => Layers.Resolve(name)).ToList();
+
+        Layers.Define("test.moved", above: "bullets");
+        HostEntry.ForgetScripts(); // what the engine calls then
+        Assert.False(Layers.Has("test.moved"));
+
+        // The next run may place the name another way (an edited script, another game)
+        Layers.Define("test.moved", above: "effects", camera: false);
+        Assert.True(Layers.IsBelow("effects", "test.moved"));
+        Assert.Equal((LayerSpace.Frame, false), Layers.Describe("test.moved"));
+
+        HostEntry.ForgetScripts();
+        Assert.Equal(places, engineNames.Select(name => Layers.Resolve(name)));
+    }
+
+    [Fact]
+    public void Runs_do_not_use_up_the_room_between_names()
+    {
+        for (int run = 0; run < 20; run++) // only a few fit above "bullets"
+        {
+            Layers.Define($"test.run{run}", above: "bullets");
+            HostEntry.ForgetScripts();
+        }
+    }
+
+    [Fact]
+    public void The_ice_mountain_spell_layer_is_there_before_the_background_runs()
+    {
+        Layers.Define("test.shadow", above: IceMountainBackground.SpellLayer);
+        Assert.True(Layers.IsBelow("background", IceMountainBackground.SpellLayer));
+        Assert.True(Layers.IsBelow(IceMountainBackground.SpellLayer, "test.shadow"));
+        Assert.True(Layers.IsBelow("test.shadow", "background.top"));
+        HostEntry.ForgetScripts();
+    }
+
+    [Fact]
     public void Bad_definitions_are_refused()
     {
         Assert.Throws<ArgumentException>(() => Layers.Describe("nowhere"));

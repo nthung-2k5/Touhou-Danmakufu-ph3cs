@@ -4786,7 +4786,7 @@ The names that come with the engine, bottom to top, at the places the original d
 - frame: background .. background.top (the stage background's band), player and magiccircle (together), enemies and items (together), bullets, effects, effects.top - all moved by the 2D camera - then hud, hud.top, which stay put
 - screen: overlay, menu, menu.highlight, transition
 
-Objects on the same name are drawn in the order they were made.
+Objects on the same name are drawn in the order they were made. The names scripts define last until the last running script ends: the next run (a restart, a reload, another game) defines its own.
 
 ### Methods
 

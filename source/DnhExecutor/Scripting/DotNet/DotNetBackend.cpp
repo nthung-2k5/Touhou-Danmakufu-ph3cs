@@ -262,6 +262,7 @@ int32_t DotNetBackend::loadScript(const ScriptRef &script, const ScriptRef &play
     DNH_LOG_ERROR("DotNetBackend: [{}]: {}", script.path, why);
     if (show) showLoadError(script.path, why);
     if (loaded->ownsContext) mHost.UnloadAssemblyLoadContext(loaded->context);
+    forgetScriptsIfIdle(); // its constructor or Initialize may have defined something before it failed
     return 0;
   };
   if (!type) return fail(script.entry.empty() ? "no DanmakufuScript class" : std::format("no class named {}", script.entry));
@@ -321,6 +322,11 @@ void DotNetBackend::unloadScript(const int32_t handle) {
 
   const std::scoped_lock lock{mManaged};
   release(*loaded);
+  forgetScriptsIfIdle();
+}
+
+void DotNetBackend::forgetScriptsIfIdle() {
+  if (mScripts.empty()) mEntryType->InvokeStaticMethod("ForgetScripts");
 }
 
 void DotNetBackend::release(Loaded &loaded) {

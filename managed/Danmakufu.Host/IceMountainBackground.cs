@@ -14,9 +14,7 @@ public static class IceMountainBackground
     public static LayerRange Band => LayerRange.Between("background", "background.top");
 
     /// <summary>The spell card pictures, over the mountains and inside the band (the original: priority 0.21).</summary>
-    public const string SpellLayer = "icemountain.spell";
-
-    static IceMountainBackground() => Layers.Define(SpellLayer, above: "background");
+    public const string SpellLayer = "icemountain.spell"; // (Layers defines it)
 
     private const string Dir = StageFramework.DefaultSystemDirectory + "img/";
 

@@ -50,6 +50,12 @@ public static class HostEntry
     }
 
     /// <summary>
+    /// The last script was unloaded (or the only one failed to load): drops what scripts left in the host itself, which is never
+    /// unloaded, so that the next run starts clean.
+    /// </summary>
+    internal static void ForgetScripts() => Layers.ForgetScriptLayers();
+
+    /// <summary>
     /// The replay regression test: opens the trace report and queues the first stage of <paramref name="replayPath"/>, which the
     /// next stage script to start plays back. 1 on success, 0 if the replay is not usable.
     /// </summary>

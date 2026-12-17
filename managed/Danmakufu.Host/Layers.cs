@@ -32,7 +32,8 @@ public enum LayerSpace
 /// (together), bullets, effects, effects.top - all moved by the 2D camera - then hud, hud.top, which stay put</item>
 /// <item>screen: overlay, menu, menu.highlight, transition</item>
 /// </list>
-/// Objects on the same name are drawn in the order they were made.
+/// Objects on the same name are drawn in the order they were made. The names scripts define last until the last running script ends:
+/// the next run (a restart, a reload, another game) defines its own.
 /// </summary>
 public static class Layers
 {
@@ -50,6 +51,9 @@ public static class Layers
     }
 
     private static readonly Dictionary<string, Entry> s_named = new();
+
+    // The names ForgetScriptLayers keeps: the engine's own
+    private static readonly HashSet<string> s_engineNames;
 
     static Layers()
     {
@@ -73,6 +77,11 @@ public static class Layers
         Builtin("menu", LayerSpace.Screen, 10);
         Builtin("menu.highlight", LayerSpace.Screen, 11);
         Builtin("transition", LayerSpace.Screen, 100);
+
+        // Here, not where the background is drawn, so that it has the same place in every run
+        Define(IceMountainBackground.SpellLayer, above: "background");
+
+        s_engineNames = [.. s_named.Keys];
     }
 
     private static void Builtin(string name, LayerSpace space, int order) =>
@@ -122,6 +131,17 @@ public static class Layers
 
         bool follows = space == LayerSpace.Frame && (camera ?? next.Camera);
         s_named[name] = new Entry(space, order, follows, request);
+    }
+
+    /// <summary>
+    /// Drops the names scripts defined. This assembly is never unloaded, so without this one run's names would stay for the next. Only
+    /// while no script is loaded. The camera flags the engine was told stay behind: no name uses those places until one is defined
+    /// there, and that one tells the engine its own.
+    /// </summary>
+    internal static void ForgetScriptLayers()
+    {
+        foreach (string name in s_named.Keys)
+            if (!s_engineNames.Contains(name)) s_named.Remove(name);
     }
 
     /// <summary>True if <paramref name="name"/> has been made.</summary>

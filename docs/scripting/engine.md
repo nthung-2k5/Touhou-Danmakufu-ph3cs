@@ -38,7 +38,9 @@ A game adds its own names next to these:
 | its space and camera flag | `Layers.Describe(name)` | `Layers.describe(name)` |
 | the order of two names | `Layers.IsBelow(a, b)` | `Layers.isBelow(a, b)` |
 
-Defining a name again the same way does nothing, so every script that uses a name may define it.
+Defining a name again the same way does nothing, so every script that uses a name may define it; another way is an error. A name
+cannot be moved or removed while scripts run. The names scripts defined go when the last running script ends, so a restarted or
+reloaded stage defines them afresh.
 
 The functions that work on several layers at once take a **range**:
 
