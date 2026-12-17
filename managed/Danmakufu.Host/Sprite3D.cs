@@ -13,9 +13,9 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
     public void Dispose() => Delete();
 
     /// <summary>ObjPrim_Create(OBJ_SPRITE_3D): makes a sprite in the 3D scene.</summary>
-    public Sprite3D() : base(Dnh_Sprite3D_Create()) { }
+    public Sprite3D() : base(Dnh_Sprite3D_Create()) => ZTest = true; // (as the engine makes it)
 
-    /// <summary>ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).</summary>
+    /// <summary>ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.</summary>
     public RectF SourceRect
     {
         get;
@@ -26,7 +26,7 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height).</summary>
+    /// <summary>ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). 0, 0, 1, 1 at first.</summary>
     public RectF DestRect
     {
         get;
@@ -35,9 +35,9 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
             field = value;
             Dnh_Sprite3D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
-    }
+    } = new(0, 0, 1, 1);
 
-    /// <summary>When enabled, the quad always faces the world camera regardless of the object's own angle.</summary>
+    /// <summary>When enabled, the quad always faces the world camera regardless of the object's own angle. False at first.</summary>
     public bool Billboard
     {
         get;

@@ -20,11 +20,10 @@ public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
     /// <summary>ObjTrajectory3D_Create: makes an empty trail.</summary>
     public Trajectory3D() : base(Dnh_Trajectory3D_Create()) { }
 
-    /// <summary>0 = uniform opacity along the whole trail; 1 = the tail fades fully to transparent.</summary>
     /// <summary>The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.</summary>
     public int PointCount => Dnh_Trajectory3D_GetPointCount(Handle);
 
-    /// <summary>ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 (not at all) to 1 (invisible at the end); the head is opaque.</summary>
+    /// <summary>ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 (not at all) to 1 (invisible at the end); the head is opaque. 0 at first.</summary>
     public float AlphaVariation
     {
         get;
@@ -35,7 +34,7 @@ public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>Number of Catmull-Rom sub-points inserted between each pair of recorded points.</summary>
+    /// <summary>Number of Catmull-Rom sub-points inserted between each pair of recorded points. 0 at first: straight lines.</summary>
     public int ComplementCount
     {
         get;

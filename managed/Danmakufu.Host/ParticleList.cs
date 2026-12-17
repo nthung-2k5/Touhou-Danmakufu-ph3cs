@@ -25,7 +25,7 @@ public abstract partial class ParticleListBase : DanmakufuObject, IDisposable
     /// <summary>Wraps a particle list the engine made.</summary>
     protected ParticleListBase(int handle, bool is3D) : base(handle) => _is3D = is3D ? 1 : 0;
 
-    /// <summary>The part of the texture each particle shows, in texture pixels (x, y, width, height).</summary>
+    /// <summary>The part of the texture each particle shows, in texture pixels (x, y, width, height). Empty (all 0) at first.</summary>
     public RectF SourceRect
     {
         get;
@@ -36,7 +36,7 @@ public abstract partial class ParticleListBase : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>The size and offset of each particle's quad, around its position, in pixels (x, y, width, height).</summary>
+    /// <summary>The size and offset of each particle's quad, around its position, in pixels (x, y, width, height). Empty (all 0) at first: nothing is seen until it is set.</summary>
     public RectF DestRect
     {
         get;
@@ -74,5 +74,5 @@ public sealed partial class ParticleList2D : ParticleListBase
 public sealed partial class ParticleList3D : ParticleListBase
 {
     /// <summary>ObjParticleList_Create(OBJ_PARTICLE_LIST_3D): makes an empty 3D particle list.</summary>
-    public ParticleList3D() : base(Dnh_ParticleList3D_Create(), is3D: true) { }
+    public ParticleList3D() : base(Dnh_ParticleList3D_Create(), is3D: true) => ZTest = true; // (as the engine makes it)
 }

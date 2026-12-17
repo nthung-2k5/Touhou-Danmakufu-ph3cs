@@ -49,7 +49,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
     /// <summary>ObjText_Create: makes an empty text.</summary>
     public Text() : base(Dnh_Text_Create()) { }
 
-    /// <summary>ObjText_SetText: the text shown. (It is not called <c>Text</c>, the name of the class.)</summary>
+    /// <summary>ObjText_SetText: the text shown. (It is not called <c>Text</c>, the name of the class.) Empty at first.</summary>
     public string Content
     {
         get;
@@ -95,7 +95,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = 20;
 
-    /// <summary>ObjText_SetFontBold: draws the bold face of the font.</summary>
+    /// <summary>ObjText_SetFontBold: draws the bold face of the font. False at first.</summary>
     public bool FontBold
     {
         get;
@@ -106,7 +106,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>Draws the italic face of the font.</summary>
+    /// <summary>Draws the italic face of the font. False at first.</summary>
     public bool FontItalic
     {
         get;
@@ -117,7 +117,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>Underlines the text.</summary>
+    /// <summary>Underlines the text. False at first.</summary>
     public bool FontUnderline
     {
         get;
@@ -128,7 +128,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjText_SetFontColorTop: the colour at the top of each letter; it shades into <see cref="FontColorBottom"/> downwards.</summary>
+    /// <summary>ObjText_SetFontColorTop: the colour at the top of each letter; it shades into <see cref="FontColorBottom"/> downwards. White at first.</summary>
     public Rgb FontColorTop
     {
         get;
@@ -137,9 +137,9 @@ public sealed partial class Text : DanmakufuObject, IDisposable
             field = value;
             Dnh_Text_SetFontColorTop(Handle, value.R, value.G, value.B);
         }
-    } = new(255, 128, 128);
+    } = new(255, 255, 255);
 
-    /// <summary>ObjText_SetFontColorBottom: the colour at the bottom of each letter.</summary>
+    /// <summary>ObjText_SetFontColorBottom: the colour at the bottom of each letter. White at first.</summary>
     public Rgb FontColorBottom
     {
         get;
@@ -148,9 +148,9 @@ public sealed partial class Text : DanmakufuObject, IDisposable
             field = value;
             Dnh_Text_SetFontColorBottom(Handle, value.R, value.G, value.B);
         }
-    } = new(255, 32, 32);
+    } = new(255, 255, 255);
 
-    /// <summary>ObjText_SetFontBorderWidth: how thick the outline is, in pixels (when <see cref="FontBorderType"/> draws one).</summary>
+    /// <summary>ObjText_SetFontBorderWidth: how thick the outline is, in pixels. 0 at first: an outline needs this and <see cref="FontBorderType"/>.</summary>
     public int FontBorderWidth
     {
         get;
@@ -159,7 +159,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
             field = value;
             Dnh_Text_SetFontBorderWidth(Handle, value);
         }
-    } = 2;
+    } = 0;
 
     /// <summary>ObjText_SetFontBorderType: the outline drawn around the letters. None at first.</summary>
     public TextBorderType FontBorderType
@@ -172,7 +172,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextBorderType.None;
 
-    /// <summary>ObjText_SetFontBorderColor: the colour of the outline.</summary>
+    /// <summary>ObjText_SetFontBorderColor: the colour of the outline. White at first.</summary>
     public Rgb FontBorderColor
     {
         get;
@@ -181,9 +181,9 @@ public sealed partial class Text : DanmakufuObject, IDisposable
             field = value;
             Dnh_Text_SetFontBorderColor(Handle, value.R, value.G, value.B);
         }
-    } = new(128, 255, 255);
+    } = new(255, 255, 255);
 
-    /// <summary>ObjText_SetMaxWidth: the width, in pixels, at which a line wraps.</summary>
+    /// <summary>ObjText_SetMaxWidth: the width, in pixels, at which a line wraps. 0 at first: no limit.</summary>
     public int MaxWidth
     {
         get;
@@ -194,7 +194,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn.</summary>
+    /// <summary>ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn. 0 at first: no limit.</summary>
     public int MaxHeight
     {
         get;
@@ -216,7 +216,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = 4f;
 
-    /// <summary>ObjText_SetSidePitch: extra space between letters, in pixels.</summary>
+    /// <summary>ObjText_SetSidePitch: extra space between letters, in pixels. 0 at first.</summary>
     public float SidePitch
     {
         get;
@@ -227,7 +227,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width).</summary>
+    /// <summary>ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width). 0 at first.</summary>
     public float FixedWidth
     {
         get;
@@ -238,7 +238,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjText_SetHorizontalAlignment: how lines sit in <see cref="MaxWidth"/>: <see cref="TextAlignment.Left"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Right"/>.</summary>
+    /// <summary>ObjText_SetHorizontalAlignment: how lines sit in <see cref="MaxWidth"/>: <see cref="TextAlignment.Left"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Right"/>. Left at first.</summary>
     public TextAlignment HorizontalAlignment
     {
         get;
@@ -249,7 +249,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = TextAlignment.Left;
 
-    /// <summary>ObjText_SetVerticalAlignment: how the text sits in <see cref="MaxHeight"/>: <see cref="TextAlignment.Top"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Bottom"/>.</summary>
+    /// <summary>ObjText_SetVerticalAlignment: how the text sits in <see cref="MaxHeight"/>: <see cref="TextAlignment.Top"/>, <see cref="TextAlignment.Center"/> or <see cref="TextAlignment.Bottom"/>. Top at first.</summary>
     public TextAlignment VerticalAlignment
     {
         get;
@@ -271,7 +271,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     } = true;
 
-    /// <summary>ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top of the font colours.</summary>
+    /// <summary>ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top of the font colours. White and opaque at first.</summary>
     public Rgba VertexColor
     {
         get;
@@ -284,7 +284,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
 
     /// <summary>
     /// ObjText_SetTransCenter: the point, in the text's own pixels, that it turns and scales about. Setting it turns
-    /// <see cref="AutoTransCenter"/> off.
+    /// <see cref="AutoTransCenter"/> off. 0, 0 at first.
     /// </summary>
     public System.Numerics.Vector2 TransCenter
     {
@@ -297,7 +297,7 @@ public sealed partial class Text : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjText_SetAutoTransCenter: turn and scale about the middle of the text (the default).</summary>
+    /// <summary>ObjText_SetAutoTransCenter: turn and scale about the middle of the text. True at first.</summary>
     public bool AutoTransCenter
     {
         get;

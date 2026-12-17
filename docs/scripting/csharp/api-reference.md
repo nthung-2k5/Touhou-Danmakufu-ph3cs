@@ -1744,7 +1744,7 @@ The engine's number for the object (the old object ID).
 public int Alpha { get; set; }
 ```
 
-ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque).
+ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque). 255 at first.
 
 <a id="danmakufuobject-angle"></a>
 
@@ -1754,7 +1754,7 @@ ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque).
 public Vector3 Angle { get; set; }
 ```
 
-ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting [`AngleX`](#danmakufuobject-anglex), [`AngleY`](#danmakufuobject-angley) and [`AngleZ`](#danmakufuobject-anglez)).
+ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting [`AngleX`](#danmakufuobject-anglex), [`AngleY`](#danmakufuobject-angley) and [`AngleZ`](#danmakufuobject-anglez)). 0, 0, 0 at first.
 
 <a id="danmakufuobject-anglex"></a>
 
@@ -1764,7 +1764,7 @@ ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (th
 public float AngleX { get; set; }
 ```
 
-ObjRender_SetAngleX: rotation about the X axis, in degrees.
+ObjRender_SetAngleX: rotation about the X axis, in degrees. 0 at first.
 
 <a id="danmakufuobject-angley"></a>
 
@@ -1774,7 +1774,7 @@ ObjRender_SetAngleX: rotation about the X axis, in degrees.
 public float AngleY { get; set; }
 ```
 
-ObjRender_SetAngleY: rotation about the Y axis, in degrees.
+ObjRender_SetAngleY: rotation about the Y axis, in degrees. 0 at first.
 
 <a id="danmakufuobject-anglez"></a>
 
@@ -1784,7 +1784,7 @@ ObjRender_SetAngleY: rotation about the Y axis, in degrees.
 public float AngleZ { get; set; }
 ```
 
-ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its turn on screen (clockwise).
+ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its turn on screen (clockwise). 0 at first.
 
 <a id="danmakufuobject-blendmode"></a>
 
@@ -1794,7 +1794,7 @@ ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its
 public BlendMode BlendMode { get; set; }
 ```
 
-ObjRender_SetBlendType: how the object is combined with what is drawn below it.
+ObjRender_SetBlendType: how the object is combined with what is drawn below it. [`BlendMode.Alpha`](#blendmode-alpha) at first.
 
 <a id="danmakufuobject-color"></a>
 
@@ -1804,7 +1804,7 @@ ObjRender_SetBlendType: how the object is combined with what is drawn below it.
 public Rgb Color { get; set; }
 ```
 
-ObjRender_SetColor: the colour the picture is multiplied by (white leaves it as it is).
+ObjRender_SetColor: the colour the picture is multiplied by. White (255, 255, 255) at first, which leaves it as it is.
 
 <a id="danmakufuobject-cullingmode"></a>
 
@@ -1814,7 +1814,7 @@ ObjRender_SetColor: the colour the picture is multiplied by (white leaves it as 
 public CullMode CullingMode { get; set; }
 ```
 
-ObjRender_SetCullingMode: which sides of the object's triangles are not drawn.
+ObjRender_SetCullingMode: which sides of the object's triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
 
 <a id="danmakufuobject-drawlayer"></a>
 
@@ -1854,7 +1854,7 @@ Obj_GetExistFrame: the frames the object has lived.
 public Vector3 Position { get; set; }
 ```
 
-ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D.
+ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D. 0, 0, 0 at first.
 
 <a id="danmakufuobject-relativeobject"></a>
 
@@ -1864,7 +1864,7 @@ ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in
 public DanmakufuObject? RelativeObject { get; set; }
 ```
 
-ObjRender_SetRelativeObject: draws this object relative to another one, its [`Position`](#danmakufuobject-position), [`Angle`](#danmakufuobject-angle) and [`Scale`](#danmakufuobject-scale) taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once the other object is deleted this one is drawn as if it had none; null detaches it.
+ObjRender_SetRelativeObject: draws this object relative to another one, its [`Position`](#danmakufuobject-position), [`Angle`](#danmakufuobject-angle) and [`Scale`](#danmakufuobject-scale) taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once the other object is deleted this one is drawn as if it had none; null detaches it. Null at first.
 
 <a id="danmakufuobject-scale"></a>
 
@@ -1874,7 +1874,7 @@ ObjRender_SetRelativeObject: draws this object relative to another one, its [`Po
 public Vector3 Scale { get; set; }
 ```
 
-ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size).
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
 
 <a id="danmakufuobject-visible"></a>
 
@@ -1884,7 +1884,7 @@ ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size).
 public bool Visible { get; set; }
 ```
 
-Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves.
+Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves. True at first.
 
 <a id="danmakufuobject-ztest"></a>
 
@@ -1894,7 +1894,7 @@ Obj_SetVisible: whether the object is drawn. A hidden object still exists and st
 public bool ZTest { get; set; }
 ```
 
-ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. False at first.
+ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. True at first for [`Mesh`](#mesh), [`Sprite3D`](#sprite3d), [`Primitive3D`](#primitive3d) and [`ParticleList3D`](#particlelist3d), false for everything else.
 
 <a id="danmakufuobject-zwrite"></a>
 
@@ -1904,7 +1904,7 @@ ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before 
 public bool ZWrite { get; set; }
 ```
 
-ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. False at first.
+ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. True at first for a [`Mesh`](#mesh), false for everything else.
 
 ### Methods
 
@@ -2020,7 +2020,7 @@ The same filter for all three.
 public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear)
 ```
 
-ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels (sprites, primitives, particle lists and trajectories).
+ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels (sprites, primitives, particle lists and trajectories). Until it is called: [`TextureFilter.Linear`](#texturefilter-linear) shrunk and enlarged, and no mipmaps ([`TextureFilter.None`](#texturefilter-none)).
 
 <a id="danmakufuscript"></a>
 
@@ -5269,7 +5269,7 @@ ObjMesh_Create: makes an empty mesh; load a model into it.
 public bool Coordinate2D { get; set; }
 ```
 
-ObjMesh_SetCoordinate2D: placed like a sprite - pixels of its layer, y down - instead of in the 3D world.
+ObjMesh_SetCoordinate2D: placed like a sprite - pixels of its layer, y down - instead of in the 3D world. False at first.
 
 ### Methods
 
@@ -5533,7 +5533,7 @@ Wraps a particle list the engine made.
 public RectF DestRect { get; set; }
 ```
 
-The size and offset of each particle's quad, around its position, in pixels (x, y, width, height).
+The size and offset of each particle's quad, around its position, in pixels (x, y, width, height). Empty (all 0) at first: nothing is seen until it is set.
 
 <a id="particlelistbase-sourcerect"></a>
 
@@ -5543,7 +5543,7 @@ The size and offset of each particle's quad, around its position, in pixels (x, 
 public RectF SourceRect { get; set; }
 ```
 
-The part of the texture each particle shows, in texture pixels (x, y, width, height).
+The part of the texture each particle shows, in texture pixels (x, y, width, height). Empty (all 0) at first.
 
 ### Methods
 
@@ -6418,7 +6418,7 @@ ObjPrim_SetPrimitiveType: how the vertices are joined. [`PrimitiveType.TriangleL
 public int VertexCount { get; set; }
 ```
 
-ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices.
+ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque.
 
 ### Methods
 
@@ -10272,7 +10272,7 @@ ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rect
 public RectF DestRect { get; set; }
 ```
 
-ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position), in pixels (x, y, width, height).
+ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position), in pixels (x, y, width, height). One pixel (0, 0, 1, 1) at first.
 
 <a id="sprite2d-sourcerect"></a>
 
@@ -10282,7 +10282,7 @@ ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObje
 public RectF SourceRect { get; set; }
 ```
 
-ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).
+ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.
 
 ### Methods
 
@@ -10340,7 +10340,7 @@ ObjPrim_Create(OBJ_SPRITE_3D): makes a sprite in the 3D scene.
 public bool Billboard { get; set; }
 ```
 
-When enabled, the quad always faces the world camera regardless of the object's own angle.
+When enabled, the quad always faces the world camera regardless of the object's own angle. False at first.
 
 <a id="sprite3d-destrect"></a>
 
@@ -10350,7 +10350,7 @@ When enabled, the quad always faces the world camera regardless of the object's 
 public RectF DestRect { get; set; }
 ```
 
-ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height).
+ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). 0, 0, 1, 1 at first.
 
 <a id="sprite3d-sourcerect"></a>
 
@@ -10360,7 +10360,7 @@ ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, 
 public RectF SourceRect { get; set; }
 ```
 
-ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).
+ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.
 
 ### Methods
 
@@ -10418,7 +10418,7 @@ ObjPrim_Create(OBJ_SPRITE_LIST_2D): makes an empty list of quads drawn in one go
 public bool AutoClearVertices { get; set; }
 ```
 
-ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in.
+ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in. False at first.
 
 <a id="spritelist2d-destrect"></a>
 
@@ -10428,7 +10428,7 @@ ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every fra
 public RectF DestRect { get; set; }
 ```
 
-ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels.
+ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. One pixel (0, 0, 1, 1) at first.
 
 <a id="spritelist2d-sourcerect"></a>
 
@@ -10438,7 +10438,7 @@ ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels.
 public RectF SourceRect { get; set; }
 ```
 
-ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels.
+ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. Empty (all 0) at first.
 
 ### Methods
 
@@ -11834,7 +11834,7 @@ ObjText_Create: makes an empty text.
 public bool AutoTransCenter { get; set; }
 ```
 
-ObjText_SetAutoTransCenter: turn and scale about the middle of the text (the default).
+ObjText_SetAutoTransCenter: turn and scale about the middle of the text. True at first.
 
 <a id="text-content"></a>
 
@@ -11844,7 +11844,7 @@ ObjText_SetAutoTransCenter: turn and scale about the middle of the text (the def
 public string Content { get; set; }
 ```
 
-ObjText_SetText: the text shown. (It is not called `Text`, the name of the class.)
+ObjText_SetText: the text shown. (It is not called `Text`, the name of the class.) Empty at first.
 
 <a id="text-fixedwidth"></a>
 
@@ -11854,7 +11854,7 @@ ObjText_SetText: the text shown. (It is not called `Text`, the name of the class
 public float FixedWidth { get; set; }
 ```
 
-ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width).
+ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width). 0 at first.
 
 <a id="text-fontbold"></a>
 
@@ -11864,7 +11864,7 @@ ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (eac
 public bool FontBold { get; set; }
 ```
 
-ObjText_SetFontBold: draws the bold face of the font.
+ObjText_SetFontBold: draws the bold face of the font. False at first.
 
 <a id="text-fontbordercolor"></a>
 
@@ -11874,7 +11874,7 @@ ObjText_SetFontBold: draws the bold face of the font.
 public Rgb FontBorderColor { get; set; }
 ```
 
-ObjText_SetFontBorderColor: the colour of the outline.
+ObjText_SetFontBorderColor: the colour of the outline. White at first.
 
 <a id="text-fontbordertype"></a>
 
@@ -11894,7 +11894,7 @@ ObjText_SetFontBorderType: the outline drawn around the letters. None at first.
 public int FontBorderWidth { get; set; }
 ```
 
-ObjText_SetFontBorderWidth: how thick the outline is, in pixels (when [`FontBorderType`](#text-fontbordertype) draws one).
+ObjText_SetFontBorderWidth: how thick the outline is, in pixels. 0 at first: an outline needs this and [`FontBorderType`](#text-fontbordertype).
 
 <a id="text-fontcolorbottom"></a>
 
@@ -11904,7 +11904,7 @@ ObjText_SetFontBorderWidth: how thick the outline is, in pixels (when [`FontBord
 public Rgb FontColorBottom { get; set; }
 ```
 
-ObjText_SetFontColorBottom: the colour at the bottom of each letter.
+ObjText_SetFontColorBottom: the colour at the bottom of each letter. White at first.
 
 <a id="text-fontcolortop"></a>
 
@@ -11914,7 +11914,7 @@ ObjText_SetFontColorBottom: the colour at the bottom of each letter.
 public Rgb FontColorTop { get; set; }
 ```
 
-ObjText_SetFontColorTop: the colour at the top of each letter; it shades into [`FontColorBottom`](#text-fontcolorbottom) downwards.
+ObjText_SetFontColorTop: the colour at the top of each letter; it shades into [`FontColorBottom`](#text-fontcolorbottom) downwards. White at first.
 
 <a id="text-fontfamily"></a>
 
@@ -11934,7 +11934,7 @@ The font family by name (the old `ObjText_SetFontType`): `text.FontFamily = "Yu 
 public bool FontItalic { get; set; }
 ```
 
-Draws the italic face of the font.
+Draws the italic face of the font. False at first.
 
 <a id="text-fontsize"></a>
 
@@ -11954,7 +11954,7 @@ ObjText_SetFontSize: the height of the letters, in pixels. 20 at first.
 public bool FontUnderline { get; set; }
 ```
 
-Underlines the text.
+Underlines the text. False at first.
 
 <a id="text-horizontalalignment"></a>
 
@@ -11964,7 +11964,7 @@ Underlines the text.
 public TextAlignment HorizontalAlignment { get; set; }
 ```
 
-ObjText_SetHorizontalAlignment: how lines sit in [`MaxWidth`](#text-maxwidth): [`TextAlignment.Left`](#textalignment-left), [`TextAlignment.Center`](#textalignment-center) or [`TextAlignment.Right`](#textalignment-right).
+ObjText_SetHorizontalAlignment: how lines sit in [`MaxWidth`](#text-maxwidth): [`TextAlignment.Left`](#textalignment-left), [`TextAlignment.Center`](#textalignment-center) or [`TextAlignment.Right`](#textalignment-right). Left at first.
 
 <a id="text-linecount"></a>
 
@@ -11994,7 +11994,7 @@ ObjText_SetLinePitch: extra space between lines, in pixels. 4 at first.
 public int MaxHeight { get; set; }
 ```
 
-ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn.
+ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn. 0 at first: no limit.
 
 <a id="text-maxwidth"></a>
 
@@ -12004,7 +12004,7 @@ ObjText_SetMaxHeight: the height, in pixels, past which lines are not drawn.
 public int MaxWidth { get; set; }
 ```
 
-ObjText_SetMaxWidth: the width, in pixels, at which a line wraps.
+ObjText_SetMaxWidth: the width, in pixels, at which a line wraps. 0 at first: no limit.
 
 <a id="text-sidepitch"></a>
 
@@ -12014,7 +12014,7 @@ ObjText_SetMaxWidth: the width, in pixels, at which a line wraps.
 public float SidePitch { get; set; }
 ```
 
-ObjText_SetSidePitch: extra space between letters, in pixels.
+ObjText_SetSidePitch: extra space between letters, in pixels. 0 at first.
 
 <a id="text-syntacticanalysis"></a>
 
@@ -12054,7 +12054,7 @@ ObjText_GetTotalWidth: the width of the laid-out text, in pixels.
 public Vector2 TransCenter { get; set; }
 ```
 
-ObjText_SetTransCenter: the point, in the text's own pixels, that it turns and scales about. Setting it turns [`AutoTransCenter`](#text-autotranscenter) off.
+ObjText_SetTransCenter: the point, in the text's own pixels, that it turns and scales about. Setting it turns [`AutoTransCenter`](#text-autotranscenter) off. 0, 0 at first.
 
 <a id="text-vertexcolor"></a>
 
@@ -12064,7 +12064,7 @@ ObjText_SetTransCenter: the point, in the text's own pixels, that it turns and s
 public Rgba VertexColor { get; set; }
 ```
 
-ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top of the font colours.
+ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top of the font colours. White and opaque at first.
 
 <a id="text-verticalalignment"></a>
 
@@ -12074,7 +12074,7 @@ ObjText_SetVertexColor: a colour and alpha every letter is multiplied by, on top
 public TextAlignment VerticalAlignment { get; set; }
 ```
 
-ObjText_SetVerticalAlignment: how the text sits in [`MaxHeight`](#text-maxheight): [`TextAlignment.Top`](#textalignment-top), [`TextAlignment.Center`](#textalignment-center) or [`TextAlignment.Bottom`](#textalignment-bottom).
+ObjText_SetVerticalAlignment: how the text sits in [`MaxHeight`](#text-maxheight): [`TextAlignment.Top`](#textalignment-top), [`TextAlignment.Center`](#textalignment-center) or [`TextAlignment.Bottom`](#textalignment-bottom). Top at first.
 
 ### Methods
 
@@ -12347,7 +12347,7 @@ ObjTrajectory3D_Create: makes an empty trail.
 public float AlphaVariation { get; set; }
 ```
 
-ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 (not at all) to 1 (invisible at the end); the head is opaque.
+ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 (not at all) to 1 (invisible at the end); the head is opaque. 0 at first.
 
 <a id="trajectory3d-complementcount"></a>
 
@@ -12357,7 +12357,7 @@ ObjTrajectory3D_SetAlphaVariation: how much the trail fades towards its tail, 0 
 public int ComplementCount { get; set; }
 ```
 
-Number of Catmull-Rom sub-points inserted between each pair of recorded points.
+Number of Catmull-Rom sub-points inserted between each pair of recorded points. 0 at first: straight lines.
 
 <a id="trajectory3d-pointcount"></a>
 
@@ -12367,7 +12367,7 @@ Number of Catmull-Rom sub-points inserted between each pair of recorded points.
 public int PointCount { get; }
 ```
 
-0 = uniform opacity along the whole trail; 1 = the tail fades fully to transparent.
+The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.
 
 ### Methods
 

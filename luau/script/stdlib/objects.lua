@@ -73,9 +73,13 @@ pushedProperty(DanmakufuObject, "alpha", 255, function(handle, v) native.Dnh_Obj
 pushedProperty(DanmakufuObject, "blendMode", Enums.BlendMode.Alpha,
   function(handle, v) native.Dnh_Object_SetBlendMode(handle, v) end)
 
--- Whether the object writes to / is tested against the depth buffer (3D scenes only); both start off.
-pushedProperty(DanmakufuObject, "zWrite", false, function(handle, v) native.Dnh_Object_SetZWrite(handle, flag(v)) end)
-pushedProperty(DanmakufuObject, "zTest", false, function(handle, v) native.Dnh_Object_SetZTest(handle, flag(v)) end)
+-- Whether the object writes to / is tested against the depth buffer (3D scenes only). The engine starts 3D objects with the test on, and
+-- meshes with both; the rest with neither.
+local function depthProperties(class, write, test)
+  pushedProperty(class, "zWrite", write, function(handle, v) native.Dnh_Object_SetZWrite(handle, flag(v)) end)
+  pushedProperty(class, "zTest", test, function(handle, v) native.Dnh_Object_SetZTest(handle, flag(v)) end)
+end
+depthProperties(DanmakufuObject, false, false)
 
 pushedProperty(DanmakufuObject, "cullingMode", Enums.CullMode.None,
   function(handle, v) native.Dnh_Object_SetCullingMode(handle, v) end)
@@ -148,7 +152,8 @@ property(DanmakufuObject, "objectType", function(self) return native.Dnh_Object_
 property(DanmakufuObject, "existFrame", function(self) return native.Dnh_Object_GetExistFrame(self.handle) end)
 
 -- ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels, an
--- Enums.TextureFilter (Linear by default; write-only; sprites, primitives, particle lists and trajectories).
+-- Enums.TextureFilter (Linear, Linear and None at first; write-only; sprites, primitives, particle lists and trajectories). Setting one
+-- sends all three, the ones never set as Linear: the mip filter goes from None to Linear then.
 local function pushFilters(self)
   native.Dnh_Object_SetTextureFilter(
     self.handle, rawget(self, "_filterMin") or 2, rawget(self, "_filterMag") or 2, rawget(self, "_filterMip") or 2)
@@ -252,12 +257,14 @@ function Primitive2D.new(options) return make(Primitive2D, native.Dnh_Primitive2
 
 local Primitive3D = Class.define(PrimitiveBase)
 Objects.Primitive3D = Primitive3D
+depthProperties(Primitive3D, false, true)
 function Primitive3D.new(options) return make(Primitive3D, native.Dnh_Primitive3D_Create(), options) end
 
 -- ---- Mesh: a static 3D model ----
 
 local Mesh = Class.define(DanmakufuObject)
 Objects.Mesh = Mesh
+depthProperties(Mesh, true, true)
 
 function Mesh.new(options) return make(Mesh, native.Dnh_Mesh_Create(), options) end
 
@@ -309,6 +316,7 @@ function SpriteList2D:closeVertex() native.Dnh_SpriteList2D_CloseVertex(self.han
 -- ---- Sprite3D: a textured quad in the 3D world ----
 local Sprite3D = Class.define(DanmakufuObject)
 Objects.Sprite3D = Sprite3D
+depthProperties(Sprite3D, false, true)
 
 function Sprite3D.new(options) return make(Sprite3D, native.Dnh_Sprite3D_Create(), options) end
 
@@ -408,6 +416,7 @@ end
 
 local ParticleList3D = Class.define(ParticleListBase)
 Objects.ParticleList3D = ParticleList3D
+depthProperties(ParticleList3D, false, true)
 function ParticleList3D.new(options)
   local object = make(ParticleList3D, native.Dnh_ParticleList3D_Create(), nil)
   rawset(object, "_is3D", 1)
@@ -434,11 +443,11 @@ pushedProperty(Text, "fontSize", 20, function(handle, v) native.Dnh_Text_SetFont
 pushedProperty(Text, "fontBold", false, function(handle, v) native.Dnh_Text_SetFontBold(handle, flag(v)) end)
 pushedProperty(Text, "fontItalic", false, function(handle, v) native.Dnh_Text_SetFontItalic(handle, flag(v)) end)
 pushedProperty(Text, "fontUnderline", false, function(handle, v) native.Dnh_Text_SetFontUnderline(handle, flag(v)) end)
-pushedProperty(Text, "fontColorTop", function() return Types.rgb(255, 128, 128) end, colorSetter(native.Dnh_Text_SetFontColorTop))
-pushedProperty(Text, "fontColorBottom", function() return Types.rgb(255, 32, 32) end, colorSetter(native.Dnh_Text_SetFontColorBottom))
-pushedProperty(Text, "fontBorderWidth", 2, function(handle, v) native.Dnh_Text_SetFontBorderWidth(handle, v) end)
+pushedProperty(Text, "fontColorTop", function() return Types.rgb(255, 255, 255) end, colorSetter(native.Dnh_Text_SetFontColorTop))
+pushedProperty(Text, "fontColorBottom", function() return Types.rgb(255, 255, 255) end, colorSetter(native.Dnh_Text_SetFontColorBottom))
+pushedProperty(Text, "fontBorderWidth", 0, function(handle, v) native.Dnh_Text_SetFontBorderWidth(handle, v) end)
 pushedProperty(Text, "fontBorderType", Enums.TextBorderType.None, function(handle, v) native.Dnh_Text_SetFontBorderType(handle, v) end)
-pushedProperty(Text, "fontBorderColor", function() return Types.rgb(128, 255, 255) end, colorSetter(native.Dnh_Text_SetFontBorderColor))
+pushedProperty(Text, "fontBorderColor", function() return Types.rgb(255, 255, 255) end, colorSetter(native.Dnh_Text_SetFontBorderColor))
 pushedProperty(Text, "maxWidth", 0, function(handle, v) native.Dnh_Text_SetMaxWidth(handle, v) end)
 pushedProperty(Text, "maxHeight", 0, function(handle, v) native.Dnh_Text_SetMaxHeight(handle, v) end)
 pushedProperty(Text, "linePitch", 4, function(handle, v) native.Dnh_Text_SetLinePitch(handle, v) end)

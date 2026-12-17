@@ -18,7 +18,7 @@ public sealed partial class Sprite2D : DanmakufuObject, IDisposable
     /// <summary>ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rectangles.</summary>
     public Sprite2D() : base(Dnh_Sprite2D_Create()) { }
 
-    /// <summary>ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height).</summary>
+    /// <summary>ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.</summary>
     public RectF SourceRect
     {
         get;
@@ -29,7 +29,7 @@ public sealed partial class Sprite2D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjSprite2D_SetDestRect: where the picture is drawn, relative to <see cref="DanmakufuObject.Position"/>, in pixels (x, y, width, height).</summary>
+    /// <summary>ObjSprite2D_SetDestRect: where the picture is drawn, relative to <see cref="DanmakufuObject.Position"/>, in pixels (x, y, width, height). One pixel (0, 0, 1, 1) at first.</summary>
     public RectF DestRect
     {
         get;
@@ -38,7 +38,7 @@ public sealed partial class Sprite2D : DanmakufuObject, IDisposable
             field = value;
             Dnh_Sprite2D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
-    }
+    } = new(0, 0, 1, 1);
 
     /// <summary>Centers the destination rect on the object's own position, sized to <see cref="SourceRect"/> - an action, not a settable value, since it's derived from other state.</summary>
     public void SetDestCenter() => Dnh_Sprite2D_SetDestCenter(Handle);

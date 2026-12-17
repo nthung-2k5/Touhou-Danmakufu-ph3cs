@@ -28,6 +28,7 @@ local function name(r, g, b)
   if r > 200 and g < 50 and b < 50 then return "red" end
   if g > 200 and r < 50 and b < 50 then return "green" end
   if b > 200 and r < 50 and g < 50 then return "blue" end
+  if r > 200 and g > 200 and b > 200 then return "white" end
   return "other"
 end
 
@@ -41,7 +42,7 @@ local function count(range, rect)
   local start, width, height = buffer.readu32(data, 10), buffer.readi32(data, 18), math.abs(buffer.readi32(data, 22))
   local size = buffer.readu16(data, 28) // 8
   local stride = (width * size + 3) // 4 * 4
-  local counts = { red = 0, green = 0, blue = 0, other = 0 }
+  local counts = { red = 0, green = 0, blue = 0, white = 0, other = 0 }
   for y = 0, height - 1 do
     for x = 0, width - 1 do
       local at = start + y * stride + x * size
@@ -108,6 +109,22 @@ return {
     red:sendBehind(gone)
     check("next to a deleted object: nothing", red.drawLayer, "check.two")
     check("a shot is no render object", (pcall(red.bringInFrontOf, red, Shot.fromHandle(1))), false)
+
+    -- What an untouched text and sprite read is what they are drawn with: pushing the same values changes no pixel
+    local region = { left = 100, top = 100, right = 200, bottom = 150 }
+    Layers.define("check.three", { above = "check.two" })
+    local plain = Objects.Text.new { drawLayer = "check.three", content = "MMMM", fontSize = 32, position = Types.vec3(100, 105, 0) }
+    plain.fontBorderType = Enums.TextBorderType.Full
+    local before = count("check.three", region)
+    plain.fontColorTop, plain.fontColorBottom = plain.fontColorTop, plain.fontColorBottom
+    plain.fontBorderWidth, plain.fontBorderColor = plain.fontBorderWidth, plain.fontBorderColor
+    local after = count("check.three", region)
+    check("an untouched text is white", before.white > 0, true)
+    check("as it says it is", after.white == before.white and after.other == before.other, true)
+    plain:delete()
+    local dot = Objects.Sprite2D.new { drawLayer = "check.three", position = Types.vec3(110, 110, 0) }
+    check("a sprite without rectangles is one pixel", count("check.three", region).white, 1)
+    dot:delete()
 
     -- A text is many sprites: all of it goes
     local text = Objects.Text.new { drawLayer = "check.two", content = "MMMM", fontSize = 32 }

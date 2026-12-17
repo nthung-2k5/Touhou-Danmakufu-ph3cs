@@ -88,7 +88,7 @@ public abstract partial class DanmakufuObject
     /// <summary>Wraps an object the engine already made; <paramref name="handle"/> is its number.</summary>
     protected DanmakufuObject(int handle) => Handle = handle;
 
-    /// <summary>ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D.</summary>
+    /// <summary>ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D. 0, 0, 0 at first.</summary>
     public Vector3 Position
     {
         get;
@@ -99,14 +99,14 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting <see cref="AngleX"/>, <see cref="AngleY"/> and <see cref="AngleZ"/>).</summary>
+    /// <summary>ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting <see cref="AngleX"/>, <see cref="AngleY"/> and <see cref="AngleZ"/>). 0, 0, 0 at first.</summary>
     public Vector3 Angle
     {
         get => new(AngleX, AngleY, AngleZ);
         set => (AngleX, AngleY, AngleZ) = (value.X, value.Y, value.Z);
     }
 
-    /// <summary>ObjRender_SetAngleX: rotation about the X axis, in degrees.</summary>
+    /// <summary>ObjRender_SetAngleX: rotation about the X axis, in degrees. 0 at first.</summary>
     public float AngleX
     {
         get;
@@ -117,7 +117,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetAngleY: rotation about the Y axis, in degrees.</summary>
+    /// <summary>ObjRender_SetAngleY: rotation about the Y axis, in degrees. 0 at first.</summary>
     public float AngleY
     {
         get;
@@ -128,7 +128,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its turn on screen (clockwise).</summary>
+    /// <summary>ObjRender_SetAngleZ: rotation about the Z axis, in degrees; for a 2D object, its turn on screen (clockwise). 0 at first.</summary>
     public float AngleZ
     {
         get;
@@ -139,7 +139,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size).</summary>
+    /// <summary>ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.</summary>
     public Vector3 Scale
     {
         get;
@@ -150,7 +150,7 @@ public abstract partial class DanmakufuObject
         }
     } = Vector3.One;
 
-    /// <summary>ObjRender_SetColor: the colour the picture is multiplied by (white leaves it as it is).</summary>
+    /// <summary>ObjRender_SetColor: the colour the picture is multiplied by. White (255, 255, 255) at first, which leaves it as it is.</summary>
     public Rgb Color
     {
         get;
@@ -161,7 +161,7 @@ public abstract partial class DanmakufuObject
         }
     } = new(255, 255, 255);
 
-    /// <summary>ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque).</summary>
+    /// <summary>ObjRender_SetAlpha: opacity, 0 (invisible) to 255 (opaque). 255 at first.</summary>
     public int Alpha
     {
         get;
@@ -172,7 +172,7 @@ public abstract partial class DanmakufuObject
         }
     } = 255;
 
-    /// <summary>ObjRender_SetBlendType: how the object is combined with what is drawn below it.</summary>
+    /// <summary>ObjRender_SetBlendType: how the object is combined with what is drawn below it. <see cref="Host.BlendMode.Alpha"/> at first.</summary>
     public BlendMode BlendMode
     {
         get;
@@ -183,7 +183,7 @@ public abstract partial class DanmakufuObject
         }
     } = BlendMode.Alpha;
 
-    /// <summary>ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. False at first.</summary>
+    /// <summary>ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. True at first for a <see cref="Mesh"/>, false for everything else.</summary>
     public bool ZWrite
     {
         get;
@@ -194,7 +194,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. False at first.</summary>
+    /// <summary>ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. True at first for <see cref="Mesh"/>, <see cref="Sprite3D"/>, <see cref="Primitive3D"/> and <see cref="ParticleList3D"/>, false for everything else.</summary>
     public bool ZTest
     {
         get;
@@ -205,7 +205,7 @@ public abstract partial class DanmakufuObject
         }
     }
 
-    /// <summary>ObjRender_SetCullingMode: which sides of the object's triangles are not drawn.</summary>
+    /// <summary>ObjRender_SetCullingMode: which sides of the object's triangles are not drawn. <see cref="CullMode.None"/> at first.</summary>
     public CullMode CullingMode
     {
         get;
@@ -273,7 +273,7 @@ public abstract partial class DanmakufuObject
         if (Dnh_Object_SendBehind(Handle, target.Handle) != 0) _drawLayer = target._drawLayer;
     }
 
-    /// <summary>Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves.</summary>
+    /// <summary>Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves. True at first.</summary>
     public bool Visible
     {
         get;
@@ -287,7 +287,7 @@ public abstract partial class DanmakufuObject
     /// <summary>
     /// ObjRender_SetRelativeObject: draws this object relative to another one, its <see cref="Position"/>, <see cref="Angle"/> and
     /// <see cref="Scale"/> taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once
-    /// the other object is deleted this one is drawn as if it had none; null detaches it.
+    /// the other object is deleted this one is drawn as if it had none; null detaches it. Null at first.
     /// </summary>
     public DanmakufuObject? RelativeObject
     {
@@ -325,7 +325,8 @@ public abstract partial class DanmakufuObject
 
     /// <summary>
     /// ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels
-    /// (sprites, primitives, particle lists and trajectories).
+    /// (sprites, primitives, particle lists and trajectories). Until it is called: <see cref="TextureFilter.Linear"/> shrunk and
+    /// enlarged, and no mipmaps (<see cref="TextureFilter.None"/>).
     /// </summary>
     public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear) =>
         Dnh_Object_SetTextureFilter(Handle, (int)min, (int)magnify, (int)mip);

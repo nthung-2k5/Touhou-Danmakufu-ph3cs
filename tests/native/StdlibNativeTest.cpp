@@ -5,6 +5,7 @@
 
 #include <lua.h>
 
+#include "Objects/DxObject.hpp"
 #include "ScriptLuau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
@@ -107,6 +108,7 @@ int record(lua_State *L, const char *name) {
   X(Dnh_Object_SetTextureFilter) X(Dnh_Object_GetType) X(Dnh_Object_GetExistFrame) \
   X(Dnh_Primitive_GetVertex) X(Dnh_Primitive_SetVertexColor) X(Dnh_SpriteList2D_SetAutoClearVertexCount)                    \
   X(Dnh_Text_SetTransCenter) X(Dnh_Text_SetAutoTransCenter) X(Dnh_Text_GetLineCount) X(Dnh_Text_GetLineLength)              \
+  X(Dnh_Sprite3D_Create) X(Dnh_Primitive3D_Create) X(Dnh_Mesh_Create) X(Dnh_ParticleList3D_Create) \
   X(Dnh_Sprite2D_Create) X(Dnh_Primitive2D_Create) X(Dnh_SpriteList2D_Create) X(Dnh_Text_Create) X(Dnh_Text_SetText)          \
   X(Dnh_Text_SetFontBold) X(Stg_Object_GetType) X(Stg_Object_GetExistFrame) X(Dnh_Trajectory3D_GetPointCount) \
   X(Dnh_Input_GetKeyState) X(Dnh_Input_GetMouseState) X(Dnh_Input_GetMouseX) X(Dnh_Input_GetMouseY) X(Dnh_Input_GetMouseMoveZ)  \
@@ -250,6 +252,26 @@ TEST_CASE("trajectories: the ribbon's settings reach the engine") {
   CHECK(gCalls == Lines{"Dnh_Trajectory3D_Create()", "Dnh_Trajectory3D_SetInitialLine(5, 1, 2, 3, 4, 5, 0)",
                         "Dnh_Trajectory3D_SetAlphaVariation(5, 1)", "Dnh_Trajectory3D_SetComplementCount(5, 4)",
                         "Dnh_Trajectory3D_GetPointCount(5)"});
+}
+
+TEST_CASE("render objects: an untouched object reads the depth flags the engine made it with") {
+  gAnswers = {};
+  const Lines log = run(R"lua(
+    local Objects = require("@std/objects")
+    for _, class in { "Sprite2D", "Primitive2D", "SpriteList2D", "Sprite3D", "Primitive3D", "Mesh", "ParticleList3D", "Trajectory3D" } do
+      local object = Objects[class].new()
+      print(class, object.zWrite, object.zTest)
+    end
+  )lua");
+  const auto line = [](const Str name, DxScriptRenderObject &&made) {
+    return std::format("{}\t{}\t{}", name, made.GetZWrite(), made.GetZTest());
+  };
+  const Lines engine{
+    line("Sprite2D", DxScriptSpriteObject2D{}), line("Primitive2D", DxScriptPrimitiveObject2D{}),
+    line("SpriteList2D", DxScriptSpriteListObject2D{}), line("Sprite3D", DxScriptSpriteObject3D{}),
+    line("Primitive3D", DxScriptPrimitiveObject3D{}), line("Mesh", DxScriptMeshObject{}),
+    line("ParticleList3D", DxScriptParticleListObject3D{}), line("Trajectory3D", DxScriptTrajectoryObject3D{})};
+  CHECK_MESSAGE(log == engine, join(log));
 }
 
 TEST_CASE("render objects: the draw order, and moving to the front and the back") {

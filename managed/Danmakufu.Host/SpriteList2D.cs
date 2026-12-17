@@ -19,7 +19,7 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
     /// <summary>ObjPrim_Create(OBJ_SPRITE_LIST_2D): makes an empty list of quads drawn in one go.</summary>
     public SpriteList2D() : base(Dnh_SpriteList2D_Create()) { }
 
-    /// <summary>ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels.</summary>
+    /// <summary>ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. Empty (all 0) at first.</summary>
     public RectF SourceRect
     {
         get;
@@ -30,7 +30,7 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
         }
     }
 
-    /// <summary>ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels.</summary>
+    /// <summary>ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. One pixel (0, 0, 1, 1) at first.</summary>
     public RectF DestRect
     {
         get;
@@ -39,9 +39,9 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
             field = value;
             Dnh_SpriteList2D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
-    }
+    } = new(0, 0, 1, 1);
 
-    /// <summary>ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in.</summary>
+    /// <summary>ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in. False at first.</summary>
     public bool AutoClearVertices
     {
         get;

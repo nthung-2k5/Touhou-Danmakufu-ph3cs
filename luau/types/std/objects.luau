@@ -9,26 +9,35 @@
 local Types = require("@std/types")
 
 export type DanmakufuObject = {
+  --- The engine's number for the object.
   handle: number,
+  --- Where it is drawn: pixels for 2D objects, world units in 3D. Default 0, 0, 0.
   position: Types.Vec3,
+  --- Rotation about the X axis, in degrees. Default 0.
   angleX: number,
+  --- Rotation about the Y axis, in degrees. Default 0.
   angleY: number,
+  --- Rotation about the Z axis, in degrees: for a 2D object, its turn on screen (clockwise). Default 0.
   angleZ: number,
-  --- All three axes at once, in degrees.
+  --- All three axes at once, in degrees. Default 0, 0, 0.
   angle: Types.Vec3,
+  --- The size factor along each axis. Default 1, 1, 1.
   scale: Types.Vec3,
+  --- The colour the picture is multiplied by. Default white (255, 255, 255), which leaves it as it is.
   color: Types.Rgb,
-  --- 0-255
+  --- 0 (invisible) to 255 (opaque). Default 255.
   alpha: number,
-  --- An Enums.BlendMode.
+  --- An Enums.BlendMode. Default Alpha.
   blendMode: number,
-  --- Whether the object writes to / is tested against the depth buffer (3D scenes only); both start off.
+  --- Whether the object writes its depth, so that 3D objects drawn later hide behind it (3D scenes only). Default true for a Mesh, false for everything else.
   zWrite: boolean,
+  --- Whether the object is hidden behind 3D objects that wrote their depth (3D scenes only). Default true for Mesh, Sprite3D, Primitive3D and ParticleList3D, false for everything else.
   zTest: boolean,
-  --- An Enums.CullMode.
+  --- An Enums.CullMode. Default None.
   cullingMode: number,
+  --- Whether it is drawn. Default true.
   visible: boolean,
-  --- Composes this object's position, angle and scale under another object's world transform each frame. nil detaches.
+  --- Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. Default nil.
   relativeObject: DanmakufuObject?,
   --- Loads and assigns a custom shader program by file path.
   setShader: (self: DanmakufuObject, path: string) -> (),
@@ -42,15 +51,17 @@ export type DanmakufuObject = {
   objectType: number,
   --- Obj_GetExistFrame: the frames the object has lived (read-only).
   existFrame: number,
-  --- ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels, an Enums.TextureFilter (Linear by default; write-only; sprites, primitives, particle lists and trajectories).
+  --- ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only; sprites, primitives, particle lists and trajectories.
   filterMin: number,
+  --- ObjRender_SetTextureFilterMag: the same when it is enlarged. Default Linear. Write-only.
   filterMag: number,
+  --- ObjRender_SetTextureFilterMip: the same between its mip levels. Default None (no mipmaps), until filterMin or filterMag is set: that makes it Linear too unless it was set itself. Write-only.
   filterMip: number,
   --- ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default).
   setTextureFilter: (self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
-  --- Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". nil (drawn with the bullets) until set.
+  --- Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". Default nil: drawn with the bullets.
   drawLayer: string?,
-  --- The object's place among the others on its draw layer: a higher number is in front (0 at first). Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer.
+  --- The object's place among the others on its draw layer: a higher number is in front. Default 0. Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer.
   drawOrder: number,
   --- In front of every other object on its layer (it takes the highest drawOrder there). Done once: what is made or moved later can go in front of it again.
   bringToFront: (self: DanmakufuObject) -> (),
@@ -62,7 +73,7 @@ export type DanmakufuObject = {
   sendBehind: (self: DanmakufuObject, target: DanmakufuObject) -> (),
 }
 
---- What the creators take: any property of the object being made.
+--- What the creators take: any property of the object being made. What is left out keeps its default (see DanmakufuObject and the object's own type).
 export type ObjectOptions = {
   position: Types.Vec3?,
   angleX: number?,
@@ -87,9 +98,9 @@ export type ObjectOptions = {
 
 --- A textured quad.
 export type Sprite2D = DanmakufuObject & {
-  --- The part of the texture shown, in pixels.
+  --- The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set.
   sourceRect: Types.Rect,
-  --- Where it is drawn relative to the object's position.
+  --- Where it is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set.
   destRect: Types.Rect,
   --- Centres the destination rectangle on the object's position, sized to the source rectangle.
   setDestCenter: (self: Sprite2D) -> (),
@@ -97,8 +108,9 @@ export type Sprite2D = DanmakufuObject & {
 
 --- A mesh whose vertices a script edits (2D or 3D).
 export type Primitive = DanmakufuObject & {
-  --- An Enums.PrimitiveType.
+  --- An Enums.PrimitiveType. Default TriangleList.
   primitiveType: number,
+  --- How many vertices there are; set it before the vertices. Default 0. New vertices are at 0, 0, 0, white and opaque.
   vertexCount: number,
   setVertexPosition: (self: Primitive, index: number, x: number, y: number, z: number) -> (),
   --- Texture coordinates as 0..1 fractions of the texture.
@@ -118,7 +130,7 @@ export type Primitive = DanmakufuObject & {
 
 --- A static 3D model.
 export type Mesh = DanmakufuObject & {
-  --- The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only).
+  --- The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). Default false.
   coordinate2D: boolean,
   --- Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself.
   load: (self: Mesh, path: string) -> boolean,
@@ -127,14 +139,16 @@ export type Mesh = DanmakufuObject & {
 --- A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the
 --- current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
 export type SpriteList2D = DanmakufuObject & {
+  --- The part of the texture the next quad shows, in pixels. Default empty (0, 0, 0, 0). Reads nil until set.
   sourceRect: Types.Rect,
+  --- Where the next quad is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set.
   destRect: Types.Rect,
   setDestCenter: (self: SpriteList2D) -> (),
   --- Bakes the object's current position, angle and scale as the next quad of the batch.
   addVertex: (self: SpriteList2D) -> (),
   --- Drops every baked quad.
   clearVertexCount: (self: SpriteList2D) -> (),
-  --- ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only).
+  --- ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only). Default false.
   autoClearVertexCount: boolean,
   --- Marks the batch closed and resets position, angle and scale to identity.
   closeVertex: (self: SpriteList2D) -> (),
@@ -142,11 +156,11 @@ export type SpriteList2D = DanmakufuObject & {
 
 --- A textured quad in the 3D world.
 export type Sprite3D = DanmakufuObject & {
-  --- The part of the texture shown, in pixels.
+  --- The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set.
   sourceRect: Types.Rect,
-  --- The quad's corners in the object's own space.
+  --- The quad's corners in the object's own space. Default 0, 0, 1, 1. Reads nil until set.
   destRect: Types.Rect,
-  --- When on, the quad always faces the camera whatever the object's own angle is.
+  --- When on, the quad always faces the camera whatever the object's own angle is. Default false.
   billboard: boolean,
   --- Shows the part `rect` of the texture on a quad of that size centred on the object's origin (the old ObjSprite3D_SetSourceDestRect).
   setSourceDestRect: (self: Sprite3D, rect: Types.Rect) -> (),
@@ -158,16 +172,18 @@ export type Trajectory3D = DanmakufuObject & {
   setInitialLine: (self: Trajectory3D, first: Types.Vec3, second: Types.Vec3) -> (),
   --- How many points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived (read-only).
   pointCount: number,
-  --- ObjTrajectory3D_SetAlphaVariation: 0 keeps the ribbon equally opaque all along; 1 fades its tail out completely.
+  --- ObjTrajectory3D_SetAlphaVariation: 0 keeps the ribbon equally opaque all along; 1 fades its tail out completely. Default 0.
   alphaVariation: number,
-  --- ObjTrajectory3D_SetComplementCount: how many smoothing segments are put between each two recorded points (0 = straight lines).
+  --- ObjTrajectory3D_SetComplementCount: how many smoothing segments are put between each two recorded points. Default 0: straight lines.
   complementCount: number,
 }
 
 --- One quad drawn many times in one call. Describe the quad once (sourceRect and destRect), then every frame addInstance for each
 --- particle: the list forgets them at the end of the frame.
 export type ParticleList = DanmakufuObject & {
+  --- The part of the texture each particle shows, in pixels. Default empty (0, 0, 0, 0). Reads nil until set.
   sourceRect: Types.Rect,
+  --- Each particle's quad around its position. Default empty (0, 0, 0, 0): nothing is seen until it is set. Reads nil until set.
   destRect: Types.Rect,
   --- Drops every instance added so far this frame.
   clearInstance: (self: ParticleList) -> (),
@@ -186,31 +202,47 @@ export type ParticleList = DanmakufuObject & {
 
 --- Laid-out text (one sprite per glyph, so setTexture does nothing on it).
 export type Text = DanmakufuObject & {
-  --- The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off).
+  --- The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). Default "".
   content: string,
+  --- The height of the letters, in pixels. Default 20.
   fontSize: number,
+  --- Default false.
   fontBold: boolean,
+  --- Default false.
   fontItalic: boolean,
+  --- Default false.
   fontUnderline: boolean,
+  --- The colour at the top of each letter; it shades into fontColorBottom downwards. Default white (255, 255, 255).
   fontColorTop: Types.Rgb,
+  --- The colour at the bottom of each letter. Default white (255, 255, 255).
   fontColorBottom: Types.Rgb,
+  --- How thick the outline is, in pixels. Default 0: an outline needs this and fontBorderType.
   fontBorderWidth: number,
-  --- An Enums.TextBorderType.
+  --- The outline around the letters, an Enums.TextBorderType. Default None.
   fontBorderType: number,
+  --- The colour of the outline. Default white (255, 255, 255).
   fontBorderColor: Types.Rgb,
+  --- The width, in pixels, at which a line wraps. Default 0: no limit.
   maxWidth: number,
+  --- The height, in pixels, past which lines are not drawn. Default 0: no limit.
   maxHeight: number,
+  --- Extra space between lines, in pixels. Default 4.
   linePitch: number,
+  --- Extra space between letters, in pixels. Default 0.
   sidePitch: number,
+  --- Kept for old scripts; the layout does not use it. Default 0.
   fixedWidth: number,
-  --- An Enums.TextAlignment (Left, Right or Center).
+  --- An Enums.TextAlignment (Left, Right or Center), within maxWidth. Default Left.
   horizontalAlignment: number,
-  --- An Enums.TextAlignment (Top, Bottom or Center).
+  --- An Enums.TextAlignment (Top, Bottom or Center), within maxHeight. Default Top.
   verticalAlignment: number,
+  --- Whether the markup in the text is read; false shows it as written. Default true.
   syntacticAnalysis: boolean,
+  --- A colour and alpha every letter is multiplied by, on top of the font colours. Default white and opaque (255, 255, 255, 255).
   vertexColor: { r: number, g: number, b: number, a: number },
-  --- ObjText_SetTransCenter / SetAutoTransCenter: the point the text turns and scales about, {x, y} in the text's own pixels, or (auto, the default) the middle of the text.
+  --- ObjText_SetTransCenter: the point the text turns and scales about, {x, y} in the text's own pixels, when autoTransCenter is off. Default 0, 0.
   transCenter: { x: number, y: number },
+  --- ObjText_SetAutoTransCenter: turn and scale about the middle of the text instead. Default true.
   autoTransCenter: boolean,
   --- ObjText_SetFontWeight: 0-1000. The engine's fonts have a regular and a bold face: 700 and above is bold (write-only).
   fontWeight: number,

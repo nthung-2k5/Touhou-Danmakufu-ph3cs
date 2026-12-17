@@ -50,7 +50,7 @@ public abstract partial class PrimitiveBase : DanmakufuObject, IDisposable
         }
     } = PrimitiveType.TriangleList;
 
-    /// <summary>ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices.</summary>
+    /// <summary>ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque.</summary>
     public int VertexCount
     {
         get;
@@ -98,5 +98,5 @@ public sealed partial class Primitive2D : PrimitiveBase
 public sealed partial class Primitive3D : PrimitiveBase
 {
     /// <summary>ObjPrim_Create(OBJ_PRIMITIVE_3D): makes an empty 3D primitive.</summary>
-    public Primitive3D() : base(Dnh_Primitive3D_Create()) { }
+    public Primitive3D() : base(Dnh_Primitive3D_Create()) => ZTest = true; // (as the engine makes it)
 }
