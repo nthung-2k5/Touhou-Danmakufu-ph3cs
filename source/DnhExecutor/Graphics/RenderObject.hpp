@@ -97,6 +97,7 @@ public:
 
   RenderLayer layer{RenderLayer::World};
   u16 subLayer{0};
+  DrawKey drawKey; // its place among the objects of its sub-layer
   bool visible{true};
 
   RenderObject() = default;
@@ -123,6 +124,7 @@ public:
     textureWrap = src->textureWrap;
     layer = src->layer;
     subLayer = src->subLayer;
+    drawKey = src->drawKey;
     visible = src->visible;
     mParent = src->mParent;
   }

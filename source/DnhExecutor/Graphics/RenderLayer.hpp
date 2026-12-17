@@ -2,6 +2,9 @@
 
 #include "Shader.hpp"
 
+#include <compare>
+#include <limits>
+
 namespace danmakufu {
 class RenderObject;
 class Texture;
@@ -22,6 +25,21 @@ enum class RenderLayer : u8 {
 };
 
 //****************************************************************************
+// DrawKey
+//	Where an object goes among the others of its sub-layer: by `order` (a script's drawOrder; higher is in front), then by `rank`
+//	(see DrawSequence, which ranks the objects scripts make in the order they were made), then in the order they were queued. What the
+//	engine draws itself (bullets, items, enemies, the player ...) has no rank: in front of the script objects of order 0.
+//****************************************************************************
+struct DrawKey {
+  static constexpr f64 NO_RANK = std::numeric_limits<f64>::infinity();
+
+  f64 order{0.0}; // never NaN
+  f64 rank{NO_RANK};
+
+  friend auto operator<=>(const DrawKey &, const DrawKey &) = default;
+};
+
+//****************************************************************************
 // SubLayer
 //	Layers subdivide into script-controlled draw order buckets, replacing the
 //	old per-priority object bucket (DxScriptObjectManager::RenderList). Default
@@ -38,8 +56,17 @@ struct SubLayer {
   // World only: whether the script's 2D camera moves what is drawn here. Unset: the original's rule, up to the camera-focus-permit
   // sub-layer (FrameRenderer::CAMERA_FOCUS_PERMIT_SUBLAYER). A named draw layer sets it for its own sub-layer.
   Option<bool> followsCamera;
+  bool unsorted{false}; // something was queued behind what came before it
 
-  void clear() { queue.clear(); }
+  void add(RenderObject &obj);
+
+  // Puts the queue in the order of its objects' drawKey. Nothing to do unless a script changed an object's place.
+  void sort();
+
+  void clear() {
+    queue.clear();
+    unsorted = false;
+  }
 };
 
 //****************************************************************************

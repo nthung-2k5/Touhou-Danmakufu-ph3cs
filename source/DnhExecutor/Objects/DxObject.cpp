@@ -180,6 +180,7 @@ void DxScriptRenderObject::Render() {
   mRenderObject->visible = bVisible_;
   mRenderObject->layer = layer_;
   mRenderObject->subLayer = subLayer_;
+  mRenderObject->drawKey = drawKey_;
   engine().frameRenderer().layers().enqueue(*mRenderObject);
 }
 
@@ -818,6 +819,7 @@ void DxScriptMeshObject::Render() {
     inst.renderMesh->visible = bVisible_;
     inst.renderMesh->layer = layer_;
     inst.renderMesh->subLayer = subLayer_;
+    inst.renderMesh->drawKey = drawKey_;
     engine().frameRenderer().layers().enqueue(*inst.renderMesh);
   }
 }
@@ -919,7 +921,7 @@ void DxScriptTextObject::Render() {
   objRender_->transCenter(center_ * supersample_);
   objRender_->autoCenter(bAutoCenter_);
 
-  objRender_->enqueue(layer_, subLayer_);
+  objRender_->enqueue(layer_, subLayer_, drawKey_);
 }
 
 // MS Gothic ships embedded bitmap strikes for small sizes, and FreeType then uses them instead of the outline: no bold, no

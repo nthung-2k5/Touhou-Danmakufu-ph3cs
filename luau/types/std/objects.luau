@@ -50,6 +50,16 @@ export type DanmakufuObject = {
   setTextureFilter: (self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
   --- Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". nil (drawn with the bullets) until set.
   drawLayer: string?,
+  --- The object's place among the others on its draw layer: a higher number is in front (0 at first). Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer.
+  drawOrder: number,
+  --- In front of every other object on its layer (it takes the highest drawOrder there). Done once: what is made or moved later can go in front of it again.
+  bringToFront: (self: DanmakufuObject) -> (),
+  --- Behind every other object on its layer (it takes the lowest drawOrder there). Done once.
+  sendToBack: (self: DanmakufuObject) -> (),
+  --- Just in front of `target`, another render object, joining its layer and its drawOrder. Done once: it does not follow the target afterwards.
+  bringInFrontOf: (self: DanmakufuObject, target: DanmakufuObject) -> (),
+  --- Just behind `target`, another render object, joining its layer and its drawOrder. Done once.
+  sendBehind: (self: DanmakufuObject, target: DanmakufuObject) -> (),
 }
 
 --- What the creators take: any property of the object being made.
@@ -67,6 +77,7 @@ export type ObjectOptions = {
   zTest: boolean?,
   cullingMode: number?,
   drawLayer: string?,
+  drawOrder: number?,
   visible: boolean?,
   relativeObject: DanmakufuObject?,
   sourceRect: Types.Rect?,

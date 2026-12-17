@@ -61,6 +61,12 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetZTest", reinterpret_cast<void *>(&Dnh_Object_SetZTest));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetCullingMode", reinterpret_cast<void *>(&Dnh_Object_SetCullingMode));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetRenderLayer", reinterpret_cast<void *>(&Dnh_Object_SetRenderLayer));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetDrawOrder", reinterpret_cast<void *>(&Dnh_Object_SetDrawOrder));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_GetDrawOrder", reinterpret_cast<void *>(&Dnh_Object_GetDrawOrder));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_BringToFront", reinterpret_cast<void *>(&Dnh_Object_BringToFront));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SendToBack", reinterpret_cast<void *>(&Dnh_Object_SendToBack));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_BringInFrontOf", reinterpret_cast<void *>(&Dnh_Object_BringInFrontOf));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SendBehind", reinterpret_cast<void *>(&Dnh_Object_SendBehind));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetVisible", reinterpret_cast<void *>(&Dnh_Object_SetVisible));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetRelativeObject", reinterpret_cast<void *>(&Dnh_Object_SetRelativeObject));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_ResetRelativeObject", reinterpret_cast<void *>(&Dnh_Object_ResetRelativeObject));

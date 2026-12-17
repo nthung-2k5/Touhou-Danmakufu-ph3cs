@@ -90,6 +90,31 @@ property(DanmakufuObject, "drawLayer",
     native.Dnh_Object_SetRenderLayer(self.handle, layer, order)
   end)
 
+-- The object's place among the others on its draw layer: a higher number is in front (any number; 0 at first). Equal ones are drawn in
+-- the order they were made, unless one of the four calls below moved them. Bullets, items, enemies and the player are drawn just in
+-- front of the 0s of their layer. It only decides what covers what: objects are updated in the order they were made all the same.
+property(DanmakufuObject, "drawOrder",
+  function(self) return native.Dnh_Object_GetDrawOrder(self.handle) end,
+  function(self, order) native.Dnh_Object_SetDrawOrder(self.handle, order) end)
+
+-- In front of / behind every other object on its layer, done once: what is made or moved later can go in front of it again. The
+-- object takes the highest / lowest drawOrder there; nobody else's changes.
+function DanmakufuObject:bringToFront() native.Dnh_Object_BringToFront(self.handle) end
+function DanmakufuObject:sendToBack() native.Dnh_Object_SendToBack(self.handle) end
+
+local function placeBeside(self, target, move, name)
+  -- (stage objects, like enemies and shots, have handles of their own kind)
+  if type(target) ~= "table" or target.bringInFrontOf == nil then
+    error(name .. " needs another render object (a sprite, text, mesh ...)", 3)
+  end
+  if move(self.handle, target.handle) ~= 0 then rawset(self, "_drawLayer", target.drawLayer) end
+end
+
+-- Just in front of / just behind `target`, another render object, joining its layer and its drawOrder. Done once: it does not follow
+-- the target afterwards. Nothing happens if the target was deleted.
+function DanmakufuObject:bringInFrontOf(target) placeBeside(self, target, native.Dnh_Object_BringInFrontOf, "bringInFrontOf") end
+function DanmakufuObject:sendBehind(target) placeBeside(self, target, native.Dnh_Object_SendBehind, "sendBehind") end
+
 pushedProperty(DanmakufuObject, "visible", true, function(handle, v) native.Dnh_Object_SetVisible(handle, flag(v)) end)
 
 -- Composes this object's position, angle and scale under another object's world transform each frame. The engine holds only a

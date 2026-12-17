@@ -18,7 +18,7 @@
 --               (together), bullets,
 --               effects, effects.top - all moved by the 2D camera - then hud, hud.top, which stay put
 --   screen      overlay, menu, menu.highlight, transition
--- Objects on the same name are drawn in the order they were made.
+-- Objects on the same name are drawn in the order they were made, or by their drawOrder (@std/objects).
 local Layers = {}
 
 -- The engine's three layers (danmakufu::RenderLayer) behind the spaces

@@ -493,7 +493,7 @@ public:
 
   // Refreshes the shared group transform from position/scale/angle/pivot, then enqueues every
   // glyph sprite into FrameRenderer's collect pass for the given layer.
-  void enqueue(RenderLayer layer, u16 subLayer);
+  void enqueue(RenderLayer layer, u16 subLayer, const DrawKey &drawKey = {});
 
   PROPERTY(position, mPosition)
   PROPERTY(vertexColor, mColor)

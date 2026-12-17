@@ -157,22 +157,23 @@ void FrameRenderer::drawSublayers(
   mDrawSize = uvec2{target.width(), target.height()};
   auto &subs = mLayers.sublayers(layer);
   for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
-    auto &[queue, shaderOverride, visible, followsCamera] = subs[i];
-    if ((!visible && !ignoreVisibility) || queue.empty()) continue;
+    SubLayer &sub = subs[i];
+    if ((!sub.visible && !ignoreVisibility) || sub.queue.empty()) continue;
+    sub.sort();
     ++mScreenEpoch; // each render priority sees the screen as it is when its first screen-reading object is drawn
 
     const RenderContext ctx{
-      .camera2D = useScreenCamera && isWorld && followsCamera.value_or(i <= CAMERA_FOCUS_PERMIT_SUBLAYER) ? screenCamera : ortho,
+      .camera2D = useScreenCamera && isWorld && sub.followsCamera.value_or(i <= CAMERA_FOCUS_PERMIT_SUBLAYER) ? screenCamera : ortho,
       .camera3D = isWorld ? world : ortho, // only 3D content picks up `world`.
       .fog = graphics.fogState(),
       .light = graphics.lightState(),
       .hasDepthTarget = hasDepth,
       .time = mTime,
-      .shaderOverride = shaderOverride,
+      .shaderOverride = sub.shaderOverride,
       .targetSize = vec2{target.width(), target.height()},
     };
 
-    for (RenderObject *obj : queue) {
+    for (RenderObject *obj : sub.queue) {
       if (obj) obj->record(ctx);
     }
   }

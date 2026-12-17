@@ -313,6 +313,42 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Object_SetRenderLayer(handle, layer, renderPriority);
     }
+    private static delegate* unmanaged[Cdecl]<int, double, void> Fn_Dnh_Object_SetDrawOrder;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Object_SetDrawOrder(int handle, double order)
+    {
+        Fn_Dnh_Object_SetDrawOrder(handle, order);
+    }
+    private static delegate* unmanaged[Cdecl]<int, double> Fn_Dnh_Object_GetDrawOrder;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double Dnh_Object_GetDrawOrder(int handle)
+    {
+        return Fn_Dnh_Object_GetDrawOrder(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Object_BringToFront;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Object_BringToFront(int handle)
+    {
+        Fn_Dnh_Object_BringToFront(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Object_SendToBack;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Object_SendToBack(int handle)
+    {
+        Fn_Dnh_Object_SendToBack(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Dnh_Object_BringInFrontOf;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Object_BringInFrontOf(int handle, int target)
+    {
+        return Fn_Dnh_Object_BringInFrontOf(handle, target);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Dnh_Object_SendBehind;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Object_SendBehind(int handle, int target)
+    {
+        return Fn_Dnh_Object_SendBehind(handle, target);
+    }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_Object_SetVisible;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Object_SetVisible(int handle, int visible)

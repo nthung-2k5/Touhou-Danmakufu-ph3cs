@@ -1826,6 +1826,16 @@ public string? DrawLayer { get; set; }
 
 The named draw layer the object is drawn on (see [`Layers`](#layers)), `DrawLayer = "effects"`. Null until set; a new object is drawn where the engine puts it (in the frame, with the bullets). Throws for a name that was never defined.
 
+<a id="danmakufuobject-draworder"></a>
+
+#### DrawOrder
+
+```csharp
+public double DrawOrder { get; set; }
+```
+
+The object's place among the others on its [`DrawLayer`](#danmakufuobject-drawlayer): a higher number is in front (any number; 0 at first). Equal ones are drawn in the order they were made, unless [`BringToFront`](#danmakufuobject-bringtofront), [`SendToBack`](#danmakufuobject-sendtoback), [`BringInFrontOf`](#danmakufuobject-bringinfrontof) or [`SendBehind`](#danmakufuobject-sendbehind) moved them. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer. It only decides what covers what: objects are updated in the order they were made all the same.
+
 <a id="danmakufuobject-existframe"></a>
 
 #### ExistFrame
@@ -1898,6 +1908,30 @@ ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects dra
 
 ### Methods
 
+<a id="danmakufuobject-bringinfrontof"></a>
+
+#### BringInFrontOf
+
+```csharp
+public void BringInFrontOf(DanmakufuObject target)
+```
+
+Puts the object just in front of `target`, joining its [`DrawLayer`](#danmakufuobject-drawlayer) and its [`DrawOrder`](#danmakufuobject-draworder). Done once: it does not follow the target afterwards. Nothing happens if the target was deleted.
+
+```csharp
+label.BringInFrontOf(panel);
+```
+
+<a id="danmakufuobject-bringtofront"></a>
+
+#### BringToFront
+
+```csharp
+public void BringToFront()
+```
+
+Puts the object in front of every other one on its layer; it takes the highest [`DrawOrder`](#danmakufuobject-draworder) there, nobody else's changes. Done once: what is made or moved later can go in front of it again.
+
 <a id="danmakufuobject-delete"></a>
 
 #### Delete
@@ -1917,6 +1951,26 @@ public void ResetShader()
 ```
 
 ObjShader_ResetShader: back to the engine's own shader (also takes a material off).
+
+<a id="danmakufuobject-sendbehind"></a>
+
+#### SendBehind
+
+```csharp
+public void SendBehind(DanmakufuObject target)
+```
+
+Puts the object just behind `target`, joining its layer and its [`DrawOrder`](#danmakufuobject-draworder). Done once, as [`BringInFrontOf`](#danmakufuobject-bringinfrontof).
+
+<a id="danmakufuobject-sendtoback"></a>
+
+#### SendToBack
+
+```csharp
+public void SendToBack()
+```
+
+Puts the object behind every other one on its layer; it takes the lowest [`DrawOrder`](#danmakufuobject-draworder) there. Done once, as [`BringToFront`](#danmakufuobject-bringtofront).
 
 <a id="danmakufuobject-setmaterial"></a>
 
@@ -4786,7 +4840,7 @@ The names that come with the engine, bottom to top, at the places the original d
 - frame: background .. background.top (the stage background's band), player and magiccircle (together), enemies and items (together), bullets, effects, effects.top - all moved by the 2D camera - then hud, hud.top, which stay put
 - screen: overlay, menu, menu.highlight, transition
 
-Objects on the same name are drawn in the order they were made. The names scripts define last until the last running script ends: the next run (a restart, a reload, another game) defines its own.
+Objects on the same name are drawn in the order they were made, or by their [`DanmakufuObject.DrawOrder`](#danmakufuobject-draworder). The names scripts define last until the last running script ends: the next run (a restart, a reload, another game) defines its own.
 
 ### Methods
 

@@ -6,6 +6,17 @@
 
 using namespace danmakufu;
 
+void SubLayer::add(RenderObject &obj) {
+  if (!queue.empty() && obj.drawKey < queue.back()->drawKey) unsorted = true;
+  queue.push_back(&obj);
+}
+
+void SubLayer::sort() {
+  if (!unsorted) return;
+  ranges::stable_sort(queue, {}, [](const RenderObject *obj) { return obj->drawKey; });
+  unsorted = false;
+}
+
 RenderLayerStack::RenderLayerStack() {
   for (auto &subs : mLayers)
     subs.resize(DEFAULT_SUBLAYER_COUNT);
@@ -22,7 +33,7 @@ void RenderLayerStack::enqueue(RenderObject &obj) {
 
   // A hidden sub-layer still collects its objects: it is only skipped when drawn to the screen, while
   // render-to-texture passes (FrameRenderer::requestTexturePass) can still draw it.
-  subLayer(obj.layer, obj.subLayer).queue.push_back(&obj);
+  subLayer(obj.layer, obj.subLayer).add(obj);
 }
 
 void RenderLayerStack::clear() {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../Objects/DrawSequence.hpp"
 #include "../../Objects/DxObject.hpp"
 #include "Interop.hpp"
 
@@ -31,7 +32,13 @@ class ScriptObjectRegistry final {
   // are enqueued, which has to be creation order (as in the original, where equal render priorities draw in the order
   // the objects were created); the hash map above iterates in no useful order. Handles of removed objects are dropped
   // from here the next time renderAll() walks it.
+  // (A script can change the drawing order: that is mDrawSequence's and the renderer's matter. This one is also the order the
+  // objects are updated in, and stays.)
   Vec<int32_t> mOrder;
+
+  DrawSequence mDrawSequence;
+
+  [[nodiscard]] Vec<DxScriptObjectBase *> living() const;
 
 public:
   int32_t add(Rc<DxScriptRenderObject> obj);
@@ -43,12 +50,19 @@ public:
   Weak<DxScriptRenderObject> getWeak(int32_t handle);
   void renderAll();
 
+  // DrawSequence's moves, by handle. False if an object is gone, or is its own target.
+  bool bringToFront(int32_t handle);
+  bool sendToBack(int32_t handle);
+  bool bringInFrontOf(int32_t handle, int32_t target);
+  bool sendBehind(int32_t handle, int32_t target);
+
   // Must run while the GL context is alive - a script-created object (e.g. DxScriptSpriteObject2D)
   // owns a danmakufu::RenderObject which in turn owns GPU buffers (GraphicsBuffer).
   // ScriptWorld::reset() and ~ScriptWorld() call it.
   void clear() {
     mObjects.clear();
     mOrder.clear();
+    mDrawSequence = {};
   }
 };
 } // namespace danmakufu
@@ -87,6 +101,15 @@ DNH_INTEROP_API void Dnh_Object_SetZTest(int32_t handle, int32_t enable);
 // cullMode: 0=None, 1=Clockwise, 2=CounterClockwise (danmakufu::CullMode, Graphics/RenderState.hpp).
 DNH_INTEROP_API void Dnh_Object_SetCullingMode(int32_t handle, int32_t cullMode);
 DNH_INTEROP_API void Dnh_Object_SetRenderLayer(int32_t handle, int32_t layer, int32_t renderPriority);
+// The place among the objects of the same layer and render priority: a higher order is in front, equal ones are drawn as they were
+// made unless moved. The four moves are done once; the last two also put the object on the target's layer and answer 0 if there is
+// no such object (or it is its own target).
+DNH_INTEROP_API void Dnh_Object_SetDrawOrder(int32_t handle, double order);
+DNH_INTEROP_API double Dnh_Object_GetDrawOrder(int32_t handle);
+DNH_INTEROP_API void Dnh_Object_BringToFront(int32_t handle);
+DNH_INTEROP_API void Dnh_Object_SendToBack(int32_t handle);
+DNH_INTEROP_API int32_t Dnh_Object_BringInFrontOf(int32_t handle, int32_t target);
+DNH_INTEROP_API int32_t Dnh_Object_SendBehind(int32_t handle, int32_t target);
 DNH_INTEROP_API void Dnh_Object_SetVisible(int32_t handle, int32_t visible);
 // ObjRender_SetRelativeObject equivalent - relativeHandle's current world transform is composed
 // under handle's own each frame (see DxScriptRenderObject::SetRenderState(), Objects/DxObject.cpp).

@@ -365,6 +365,48 @@ static int l_Dnh_Object_SetRenderLayer(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Object_SetDrawOrder(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double order = static_cast<double>(luaL_checknumber(L, 2));
+  Dnh_Object_SetDrawOrder(handle, order);
+  return 0;
+}
+
+static int l_Dnh_Object_GetDrawOrder(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Dnh_Object_GetDrawOrder(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Object_BringToFront(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Object_BringToFront(handle);
+  return 0;
+}
+
+static int l_Dnh_Object_SendToBack(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Object_SendToBack(handle);
+  return 0;
+}
+
+static int l_Dnh_Object_BringInFrontOf(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t target = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Dnh_Object_BringInFrontOf(handle, target);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Object_SendBehind(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t target = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Dnh_Object_SendBehind(handle, target);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Object_SetVisible(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t visible = luau::checkInteger<int32_t>(L, 2);
@@ -3977,6 +4019,12 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Object_SetZTest", l_Dnh_Object_SetZTest},
   {"Dnh_Object_SetCullingMode", l_Dnh_Object_SetCullingMode},
   {"Dnh_Object_SetRenderLayer", l_Dnh_Object_SetRenderLayer},
+  {"Dnh_Object_SetDrawOrder", l_Dnh_Object_SetDrawOrder},
+  {"Dnh_Object_GetDrawOrder", l_Dnh_Object_GetDrawOrder},
+  {"Dnh_Object_BringToFront", l_Dnh_Object_BringToFront},
+  {"Dnh_Object_SendToBack", l_Dnh_Object_SendToBack},
+  {"Dnh_Object_BringInFrontOf", l_Dnh_Object_BringInFrontOf},
+  {"Dnh_Object_SendBehind", l_Dnh_Object_SendBehind},
   {"Dnh_Object_SetVisible", l_Dnh_Object_SetVisible},
   {"Dnh_Object_SetRelativeObject", l_Dnh_Object_SetRelativeObject},
   {"Dnh_Object_ResetRelativeObject", l_Dnh_Object_ResetRelativeObject},

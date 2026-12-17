@@ -1,6 +1,7 @@
 #include "DxScriptInterop.hpp"
 
 #include <atomic>
+#include <cmath>
 
 #include "../ScriptWorld.hpp"
 
@@ -45,6 +46,7 @@ void Dnh_Script_ShowError(const char *textUtf8) {
 //****************************************************************************
 int32_t ScriptObjectRegistry::add(Rc<DxScriptRenderObject> obj) {
   const int32_t handle = mNextHandle++;
+  mDrawSequence.add(*obj);
   mObjects.emplace(handle, MOVE(obj));
   mOrder.push_back(handle);
   return handle;
@@ -60,6 +62,42 @@ DxScriptRenderObject *ScriptObjectRegistry::get(const int32_t handle) {
 Weak<DxScriptRenderObject> ScriptObjectRegistry::getWeak(const int32_t handle) {
   const auto itr = mObjects.find(handle);
   return itr != mObjects.end() ? Weak<DxScriptRenderObject>(itr->second) : Weak<DxScriptRenderObject>();
+}
+
+Vec<DxScriptObjectBase *> ScriptObjectRegistry::living() const {
+  Vec<DxScriptObjectBase *> objects;
+  objects.reserve(mObjects.size());
+  for (const int32_t handle : mOrder)
+    if (const auto itr = mObjects.find(handle); itr != mObjects.end()) objects.push_back(itr->second.get());
+  return objects;
+}
+
+bool ScriptObjectRegistry::bringToFront(const int32_t handle) {
+  DxScriptRenderObject *obj = get(handle);
+  if (obj) mDrawSequence.bringToFront(*obj, living());
+  return obj != nullptr;
+}
+
+bool ScriptObjectRegistry::sendToBack(const int32_t handle) {
+  DxScriptRenderObject *obj = get(handle);
+  if (obj) mDrawSequence.sendToBack(*obj, living());
+  return obj != nullptr;
+}
+
+bool ScriptObjectRegistry::bringInFrontOf(const int32_t handle, const int32_t target) {
+  DxScriptRenderObject *obj = get(handle);
+  const DxScriptRenderObject *beside = get(target);
+  if (!obj || !beside || obj == beside) return false;
+  mDrawSequence.bringInFrontOf(*obj, *beside, living());
+  return true;
+}
+
+bool ScriptObjectRegistry::sendBehind(const int32_t handle, const int32_t target) {
+  DxScriptRenderObject *obj = get(handle);
+  const DxScriptRenderObject *beside = get(target);
+  if (!obj || !beside || obj == beside) return false;
+  mDrawSequence.sendBehind(*obj, *beside, living());
+  return true;
 }
 
 void ScriptObjectRegistry::renderAll() {
@@ -245,6 +283,31 @@ void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const 
     obj->SetRenderLayer(static_cast<RenderLayer>(layer));
     obj->SetRenderSubLayer(static_cast<u16>(renderPriority));
   }
+}
+
+void Dnh_Object_SetDrawOrder(const int32_t handle, const double order) {
+  if (DxScriptRenderObject *obj = getObject(handle)) {
+    DrawKey key = obj->GetDrawKey();
+    key.order = std::isnan(order) ? 0.0 : order; // (a NaN has no place in an order)
+    obj->SetDrawKey(key);
+  }
+}
+
+double Dnh_Object_GetDrawOrder(const int32_t handle) {
+  const DxScriptRenderObject *obj = getObject(handle);
+  return obj ? obj->GetDrawKey().order : 0.0;
+}
+
+void Dnh_Object_BringToFront(const int32_t handle) { engine().scriptWorld().objects().bringToFront(handle); }
+
+void Dnh_Object_SendToBack(const int32_t handle) { engine().scriptWorld().objects().sendToBack(handle); }
+
+int32_t Dnh_Object_BringInFrontOf(const int32_t handle, const int32_t target) {
+  return engine().scriptWorld().objects().bringInFrontOf(handle, target) ? 1 : 0;
+}
+
+int32_t Dnh_Object_SendBehind(const int32_t handle, const int32_t target) {
+  return engine().scriptWorld().objects().sendBehind(handle, target) ? 1 : 0;
 }
 
 void Dnh_Object_SetVisible(const int32_t handle, const int32_t visible) {

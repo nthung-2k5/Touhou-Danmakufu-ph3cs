@@ -222,14 +222,55 @@ public abstract partial class DanmakufuObject
     /// </summary>
     public string? DrawLayer
     {
-        get;
+        get => _drawLayer;
         set
         {
             ArgumentNullException.ThrowIfNull(value);
             (RenderLayer layer, int order) = Layers.Place(value);
-            field = value;
+            _drawLayer = value;
             Dnh_Object_SetRenderLayer(Handle, (int)layer, order);
         }
+    }
+
+    private string? _drawLayer;
+
+    /// <summary>
+    /// The object's place among the others on its <see cref="DrawLayer"/>: a higher number is in front (any number; 0 at first). Equal
+    /// ones are drawn in the order they were made, unless <see cref="BringToFront"/>, <see cref="SendToBack"/>,
+    /// <see cref="BringInFrontOf"/> or <see cref="SendBehind"/> moved them. Bullets, items, enemies and the player are drawn just in front
+    /// of the 0s of their layer. It only decides what covers what: objects are updated in the order they were made all the same.
+    /// </summary>
+    public double DrawOrder
+    {
+        get => Dnh_Object_GetDrawOrder(Handle);
+        set => Dnh_Object_SetDrawOrder(Handle, value);
+    }
+
+    /// <summary>
+    /// Puts the object in front of every other one on its layer; it takes the highest <see cref="DrawOrder"/> there, nobody else's
+    /// changes. Done once: what is made or moved later can go in front of it again.
+    /// </summary>
+    public void BringToFront() => Dnh_Object_BringToFront(Handle);
+
+    /// <summary>Puts the object behind every other one on its layer; it takes the lowest <see cref="DrawOrder"/> there. Done once, as <see cref="BringToFront"/>.</summary>
+    public void SendToBack() => Dnh_Object_SendToBack(Handle);
+
+    /// <summary>
+    /// Puts the object just in front of <paramref name="target"/>, joining its <see cref="DrawLayer"/> and its <see cref="DrawOrder"/>.
+    /// Done once: it does not follow the target afterwards. Nothing happens if the target was deleted.
+    /// <code>label.BringInFrontOf(panel);</code>
+    /// </summary>
+    public void BringInFrontOf(DanmakufuObject target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (Dnh_Object_BringInFrontOf(Handle, target.Handle) != 0) _drawLayer = target._drawLayer;
+    }
+
+    /// <summary>Puts the object just behind <paramref name="target"/>, joining its layer and its <see cref="DrawOrder"/>. Done once, as <see cref="BringInFrontOf"/>.</summary>
+    public void SendBehind(DanmakufuObject target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (Dnh_Object_SendBehind(Handle, target.Handle) != 0) _drawLayer = target._drawLayer;
     }
 
     /// <summary>Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves.</summary>

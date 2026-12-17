@@ -27,7 +27,8 @@ camera moves it, and where it sits among the other names of its space. The space
   which stay put;
 - `Screen` (`screen`), over everything, in screen pixels: `overlay`, `menu`, `menu.highlight`, `transition`.
 
-Objects on the same name are drawn in the order they were made; a new object is drawn with the bullets until it gets a name.
+Objects on the same name are drawn in the order they were made, unless a script [moves them](#order-within-a-layer); a new object is
+drawn with the bullets until it gets a name.
 
 A game adds its own names next to these:
 
@@ -54,6 +55,25 @@ The functions that work on several layers at once take a **range**:
 They are `RenderTexture.Render(target, range)`, `RenderTexture.SetVisible(range, false)` and `RenderTexture.ShowAll()` (Luau:
 `render`, `setVisible`, `showAll`). `Stage.SetShotDrawLayers(shots, items)` / `Stage.setShotDrawLayers` moves the shots and items
 made from then on to other frame names.
+
+### Order within a layer
+
+| | C# | Luau |
+| --- | --- | --- |
+| a number, higher in front (0 at first) | `sprite.DrawOrder = 5` | `sprite.drawOrder = 5` |
+| in front of everything on its layer | `sprite.BringToFront()` | `sprite:bringToFront()` |
+| behind everything on its layer | `sprite.SendToBack()` | `sprite:sendToBack()` |
+| just in front of another object | `label.BringInFrontOf(panel)` | `label:bringInFrontOf(panel)` |
+| just behind another object | `shadow.SendBehind(panel)` | `shadow:sendBehind(panel)` |
+
+Objects with the same number are drawn in the order they were made. The four calls are done once: an object does not follow the one it
+was put next to, and what is made later is in front of both. `BringToFront` and `SendToBack` take the highest or lowest number on the
+layer; the other two join the target's layer and its number. No other object's number changes.
+
+This is for the objects a script makes to draw with (sprites, text, meshes ...). Bullets, items, enemies and the player are drawn by
+the engine, just in front of the 0s of their layer: a sprite on `bullets` covers the bullets with a number above 0, not with
+`BringToFront()` among 0s. To put things between them, use a layer. The order decides only what covers what: objects are updated in
+the order they were made, so a replay does not change. 3D objects that test and write depth still hide each other by distance.
 
 ## Sprite animations
 

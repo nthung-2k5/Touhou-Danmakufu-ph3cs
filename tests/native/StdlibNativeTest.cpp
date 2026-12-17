@@ -102,6 +102,8 @@ int record(lua_State *L, const char *name) {
   X(Stg_Col_AreIntersecting) X(Dnh_Camera_SetYaw) X(Dnh_Camera_SetPitch) X(Dnh_Camera_SetRoll) X(Dnh_Camera_SetMode) \
   X(Dnh_Camera_SetLookAt) X(Dnh_Camera_SetPerspectiveClip) X(Dnh_Camera_GetPosition) X(Dnh_Camera_GetAngles) \
   X(Dnh_Camera_GetMatrix) X(Dnh_Camera_Set) X(Dnh_Camera2D_Set) X(Dnh_Camera2D_Get) X(Dnh_Camera2D_Reset) X(Dnh_Camera2D_GetMatrix) \
+  X(Dnh_Object_SetRenderLayer) X(Dnh_Object_SetDrawOrder) X(Dnh_Object_GetDrawOrder) X(Dnh_Object_BringToFront) \
+  X(Dnh_Object_SendToBack) X(Dnh_Object_BringInFrontOf) X(Dnh_Object_SendBehind) \
   X(Dnh_Object_SetTextureFilter) X(Dnh_Object_GetType) X(Dnh_Object_GetExistFrame) \
   X(Dnh_Primitive_GetVertex) X(Dnh_Primitive_SetVertexColor) X(Dnh_SpriteList2D_SetAutoClearVertexCount)                    \
   X(Dnh_Text_SetTransCenter) X(Dnh_Text_SetAutoTransCenter) X(Dnh_Text_GetLineCount) X(Dnh_Text_GetLineLength)              \
@@ -248,6 +250,37 @@ TEST_CASE("trajectories: the ribbon's settings reach the engine") {
   CHECK(gCalls == Lines{"Dnh_Trajectory3D_Create()", "Dnh_Trajectory3D_SetInitialLine(5, 1, 2, 3, 4, 5, 0)",
                         "Dnh_Trajectory3D_SetAlphaVariation(5, 1)", "Dnh_Trajectory3D_SetComplementCount(5, 4)",
                         "Dnh_Trajectory3D_GetPointCount(5)"});
+}
+
+TEST_CASE("render objects: the draw order, and moving to the front and the back") {
+  gAnswers = {{"Dnh_Sprite2D_Create", 3}, {"Dnh_Text_Create", 4}, {"Dnh_Object_GetDrawOrder", 2.5}, {"Dnh_Object_BringInFrontOf", 1}};
+  const Lines log = run(R"lua(
+    local Objects = require("@std/objects")
+    local panel = Objects.Sprite2D.new { drawLayer = "hud" }
+    local label = Objects.Text.new()
+    label.drawOrder = 1.5
+    print(label.drawOrder)
+    label:bringToFront()
+    label:sendToBack()
+    label:sendBehind(panel) -- (answers 0 here: the engine did not move it)
+    print(label.drawLayer)
+    label:bringInFrontOf(panel)
+    print(label.drawLayer)
+
+    local enemy = require("@std/shot").fromHandle(3)
+    print((pcall(label.bringInFrontOf, label, enemy)), (pcall(label.sendBehind, label, nil)))
+    print(select(2, pcall(label.bringInFrontOf, label, enemy)))
+  )lua");
+  REQUIRE_MESSAGE(log.size() == 5, join(log));
+  CHECK(log[0] == "2.5");
+  CHECK(log[1] == "nil");
+  CHECK(log[2] == "hud");
+  CHECK(log[3] == "false\tfalse");
+  CHECK_MESSAGE(log[4].contains("bringInFrontOf needs another render object"), log[4]);
+  const Lines expected{"Dnh_Sprite2D_Create()", "Dnh_Object_SetRenderLayer(3, 1, 70)", "Dnh_Text_Create()",
+                       "Dnh_Object_SetDrawOrder(4, 1.5)", "Dnh_Object_GetDrawOrder(4)", "Dnh_Object_BringToFront(4)",
+                       "Dnh_Object_SendToBack(4)", "Dnh_Object_SendBehind(4, 3)", "Dnh_Object_BringInFrontOf(4, 3)"};
+  CHECK_MESSAGE(gCalls == expected, join(gCalls));
 }
 
 TEST_CASE("stage: the frame rate, and the count of numbers drawn from the stage's generator") {

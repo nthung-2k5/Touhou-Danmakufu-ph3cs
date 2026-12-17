@@ -803,6 +803,11 @@ sprite.position = Types.vec3(x, y, 0)
 | `filterMip` | `number` |  |
 | `setTextureFilter` | `(self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
 | `drawLayer` | `string?` | Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". nil (drawn with the bullets) until set. |
+| `drawOrder` | `number` | The object's place among the others on its draw layer: a higher number is in front (0 at first). Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer. |
+| `bringToFront` | `(self: DanmakufuObject) -> ()` | In front of every other object on its layer (it takes the highest drawOrder there). Done once: what is made or moved later can go in front of it again. |
+| `sendToBack` | `(self: DanmakufuObject) -> ()` | Behind every other object on its layer (it takes the lowest drawOrder there). Done once. |
+| `bringInFrontOf` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just in front of `target`, another render object, joining its layer and its drawOrder. Done once: it does not follow the target afterwards. |
+| `sendBehind` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just behind `target`, another render object, joining its layer and its drawOrder. Done once. |
 
 ### Type `ObjectOptions`
 
@@ -823,6 +828,7 @@ What the creators take: any property of the object being made.
 | `zTest` | `boolean?` |  |
 | `cullingMode` | `number?` |  |
 | `drawLayer` | `string?` |  |
+| `drawOrder` | `number?` |  |
 | `visible` | `boolean?` |  |
 | `relativeObject` | `DanmakufuObject?` |  |
 | `sourceRect` | `Types.Rect?` |  |

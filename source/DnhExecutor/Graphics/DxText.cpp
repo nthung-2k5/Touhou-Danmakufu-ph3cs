@@ -314,7 +314,7 @@ private:
 //*******************************************************************
 // TextRenderObject
 //*******************************************************************
-void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
+void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer, const DrawKey &drawKey) {
   if (mSprites.empty()) return;
 
   if (!mGroupMatrix) mGroupMatrix = std::make_shared<mat4>();
@@ -335,6 +335,7 @@ void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer) {
     sprite->transform.relativeMatrix = mGroupMatrix;
     sprite->layer = layer;
     sprite->subLayer = subLayer;
+    sprite->drawKey = drawKey;
     engine().frameRenderer().layers().enqueue(*sprite);
   }
 }

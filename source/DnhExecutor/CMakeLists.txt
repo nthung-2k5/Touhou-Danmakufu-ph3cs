@@ -75,6 +75,8 @@ add_library(DnhEngine STATIC
     Scene/TitleScene.hpp
     Utility/InputBindings.hpp
 
+    Objects/DrawSequence.cpp
+    Objects/DrawSequence.hpp
     Objects/DxObject.cpp
     Objects/DxObject.hpp
     Objects/DxUtility.cpp

@@ -37,6 +37,7 @@ protected:
   bool bHasCleanUp_ = false; // HasCleanUp(), noted when the manager activates the object
   RenderLayer layer_{RenderLayer::World};
   u16 subLayer_{0};
+  DrawKey drawKey_;
 
   uint32_t frameExist_;
 
@@ -78,13 +79,18 @@ public:
 
   // Replaces the legacy flat 0..100 render-priority bucket (Obj_SetRenderPriority/I) with
   // the (RenderLayer, subLayer) scheme - see Graphics/RenderLayer.hpp.
-  RenderLayer GetRenderLayer() { return layer_; }
+  RenderLayer GetRenderLayer() const { return layer_; }
 
   void SetRenderLayer(RenderLayer layer) { layer_ = layer; }
 
-  u16 GetRenderSubLayer() { return subLayer_; }
+  u16 GetRenderSubLayer() const { return subLayer_; }
 
   void SetRenderSubLayer(u16 subLayer) { subLayer_ = subLayer; }
+
+  // Its place among the objects of its sub-layer (DrawSequence sets the ranks)
+  const DrawKey &GetDrawKey() const { return drawKey_; }
+
+  void SetDrawKey(const DrawKey &key) { drawKey_ = key; }
 
   uint32_t GetExistFrame() { return frameExist_; }
 
