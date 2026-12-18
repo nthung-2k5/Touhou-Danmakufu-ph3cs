@@ -23,12 +23,17 @@ The host, its tests, the samples, ExRumia and the default player live in `manage
 | `managed/Danmakufu.Host` | the script API (`Danmakufu.Host.dll`) and the scheduler, the stage framework and the host entry points |
 | `managed/Danmakufu.Host.Tests` | the managed unit tests: `dotnet test managed/Danmakufu.Host.Tests` |
 | `managed/Danmakufu.Sdk` | the project SDK's source (`Sdk/Sdk.props`, `Sdk/Sdk.targets`) |
+| `managed/Danmakufu.Analyzers`, `managed/Danmakufu.Analyzers.CodeFixes` | the scripts' compiler plug-in ([Assets and build checks](build-checks.md)): the assets generator, the analyzers, their code fixes, and `build/Danmakufu.Host.targets`, which hands the assets to the generator; all of it goes into the `Danmakufu.Host` package |
+| `managed/Danmakufu.Analyzers.Tests` | its tests, which compile snippets in memory: `dotnet test managed/Danmakufu.Analyzers.Tests` |
 | `managed/Templates/danmakufu-script` | the `dotnet new` template |
 | `managed/Samples/HelloSprite` | the smallest script |
 | `managed/Scripts/ExRumia`, `managed/Scripts/DefaultPlayer` | the ExRumia stage and package, and the default player |
 
 The scripts in the repository reference `Danmakufu.Host` as a project, not through the SDK, without copying it
-(`<Private>false</Private>`, `<ExcludeAssets>runtime</ExcludeAssets>`): see `managed/Samples/HelloSprite/HelloSprite.csproj`.
+(`<Private>false</Private>`, `<ExcludeAssets>runtime</ExcludeAssets>`): see `managed/Samples/HelloSprite/HelloSprite.csproj`. They get
+the compiler plug-in from its projects by importing `managed/Danmakufu.Analyzers/build/UseFromSource.targets`, and declare their assets
+as `DanmakufuAsset` items; ExRumia's and the default player's pictures are in the local `game-assets/` folder, which CI does not have,
+and that is fine: only `.anim` files and sheets are read when building, the other assets only give their paths.
 
 A change to the public API needs a new `DanmakufuApiVersion` in `managed/Danmakufu.Version.props` and in the template's `.csproj` (a test
 checks they agree): NuGet keeps a package version it has seen once in its cache, so a project would go on building against the old API

@@ -152,6 +152,11 @@ jobs:
         if: matrix.dotnet == 'ON'
         run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
 
+      # The C# scripts' compiler plug-in: the assets generator, the task and replay analyzers, their code fixes
+      - name: Analyzer tests
+        if: matrix.dotnet == 'ON'
+        run: dotnet test managed/Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj -c ${{ matrix.managed }} --nologo
+
   windows-msvc:
     name: windows-msvc (${{ matrix.label }})
     runs-on: windows-2025
@@ -245,6 +250,11 @@ jobs:
         if: matrix.dotnet == 'ON'
         run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
 
+      # The C# scripts' compiler plug-in: the assets generator, the task and replay analyzers, their code fixes
+      - name: Analyzer tests
+        if: matrix.dotnet == 'ON'
+        run: dotnet test managed/Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj -c ${{ matrix.managed }} --nologo
+
   linux-gcc:
     name: linux-gcc (${{ matrix.label }})
     runs-on: ubuntu-24.04
@@ -335,6 +345,11 @@ jobs:
       - name: Managed tests
         if: matrix.dotnet == 'ON'
         run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
+
+      # The C# scripts' compiler plug-in: the assets generator, the task and replay analyzers, their code fixes
+      - name: Analyzer tests
+        if: matrix.dotnet == 'ON'
+        run: dotnet test managed/Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj -c ${{ matrix.managed }} --nologo
 
   macos-clang:
     name: macos-clang (${{ matrix.label }})
@@ -428,3 +443,8 @@ jobs:
       - name: Managed tests
         if: matrix.dotnet == 'ON'
         run: dotnet test managed/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj -c ${{ matrix.managed }} --nologo
+
+      # The C# scripts' compiler plug-in: the assets generator, the task and replay analyzers, their code fixes
+      - name: Analyzer tests
+        if: matrix.dotnet == 'ON'
+        run: dotnet test managed/Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj -c ${{ matrix.managed }} --nologo

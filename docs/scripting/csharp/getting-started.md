@@ -11,6 +11,7 @@ The rest of the C# documentation:
 | --- | --- |
 | [Scripts and tasks](scripts-and-tasks.md) | `[Script]`, tasks and `Yield`, `Wait.All` / `Wait.Any`, stopping a task, tasks that belong to an object, `Result<T>`, `async DanmakuTask`, scenes, cleaning up |
 | [The stage](the-stage.md) | stage objects, firing bullets and emitters, events, boss events, pausing, players, common data, textures, fonts, sound, degrees |
+| [Assets and build checks](build-checks.md) | the generated `Assets` class (and the classes of `.anim` files and named sheets), and what the build reports: frame-task and replay mistakes |
 | [Hosting](hosting.md) | how the engine runs .NET, working on the engine's own C# side, the replay tests, limits |
 | [API reference (C#)](api-reference.md) | every public type and member of `Danmakufu.Host` (the same documentation the editor shows) |
 | [The engine](../engine.md) | what C# and Luau share: coordinates, draw layers, `.anim` files, hit areas, the stage events, replays, `th_dnh.def`, script errors |
@@ -157,6 +158,8 @@ Every setting of the SDK is an MSBuild property: set it in the `.csproj`, or for
 | `DanmakufuWarnNoEngine` | `true` | `false` silences the `DMK0001` warning when no engine is found |
 | `DanmakufuDeployDir` | `<engine>/script/<AssemblyName>/` | where `DanmakufuDeploy` copies the output |
 | `DanmakufuAssetsFolder` | `assets` | the folder copied next to the DLL ([Assets](#assets)) |
+| `DanmakufuGenerateAssets` | `true` | `false` leaves the folder's files out of the generated `Assets` class ([Assets and build checks](build-checks.md)) |
+| `DanmakufuAssetsClass` | `Assets` | the name of that class |
 | `DanmakufuReferenceHost` | `true` | `false` leaves out the reference to the `Danmakufu.Host` package, for a project that brings its own |
 
 `DanmakufuApiVersion` is the scripting API version of the SDK in use ([API versions](#api-versions)); read it, do not set it.
@@ -167,7 +170,12 @@ The template has an `assets/` folder; everything under it (subfolders too) is co
 `assets/` part: `assets/boss.png` becomes `bin/Debug/boss.png` and `assets/sfx/shot.wav` becomes `bin/Debug/sfx/shot.wav` (and
 `<engine>/script/MyAttack/boss.png` once deployed). The same goes for sounds, models and data files.
 
-In a script, stage or boss step, load a file with the script's own folder: `sprite.SetTexture(ScriptDirectory + "boss.png")`.
+Every one of those files is also a member of the generated `Assets` class, with its full path: `sprite.SetTexture(Assets.Boss_png)`,
+`Sound.PlaySe(Assets.Sfx.Shot_wav)`. It works anywhere (a player script, a static field), and a file that is renamed or removed fails
+the build where it is used. An `.anim` file also gets a class of its clips and values, and a sheet that names its graphics a class of
+their ids: see [Assets and build checks](build-checks.md).
+
+The path can also be built by hand from the script's own folder: `sprite.SetTexture(ScriptDirectory + "boss.png")`.
 `ScriptDirectory` belongs to a script instance and is empty in a constructor; where there is none (a static field initializer, a static
 helper, a player script) ask for the DLL's folder by its assembly:
 `static readonly string Dir = Scheduler.DirectoryOf(typeof(MyAttack).Assembly);` (ending with `/`: relative to the engine folder for a

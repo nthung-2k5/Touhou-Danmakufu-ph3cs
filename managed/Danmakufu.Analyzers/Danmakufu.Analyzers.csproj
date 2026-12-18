@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The compiler plug-in of C# scripts, shipped in the Danmakufu.Host package (analyzers/dotnet/cs/):
+      - AssetsGenerator: the Assets class (one path per declared asset), and a class per sprite animation (.anim: its clips and
+        values) and per shot or item sheet (its named graphics). build/Danmakufu.Host.targets hands it the assets.
+      - the analyzers: frame tasks that can never work (a loop that never waits, a .NET Task inside a DanmakuTask and the other way
+        round, a routine that is called and thrown away) and code that makes a replay play differently (Random, the clock, threads).
+    Built against an old Roslyn on purpose: a compiler older than the one an analyzer was built against does not load it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Danmakufu.Analyzers</RootNamespace>
+    <!-- RS2008: release tracking files are for analyzers published on their own; these go out with the API they belong to -->
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Danmakufu.Analyzers.CodeFixes" />
+    <InternalsVisibleTo Include="Danmakufu.Analyzers.Tests" />
+  </ItemGroup>
+
+</Project>

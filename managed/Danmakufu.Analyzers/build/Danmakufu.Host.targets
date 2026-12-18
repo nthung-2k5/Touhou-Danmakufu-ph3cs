@@ -1,0 +1,41 @@
+<Project>
+
+  <!--
+    Hands a script's assets to the generator of Danmakufu.Analyzers, which writes the Assets class (and a class per sprite animation
+    and per sheet with named graphics). NuGet imports this file into every project that references the Danmakufu.Host package
+    (build/Danmakufu.Host.targets); the scripts of this repository import it from here (UseFromSource.targets).
+
+    An asset is a DanmakufuAsset item, with the path it is served at next to the DLL:
+      <DanmakufuAsset Include="art/boss.png" AssetPath="img/boss.png" />   Assets.Img.Boss_png = <DLL folder>img/boss.png
+    Without AssetPath, its Link, else its file name. Danmakufu.Sdk declares everything under assets/ this way. The file only has to
+    exist for the generator to read it: .anim files and sheets (.txt) are read, everything else gives only its path.
+    Optional: ClassName on an .anim or a sheet (the name of its class), DanmakufuAssetsClass for the Assets class itself.
+  -->
+  <ItemGroup>
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="DanmakufuAssetPath" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="DanmakufuClassName" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="DanmakufuAssetsClass" />
+  </ItemGroup>
+
+  <Target Name="_DanmakufuAssetsToCompiler" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'@(DanmakufuAsset)' != ''">
+    <ItemGroup>
+      <!-- One item per file: one the project declares itself wins over the SDK's item for the same file of the assets folder -->
+      <_DanmakufuDeclared Include="@(DanmakufuAsset->'%(FullPath)')" Condition="'%(DanmakufuAsset.DanmakufuFromFolder)' != 'true'" />
+      <_DanmakufuFromFolder Include="@(DanmakufuAsset->'%(FullPath)')" Condition="'%(DanmakufuAsset.DanmakufuFromFolder)' == 'true'" />
+      <_DanmakufuFromFolder Remove="@(_DanmakufuDeclared)" />
+      <_DanmakufuAsset Include="@(_DanmakufuDeclared);@(_DanmakufuFromFolder)" />
+      <_DanmakufuDeclared Remove="@(_DanmakufuDeclared)" />
+      <_DanmakufuFromFolder Remove="@(_DanmakufuFromFolder)" />
+      <_DanmakufuAsset Condition="'%(_DanmakufuAsset.AssetPath)' == ''">
+        <AssetPath>%(_DanmakufuAsset.Link)</AssetPath>
+      </_DanmakufuAsset>
+      <_DanmakufuAsset Condition="'%(_DanmakufuAsset.AssetPath)' == ''">
+        <AssetPath>%(_DanmakufuAsset.Filename)%(_DanmakufuAsset.Extension)</AssetPath>
+      </_DanmakufuAsset>
+      <AdditionalFiles Include="@(_DanmakufuAsset)" DanmakufuAssetPath="%(_DanmakufuAsset.AssetPath)" DanmakufuClassName="%(_DanmakufuAsset.ClassName)" />
+      <_DanmakufuAsset Remove="@(_DanmakufuAsset)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

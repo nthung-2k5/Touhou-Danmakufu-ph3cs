@@ -14,6 +14,18 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
 
+  <!--
+    Its assets, for the Assets class: the CMake build puts them next to the DLL (the .anim from luau/script/ExRumia, the pictures
+    from the local game-assets folder). Only the .anim is read when building: the pictures may be missing, as they are on CI.
+  -->
+  <ItemGroup>
+    <DanmakufuAsset Include="..\..\..\luau\script\ExRumia\ExRumia.anim" />
+    <DanmakufuAsset Include="..\..\..\game-assets\script\ExRumia\ExRumia.png" />
+    <DanmakufuAsset Include="..\..\..\game-assets\script\ExRumia\Title.png" />
+  </ItemGroup>
+
+  <Import Project="..\..\Danmakufu.Analyzers\build\UseFromSource.targets" />
+
   <ItemGroup>
     <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj">
       <Private>false</Private>

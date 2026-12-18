@@ -6,6 +6,9 @@
     <Project Path="Scripts/DefaultPlayer/DefaultPlayer.csproj" />
     <Project Path="Scripts/ExRumia/ExRumia.csproj" />
   </Folder>
+  <Project Path="Danmakufu.Analyzers.CodeFixes/Danmakufu.Analyzers.CodeFixes.csproj" />
+  <Project Path="Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj" />
+  <Project Path="Danmakufu.Analyzers/Danmakufu.Analyzers.csproj" />
   <Project Path="Danmakufu.ApiReference/Danmakufu.ApiReference.csproj" />
   <Project Path="Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj" />
   <Project Path="Danmakufu.Host/Danmakufu.Host.csproj" />

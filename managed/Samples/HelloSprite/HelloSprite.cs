@@ -21,7 +21,7 @@ public sealed class HelloSpriteScript : DanmakufuScript
     private Sprite2D NewSprite()
     {
         var sprite = new Sprite2D { SourceRect = new RectF(0, 0, 64, 64), DestRect = new RectF(-32, -32, 64, 64) };
-        sprite.SetTexture(ScriptDirectory + "HelloSprite.png");
+        sprite.SetTexture(Assets.HelloSprite_png);
         return sprite;
     }
 
@@ -43,7 +43,7 @@ public sealed class HelloSpriteScript : DanmakufuScript
     public override IEnumerable<Yield> MainLoop()
     {
         // Load the picture in the background first: the game keeps running while it decodes, and the sprites below find it ready
-        Texture.PreloadAsync(ScriptDirectory + "HelloSprite.png");
+        Texture.PreloadAsync(Assets.HelloSprite_png);
         yield return Wait.Until(() => Texture.Pending == 0);
 
         Sprite2D sprite = NewSprite();

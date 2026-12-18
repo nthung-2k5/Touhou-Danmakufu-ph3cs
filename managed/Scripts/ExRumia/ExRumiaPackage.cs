@@ -41,7 +41,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
             if (title == TitleChoice.Replay)
             {
                 ReplayFile? selected = null;
-                await ReplayScenes.Select(_store, ScriptDirectory + "Title.png", file => selected = file);
+                await ReplayScenes.Select(_store, Assets.Title_png, file => selected = file);
                 if (selected is null) continue; // back to the title
 
                 await PlayStages(selected);
@@ -54,7 +54,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
                 (bool cleared, List<StageReplay> recorded) = await PlayStages(null);
                 end = await EndScene(cleared);
 
-                if (end == EndChoice.SaveReplay) await ReplayScenes.Save(_store, ScriptDirectory + "Title.png", MakeReplay(recorded));
+                if (end == EndChoice.SaveReplay) await ReplayScenes.Save(_store, Assets.Title_png, MakeReplay(recorded));
             } while (end == EndChoice.Retry);
         }
     }
@@ -134,7 +134,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
     private Sprite2D Background()
     {
         var image = new Sprite2D { DrawLayer = "backdrop" };
-        image.SetTexture(ScriptDirectory + "Title.png");
+        image.SetTexture(Assets.Title_png);
         image.SourceRect = new RectF(0, 0, 640, 480);
         image.DestRect = new RectF(0, 0, 640, 480);
         return image;
@@ -143,7 +143,9 @@ public sealed class ExRumiaPackage : DanmakufuScript
     // What the run just played, ready to be saved
     private static ReplayFile MakeReplay(List<StageReplay> recorded)
     {
+#pragma warning disable DMK2007 // the date shown in the replay list: it never changes what happens in a stage
         var file = new ReplayFile { PlayerName = PlayerName, Date = DateTime.Now };
+#pragma warning restore DMK2007
         foreach (StageReplay stage in recorded)
         {
             file.Stages.Add(stage);

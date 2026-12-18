@@ -7,25 +7,25 @@ namespace MyScript;
 /// keys; this script follows what happens to it through the stage's signals (<c>Events.PlayerSpell</c>, <c>Events.PlayerHit</c>, ...). It is listed by the player-select
 /// screen, and a stage uses the one chosen there.
 ///
-/// It borrows the picture and the shot sheet of the engine's default player (Rumia), so that it plays at once: replace
-/// <see cref="Assets"/> with your own files: put them in this project's assets/ folder, which the build copies next to the DLL, and
-/// load them from the DLL's folder. A player has no <c>ScriptDirectory</c>; ask for its assembly's folder instead:
-/// <c>private static readonly string Assets = Scheduler.DirectoryOf(typeof(MyPlayer).Assembly);</c>
+/// It borrows the picture and the shot sheet of the engine's default player (Rumia), so that it plays at once. To use your own
+/// files, put them in this project's assets/ folder: the build copies them next to the DLL and the generated <c>Assets</c> class
+/// has a member with the full path of each (<c>assets/me.png</c> is <c>Assets.Me_png</c>), so drop <see cref="DefaultPlayerFolder"/>
+/// and write <c>Player.SetTexture(Assets.Me_png)</c>.
 /// </summary>
 [Script(ScriptType.Player, Title = "MyScript", Text = "Three shots forward, a bomb that clears the screen", ReplayName = "MyScript")]
 public sealed class MyPlayer : PlayerScript
 {
-    private const string Assets = "script/player/default_player/";
+    private const string DefaultPlayerFolder = "script/player/default_player/";
 
     // The standing pose of Default_Player_Rumia.png (left / top / right / bottom)
     private static readonly RectF Pose = RectF.FromLTRB(1, 5, 49, 60);
 
     public override void Create()
     {
-        Shot.LoadPlayerShotData(Assets + "Default_Player_RumiaShotData.txt");
+        Shot.LoadPlayerShotData(DefaultPlayerFolder + "Default_Player_RumiaShotData.txt");
 
         Player = Player.Create();
-        Player.SetTexture(Assets + "Default_Player_Rumia.png");
+        Player.SetTexture(DefaultPlayerFolder + "Default_Player_Rumia.png");
         Player.SetSourceRect(Pose);
         Player.SetDestRect(new RectF(-Pose.Width / 2, -Pose.Height / 2, Pose.Width, Pose.Height));
         Player.Collider(Collider.Circle(1), graze: 20); // a hit circle of radius 1, and a graze ring 20 outside it

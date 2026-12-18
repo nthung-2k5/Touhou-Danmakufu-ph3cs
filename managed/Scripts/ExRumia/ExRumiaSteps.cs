@@ -11,7 +11,7 @@ public abstract class ExRumiaStep : BossStep
     public override void Initialize()
     {
         // Her pose follows how she moves: the animation file picks it every frame
-        Boss.Animate(ScriptDirectory + "ExRumia.anim");
+        Boss.Animate(ExRumiaAnim.Path);
 
         // Work belongs to the boss: it ends with her
         AddTask(Work(), owner: Boss);
@@ -108,7 +108,7 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
     {
         Boss.SetDamageRate(0.1, 0.1); // takes only 10% damage
         base.Initialize();
-        Boss.Anim.Set("spell", true); // standing still she poses calm, unless concentrating
+        Boss.Anim.Set(ExRumiaAnim.Values.Spell, true); // standing still she poses calm, unless concentrating
         AttachColliders(); // (the original registered the hit circles in @MainLoop, from the first frame)
     }
 
@@ -131,10 +131,10 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
             AddTask(ShotRed(180, 90));
 
             await Wait.Frames(50);
-            Boss.Anim.Set("concentrate", true);
+            Boss.Anim.Set(ExRumiaAnim.Values.Concentrate, true);
 
             await Wait.Frames(100);
-            Boss.Anim.Set("concentrate", false);
+            Boss.Anim.Set(ExRumiaAnim.Values.Concentrate, false);
         }
     }
 

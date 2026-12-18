@@ -17,6 +17,11 @@
     <None Remove="$(DanmakufuAssetsFolder)/**" />
     <None Include="$(DanmakufuAssetsFolder)/**" Exclude="$(DanmakufuAssetsFolder)/README.md" CopyToOutputDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="$(DanmakufuAssetsFolder)/README.md" Condition="Exists('$(MSBuildProjectDirectory)/$(DanmakufuAssetsFolder)/README.md')" CopyToOutputDirectory="Never" />
+    <!-- ... and each of them is a member of the generated Assets class (Danmakufu.Host's build/Danmakufu.Host.targets): its path
+         next to the DLL. A file the project declares itself (to give it a ClassName) keeps the project's item. DanmakufuGenerateAssets=false
+         leaves them out. -->
+    <DanmakufuAsset Include="$(DanmakufuAssetsFolder)/**" Exclude="$(DanmakufuAssetsFolder)/README.md" AssetPath="%(RecursiveDir)%(Filename)%(Extension)" DanmakufuFromFolder="true"
+                    Condition="'$(DanmakufuGenerateAssets)' != 'false'" />
   </ItemGroup>
 
   <!--

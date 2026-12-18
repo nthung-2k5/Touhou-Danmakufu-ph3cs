@@ -19,8 +19,6 @@ namespace DefaultPlayer;
     ReplayName = "Rumia")]
 public sealed class RumiaPlayer : PlayerScript
 {
-    private const string Dir = "script/player/default_player/";
-
     // The bomb's light is drawn just under the player's other effects (which are on "effects")
     private const string BombLayer = "player.bomb";
 
@@ -37,10 +35,10 @@ public sealed class RumiaPlayer : PlayerScript
     public override void Create()
     {
         Layers.Define(BombLayer, below: "effects");
-        Shot.LoadPlayerShotData(Dir + "Default_Player_RumiaShotData.txt");
+        Shot.LoadPlayerShotData(Assets.Default_Player_RumiaShotData_txt);
 
         Player = Player.Create();
-        Player.Animate(Dir + "Rumia.anim"); // the sprite and its lean
+        Player.Animate(RumiaAnim.Path); // the sprite and its lean
         Player.Collider(Collider.Circle(1), graze: 20); // hit circle radius 1, graze ring 20 outside it
 
         // The burst shot controller (TShot): focus narrows the spread and keeps a homing shot out, which only lives while focused
@@ -132,7 +130,7 @@ public sealed class RumiaPlayer : PlayerScript
             DrawLayer = "effects",
             Visible = false,
         };
-        ring.SetTexture(Dir + "Default_Player_MagicCircle.png");
+        ring.SetTexture(Assets.Default_Player_MagicCircle_png);
         ring.VertexCount = vertexCount;
         for (int i = 0; i < vertexCount / 2; i++)
         {
@@ -204,7 +202,7 @@ public sealed class RumiaPlayer : PlayerScript
             SourceRect = RectF.FromLTRB(192, 0, 255, 63),
             DestRect = RectF.FromLTRB(-32, -32, 32, 32),
         };
-        flash.SetTexture(Dir + "Default_Player_Rumia.png");
+        flash.SetTexture(Assets.Default_Player_Rumia_png);
 
         float alpha = 255;
         float scale = 0;
@@ -285,7 +283,7 @@ public sealed class RumiaPlayer : PlayerScript
                 BlendMode = BlendMode.AddRgb,
                 DrawLayer = BombLayer,
             };
-            fan.SetTexture(Dir + "Default_Player_RumiaSpell.png");
+            fan.SetTexture(Assets.Default_Player_RumiaSpell_png);
             fan.VertexCount = 10;
 
             float reach = bomb.Slow ? 192 : 512; // the narrow bomb has a short range
@@ -360,7 +358,7 @@ public sealed class RumiaPlayer : PlayerScript
                 DrawLayer = BombLayer,
                 AngleZ = angle,
             };
-            line.SetTexture(Dir + "Default_Player_RumiaSpell.png");
+            line.SetTexture(Assets.Default_Player_RumiaSpell_png);
             line.VertexCount = 3;
             line.SetVertexPosition(0, 0, 10, 0);
             line.SetVertexPosition(1, -10, 50, 0);

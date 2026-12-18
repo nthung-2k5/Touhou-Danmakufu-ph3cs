@@ -46,8 +46,23 @@
     <ItemGroup>
       <TfmSpecificPackageFile Include="@(IntermediateRefAssembly->'%(FullPath)')" PackagePath="ref/$(TargetFramework)" />
       <TfmSpecificPackageFile Include="@(DocFileItem->'%(FullPath)')" PackagePath="ref/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="@(DanmakufuAnalyzer->'%(FullPath)')" PackagePath="analyzers/dotnet/cs" />
     </ItemGroup>
   </Target>
+
+  <!--
+    The compiler plug-in goes into the package with the API: the analyzers and code fixes under analyzers/dotnet/cs/, and the file
+    that hands a script's assets to its generator under build/ (NuGet imports build/Danmakufu.Host.targets into the script's
+    project). Built first, but not referenced and not passed on to whoever references this project (PrivateAssets); it keeps its
+    own output folder when this project is built with `dotnet build -o`.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Danmakufu.Analyzers\Danmakufu.Analyzers.csproj" ReferenceOutputAssembly="false" OutputItemType="DanmakufuAnalyzer"
+                      PrivateAssets="all" GlobalPropertiesToRemove="OutputPath;_CommandLineDefinedOutputPath" />
+    <ProjectReference Include="..\Danmakufu.Analyzers.CodeFixes\Danmakufu.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" OutputItemType="DanmakufuAnalyzer"
+                      PrivateAssets="all" GlobalPropertiesToRemove="OutputPath;_CommandLineDefinedOutputPath" />
+    <None Include="..\Danmakufu.Analyzers\build\Danmakufu.Host.targets" Pack="true" PackagePath="build/" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- the default player is a separate script assembly that works on the stage's bookkeeping -->

@@ -19,6 +19,11 @@
 
   <ItemGroup>
     <None Include="..\..\..\luau\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Assets.HelloSprite_png -->
+    <DanmakufuAsset Include="..\..\..\luau\script\hello\HelloSprite.png" />
   </ItemGroup>
+
+  <!-- the analyzers and the assets generator, as the Danmakufu.Host package brings them to a script made from the template -->
+  <Import Project="..\..\Danmakufu.Analyzers\build\UseFromSource.targets" />
 
 </Project>

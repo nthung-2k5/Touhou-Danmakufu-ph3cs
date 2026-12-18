@@ -25,6 +25,7 @@ quick experiments and for scripts that must run sandboxed.
 | [Getting started with C#](csharp/getting-started.md) | you want a C# script running: the SDK, the `dotnet new` template and its kinds of script, run, build and deploy, assets, editors and debugging, hot reload |
 | [Scripts and tasks](csharp/scripts-and-tasks.md) | you want to understand how a C# script runs: `[Script]`, tasks and the `Yield` union, waiting for several things, `async DanmakuTask`, scenes, cleaning up |
 | [The stage](csharp/the-stage.md) | you are writing a stage, a boss or a player: stage objects, firing bullets, events, boss events, pausing, common data, textures, fonts, sound |
+| [Assets and build checks](csharp/build-checks.md) | you want the generated `Assets` class, or to know what a `DMK` warning or error from the build means |
 | [Hosting](csharp/hosting.md) | you work on the engine's own C# side: how .NET is hosted, the repository's projects, the replay tests |
 | [API reference (C#)](csharp/api-reference.md) | you know what you want to do and need the C# member for it (generated from the documentation the editor shows) |
 | **Luau** | |

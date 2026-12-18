@@ -196,9 +196,10 @@ In a `ShotData` block:
 | `fixed_angle` | `true`: the picture keeps its angle instead of facing the way the bullet goes |
 | `collision = (radius)` or `(radius, x, y)` | a hit circle; any number of them. With no hit area at all a bullet gets a circle of a third of its picture's smaller side, less 3 |
 | `collision_capsule`, `collision_rect` | the engine's other hit shapes ([In a shot sheet](#in-a-shot-sheet)) |
+| `name` | a word or a string the engine itself skips: a C# script gets a constant of that name holding the id ([Shot and item sheets](csharp/build-checks.md#shot-and-item-sheets)) |
 
 An item sheet starts with `#UserItemData`, names its texture with `item_image`, and has `ItemData` blocks with `id`, `rect`,
-`AnimationData`, `render` and `alpha` as above, and `out = (left, top, right, bottom)`: the picture shown at the top edge while the
+`AnimationData`, `render`, `alpha` and `name` as above, and `out = (left, top, right, bottom)`: the picture shown at the top edge while the
 item is above the playfield. An item's type (power, point ...) is not in the sheet: it is what the script made it as.
 
 A sheet that fails to load is logged with the line it stopped at, and the call returns false.
