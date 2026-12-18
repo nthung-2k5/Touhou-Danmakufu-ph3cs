@@ -12,30 +12,32 @@ public sealed partial class Sprite3D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    private RectF? _sourceRect, _destRect; // null until set: the engine knows what it draws with then
+
     /// <summary>ObjPrim_Create(OBJ_SPRITE_3D): makes a sprite in the 3D scene.</summary>
     public Sprite3D() : base(Dnh_Sprite3D_Create()) => ZTest = true; // (as the engine makes it)
 
-    /// <summary>ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.</summary>
+    /// <summary>ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set.</summary>
     public RectF SourceRect
     {
-        get;
+        get => _sourceRect ?? SpriteRects.Read(Handle).Source;
         set
         {
-            field = value;
+            _sourceRect = value;
             Dnh_Sprite3D_SetSourceRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
     }
 
-    /// <summary>ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). 0, 0, 1, 1 at first.</summary>
+    /// <summary>ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). Until it is set, as large as <see cref="SourceRect"/> (0, 0, width, height), one unit for each pixel; 0, 0, 1, 1 without a texture.</summary>
     public RectF DestRect
     {
-        get;
+        get => _destRect ?? SpriteRects.Read(Handle).Destination;
         set
         {
-            field = value;
+            _destRect = value;
             Dnh_Sprite3D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
-    } = new(0, 0, 1, 1);
+    }
 
     /// <summary>When enabled, the quad always faces the world camera regardless of the object's own angle. False at first.</summary>
     public bool Billboard

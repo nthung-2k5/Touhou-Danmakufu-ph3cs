@@ -98,11 +98,11 @@ export type ObjectOptions = {
 
 --- A textured quad.
 export type Sprite2D = DanmakufuObject & {
-  --- The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set.
+  --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
-  --- Where it is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set.
+  --- Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
   destRect: Types.Rect,
-  --- Centres the destination rectangle on the object's position, sized to the source rectangle.
+  --- Centres the destination rectangle on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture.
   setDestCenter: (self: Sprite2D) -> (),
 }
 
@@ -139,10 +139,11 @@ export type Mesh = DanmakufuObject & {
 --- A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the
 --- current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
 export type SpriteList2D = DanmakufuObject & {
-  --- The part of the texture the next quad shows, in pixels. Default empty (0, 0, 0, 0). Reads nil until set.
+  --- The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex.
   sourceRect: Types.Rect,
-  --- Where the next quad is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set.
+  --- Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
   destRect: Types.Rect,
+  --- Centres the next quad on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture.
   setDestCenter: (self: SpriteList2D) -> (),
   --- Bakes the object's current position, angle and scale as the next quad of the batch.
   addVertex: (self: SpriteList2D) -> (),
@@ -156,9 +157,9 @@ export type SpriteList2D = DanmakufuObject & {
 
 --- A textured quad in the 3D world.
 export type Sprite3D = DanmakufuObject & {
-  --- The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set.
+  --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
-  --- The quad's corners in the object's own space. Default 0, 0, 1, 1. Reads nil until set.
+  --- The quad's corners in the object's own space. Default as large as sourceRect (0, 0, width, height), one world unit for each pixel; 0, 0, 1, 1 without a texture.
   destRect: Types.Rect,
   --- When on, the quad always faces the camera whatever the object's own angle is. Default false.
   billboard: boolean,

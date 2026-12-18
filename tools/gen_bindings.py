@@ -157,6 +157,7 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_CrLaser_GetNode": {"out": ("out", 5)},
     "Dnh_Camera_GetPosition": {"out": ("out", 3)},
     "Dnh_Primitive_GetVertex": {"out": ("out", 7)},
+    "Dnh_Sprite_GetRects": {"out": ("out", 8)},
     "Dnh_Camera2D_Get": {"out": ("out", 5)},
     "Dnh_Camera2D_GetMatrix": {"out": ("out", 16)},
     "Dnh_Camera_GetAngles": {"out": ("out", 3)},

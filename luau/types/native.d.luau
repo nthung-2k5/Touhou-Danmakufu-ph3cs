@@ -122,6 +122,7 @@ declare native: {
   Dnh_Sprite2D_SetSourceRect: (handle: number, x: number, y: number, w: number, h: number) -> (),
   Dnh_Sprite2D_SetDestRect: (handle: number, x: number, y: number, w: number, h: number) -> (),
   Dnh_Sprite2D_SetDestCenter: (handle: number) -> (),
+  Dnh_Sprite_GetRects: (handle: number) -> (number, number, number, number, number, number, number, number, number),
   Dnh_Sprite3D_Create: () -> number,
   Dnh_Sprite3D_SetSourceRect: (handle: number, x: number, y: number, w: number, h: number) -> (),
   Dnh_Sprite3D_SetDestRect: (handle: number, x: number, y: number, w: number, h: number) -> (),

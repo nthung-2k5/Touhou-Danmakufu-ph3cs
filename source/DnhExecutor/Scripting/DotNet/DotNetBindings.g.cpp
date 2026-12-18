@@ -123,6 +123,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite2D_SetSourceRect", reinterpret_cast<void *>(&Dnh_Sprite2D_SetSourceRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite2D_SetDestRect", reinterpret_cast<void *>(&Dnh_Sprite2D_SetDestRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite2D_SetDestCenter", reinterpret_cast<void *>(&Dnh_Sprite2D_SetDestCenter));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite_GetRects", reinterpret_cast<void *>(&Dnh_Sprite_GetRects));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite3D_Create", reinterpret_cast<void *>(&Dnh_Sprite3D_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite3D_SetSourceRect", reinterpret_cast<void *>(&Dnh_Sprite3D_SetSourceRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sprite3D_SetDestRect", reinterpret_cast<void *>(&Dnh_Sprite3D_SetDestRect));

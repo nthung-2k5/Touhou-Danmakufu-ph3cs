@@ -709,6 +709,12 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Sprite2D_SetDestCenter(handle);
     }
+    private static delegate* unmanaged[Cdecl]<int, double*, int> Fn_Dnh_Sprite_GetRects;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Sprite_GetRects(int handle, double* @out)
+    {
+        return Fn_Dnh_Sprite_GetRects(handle, @out);
+    }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_Sprite3D_Create;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Sprite3D_Create()

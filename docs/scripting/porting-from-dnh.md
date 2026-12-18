@@ -242,6 +242,9 @@ and `EV_*` are in `@std/enums` (`Enums.BlendMode.AddRgb`, `Enums.VirtualKey.Ok`,
   `task.wait(1)` is `yield;`.
 - **Randomness.** Use `Stage.Rand` / `Stage.rand` for anything that changes the game, or a replay of your stage will not play back the
   same (`math.random` is removed from Luau on purpose; `System.Random` in C# is not recorded).
+- **Sprite rectangles.** They are optional: a sprite that was given only a texture shows all of it at its own size, to the right and down
+  from its position (`SetDestCenter()` / `setDestCenter()` centres it). Without a `DestRect` / `destRect` it is as large as its source.
+  Particle lists still need both.
 - **Degrees.** `Math.Sin` and `math.sin` take radians; `MathDeg.Sin` and `Deg.sin` take degrees like the old `sin`.
 - **Hit circles.** `ObjEnemy_AddIntersectionCircleA1` and the per-frame `ObjEnemy_SetIntersectionCircleToShot` / `ToPlayer` are
   gone: attach the shapes once with `enemy.Collider(hurtbox: ..., body: ..., both: ...)` / `enemy:collider{ hurtbox = ..., body = ...,

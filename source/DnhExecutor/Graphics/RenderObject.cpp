@@ -103,18 +103,54 @@ void RenderObject::recordIndexed(
 }
 
 //*******************************************************************
+// SpriteRects
+//*******************************************************************
+namespace {
+uvec2 sizeOf(const Texture *texture) { return texture ? uvec2{texture->width(), texture->height()} : uvec2{0}; }
+
+bool hasSize(const Texture *texture) { return texture && texture->width() > 0 && texture->height() > 0; }
+} // namespace
+
+irect SpriteRects::sourceOn(const Texture *texture) const {
+  if (source || !fitTexture || !hasSize(texture)) return source.value_or(irect{});
+  return irect{0, 0, static_cast<int>(texture->width()), static_cast<int>(texture->height())};
+}
+
+rect SpriteRects::destinationOn(const Texture *texture) const {
+  if (destination) return *destination;
+
+  const irect shown = sourceOn(texture);
+  const vec2 size{std::abs(shown.width()), std::abs(shown.height())}; // (a mirrored source has a negative one)
+  if (centered) return rect{-size / 2.f, size};
+  if (fitTexture && hasSize(texture)) return rect{vec2{0.f}, size};
+  return rect{0.f, 0.f, 1.f, 1.f};
+}
+
+void SpriteRects::center() {
+  if (source || !fitTexture) {
+    const irect shown = source.value_or(irect{});
+    const vec2 size{shown.width(), shown.height()};
+    setDestination(rect{-size / 2.f, size});
+  } else {
+    destination.reset();
+    centered = true;
+  }
+}
+
+//*******************************************************************
 // Sprite2D
 //*******************************************************************
-Sprite2D::Sprite2D() { mDestinationRect = rect{{0.f, 0.f}, {1.f, 1.f}}; }
-
 void Sprite2D::rebuildVertices() {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
+  mTextureSize = sizeOf(material.texture.get());
+  const irect source = mRects.sourceOn(material.texture.get());
+  const rect destination = mRects.destinationOn(material.texture.get());
 
-  const vec2 uvMin = vec2{mSourceRect.x(), mSourceRect.y()} / texSize;
-  const vec2 uvMax = vec2{mSourceRect.x() + mSourceRect.width(), mSourceRect.y() + mSourceRect.height()} / texSize;
+  const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
+  const vec2 uvMax = vec2{source.x() + source.width(), source.y() + source.height()} / texSize;
 
-  const vec2 posMin = mDestinationRect.top_left();
-  const vec2 posMax = mDestinationRect.bottom_right();
+  const vec2 posMin = destination.top_left();
+  const vec2 posMax = destination.bottom_right();
 
   // A source rectangle that reaches past the texture (a scrolling background) wants it repeated, like D3D's default
   textureWrap = uvMin.x < -0.0001f || uvMin.y < -0.0001f || uvMax.x > 1.0001f || uvMax.y > 1.0001f;
@@ -129,7 +165,7 @@ void Sprite2D::rebuildVertices() {
 void Sprite2D::record(const RenderContext &ctx) {
   if (!visible) return;
 
-  if (mDirty) {
+  if (mDirty || mTextureSize != sizeOf(material.texture.get())) {
     rebuildVertices();
 
     const auto vertexBytes = memory::asBytes(mVertices);
@@ -157,38 +193,42 @@ void Sprite2D::record(const RenderContext &ctx) {
 void Sprite2D::copy(const RenderObject *src) {
   RenderObject::copy(src);
   if (const auto *spriteSrc = dynamic_cast<const Sprite2D *>(src)) {
-    mSourceRect = spriteSrc->mSourceRect;
-    mDestinationRect = spriteSrc->mDestinationRect;
+    mRects = spriteSrc->mRects;
     mDirty = true;
   }
 }
 
 void Sprite2D::sourceRect(const irect rect) {
-  mSourceRect = rect;
+  mRects.source = rect;
   mDirty = true;
 }
 
 void Sprite2D::destinationRect(const rect rect) {
-  mDestinationRect = rect;
+  mRects.setDestination(rect);
   mDirty = true;
 }
 
 void Sprite2D::destinationCenter() {
-  const vec2 size{mSourceRect.width(), mSourceRect.height()};
-  mDestinationRect = rect{-size / 2.f, size};
+  mRects.center();
+  mDirty = true;
+}
+
+void Sprite2D::fitTexture(const bool fit) {
+  mRects.fitTexture = fit;
   mDirty = true;
 }
 
 //*******************************************************************
 // Sprite3D
 //*******************************************************************
-Sprite3D::Sprite3D() { mDestinationRect = rect{{0.f, 0.f}, {1.f, 1.f}}; }
-
 void Sprite3D::rebuildVertices() {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
+  mTextureSize = sizeOf(material.texture.get());
+  const irect source = mRects.sourceOn(material.texture.get());
+  const rect destination = mRects.destinationOn(material.texture.get());
 
-  const vec2 uvMin = vec2{mSourceRect.x(), mSourceRect.y()} / texSize;
-  const vec2 uvMax = vec2{mSourceRect.x() + mSourceRect.width(), mSourceRect.y() + mSourceRect.height()} / texSize;
+  const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
+  const vec2 uvMax = vec2{source.x() + source.width(), source.y() + source.height()} / texSize;
 
   // A source rectangle that reaches past the texture (a scrolling plane of water) wants it repeated, like D3D's default
   textureWrap = uvMin.x < -0.0001f || uvMin.y < -0.0001f || uvMax.x > 1.0001f || uvMax.y > 1.0001f;
@@ -227,8 +267,8 @@ void Sprite3D::rebuildVertices() {
   // As in Danmakufu ph3 (Sprite3D::SetDestinationRect): the destination rectangle's coordinates are the quad's own, so its `top`
   // is the y of the corner that shows the picture's top row. With y pointing up in the world a centred rectangle ({-h/2, ..})
   // therefore lays the picture upside down, and scripts (stage 1's tilted planes, for one) are drawn for that.
-  const vec2 halfSize = vec2{mDestinationRect.width(), mDestinationRect.height()} / 2.f;
-  const vec2 center = mDestinationRect.center();
+  const vec2 halfSize = vec2{destination.width(), destination.height()} / 2.f;
+  const vec2 center = destination.center();
 
   const vec3 tl = place(vec3{center.x - halfSize.x, center.y - halfSize.y, 0});
   const vec3 tr = place(vec3{center.x + halfSize.x, center.y - halfSize.y, 0});
@@ -255,7 +295,7 @@ void Sprite3D::record(const RenderContext &ctx) {
   if (!visible) return;
 
   // Billboard sprites re-derive their vertex positions from the camera every frame.
-  if (mDirty || mBillboard) {
+  if (mDirty || mBillboard || mTextureSize != sizeOf(material.texture.get())) {
     rebuildVertices();
 
     const auto vertexBytes = memory::asBytes(mVertices);
@@ -284,25 +324,29 @@ void Sprite3D::copy(const RenderObject *src) {
   RenderObject::copy(src);
   if (const auto *spriteSrc = dynamic_cast<const Sprite3D *>(src)) {
     mBillboard = spriteSrc->mBillboard;
-    mSourceRect = spriteSrc->mSourceRect;
-    mDestinationRect = spriteSrc->mDestinationRect;
+    mRects = spriteSrc->mRects;
     mDirty = true;
   }
 }
 
 void Sprite3D::sourceRect(const irect rect) {
-  mSourceRect = rect;
+  mRects.source = rect;
   mDirty = true;
 }
 
 void Sprite3D::destinationRect(const rect rect) {
-  mDestinationRect = rect;
+  mRects.setDestination(rect);
   mDirty = true;
 }
 
 void Sprite3D::sourceDestRect(const rect r) {
-  mSourceRect = irect{static_cast<ivec2>(r.position), static_cast<ivec2>(r.size)};
-  mDestinationRect = r;
+  mRects.source = irect{static_cast<ivec2>(r.position), static_cast<ivec2>(r.size)};
+  mRects.setDestination(r);
+  mDirty = true;
+}
+
+void Sprite3D::fitTexture(const bool fit) {
+  mRects.fitTexture = fit;
   mDirty = true;
 }
 
@@ -504,7 +548,6 @@ Span<Vertex2D> StripBatchPool::draw(RenderLayerStack &layers, const Strip &strip
 SpriteList2D::SpriteList2D(const size_t maxSprites) : mMaxSprites{maxSprites} {
   mVertices.resize(maxSprites * 4);
   mIndices.resize(maxSprites * 6);
-  mDestinationRect = rect{{0.f, 0.f}, {1.f, 1.f}};
 }
 
 void SpriteList2D::appendQuad(const Array<Vertex2D, 4> &verts) {
@@ -529,12 +572,14 @@ void SpriteList2D::appendQuad(const Array<Vertex2D, 4> &verts) {
 
 void SpriteList2D::addSprite(const vec3 localPosition, const float localAngleZ, const vec3 localScale) {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
+  const irect source = mRects.sourceOn(material.texture.get());
+  const rect destination = mRects.destinationOn(material.texture.get());
 
-  const vec2 uvMin = vec2{mSourceRect.x(), mSourceRect.y()} / texSize;
-  const vec2 uvMax = vec2{mSourceRect.x() + mSourceRect.width(), mSourceRect.y() + mSourceRect.height()} / texSize;
+  const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
+  const vec2 uvMax = vec2{source.x() + source.width(), source.y() + source.height()} / texSize;
 
-  const vec2 posMin = mDestinationRect.top_left();
-  const vec2 posMax = mDestinationRect.bottom_right();
+  const vec2 posMin = destination.top_left();
+  const vec2 posMax = destination.bottom_right();
 
   const float c = std::cos(localAngleZ);
   const float s = std::sin(localAngleZ);
@@ -563,10 +608,7 @@ void SpriteList2D::clear() {
   mDirty = true;
 }
 
-void SpriteList2D::destinationCenter() {
-  const vec2 size{mSourceRect.width(), mSourceRect.height()};
-  mDestinationRect = rect{-size / 2.f, size};
-}
+void SpriteList2D::destinationCenter() { mRects.center(); }
 
 void SpriteList2D::record(const RenderContext &ctx) {
   if (!visible || mCurrentSpriteCount == 0) return;
@@ -614,8 +656,7 @@ void SpriteList2D::record(const RenderContext &ctx) {
 void SpriteList2D::copy(const RenderObject *src) {
   RenderObject::copy(src);
   if (const auto *listSrc = dynamic_cast<const SpriteList2D *>(src)) {
-    mSourceRect = listSrc->mSourceRect;
-    mDestinationRect = listSrc->mDestinationRect;
+    mRects = listSrc->mRects;
     mVertexColor = listSrc->mVertexColor;
     mAutoClear = listSrc->mAutoClear;
     // Sprite data itself is not copied - CloneObject reuses the state (rect/color/max

@@ -813,6 +813,22 @@ static int l_Dnh_Sprite2D_SetDestCenter(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Sprite_GetRects(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  double out[8] = {};
+  const int32_t result = Dnh_Sprite_GetRects(handle, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  lua_pushnumber(L, static_cast<double>(out[7]));
+  return 9;
+}
+
 static int l_Dnh_Sprite3D_Create(lua_State *L) {
   const int32_t result = Dnh_Sprite3D_Create();
   lua_pushnumber(L, static_cast<double>(result));
@@ -4081,6 +4097,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Sprite2D_SetSourceRect", l_Dnh_Sprite2D_SetSourceRect},
   {"Dnh_Sprite2D_SetDestRect", l_Dnh_Sprite2D_SetDestRect},
   {"Dnh_Sprite2D_SetDestCenter", l_Dnh_Sprite2D_SetDestCenter},
+  {"Dnh_Sprite_GetRects", l_Dnh_Sprite_GetRects},
   {"Dnh_Sprite3D_Create", l_Dnh_Sprite3D_Create},
   {"Dnh_Sprite3D_SetSourceRect", l_Dnh_Sprite3D_SetSourceRect},
   {"Dnh_Sprite3D_SetDestRect", l_Dnh_Sprite3D_SetDestRect},

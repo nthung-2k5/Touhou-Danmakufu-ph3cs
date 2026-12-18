@@ -10248,7 +10248,7 @@ public sealed class Sprite2D : DanmakufuObject, IDisposable
 
 **Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
 
-A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): set its texture, [`SourceRect`](#sprite2d-sourcerect) and [`DestRect`](#sprite2d-destrect), then place it with the members of [`DanmakufuObject`](#danmakufuobject).
+A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): give it a texture and place it with the members of [`DanmakufuObject`](#danmakufuobject). [`SourceRect`](#sprite2d-sourcerect) picks a part of the texture, [`DestRect`](#sprite2d-destrect) the place and size it is drawn at.
 
 ### Constructors
 
@@ -10272,7 +10272,7 @@ ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rect
 public RectF DestRect { get; set; }
 ```
 
-ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position), in pixels (x, y, width, height). One pixel (0, 0, 1, 1) at first.
+ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position), in pixels (x, y, width, height). Until it is set, as large as [`SourceRect`](#sprite2d-sourcerect), to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
 
 <a id="sprite2d-sourcerect"></a>
 
@@ -10282,7 +10282,7 @@ ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObje
 public RectF SourceRect { get; set; }
 ```
 
-ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.
+ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set.
 
 ### Methods
 
@@ -10350,7 +10350,7 @@ When enabled, the quad always faces the world camera regardless of the object's 
 public RectF DestRect { get; set; }
 ```
 
-ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). 0, 0, 1, 1 at first.
+ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). Until it is set, as large as [`SourceRect`](#sprite3d-sourcerect) (0, 0, width, height), one unit for each pixel; 0, 0, 1, 1 without a texture.
 
 <a id="sprite3d-sourcerect"></a>
 
@@ -10360,7 +10360,7 @@ ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, 
 public RectF SourceRect { get; set; }
 ```
 
-ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). Empty (all 0) at first: set it to show a picture.
+ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set.
 
 ### Methods
 
@@ -10428,7 +10428,7 @@ ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every fra
 public RectF DestRect { get; set; }
 ```
 
-ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. One pixel (0, 0, 1, 1) at first.
+ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. Until it is set, as large as [`SourceRect`](#spritelist2d-sourcerect), to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
 
 <a id="spritelist2d-sourcerect"></a>
 
@@ -10438,7 +10438,7 @@ ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. One pixel 
 public RectF SourceRect { get; set; }
 ```
 
-ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. Empty (all 0) at first.
+ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. The whole texture until it is set: give the list its texture before [`AddVertex`](#spritelist2d-addvertex).
 
 ### Methods
 

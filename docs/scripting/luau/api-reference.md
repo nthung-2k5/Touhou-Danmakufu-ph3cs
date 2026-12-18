@@ -841,9 +841,9 @@ A textured quad.
 
 | field | type | |
 | --- | --- | --- |
-| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set. |
-| `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set. |
-| `setDestCenter` | `(self: Sprite2D) -> ()` | Centres the destination rectangle on the object's position, sized to the source rectangle. |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default the whole texture. |
+| `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
+| `setDestCenter` | `(self: Sprite2D) -> ()` | Centres the destination rectangle on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture. |
 
 ### Type `Primitive` (also everything in `DanmakufuObject`)
 
@@ -879,9 +879,9 @@ A batch of sprites sharing one texture and one draw call. Set position, angleZ, 
 
 | field | type | |
 | --- | --- | --- |
-| `sourceRect` | `Types.Rect` | The part of the texture the next quad shows, in pixels. Default empty (0, 0, 0, 0). Reads nil until set. |
-| `destRect` | `Types.Rect` | Where the next quad is drawn relative to the object's position. Default one pixel (0, 0, 1, 1). Reads nil until set. |
-| `setDestCenter` | `(self: SpriteList2D) -> ()` |  |
+| `sourceRect` | `Types.Rect` | The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex. |
+| `destRect` | `Types.Rect` | Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
+| `setDestCenter` | `(self: SpriteList2D) -> ()` | Centres the next quad on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture. |
 | `addVertex` | `(self: SpriteList2D) -> ()` | Bakes the object's current position, angle and scale as the next quad of the batch. |
 | `clearVertexCount` | `(self: SpriteList2D) -> ()` | Drops every baked quad. |
 | `autoClearVertexCount` | `boolean` | ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only). Default false. |
@@ -893,8 +893,8 @@ A textured quad in the 3D world.
 
 | field | type | |
 | --- | --- | --- |
-| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default empty (0, 0, 0, 0): set it to show a picture. Reads nil until set. |
-| `destRect` | `Types.Rect` | The quad's corners in the object's own space. Default 0, 0, 1, 1. Reads nil until set. |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default the whole texture. |
+| `destRect` | `Types.Rect` | The quad's corners in the object's own space. Default as large as sourceRect (0, 0, width, height), one world unit for each pixel; 0, 0, 1, 1 without a texture. |
 | `billboard` | `boolean` | When on, the quad always faces the camera whatever the object's own angle is. Default false. |
 | `setSourceDestRect` | `(self: Sprite3D, rect: Types.Rect) -> ()` | Shows the part `rect` of the texture on a quad of that size centred on the object's origin (the old ObjSprite3D_SetSourceDestRect). |
 

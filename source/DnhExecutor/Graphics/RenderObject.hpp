@@ -257,6 +257,31 @@ using MeshPrimitive2D = RenderMesh<Vertex2D>;
 using MeshPrimitive3D = RenderMesh<Vertex3D>;
 
 //****************************************************************************
+// SpriteRects
+//	The part of the texture a sprite shows and the quad it is shown on. Either may be unset. With `fitTexture` (the sprites scripts
+//	make) an unset source is the whole texture, and an unset destination as large as the source, from the object's position to the
+//	right and down; the texture's size is asked for when it is needed, so the order things are set in does not matter. Without a
+//	texture, or without `fitTexture`, unset means nothing of the texture on a quad of 1 x 1.
+//****************************************************************************
+struct SpriteRects {
+  Option<irect> source;
+  Option<rect> destination;
+  bool centered{false}; // the unset destination is centred on the position instead
+  bool fitTexture{false};
+
+  [[nodiscard]] irect sourceOn(const Texture *texture) const;
+  [[nodiscard]] rect destinationOn(const Texture *texture) const;
+
+  void setDestination(const rect r) {
+    destination = r;
+    centered = false;
+  }
+
+  // Centred, at the size of the source: as it is now, or with no source set yet, whatever it turns out to be
+  void center();
+};
+
+//****************************************************************************
 // Sprite2D
 //	4-vertex quad (ObjSprite2D). Top-left, top-right, bottom-left, bottom-right.
 //****************************************************************************
@@ -268,21 +293,20 @@ class Sprite2D final : public RenderObject {
   Box<GraphicsBuffer> mIndexBuffer;
   bool mDirty{true};
 
-  irect mSourceRect;
-  rect mDestinationRect;
+  SpriteRects mRects;
+  uvec2 mTextureSize{0}; // the texture the vertices were made for
 
   void rebuildVertices();
 
 public:
-  Sprite2D();
-
   void record(const RenderContext &ctx) override;
   void copy(const RenderObject *src) override;
 
   void sourceRect(irect rect);
-  GETTER(destinationRect, mDestinationRect)
   void destinationRect(rect rect);
   void destinationCenter();
+  void fitTexture(bool fit);
+  [[nodiscard]] const SpriteRects &rects() const { return mRects; }
 
 protected:
   const Rc<Program> &defaultShader() const override { return ShaderManager::instance().sprite2d(); }
@@ -301,13 +325,12 @@ class Sprite3D final : public RenderObject {
   bool mDirty{true};
 
   bool mBillboard{false};
-  irect mSourceRect;
-  rect mDestinationRect;
+  SpriteRects mRects;
+  uvec2 mTextureSize{0}; // the texture the vertices were made for
 
   void rebuildVertices();
 
 public:
-  Sprite3D();
   mat4 modelMatrix() const override;
 
   void record(const RenderContext &ctx) override;
@@ -316,6 +339,8 @@ public:
   void sourceRect(irect rect);
   void destinationRect(rect rect);
   void sourceDestRect(rect rect);
+  void fitTexture(bool fit);
+  [[nodiscard]] const SpriteRects &rects() const { return mRects; }
 
   PROPERTY(billboardMode, mBillboard)
 
@@ -489,8 +514,7 @@ class SpriteList2D final : public RenderObject {
   size_t mMaxSprites;
   size_t mCurrentSpriteCount{0};
 
-  irect mSourceRect;
-  rect mDestinationRect;
+  SpriteRects mRects;
   u8color4 mVertexColor{255, 255, 255, 255};
 
   bool mClosed{false};
@@ -507,9 +531,13 @@ public:
   void clear();
   void addSprite(vec3 localPosition, float localAngleZ = 0.0f, vec3 localScale = vec3{1.f});
 
-  void sourceRect(const irect rect) { mSourceRect = rect; }
+  void sourceRect(const irect rect) { mRects.source = rect; }
 
-  void destinationRect(const rect rect) { mDestinationRect = rect; }
+  void destinationRect(const rect rect) { mRects.setDestination(rect); }
+
+  void fitTexture(const bool fit) { mRects.fitTexture = fit; }
+
+  [[nodiscard]] const SpriteRects &rects() const { return mRects; }
 
   void destinationCenter();
 

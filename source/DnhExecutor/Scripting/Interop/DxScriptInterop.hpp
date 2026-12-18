@@ -251,6 +251,9 @@ DNH_INTEROP_API int32_t Dnh_Sprite2D_Create();
 DNH_INTEROP_API void Dnh_Sprite2D_SetSourceRect(int32_t handle, float x, float y, float w, float h);
 DNH_INTEROP_API void Dnh_Sprite2D_SetDestRect(int32_t handle, float x, float y, float w, float h);
 DNH_INTEROP_API void Dnh_Sprite2D_SetDestCenter(int32_t handle);
+// The rectangles a Sprite2D, Sprite3D or SpriteList2D is drawn with now: the source's x, y, width, height, then the destination's. One
+// that was not set is the whole texture, and as large as the source. Returns 1, or 0 when the handle is none of these.
+DNH_INTEROP_API int32_t Dnh_Sprite_GetRects(int32_t handle, double *out);
 
 // --- Tier 3: Sprite3D (ObjSprite3D) ---
 DNH_INTEROP_API int32_t Dnh_Sprite3D_Create();

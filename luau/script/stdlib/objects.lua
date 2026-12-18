@@ -174,6 +174,36 @@ local function make(class, handle, options)
   return applyOptions(setmetatable({ handle = handle }, class), options)
 end
 
+-- ---- the rectangles of sprites ----
+--
+-- sourceRect is the part of the texture shown, in pixels, and destRect where it is drawn relative to the object's position, both
+-- {x, y, width, height}. One that was not set is the engine's: the whole texture, and a quad as large as the source.
+local function spriteRects(class, setSource, setDest)
+  property(class, "sourceRect",
+    function(self)
+      local set = rawget(self, "_sourceRect")
+      if set then return set end
+      local _, x, y, width, height = native.Dnh_Sprite_GetRects(self.handle)
+      return Types.rect(x, y, width, height)
+    end,
+    function(self, rect)
+      rawset(self, "_sourceRect", rect)
+      setSource(self.handle, rect.x, rect.y, rect.width, rect.height)
+    end)
+
+  property(class, "destRect",
+    function(self)
+      local set = rawget(self, "_destRect")
+      if set then return set end
+      local _, _, _, _, _, x, y, width, height = native.Dnh_Sprite_GetRects(self.handle)
+      return Types.rect(x, y, width, height)
+    end,
+    function(self, rect)
+      rawset(self, "_destRect", rect)
+      setDest(self.handle, rect.x, rect.y, rect.width, rect.height)
+    end)
+end
+
 -- ---- Sprite2D: a textured quad ----
 
 local Sprite2D = Class.define(DanmakufuObject)
@@ -181,24 +211,13 @@ Objects.Sprite2D = Sprite2D
 
 function Sprite2D.new(options) return make(Sprite2D, native.Dnh_Sprite2D_Create(), options) end
 
--- The part of the texture shown, in pixels: {x, y, width, height}.
-property(Sprite2D, "sourceRect",
-  function(self) return rawget(self, "_sourceRect") end,
-  function(self, rect)
-    rawset(self, "_sourceRect", rect)
-    native.Dnh_Sprite2D_SetSourceRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
-
--- Where it is drawn relative to the object's position: {x, y, width, height}.
-property(Sprite2D, "destRect",
-  function(self) return rawget(self, "_destRect") end,
-  function(self, rect)
-    rawset(self, "_destRect", rect)
-    native.Dnh_Sprite2D_SetDestRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
+spriteRects(Sprite2D, native.Dnh_Sprite2D_SetSourceRect, native.Dnh_Sprite2D_SetDestRect)
 
 -- Centres the destination rectangle on the object's position, sized to the source rectangle.
-function Sprite2D:setDestCenter() native.Dnh_Sprite2D_SetDestCenter(self.handle) end
+function Sprite2D:setDestCenter()
+  rawset(self, "_destRect", nil)
+  native.Dnh_Sprite2D_SetDestCenter(self.handle)
+end
 
 -- ---- primitives: meshes whose vertices a script edits ----
 
@@ -284,21 +303,12 @@ Objects.SpriteList2D = SpriteList2D
 
 function SpriteList2D.new(options) return make(SpriteList2D, native.Dnh_SpriteList2D_Create(), options) end
 
-property(SpriteList2D, "sourceRect",
-  function(self) return rawget(self, "_sourceRect") end,
-  function(self, rect)
-    rawset(self, "_sourceRect", rect)
-    native.Dnh_SpriteList2D_SetSourceRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
+spriteRects(SpriteList2D, native.Dnh_SpriteList2D_SetSourceRect, native.Dnh_SpriteList2D_SetDestRect)
 
-property(SpriteList2D, "destRect",
-  function(self) return rawget(self, "_destRect") end,
-  function(self, rect)
-    rawset(self, "_destRect", rect)
-    native.Dnh_SpriteList2D_SetDestRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
-
-function SpriteList2D:setDestCenter() native.Dnh_SpriteList2D_SetDestCenter(self.handle) end
+function SpriteList2D:setDestCenter()
+  rawset(self, "_destRect", nil)
+  native.Dnh_SpriteList2D_SetDestCenter(self.handle)
+end
 
 -- Bakes the object's current position, angle and scale as the next quad of the batch.
 function SpriteList2D:addVertex() native.Dnh_SpriteList2D_AddVertex(self.handle) end
@@ -320,21 +330,8 @@ depthProperties(Sprite3D, false, true)
 
 function Sprite3D.new(options) return make(Sprite3D, native.Dnh_Sprite3D_Create(), options) end
 
--- The part of the texture shown, in pixels: {x, y, width, height}.
-property(Sprite3D, "sourceRect",
-  function(self) return rawget(self, "_sourceRect") end,
-  function(self, rect)
-    rawset(self, "_sourceRect", rect)
-    native.Dnh_Sprite3D_SetSourceRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
-
--- The quad's corners in the object's own space: {x, y, width, height} (the old ObjSprite3D_SetDestRect).
-property(Sprite3D, "destRect",
-  function(self) return rawget(self, "_destRect") end,
-  function(self, rect)
-    rawset(self, "_destRect", rect)
-    native.Dnh_Sprite3D_SetDestRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-  end)
+-- (the destination is the quad's corners in the object's own space: the old ObjSprite3D_SetDestRect)
+spriteRects(Sprite3D, native.Dnh_Sprite3D_SetSourceRect, native.Dnh_Sprite3D_SetDestRect)
 
 -- When on, the quad always faces the camera whatever the object's own angle is.
 pushedProperty(Sprite3D, "billboard", false, function(handle, v) native.Dnh_Sprite3D_SetBillboard(handle, flag(v)) end)

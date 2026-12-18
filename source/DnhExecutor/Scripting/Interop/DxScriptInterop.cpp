@@ -681,6 +681,7 @@ int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out) {
 //****************************************************************************
 int32_t Dnh_Sprite2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject2D>();
+  obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
@@ -704,11 +705,31 @@ void Dnh_Sprite2D_SetDestCenter(const int32_t handle) {
   }
 }
 
+int32_t Dnh_Sprite_GetRects(const int32_t handle, double *out) {
+  if (!out) return 0;
+  const auto write = [&](const auto *sprite) -> int32_t {
+    if (!sprite) return 0;
+    const Texture *texture = sprite->material.texture.get();
+    const irect source = sprite->rects().sourceOn(texture);
+    const rect destination = sprite->rects().destinationOn(texture);
+    const Array<double, 8> values{
+      static_cast<double>(source.x()), static_cast<double>(source.y()), static_cast<double>(source.width()),
+      static_cast<double>(source.height()), destination.x(), destination.y(), destination.width(), destination.height()};
+    ranges::copy(values, out);
+    return 1;
+  };
+  if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) return write(sprite->GetSpritePointer());
+  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) return write(sprite->GetSpritePointer());
+  if (DxScriptSpriteListObject2D *list = getSpriteList2D(handle)) return write(list->GetSpritePointer());
+  return 0;
+}
+
 //****************************************************************************
 // Tier 3: Sprite3D
 //****************************************************************************
 int32_t Dnh_Sprite3D_Create() {
   auto obj = std::make_shared<DxScriptSpriteObject3D>();
+  obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
@@ -788,6 +809,7 @@ void Dnh_Primitive_SetVertexAlpha(const int32_t handle, const int32_t index, con
 //****************************************************************************
 int32_t Dnh_SpriteList2D_Create() {
   auto obj = std::make_shared<DxScriptSpriteListObject2D>();
+  obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 

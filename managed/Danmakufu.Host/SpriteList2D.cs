@@ -16,30 +16,32 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
     /// </summary>
     public void Dispose() => Delete();
 
+    private RectF? _sourceRect, _destRect; // null until set: the engine knows what it draws with then
+
     /// <summary>ObjPrim_Create(OBJ_SPRITE_LIST_2D): makes an empty list of quads drawn in one go.</summary>
     public SpriteList2D() : base(Dnh_SpriteList2D_Create()) { }
 
-    /// <summary>ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. Empty (all 0) at first.</summary>
+    /// <summary>ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. The whole texture until it is set: give the list its texture before <see cref="AddVertex"/>.</summary>
     public RectF SourceRect
     {
-        get;
+        get => _sourceRect ?? SpriteRects.Read(Handle).Source;
         set
         {
-            field = value;
+            _sourceRect = value;
             Dnh_SpriteList2D_SetSourceRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
     }
 
-    /// <summary>ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. One pixel (0, 0, 1, 1) at first.</summary>
+    /// <summary>ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. Until it is set, as large as <see cref="SourceRect"/>, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.</summary>
     public RectF DestRect
     {
-        get;
+        get => _destRect ?? SpriteRects.Read(Handle).Destination;
         set
         {
-            field = value;
+            _destRect = value;
             Dnh_SpriteList2D_SetDestRect(Handle, value.X, value.Y, value.Width, value.Height);
         }
-    } = new(0, 0, 1, 1);
+    }
 
     /// <summary>ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in. False at first.</summary>
     public bool AutoClearVertices
@@ -53,7 +55,11 @@ public sealed partial class SpriteList2D : DanmakufuObject, IDisposable
     }
 
     /// <summary>ObjSpriteList2D_SetDestCenter: centres the next quad on the position, at the size of <see cref="SourceRect"/>.</summary>
-    public void SetDestCenter() => Dnh_SpriteList2D_SetDestCenter(Handle);
+    public void SetDestCenter()
+    {
+        _destRect = null;
+        Dnh_SpriteList2D_SetDestCenter(Handle);
+    }
 
     /// <summary>Bakes the object's current Position/AngleZ/Scale (see <see cref="DanmakufuObject"/>) as the next quad in the batch.</summary>
     public void AddVertex() => Dnh_SpriteList2D_AddVertex(Handle);
