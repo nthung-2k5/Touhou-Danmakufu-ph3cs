@@ -35,7 +35,7 @@ public enum LerpType
 /// or an event handed it to you.
 /// </para>
 /// </summary>
-public abstract partial class StgObject : IEquatable<StgObject>
+public abstract partial class StgObject : IEquatable<StgObject>, ITaskOwner
 {
     /// <summary>Value for "leave this parameter unchanged" in a pattern-shot transform such as <see cref="TransformType.AddPatternA1"/> (StgMovePattern::NO_CHANGE).</summary>
     public const double NoChange = -0x1000000;

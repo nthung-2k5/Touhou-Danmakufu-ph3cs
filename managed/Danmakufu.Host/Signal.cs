@@ -22,9 +22,9 @@ public sealed class Signal<T>(string? name = null)
     {
         private readonly Signal<T> _signal;
         internal readonly Action<T> Listener;
-        internal readonly StgObject? Owner;
+        internal readonly ITaskOwner? Owner;
 
-        internal Connection(Signal<T> signal, Action<T> listener, StgObject? owner)
+        internal Connection(Signal<T> signal, Action<T> listener, ITaskOwner? owner)
         {
             _signal = signal;
             Listener = listener;
@@ -47,10 +47,10 @@ public sealed class Signal<T>(string? name = null)
     }
 
     /// <summary>
-    /// Calls <paramref name="listener"/> with the value of every fire from now on. With an <paramref name="owner"/> the connection ends by
-    /// itself once that object is deleted.
+    /// Calls <paramref name="listener"/> with the value of every fire from now on. With an <paramref name="owner"/> (a stage or drawn object, or any
+    /// <see cref="ITaskOwner"/>) the connection ends by itself once that is deleted.
     /// </summary>
-    public Connection Connect(Action<T> listener, StgObject? owner = null)
+    public Connection Connect(Action<T> listener, ITaskOwner? owner = null)
     {
         var connection = new Connection(this, listener, owner);
         _connections.Add(connection);
@@ -128,7 +128,7 @@ public sealed class Signal(string? name = null)
     public readonly record struct Unit;
 
     /// <summary>See <see cref="Signal{T}.Connect"/>.</summary>
-    public Signal<Unit>.Connection Connect(Action listener, StgObject? owner = null) => _inner.Connect(_ => listener(), owner);
+    public Signal<Unit>.Connection Connect(Action listener, ITaskOwner? owner = null) => _inner.Connect(_ => listener(), owner);
 
     /// <summary>Calls every listener, in the order they connected, and ends every wait for it.</summary>
     public void Fire() => _inner.Fire(default);

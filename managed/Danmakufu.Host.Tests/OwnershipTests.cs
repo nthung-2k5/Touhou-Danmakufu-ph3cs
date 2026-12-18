@@ -6,12 +6,14 @@ using Danmakufu.Host;
 namespace Danmakufu.Host.Tests;
 
 /// <summary>
-/// Tasks that belong to an object, and signals. Whether an object is deleted is the engine's to say, so these tests put a stand-in for
-/// Stg_Object_IsDeleted in place: an object is deleted once its handle is in <see cref="Deleted"/>.
+/// Tasks that belong to an object, and signals. Whether an object is deleted is the engine's to say, so these tests put stand-ins for
+/// Stg_Object_IsDeleted and Dnh_Object_IsDeleted in place: a stage object is deleted once its handle is in <see cref="Deleted"/>, a
+/// drawn one once its handle is in <see cref="DrawnDeleted"/> (the two are numbered apart, so the same number may be both).
 /// </summary>
 public unsafe class OwnershipTests
 {
     private static readonly HashSet<int> Deleted = [];
+    private static readonly HashSet<int> DrawnDeleted = [];
     private static int s_nextHandle = 1000;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -20,12 +22,33 @@ public unsafe class OwnershipTests
         lock (Deleted) return Deleted.Contains(handle) ? 1 : 0;
     }
 
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int IsDrawnDeleted(int handle)
+    {
+        lock (Deleted) return DrawnDeleted.Contains(handle) ? 1 : 0;
+    }
+
     static OwnershipTests()
     {
-        FieldInfo field = typeof(StgObject).Assembly.GetType("Danmakufu.Host.Native")!
-            .GetField("Fn_Stg_Object_IsDeleted", BindingFlags.NonPublic | BindingFlags.Static)!;
-        delegate* unmanaged[Cdecl]<int, int> fake = &IsDeleted;
-        field.SetValue(null, (nint)fake);
+        Type native = typeof(StgObject).Assembly.GetType("Danmakufu.Host.Native")!;
+        delegate* unmanaged[Cdecl]<int, int> stage = &IsDeleted, drawn = &IsDrawnDeleted;
+        native.GetField("Fn_Stg_Object_IsDeleted", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, (nint)stage);
+        native.GetField("Fn_Dnh_Object_IsDeleted", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, (nint)drawn);
+    }
+
+    // A sprite or text, as far as owning goes: only its handle is used
+    private sealed class Drawn() : DanmakufuObject(Interlocked.Increment(ref s_nextHandle))
+    {
+        public void MarkDeleted()
+        {
+            lock (OwnershipTests.Deleted) DrawnDeleted.Add(Handle);
+        }
+    }
+
+    // An owner of a script's own
+    private sealed class Phase : ITaskOwner
+    {
+        public bool IsDeleted { get; set; }
     }
 
     private sealed class Thing() : StgObject(Interlocked.Increment(ref s_nextHandle))
@@ -224,5 +247,125 @@ public unsafe class OwnershipTests
         tasks.Tick();
         Assert.Equal(["got hit"], log);
         Assert.Equal(0, signal.ListenerCount);
+    }
+
+    [Fact]
+    public void A_drawn_object_owns_tasks_and_the_tasks_they_add()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var title = new Drawn();
+
+        IEnumerable<Yield> Parent()
+        {
+            tasks.Add(Forever(log, "child"));
+            while (true) yield return Wait.Frame;
+        }
+
+        TaskHandle pulse = tasks.Add(Forever(log, "pulse"), owner: title);
+        tasks.Add(Parent(), owner: title);
+        tasks.Tick();
+        tasks.Tick();
+        title.MarkDeleted();
+        tasks.Tick();
+
+        Assert.Equal(["pulse0", "pulse1", "child0"], log);
+        Assert.True(pulse.IsDone);
+        Assert.Equal(0, tasks.Count);
+    }
+
+    [Fact]
+    public void A_stage_object_and_a_drawn_object_with_the_same_number_are_owners_apart()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var drawn = new Drawn();
+        var stage = new Thing();
+        lock (Deleted) DrawnDeleted.Add(stage.GetHashCode()); // the drawn object numbered like the shot is gone, not the shot
+
+        tasks.Add(Forever(log, "shot"), owner: stage);
+        tasks.Add(Forever(log, "sprite"), owner: drawn);
+        tasks.Tick();
+        drawn.MarkDeleted();
+        tasks.Tick();
+
+        Assert.Equal(["shot0", "sprite0", "shot1"], log);
+    }
+
+    [Fact]
+    public void OwnTask_of_a_drawn_object_ends_the_task_with_it()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var title = new Drawn();
+
+        IEnumerable<Yield> Fade()
+        {
+            yield return title.OwnTask();
+            for (int i = 0; ; i++)
+            {
+                log.Add($"fade{i}");
+                yield return Wait.Frame;
+            }
+        }
+
+        tasks.Add(Fade());
+        tasks.Tick();
+        Assert.False(title.IsDeleted);
+        title.MarkDeleted();
+        Assert.True(title.IsDeleted);
+        tasks.Tick();
+
+        Assert.Equal(["fade0"], log);
+        Assert.Equal(0, tasks.Count);
+    }
+
+    [Fact]
+    public void A_task_waits_for_a_drawn_object_to_be_deleted()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var title = new Drawn();
+
+        IEnumerable<Yield> Watcher()
+        {
+            yield return title.Deleted;
+            log.Add("gone");
+        }
+
+        tasks.Add(Watcher());
+        tasks.Tick();
+        tasks.Tick();
+        Assert.Empty(log);
+        title.MarkDeleted();
+        tasks.Tick();
+        Assert.Equal(["gone"], log);
+    }
+
+    [Fact]
+    public void Tasks_and_listeners_can_belong_to_an_owner_of_the_scripts_own()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var phase = new Phase();
+        var signal = new Signal();
+        var sprite = new Drawn();
+        signal.Connect(() => log.Add("phase listener"), owner: phase);
+        signal.Connect(() => log.Add("sprite listener"), owner: sprite);
+
+        tasks.Add(Forever(log, "a"), owner: phase);
+        tasks.Tick();
+        signal.Fire();
+        phase.IsDeleted = true;
+        sprite.MarkDeleted();
+        tasks.Tick();
+        signal.Fire();
+        phase.IsDeleted = false; // what was dropped stays dropped
+        tasks.Tick();
+        signal.Fire();
+
+        Assert.Equal(["a0", "phase listener", "sprite listener"], log);
+        Assert.Equal(0, signal.ListenerCount);
+        Assert.Equal(0, tasks.Count);
     }
 }

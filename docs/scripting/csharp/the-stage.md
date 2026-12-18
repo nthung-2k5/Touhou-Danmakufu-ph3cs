@@ -139,9 +139,9 @@ captured.
 
 ### Events of your own
 
-`new Signal<T>()` (or `Signal` for none) makes signals of your own: `Connect(listener, owner)` returns a connection that `Dispose()`
-ends, `Fire(value)` calls the listeners in order, `Next()` is a wait. Give it a name (`new Signal("Boss.Enraged")`) and a throwing
-listener is reported under it.
+`new Signal<T>()` (or `Signal` for none) makes signals of your own: `Connect(listener, owner)` (the owner: any object, or an
+`ITaskOwner` of your own) returns a connection that `Dispose()` ends, `Fire(value)` calls the listeners in order, `Next()` is a wait.
+Give it a name (`new Signal("Boss.Enraged")`) and a throwing listener is reported under it.
 
 The old `NotifyEvent` is such a signal: inside one DLL, a static one (or an ordinary C# `event`) that both sides can see. A player
 script and a stage script are separate DLLs that cannot see each other's types, and there is no message channel between them:

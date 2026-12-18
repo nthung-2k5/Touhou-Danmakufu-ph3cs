@@ -92,8 +92,9 @@ Stopping another task ends it at once. A task that stops **itself** goes on to i
 
 ### Tasks that belong to an object
 
-`AddTask(routine, owner: obj)` makes a task that **belongs to** a stage object: it ends at the wait it is in once the object is
-deleted, and so does every task it adds. Inside a task, `yield return obj.OwnTask();` hands the running task to `obj` from there on
+`AddTask(routine, owner: obj)` makes a task that **belongs to** an object: an enemy, a shot, a sprite, a text, or any
+`ITaskOwner` of your own (one `IsDeleted` property). It ends at the wait it is in once the object is deleted, and so does every task it
+adds. Inside a task, `yield return obj.OwnTask();` hands the running task to `obj` from there on
 (it ends right there if `obj` is already gone). No more `while (!Boss.IsDeleted)` loops or `if (shot.IsDeleted) break;`:
 
 ```csharp
@@ -105,7 +106,11 @@ private IEnumerable<Yield> Ball(Shot ball)
     yield return ball.OwnTask();             // from here on, only while the ball exists
     while (true) { /* ... */ yield return Wait.Frame; }
 }
+
+AddTask(Pulse(title), owner: title);         // a sprite's animation stops when whatever deletes the sprite does
 ```
+
+The other way round, a task that makes a sprite for itself deletes it with `using var sprite = new Sprite2D();`.
 
 `Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
 `enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`. Any other path is a `Motion` given with `obj.Move(motion)`:

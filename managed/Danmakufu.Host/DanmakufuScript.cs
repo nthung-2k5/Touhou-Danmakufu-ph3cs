@@ -46,12 +46,12 @@ public abstract class DanmakufuScript
     /// NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can
     /// stop it; ignore it if you need neither.
     /// <para>
-    /// With an <paramref name="owner"/> the task belongs to that object: it ends at the wait it is in once the object is
-    /// deleted, and so do the tasks it adds. No more <c>while (!Boss.IsDeleted)</c> loops:
+    /// With an <paramref name="owner"/> the task belongs to that object (a stage or drawn object, or any <see cref="ITaskOwner"/>): it
+    /// ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more <c>while (!Boss.IsDeleted)</c> loops:
     /// <code>AddTask(Work(), owner: Boss);</code>
     /// </para>
     /// </summary>
-    protected TaskHandle AddTask(IEnumerable<Yield> routine, StgObject? owner = null)
+    protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
     {
         if (_tasks is null)
         {

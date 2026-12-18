@@ -72,6 +72,7 @@ local by = Flow.await(Events.playerHit)                            -- the next h
 ```
 
 `@std/signal` makes signals of your own (`Signal.new()`, `:connect(fn, owner)`, `:once`, `:fire(...)`, `connection:disconnect()`).
+The `owner` may be any object, or any table with `isDeleted`.
 A listener that errors is logged and the others still run. A signal of your own is also how scripts tell each other things (the
 old `NotifyEvent`): share it through a module both `require`.
 
@@ -164,7 +165,7 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 | call | meaning |
 | --- | --- |
 | `task.spawn(f, ...)` | a new task; it first runs next frame. Returns the task: `t:cancel()`, `t:isDone()` |
-| `obj:spawn(f, ...)` | a task that **belongs to** a stage object: it ends at the wait it is in once the object is deleted |
+| `obj:spawn(f, ...)` | a task that **belongs to** an object (an enemy, a shot, a sprite, a text ...): it ends at the wait it is in once the object is deleted |
 | `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |
 | `task.wait(n)` | wait `n` frames (default 1); works at any call depth inside a task |
 | `yield()` | same as `task.wait(1)` |
@@ -176,7 +177,8 @@ A script is over when its main loop and every task it started have finished. An 
 only that task ends.
 
 A task spawned by a task that belongs to an object belongs to it too, so a boss's attack and the shot tasks it starts all end with
-the boss: no `while not boss.isDeleted do` loops, no `if shot.isDeleted then break end`.
+the boss: no `while not boss.isDeleted do` loops, no `if shot.isDeleted then break end`. A task that animates a sprite can belong to
+the sprite in the same way (`title:spawn(pulse)`), so it stops when whatever deleted the sprite did.
 
 ```lua
 boss:spawn(function()

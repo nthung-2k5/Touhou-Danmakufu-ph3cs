@@ -145,6 +145,27 @@ function DanmakufuObject:setTexture(path) native.Dnh_Object_SetTexture(self.hand
 
 function DanmakufuObject:delete() native.Dnh_Object_Delete(self.handle) end
 
+-- True once the object was deleted (by delete, or at the end of the stage).
+property(DanmakufuObject, "isDeleted", function(self) return native.Dnh_Object_IsDeleted(self.handle) ~= 0 end)
+
+-- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
+property(DanmakufuObject, "deleted", function(self)
+  return { poll = function() return native.Dnh_Object_IsDeleted(self.handle) ~= 0 end }
+end)
+
+-- How task.spawnFor and task.setOwner name a drawn object: this plus its handle (a stage object is its handle alone). The engine's
+-- LuauBackend.hpp has the same number.
+local DRAWN_OWNER = 2 ^ 32
+
+-- A task that belongs to the object: fn(...) runs like task.spawn's, and ends at the wait it is in once the object is deleted, as do
+-- the tasks it spawns. Returns the task's handle.
+--   title:spawn(function() while true do title.alpha = ... yield() end end)
+function DanmakufuObject:spawn(fn, ...) return task.spawnFor(DRAWN_OWNER + self.handle, fn, ...) end
+
+-- The running task belongs to the object from here on (instead of the object it belonged to, if any): it ends at its next wait once
+-- the object is deleted. If the object is already gone the task ends right here.
+function DanmakufuObject:ownTask() task.setOwner(DRAWN_OWNER + self.handle) end
+
 -- Obj_GetType: an Enums.ObjectType (read-only).
 property(DanmakufuObject, "objectType", function(self) return native.Dnh_Object_GetType(self.handle) end)
 

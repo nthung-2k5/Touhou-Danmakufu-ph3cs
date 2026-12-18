@@ -12,6 +12,8 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 **Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
 
+**Interfaces:** [ITaskOwner](#itaskowner)
+
 <a id="actions"></a>
 
 ## Actions
@@ -1701,10 +1703,10 @@ public static YieldAwaiter GetAwaiter(this Yield what)
 ## DanmakufuObject
 
 ```csharp
-public abstract class DanmakufuObject
+public abstract class DanmakufuObject : ITaskOwner
 ```
 
-**Abstract class** · derived [`Mesh`](#mesh), [`ParticleListBase`](#particlelistbase), [`PrimitiveBase`](#primitivebase), [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Text`](#text), [`Trajectory3D`](#trajectory3d)
+**Abstract class** · implements [`ITaskOwner`](#itaskowner) · derived [`Mesh`](#mesh), [`ParticleListBase`](#particlelistbase), [`PrimitiveBase`](#primitivebase), [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Text`](#text), [`Trajectory3D`](#trajectory3d)
 
 An object a script makes to draw with (the old `ObjRender_*` / `Obj_*` functions): [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Primitive2D`](#primitive2d), [`Primitive3D`](#primitive3d), [`Mesh`](#mesh), [`Text`](#text), [`ParticleList2D`](#particlelist2d), [`ParticleList3D`](#particlelist3d) and [`Trajectory3D`](#trajectory3d).
 
@@ -1816,6 +1818,16 @@ public CullMode CullingMode { get; set; }
 
 ObjRender_SetCullingMode: which sides of the object's triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
 
+<a id="danmakufuobject-deleted"></a>
+
+#### Deleted
+
+```csharp
+public Yield Deleted { get; }
+```
+
+Something to wait for: done once the object is deleted. `yield return sprite.Deleted;`
+
 <a id="danmakufuobject-drawlayer"></a>
 
 #### DrawLayer
@@ -1845,6 +1857,16 @@ public int ExistFrame { get; }
 ```
 
 Obj_GetExistFrame: the frames the object has lived.
+
+<a id="danmakufuobject-isdeleted"></a>
+
+#### IsDeleted
+
+```csharp
+public bool IsDeleted { get; }
+```
+
+Obj_IsDeleted: true once the object was deleted, by [`Delete`](#danmakufuobject-delete) (or `Dispose`) or at the end of the stage. The tasks and connections that belong to it end then (see [`ITaskOwner`](#itaskowner)).
 
 <a id="danmakufuobject-position"></a>
 
@@ -1941,6 +1963,20 @@ public void Delete()
 ```
 
 Obj_Delete: removes the object. Using it afterwards does nothing.
+
+<a id="danmakufuobject-owntask"></a>
+
+#### OwnTask
+
+```csharp
+public Yield OwnTask()
+```
+
+The running task belongs to this object from here on (instead of the one it belonged to, if any): it ends at its next wait once the object is deleted. If the object is already gone the task ends right here.
+
+```csharp
+yield return title.OwnTask(); // the rest only runs while the title is there
+```
 
 <a id="danmakufuobject-resetshader"></a>
 
@@ -2063,12 +2099,12 @@ The folder this script's DLL lives in, relative to the executable and ending wit
 #### AddTask
 
 ```csharp
-protected TaskHandle AddTask(IEnumerable<Yield> routine, StgObject? owner = null)
+protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
 Spawns a new concurrent task in this script's own [`TaskManager`](#taskmanager) - the managed equivalent of spawning a sub-thread in the old VM. Runs alongside [`MainLoop`](#danmakufuscript-mainloop) and every other already-running task, in the order AddTask was called, starting on the NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need neither.
 
-With an `owner` the task belongs to that object: it ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more `while (!Boss.IsDeleted)` loops:
+With an `owner` the task belongs to that object (a stage or drawn object, or any [`ITaskOwner`](#itaskowner)): it ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more `while (!Boss.IsDeleted)` loops:
 
 ```csharp
 AddTask(Work(), owner: Boss);
@@ -4158,6 +4194,37 @@ public override string ToString()
 ```
 
 The action's name and its virtual key, for logs.
+
+<a id="itaskowner"></a>
+
+## ITaskOwner
+
+```csharp
+public interface ITaskOwner
+```
+
+**Interface**
+
+Something tasks and signal connections can belong to: they end by themselves once it is deleted. Every stage object ([`StgObject`](#stgobject): enemies, shots, items ...) and every drawn object ([`DanmakufuObject`](#danmakufuobject): sprites, text, meshes ...) is one, and a class of your own can be one too, for tasks that should live exactly as long as it does.
+
+```csharp
+AddTask(Pulse(title), owner: title);            // ends once the title sprite is deleted
+Events.PlayerHit.Connect(by => ..., owner: Boss);
+```
+
+It is asked once a frame for each task that belongs to it, and before each call of a listener. Once it says deleted, the tasks and connections that belonged to it are gone even if it later says otherwise.
+
+### Properties
+
+<a id="itaskowner-isdeleted"></a>
+
+#### IsDeleted
+
+```csharp
+bool IsDeleted { get; }
+```
+
+Whether it is gone: its tasks end at the wait they are in, its connections are not called again.
 
 <a id="item"></a>
 
@@ -9514,7 +9581,7 @@ What the signal is called in error reports.
 #### Connect
 
 ```csharp
-public Signal<Signal.Unit>.Connection Connect(Action listener, StgObject? owner = null)
+public Signal<Signal.Unit>.Connection Connect(Action listener, ITaskOwner? owner = null)
 ```
 
 See [`Signal<T>.Connect`](#signal-1-connect).
@@ -9630,10 +9697,10 @@ What the signal is called in error reports (a listener that throws is logged as 
 #### Connect
 
 ```csharp
-public Signal<T>.Connection Connect(Action<T?> listener, StgObject? owner = null)
+public Signal<T>.Connection Connect(Action<T?> listener, ITaskOwner? owner = null)
 ```
 
-Calls `listener` with the value of every fire from now on. With an `owner` the connection ends by itself once that object is deleted.
+Calls `listener` with the value of every fire from now on. With an `owner` (a stage or drawn object, or any [`ITaskOwner`](#itaskowner)) the connection ends by itself once that is deleted.
 
 <a id="signal-1-disconnectall"></a>
 
@@ -11070,10 +11137,10 @@ The step that was played.
 ## StgObject
 
 ```csharp
-public abstract class StgObject : IEquatable<StgObject>
+public abstract class StgObject : IEquatable<StgObject>, ITaskOwner
 ```
 
-**Abstract class** · implements `IEquatable<StgObject>` · derived [`Enemy`](#enemy), [`Item`](#item), [`Player`](#player), [`Shot`](#shot), [`SpellArea`](#spellarea)
+**Abstract class** · implements `IEquatable<StgObject>`, [`ITaskOwner`](#itaskowner) · derived [`Enemy`](#enemy), [`Item`](#item), [`Player`](#player), [`Shot`](#shot), [`SpellArea`](#spellarea)
 
 What touches what (the old `ObjCol_*`), for shots, enemies, the player and bomb areas.
 
@@ -11733,7 +11800,7 @@ Every task running or queued to start next tick. 0 means the script's whole task
 #### Add
 
 ```csharp
-public TaskHandle Add(IEnumerable<Yield> routine, StgObject? owner = null)
+public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
 Queues a new task. It joins the FIFO running order on the next [`Tick`](#taskmanager-tick), not this one. With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too.

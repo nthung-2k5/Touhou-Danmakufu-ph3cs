@@ -182,6 +182,8 @@ D3DCULL toD3DCull(const int32_t code) {
 //****************************************************************************
 void Dnh_Object_Delete(const int32_t handle) { engine().scriptWorld().objects().remove(handle); }
 
+int32_t Dnh_Object_IsDeleted(const int32_t handle) { return engine().scriptWorld().objects().get(handle) ? 0 : 1; }
+
 void Dnh_Object_SetPosition(const int32_t handle, const float x, const float y, const float z) {
   if (DxScriptRenderObject *obj = getObject(handle)) {
     obj->SetX(x);

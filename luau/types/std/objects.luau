@@ -47,6 +47,14 @@ export type DanmakufuObject = {
   --- Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing.
   setTexture: (self: DanmakufuObject, path: string) -> (),
   delete: (self: DanmakufuObject) -> (),
+  --- True once the object was deleted (by delete, or at the end of the stage).
+  isDeleted: boolean,
+  --- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
+  deleted: Types.Waitable,
+  --- A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns.
+  spawn: <T...>(self: DanmakufuObject, f: (T...) -> (), T...) -> Types.Task,
+  --- The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here.
+  ownTask: (self: DanmakufuObject) -> (),
   --- Obj_GetType: an Enums.ObjectType (read-only).
   objectType: number,
   --- Obj_GetExistFrame: the frames the object has lived (read-only).

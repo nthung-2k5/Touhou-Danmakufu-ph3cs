@@ -265,6 +265,13 @@ static int l_Dnh_Object_Delete(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Object_IsDeleted(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Object_IsDeleted(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Object_SetPosition(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const float x = static_cast<float>(luaL_checknumber(L, 2));
@@ -4022,6 +4029,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Sound_SetDivisionVolume", l_Dnh_Sound_SetDivisionVolume},
   {"Dnh_Sound_GetDivisionVolume", l_Dnh_Sound_GetDivisionVolume},
   {"Dnh_Object_Delete", l_Dnh_Object_Delete},
+  {"Dnh_Object_IsDeleted", l_Dnh_Object_IsDeleted},
   {"Dnh_Object_SetPosition", l_Dnh_Object_SetPosition},
   {"Dnh_Object_SetAngle", l_Dnh_Object_SetAngle},
   {"Dnh_Object_SetAngleX", l_Dnh_Object_SetAngleX},

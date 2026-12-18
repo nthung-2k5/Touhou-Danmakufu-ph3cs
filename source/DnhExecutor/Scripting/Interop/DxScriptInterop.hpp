@@ -84,6 +84,8 @@ public:
 
 // --- Tier 1: generic (any handle) ---
 DNH_INTEROP_API void Dnh_Object_Delete(int32_t handle);
+// Obj_IsDeleted for a drawn object: 1 once it was deleted (or never existed), else 0. Handles are never given out twice.
+DNH_INTEROP_API int32_t Dnh_Object_IsDeleted(int32_t handle);
 DNH_INTEROP_API void Dnh_Object_SetPosition(int32_t handle, float x, float y, float z);
 DNH_INTEROP_API void Dnh_Object_SetAngle(int32_t handle, float x, float y, float z);
 // Individual-axis setters, so a caller doesn't need to know/re-send the other two axes to change

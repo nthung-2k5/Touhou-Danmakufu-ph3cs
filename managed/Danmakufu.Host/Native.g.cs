@@ -235,6 +235,12 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Object_Delete(handle);
     }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_Object_IsDeleted;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Object_IsDeleted(int handle)
+    {
+        return Fn_Dnh_Object_IsDeleted(handle);
+    }
     private static delegate* unmanaged[Cdecl]<int, float, float, float, void> Fn_Dnh_Object_SetPosition;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Object_SetPosition(int handle, float x, float y, float z)

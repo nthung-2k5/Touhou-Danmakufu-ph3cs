@@ -48,6 +48,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_SetDivisionVolume", reinterpret_cast<void *>(&Dnh_Sound_SetDivisionVolume));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_GetDivisionVolume", reinterpret_cast<void *>(&Dnh_Sound_GetDivisionVolume));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_Delete", reinterpret_cast<void *>(&Dnh_Object_Delete));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_IsDeleted", reinterpret_cast<void *>(&Dnh_Object_IsDeleted));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetPosition", reinterpret_cast<void *>(&Dnh_Object_SetPosition));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetAngle", reinterpret_cast<void *>(&Dnh_Object_SetAngle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetAngleX", reinterpret_cast<void *>(&Dnh_Object_SetAngleX));

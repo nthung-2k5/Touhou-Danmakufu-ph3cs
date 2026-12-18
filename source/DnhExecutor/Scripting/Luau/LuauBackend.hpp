@@ -17,6 +17,10 @@ namespace danmakufu {
 //	A script file runs on the STG stage (with the stage framework around it, see LuauStage) unless its header says
 //	"--@stage false" - which is what a package or any script that only uses the render-object API wants.
 //****************************************************************************
+// The owner number of a drawn object, for task.spawnFor and task.setOwner: this plus its handle (stage objects are their handle).
+// Luau's objects library adds it (objects.lua's DRAWN_OWNER).
+inline constexpr i64 DRAWN_OWNER = i64{1} << 32;
+
 class LuauBackend final : public IScriptBackend {
   friend class ScriptHost; // the one owner: engine().scriptHost().luau()
   LuauBackend() = default;

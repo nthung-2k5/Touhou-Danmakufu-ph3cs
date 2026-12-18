@@ -796,6 +796,10 @@ sprite.position = Types.vec3(x, y, 0)
 | `setMaterial` | `(self: DanmakufuObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off. |
 | `setTexture` | `(self: DanmakufuObject, path: string) -> ()` | Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing. |
 | `delete` | `(self: DanmakufuObject) -> ()` |  |
+| `isDeleted` | `boolean` | True once the object was deleted (by delete, or at the end of the stage). |
+| `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
+| `spawn` | `<T...>(self: DanmakufuObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. |
+| `ownTask` | `(self: DanmakufuObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
 | `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
 | `filterMin` | `number` | ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only; sprites, primitives, particle lists and trajectories. |
@@ -1557,7 +1561,7 @@ next fire.
 
 | field | type | |
 | --- | --- | --- |
-| `connect` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage object) the connection ends by itself once the owner is deleted. |
+| `connect` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, or any table with isDeleted) the connection ends by itself once the owner is deleted. |
 | `once` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | connect, for the next fire only. |
 | `fire` | `(self: Signal, ...any) -> ()` | Calls every listener with these values, in the order they connected. |
 | `disconnectAll` | `(self: Signal) -> ()` |  |

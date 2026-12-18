@@ -47,6 +47,7 @@ declare native: {
 
   -- ---- DxScriptInterop.hpp
   Dnh_Object_Delete: (handle: number) -> (),
+  Dnh_Object_IsDeleted: (handle: number) -> number,
   Dnh_Object_SetPosition: (handle: number, x: number, y: number, z: number) -> (),
   Dnh_Object_SetAngle: (handle: number, x: number, y: number, z: number) -> (),
   Dnh_Object_SetAngleX: (handle: number, x: number) -> (),

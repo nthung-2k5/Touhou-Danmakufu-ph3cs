@@ -250,6 +250,6 @@ and `EV_*` are in `@std/enums` (`Enums.BlendMode.AddRgb`, `Enums.VirtualKey.Ok`,
   gone: attach the shapes once with `enemy.Collider(hurtbox: ..., body: ..., both: ...)` / `enemy:collider{ hurtbox = ..., body = ...,
   both = ... }` and attach again to change them ([Hit areas](engine.md#hit-areas)).
 - **Handles.** A shot or enemy can be deleted by the engine at any time; test `IsDeleted` / `isDeleted` before using one you kept, or
-  make the task belong to the object (`AddTask(..., owner: obj)`, `obj:spawn(...)`).
+  make the task belong to the object (`AddTask(..., owner: obj)`, `obj:spawn(...)`). Sprites and text can own tasks too.
 - **Loops that never yield.** In Luau they are stopped by the instruction budget with an error; in C# they freeze the game. Every
   loop in a task needs a wait.

@@ -80,7 +80,7 @@ public enum CullMode
 /// what the script set. Make one with its constructor and place it with <see cref="DrawLayer"/>.
 /// </para>
 /// </summary>
-public abstract partial class DanmakufuObject
+public abstract partial class DanmakufuObject : ITaskOwner
 {
     /// <summary>The engine's number for the object (the old object ID).</summary>
     protected internal readonly int Handle;
@@ -336,4 +336,22 @@ public abstract partial class DanmakufuObject
 
     /// <summary>Obj_Delete: removes the object. Using it afterwards does nothing.</summary>
     public void Delete() => Dnh_Object_Delete(Handle);
+
+    /// <summary>
+    /// Obj_IsDeleted: true once the object was deleted, by <see cref="Delete"/> (or <c>Dispose</c>) or at the end of the stage. The
+    /// tasks and connections that belong to it end then (see <see cref="ITaskOwner"/>).
+    /// </summary>
+    public bool IsDeleted => Dnh_Object_IsDeleted(Handle) != 0;
+
+    /// <summary>Something to wait for: done once the object is deleted. <c>yield return sprite.Deleted;</c></summary>
+    public Yield Deleted => Wait.Until(() => IsDeleted);
+
+    /// <summary>
+    /// The running task belongs to this object from here on (instead of the one it belonged to, if any): it ends at its next wait once
+    /// the object is deleted. If the object is already gone the task ends right here.
+    /// <code>
+    /// yield return title.OwnTask(); // the rest only runs while the title is there
+    /// </code>
+    /// </summary>
+    public Yield OwnTask() => TaskManager.TakeOwnership(this);
 }

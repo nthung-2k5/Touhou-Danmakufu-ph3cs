@@ -2,7 +2,7 @@
 --
 --   local hit = Signal.new()
 --   local connection = hit:connect(function(by) ... end) -- called on every fire, until disconnected
---   hit:connect(fn, boss)                                -- ... or until `boss` (a stage object) is deleted
+--   hit:connect(fn, boss)                                -- ... or until `boss` is deleted (an object, or anything with isDeleted)
 --   hit:fire(shot)                                       -- calls every listener, in the order they connected
 --   local by = Flow.await(hit)                           -- a task waits for the next fire and gets its values
 --
@@ -18,8 +18,8 @@ function Signal.new()
   return setmetatable({ _connections = {}, _fires = 0 }, Signal)
 end
 
--- Calls fn(...) with the values of every fire from now on. `owner` (a stage object, optional): the connection ends by itself once
--- it is deleted. Returns the connection; connection:disconnect() ends it.
+-- Calls fn(...) with the values of every fire from now on. `owner` (optional: a stage or drawn object, or any table with isDeleted):
+-- the connection ends by itself once it is deleted. Returns the connection; connection:disconnect() ends it.
 function Signal:connect(fn, owner)
   local connection = setmetatable({ _signal = self, _fn = fn, _owner = owner, connected = true }, Connection)
   local list = self._connections

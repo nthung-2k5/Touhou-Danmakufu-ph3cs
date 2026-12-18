@@ -35,7 +35,7 @@ public sealed class TaskManager
     internal static TaskManager? Current => s_advancing?.Manager;
 
     /// <summary>A running task: the root routine, plus the routines it is currently inside of.</summary>
-    internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, StgObject? owner = null)
+    internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, ITaskOwner? owner = null)
     {
         private readonly Stack<IEnumerator<Yield>> _stack = new([root]);
 
@@ -43,7 +43,7 @@ public sealed class TaskManager
         public TaskManager? Manager { get; } = manager;
 
         /// <summary>The object it belongs to: once that is deleted the task ends at its next resume, without running again.</summary>
-        public StgObject? Owner { get; set; } = owner;
+        public ITaskOwner? Owner { get; set; } = owner;
         private int _skip; // frames still to sit out
         private Func<bool>? _until; // condition still to wait for
         private bool _advancing; // its code is on the call stack right now
@@ -230,7 +230,7 @@ public sealed class TaskManager
     /// <paramref name="owner"/> the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a
     /// task added by a task of this scheduler that belongs to an object belongs to that object too.
     /// </summary>
-    public TaskHandle Add(IEnumerable<Yield> routine, StgObject? owner = null)
+    public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
     {
         Routine? adder = s_advancing;
         owner ??= adder is not null && adder.Manager == this ? adder.Owner : null;
@@ -240,10 +240,11 @@ public sealed class TaskManager
     }
 
     /// <summary>
-    /// What <see cref="StgObject.OwnTask"/> yields: the task running now belongs to <paramref name="owner"/> from here on. Carries on at
+    /// What <see cref="StgObject.OwnTask"/> and <see cref="DanmakufuObject.OwnTask"/> yield: the task running now belongs to
+    /// <paramref name="owner"/> from here on. Carries on at
     /// once, or, if the object is already gone, stops here for good.
     /// </summary>
-    internal static Yield TakeOwnership(StgObject owner)
+    internal static Yield TakeOwnership(ITaskOwner owner)
     {
         Routine task = s_advancing ?? throw new InvalidOperationException("OwnTask can only be used inside a task: yield return obj.OwnTask();");
         task.Owner = owner;

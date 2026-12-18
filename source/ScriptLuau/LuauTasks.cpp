@@ -139,8 +139,8 @@ int taskSpawn(lua_State *L) {
   return 1;
 }
 
-// task.spawnFor(object, f, ...): task.spawn for a task that belongs to `object` (a stage object's handle): it ends, at the wait it
-// is in, once the object is gone, and so do the tasks it spawns. Returns its handle.
+// task.spawnFor(object, f, ...): task.spawn for a task that belongs to `object` (a number the host's owner check knows: the engine's
+// stage and drawn objects): it ends, at the wait it is in, once the object is gone, and so do the tasks it spawns. Returns its handle.
 int taskSpawnFor(lua_State *L) {
   const i64 object = static_cast<i64>(luaL_checknumber(L, 1));
   luaL_checktype(L, 2, LUA_TFUNCTION);

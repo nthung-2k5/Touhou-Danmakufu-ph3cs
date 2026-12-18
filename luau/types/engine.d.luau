@@ -17,10 +17,10 @@ declare task: {
   -- A new task running f(...) next to the others; it first runs on the next frame. A task spawned by a task that belongs to an object
   -- belongs to it too.
   spawn: <T...>(f: (T...) -> (), T...) -> Task,
-  -- task.spawn for a task that belongs to a stage object (its handle): it ends at the wait it is in once the object is deleted, and so
-  -- do the tasks it spawns. Scripts use obj:spawn(f, ...).
+  -- task.spawn for a task that belongs to an object: it ends at the wait it is in once the object is deleted, and so do the tasks it
+  -- spawns. `object` is a stage object's handle, or 2^32 + a drawn object's. Scripts use obj:spawn(f, ...).
   spawnFor: <T...>(object: number, f: (T...) -> (), T...) -> Task,
-  -- The running task belongs to the object (a handle; nil: to none) from here on. If the object is already gone the task ends here.
+  -- The running task belongs to the object (named as for spawnFor; nil: to none) from here on. If the object is already gone the task ends here.
   -- Scripts use obj:ownTask().
   setOwner: (object: number?) -> (),
   -- Wait n frames (default 1) before the task goes on. Works from any depth of calls inside a task.

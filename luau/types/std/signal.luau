@@ -16,7 +16,7 @@ export type Connection = {
 }
 
 export type Signal = {
-  --- Calls fn with the values of every fire from now on. With an `owner` (a stage object) the connection ends by itself once the
+  --- Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, or any table with isDeleted) the connection ends by itself once the
   --- owner is deleted.
   connect: (self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection,
   --- connect, for the next fire only.
