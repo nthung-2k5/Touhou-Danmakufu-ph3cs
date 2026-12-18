@@ -5,6 +5,7 @@ builds, in `dotnet build` and in the editor alike:
 
 - it **generates classes from your assets**, so a picture, a sound, an animation clip or a shot graphic is a name the compiler checks
   instead of a string or a number that only fails once the engine tries to load it;
+- it writes the bodies of **typed common data** properties ([Typed areas](the-stage.md#typed-areas));
 - it **reports frame-task and replay mistakes**: code that compiles but freezes the engine, throws at the first `await`, does nothing at
   all, or plays differently when the run is replayed.
 
@@ -149,6 +150,11 @@ var file = new ReplayFile { PlayerName = PlayerName, Date = DateTime.Now };
 | DMK1003 | warning | assets | two graphics of a sheet have the same name |
 | DMK1004 | info | assets | a generated name was numbered to keep it unique |
 | DMK1005 | warning | assets | an `.anim` file is declared but cannot be read |
+| DMK1101 | error | common data | a `[CommonDataArea]` class (or a class it is in) is not `partial`, or is generic |
+| DMK1102 | error | common data | a partial property of it is not `static` |
+| DMK1103 | error | common data | a property's type is not one common data holds |
+| DMK1104 | warning | common data | two properties read and write the same key |
+| DMK1105 | warning | common data | a `[DefaultValue]` that is not a constant of the property's type (left out) |
 | DMK2001 – DMK2005 | | frame tasks | [above](#frame-tasks) |
 | DMK2006 – DMK2008 | warning | replays | [above](#replays) |
 

@@ -43,10 +43,10 @@ public static class CommonData
 
     // ---- The default area: the old SetCommonData(key, value) family, which has no area argument ----
 
-    /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, bool, string or an array (<c>object[]</c>) of those.</summary>
+    /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, bool, string, or an array or list of those (see <see cref="CommonDataArea.Set"/>).</summary>
     public static void SetDefault(string key, object value) => Areas[DefaultArea].Set(key, value);
 
-    /// <summary>GetCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
+    /// <summary>GetCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type (see <see cref="CommonDataArea.Get{T}"/>).</summary>
     public static T GetDefault<T>(string key, T fallback) => Areas[DefaultArea].Get(key, fallback);
 
     /// <summary>IsExistCommonData.</summary>
@@ -61,29 +61,44 @@ public static class CommonData
     /// <summary>ClearCommonData: forgets everything in the default area.</summary>
     public static void ClearDefault() => Areas[DefaultArea].Clear();
 
-    // Numbers are stored as double whatever the caller passed in, like the old engine's single number type
+    // How deep arrays may nest: what a file may hold (ReadValue), so that whatever is set can be saved and read back
+    internal const int MaxDepth = 32;
+
+    // Numbers are stored as double whatever the caller passed in, like the old engine's single number type; every array or list is
+    // stored as a fresh object[], so a caller's array changed later does not change the data
     internal static object Normalize(object value) => value switch
     {
         double or bool or string => value,
-        object[] items => Array.ConvertAll(items, Normalize),
+        System.Collections.IList items => NormalizeList(items),
         _ => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture),
     };
 
-    internal static void Validate(object? value)
+    private static object[] NormalizeList(System.Collections.IList items)
+    {
+        var result = new object[items.Count];
+        for (int i = 0; i < result.Length; i++) result[i] = Normalize(items[i]!);
+        return result;
+    }
+
+    internal static void Validate(object? value) => Validate(value, 0);
+
+    private static void Validate(object? value, int depth)
     {
         switch (value)
         {
             case null:
-                throw new ArgumentNullException(nameof(value));
+                throw new ArgumentNullException(nameof(value), "CommonData holds no null, also not inside an array.");
             case bool or string:
-                return;
-            case object[] items:
-                foreach (object? item in items) Validate(item);
                 return;
             case sbyte or byte or short or ushort or int or uint or long or ulong or float or double:
                 return;
+            // arrays of any of these (int[], string[], object[], double[][] ...) and lists (List<T>, ImmutableArray<T> ...)
+            case System.Collections.IList items when value is not System.Collections.IDictionary:
+                if (depth >= MaxDepth) throw new ArgumentException($"CommonData arrays nest at most {MaxDepth} deep.", nameof(value));
+                foreach (object? item in items) Validate(item, depth + 1);
+                return;
             default:
-                throw new ArgumentException($"CommonData holds numbers, bools, strings and arrays of those, not {value.GetType().Name}.", nameof(value));
+                throw new ArgumentException($"CommonData holds numbers, bools, strings and arrays or lists of those, not {value.GetType().Name}.", nameof(value));
         }
     }
 
@@ -129,16 +144,90 @@ public static class CommonData
     }
 
     // GetAreaCommonData and its kin: the value of key as a T, or fallback if it is missing or of another type
-    internal static T Get<T>(IReadOnlyDictionary<string, object>? values, string key, T fallback)
+    internal static T Get<T>(IReadOnlyDictionary<string, object>? values, string key, T fallback) =>
+        values is not null && values.TryGetValue(key, out object? value) && TryConvert(value, typeof(T), out object? converted)
+            ? (T)converted!
+            : fallback;
+
+    /// <summary>
+    /// A stored value as a <paramref name="type"/>: a number as any numeric type (cut toward zero for the whole-number ones), and an
+    /// array as an array (<c>int[]</c>, <c>string[][]</c> ...), a <c>List&lt;T&gt;</c> or one of the list interfaces, each item
+    /// converted the same way. Arrays always come out as copies. False if the value, or any item of it, is not of that type.
+    /// </summary>
+    internal static bool TryConvert(object value, Type type, out object? result)
     {
-        if (values is not null && values.TryGetValue(key, out object? value))
+        result = null;
+        if (value is object[] items)
         {
-            if (value is T typed) return typed;
-            if (value is double number && typeof(T) == typeof(int)) return (T)(object)(int)number;
-            if (value is double asFloat && typeof(T) == typeof(float)) return (T)(object)(float)asFloat;
-            if (value is double asLong && typeof(T) == typeof(long)) return (T)(object)(long)asLong;
+            if (type == typeof(object) || type == typeof(object[])) return TryConvertItems(items, typeof(object), out result);
+            if (type.IsArray && type.GetArrayRank() == 1) return TryConvertItems(items, type.GetElementType()!, out result);
+            if (ListElement(type, out Type? element, out bool needsList))
+            {
+                if (!TryConvertItems(items, element!, out object? array)) return false;
+                result = needsList ? Activator.CreateInstance(typeof(List<>).MakeGenericType(element!), array) : array;
+                return true;
+            }
+            return false;
         }
-        return fallback;
+
+        Type target = Nullable.GetUnderlyingType(type) ?? type;
+        if (value is double number && target != typeof(double) && target != typeof(object))
+        {
+            result = target switch
+            {
+                _ when target == typeof(int) => (int)number,
+                _ when target == typeof(long) => (long)number,
+                _ when target == typeof(float) => (float)number,
+                _ when target == typeof(short) => (short)number,
+                _ when target == typeof(byte) => (byte)number,
+                _ when target == typeof(sbyte) => (sbyte)number,
+                _ when target == typeof(ushort) => (ushort)number,
+                _ when target == typeof(uint) => (uint)number,
+                _ when target == typeof(ulong) => (ulong)number,
+                _ when target == typeof(decimal) => (decimal)number,
+                _ => null,
+            };
+            return result is not null;
+        }
+
+        if (!type.IsInstanceOfType(value)) return false;
+        result = value;
+        return true;
+    }
+
+    private static bool TryConvertItems(object[] items, Type element, out object? result)
+    {
+        Array array = Array.CreateInstance(element, items.Length);
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (!TryConvert(items[i], element, out object? item))
+            {
+                result = null;
+                return false;
+            }
+            array.SetValue(item, i);
+        }
+        result = array;
+        return true;
+    }
+
+    // List<T> and the interfaces of a list: an array serves the read-only ones, the ones that can grow get a List<T>
+    private static bool ListElement(Type type, out Type? element, out bool needsList)
+    {
+        element = null;
+        needsList = false;
+        if (!type.IsGenericType) return false;
+        Type definition = type.GetGenericTypeDefinition();
+        if (definition == typeof(List<>) || definition == typeof(IList<>) || definition == typeof(ICollection<>))
+        {
+            needsList = true;
+        }
+        else if (definition != typeof(IReadOnlyList<>) && definition != typeof(IReadOnlyCollection<>) && definition != typeof(IEnumerable<>))
+        {
+            return false;
+        }
+        element = type.GetGenericArguments()[0];
+        return true;
     }
 
     internal static void WriteValue(BinaryWriter writer, object value)
@@ -217,7 +306,10 @@ public readonly struct CommonDataArea
     /// <summary>Whether the area exists (see <see cref="CommonDataAreas.Contains"/>).</summary>
     public bool Exists => CommonData.Store.ContainsKey(Name);
 
-    /// <summary>SetAreaCommonData: sets <paramref name="key"/> to a number, bool, string or an array (<c>object[]</c>) of those; makes the area if needed.</summary>
+    /// <summary>
+    /// SetAreaCommonData: sets <paramref name="key"/> to a number, bool, string, or an array or list of those (<c>int[]</c>,
+    /// <c>List&lt;string&gt;</c>, <c>object[]</c> mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy.
+    /// </summary>
     public void Set(string key, object value)
     {
         CommonData.Validate(value);
@@ -225,7 +317,11 @@ public readonly struct CommonDataArea
         values[key] = CommonData.Normalize(value);
     }
 
-    /// <summary>GetAreaCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type.</summary>
+    /// <summary>
+    /// GetAreaCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is
+    /// missing or of another type. A number converts to any numeric type; an array to an array of the items' type (<c>Get("stages",
+    /// Array.Empty&lt;int&gt;())</c>), a <c>List&lt;T&gt;</c> or a list interface, as a copy, and to the fallback if any item is not of that type.
+    /// </summary>
     public T Get<T>(string key, T fallback) => CommonData.Get(Values, key, fallback);
 
     /// <summary>IsExistAreaCommonData.</summary>

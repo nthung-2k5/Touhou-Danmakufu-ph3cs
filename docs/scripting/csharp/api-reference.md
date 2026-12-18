@@ -1442,7 +1442,7 @@ The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for `area`: `data/{Save
 public static T? GetDefault<T>(string key, T? fallback)
 ```
 
-GetCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type.
+GetCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type (see [`CommonDataArea.Get`](#commondataarea-get)).
 
 <a id="commondata-removedefault"></a>
 
@@ -1462,7 +1462,7 @@ DeleteCommonData: removes `key`; false if it was not there.
 public static void SetDefault(string key, object value)
 ```
 
-SetCommonData: sets `key` of the default area to a number, bool, string or an array (`object[]`) of those.
+SetCommonData: sets `key` of the default area to a number, bool, string, or an array or list of those (see [`CommonDataArea.Set`](#commondataarea-set)).
 
 <a id="commondataarea"></a>
 
@@ -1538,7 +1538,7 @@ IsExistAreaCommonData.
 public T? Get<T>(string key, T? fallback)
 ```
 
-GetAreaCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type.
+GetAreaCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type. A number converts to any numeric type; an array to an array of the items' type (`Get("stages", Array.Empty<int>())`), a `List<T>` or a list interface, as a copy, and to the fallback if any item is not of that type.
 
 <a id="commondataarea-load"></a>
 
@@ -1598,7 +1598,7 @@ SaveCommonDataAreaToReplayFile: keeps the area, as it is now, in the replay the 
 public void Set(string key, object value)
 ```
 
-SetAreaCommonData: sets `key` to a number, bool, string or an array (`object[]`) of those; makes the area if needed.
+SetAreaCommonData: sets `key` to a number, bool, string, or an array or list of those (`int[]`, `List<string>`, `object[]` mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy.
 
 <a id="commondataareas"></a>
 

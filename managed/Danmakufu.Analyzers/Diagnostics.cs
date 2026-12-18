@@ -3,12 +3,13 @@ using Microsoft.CodeAnalysis;
 namespace Danmakufu.Analyzers;
 
 /// <summary>
-/// Every diagnostic of the plug-in. DMK0xxx are the SDK's own MSBuild messages (Sdk.targets), DMK1xxx come from the assets
-/// generator, DMK2xxx from the analyzers. docs/scripting/csharp/analyzers.md describes each one.
+/// Every diagnostic of the plug-in. DMK0xxx are the SDK's own MSBuild messages (Sdk.targets), DMK10xx come from the assets
+/// generator, DMK11xx from the common data generator, DMK2xxx from the analyzers. docs/scripting/csharp/build-checks.md describes each one.
 /// </summary>
 internal static class Diagnostics
 {
     private const string Assets = "Danmakufu.Assets";
+    private const string Data = "Danmakufu.CommonData";
     private const string Tasks = "Danmakufu.Tasks";
     private const string Replays = "Danmakufu.Replays";
 
@@ -42,6 +43,33 @@ internal static class Diagnostics
         "{0} could not be read, so {1} has nothing from its contents",
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Sprite animations and sheets are read when the script is built: the file is declared as an asset but missing or unreadable.");
+
+    // ---- The common data generator
+
+    public static readonly DiagnosticDescriptor CommonDataClassNotPartial = new(
+        "DMK1101", "A common data area class must be partial",
+        "{0} has [CommonDataArea], so {1} must be a partial, non-generic class (and so must every class it is in)",
+        Data, DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommonDataPropertyNotStatic = new(
+        "DMK1102", "A common data property must be static",
+        "{0} is a key of a common data area: make it static (common data belongs to the whole run, not to an object)",
+        Data, DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommonDataTypeNotStorable = new(
+        "DMK1103", "Common data cannot hold this type",
+        "{0} is a {1}: common data holds numbers, bools and strings, arrays and lists of those, and nullable ones",
+        Data, DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommonDataDuplicateKey = new(
+        "DMK1104", "Two common data properties share a key",
+        "{0} and {1} both read and write the key \"{2}\" of the area \"{3}\"",
+        Data, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommonDataDefaultIgnored = new(
+        "DMK1105", "DefaultValue that does not fit the property",
+        "The [DefaultValue] of {0} is not a constant of its type, so it is left out: the property gives 0, false, \"\" or an empty array when its key is missing",
+        Data, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
     // ---- Frame tasks
 

@@ -82,6 +82,96 @@ public class CommonDataTests : IDisposable
         Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new object[] { 1, new object() }));
         Assert.Throws<ArgumentNullException>(() => CommonData.Areas["a"].Set("k", null!));
         Assert.Throws<ArgumentNullException>(() => CommonData.SetDefault("k", null!));
+        Assert.Throws<ArgumentNullException>(() => CommonData.Areas["a"].Set("k", new string?[] { "a", null }));
+        Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new Dictionary<string, int> { ["x"] = 1 }));
+        Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new List<object> { DateTime.Now }));
+        Assert.False(CommonData.Areas["a"].Exists); // nothing half-set
+    }
+
+    [Fact]
+    public void Arrays_and_lists_of_any_kind_go_in_and_come_back_typed()
+    {
+        var area = CommonData.Areas["arrays"];
+        area.Set("ints", new[] { 1, 2, 3 });
+        area.Set("doubles", new List<double> { 0.5, 1.5 });
+        area.Set("names", new[] { "Reimu", "Marisa" });
+        area.Set("flags", new[] { true, false });
+        area.Set("grid", new[] { new[] { 1, 2 }, new[] { 3 } });
+        area.Set("mixed", new object[] { 1, "two" });
+
+        Assert.Equal([1, 2, 3], area.Get("ints", Array.Empty<int>()));
+        Assert.Equal([1L, 2L, 3L], area.Get("ints", Array.Empty<long>()));
+        Assert.Equal([1.0, 2.0, 3.0], area.Get("ints", Array.Empty<double>()));
+        Assert.Equal([0.5, 1.5], area.Get("doubles", Array.Empty<double>()));
+        Assert.Equal([0, 1], area.Get("doubles", Array.Empty<int>())); // cut toward zero, as a single number is
+        Assert.Equal(["Reimu", "Marisa"], area.Get("names", Array.Empty<string>()));
+        Assert.Equal([true, false], area.Get("flags", Array.Empty<bool>()));
+        Assert.Equal([[1, 2], [3]], area.Get("grid", Array.Empty<int[]>()));
+
+        // the list types: a List<T> (or IList<T>) is a list that can grow, the read-only ones an array
+        List<string> list = area.Get("names", new List<string>());
+        list.Add("Sakuya");
+        Assert.Equal(["Reimu", "Marisa", "Sakuya"], list);
+        Assert.IsType<List<int>>(area.Get<IList<int>>("ints", []));
+        Assert.Equal([1, 2, 3], area.Get<IReadOnlyList<int>>("ints", []));
+        Assert.Equal([1, 2, 3], area.Get<IEnumerable<int>>("ints", []));
+
+        // an item of another kind: the fallback, as for a single value
+        int[] none = [-1];
+        Assert.Same(none, area.Get("mixed", none));
+        Assert.Same(none, area.Get("names", none));
+        Assert.Same(none, area.Get("grid", none));
+        Assert.Equal(new object[] { 1.0, "two" }, area.Get("mixed", Array.Empty<object>()));
+        Assert.Equal(-1, area.Get("ints", -1)); // an array is not a number
+    }
+
+    [Fact]
+    public void What_is_stored_is_a_copy_both_ways()
+    {
+        var area = CommonData.Areas["copies"];
+        int[] stages = [1, 2];
+        area.Set("stages", stages);
+        stages[0] = 99; // the caller's array changes later
+        Assert.Equal([1, 2], area.Get("stages", Array.Empty<int>()));
+
+        object[] got = area.Get("stages", Array.Empty<object>());
+        got[0] = "changed"; // so does an array handed out
+        Assert.Equal([1, 2], area.Get("stages", Array.Empty<int>()));
+    }
+
+    [Fact]
+    public void Arrays_nest_only_as_deep_as_a_file_can_hold()
+    {
+        object nested = 1;
+        for (int i = 0; i < CommonData.MaxDepth; i++) nested = new[] { nested };
+        CommonData.Areas["deep"].Set("ok", nested);
+
+        Assert.Throws<ArgumentException>(() => CommonData.Areas["deep"].Set("too", new[] { nested }));
+
+        var looped = new List<object>();
+        looped.Add(looped); // a list that holds itself is no endless loop
+        Assert.Throws<ArgumentException>(() => CommonData.Areas["deep"].Set("loop", looped));
+    }
+
+    [Fact]
+    public void Typed_arrays_round_trip_through_a_file()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"dnh-commondata-{Guid.NewGuid():N}", "arrays.dat");
+        try
+        {
+            CommonData.Areas["saved"].Set("scores", new List<long> { 1200, 800 });
+            CommonData.Areas["saved"].Set("grid", new[] { new[] { "a" }, new[] { "b", "c" } });
+            CommonData.Areas["saved"].Save(path);
+
+            CommonData.ClearAll();
+            Assert.True(CommonData.Areas["saved"].Load(path));
+            Assert.Equal([1200L, 800L], CommonData.Areas["saved"].Get("scores", Array.Empty<long>()));
+            Assert.Equal([["a"], ["b", "c"]], CommonData.Areas["saved"].Get("grid", Array.Empty<string[]>()));
+        }
+        finally
+        {
+            if (Path.GetDirectoryName(path) is { } directory && Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
     }
 
     [Fact]

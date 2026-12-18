@@ -204,7 +204,7 @@ A player script is configured from parts rather than written as one state machin
 ## Common data
 
 `CommonData` keeps named values every script of the process sees, in areas (the old `SetAreaCommonData` and friends); a value is a
-number, bool, string or an `object[]` of those. A named area is reached through the **indexer** `CommonData.Areas["Score"]` (C# has no
+number, bool or string, or an array or list of those: `int[]`, `List<string>`, an `object[]` that mixes kinds, arrays of arrays. A named area is reached through the **indexer** `CommonData.Areas["Score"]` (C# has no
 static indexer, so it hangs off `Areas`); the area-less `SetCommonData` family are separate `...Default` functions on `CommonData`
 itself, for the area called `"default"`, with no indexer:
 
@@ -223,7 +223,10 @@ itself, for the area called `"default"`, with no indexer:
 
 `Areas[name]` is only the area's name (a small struct), so it is fine to keep it in a variable (`var score = CommonData.Areas["Score"];`)
 and the area need not exist yet; the first `Set` or a successful `Load` makes it. `Get` returns the fallback for a missing key or one of
-another type (and converts a stored number to `int`, `long` or `float`). `Load` returns `false`, leaving the area as it was, for a
+another type. A stored number converts to any numeric type (cut toward zero for the whole-number ones). An array comes back as the
+array or list type asked for, `Get("stages", Array.Empty<int>())` or `Get("names", new List<string>())` (the list interfaces work too),
+and as the fallback if any item is not of that type. What is stored is a copy, and so is an array handed out: changing either changes
+nothing in the data. `Load` returns `false`, leaving the area as it was, for a
 missing or invalid file; `Save` throws an `IOException` if it cannot write. Without a path the file is `CommonData.DefaultPath(area)`,
 `data/<SaveName>_common_<area>.dat` in the engine folder: set `CommonData.SaveName` once to your game's name (the default is `game`). The
 file format is this engine's own: neither the classic engine's files nor the Luau backend's (also `data/<name>_common_<area>.dat`, but
@@ -237,7 +240,40 @@ score.Set("High_Score", Math.Max(best, points));
 score.Save();
 
 CommonData.SetDefault("Continues", 2);                             // the default area, no indexer
+score.Set("Stages", new[] { 1, 2, 4 });
+int[] stages = score.Get("Stages", Array.Empty<int>());
 ```
+
+### Typed areas
+
+Instead of keys as strings and a fallback at every `Get`, a class can declare an area's keys as properties: mark a `partial` class
+`[CommonDataArea("Score")]` and declare `static partial` properties, and the build writes their bodies (the generator of
+[Assets and build checks](build-checks.md)). Each property reads and writes the key of its name in `CommonData.Areas["Score"]`:
+
+```csharp
+using System.ComponentModel;
+
+[CommonDataArea("Score")]
+public static partial class ScoreData
+{
+    [DefaultValue(3)] public static partial int Lives { get; set; }            // 3 while the key is missing
+    [CommonDataKey("High_Score")] public static partial long HighScore { get; set; }
+    public static partial List<string> SpellsGot { get; set; }                 // an empty list while missing
+    public static partial int? Continues { get; set; }                         // null while missing; = null removes the key
+}
+
+ScoreData.Area.Load();                     // Area: CommonData.Areas["Score"], for Save, Load, Clear ...
+ScoreData.HighScore = Math.Max(ScoreData.HighScore, points);
+ScoreData.Area.Save();
+```
+
+- A missing key, or one holding another type, gives the `[DefaultValue]` (a constant of the property's type), else 0, `false`, `""`,
+  an empty array or list, or `null` for a nullable property. Setting a nullable property to `null` removes its key.
+- A property's type is one `Get` accepts: a number, bool or string, an array or list of those (`object[]` mixes kinds), or a nullable
+  number or bool. `[CommonDataArea]` without a name is the default area.
+- The data is the area's, not the class's: a script that uses `CommonData.Areas["Score"].Get("High_Score", 0L)` sees the same value.
+- The build reports a class that is not `partial`, a property that is not `static` or of a type the data cannot hold, two properties
+  with one key, and a `[DefaultValue]` that does not fit (DMK1101 to DMK1105).
 
 ## Textures
 

@@ -82,6 +82,33 @@ internal static class Harness
         return new GeneratorRun(output, diagnostics, generated);
     }
 
+    // ---- The common data generator
+
+    public sealed record CommonDataRun(Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics, string[] Sources)
+    {
+        public IEnumerable<Diagnostic> Errors => Output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error);
+
+        /// <summary>The compiled snippet, loaded into this process: it runs against the same Danmakufu.Host as the tests.</summary>
+        public System.Reflection.Assembly Load()
+        {
+            using var stream = new MemoryStream();
+            var result = Output.Emit(stream);
+            Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+            return System.Reflection.Assembly.Load(stream.ToArray());
+        }
+    }
+
+    private static int s_assemblies;
+
+    public static CommonDataRun GenerateCommonData(string source)
+    {
+        CSharpCompilation compilation = Compile(source).WithAssemblyName("CommonDataScript" + Interlocked.Increment(ref s_assemblies));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new Danmakufu.Analyzers.Data.CommonDataGenerator().AsSourceGenerator()],
+            parseOptions: ParseOptions);
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics);
+        return new CommonDataRun(output, diagnostics, [.. driver.GetRunResult().GeneratedTrees.Select(t => t.ToString())]);
+    }
+
     // ---- The analyzers
 
     private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers = [new TaskAnalyzer(), new ReplayAnalyzer(), new DiscardedTaskSuppressor()];
