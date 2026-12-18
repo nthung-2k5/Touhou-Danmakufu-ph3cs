@@ -3,9 +3,10 @@
 -- An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life starts at 0 - set it after create().
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
+local StgSpriteObject = require("@std/stgsprite")
 local Collider = require("@std/collider")
 
-local Enemy = Class.define(StgObject)
+local Enemy = Class.define(StgSpriteObject)
 
 local property = Class.property
 

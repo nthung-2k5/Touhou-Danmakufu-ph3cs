@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [Trajectory3D](#trajectory3d), [Transition](#transition), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -138,7 +138,7 @@ public sealed class AnimationValues
 
 **Class**
 
-The values an object's sprite animation rules read ([`StgObject.Anim`](#stgobject-anim)): `Boss.Anim["concentrate"] = 1;` or `Boss.Anim.Set("concentrate", true);`. Unset values are 0.
+The values an object's sprite animation rules read ([`StgSpriteObject.Anim`](#stgspriteobject-anim)): `Boss.Anim["concentrate"] = 1;` or `Boss.Anim.Set("concentrate", true);`. Unset values are 0.
 
 ### Properties
 
@@ -1703,14 +1703,16 @@ public static YieldAwaiter GetAwaiter(this Yield what)
 ## DanmakufuObject
 
 ```csharp
-public abstract class DanmakufuObject : ITaskOwner
+public abstract class DanmakufuObject : IDisposable, ITaskOwner
 ```
 
-**Abstract class** · implements [`ITaskOwner`](#itaskowner) · derived [`Mesh`](#mesh), [`ParticleListBase`](#particlelistbase), [`PrimitiveBase`](#primitivebase), [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Text`](#text), [`Trajectory3D`](#trajectory3d)
+**Abstract class** · implements `IDisposable`, [`ITaskOwner`](#itaskowner) · derived [`Mesh`](#mesh), [`Text`](#text), [`TexturedObject`](#texturedobject)
 
 An object a script makes to draw with (the old `ObjRender_*` / `Obj_*` functions): [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Primitive2D`](#primitive2d), [`Primitive3D`](#primitive3d), [`Mesh`](#mesh), [`Text`](#text), [`ParticleList2D`](#particlelist2d), [`ParticleList3D`](#particlelist3d) and [`Trajectory3D`](#trajectory3d).
 
 It stays until [`Delete`](#danmakufuobject-delete) or the end of the stage; letting go of the variable deletes nothing. Its properties read back what the script set. Make one with its constructor and place it with [`DrawLayer`](#danmakufuobject-drawlayer).
+
+What only some of them take is on the classes between: [`TexturedObject`](#texturedobject) (a texture: all but [`Text`](#text) and [`Mesh`](#mesh)) and [`QuadObject`](#quadobject) (the rectangles of quads). The depth settings (`ZWrite`, `ZTest`, `CullingMode`) are only on the objects drawn in 3D.
 
 ### Constructors
 
@@ -1808,16 +1810,6 @@ public Rgb Color { get; set; }
 
 ObjRender_SetColor: the colour the picture is multiplied by. White (255, 255, 255) at first, which leaves it as it is.
 
-<a id="danmakufuobject-cullingmode"></a>
-
-#### CullingMode
-
-```csharp
-public CullMode CullingMode { get; set; }
-```
-
-ObjRender_SetCullingMode: which sides of the object's triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
-
 <a id="danmakufuobject-deleted"></a>
 
 #### Deleted
@@ -1908,26 +1900,6 @@ public bool Visible { get; set; }
 
 Obj_SetVisible: whether the object is drawn. A hidden object still exists and still moves. True at first.
 
-<a id="danmakufuobject-ztest"></a>
-
-#### ZTest
-
-```csharp
-public bool ZTest { get; set; }
-```
-
-ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. True at first for [`Mesh`](#mesh), [`Sprite3D`](#sprite3d), [`Primitive3D`](#primitive3d) and [`ParticleList3D`](#particlelist3d), false for everything else.
-
-<a id="danmakufuobject-zwrite"></a>
-
-#### ZWrite
-
-```csharp
-public bool ZWrite { get; set; }
-```
-
-ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. True at first for a [`Mesh`](#mesh), false for everything else.
-
 ### Methods
 
 <a id="danmakufuobject-bringinfrontof"></a>
@@ -1963,6 +1935,16 @@ public void Delete()
 ```
 
 Obj_Delete: removes the object. Using it afterwards does nothing.
+
+<a id="danmakufuobject-dispose"></a>
+
+#### Dispose
+
+```csharp
+public void Dispose()
+```
+
+Deletes the object (the same as [`Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
 
 <a id="danmakufuobject-owntask"></a>
 
@@ -2027,36 +2009,6 @@ public void SetShader(string path)
 ```
 
 ObjRender_SetShaderO: draws the object with a shader of your own, a file in the engine's shader language or GLSL, or `"builtin:<name>"` (see [`Shader`](#shader)). Set its values with [`Shader`](#shader), or use [`SetMaterial`](#danmakufuobject-setmaterial) for values of this object's own.
-
-<a id="danmakufuobject-settexture"></a>
-
-#### SetTexture
-
-```csharp
-public void SetTexture(string path)
-```
-
-ObjPrim_SetTexture: the picture file the object draws; loaded now if it was not loaded before. Sprites, primitives, sprite and particle lists and trajectories have one; on a [`Mesh`](#mesh) or [`Text`](#text) it does nothing.
-
-<a id="danmakufuobject-settexturefilter-2"></a>
-
-#### SetTextureFilter
-
-```csharp
-public void SetTextureFilter(TextureFilter filter)
-```
-
-The same filter for all three.
-
-<a id="danmakufuobject-settexturefilter"></a>
-
-#### SetTextureFilter
-
-```csharp
-public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear)
-```
-
-ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels (sprites, primitives, particle lists and trajectories). Until it is called: [`TextureFilter.Linear`](#texturefilter-linear) shrunk and enlarged, and no mipmaps ([`TextureFilter.None`](#texturefilter-none)).
 
 <a id="danmakufuscript"></a>
 
@@ -3195,10 +3147,10 @@ The script's main body, registered as this script's first task (see [`TaskManage
 ## Enemy
 
 ```csharp
-public sealed class Enemy : StgObject
+public sealed class Enemy : StgSpriteObject
 ```
 
-**Class** · base [`StgObject`](#stgobject)
+**Class** · base [`StgSpriteObject`](#stgspriteobject)
 
 An enemy or a boss (the old `ObjEnemy_*` functions), a stage object like [`Shot`](#shot) and [`Item`](#item). Apart from its life, damage and hits it does nothing by itself: the script moves it ([`StgObject.MoveTo`](#stgobject-moveto), [`StgObject.Move`](#stgobject-move), [`StgObject.Speed`](#stgobject-speed)) and fires its shots. [`Life`](#enemy-life) is 0 until set, and an enemy hits nothing until [`Collider`](#enemy-collider) attaches its shapes. A boss step gets its bosses made for it ([`BossStep.Bosses`](#bossstep-bosses)).
 
@@ -5307,12 +5259,12 @@ Degrees to radians, for an API that wants them.
 ## Mesh
 
 ```csharp
-public sealed class Mesh : DanmakufuObject, IDisposable
+public sealed class Mesh : DanmakufuObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`DanmakufuObject`](#danmakufuobject)
 
-A 3D model (the old `ObjMesh_*` functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads; Metasequoia .mqo files are not read (convert them, for example with the engine's `tools/mqo2obj.py`). Its textures come from the model file, so [`DanmakufuObject.SetTexture`](#danmakufuobject-settexture) does nothing on a mesh.
+A 3D model (the old `ObjMesh_*` functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads; Metasequoia .mqo files are not read (convert them, for example with the engine's `tools/mqo2obj.py`). Its textures come from the model file, so it has no `SetTexture`.
 
 ### Constructors
 
@@ -5338,17 +5290,37 @@ public bool Coordinate2D { get; set; }
 
 ObjMesh_SetCoordinate2D: placed like a sprite - pixels of its layer, y down - instead of in the 3D world. False at first.
 
-### Methods
+<a id="mesh-cullingmode"></a>
 
-<a id="mesh-dispose"></a>
-
-#### Dispose
+#### CullingMode
 
 ```csharp
-public void Dispose()
+public CullMode CullingMode { get; set; }
 ```
 
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
+ObjRender_SetCullingMode: which sides of its triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
+
+<a id="mesh-ztest"></a>
+
+#### ZTest
+
+```csharp
+public bool ZTest { get; set; }
+```
+
+ObjRender_SetZTest: whether the model is hidden behind 3D objects drawn before it that wrote their depth. True at first.
+
+<a id="mesh-zwrite"></a>
+
+#### ZWrite
+
+```csharp
+public bool ZWrite { get; set; }
+```
+
+ObjRender_SetZWrite: whether the model writes its depth, so that 3D objects drawn later hide behind it. True at first.
+
+### Methods
 
 <a id="mesh-load"></a>
 
@@ -5566,15 +5538,47 @@ public ParticleList3D()
 
 ObjParticleList_Create(OBJ_PARTICLE_LIST_3D): makes an empty 3D particle list.
 
+### Properties
+
+<a id="particlelist3d-cullingmode"></a>
+
+#### CullingMode
+
+```csharp
+public CullMode CullingMode { get; set; }
+```
+
+ObjRender_SetCullingMode: which side of each particle's quad is not drawn. [`CullMode.None`](#cullmode-none) at first.
+
+<a id="particlelist3d-ztest"></a>
+
+#### ZTest
+
+```csharp
+public bool ZTest { get; set; }
+```
+
+ObjRender_SetZTest: whether the particles are hidden behind 3D objects drawn before them that wrote their depth. True at first.
+
+<a id="particlelist3d-zwrite"></a>
+
+#### ZWrite
+
+```csharp
+public bool ZWrite { get; set; }
+```
+
+ObjRender_SetZWrite: whether the particles write their depth, so that 3D objects drawn later hide behind them. False at first.
+
 <a id="particlelistbase"></a>
 
 ## ParticleListBase
 
 ```csharp
-public abstract class ParticleListBase : DanmakufuObject, IDisposable
+public abstract class ParticleListBase : QuadObject
 ```
 
-**Abstract class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable` · derived [`ParticleList2D`](#particlelist2d), [`ParticleList3D`](#particlelist3d)
+**Abstract class** · base [`QuadObject`](#quadobject) · derived [`ParticleList2D`](#particlelist2d), [`ParticleList3D`](#particlelist3d)
 
 Shared base for [`ParticleList2D`](#particlelist2d)/[`ParticleList3D`](#particlelist3d) (`ObjParticleList`) - a hardware-instanced quad drawn `InstanceCount` times with per-instance color/position/ scale/angle. Unlike [`PrimitiveBase`](#primitivebase), ParticleList2D and ParticleList3D (Graphics/ RenderObject.hpp) are unrelated concrete classes with no common base sharing method signatures, so the native side discriminates with an explicit is3D flag rather than virtual dispatch - see GcLib/DxScriptInterop.hpp's Dnh_ParticleList_\* comment.
 
@@ -5589,28 +5593,6 @@ protected ParticleListBase(int handle, bool is3D)
 ```
 
 Wraps a particle list the engine made.
-
-### Properties
-
-<a id="particlelistbase-destrect"></a>
-
-#### DestRect
-
-```csharp
-public RectF DestRect { get; set; }
-```
-
-The size and offset of each particle's quad, around its position, in pixels (x, y, width, height). Empty (all 0) at first: nothing is seen until it is set.
-
-<a id="particlelistbase-sourcerect"></a>
-
-#### SourceRect
-
-```csharp
-public RectF SourceRect { get; set; }
-```
-
-The part of the texture each particle shows, in texture pixels (x, y, width, height). Empty (all 0) at first.
 
 ### Methods
 
@@ -5633,16 +5615,6 @@ public void ClearInstance()
 ```
 
 ObjParticleList_ClearInstance: removes every particle added so far.
-
-<a id="particlelistbase-dispose"></a>
-
-#### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
 
 <a id="patternshot"></a>
 
@@ -5938,10 +5910,10 @@ The shape a [`PatternShot`](#patternshot) fires (the old `PATTERN_*` constants).
 ## Player
 
 ```csharp
-public sealed class Player : StgObject
+public sealed class Player : StgSpriteObject
 ```
 
-**Class** · base [`StgObject`](#stgobject)
+**Class** · base [`StgSpriteObject`](#stgspriteobject)
 
 The stage's one player object (the old `ObjPlayer_*` and `GetPlayer*` functions). It is a stage object like [`Shot`](#shot), not a [`DanmakufuObject`](#danmakufuobject). It moves by itself with the arrow keys, slowly while [`VirtualKey.SlowMove`](#virtualkey-slowmove) is held; firing and bombing are the player script's: read [`Actions.Shot`](#actions-shot) and [`Actions.Bomb`](#actions-bomb) and make shots with [`Shot.CreatePlayerShot`](#shot-createplayershot) (or a [`BurstFire`](#burstfire)).
 
@@ -6441,15 +6413,47 @@ public Primitive3D()
 
 ObjPrim_Create(OBJ_PRIMITIVE_3D): makes an empty 3D primitive.
 
+### Properties
+
+<a id="primitive3d-cullingmode"></a>
+
+#### CullingMode
+
+```csharp
+public CullMode CullingMode { get; set; }
+```
+
+ObjRender_SetCullingMode: which sides of its triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
+
+<a id="primitive3d-ztest"></a>
+
+#### ZTest
+
+```csharp
+public bool ZTest { get; set; }
+```
+
+ObjRender_SetZTest: whether the primitive is hidden behind 3D objects drawn before it that wrote their depth. True at first.
+
+<a id="primitive3d-zwrite"></a>
+
+#### ZWrite
+
+```csharp
+public bool ZWrite { get; set; }
+```
+
+ObjRender_SetZWrite: whether the primitive writes its depth, so that 3D objects drawn later hide behind it. False at first.
+
 <a id="primitivebase"></a>
 
 ## PrimitiveBase
 
 ```csharp
-public abstract class PrimitiveBase : DanmakufuObject, IDisposable
+public abstract class PrimitiveBase : TexturedObject
 ```
 
-**Abstract class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable` · derived [`Primitive2D`](#primitive2d), [`Primitive3D`](#primitive3d)
+**Abstract class** · base [`TexturedObject`](#texturedobject) · derived [`Primitive2D`](#primitive2d), [`Primitive3D`](#primitive3d)
 
 What [`Primitive2D`](#primitive2d) and [`Primitive3D`](#primitive3d) share (the old `ObjPrim_*` functions): a shape of vertices you place yourself, drawn as lines or triangles, optionally textured.
 
@@ -6488,16 +6492,6 @@ public int VertexCount { get; set; }
 ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque.
 
 ### Methods
-
-<a id="primitivebase-dispose"></a>
-
-#### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
 
 <a id="primitivebase-getvertex"></a>
 
@@ -6800,6 +6794,62 @@ public IEnumerator<(string Name, double[] Values)> GetEnumerator()
 
 The uniforms in the order added.
 
+<a id="quadobject"></a>
+
+## QuadObject
+
+```csharp
+public abstract class QuadObject : TexturedObject
+```
+
+**Abstract class** · base [`TexturedObject`](#texturedobject) · derived [`ParticleListBase`](#particlelistbase), [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d)
+
+A textured object drawn as quads, each showing a rectangle of its picture: [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d) (the next quad it adds), [`ParticleList2D`](#particlelist2d) and [`ParticleList3D`](#particlelist3d) (the quad every particle is). [`SourceRect`](#quadobject-sourcerect) picks the part of the texture, [`DestRect`](#quadobject-destrect) the place and size it is drawn at.
+
+### Properties
+
+<a id="quadobject-destrect"></a>
+
+#### DestRect
+
+```csharp
+public RectF DestRect { get; set; }
+```
+
+ObjSprite2D_SetDestRect (and the same of the other kinds): where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position) (x, y, width, height), in pixels for a 2D object and world units for a 3D one. Until it is set, as large as [`SourceRect`](#quadobject-sourcerect), to the right and down from the position; one unit (0, 0, 1, 1) without a texture. On particle lists empty (all 0) until set: nothing is seen then.
+
+<a id="quadobject-sourcerect"></a>
+
+#### SourceRect
+
+```csharp
+public RectF SourceRect { get; set; }
+```
+
+ObjSprite2D_SetSourceRect (and the same of the other kinds): the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set, except on particle lists: empty (all 0) there.
+
+### Methods
+
+<a id="quadobject-setdestcenter"></a>
+
+#### SetDestCenter
+
+```csharp
+public void SetDestCenter()
+```
+
+ObjSprite2D_SetDestCenter: draws the picture centred on the object's position, at the size of [`SourceRect`](#quadobject-sourcerect): set that first, if it is not the whole texture. On a [`Sprite2D`](#sprite2d) and a [`SpriteList2D`](#spritelist2d) it follows the source rectangle from then on, a texture given later included; on the others it is worked out once, now.
+
+<a id="quadobject-setsourcedestrect"></a>
+
+#### SetSourceDestRect
+
+```csharp
+public void SetSourceDestRect(RectF rect)
+```
+
+ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size ([`SourceRect`](#quadobject-sourcerect) then [`SetDestCenter`](#quadobject-setdestcenter)).
+
 <a id="rectf"></a>
 
 ## RectF
@@ -6893,7 +6943,7 @@ public static class RenderTexture
 
 **Static class**
 
-Render-to-texture (the old `RenderToTextureA1/B1`) and hiding draw layers (`SetInvalidRenderPriorityA1`), by [`LayerRange`](#layerrange): a name, `LayerRange.Between("background", "background.top")` or `LayerRange.All(LayerSpace.Frame)`. Targets are named textures the size of the render area - the three reserved ones ([`Reserved`](#rendertexture-reserved)) are free to use. Pass names to [`DanmakufuObject.SetTexture`](#danmakufuobject-settexture) like file paths. Requests are carried out at the end of the frame, in order, before the layers are drawn.
+Render-to-texture (the old `RenderToTextureA1/B1`) and hiding draw layers (`SetInvalidRenderPriorityA1`), by [`LayerRange`](#layerrange): a name, `LayerRange.Between("background", "background.top")` or `LayerRange.All(LayerSpace.Frame)`. Targets are named textures the size of the render area - the three reserved ones ([`Reserved`](#rendertexture-reserved)) are free to use. Pass names to [`TexturedObject.SetTexture`](#texturedobject-settexture) like file paths. Requests are carried out at the end of the frame, in order, before the layers are drawn.
 
 ### Methods
 
@@ -10310,12 +10360,12 @@ A rectangle, in playfield coordinates: the width runs along `angle` (degrees). T
 ## Sprite2D
 
 ```csharp
-public sealed class Sprite2D : DanmakufuObject, IDisposable
+public sealed class Sprite2D : QuadObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`QuadObject`](#quadobject)
 
-A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): give it a texture and place it with the members of [`DanmakufuObject`](#danmakufuobject). [`SourceRect`](#sprite2d-sourcerect) picks a part of the texture, [`DestRect`](#sprite2d-destrect) the place and size it is drawn at.
+A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): give it a texture and place it with the members of [`DanmakufuObject`](#danmakufuobject). [`QuadObject.SourceRect`](#quadobject-sourcerect) picks a part of the texture, [`QuadObject.DestRect`](#quadobject-destrect) the place and size it is drawn at.
 
 ### Constructors
 
@@ -10329,59 +10379,15 @@ public Sprite2D()
 
 ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rectangles.
 
-### Properties
-
-<a id="sprite2d-destrect"></a>
-
-#### DestRect
-
-```csharp
-public RectF DestRect { get; set; }
-```
-
-ObjSprite2D_SetDestRect: where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position), in pixels (x, y, width, height). Until it is set, as large as [`SourceRect`](#sprite2d-sourcerect), to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
-
-<a id="sprite2d-sourcerect"></a>
-
-#### SourceRect
-
-```csharp
-public RectF SourceRect { get; set; }
-```
-
-ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set.
-
-### Methods
-
-<a id="sprite2d-dispose"></a>
-
-#### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
-
-<a id="sprite2d-setdestcenter"></a>
-
-#### SetDestCenter
-
-```csharp
-public void SetDestCenter()
-```
-
-Centers the destination rect on the object's own position, sized to [`SourceRect`](#sprite2d-sourcerect) - an action, not a settable value, since it's derived from other state.
-
 <a id="sprite3d"></a>
 
 ## Sprite3D
 
 ```csharp
-public sealed class Sprite3D : DanmakufuObject, IDisposable
+public sealed class Sprite3D : QuadObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`QuadObject`](#quadobject)
 
 A rectangle of a picture drawn in the 3D scene, optionally always facing the camera (the old `ObjSprite3D_*` functions).
 
@@ -10409,57 +10415,45 @@ public bool Billboard { get; set; }
 
 When enabled, the quad always faces the world camera regardless of the object's own angle. False at first.
 
-<a id="sprite3d-destrect"></a>
+<a id="sprite3d-cullingmode"></a>
 
-#### DestRect
-
-```csharp
-public RectF DestRect { get; set; }
-```
-
-ObjSprite3D_SetDestRect: the size and offset of the sprite around its position, in world units (x, y, width, height). Until it is set, as large as [`SourceRect`](#sprite3d-sourcerect) (0, 0, width, height), one unit for each pixel; 0, 0, 1, 1 without a texture.
-
-<a id="sprite3d-sourcerect"></a>
-
-#### SourceRect
+#### CullingMode
 
 ```csharp
-public RectF SourceRect { get; set; }
+public CullMode CullingMode { get; set; }
 ```
 
-ObjSprite3D_SetSourceRect: the part of the texture drawn, in texture pixels (x, y, width, height). The whole texture until it is set.
+ObjRender_SetCullingMode: which side of the quad is not drawn. [`CullMode.None`](#cullmode-none) at first.
 
-### Methods
+<a id="sprite3d-ztest"></a>
 
-<a id="sprite3d-dispose"></a>
-
-#### Dispose
+#### ZTest
 
 ```csharp
-public void Dispose()
+public bool ZTest { get; set; }
 ```
 
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
+ObjRender_SetZTest: whether the sprite is hidden behind 3D objects drawn before it that wrote their depth. True at first.
 
-<a id="sprite3d-setsourcedestrect"></a>
+<a id="sprite3d-zwrite"></a>
 
-#### SetSourceDestRect
+#### ZWrite
 
 ```csharp
-public void SetSourceDestRect(RectF rect)
+public bool ZWrite { get; set; }
 ```
 
-Sets [`SourceRect`](#sprite3d-sourcerect) and [`DestRect`](#sprite3d-destrect) to the same rectangle (ObjSprite3D_SetSourceDestRect).
+ObjRender_SetZWrite: whether the sprite writes its depth, so that 3D objects drawn later hide behind it. False at first.
 
 <a id="spritelist2d"></a>
 
 ## SpriteList2D
 
 ```csharp
-public sealed class SpriteList2D : DanmakufuObject, IDisposable
+public sealed class SpriteList2D : QuadObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`QuadObject`](#quadobject)
 
 Many 2D quads of one texture drawn in one go (the old `ObjSpriteList2D_*` functions): set the position, angle, scale and colour (the members of [`DanmakufuObject`](#danmakufuobject)) and the rectangles, call [`AddVertex`](#spritelist2d-addvertex) to add a quad there, repeat, then [`CloseVertex`](#spritelist2d-closevertex) if you like.
 
@@ -10486,26 +10480,6 @@ public bool AutoClearVertices { get; set; }
 ```
 
 ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in. False at first.
-
-<a id="spritelist2d-destrect"></a>
-
-#### DestRect
-
-```csharp
-public RectF DestRect { get; set; }
-```
-
-ObjSpriteList2D_SetDestRect: where the next quad is drawn, in pixels. Until it is set, as large as [`SourceRect`](#spritelist2d-sourcerect), to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
-
-<a id="spritelist2d-sourcerect"></a>
-
-#### SourceRect
-
-```csharp
-public RectF SourceRect { get; set; }
-```
-
-ObjSpriteList2D_SetSourceRect: the part of the texture the next quad shows, in texture pixels. The whole texture until it is set: give the list its texture before [`AddVertex`](#spritelist2d-addvertex).
 
 ### Methods
 
@@ -10538,26 +10512,6 @@ public void CloseVertex()
 ```
 
 ObjSpriteList2D_CloseVertex: ends the batch and puts the position, angle and scale back to where they started.
-
-<a id="spritelist2d-dispose"></a>
-
-#### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
-
-<a id="spritelist2d-setdestcenter"></a>
-
-#### SetDestCenter
-
-```csharp
-public void SetDestCenter()
-```
-
-ObjSpriteList2D_SetDestCenter: centres the next quad on the position, at the size of [`SourceRect`](#spritelist2d-sourcerect).
 
 <a id="stage"></a>
 
@@ -11140,7 +11094,7 @@ The step that was played.
 public abstract class StgObject : IEquatable<StgObject>, ITaskOwner
 ```
 
-**Abstract class** · implements `IEquatable<StgObject>`, [`ITaskOwner`](#itaskowner) · derived [`Enemy`](#enemy), [`Item`](#item), [`Player`](#player), [`Shot`](#shot), [`SpellArea`](#spellarea)
+**Abstract class** · implements `IEquatable<StgObject>`, [`ITaskOwner`](#itaskowner) · derived [`Item`](#item), [`Shot`](#shot), [`SpellArea`](#spellarea), [`StgSpriteObject`](#stgspriteobject)
 
 What touches what (the old `ObjCol_*`), for shots, enemies, the player and bomb areas.
 
@@ -11179,16 +11133,6 @@ public const double Uncapped = 16777216
 A speed cap that means none ([`Motion.Accel`](#motion-accel)'s max): a cap of 0 stops the object at once.
 
 ### Properties
-
-<a id="stgobject-anim"></a>
-
-#### Anim
-
-```csharp
-public AnimationValues Anim { get; }
-```
-
-The values its animation rules read, by name.
 
 <a id="stgobject-deleted"></a>
 
@@ -11321,20 +11265,6 @@ public float Y { get; set; }
 ObjMove_SetY / GetY: the position down the stage frame, in pixels from its top edge.
 
 ### Methods
-
-<a id="stgobject-animate"></a>
-
-#### Animate
-
-```csharp
-public bool Animate(string path)
-```
-
-Animates the object (an enemy, the player, a 2D sprite shot) with a sprite animation file: frames, clips, and the rules that pick the clip from its movement and from [`Anim`](#stgobject-anim). The stage then shows the right frame every frame, by itself. False if the file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
-
-```csharp
-Boss.Animate(ScriptDirectory + "ExRumia.anim");
-```
 
 <a id="stgobject-delete"></a>
 
@@ -11575,26 +11505,6 @@ public void SetColor(Rgb color)
 
 ObjRender_SetColor: multiplies the picture's colour.
 
-<a id="stgobject-setdestcenter"></a>
-
-#### SetDestCenter
-
-```csharp
-public void SetDestCenter()
-```
-
-ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after [`SetSourceRect`](#stgobject-setsourcerect)).
-
-<a id="stgobject-setdestrect"></a>
-
-#### SetDestRect
-
-```csharp
-public void SetDestRect(RectF rect)
-```
-
-ObjSprite2D_SetDestRect: where the picture is drawn, relative to the object's position.
-
 <a id="stgobject-setmaterial"></a>
 
 #### SetMaterial
@@ -11645,16 +11555,6 @@ public bool SetShader(string path)
 
 The shader the object is drawn with (ObjRender_SetShaderO): a GLSL file following the contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;" (see [`Shader`](#shader) for its values). True if it loaded and the object took it: a built-in item (power, point, ...) does not, an item of an item data sheet does. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
 
-<a id="stgobject-setsourcerect"></a>
-
-#### SetSourceRect
-
-```csharp
-public void SetSourceRect(RectF rect)
-```
-
-ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels.
-
 <a id="stgobject-setspeedxy"></a>
 
 #### SetSpeedXY
@@ -11665,16 +11565,6 @@ public void SetSpeedXY(double x, double y)
 
 ObjMove_SetSpeedXY: both at once.
 
-<a id="stgobject-settexture"></a>
-
-#### SetTexture
-
-```csharp
-public void SetTexture(string path)
-```
-
-ObjPrim_SetTexture: the picture the object is drawn from (enemies and the player; shots and items take theirs from a sheet).
-
 <a id="stgobject-setvisible"></a>
 
 #### SetVisible
@@ -11684,16 +11574,6 @@ public void SetVisible(bool visible)
 ```
 
 Obj_SetVisible. A hidden object still moves and still collides.
-
-<a id="stgobject-stopanimating"></a>
-
-#### StopAnimating
-
-```csharp
-public void StopAnimating()
-```
-
-Stops animating the object: it keeps the frame it shows.
 
 ### Operators
 
@@ -11716,6 +11596,96 @@ public static bool operator !=(StgObject? left, StgObject? right)
 ```
 
 Whether they wrap different objects.
+
+<a id="stgspriteobject"></a>
+
+## StgSpriteObject
+
+```csharp
+public abstract class StgSpriteObject : StgObject
+```
+
+**Abstract class** · base [`StgObject`](#stgobject) · derived [`Enemy`](#enemy), [`Player`](#player)
+
+A stage object drawn as a sprite of its own picture: [`Enemy`](#enemy) and [`Player`](#player). (Shots and items take theirs from a shot or item sheet.) Give it a texture and its rectangles, or let a sprite animation file pick them ([`Animate`](#stgspriteobject-animate)).
+
+### Properties
+
+<a id="stgspriteobject-anim"></a>
+
+#### Anim
+
+```csharp
+public AnimationValues Anim { get; }
+```
+
+The values its animation rules read, by name.
+
+### Methods
+
+<a id="stgspriteobject-animate"></a>
+
+#### Animate
+
+```csharp
+public bool Animate(string path)
+```
+
+Animates the object (an enemy or the player) with a sprite animation file: frames, clips, and the rules that pick the clip from its movement and from [`Anim`](#stgspriteobject-anim). The stage then shows the right frame every frame, by itself. False if the file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
+
+```csharp
+Boss.Animate(ScriptDirectory + "ExRumia.anim");
+```
+
+<a id="stgspriteobject-setdestcenter"></a>
+
+#### SetDestCenter
+
+```csharp
+public void SetDestCenter()
+```
+
+ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after [`SetSourceRect`](#stgspriteobject-setsourcerect)).
+
+<a id="stgspriteobject-setdestrect"></a>
+
+#### SetDestRect
+
+```csharp
+public void SetDestRect(RectF rect)
+```
+
+ObjSprite2D_SetDestRect: where the picture is drawn, relative to the object's position.
+
+<a id="stgspriteobject-setsourcerect"></a>
+
+#### SetSourceRect
+
+```csharp
+public void SetSourceRect(RectF rect)
+```
+
+ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels.
+
+<a id="stgspriteobject-settexture"></a>
+
+#### SetTexture
+
+```csharp
+public void SetTexture(string path)
+```
+
+ObjPrim_SetTexture: the picture the object is drawn from.
+
+<a id="stgspriteobject-stopanimating"></a>
+
+#### StopAnimating
+
+```csharp
+public void StopAnimating()
+```
+
+Stops animating the object: it keeps the frame it shows.
 
 <a id="taskhandle"></a>
 
@@ -11872,12 +11842,12 @@ public TaskStoppedException()
 ## Text
 
 ```csharp
-public sealed class Text : DanmakufuObject, IDisposable
+public sealed class Text : DanmakufuObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`DanmakufuObject`](#danmakufuobject)
 
-Text drawn on screen (the old `ObjText_*` functions): `new Text { Content = "Spell Card", FontSize = 24 }`. Its look is set by the `Font...` properties, its layout by [`MaxWidth`](#text-maxwidth), the pitches and the alignments; [`TotalWidth`](#text-totalwidth) and [`TotalHeight`](#text-totalheight) measure the result. [`DanmakufuObject.SetTexture`](#danmakufuobject-settexture) does nothing on a text; [`DanmakufuObject.SetShader`](#danmakufuobject-setshader) works.
+Text drawn on screen (the old `ObjText_*` functions): `new Text { Content = "Spell Card", FontSize = 24 }`. Its look is set by the `Font...` properties, its layout by [`MaxWidth`](#text-maxwidth), the pitches and the alignments; [`TotalWidth`](#text-totalwidth) and [`TotalHeight`](#text-totalheight) measure the result. It draws its letters, so it has no `SetTexture`; [`DanmakufuObject.SetShader`](#danmakufuobject-setshader) works.
 
 ### Constructors
 
@@ -12145,16 +12115,6 @@ ObjText_SetVerticalAlignment: how the text sits in [`MaxHeight`](#text-maxheight
 
 ### Methods
 
-<a id="text-dispose"></a>
-
-#### Dispose
-
-```csharp
-public void Dispose()
-```
-
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
-
 <a id="text-getlinelength"></a>
 
 #### GetLineLength
@@ -12361,6 +12321,50 @@ public static void Unload(string path)
 
 Lets go of a file kept by [`Preload`](#texture-preload) or [`PreloadAsync`](#texture-preloadasync); it is freed once no sprite uses it.
 
+<a id="texturedobject"></a>
+
+## TexturedObject
+
+```csharp
+public abstract class TexturedObject : DanmakufuObject
+```
+
+**Abstract class** · base [`DanmakufuObject`](#danmakufuobject) · derived [`PrimitiveBase`](#primitivebase), [`QuadObject`](#quadobject), [`Trajectory3D`](#trajectory3d)
+
+A drawn object that shows a picture: [`Sprite2D`](#sprite2d), [`Sprite3D`](#sprite3d), [`SpriteList2D`](#spritelist2d), [`Primitive2D`](#primitive2d), [`Primitive3D`](#primitive3d), [`ParticleList2D`](#particlelist2d), [`ParticleList3D`](#particlelist3d) and [`Trajectory3D`](#trajectory3d). (A [`Mesh`](#mesh) takes its textures from its model file, and a [`Text`](#text) draws its letters.)
+
+### Methods
+
+<a id="texturedobject-settexture"></a>
+
+#### SetTexture
+
+```csharp
+public void SetTexture(string path)
+```
+
+ObjPrim_SetTexture: the picture file the object draws; loaded now if it was not loaded before. A name starting with `__` is a render target instead (see [`RenderTexture`](#rendertexture)).
+
+<a id="texturedobject-settexturefilter-2"></a>
+
+#### SetTextureFilter
+
+```csharp
+public void SetTextureFilter(TextureFilter filter)
+```
+
+The same filter for all three.
+
+<a id="texturedobject-settexturefilter"></a>
+
+#### SetTextureFilter
+
+```csharp
+public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear)
+```
+
+ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels. Until it is called: [`TextureFilter.Linear`](#texturefilter-linear) shrunk and enlarged, and no mipmaps ([`TextureFilter.None`](#texturefilter-none)).
+
 <a id="texturefilter"></a>
 
 ## TextureFilter
@@ -12385,10 +12389,10 @@ How a picture is sampled (ObjRender_SetTextureFilter).
 ## Trajectory3D
 
 ```csharp
-public sealed class Trajectory3D : DanmakufuObject, IDisposable
+public sealed class Trajectory3D : TexturedObject
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements `IDisposable`
+**Class** · base [`TexturedObject`](#texturedobject)
 
 A trail in 3D (the old `ObjTrajectory3D_*` functions): it records where the object is once a frame (relative to [`DanmakufuObject.RelativeObject`](#danmakufuobject-relativeobject) if it has one) and draws a ribbon through those points, smoothed by [`ComplementCount`](#trajectory3d-complementcount) and fading towards its tail by [`AlphaVariation`](#trajectory3d-alphavariation).
 
@@ -12426,6 +12430,16 @@ public int ComplementCount { get; set; }
 
 Number of Catmull-Rom sub-points inserted between each pair of recorded points. 0 at first: straight lines.
 
+<a id="trajectory3d-cullingmode"></a>
+
+#### CullingMode
+
+```csharp
+public CullMode CullingMode { get; set; }
+```
+
+ObjRender_SetCullingMode: which side of the ribbon is not drawn. [`CullMode.None`](#cullmode-none) at first.
+
 <a id="trajectory3d-pointcount"></a>
 
 #### PointCount
@@ -12436,17 +12450,27 @@ public int PointCount { get; }
 
 The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.
 
-### Methods
+<a id="trajectory3d-ztest"></a>
 
-<a id="trajectory3d-dispose"></a>
-
-#### Dispose
+#### ZTest
 
 ```csharp
-public void Dispose()
+public bool ZTest { get; set; }
 ```
 
-Deletes the object (the same as [`DanmakufuObject.Delete`](#danmakufuobject-delete)), so that `using var sprite = ...;` in a task removes it when the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the engine removes everything a script made then.
+ObjRender_SetZTest: whether the ribbon is hidden behind 3D objects drawn before it that wrote their depth. False at first.
+
+<a id="trajectory3d-zwrite"></a>
+
+#### ZWrite
+
+```csharp
+public bool ZWrite { get; set; }
+```
+
+ObjRender_SetZWrite: whether the ribbon writes its depth, so that 3D objects drawn later hide behind it. False at first.
+
+### Methods
 
 <a id="trajectory3d-setinitialline"></a>
 
@@ -12508,7 +12532,7 @@ Scene transitions (the old `RenderSceneToTransitionTexture`): the picture on scr
 public const string Texture = "__SCENE_TRANSITION__"
 ```
 
-The name of the kept picture, for [`DanmakufuObject.SetTexture`](#danmakufuobject-settexture) (GetTransitionRenderTargetName).
+The name of the kept picture, for [`TexturedObject.SetTexture`](#texturedobject-settexture) (GetTransitionRenderTargetName).
 
 ### Methods
 

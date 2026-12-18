@@ -75,10 +75,26 @@ the engine, just in front of the 0s of their layer: a sprite on `bullets` covers
 `BringToFront()` among 0s. To put things between them, use a layer. The order decides only what covers what: objects are updated in
 the order they were made, so a replay does not change. 3D objects that test and write depth still hide each other by distance.
 
+## What each kind of object has
+
+Every object a script draws with has the position, angles, scale, colour, alpha, blend mode, layer, order, visibility, shader and
+deletion members. The rest is only on the kinds that use it, the same in both languages:
+
+| | which objects | C# | Luau |
+| --- | --- | --- | --- |
+| a texture and its filter | all but `Text` and `Mesh` (a mesh takes its textures from its model file) | `TexturedObject`: `SetTexture`, `SetTextureFilter` | `setTexture`, `setTextureFilter`, `filterMin` ... |
+| the rectangles of quads | `Sprite2D`, `Sprite3D`, `SpriteList2D`, `ParticleList2D`, `ParticleList3D` | `QuadObject`: `SourceRect`, `DestRect`, `SetDestCenter`, `SetSourceDestRect` | `sourceRect`, `destRect`, `setDestCenter`, `setSourceDestRect` |
+| depth | the ones drawn in 3D: `Sprite3D`, `Primitive3D`, `ParticleList3D`, `Trajectory3D`, `Mesh` | `ZWrite`, `ZTest`, `CullingMode` | `zWrite`, `zTest`, `cullingMode` |
+
+2D objects are drawn without depth, so they have none of the three. Of the stage's objects, enemies and the player are drawn from a
+picture of their own: they have `SetTexture`, `SetSourceRect`, `SetDestRect`, `SetDestCenter` and the animations below
+(`StgSpriteObject` / `@std/stgsprite`); shots and items take theirs from their sheet.
+
 ## Sprite animations
 
-A sprite's poses are an asset: a text file of frames, clips and rules. Attach one to an enemy, the player or a 2D sprite object
-(it also sets the texture); from then on the script only sets values, and the stage shows the right frame by itself.
+A sprite's poses are an asset: a text file of frames, clips and rules. Attach one to an enemy or the player (it also sets the
+texture); from then on the script only sets values, and the stage shows the right frame by itself. Sprites a script makes
+(`Sprite2D`) cannot take one: the stage only animates its own objects.
 
 | | C# | Luau |
 | --- | --- | --- |

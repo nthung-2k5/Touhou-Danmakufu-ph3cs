@@ -72,7 +72,7 @@ public enum PlayerState
 /// <see cref="VirtualKey.SlowMove"/> is held; firing and bombing are the player script's: read <see cref="Actions.Shot"/> and
 /// <see cref="Actions.Bomb"/> and make shots with <see cref="Shot.CreatePlayerShot"/> (or a <see cref="BurstFire"/>).
 /// </summary>
-public sealed partial class Player : StgObject
+public sealed partial class Player : StgSpriteObject
 {
     private Player(int handle) : base(handle) { }
 

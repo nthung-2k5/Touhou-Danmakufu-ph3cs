@@ -9,7 +9,7 @@ namespace Danmakufu.Host;
 /// <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/> attaches its shapes. A boss step gets its bosses made for it
 /// (<see cref="BossStep.Bosses"/>).
 /// </summary>
-public sealed partial class Enemy : StgObject
+public sealed partial class Enemy : StgSpriteObject
 {
     private Enemy(int handle) : base(handle) { }
 

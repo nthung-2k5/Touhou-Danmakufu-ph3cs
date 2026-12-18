@@ -28,7 +28,8 @@ public enum LerpType
 /// <summary>
 /// What the objects of the stage share: <see cref="Shot"/>, <see cref="Enemy"/>, <see cref="Item"/> and <see cref="Player"/>. They
 /// belong to the stage (not to a script, unlike a <see cref="DanmakufuObject"/>) and move, hit and delete themselves; this is their
-/// position, movement (the old <c>ObjMove_*</c> functions), looks and hits.
+/// position, movement (the old <c>ObjMove_*</c> functions), looks and hits. Enemies and the player, drawn from a picture of their own,
+/// also have the texture, rectangles and animations of <see cref="StgSpriteObject"/>.
 /// <para>
 /// A wrapper stays with its one object for good: once that is deleted, <see cref="IsDeleted"/> stays true and the wrapper does
 /// nothing. Wrappers of the same object are equal (<c>==</c>, and as dictionary or set keys), whether you made the object
@@ -148,23 +149,4 @@ public abstract partial class StgObject : IEquatable<StgObject>, ITaskOwner
         foreach (Motion change in motion.Changes) last = Math.Max(last, change.Frame);
         return Wait.Frames(last);
     }
-
-    /// <summary>ObjPrim_SetTexture: the picture the object is drawn from (enemies and the player; shots and items take theirs from a sheet).</summary>
-    public void SetTexture(string path) => Stg_Object_SetTexture(Handle, path);
-
-    /// <summary>ObjSprite2D_SetSourceRect: the part of the texture drawn, in texture pixels.</summary>
-    public void SetSourceRect(RectF rect)
-    {
-        _sourceSize = (rect.Width, rect.Height);
-        Stg_Sprite_SetSourceRect(Handle, rect.X, rect.Y, rect.Width, rect.Height);
-    }
-
-    private (float Width, float Height) _sourceSize;
-
-    /// <summary>ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after <see cref="SetSourceRect"/>).</summary>
-    public void SetDestCenter() =>
-        SetDestRect(new RectF(-_sourceSize.Width / 2, -_sourceSize.Height / 2, _sourceSize.Width, _sourceSize.Height));
-
-    /// <summary>ObjSprite2D_SetDestRect: where the picture is drawn, relative to the object's position.</summary>
-    public void SetDestRect(RectF rect) => Stg_Sprite_SetDestRect(Handle, rect.X, rect.Y, rect.Width, rect.Height);
 }

@@ -27,15 +27,8 @@ public readonly record struct PrimitiveVertex(System.Numerics.Vector3 Position, 
 /// What <see cref="Primitive2D"/> and <see cref="Primitive3D"/> share (the old <c>ObjPrim_*</c> functions): a shape of vertices
 /// you place yourself, drawn as lines or triangles, optionally textured.
 /// </summary>
-public abstract partial class PrimitiveBase : DanmakufuObject, IDisposable
+public abstract partial class PrimitiveBase : TexturedObject
 {
-    /// <summary>
-    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
-    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
-    /// the engine removes everything a script made then.
-    /// </summary>
-    public void Dispose() => Delete();
-
     /// <summary>Wraps a primitive the engine made; <paramref name="handle"/> is its number.</summary>
     protected PrimitiveBase(int handle) : base(handle) { }
 

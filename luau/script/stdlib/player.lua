@@ -2,8 +2,9 @@
 -- Firing and bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
 local Class = require("@std/class")
 local StgObject = require("@std/stgobject")
+local StgSpriteObject = require("@std/stgsprite")
 
-local Player = Class.define(StgObject)
+local Player = Class.define(StgSpriteObject)
 
 local property = Class.property
 

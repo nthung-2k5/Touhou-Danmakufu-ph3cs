@@ -1,10 +1,10 @@
 --!strict
 -- The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and
 -- bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
-local StgObject = require("@std/stgobject")
+local StgSpriteObject = require("@std/stgsprite")
 local Collider = require("@std/collider")
 
-export type Player = StgObject.StgObject & {
+export type Player = StgSpriteObject.StgSpriteObject & {
   life: number,
   spell: number,
   power: number,

@@ -108,7 +108,9 @@ int record(lua_State *L, const char *name) {
   X(Dnh_Object_SetTextureFilter) X(Dnh_Object_GetType) X(Dnh_Object_GetExistFrame) \
   X(Dnh_Primitive_GetVertex) X(Dnh_Primitive_SetVertexColor) X(Dnh_SpriteList2D_SetAutoClearVertexCount)                    \
   X(Dnh_Text_SetTransCenter) X(Dnh_Text_SetAutoTransCenter) X(Dnh_Text_GetLineCount) X(Dnh_Text_GetLineLength)              \
-  X(Dnh_Sprite3D_Create) X(Dnh_Primitive3D_Create) X(Dnh_Mesh_Create) X(Dnh_ParticleList3D_Create) \
+  X(Dnh_Sprite3D_Create) X(Dnh_Primitive3D_Create) X(Dnh_Mesh_Create) X(Dnh_ParticleList3D_Create) X(Dnh_ParticleList2D_Create) \
+  X(Dnh_Sprite2D_SetSourceRect) X(Dnh_Sprite2D_SetDestCenter) X(Dnh_Sprite3D_SetSourceRect) X(Dnh_Sprite3D_SetDestRect)          \
+  X(Dnh_ParticleList_SetSourceRect) X(Dnh_ParticleList_SetDestRect)                                                          \
   X(Dnh_Sprite2D_Create) X(Dnh_Primitive2D_Create) X(Dnh_SpriteList2D_Create) X(Dnh_Text_Create) X(Dnh_Text_SetText)          \
   X(Dnh_Text_SetFontBold) X(Stg_Object_GetType) X(Stg_Object_GetExistFrame) X(Dnh_Trajectory3D_GetPointCount) \
   X(Dnh_Input_GetKeyState) X(Dnh_Input_GetMouseState) X(Dnh_Input_GetMouseX) X(Dnh_Input_GetMouseY) X(Dnh_Input_GetMouseMoveZ)  \
@@ -254,24 +256,47 @@ TEST_CASE("trajectories: the ribbon's settings reach the engine") {
                         "Dnh_Trajectory3D_GetPointCount(5)"});
 }
 
-TEST_CASE("render objects: an untouched object reads the depth flags the engine made it with") {
+TEST_CASE("render objects: an untouched 3D object reads the depth flags the engine made it with; 2D objects have none") {
   gAnswers = {};
   const Lines log = run(R"lua(
     local Objects = require("@std/objects")
-    for _, class in { "Sprite2D", "Primitive2D", "SpriteList2D", "Sprite3D", "Primitive3D", "Mesh", "ParticleList3D", "Trajectory3D" } do
+    for _, class in { "Sprite3D", "Primitive3D", "Mesh", "ParticleList3D", "Trajectory3D" } do
       local object = Objects[class].new()
       print(class, object.zWrite, object.zTest)
+    end
+    for _, class in { "Sprite2D", "Primitive2D", "SpriteList2D", "ParticleList2D", "Text" } do
+      local object = Objects[class].new()
+      print(class, object.zWrite, object.zTest, object.cullingMode)
     end
   )lua");
   const auto line = [](const Str name, DxScriptRenderObject &&made) {
     return std::format("{}\t{}\t{}", name, made.GetZWrite(), made.GetZTest());
   };
   const Lines engine{
-    line("Sprite2D", DxScriptSpriteObject2D{}), line("Primitive2D", DxScriptPrimitiveObject2D{}),
-    line("SpriteList2D", DxScriptSpriteListObject2D{}), line("Sprite3D", DxScriptSpriteObject3D{}),
-    line("Primitive3D", DxScriptPrimitiveObject3D{}), line("Mesh", DxScriptMeshObject{}),
-    line("ParticleList3D", DxScriptParticleListObject3D{}), line("Trajectory3D", DxScriptTrajectoryObject3D{})};
+    line("Sprite3D", DxScriptSpriteObject3D{}), line("Primitive3D", DxScriptPrimitiveObject3D{}),
+    line("Mesh", DxScriptMeshObject{}), line("ParticleList3D", DxScriptParticleListObject3D{}),
+    line("Trajectory3D", DxScriptTrajectoryObject3D{}), "Sprite2D\tnil\tnil\tnil", "Primitive2D\tnil\tnil\tnil",
+    "SpriteList2D\tnil\tnil\tnil", "ParticleList2D\tnil\tnil\tnil", "Text\tnil\tnil\tnil"};
   CHECK_MESSAGE(log == engine, join(log));
+}
+
+TEST_CASE("quads: setSourceDestRect centres the destination; 2D sprites centre with the engine's own call") {
+  gAnswers = {{"Dnh_Sprite3D_Create", 6}, {"Dnh_Sprite2D_Create", 7}, {"Dnh_ParticleList2D_Create", 8}};
+  run(R"lua(
+    local Objects = require("@std/objects")
+    local Types = require("@std/types")
+    Objects.Sprite3D.new():setSourceDestRect(Types.rect(10, 20, 30, 40))
+    Objects.Sprite2D.new():setSourceDestRect(Types.rect(1, 2, 3, 4))
+    local particles = Objects.ParticleList2D.new()
+    particles.sourceRect = Types.rect(0, 0, 8, 6)
+    particles:setDestCenter()
+  )lua");
+  const Lines expected{"Dnh_Sprite3D_Create()", "Dnh_Sprite3D_SetSourceRect(6, 10, 20, 30, 40)",
+                       "Dnh_Sprite3D_SetDestRect(6, -15, -20, 30, 40)", "Dnh_Sprite2D_Create()",
+                       "Dnh_Sprite2D_SetSourceRect(7, 1, 2, 3, 4)", "Dnh_Sprite2D_SetDestCenter(7)",
+                       "Dnh_ParticleList2D_Create()", "Dnh_ParticleList_SetSourceRect(8, 0, 0, 0, 8, 6)",
+                       "Dnh_ParticleList_SetDestRect(8, 0, -4, -3, 8, 6)"};
+  CHECK_MESSAGE(gCalls == expected, join(gCalls));
 }
 
 TEST_CASE("render objects: the draw order, and moving to the front and the back") {

@@ -6,7 +6,7 @@ namespace Danmakufu.Host;
 /// </summary>
 public static class Transition
 {
-    /// <summary>The name of the kept picture, for <see cref="DanmakufuObject.SetTexture"/> (GetTransitionRenderTargetName).</summary>
+    /// <summary>The name of the kept picture, for <see cref="TexturedObject.SetTexture"/> (GetTransitionRenderTargetName).</summary>
     public const string Texture = "__SCENE_TRANSITION__";
 
     /// <summary>Keeps the picture on screen: the last one drawn. What is made before the next one is drawn is not in it.</summary>

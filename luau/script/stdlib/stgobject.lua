@@ -2,7 +2,6 @@
 -- plus the movement every such object shares - the old ObjMove_* functions.
 local Class = require("@std/class")
 local BulletSpec = require("@std/bulletspec")
-local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Motion = require("@std/motion")
 
@@ -18,7 +17,7 @@ local property = Class.property
 
 -- Wraps a handle the engine made. Subclasses call this from their own constructors.
 function StgObject.wrap(class, handle)
-  return setmetatable({ handle = handle, _sourceWidth = 0, _sourceHeight = 0 }, class)
+  return setmetatable({ handle = handle }, class)
 end
 
 -- True once the object was deleted (by the script, by leaving the screen, by being shot down ...).
@@ -71,38 +70,6 @@ function StgObject:emit(options)
   end
   return emitter
 end
-
--- Animates the object (an enemy, the player, a shot drawn as a sprite) with a sprite animation file: frames, clips, and the rules that
--- pick the clip from its movement and from the values in obj.anim. The stage then shows the right frame every frame, by itself.
--- Returns false if the file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
---   boss:animate(script.directory() .. "ExRumia.anim")
-function StgObject:animate(path) return native.Stg_Animation_Attach(self.handle, path) ~= 0 end
-
--- Stops animating the object: it keeps the frame it shows.
-function StgObject:stopAnimating() native.Stg_Animation_Detach(self.handle) end
-
--- The values the object's animation rules read, by name: boss.anim.concentrate = true (true and false count as 1 and 0; unset is 0).
--- anim:isPlaying(clip) tells whether that clip shows now.
-local Anim = {}
-function Anim.__index(self, key)
-  if key == "isPlaying" then return Anim.isPlaying end
-  return rawget(self, "_values")[key]
-end
-function Anim.__newindex(self, key, value)
-  rawget(self, "_values")[key] = value
-  local number = if value == true then 1 elseif value == false or value == nil then 0 else value
-  native.Stg_Animation_Set(rawget(self, "_handle"), key, number)
-end
-function Anim.isPlaying(self, clip) return native.Stg_Animation_IsPlaying(rawget(self, "_handle"), clip) ~= 0 end
-
-property(StgObject, "anim", function(self)
-  local anim = rawget(self, "_anim")
-  if not anim then
-    anim = setmetatable({ _handle = self.handle, _values = {} }, Anim)
-    rawset(self, "_anim", anim)
-  end
-  return anim
-end)
 
 -- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
 property(StgObject, "deleted", function(self)
@@ -224,8 +191,6 @@ function StgObject:intersects(other) return native.Stg_Col_AreIntersecting(self.
 -- IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's.
 function StgObject:intersectsAll(other) return native.Stg_Col_AreIntersecting(self.handle, other.handle, 1) ~= 0 end
 
-function StgObject:setTexture(path) native.Stg_Object_SetTexture(self.handle, path) end
-
 -- How the object is drawn. (The Objects.* setters of the script objects do not reach stage objects: use these.)
 property(StgObject, "alpha", nil, function(self, value) native.Stg_Object_SetAlpha(self.handle, value) end)
 property(StgObject, "visible", nil, function(self, value) native.Stg_Object_SetVisible(self.handle, value and 1 or 0) end)
@@ -233,20 +198,5 @@ property(StgObject, "blendMode", nil, function(self, value) native.Stg_Object_Se
 function StgObject:setAngleZ(degrees) native.Stg_Object_SetAngleZ(self.handle, degrees) end
 function StgObject:setScale(x, y) native.Stg_Object_SetScale(self.handle, x, y or x) end
 function StgObject:setColor(r, g, b) native.Stg_Object_SetColor(self.handle, r, g, b) end
-
--- The part of the texture the object shows: a rectangle {x, y, width, height}.
-function StgObject:setSourceRect(rect)
-  self._sourceWidth, self._sourceHeight = rect.width, rect.height
-  native.Stg_Sprite_SetSourceRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-end
-
--- ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect).
-function StgObject:setDestCenter()
-  self:setDestRect(Types.rect(-self._sourceWidth / 2, -self._sourceHeight / 2, self._sourceWidth, self._sourceHeight))
-end
-
-function StgObject:setDestRect(rect)
-  native.Stg_Sprite_SetDestRect(self.handle, rect.x, rect.y, rect.width, rect.height)
-end
 
 return StgObject

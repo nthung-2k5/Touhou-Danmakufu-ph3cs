@@ -58,12 +58,11 @@ public enum CullMode
     CounterClockwise = 2,
 }
 
-// Maintainer notes: DanmakufuObject is the base class for every wrapper over a GcLib/DxScriptInterop.hpp handle - it holds the handle and
-// the "Tier 1" (any object) / "Tier 2" (DxScriptPrimitiveObject-backed types only, silently a
-// no-op otherwise - see the native header) properties/methods shared by every concrete object
-// type, mirroring the DxScriptRenderObject/DxScriptPrimitiveObject split in GcLib/DxObject.hpp.
-// Subclasses provide their own Create() (each maps to a different native factory
-// function) and family-specific members.
+// Maintainer notes: DanmakufuObject is the base class for every wrapper over a DxScriptInterop.hpp handle: it holds the handle and what
+// every drawn object takes. What only some take sits lower: TexturedObject (a texture and its filter: not Text or Mesh), QuadObject
+// (the source and destination rectangles of the quads) and, for the 3D objects only, the depth settings of Depth.cs (2D objects are
+// drawn without depth). Subclasses provide their own constructor (each maps to a different native factory function) and their own
+// members.
 //
 // Property setters use C# 14's field keyword to cache the value locally (no separately
 // declared backing fields) and push it to the native side; getters read the cache back rather
@@ -79,8 +78,13 @@ public enum CullMode
 /// It stays until <see cref="Delete"/> or the end of the stage; letting go of the variable deletes nothing. Its properties read back
 /// what the script set. Make one with its constructor and place it with <see cref="DrawLayer"/>.
 /// </para>
+/// <para>
+/// What only some of them take is on the classes between: <see cref="TexturedObject"/> (a texture: all but <see cref="Text"/> and
+/// <see cref="Mesh"/>) and <see cref="QuadObject"/> (the rectangles of quads). The depth settings (<c>ZWrite</c>, <c>ZTest</c>,
+/// <c>CullingMode</c>) are only on the objects drawn in 3D.
+/// </para>
 /// </summary>
-public abstract partial class DanmakufuObject : ITaskOwner
+public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
 {
     /// <summary>The engine's number for the object (the old object ID).</summary>
     protected internal readonly int Handle;
@@ -183,39 +187,6 @@ public abstract partial class DanmakufuObject : ITaskOwner
         }
     } = BlendMode.Alpha;
 
-    /// <summary>ObjRender_SetZWrite: whether the object writes its depth, so that 3D objects drawn later hide behind it. True at first for a <see cref="Mesh"/>, false for everything else.</summary>
-    public bool ZWrite
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetZWrite(Handle, value ? 1 : 0);
-        }
-    }
-
-    /// <summary>ObjRender_SetZTest: whether the object is hidden behind 3D objects drawn before it that wrote their depth. True at first for <see cref="Mesh"/>, <see cref="Sprite3D"/>, <see cref="Primitive3D"/> and <see cref="ParticleList3D"/>, false for everything else.</summary>
-    public bool ZTest
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetZTest(Handle, value ? 1 : 0);
-        }
-    }
-
-    /// <summary>ObjRender_SetCullingMode: which sides of the object's triangles are not drawn. <see cref="CullMode.None"/> at first.</summary>
-    public CullMode CullingMode
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetCullingMode(Handle, (int)value);
-        }
-    } = CullMode.None;
-
     /// <summary>
     /// The named draw layer the object is drawn on (see <see cref="Layers"/>), <c>DrawLayer = "effects"</c>. Null until set; a new
     /// object is drawn where the engine puts it (in the frame, with the bullets). Throws for a name that was never defined.
@@ -313,29 +284,18 @@ public abstract partial class DanmakufuObject : ITaskOwner
     /// <summary>Draws the object with a material: its shader with the material's values. True if it took it; <see cref="ResetShader"/> takes it off.</summary>
     public bool SetMaterial(Material material) => Dnh_Object_SetMaterial(Handle, material.Handle) != 0;
 
-    /// <summary>
-    /// ObjPrim_SetTexture: the picture file the object draws; loaded now if it was not loaded
-    /// before. Sprites, primitives, sprite and particle lists and trajectories have one; on a <see cref="Mesh"/> or <see cref="Text"/>
-    /// it does nothing.
-    /// </summary>
-    public void SetTexture(string path) => Dnh_Object_SetTexture(Handle, path);
-
     /// <summary>Obj_GetExistFrame: the frames the object has lived.</summary>
     public int ExistFrame => Dnh_Object_GetExistFrame(Handle);
 
-    /// <summary>
-    /// ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels
-    /// (sprites, primitives, particle lists and trajectories). Until it is called: <see cref="TextureFilter.Linear"/> shrunk and
-    /// enlarged, and no mipmaps (<see cref="TextureFilter.None"/>).
-    /// </summary>
-    public void SetTextureFilter(TextureFilter min, TextureFilter magnify, TextureFilter mip = TextureFilter.Linear) =>
-        Dnh_Object_SetTextureFilter(Handle, (int)min, (int)magnify, (int)mip);
-
-    /// <summary>The same filter for all three.</summary>
-    public void SetTextureFilter(TextureFilter filter) => SetTextureFilter(filter, filter, filter);
-
     /// <summary>Obj_Delete: removes the object. Using it afterwards does nothing.</summary>
     public void Delete() => Dnh_Object_Delete(Handle);
+
+    /// <summary>
+    /// Deletes the object (the same as <see cref="Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when the task
+    /// ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage: the
+    /// engine removes everything a script made then.
+    /// </summary>
+    public void Dispose() => Delete();
 
     /// <summary>
     /// Obj_IsDeleted: true once the object was deleted, by <see cref="Delete"/> (or <c>Dispose</c>) or at the end of the stage. The

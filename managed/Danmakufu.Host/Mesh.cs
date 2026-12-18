@@ -5,17 +5,10 @@ namespace Danmakufu.Host;
 /// <summary>
 /// A 3D model (the old <c>ObjMesh_*</c> functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads;
 /// Metasequoia .mqo files are not read (convert them, for example with the engine's <c>tools/mqo2obj.py</c>). Its textures come from
-/// the model file, so <see cref="DanmakufuObject.SetTexture"/> does nothing on a mesh.
+/// the model file, so it has no <c>SetTexture</c>.
 /// </summary>
-public sealed partial class Mesh : DanmakufuObject, IDisposable
+public sealed partial class Mesh : DanmakufuObject
 {
-    /// <summary>
-    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
-    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
-    /// the engine removes everything a script made then.
-    /// </summary>
-    public void Dispose() => Delete();
-
     /// <summary>ObjMesh_Create: makes an empty mesh; load a model into it.</summary>
     public Mesh() : base(Dnh_Mesh_Create()) => ZWrite = ZTest = true; // (as the engine makes it)
 

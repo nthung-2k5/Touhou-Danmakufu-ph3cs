@@ -1,6 +1,6 @@
 --!strict
 -- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the
--- movement every such object shares - the old ObjMove_* functions.
+-- movement every such object shares - the old ObjMove_* functions. Enemies and the player also have the sprite members of @std/stgsprite.
 local Types = require("@std/types")
 local BulletSpec = require("@std/bulletspec")
 local Motion = require("@std/motion")
@@ -21,13 +21,6 @@ export type Emitter = {
   isActive: (self: Emitter) -> boolean,
   poll: (self: Emitter) -> boolean,
   cancel: (self: Emitter) -> (),
-}
-
---- The values an object's animation rules read (obj.anim): set any name to a number or a boolean.
-export type Anim = {
-  --- True if the object shows the clip `clip` now.
-  isPlaying: (self: Anim, clip: string) -> boolean,
-  [string]: any,
 }
 
 export type StgObject = {
@@ -64,13 +57,6 @@ export type StgObject = {
   ownTask: (self: StgObject) -> (),
   --- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
   deleted: Types.Waitable,
-  --- Animates the object with a sprite animation file (frames, clips, and rules picking the clip from its movement and from
-  --- obj.anim); the stage shows the right frame every frame. False if the file is missing or malformed.
-  animate: (self: StgObject, path: string) -> boolean,
-  --- Stops animating the object: it keeps the frame it shows.
-  stopAnimating: (self: StgObject) -> (),
-  --- The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true.
-  anim: Anim,
   --- Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists -
   --- natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires.
   emit: (self: StgObject, options: EmitOptions) -> Emitter,
@@ -112,7 +98,6 @@ export type StgObject = {
   intersects: (self: StgObject, other: StgObject) -> boolean,
   --- IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's.
   intersectsAll: (self: StgObject, other: StgObject) -> boolean,
-  setTexture: (self: StgObject, path: string) -> (),
   --- 0 (invisible) to 255; write-only. The `Objects.*` setters do not reach stage objects, these do.
   alpha: number,
   --- False stops the object being drawn; write-only.
@@ -125,11 +110,6 @@ export type StgObject = {
   setAngleZ: (self: StgObject, degrees: number) -> (),
   --- Scales the picture (y defaults to x).
   setScale: (self: StgObject, x: number, y: number?) -> (),
-  --- The part of the texture the object shows.
-  setSourceRect: (self: StgObject, rect: Types.Rect) -> (),
-  --- ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect).
-  setDestCenter: (self: StgObject) -> (),
-  setDestRect: (self: StgObject, rect: Types.Rect) -> (),
 }
 
 local StgObject = {}

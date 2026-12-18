@@ -8,15 +8,8 @@ namespace Danmakufu.Host;
 /// <see cref="DanmakufuObject.RelativeObject"/> if it has one) and draws a ribbon through those points, smoothed by
 /// <see cref="ComplementCount"/> and fading towards its tail by <see cref="AlphaVariation"/>.
 /// </summary>
-public sealed partial class Trajectory3D : DanmakufuObject, IDisposable
+public sealed partial class Trajectory3D : TexturedObject
 {
-    /// <summary>
-    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
-    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
-    /// the engine removes everything a script made then.
-    /// </summary>
-    public void Dispose() => Delete();
-
     /// <summary>ObjTrajectory3D_Create: makes an empty trail.</summary>
     public Trajectory3D() : base(Dnh_Trajectory3D_Create()) { }
 

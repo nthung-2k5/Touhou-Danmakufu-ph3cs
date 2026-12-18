@@ -11,41 +11,18 @@ namespace Danmakufu.Host;
 /// signatures, so the native side discriminates with an explicit is3D flag rather than virtual
 /// dispatch - see GcLib/DxScriptInterop.hpp's Dnh_ParticleList_* comment.
 /// </summary>
-public abstract partial class ParticleListBase : DanmakufuObject, IDisposable
+public abstract partial class ParticleListBase : QuadObject
 {
-    /// <summary>
-    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
-    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
-    /// the engine removes everything a script made then.
-    /// </summary>
-    public void Dispose() => Delete();
-
     private readonly int _is3D;
 
     /// <summary>Wraps a particle list the engine made.</summary>
     protected ParticleListBase(int handle, bool is3D) : base(handle) => _is3D = is3D ? 1 : 0;
 
-    /// <summary>The part of the texture each particle shows, in texture pixels (x, y, width, height). Empty (all 0) at first.</summary>
-    public RectF SourceRect
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_ParticleList_SetSourceRect(Handle, _is3D, value.X, value.Y, value.Width, value.Height);
-        }
-    }
+    // A particle list draws nothing of its texture until its rectangles are set
+    private protected override SpriteRects UnsetRects() => default;
 
-    /// <summary>The size and offset of each particle's quad, around its position, in pixels (x, y, width, height). Empty (all 0) at first: nothing is seen until it is set.</summary>
-    public RectF DestRect
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_ParticleList_SetDestRect(Handle, _is3D, value.X, value.Y, value.Width, value.Height);
-        }
-    }
+    private protected override void PushSourceRect(RectF rect) => Dnh_ParticleList_SetSourceRect(Handle, _is3D, rect.X, rect.Y, rect.Width, rect.Height);
+    private protected override void PushDestRect(RectF rect) => Dnh_ParticleList_SetDestRect(Handle, _is3D, rect.X, rect.Y, rect.Width, rect.Height);
 
     /// <summary>ObjParticleList_ClearInstance: removes every particle added so far.</summary>
     public void ClearInstance() => Dnh_ParticleList_ClearInstance(Handle, _is3D);

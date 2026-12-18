@@ -73,16 +73,14 @@ pushedProperty(DanmakufuObject, "alpha", 255, function(handle, v) native.Dnh_Obj
 pushedProperty(DanmakufuObject, "blendMode", Enums.BlendMode.Alpha,
   function(handle, v) native.Dnh_Object_SetBlendMode(handle, v) end)
 
--- Whether the object writes to / is tested against the depth buffer (3D scenes only). The engine starts 3D objects with the test on, and
--- meshes with both; the rest with neither.
+-- The depth settings, only of the objects drawn in 3D (Sprite3D, Primitive3D, ParticleList3D, Trajectory3D, Mesh: 2D objects are drawn
+-- without depth): whether the object writes to / is tested against the depth buffer, and which side of its triangles is not drawn
+-- (an Enums.CullMode). `write` and `test` are what the engine starts the object with.
 local function depthProperties(class, write, test)
   pushedProperty(class, "zWrite", write, function(handle, v) native.Dnh_Object_SetZWrite(handle, flag(v)) end)
   pushedProperty(class, "zTest", test, function(handle, v) native.Dnh_Object_SetZTest(handle, flag(v)) end)
+  pushedProperty(class, "cullingMode", Enums.CullMode.None, function(handle, v) native.Dnh_Object_SetCullingMode(handle, v) end)
 end
-depthProperties(DanmakufuObject, false, false)
-
-pushedProperty(DanmakufuObject, "cullingMode", Enums.CullMode.None,
-  function(handle, v) native.Dnh_Object_SetCullingMode(handle, v) end)
 
 -- Where the object is drawn: a named draw layer (see @std/layers), e.g. "effects". A new object is drawn with the bullets until it is
 -- given one; reading it gives nil until then.
@@ -140,9 +138,6 @@ function DanmakufuObject:resetShader() native.Dnh_Object_ResetShader(self.handle
 -- Draws the object with a material (@std/material): its shader with the material's values. True if it took it. resetShader takes it off.
 function DanmakufuObject:setMaterial(material) return native.Dnh_Object_SetMaterial(self.handle, material.handle) ~= 0 end
 
--- Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing.
-function DanmakufuObject:setTexture(path) native.Dnh_Object_SetTexture(self.handle, path) end
-
 function DanmakufuObject:delete() native.Dnh_Object_Delete(self.handle) end
 
 -- True once the object was deleted (by delete, or at the end of the stage).
@@ -172,27 +167,57 @@ property(DanmakufuObject, "objectType", function(self) return native.Dnh_Object_
 -- Obj_GetExistFrame: the frames the object has lived (read-only).
 property(DanmakufuObject, "existFrame", function(self) return native.Dnh_Object_GetExistFrame(self.handle) end)
 
+local function make(class, handle, options)
+  return applyOptions(setmetatable({ handle = handle }, class), options)
+end
+
+-- ---- TexturedObject: what shows a picture (all but Mesh, which takes its textures from its model file, and Text) ----
+
+local TexturedObject = Class.define(DanmakufuObject)
+Objects.TexturedObject = TexturedObject
+
+-- ObjPrim_SetTexture: the picture file the object draws (loaded now if it was not loaded before), or a render target ("__" names).
+function TexturedObject:setTexture(path) native.Dnh_Object_SetTexture(self.handle, path) end
+
 -- ObjRender_SetTextureFilterMin / Mag / Mip: how the picture is sampled when it is shrunk, enlarged and between its mip levels, an
--- Enums.TextureFilter (Linear, Linear and None at first; write-only; sprites, primitives, particle lists and trajectories). Setting one
+-- Enums.TextureFilter (Linear, Linear and None at first; write-only). Setting one
 -- sends all three, the ones never set as Linear: the mip filter goes from None to Linear then.
 local function pushFilters(self)
   native.Dnh_Object_SetTextureFilter(
     self.handle, rawget(self, "_filterMin") or 2, rawget(self, "_filterMag") or 2, rawget(self, "_filterMip") or 2)
 end
-property(DanmakufuObject, "filterMin", nil, function(self, value) rawset(self, "_filterMin", value) pushFilters(self) end)
-property(DanmakufuObject, "filterMag", nil, function(self, value) rawset(self, "_filterMag", value) pushFilters(self) end)
-property(DanmakufuObject, "filterMip", nil, function(self, value) rawset(self, "_filterMip", value) pushFilters(self) end)
+property(TexturedObject, "filterMin", nil, function(self, value) rawset(self, "_filterMin", value) pushFilters(self) end)
+property(TexturedObject, "filterMag", nil, function(self, value) rawset(self, "_filterMag", value) pushFilters(self) end)
+property(TexturedObject, "filterMip", nil, function(self, value) rawset(self, "_filterMip", value) pushFilters(self) end)
 
 -- ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default).
-function DanmakufuObject:setTextureFilter(minFilter, magFilter, mipFilter)
+function TexturedObject:setTextureFilter(minFilter, magFilter, mipFilter)
   rawset(self, "_filterMin", minFilter)
   rawset(self, "_filterMag", magFilter or minFilter)
   rawset(self, "_filterMip", mipFilter or minFilter)
   pushFilters(self)
 end
 
-local function make(class, handle, options)
-  return applyOptions(setmetatable({ handle = handle }, class), options)
+-- ---- QuadObject: what is drawn as quads showing a rectangle of the picture (sprites, sprite lists, particle lists) ----
+--
+-- The classes below give it sourceRect and destRect, each with the engine's own calls.
+
+local QuadObject = Class.define(TexturedObject)
+Objects.QuadObject = QuadObject
+
+-- ObjSprite2D_SetDestCenter: draws the picture centred on the object's position, at the size of sourceRect (set that first, if it is not
+-- the whole texture). Sprite2D and SpriteList2D use the engine's own, which follows the source rectangle from then on; the others work
+-- it out once, now.
+function QuadObject:setDestCenter()
+  local source = self.sourceRect or Types.rect(0, 0, 0, 0)
+  self.destRect = Types.rect(-source.width / 2, -source.height / 2, source.width, source.height)
+end
+
+-- ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size (the destination is
+-- {-width / 2, -height / 2, width, height}, whatever the position of `rect` on the texture is).
+function QuadObject:setSourceDestRect(rect)
+  self.sourceRect = rect
+  self:setDestCenter()
 end
 
 -- ---- the rectangles of sprites ----
@@ -227,14 +252,14 @@ end
 
 -- ---- Sprite2D: a textured quad ----
 
-local Sprite2D = Class.define(DanmakufuObject)
+local Sprite2D = Class.define(QuadObject)
 Objects.Sprite2D = Sprite2D
 
 function Sprite2D.new(options) return make(Sprite2D, native.Dnh_Sprite2D_Create(), options) end
 
 spriteRects(Sprite2D, native.Dnh_Sprite2D_SetSourceRect, native.Dnh_Sprite2D_SetDestRect)
 
--- Centres the destination rectangle on the object's position, sized to the source rectangle.
+-- (the engine's own: it follows the source rectangle, a texture given later included)
 function Sprite2D:setDestCenter()
   rawset(self, "_destRect", nil)
   native.Dnh_Sprite2D_SetDestCenter(self.handle)
@@ -242,7 +267,7 @@ end
 
 -- ---- primitives: meshes whose vertices a script edits ----
 
-local PrimitiveBase = Class.define(DanmakufuObject)
+local PrimitiveBase = Class.define(TexturedObject)
 
 pushedProperty(PrimitiveBase, "primitiveType", Enums.PrimitiveType.TriangleList,
   function(handle, v) native.Dnh_Primitive_SetPrimitiveType(handle, v) end)
@@ -319,7 +344,7 @@ property(Mesh, "coordinate2D", nil, function(self, value) native.Dnh_Mesh_SetCoo
 -- Set position, angleZ, scale and colour, then addVertex() to bake the current transform into the next quad; repeat; call
 -- clearVertexCount() each frame before baking them again.
 
-local SpriteList2D = Class.define(DanmakufuObject)
+local SpriteList2D = Class.define(QuadObject)
 Objects.SpriteList2D = SpriteList2D
 
 function SpriteList2D.new(options) return make(SpriteList2D, native.Dnh_SpriteList2D_Create(), options) end
@@ -345,7 +370,7 @@ property(SpriteList2D, "autoClearVertexCount", nil,
 function SpriteList2D:closeVertex() native.Dnh_SpriteList2D_CloseVertex(self.handle) end
 
 -- ---- Sprite3D: a textured quad in the 3D world ----
-local Sprite3D = Class.define(DanmakufuObject)
+local Sprite3D = Class.define(QuadObject)
 Objects.Sprite3D = Sprite3D
 depthProperties(Sprite3D, false, true)
 
@@ -357,19 +382,14 @@ spriteRects(Sprite3D, native.Dnh_Sprite3D_SetSourceRect, native.Dnh_Sprite3D_Set
 -- When on, the quad always faces the camera whatever the object's own angle is.
 pushedProperty(Sprite3D, "billboard", false, function(handle, v) native.Dnh_Sprite3D_SetBillboard(handle, flag(v)) end)
 
--- ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture on a quad of that size centred on the object's origin
--- (the destination is {-width / 2, -height / 2, width, height}, whatever the position of `rect` on the texture is).
-function Sprite3D:setSourceDestRect(rect)
-  self.sourceRect = rect
-  self.destRect = Types.rect(-rect.width / 2, -rect.height / 2, rect.width, rect.height)
-end
 
 -- ---- Trajectory3D: the path of a moving point, drawn as a ribbon ----
 --
 -- Every frame it records where the object is (position) and draws a ribbon through the recorded points, from the oldest to the
 -- newest: move the object and the ribbon follows. A texture can be put on it (setTexture).
-local Trajectory3D = Class.define(DanmakufuObject)
+local Trajectory3D = Class.define(TexturedObject)
 Objects.Trajectory3D = Trajectory3D
+depthProperties(Trajectory3D, false, false)
 
 function Trajectory3D.new(options) return make(Trajectory3D, native.Dnh_Trajectory3D_Create(), options) end
 
@@ -393,7 +413,7 @@ pushedProperty(Trajectory3D, "complementCount", 0, function(handle, v) native.Dn
 -- Describe the quad once (sourceRect and destRect, or the primitive way), then every frame: addInstance for each particle - the list
 -- forgets them at the end of the frame, so call clearInstance only if you start over within one. An instance is a position, a scale,
 -- an angle (degrees) and optionally a colour and three free numbers `extra` that a custom shader (setShader) can read.
-local ParticleListBase = Class.define(DanmakufuObject)
+local ParticleListBase = Class.define(QuadObject)
 
 local function particleListRect(native_set, name)
   property(ParticleListBase, name,
@@ -443,7 +463,7 @@ end
 
 -- ---- Text: laid-out text ----
 --
--- A text draws one sprite per glyph, so setTexture does nothing on it (setShader works). totalWidth and totalHeight are measured by
+-- A text draws one sprite per glyph, so it has no setTexture (setShader works). totalWidth and totalHeight are measured by
 -- the engine after layout: the only properties here that are read from it instead of from the cache.
 
 local Text = Class.define(DanmakufuObject)

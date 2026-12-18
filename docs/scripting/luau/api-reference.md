@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## actions
 
@@ -366,7 +366,7 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 - `Enemy.create(isBoss: boolean?): Enemy` - `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
 - `Enemy.allHitPositions(x: number?, y: number?): { { x: number, y: number } }` - GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas (see hitPositions).
 
-### Type `Enemy` (also everything in `StgObject.StgObject`)
+### Type `Enemy` (also everything in `StgSpriteObject.StgSpriteObject`)
 
 | field | type | |
 | --- | --- | --- |
@@ -786,15 +786,11 @@ sprite.position = Types.vec3(x, y, 0)
 | `color` | `Types.Rgb` | The colour the picture is multiplied by. Default white (255, 255, 255), which leaves it as it is. |
 | `alpha` | `number` | 0 (invisible) to 255 (opaque). Default 255. |
 | `blendMode` | `number` | An Enums.BlendMode. Default Alpha. |
-| `zWrite` | `boolean` | Whether the object writes its depth, so that 3D objects drawn later hide behind it (3D scenes only). Default true for a Mesh, false for everything else. |
-| `zTest` | `boolean` | Whether the object is hidden behind 3D objects that wrote their depth (3D scenes only). Default true for Mesh, Sprite3D, Primitive3D and ParticleList3D, false for everything else. |
-| `cullingMode` | `number` | An Enums.CullMode. Default None. |
 | `visible` | `boolean` | Whether it is drawn. Default true. |
 | `relativeObject` | `DanmakufuObject?` | Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. Default nil. |
 | `setShader` | `(self: DanmakufuObject, path: string) -> ()` | Loads and assigns a custom shader program by file path. |
 | `resetShader` | `(self: DanmakufuObject) -> ()` |  |
 | `setMaterial` | `(self: DanmakufuObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off. |
-| `setTexture` | `(self: DanmakufuObject, path: string) -> ()` | Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing. |
 | `delete` | `(self: DanmakufuObject) -> ()` |  |
 | `isDeleted` | `boolean` | True once the object was deleted (by delete, or at the end of the stage). |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
@@ -802,16 +798,45 @@ sprite.position = Types.vec3(x, y, 0)
 | `ownTask` | `(self: DanmakufuObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
 | `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
-| `filterMin` | `number` | ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only; sprites, primitives, particle lists and trajectories. |
-| `filterMag` | `number` | ObjRender_SetTextureFilterMag: the same when it is enlarged. Default Linear. Write-only. |
-| `filterMip` | `number` | ObjRender_SetTextureFilterMip: the same between its mip levels. Default None (no mipmaps), until filterMin or filterMag is set: that makes it Linear too unless it was set itself. Write-only. |
-| `setTextureFilter` | `(self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
 | `drawLayer` | `string?` | Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". Default nil: drawn with the bullets. |
 | `drawOrder` | `number` | The object's place among the others on its draw layer: a higher number is in front. Default 0. Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer. |
 | `bringToFront` | `(self: DanmakufuObject) -> ()` | In front of every other object on its layer (it takes the highest drawOrder there). Done once: what is made or moved later can go in front of it again. |
 | `sendToBack` | `(self: DanmakufuObject) -> ()` | Behind every other object on its layer (it takes the lowest drawOrder there). Done once. |
 | `bringInFrontOf` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just in front of `target`, another render object, joining its layer and its drawOrder. Done once: it does not follow the target afterwards. |
 | `sendBehind` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just behind `target`, another render object, joining its layer and its drawOrder. Done once. |
+
+### Type `TexturedObject` (also everything in `DanmakufuObject`)
+
+A drawn object that shows a picture: all but Mesh (its textures come from its model file) and Text (it draws its letters).
+
+| field | type | |
+| --- | --- | --- |
+| `setTexture` | `(self: TexturedObject, path: string) -> ()` | ObjPrim_SetTexture: the picture file the object draws (loaded now if it was not loaded before), or a render target ("__" names). |
+| `filterMin` | `number` | ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only. |
+| `filterMag` | `number` | ObjRender_SetTextureFilterMag: the same when it is enlarged. Default Linear. Write-only. |
+| `filterMip` | `number` | ObjRender_SetTextureFilterMip: the same between its mip levels. Default None (no mipmaps), until filterMin or filterMag is set: that makes it Linear too unless it was set itself. Write-only. |
+| `setTextureFilter` | `(self: TexturedObject, minFilter: number, magFilter: number?, mipFilter: number?) -> ()` | ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default). |
+
+### Type `DepthSettings`
+
+The depth settings of the objects drawn in 3D (Sprite3D, Primitive3D, ParticleList3D, Trajectory3D, Mesh); 2D objects are drawn without depth.
+
+| field | type | |
+| --- | --- | --- |
+| `zWrite` | `boolean` | Whether the object writes its depth, so that 3D objects drawn later hide behind it. Default true for a Mesh, false for the others. |
+| `zTest` | `boolean` | Whether the object is hidden behind 3D objects drawn before it that wrote their depth. Default true for Mesh, Sprite3D, Primitive3D and ParticleList3D, false for a Trajectory3D. |
+| `cullingMode` | `number` | Which sides of the object's triangles are not drawn, an Enums.CullMode. Default None. |
+
+### Type `QuadObject` (also everything in `TexturedObject`)
+
+A textured object drawn as quads, each showing a rectangle of its picture: sprites, sprite lists (the next quad) and particle lists (every particle's quad).
+
+| field | type | |
+| --- | --- | --- |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. |
+| `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. |
+| `setDestCenter` | `(self: QuadObject) -> ()` | ObjSprite2D_SetDestCenter: draws the picture centred on the object's position, at the size of sourceRect (set that first, if it is not the whole texture). On a Sprite2D and a SpriteList2D it follows the source rectangle from then on; on the others it is worked out once, now. |
+| `setSourceDestRect` | `(self: QuadObject, rect: Types.Rect) -> ()` | ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size (sourceRect, then setDestCenter). |
 
 ### Type `ObjectOptions`
 
@@ -828,7 +853,7 @@ What the creators take: any property of the object being made. What is left out 
 | `color` | `Types.Rgb?` |  |
 | `alpha` | `number?` |  |
 | `blendMode` | `number?` |  |
-| `zWrite` | `boolean?` |  |
+| `zWrite` | `boolean?` | (only on the objects drawn in 3D) |
 | `zTest` | `boolean?` |  |
 | `cullingMode` | `number?` |  |
 | `drawLayer` | `string?` |  |
@@ -839,7 +864,7 @@ What the creators take: any property of the object being made. What is left out 
 | `destRect` | `Types.Rect?` |  |
 | `[string]` | `any` |  |
 
-### Type `Sprite2D` (also everything in `DanmakufuObject`)
+### Type `Sprite2D` (also everything in `QuadObject`)
 
 A textured quad.
 
@@ -847,9 +872,8 @@ A textured quad.
 | --- | --- | --- |
 | `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default the whole texture. |
 | `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
-| `setDestCenter` | `(self: Sprite2D) -> ()` | Centres the destination rectangle on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture. |
 
-### Type `Primitive` (also everything in `DanmakufuObject`)
+### Type `Primitive` (also everything in `TexturedObject`)
 
 A mesh whose vertices a script edits (2D or 3D).
 
@@ -868,6 +892,10 @@ A mesh whose vertices a script edits (2D or 3D).
 | `getVertexAlpha` | `(self: Primitive, index: number) -> number?` |  |
 | `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color). |
 
+### Type `Primitive3D` (also everything in `Primitive`)
+
+A primitive in the 3D world.
+
 ### Type `Mesh` (also everything in `DanmakufuObject`)
 
 A static 3D model.
@@ -877,7 +905,7 @@ A static 3D model.
 | `coordinate2D` | `boolean` | The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). Default false. |
 | `load` | `(self: Mesh, path: string) -> boolean` | Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself. |
 
-### Type `SpriteList2D` (also everything in `DanmakufuObject`)
+### Type `SpriteList2D` (also everything in `QuadObject`)
 
 A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
 
@@ -885,13 +913,12 @@ A batch of sprites sharing one texture and one draw call. Set position, angleZ, 
 | --- | --- | --- |
 | `sourceRect` | `Types.Rect` | The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex. |
 | `destRect` | `Types.Rect` | Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
-| `setDestCenter` | `(self: SpriteList2D) -> ()` | Centres the next quad on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture. |
 | `addVertex` | `(self: SpriteList2D) -> ()` | Bakes the object's current position, angle and scale as the next quad of the batch. |
 | `clearVertexCount` | `(self: SpriteList2D) -> ()` | Drops every baked quad. |
 | `autoClearVertexCount` | `boolean` | ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only). Default false. |
 | `closeVertex` | `(self: SpriteList2D) -> ()` | Marks the batch closed and resets position, angle and scale to identity. |
 
-### Type `Sprite3D` (also everything in `DanmakufuObject`)
+### Type `Sprite3D` (also everything in `QuadObject`)
 
 A textured quad in the 3D world.
 
@@ -900,9 +927,8 @@ A textured quad in the 3D world.
 | `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default the whole texture. |
 | `destRect` | `Types.Rect` | The quad's corners in the object's own space. Default as large as sourceRect (0, 0, width, height), one world unit for each pixel; 0, 0, 1, 1 without a texture. |
 | `billboard` | `boolean` | When on, the quad always faces the camera whatever the object's own angle is. Default false. |
-| `setSourceDestRect` | `(self: Sprite3D, rect: Types.Rect) -> ()` | Shows the part `rect` of the texture on a quad of that size centred on the object's origin (the old ObjSprite3D_SetSourceDestRect). |
 
-### Type `Trajectory3D` (also everything in `DanmakufuObject`)
+### Type `Trajectory3D` (also everything in `TexturedObject`)
 
 The path of a moving point, drawn as a ribbon: every frame it records where the object is (position) and draws a ribbon through the recorded points, oldest to newest. A texture can be put on it (setTexture).
 
@@ -913,7 +939,7 @@ The path of a moving point, drawn as a ribbon: every frame it records where the 
 | `alphaVariation` | `number` | ObjTrajectory3D_SetAlphaVariation: 0 keeps the ribbon equally opaque all along; 1 fades its tail out completely. Default 0. |
 | `complementCount` | `number` | ObjTrajectory3D_SetComplementCount: how many smoothing segments are put between each two recorded points. Default 0: straight lines. |
 
-### Type `ParticleList` (also everything in `DanmakufuObject`)
+### Type `ParticleList` (also everything in `QuadObject`)
 
 One quad drawn many times in one call. Describe the quad once (sourceRect and destRect), then every frame addInstance for each particle: the list forgets them at the end of the frame.
 
@@ -931,9 +957,13 @@ One quad drawn many times in one call. Describe the quad once (sourceRect and de
 | `alpha` | `number?` |  |
 | `extra` | `Types.Vec3?` |  |
 
+### Type `ParticleList3D` (also everything in `ParticleList`)
+
+A particle list in the 3D world.
+
 ### Type `Text` (also everything in `DanmakufuObject`)
 
-Laid-out text (one sprite per glyph, so setTexture does nothing on it).
+Laid-out text (one sprite per glyph, so it has no setTexture).
 
 | field | type | |
 | --- | --- | --- |
@@ -1069,7 +1099,7 @@ The stage's one player object, created and driven by the stage: it moves with th
 - `Player.create(): Player` - Creates the stage's player object. There is only one meaningful player per stage.
 - `Player.current(): Player` - The stage's player object. (It is nil while none has been made, which a script running inside a stage never sees: typed as present so that `Player.current().x` checks.)
 
-### Type `Player` (also everything in `StgObject.StgObject`)
+### Type `Player` (also everything in `StgSpriteObject.StgSpriteObject`)
 
 | field | type | |
 | --- | --- | --- |
@@ -1719,7 +1749,7 @@ Starting stages from a package script: a package is not a stage itself, it plays
 
 `require("@std/stgobject")`
 
-Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the movement every such object shares - the old ObjMove_* functions.
+Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the movement every such object shares - the old ObjMove_* functions. Enemies and the player also have the sprite members of @std/stgsprite.
 
 ### Type `EmitOptions` (also everything in `BulletSpec.Spec`)
 
@@ -1742,15 +1772,6 @@ An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
 | `poll` | `(self: Emitter) -> boolean` |  |
 | `cancel` | `(self: Emitter) -> ()` |  |
 
-### Type `Anim`
-
-The values an object's animation rules read (obj.anim): set any name to a number or a boolean.
-
-| field | type | |
-| --- | --- | --- |
-| `isPlaying` | `(self: Anim, clip: string) -> boolean` | True if the object shows the clip `clip` now. |
-| `[string]` | `any` |  |
-
 ### Type `StgObject`
 
 | field | type | |
@@ -1770,9 +1791,6 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |
 | `ownTask` | `(self: StgObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
-| `animate` | `(self: StgObject, path: string) -> boolean` | Animates the object with a sprite animation file (frames, clips, and rules picking the clip from its movement and from obj.anim); the stage shows the right frame every frame. False if the file is missing or malformed. |
-| `stopAnimating` | `(self: StgObject) -> ()` | Stops animating the object: it keeps the frame it shows. |
-| `anim` | `Anim` | The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true. |
 | `emit` | `(self: StgObject, options: EmitOptions) -> Emitter` | Fires a bullet description from the object's position every `every` frames, `times` times, for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame. The script is not over while it still fires. |
 | `moveToAtSpeed` | `(self: StgObject, x: number, y: number, speed: number) -> ()` | ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed. |
 | `moveToWeighted` | `(self: StgObject, x: number, y: number, weight: number, maxSpeed: number) -> ()` | ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly, `maxSpeed` the top speed. |
@@ -1793,16 +1811,39 @@ The values an object's animation rules read (obj.anim): set any name to a number
 | `intersectedShots` | `(self: StgObject, owner: number) -> { any }` | ObjCol_GetListOfIntersectedShotID: the shots of `owner` (an Enums.ShotOwner: Player or Enemy) that touched the object last frame. |
 | `intersects` | `(self: StgObject, other: StgObject) -> boolean` | IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of `other` right now. |
 | `intersectsAll` | `(self: StgObject, other: StgObject) -> boolean` | IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's. |
-| `setTexture` | `(self: StgObject, path: string) -> ()` |  |
 | `alpha` | `number` | 0 (invisible) to 255; write-only. The `Objects.*` setters do not reach stage objects, these do. |
 | `visible` | `boolean` | False stops the object being drawn; write-only. |
 | `blendMode` | `number` | An `Enums.BlendMode`; write-only. An object that never gets one draws with the `render` of its shot or item data. |
 | `setColor` | `(self: StgObject, r: number, g: number, b: number) -> ()` | The colour the picture is multiplied with (0-255 each). |
 | `setAngleZ` | `(self: StgObject, degrees: number) -> ()` | Turns the picture round its middle, in degrees. |
 | `setScale` | `(self: StgObject, x: number, y: number?) -> ()` | Scales the picture (y defaults to x). |
-| `setSourceRect` | `(self: StgObject, rect: Types.Rect) -> ()` | The part of the texture the object shows. |
-| `setDestCenter` | `(self: StgObject) -> ()` | ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect). |
-| `setDestRect` | `(self: StgObject, rect: Types.Rect) -> ()` |  |
+
+## stgsprite
+
+`require("@std/stgsprite")`
+
+A stage object drawn as a sprite of its own picture: an enemy or the player (shots and items take theirs from a shot or item sheet). Give it a texture and its rectangles, or let a sprite animation file pick them (animate).
+
+### Type `Anim`
+
+The values an object's animation rules read (obj.anim): set any name to a number or a boolean.
+
+| field | type | |
+| --- | --- | --- |
+| `isPlaying` | `(self: Anim, clip: string) -> boolean` | True if the object shows the clip `clip` now. |
+| `[string]` | `any` |  |
+
+### Type `StgSpriteObject` (also everything in `StgObject.StgObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `setTexture` | `(self: StgSpriteObject, path: string) -> ()` | ObjPrim_SetTexture: the picture the object is drawn from. |
+| `setSourceRect` | `(self: StgSpriteObject, rect: Types.Rect) -> ()` | The part of the texture the object shows. |
+| `setDestCenter` | `(self: StgSpriteObject) -> ()` | ObjSprite2D_SetDestCenter: draws the current source rectangle centred on the object (call after setSourceRect). |
+| `setDestRect` | `(self: StgSpriteObject, rect: Types.Rect) -> ()` |  |
+| `animate` | `(self: StgSpriteObject, path: string) -> boolean` | Animates the object with a sprite animation file (frames, clips, and rules picking the clip from its movement and from obj.anim); the stage shows the right frame every frame. False if the file is missing or malformed. |
+| `stopAnimating` | `(self: StgSpriteObject) -> ()` | Stops animating the object: it keeps the frame it shows. |
+| `anim` | `Anim` | The values its animation rules read, by name (true/false count as 1/0, unset is 0): boss.anim.concentrate = true. |
 
 ## style
 

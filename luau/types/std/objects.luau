@@ -29,12 +29,6 @@ export type DanmakufuObject = {
   alpha: number,
   --- An Enums.BlendMode. Default Alpha.
   blendMode: number,
-  --- Whether the object writes its depth, so that 3D objects drawn later hide behind it (3D scenes only). Default true for a Mesh, false for everything else.
-  zWrite: boolean,
-  --- Whether the object is hidden behind 3D objects that wrote their depth (3D scenes only). Default true for Mesh, Sprite3D, Primitive3D and ParticleList3D, false for everything else.
-  zTest: boolean,
-  --- An Enums.CullMode. Default None.
-  cullingMode: number,
   --- Whether it is drawn. Default true.
   visible: boolean,
   --- Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. Default nil.
@@ -44,8 +38,6 @@ export type DanmakufuObject = {
   resetShader: (self: DanmakufuObject) -> (),
   --- Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off.
   setMaterial: (self: DanmakufuObject, material: { handle: number }) -> boolean,
-  --- Sprites, primitives and particle lists take a texture; on a mesh or text this does nothing.
-  setTexture: (self: DanmakufuObject, path: string) -> (),
   delete: (self: DanmakufuObject) -> (),
   --- True once the object was deleted (by delete, or at the end of the stage).
   isDeleted: boolean,
@@ -59,14 +51,6 @@ export type DanmakufuObject = {
   objectType: number,
   --- Obj_GetExistFrame: the frames the object has lived (read-only).
   existFrame: number,
-  --- ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only; sprites, primitives, particle lists and trajectories.
-  filterMin: number,
-  --- ObjRender_SetTextureFilterMag: the same when it is enlarged. Default Linear. Write-only.
-  filterMag: number,
-  --- ObjRender_SetTextureFilterMip: the same between its mip levels. Default None (no mipmaps), until filterMin or filterMag is set: that makes it Linear too unless it was set itself. Write-only.
-  filterMip: number,
-  --- ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default).
-  setTextureFilter: (self: DanmakufuObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
   --- Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". Default nil: drawn with the bullets.
   drawLayer: string?,
   --- The object's place among the others on its draw layer: a higher number is in front. Default 0. Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer.
@@ -81,6 +65,42 @@ export type DanmakufuObject = {
   sendBehind: (self: DanmakufuObject, target: DanmakufuObject) -> (),
 }
 
+--- A drawn object that shows a picture: all but Mesh (its textures come from its model file) and Text (it draws its letters).
+export type TexturedObject = DanmakufuObject & {
+  --- ObjPrim_SetTexture: the picture file the object draws (loaded now if it was not loaded before), or a render target ("__" names).
+  setTexture: (self: TexturedObject, path: string) -> (),
+  --- ObjRender_SetTextureFilterMin: how the picture is sampled when it is shrunk, an Enums.TextureFilter. Default Linear. Write-only.
+  filterMin: number,
+  --- ObjRender_SetTextureFilterMag: the same when it is enlarged. Default Linear. Write-only.
+  filterMag: number,
+  --- ObjRender_SetTextureFilterMip: the same between its mip levels. Default None (no mipmaps), until filterMin or filterMag is set: that makes it Linear too unless it was set itself. Write-only.
+  filterMip: number,
+  --- ObjRender_SetTextureFilter: all three at once (the magnifying and mip filters follow the shrinking one by default).
+  setTextureFilter: (self: TexturedObject, minFilter: number, magFilter: number?, mipFilter: number?) -> (),
+}
+
+--- The depth settings of the objects drawn in 3D (Sprite3D, Primitive3D, ParticleList3D, Trajectory3D, Mesh); 2D objects are drawn without depth.
+export type DepthSettings = {
+  --- Whether the object writes its depth, so that 3D objects drawn later hide behind it. Default true for a Mesh, false for the others.
+  zWrite: boolean,
+  --- Whether the object is hidden behind 3D objects drawn before it that wrote their depth. Default true for Mesh, Sprite3D, Primitive3D and ParticleList3D, false for a Trajectory3D.
+  zTest: boolean,
+  --- Which sides of the object's triangles are not drawn, an Enums.CullMode. Default None.
+  cullingMode: number,
+}
+
+--- A textured object drawn as quads, each showing a rectangle of its picture: sprites, sprite lists (the next quad) and particle lists (every particle's quad).
+export type QuadObject = TexturedObject & {
+  --- The part of the texture shown, in pixels.
+  sourceRect: Types.Rect,
+  --- Where it is drawn relative to the object's position.
+  destRect: Types.Rect,
+  --- ObjSprite2D_SetDestCenter: draws the picture centred on the object's position, at the size of sourceRect (set that first, if it is not the whole texture). On a Sprite2D and a SpriteList2D it follows the source rectangle from then on; on the others it is worked out once, now.
+  setDestCenter: (self: QuadObject) -> (),
+  --- ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size (sourceRect, then setDestCenter).
+  setSourceDestRect: (self: QuadObject, rect: Types.Rect) -> (),
+}
+
 --- What the creators take: any property of the object being made. What is left out keeps its default (see DanmakufuObject and the object's own type).
 export type ObjectOptions = {
   position: Types.Vec3?,
@@ -92,6 +112,7 @@ export type ObjectOptions = {
   color: Types.Rgb?,
   alpha: number?,
   blendMode: number?,
+  --- (only on the objects drawn in 3D)
   zWrite: boolean?,
   zTest: boolean?,
   cullingMode: number?,
@@ -105,17 +126,15 @@ export type ObjectOptions = {
 }
 
 --- A textured quad.
-export type Sprite2D = DanmakufuObject & {
+export type Sprite2D = QuadObject & {
   --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
   --- Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
   destRect: Types.Rect,
-  --- Centres the destination rectangle on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture.
-  setDestCenter: (self: Sprite2D) -> (),
 }
 
 --- A mesh whose vertices a script edits (2D or 3D).
-export type Primitive = DanmakufuObject & {
+export type Primitive = TexturedObject & {
   --- An Enums.PrimitiveType. Default TriangleList.
   primitiveType: number,
   --- How many vertices there are; set it before the vertices. Default 0. New vertices are at 0, 0, 0, white and opaque.
@@ -136,8 +155,11 @@ export type Primitive = DanmakufuObject & {
   setVertexColorHsv: (self: Primitive, index: number, hue: number, saturation: number, value: number) -> (),
 }
 
+--- A primitive in the 3D world.
+export type Primitive3D = Primitive & DepthSettings
+
 --- A static 3D model.
-export type Mesh = DanmakufuObject & {
+export type Mesh = DanmakufuObject & DepthSettings & {
   --- The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). Default false.
   coordinate2D: boolean,
   --- Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself.
@@ -146,13 +168,11 @@ export type Mesh = DanmakufuObject & {
 
 --- A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the
 --- current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
-export type SpriteList2D = DanmakufuObject & {
+export type SpriteList2D = QuadObject & {
   --- The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex.
   sourceRect: Types.Rect,
   --- Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
   destRect: Types.Rect,
-  --- Centres the next quad on the object's position, sized to the source rectangle: set sourceRect first, if it is not the whole texture.
-  setDestCenter: (self: SpriteList2D) -> (),
   --- Bakes the object's current position, angle and scale as the next quad of the batch.
   addVertex: (self: SpriteList2D) -> (),
   --- Drops every baked quad.
@@ -164,19 +184,17 @@ export type SpriteList2D = DanmakufuObject & {
 }
 
 --- A textured quad in the 3D world.
-export type Sprite3D = DanmakufuObject & {
+export type Sprite3D = QuadObject & DepthSettings & {
   --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
   --- The quad's corners in the object's own space. Default as large as sourceRect (0, 0, width, height), one world unit for each pixel; 0, 0, 1, 1 without a texture.
   destRect: Types.Rect,
   --- When on, the quad always faces the camera whatever the object's own angle is. Default false.
   billboard: boolean,
-  --- Shows the part `rect` of the texture on a quad of that size centred on the object's origin (the old ObjSprite3D_SetSourceDestRect).
-  setSourceDestRect: (self: Sprite3D, rect: Types.Rect) -> (),
 }
 
 --- The path of a moving point, drawn as a ribbon: every frame it records where the object is (position) and draws a ribbon through the recorded points, oldest to newest. A texture can be put on it (setTexture).
-export type Trajectory3D = DanmakufuObject & {
+export type Trajectory3D = TexturedObject & DepthSettings & {
   --- ObjTrajectory3D_SetInitialPoint: the two points the ribbon starts from, before the object has moved.
   setInitialLine: (self: Trajectory3D, first: Types.Vec3, second: Types.Vec3) -> (),
   --- How many points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived (read-only).
@@ -189,7 +207,7 @@ export type Trajectory3D = DanmakufuObject & {
 
 --- One quad drawn many times in one call. Describe the quad once (sourceRect and destRect), then every frame addInstance for each
 --- particle: the list forgets them at the end of the frame.
-export type ParticleList = DanmakufuObject & {
+export type ParticleList = QuadObject & {
   --- The part of the texture each particle shows, in pixels. Default empty (0, 0, 0, 0). Reads nil until set.
   sourceRect: Types.Rect,
   --- Each particle's quad around its position. Default empty (0, 0, 0, 0): nothing is seen until it is set. Reads nil until set.
@@ -209,7 +227,10 @@ export type ParticleList = DanmakufuObject & {
   ) -> (),
 }
 
---- Laid-out text (one sprite per glyph, so setTexture does nothing on it).
+--- A particle list in the 3D world.
+export type ParticleList3D = ParticleList & DepthSettings
+
+--- Laid-out text (one sprite per glyph, so it has no setTexture).
 export type Text = DanmakufuObject & {
   --- The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). Default "".
   content: string,
@@ -269,13 +290,13 @@ export type Text = DanmakufuObject & {
 local Objects = {
   Sprite2D = {} :: { new: (options: ObjectOptions?) -> Sprite2D },
   Primitive2D = {} :: { new: (options: ObjectOptions?) -> Primitive },
-  Primitive3D = {} :: { new: (options: ObjectOptions?) -> Primitive },
+  Primitive3D = {} :: { new: (options: ObjectOptions?) -> Primitive3D },
   Mesh = {} :: { new: (options: ObjectOptions?) -> Mesh },
   SpriteList2D = {} :: { new: (options: ObjectOptions?) -> SpriteList2D },
   Sprite3D = {} :: { new: (options: ObjectOptions?) -> Sprite3D },
   Trajectory3D = {} :: { new: (options: ObjectOptions?) -> Trajectory3D },
   ParticleList2D = {} :: { new: (options: ObjectOptions?) -> ParticleList },
-  ParticleList3D = {} :: { new: (options: ObjectOptions?) -> ParticleList },
+  ParticleList3D = {} :: { new: (options: ObjectOptions?) -> ParticleList3D },
   Text = {} :: { new: (options: ObjectOptions?) -> Text },
 }
 

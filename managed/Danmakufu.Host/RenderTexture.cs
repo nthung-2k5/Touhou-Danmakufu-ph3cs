@@ -6,7 +6,7 @@ namespace Danmakufu.Host;
 /// Render-to-texture (the old <c>RenderToTextureA1/B1</c>) and hiding draw layers (<c>SetInvalidRenderPriorityA1</c>), by
 /// <see cref="LayerRange"/>: a name, <c>LayerRange.Between("background", "background.top")</c> or <c>LayerRange.All(LayerSpace.Frame)</c>.
 /// Targets are named textures the size of the render area - the three reserved ones (<see cref="Reserved"/>) are free
-/// to use. Pass names to <see cref="DanmakufuObject.SetTexture"/> like file paths. Requests are carried out at the end
+/// to use. Pass names to <see cref="TexturedObject.SetTexture"/> like file paths. Requests are carried out at the end
 /// of the frame, in order, before the layers are drawn.
 /// </summary>
 public static partial class RenderTexture

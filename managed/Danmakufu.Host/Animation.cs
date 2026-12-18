@@ -3,15 +3,15 @@ using static Danmakufu.Host.Native;
 namespace Danmakufu.Host;
 
 /// <summary>
-/// The values an object's sprite animation rules read (<see cref="StgObject.Anim"/>): <c>Boss.Anim["concentrate"] = 1;</c> or
+/// The values an object's sprite animation rules read (<see cref="StgSpriteObject.Anim"/>): <c>Boss.Anim["concentrate"] = 1;</c> or
 /// <c>Boss.Anim.Set("concentrate", true);</c>. Unset values are 0.
 /// </summary>
 public sealed class AnimationValues
 {
-    private readonly StgObject _owner;
+    private readonly StgSpriteObject _owner;
     private readonly Dictionary<string, double> _values = [];
 
-    internal AnimationValues(StgObject owner) => _owner = owner;
+    internal AnimationValues(StgSpriteObject owner) => _owner = owner;
 
     /// <summary>A value by name (0 if never set).</summary>
     public double this[string name]
@@ -31,12 +31,12 @@ public sealed class AnimationValues
     public bool IsPlaying(string clip) => Stg_Animation_IsPlaying(_owner.Handle, clip) != 0;
 }
 
-public abstract partial class StgObject
+public abstract partial class StgSpriteObject
 {
     private AnimationValues? _anim;
 
     /// <summary>
-    /// Animates the object (an enemy, the player, a 2D sprite shot) with a sprite animation file: frames, clips, and the rules that pick
+    /// Animates the object (an enemy or the player) with a sprite animation file: frames, clips, and the rules that pick
     /// the clip from its movement and from <see cref="Anim"/>. The stage then shows the right frame every frame, by itself. False if the
     /// file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
     /// <code>Boss.Animate(ScriptDirectory + "ExRumia.anim");</code>

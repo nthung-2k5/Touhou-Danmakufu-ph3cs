@@ -34,18 +34,11 @@ public enum TextAlignment
 /// <summary>
 /// Text drawn on screen (the old <c>ObjText_*</c> functions): <c>new Text { Content = "Spell Card", FontSize = 24 }</c>. Its look is
 /// set by the <c>Font...</c> properties, its layout by <see cref="MaxWidth"/>, the pitches and the alignments; <see cref="TotalWidth"/>
-/// and <see cref="TotalHeight"/> measure the result. <see cref="DanmakufuObject.SetTexture"/> does nothing on a text;
+/// and <see cref="TotalHeight"/> measure the result. It draws its letters, so it has no <c>SetTexture</c>;
 /// <see cref="DanmakufuObject.SetShader"/> works.
 /// </summary>
-public sealed partial class Text : DanmakufuObject, IDisposable
+public sealed partial class Text : DanmakufuObject
 {
-    /// <summary>
-    /// Deletes the object (the same as <see cref="DanmakufuObject.Delete"/>), so that <c>using var sprite = ...;</c> in a task removes it when
-    /// the task ends or is stopped. Calling it twice, or after the stage ended, does nothing. Never needed for cleanup at the end of a stage:
-    /// the engine removes everything a script made then.
-    /// </summary>
-    public void Dispose() => Delete();
-
     /// <summary>ObjText_Create: makes an empty text.</summary>
     public Text() : base(Dnh_Text_Create()) { }
 

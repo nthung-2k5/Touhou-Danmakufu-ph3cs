@@ -2,11 +2,11 @@
 -- An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and
 -- what happens when it dies are up to the script. An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life
 -- starts at 0 - set it after create().
-local StgObject = require("@std/stgobject")
+local StgSpriteObject = require("@std/stgsprite")
 local Collider = require("@std/collider")
 local Types = require("@std/types")
 
-export type Enemy = StgObject.StgObject & {
+export type Enemy = StgSpriteObject.StgSpriteObject & {
   life: number,
   --- ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only).
   lifeDelta: number,
