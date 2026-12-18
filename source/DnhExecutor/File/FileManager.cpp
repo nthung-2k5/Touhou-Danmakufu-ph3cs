@@ -79,6 +79,12 @@ bool FileManager::fileExists(const Str path) const {
   const auto simplePath = Path::sanitize(path);
   if (!simplePath) return false;
 
+  // Under a --script-dir folder (Path::allowRoot), which the directory tree does not hold
+  if (path_t{*simplePath}.is_absolute()) {
+    std::error_code ec;
+    return fs::is_regular_file(*simplePath, ec);
+  }
+
   Lock lock(mMutex);
   return mDirectoryTree.isFile(*simplePath);
 }
@@ -86,6 +92,11 @@ bool FileManager::fileExists(const Str path) const {
 bool FileManager::directoryExists(const Str path) const {
   const auto simplePath = Path::sanitize(path);
   if (!simplePath) return false;
+
+  if (path_t{*simplePath}.is_absolute()) {
+    std::error_code ec;
+    return fs::is_directory(*simplePath, ec) && !fs::is_empty(*simplePath, ec);
+  }
 
   Lock lock(mMutex);
   return mDirectoryTree.isDirectory(*simplePath);

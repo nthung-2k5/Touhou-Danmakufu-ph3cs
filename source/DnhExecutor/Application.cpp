@@ -54,6 +54,7 @@ Vec<String> parseScriptDirectories(const Vec<String> &args) {
     const path_t directory = fs::absolute(path_t{args[++i]});
     if (std::error_code ec; fs::is_directory(directory, ec)) {
       ScriptCatalog::addExtraRoot(directory);
+      Path::allowRoot(directory); // its scripts load their files by absolute path (DotNetBackend: scriptDirectoryOf)
     } else {
       missing.push_back(directory.generic_string());
     }

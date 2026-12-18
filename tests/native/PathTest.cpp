@@ -27,6 +27,29 @@ TEST_CASE("path: sanitize keeps safe relative paths and rejects escapes") {
   CHECK_FALSE(Path::sanitize("a/../../outside.txt").has_value());
 }
 
+TEST_CASE("path: sanitize accepts absolute paths under an allowed root (--script-dir)") {
+  TempDir root;    // outside the current folder, like a script project's bin/Debug
+  TempDir outside; // another folder, never allowed
+  const String file = (root.path() / "img" / "boss.png").generic_string();
+  const String elsewhere = (outside.path() / "boss.png").generic_string();
+  REQUIRE_FALSE(Path::sanitize(file).has_value());
+
+  Path::allowRoot(root.path());
+  const String expected = fs::absolute(root.path() / "img" / "boss.png").lexically_normal().generic_string();
+  CHECK(Path::sanitize(file) == expected);
+  CHECK(Path::sanitize((root.path() / "img/../img/./boss.png").generic_string()) == expected); // .. and . are normalized
+#ifdef _WIN32
+  CHECK(Path::sanitize((root.path() / "img\\boss.png").string()) == expected); // so are backslashes
+#endif
+  CHECK_FALSE(Path::sanitize(elsewhere).has_value());
+  // .. cannot climb out of the allowed root
+  CHECK_FALSE(Path::sanitize((root.path() / ".." / outside.path().filename() / "boss.png").generic_string()).has_value());
+  // the root itself is a folder, not a file in it
+  CHECK_FALSE(Path::sanitize(root.path().generic_string()).has_value());
+  // relative paths are unchanged
+  CHECK(Path::sanitize("script/a.txt") == String{"script/a.txt"});
+}
+
 TEST_CASE("path: the executable's own location") {
   const path_t exe = Path::getExecutablePath();
   CHECK(exe.is_absolute());

@@ -60,22 +60,59 @@ public:
   }
 
   /**
+   * Lets sanitize() accept files under `directory`, a folder outside the executable's folder, by their absolute path. For
+   * --script-dir (a C# script project's output folder, run with `dotnet run`): its scripts see their folder as an absolute
+   * path and load their pictures and sounds from it. Call at start-up only, before any other thread runs.
+   */
+  static void allowRoot(const path_t &directory) {
+    String root = fs::absolute(directory).lexically_normal().generic_string();
+    if (!root.ends_with('/')) root += '/';
+    if (ranges::find(allowedRoots(), root) == allowedRoots().end()) allowedRoots().push_back(MOVE(root));
+  }
+
+  /**
    * Sanitizes a path by ensuring it's relative, doesn't contain parent directory references, and is in a portable
-   * (forward slashes separator) format. Returns None if the path is invalid or unsafe.
+   * (forward slashes separator) format. Returns None if the path is invalid or unsafe. A path under a folder given to
+   * allowRoot() is the exception: it comes back absolute (normalized, forward slashes).
    */
   static Option<String> sanitize(const Str path) {
     try {
       const path_t fsPath = fs::proximate(path);
-      if (fsPath.is_absolute()) return None;
-
       String genericPath = fsPath.generic_string();
-      if (genericPath.starts_with("../")) return None;
+      if (!fsPath.is_absolute() && !genericPath.starts_with("../") && genericPath != "..") return genericPath;
 
-      return genericPath;
+      return underAllowedRoot(path);
     } catch (const fs::filesystem_error &) {
       return None;
     }
   }
+
+private:
+  static Vec<String> &allowedRoots() {
+    static Vec<String> roots;
+    return roots;
+  }
+
+  // The absolute form of `path` if it lies under a folder given to allowRoot() (the case of the letters is ignored on Windows)
+  static Option<String> underAllowedRoot(const Str path) {
+    if (allowedRoots().empty()) return None;
+
+    String absolute = fs::absolute(path_t{path}).lexically_normal().generic_string();
+    for (const String &root : allowedRoots()) {
+      if (absolute.size() <= root.size()) continue;
+#ifdef _WIN32
+      const bool inside = std::equal(root.begin(), root.end(), absolute.begin(), [](const unsigned char a, const unsigned char b) {
+        return std::tolower(a) == std::tolower(b);
+      });
+#else
+      const bool inside = absolute.starts_with(root);
+#endif
+      if (inside) return absolute;
+    }
+    return None;
+  }
+
+public:
 
   static constexpr Str getDirectoryName(const Str path) {
     if (path.empty()) return {};
