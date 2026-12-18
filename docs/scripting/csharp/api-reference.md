@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -3671,6 +3671,16 @@ public static (int Width, int Height) RenderSize { get; }
 
 GetScreenWidth / GetScreenHeight: the size of the picture the game draws (640 x 480 by default).
 
+<a id="gamesystem-screenrect"></a>
+
+#### ScreenRect
+
+```csharp
+public static RectF ScreenRect { get; }
+```
+
+The whole picture the game draws, 0, 0, [`RenderSize`](#gamesystem-rendersize): `sprite.DestRect = GameSystem.ScreenRect;` covers the screen from a full-window layer ([`Layers.Default.Overlay`](#layers-default-overlay), [`Layers.Default.Backdrop`](#layers-default-backdrop)). On a frame layer use [`Stage.Frame`](#stage-frame)'s size instead.
+
 <a id="gamesystem-timemilliseconds"></a>
 
 #### TimeMilliseconds
@@ -4851,6 +4861,7 @@ Named draw layers: where an object is drawn, by name. Each name says which space
 Layers.Define("bomb", above: "bullets");                   // once, by the game (or the player script)
 Layers.Define("cutin", below: "hud", camera: false);
 var flash = new Sprite2D { DrawLayer = "bomb" };
+var fade = new Sprite2D { DrawLayer = Layers.Default.Overlay };   // the engine's own names, as constants
 ```
 
 The names that come with the engine, bottom to top, at the places the original drew those things:
@@ -4902,6 +4913,41 @@ public static bool IsBelow(string a, string b)
 ```
 
 True if `a` is drawn under `b` (both in the same space; throws otherwise). Names drawn together (enemies, items) are neither.
+
+<a id="layers-default"></a>
+
+## Layers.Default
+
+```csharp
+public static class Default
+```
+
+**Static class**
+
+The names of the draw layers that come with the engine, bottom to top in each space, so that a typo is a compile error: `DrawLayer = Layers.Default.Overlay`. Background and Screen layers cover the whole window, in window pixels; Frame layers are the STG frame's, in its own pixels and clipped to it.
+
+### Constants
+
+| Name | Value | Description |
+| --- | ---: | --- |
+| <a id="layers-default-backdrop"></a>`Backdrop` | `"backdrop"` | "backdrop" (Background space): the bottom of everything, behind the STG frame: the game's backdrop picture. |
+| <a id="layers-default-background"></a>`Background` | `"background"` | "background" (Frame space): the bottom of the STG frame: the stage background (moved by the 2D camera). |
+| <a id="layers-default-backgroundtop"></a>`BackgroundTop` | `"background.top"` | "background.top" (Frame space): the top of the stage background's band. |
+| <a id="layers-default-bullets"></a>`Bullets` | `"bullets"` | "bullets" (Frame space): bullets and lasers. |
+| <a id="layers-default-effects"></a>`Effects` | `"effects"` | "effects" (Frame space): effects over the bullets. |
+| <a id="layers-default-effectstop"></a>`EffectsTop` | `"effects.top"` | "effects.top" (Frame space): the top of the effects: the last layer the 2D camera moves. |
+| <a id="layers-default-enemies"></a>`Enemies` | `"enemies"` | "enemies" (Frame space): enemies and bosses (drawn together with Items). |
+| <a id="layers-default-hud"></a>`Hud` | `"hud"` | "hud" (Frame space): the boss's HUD inside the frame (life bar, timer); the camera does not move it. |
+| <a id="layers-default-hudtop"></a>`HudTop` | `"hud.top"` | "hud.top" (Frame space): over the HUD, still inside the frame. |
+| <a id="layers-default-items"></a>`Items` | `"items"` | "items" (Frame space): items (drawn together with Enemies). |
+| <a id="layers-default-magiccircle"></a>`MagicCircle` | `"magiccircle"` | "magiccircle" (Frame space): magic circles (drawn together with Player). |
+| <a id="layers-default-menu"></a>`Menu` | `"menu"` | "menu" (Screen space): menus. |
+| <a id="layers-default-menuhighlight"></a>`MenuHighlight` | `"menu.highlight"` | "menu.highlight" (Screen space): a menu's selected item. |
+| <a id="layers-default-overlay"></a>`Overlay` | `"overlay"` | "overlay" (Screen space): over everything, on the whole window: fades, full-screen pictures. |
+| <a id="layers-default-panel"></a>`Panel` | `"panel"` | "panel" (Background space): the side panel around the STG frame. |
+| <a id="layers-default-paneltext"></a>`PanelText` | `"panel.text"` | "panel.text" (Background space): the side panel's text (score, lives). |
+| <a id="layers-default-player"></a>`Player` | `"player"` | "player" (Frame space): the player (drawn together with MagicCircle). |
+| <a id="layers-default-transition"></a>`Transition` | `"transition"` | "transition" (Screen space): the top of everything: scene transitions. |
 
 <a id="layerspace"></a>
 
@@ -6862,6 +6908,12 @@ public readonly record struct RectF : IEquatable<RectF>
 
 A rectangle by its top-left corner and size, in pixels. The old functions took left, top, right, bottom: [`FromLTRB`](#rectf-fromltrb).
 
+```csharp
+sprite.DestRect = RectF.Centered(64, 64);              // -32, -32, 64, 64: the picture centred on the object's position
+sprite.DestRect = GameSystem.ScreenRect;               // the whole screen (on a full-window layer such as "overlay")
+sprite.SourceRect = RectF.FromSize(32, 32).Offset(32 * frameIndex, 0);   // one frame of a strip
+```
+
 ### Constructors
 
 <a id="rectf-rectf"></a>
@@ -6881,6 +6933,26 @@ public RectF(float X, float Y, float Width, float Height)
 
 ### Properties
 
+<a id="rectf-bottom"></a>
+
+#### Bottom
+
+```csharp
+public float Bottom { get; }
+```
+
+The bottom edge: Y + Height.
+
+<a id="rectf-center"></a>
+
+#### Center
+
+```csharp
+public Vector2 Center { get; }
+```
+
+The middle of the rectangle.
+
 <a id="rectf-height"></a>
 
 #### Height
@@ -6890,6 +6962,56 @@ public float Height { get; init; }
 ```
 
 Height.
+
+<a id="rectf-left"></a>
+
+#### Left
+
+```csharp
+public float Left { get; }
+```
+
+The left edge ([`X`](#rectf-x)).
+
+<a id="rectf-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; }
+```
+
+The top-left corner.
+
+<a id="rectf-right"></a>
+
+#### Right
+
+```csharp
+public float Right { get; }
+```
+
+The right edge: X + Width.
+
+<a id="rectf-size"></a>
+
+#### Size
+
+```csharp
+public Vector2 Size { get; }
+```
+
+Width and height.
+
+<a id="rectf-top"></a>
+
+#### Top
+
+```csharp
+public float Top { get; }
+```
+
+The top edge ([`Y`](#rectf-y)).
 
 <a id="rectf-width"></a>
 
@@ -6923,6 +7045,46 @@ Top edge.
 
 ### Methods
 
+<a id="rectf-centered"></a>
+
+#### Centered
+
+```csharp
+public static RectF Centered(float width, float height)
+```
+
+A rectangle of that size centred on the origin: -width/2, -height/2, width, height. As a sprite's `DestRect` it centres the picture on the object's position.
+
+<a id="rectf-contains-2"></a>
+
+#### Contains
+
+```csharp
+public bool Contains(Vector2 point)
+```
+
+True if the point is inside (the left and top edges count, the right and bottom ones do not).
+
+<a id="rectf-contains"></a>
+
+#### Contains
+
+```csharp
+public bool Contains(float x, float y)
+```
+
+True if the point is inside (the left and top edges count, the right and bottom ones do not).
+
+<a id="rectf-fromcenter"></a>
+
+#### FromCenter
+
+```csharp
+public static RectF FromCenter(Vector2 center, float width, float height)
+```
+
+A rectangle of that size centred on `center`.
+
 <a id="rectf-fromltrb"></a>
 
 #### FromLTRB
@@ -6932,6 +7094,76 @@ public static RectF FromLTRB(float left, float top, float right, float bottom)
 ```
 
 The old script API's rect convention: left, top, right, bottom (the new one is x, y, width, height).
+
+<a id="rectf-fromsize"></a>
+
+#### FromSize
+
+```csharp
+public static RectF FromSize(float width, float height)
+```
+
+0, 0, `width`, `height`: from the origin, right and down.
+
+<a id="rectf-inflate"></a>
+
+#### Inflate
+
+```csharp
+public RectF Inflate(float amount)
+```
+
+Larger by `amount` on every side (smaller if negative), around the same centre.
+
+<a id="rectf-inflate-2"></a>
+
+#### Inflate
+
+```csharp
+public RectF Inflate(float dx, float dy)
+```
+
+Larger by `dx` on the left and right and `dy` on the top and bottom.
+
+<a id="rectf-intersects"></a>
+
+#### Intersects
+
+```csharp
+public bool Intersects(RectF other)
+```
+
+True if the two rectangles overlap (touching edges do not).
+
+<a id="rectf-offset-2"></a>
+
+#### Offset
+
+```csharp
+public RectF Offset(Vector2 delta)
+```
+
+The same rectangle moved by `delta`.
+
+<a id="rectf-offset"></a>
+
+#### Offset
+
+```csharp
+public RectF Offset(float dx, float dy)
+```
+
+The same rectangle moved by `dx`, `dy`.
+
+<a id="rectf-scale"></a>
+
+#### Scale
+
+```csharp
+public RectF Scale(float factor)
+```
+
+Position and size times `factor` (as a texture's rectangles are when the picture is drawn larger).
 
 <a id="rendertexture"></a>
 
@@ -7447,9 +7679,26 @@ public readonly record struct Rgb : IEquatable<Rgb>
 
 **Record struct** · implements `IEquatable<Rgb>`
 
-A colour without alpha, each part 0 to 255 (opacity is set apart, by an `Alpha`).
+A colour without alpha, each part 0 to 255 (opacity is set apart, by an `Alpha`). A tuple works where one is wanted, `sprite.Color = (255, 128, 0);`, and so do the named colours, hex and HSV:
+
+```csharp
+sprite.Color = Rgb.Red;
+sprite.Color = Rgb.Parse("#ff8000");
+sprite.Color = Rgb.FromHsv(frame * 4, 1, 1);         // a rainbow, one turn every 90 frames
+sprite.Color = Rgb.Lerp(Rgb.White, Rgb.Red, 0.25f);  // a quarter of the way from white to red
+```
 
 ### Constructors
+
+<a id="rgb-rgb-2"></a>
+
+#### Rgb
+
+```csharp
+public Rgb(byte value)
+```
+
+A grey: every part `value` (`new Rgb(128)` is 128, 128, 128).
 
 <a id="rgb-rgb"></a>
 
@@ -7477,6 +7726,36 @@ public byte B { get; init; }
 
 Blue.
 
+<a id="rgb-black"></a>
+
+#### Black
+
+```csharp
+public static Rgb Black { get; }
+```
+
+0, 0, 0.
+
+<a id="rgb-blue"></a>
+
+#### Blue
+
+```csharp
+public static Rgb Blue { get; }
+```
+
+0, 0, 255.
+
+<a id="rgb-cyan"></a>
+
+#### Cyan
+
+```csharp
+public static Rgb Cyan { get; }
+```
+
+0, 255, 255.
+
 <a id="rgb-g"></a>
 
 #### G
@@ -7486,6 +7765,46 @@ public byte G { get; init; }
 ```
 
 Green.
+
+<a id="rgb-gray"></a>
+
+#### Gray
+
+```csharp
+public static Rgb Gray { get; }
+```
+
+128, 128, 128.
+
+<a id="rgb-green"></a>
+
+#### Green
+
+```csharp
+public static Rgb Green { get; }
+```
+
+0, 255, 0.
+
+<a id="rgb-magenta"></a>
+
+#### Magenta
+
+```csharp
+public static Rgb Magenta { get; }
+```
+
+255, 0, 255.
+
+<a id="rgb-orange"></a>
+
+#### Orange
+
+```csharp
+public static Rgb Orange { get; }
+```
+
+255, 128, 0.
 
 <a id="rgb-r"></a>
 
@@ -7497,6 +7816,140 @@ public byte R { get; init; }
 
 Red.
 
+<a id="rgb-red"></a>
+
+#### Red
+
+```csharp
+public static Rgb Red { get; }
+```
+
+255, 0, 0.
+
+<a id="rgb-white"></a>
+
+#### White
+
+```csharp
+public static Rgb White { get; }
+```
+
+255, 255, 255: the picture's own colours, unchanged.
+
+<a id="rgb-yellow"></a>
+
+#### Yellow
+
+```csharp
+public static Rgb Yellow { get; }
+```
+
+255, 255, 0.
+
+### Methods
+
+<a id="rgb-fromhex"></a>
+
+#### FromHex
+
+```csharp
+public static Rgb FromHex(uint rgb)
+```
+
+A colour from a number written 0xRRGGBB: `Rgb.FromHex(0xff8000)` is orange. Bits above the lowest 24 are ignored.
+
+<a id="rgb-fromhsv"></a>
+
+#### FromHsv
+
+```csharp
+public static Rgb FromHsv(float hue, float saturation, float value)
+```
+
+ColorHSVtoRGB: a colour from its hue in degrees (0 red, 120 green, 240 blue; any number, it wraps), its saturation and its value (brightness), both 0 to 1 (the old function took them 0 to 255).
+
+<a id="rgb-lerp"></a>
+
+#### Lerp
+
+```csharp
+public static Rgb Lerp(Rgb a, Rgb b, float t)
+```
+
+The colour `t` of the way from `a` to `b` (0 is a, 1 is b; held to 0 to 1).
+
+<a id="rgb-parse"></a>
+
+#### Parse
+
+```csharp
+public static Rgb Parse(string hex)
+```
+
+A colour from text: "#RRGGBB" or the short "#RGB" (each digit doubled, "#f80" is "#ff8800"); the '#' may be left out, the case of the letters does not matter. Throws `FormatException` for anything else.
+
+<a id="rgb-tohex"></a>
+
+#### ToHex
+
+```csharp
+public uint ToHex()
+```
+
+The colour as a number 0xRRGGBB ([`FromHex`](#rgb-fromhex) the other way).
+
+<a id="rgb-tostring"></a>
+
+#### ToString
+
+```csharp
+public override string ToString()
+```
+
+"#RRGGBB".
+
+<a id="rgb-tryparse"></a>
+
+#### TryParse
+
+```csharp
+public static bool TryParse(string? hex, out Rgb color)
+```
+
+[`Parse`](#rgb-parse), false instead of an exception.
+
+<a id="rgb-withalpha"></a>
+
+#### WithAlpha
+
+```csharp
+public Rgba WithAlpha(byte alpha)
+```
+
+This colour with an alpha (0 invisible, 255 opaque).
+
+### Operators
+
+<a id="rgb-implicit-operator"></a>
+
+#### implicit operator
+
+```csharp
+public static implicit operator Rgb((byte R, byte G, byte B) color)
+```
+
+A tuple as a colour: `sprite.Color = (255, 128, 0);`
+
+<a id="rgb-operator-multiply"></a>
+
+#### operator Multiply
+
+```csharp
+public static Rgb operator *(Rgb color, float factor)
+```
+
+Each part times `factor`, held to 0 to 255: `Rgb.White * 0.5f` is a mid grey (dims a sprite to half).
+
 <a id="rgba"></a>
 
 ## Rgba
@@ -7507,9 +7960,29 @@ public readonly record struct Rgba : IEquatable<Rgba>
 
 **Record struct** · implements `IEquatable<Rgba>`
 
-A colour with alpha, each part 0 to 255 (for example [`Text.VertexColor`](#text-vertexcolor)).
+A colour with alpha, each part 0 to 255 (for example [`Text.VertexColor`](#text-vertexcolor)). An [`Rgb`](#rgba-rgb) or a tuple works where one is wanted (an [`Rgb`](#rgba-rgb) is opaque): `text.VertexColor = Rgb.Red;`, `text.VertexColor = (255, 255, 255, 128);`.
 
 ### Constructors
+
+<a id="rgba-rgba-2"></a>
+
+#### Rgba
+
+```csharp
+public Rgba(byte value)
+```
+
+Every part, alpha included, `value`: `new Rgba(0)` is [`Transparent`](#rgba-transparent), `new Rgba(255)` is [`White`](#rgba-white). For an opaque grey, `new Rgba(new Rgb(128))`.
+
+<a id="rgba-rgba-3"></a>
+
+#### Rgba
+
+```csharp
+public Rgba(Rgb color, byte alpha = 255)
+```
+
+`color` with the alpha `alpha` (opaque if left out).
 
 <a id="rgba-rgba"></a>
 
@@ -7548,6 +8021,16 @@ public byte B { get; init; }
 
 Blue.
 
+<a id="rgba-black"></a>
+
+#### Black
+
+```csharp
+public static Rgba Black { get; }
+```
+
+Opaque black.
+
 <a id="rgba-g"></a>
 
 #### G
@@ -7567,6 +8050,130 @@ public byte R { get; init; }
 ```
 
 Red.
+
+<a id="rgba-rgb"></a>
+
+#### Rgb
+
+```csharp
+public Rgb Rgb { get; }
+```
+
+The colour without its alpha.
+
+<a id="rgba-transparent"></a>
+
+#### Transparent
+
+```csharp
+public static Rgba Transparent { get; }
+```
+
+Nothing at all: 0, 0, 0, 0.
+
+<a id="rgba-white"></a>
+
+#### White
+
+```csharp
+public static Rgba White { get; }
+```
+
+Opaque white.
+
+### Methods
+
+<a id="rgba-fromhex"></a>
+
+#### FromHex
+
+```csharp
+public static Rgba FromHex(uint rgba)
+```
+
+A colour from a number written 0xRRGGBBAA, as in CSS: `Rgba.FromHex(0xff000080)` is half-transparent red.
+
+<a id="rgba-lerp"></a>
+
+#### Lerp
+
+```csharp
+public static Rgba Lerp(Rgba a, Rgba b, float t)
+```
+
+The colour `t` of the way from `a` to `b`, alpha too (held to 0 to 1).
+
+<a id="rgba-parse"></a>
+
+#### Parse
+
+```csharp
+public static Rgba Parse(string hex)
+```
+
+A colour from text: "#RRGGBBAA", "#RRGGBB" (opaque), or the short "#RGBA" and "#RGB"; the '#' may be left out, the case of the letters does not matter. Throws `FormatException` for anything else.
+
+<a id="rgba-tohex"></a>
+
+#### ToHex
+
+```csharp
+public uint ToHex()
+```
+
+The colour as a number 0xRRGGBBAA ([`FromHex`](#rgba-fromhex) the other way).
+
+<a id="rgba-tostring"></a>
+
+#### ToString
+
+```csharp
+public override string ToString()
+```
+
+"#RRGGBBAA".
+
+<a id="rgba-tryparse"></a>
+
+#### TryParse
+
+```csharp
+public static bool TryParse(string? hex, out Rgba color)
+```
+
+[`Parse`](#rgba-parse), false instead of an exception.
+
+<a id="rgba-withalpha"></a>
+
+#### WithAlpha
+
+```csharp
+public Rgba WithAlpha(byte alpha)
+```
+
+This colour with another alpha.
+
+### Operators
+
+<a id="rgba-implicit-operator-2"></a>
+
+#### implicit operator
+
+```csharp
+public static implicit operator Rgba((byte R, byte G, byte B, byte A) color)
+```
+
+A tuple as a colour: `(255, 255, 255, 128)`.
+
+<a id="rgba-implicit-operator"></a>
+
+#### implicit operator
+
+```csharp
+public static implicit operator Rgba(Rgb color)
+```
+
+An [`Rgb`](#rgba-rgb) as an opaque colour.
 
 <a id="rng"></a>
 

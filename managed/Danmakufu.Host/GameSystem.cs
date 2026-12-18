@@ -9,6 +9,20 @@ public static class GameSystem
     /// <summary>GetScreenWidth / GetScreenHeight: the size of the picture the game draws (640 x 480 by default).</summary>
     public static (int Width, int Height) RenderSize => (Dnh_Graphics_GetRenderWidth(), Dnh_Graphics_GetRenderHeight());
 
+    /// <summary>
+    /// The whole picture the game draws, 0, 0, <see cref="RenderSize"/>: <c>sprite.DestRect = GameSystem.ScreenRect;</c> covers the
+    /// screen from a full-window layer (<see cref="Layers.Default.Overlay"/>, <see cref="Layers.Default.Backdrop"/>). On a frame layer
+    /// use <see cref="Stage.Frame"/>'s size instead.
+    /// </summary>
+    public static RectF ScreenRect
+    {
+        get
+        {
+            var (width, height) = RenderSize;
+            return RectF.FromSize(width, height);
+        }
+    }
+
     /// <summary>GetWindowedWidth / GetWindowedHeight: the size of the window.</summary>
     public static (int Width, int Height) WindowSize => (Dnh_Graphics_GetWindowWidth(), Dnh_Graphics_GetWindowHeight());
 

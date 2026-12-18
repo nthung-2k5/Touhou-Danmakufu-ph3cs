@@ -73,10 +73,10 @@ internal sealed class SystemHud
         // Frame artwork: the full 640x480 sheet behind everything
         var frame = new Sprite2D { SourceRect = new RectF(0, 0, 640, 480), DestRect = new RectF(0, 0, 640, 480) };
         frame.SetTexture(Dir + "Default_SystemBackground.png");
-        frame.DrawLayer = "backdrop";
+        frame.DrawLayer = Layers.Default.Backdrop;
 
         _bossLife.SetTexture(Dir + "Default_System.png");
-        _bossLife.DrawLayer = "hud";
+        _bossLife.DrawLayer = Layers.Default.Hud;
 
         Label("Score", 48);
         Label("Graze", 98);
@@ -175,7 +175,7 @@ internal sealed class SystemHud
         FontBorderType = TextBorderType.Full,
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = 1,
-        DrawLayer = "effects",
+        DrawLayer = Layers.Default.Effects,
         Position = new System.Numerics.Vector3(x, y, 0),
     };
 
@@ -191,7 +191,7 @@ internal sealed class SystemHud
             FontBorderType = TextBorderType.Full,
             FontBorderColor = new Rgb(128, 128, 128),
             FontBorderWidth = 2,
-            DrawLayer = "panel",
+            DrawLayer = Layers.Default.Panel,
             Position = new System.Numerics.Vector3(428, y, 0),
         };
     }

@@ -5,6 +5,7 @@
 --   Layers.define("bomb", { above = "bullets" })                  -- once, by the game (or the player script)
 --   Layers.define("cutin", { below = "hud", camera = false })
 --   local flash = Objects.Sprite2D.new { drawLayer = "bomb" }
+--   local fade = Objects.Sprite2D.new { drawLayer = Layers.default.overlay }   -- the engine's own names, as constants
 --
 -- The spaces, drawn in this order:
 --   background  behind the stage frame, in screen pixels: the frame picture, the side panel
@@ -31,6 +32,30 @@ local TOP = 100
 local CAMERA_LAST = 69
 
 local named = {}
+
+-- The names of the draw layers that come with the engine, so that a typo is an error the editor shows:
+-- drawLayer = Layers.default.overlay. Background and screen layers cover the whole window, in window pixels; frame layers are the
+-- STG frame's, in its own pixels and clipped to it.
+Layers.default = table.freeze({
+  backdrop = "backdrop",
+  panel = "panel",
+  panelText = "panel.text",
+  background = "background",
+  backgroundTop = "background.top",
+  player = "player",
+  magicCircle = "magiccircle",
+  enemies = "enemies",
+  items = "items",
+  bullets = "bullets",
+  effects = "effects",
+  effectsTop = "effects.top",
+  hud = "hud",
+  hudTop = "hud.top",
+  overlay = "overlay",
+  menu = "menu",
+  menuHighlight = "menu.highlight",
+  transition = "transition",
+})
 
 local function builtin(name, space, order)
   named[name] = { space = space, order = order, camera = space == "frame" and order <= CAMERA_LAST }

@@ -20,7 +20,7 @@ public sealed partial class EndScene : DanmakufuScript
         // The stage area dims down while the rest of the picture stays as it was
         var playfield = new Sprite2D
         {
-            DrawLayer = "overlay",
+            DrawLayer = Layers.Default.Overlay,
             BlendMode = BlendMode.Alpha,
             Color = new Rgb(0, 0, 0),
         };

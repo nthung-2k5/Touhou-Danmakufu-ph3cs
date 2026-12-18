@@ -9,8 +9,18 @@ function Types.rectFromLTRB(left, top, right, bottom)
   return { x = left, y = top, width = right - left, height = bottom - top }
 end
 
--- A colour {r, g, b}, each 0-255.
-function Types.rgb(r, g, b) return { r = r, g = g, b = b } end
+-- A colour {r, g, b}, each 0-255. With one number, a grey: Types.rgb(128) is {128, 128, 128}.
+function Types.rgb(r, g, b)
+  if g == nil and b == nil then return { r = r, g = r, b = r } end
+  return { r = r, g = g, b = b }
+end
+
+-- A colour with alpha {r, g, b, a}, each 0-255 (a: 0 invisible, 255 opaque, the default). With one number, every part that number,
+-- alpha included: Types.rgba(0) is transparent, Types.rgba(255) opaque white.
+function Types.rgba(r, g, b, a)
+  if g == nil and b == nil and a == nil then return { r = r, g = r, b = r, a = r } end
+  return { r = r, g = g, b = b, a = a or 255 }
+end
 
 -- A vector {x, y, z}; z defaults to 0.
 function Types.vec3(x, y, z) return { x = x, y = y or 0, z = z or 0 } end

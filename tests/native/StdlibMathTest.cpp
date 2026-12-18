@@ -227,6 +227,90 @@ TEST_CASE("color: packing, channels and the HSV conversions") {
   CHECK_MESSAGE(log == Lines{"ok"}, join(log));
 }
 
+TEST_CASE("color: colour tables, as the C# Rgb and Rgba") {
+  const Lines log = run(R"lua(
+    local C = require("@std/color")
+    local Types = require("@std/types")
+    check("rgb scalar", Types.rgb(128), { r = 128, g = 128, b = 128 })
+    check("rgba scalar", Types.rgba(0), { r = 0, g = 0, b = 0, a = 0 })
+    check("rgba default alpha", Types.rgba(1, 2, 3), { r = 1, g = 2, b = 3, a = 255 })
+    check("named", C.orange, { r = 255, g = 128, b = 0 })
+    check("named are frozen", pcall(function() C.red.r = 0 end), false)
+    check("fromHex", C.fromHex(0xff8000), C.orange)
+    check("toHex", C.toHex(C.orange), 0xff8000)
+    check("parse", C.parse("#ff8000"), C.orange)
+    check("parse short", C.parse("#f80"), { r = 255, g = 136, b = 0 })
+    check("parse bare, upper, spaces", C.parse("  FF8000 "), C.orange)
+    check("tryParse alpha is rgba's", C.tryParse("#ff800080"), nil)
+    check("tryParse not hex", C.tryParse("#gg0000"), nil)
+    check("tryParse nil", C.tryParse(nil), nil)
+    check("parse errors", pcall(C.parse, "nope"), false)
+    check("parseRgba", C.parseRgba("#ff000080"), { r = 255, g = 0, b = 0, a = 128 })
+    check("parseRgba opaque", C.parseRgba("#ff0000"), { r = 255, g = 0, b = 0, a = 255 })
+    check("parseRgba short", C.parseRgba("#f008"), { r = 255, g = 0, b = 0, a = 136 })
+    check("rgbaFromHex", C.rgbaFromHex(0x11223344), { r = 0x11, g = 0x22, b = 0x33, a = 0x44 })
+    check("rgbaToHex", C.rgbaToHex(Types.rgba(0x11, 0x22, 0x33, 0x44)), 0x11223344)
+    check("fromHsv red", C.fromHsv(0, 1, 1), C.red)
+    check("fromHsv green", C.fromHsv(120, 1, 1), C.green)
+    check("fromHsv yellow", C.fromHsv(60, 1, 1), C.yellow)
+    check("fromHsv wraps", C.fromHsv(360, 1, 1), C.red)
+    check("fromHsv negative", C.fromHsv(-120, 1, 1), C.blue)
+    check("fromHsv grey", C.fromHsv(200, 0, 0.5), C.gray)
+    check("lerp ends", C.lerp(C.white, C.black, 1), C.black)
+    check("lerp half", C.lerp(C.white, C.black, 0.5), C.gray)
+    check("lerp held", C.lerp(C.white, C.black, 7), C.black)
+    check("lerp alpha", C.lerp(Types.rgba(255), C.transparent, 0.5), { r = 128, g = 128, b = 128, a = 128 })
+    check("scale", C.scale(C.white, 0.5), C.gray)
+    check("scale held", C.scale(Types.rgb(200), 2), C.white)
+    check("withAlpha", C.withAlpha(C.blue, 64), { r = 0, g = 0, b = 255, a = 64 })
+    check("withoutAlpha", C.withoutAlpha(Types.rgba(1, 2, 3, 4)), { r = 1, g = 2, b = 3 })
+    check("format", C.format(C.orange), "#ff8000")
+    check("format rgba", C.format(Types.rgba(0x11, 0x22, 0x33, 0x44)), "#11223344")
+  )lua");
+  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
+}
+
+TEST_CASE("rect: making, edges, moving and testing") {
+  const Lines log = run(R"lua(
+    local Rect = require("@std/rect")
+    local r = Rect.new(10, 20, 100, 50)
+    check("right", Rect.right(r), 110)
+    check("bottom", Rect.bottom(r), 70)
+    check("center", { Rect.center(r) }, { 60, 45 })
+    check("fromLTRB", Rect.fromLTRB(10, 20, 110, 70), r)
+    check("contains corner", Rect.contains(r, 10, 20), true)
+    check("right edge outside", Rect.contains(r, 110, 70), false)
+    check("fromSize", Rect.fromSize(640, 480), { x = 0, y = 0, width = 640, height = 480 })
+    check("centered", Rect.centered(64, 32), { x = -32, y = -16, width = 64, height = 32 })
+    check("fromCenter", Rect.fromCenter(100, 100, 64, 32), { x = 68, y = 84, width = 64, height = 32 })
+    local s = Rect.fromSize(10, 10)
+    check("offset", Rect.offset(s, 5, 7), { x = 5, y = 7, width = 10, height = 10 })
+    check("inflate", Rect.inflate(s, 2), { x = -2, y = -2, width = 14, height = 14 })
+    check("inflate xy", Rect.inflate(s, 1, 3), { x = -1, y = -3, width = 12, height = 16 })
+    check("scale", Rect.scale(s, 2), { x = 0, y = 0, width = 20, height = 20 })
+    check("given rect unchanged", s, { x = 0, y = 0, width = 10, height = 10 })
+    check("intersects", Rect.intersects(s, Rect.new(5, 5, 10, 10)), true)
+    check("touching is not overlapping", Rect.intersects(s, Rect.new(10, 0, 10, 10)), false)
+  )lua");
+  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
+}
+
+TEST_CASE("layers: the default names are the built-in ones") {
+  const Lines log = run(R"lua(
+    local Layers = require("@std/layers")
+    local count = 0
+    for _, name in pairs(Layers.default) do
+      count += 1
+      check("has " .. name, Layers.has(name), true)
+    end
+    check("all of them", count, 18)
+    check("overlay", Layers.default.overlay, "overlay")
+    check("panel.text", Layers.default.panelText, "panel.text")
+    check("frozen", pcall(function() Layers.default.overlay = "x" end), false)
+  )lua");
+  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
+}
+
 TEST_CASE("matrix: Direct3D conventions") {
   const Lines log = run(R"lua(
     local Matrix = require("@std/matrix")

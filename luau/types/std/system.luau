@@ -1,10 +1,14 @@
 --!strict
 -- The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a
 -- replay, so it is for what is shown and logged, never for what a stage decides.
+local Types = require("@std/types")
+
 local System = {}
 
 --- GetScreenWidth / GetScreenHeight: the size of the picture the game draws (the render area, 640x480 by default).
 function System.renderSize(): (number, number) return 0, 0 end
+--- The whole picture the game draws, {0, 0, renderSize}: sprite.destRect = System.screenRect() covers the screen from a full-window layer (Layers.default.overlay, Layers.default.backdrop).
+function System.screenRect(): Types.Rect return nil :: any end
 --- GetWindowedWidth / GetWindowedHeight: the size of the window.
 function System.windowSize(): (number, number) return 0, 0 end
 --- GetMonitorWidth / GetMonitorHeight: the size of the monitor the window is on, in pixels (0, 0 if it cannot be told).

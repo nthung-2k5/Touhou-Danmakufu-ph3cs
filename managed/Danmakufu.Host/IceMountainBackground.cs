@@ -31,7 +31,7 @@ public static class IceMountainBackground
         var z = new float[3];
         for (int i = 0; i < 3; i++)
         {
-            var mesh = new Mesh { DrawLayer = "background", ZWrite = true, ZTest = true };
+            var mesh = new Mesh { DrawLayer = Layers.Default.Background, ZWrite = true, ZTest = true };
             mesh.Load(Dir + "Default_Background_IceMountain.obj");
             mesh.SetShader("builtin:unlit3d"); // plain textured, no lighting - just the fog
             mountains.Add(mesh);

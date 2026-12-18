@@ -22,7 +22,7 @@ public sealed class TextMenu
             _items[i] = MakeText(labels[i], x, y + i * pitch, 20);
             _glows[i] = MakeText(labels[i], x, y + i * pitch, 20);
             _glows[i].BlendMode = BlendMode.AddRgb;
-            _glows[i].DrawLayer = "menu.highlight"; // above its label, which it is added onto
+            _glows[i].DrawLayer = Layers.Default.MenuHighlight; // above its label, which it is added onto
             _glows[i].Visible = false;
         }
     }
@@ -38,7 +38,7 @@ public sealed class TextMenu
         FontBorderType = TextBorderType.Full,
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = borderWidth,
-        DrawLayer = "menu",
+        DrawLayer = Layers.Default.Menu,
         Position = new Vector3(x, y, 0),
     };
 

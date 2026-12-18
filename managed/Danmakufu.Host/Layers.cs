@@ -24,6 +24,7 @@ public enum LayerSpace
 /// Layers.Define("bomb", above: "bullets");                   // once, by the game (or the player script)
 /// Layers.Define("cutin", below: "hud", camera: false);
 /// var flash = new Sprite2D { DrawLayer = "bomb" };
+/// var fade = new Sprite2D { DrawLayer = Layers.Default.Overlay };   // the engine's own names, as constants
 /// </code>
 /// The names that come with the engine, bottom to top, at the places the original drew those things:
 /// <list type="bullet">
@@ -37,6 +38,68 @@ public enum LayerSpace
 /// </summary>
 public static class Layers
 {
+    /// <summary>
+    /// The names of the draw layers that come with the engine, bottom to top in each space, so that a typo is a compile error:
+    /// <c>DrawLayer = Layers.Default.Overlay</c>. Background and Screen layers cover the whole window, in window pixels; Frame layers are
+    /// the STG frame's, in its own pixels and clipped to it.
+    /// </summary>
+    public static class Default
+    {
+        /// <summary>"backdrop" (Background space): the bottom of everything, behind the STG frame: the game's backdrop picture.</summary>
+        public const string Backdrop = "backdrop";
+
+        /// <summary>"panel" (Background space): the side panel around the STG frame.</summary>
+        public const string Panel = "panel";
+
+        /// <summary>"panel.text" (Background space): the side panel's text (score, lives).</summary>
+        public const string PanelText = "panel.text";
+
+        /// <summary>"background" (Frame space): the bottom of the STG frame: the stage background (moved by the 2D camera).</summary>
+        public const string Background = "background";
+
+        /// <summary>"background.top" (Frame space): the top of the stage background's band.</summary>
+        public const string BackgroundTop = "background.top";
+
+        /// <summary>"player" (Frame space): the player (drawn together with MagicCircle).</summary>
+        public const string Player = "player";
+
+        /// <summary>"magiccircle" (Frame space): magic circles (drawn together with Player).</summary>
+        public const string MagicCircle = "magiccircle";
+
+        /// <summary>"enemies" (Frame space): enemies and bosses (drawn together with Items).</summary>
+        public const string Enemies = "enemies";
+
+        /// <summary>"items" (Frame space): items (drawn together with Enemies).</summary>
+        public const string Items = "items";
+
+        /// <summary>"bullets" (Frame space): bullets and lasers.</summary>
+        public const string Bullets = "bullets";
+
+        /// <summary>"effects" (Frame space): effects over the bullets.</summary>
+        public const string Effects = "effects";
+
+        /// <summary>"effects.top" (Frame space): the top of the effects: the last layer the 2D camera moves.</summary>
+        public const string EffectsTop = "effects.top";
+
+        /// <summary>"hud" (Frame space): the boss's HUD inside the frame (life bar, timer); the camera does not move it.</summary>
+        public const string Hud = "hud";
+
+        /// <summary>"hud.top" (Frame space): over the HUD, still inside the frame.</summary>
+        public const string HudTop = "hud.top";
+
+        /// <summary>"overlay" (Screen space): over everything, on the whole window: fades, full-screen pictures.</summary>
+        public const string Overlay = "overlay";
+
+        /// <summary>"menu" (Screen space): menus.</summary>
+        public const string Menu = "menu";
+
+        /// <summary>"menu.highlight" (Screen space): a menu's selected item.</summary>
+        public const string MenuHighlight = "menu.highlight";
+
+        /// <summary>"transition" (Screen space): the top of everything: scene transitions.</summary>
+        public const string Transition = "transition";
+    }
+
     // The draw order is kept in the engine as a whole number from 0 to Top within each space; a defined name takes the middle of the
     // gap it is put in.
     internal const int Top = 100;
@@ -57,29 +120,29 @@ public static class Layers
 
     static Layers()
     {
-        Builtin("backdrop", LayerSpace.Background, 1);
-        Builtin("panel", LayerSpace.Background, 5);
-        Builtin("panel.text", LayerSpace.Background, 10);
+        Builtin(Default.Backdrop, LayerSpace.Background, 1);
+        Builtin(Default.Panel, LayerSpace.Background, 5);
+        Builtin(Default.PanelText, LayerSpace.Background, 10);
 
-        Builtin("background", LayerSpace.Frame, 20);
-        Builtin("background.top", LayerSpace.Frame, 28);
-        Builtin("player", LayerSpace.Frame, 30);
-        Builtin("magiccircle", LayerSpace.Frame, 30);
-        Builtin("enemies", LayerSpace.Frame, 40);
-        Builtin("items", LayerSpace.Frame, 40);
-        Builtin("bullets", LayerSpace.Frame, 50);
-        Builtin("effects", LayerSpace.Frame, 60);
-        Builtin("effects.top", LayerSpace.Frame, 65);
-        Builtin("hud", LayerSpace.Frame, 70);
-        Builtin("hud.top", LayerSpace.Frame, 75);
+        Builtin(Default.Background, LayerSpace.Frame, 20);
+        Builtin(Default.BackgroundTop, LayerSpace.Frame, 28);
+        Builtin(Default.Player, LayerSpace.Frame, 30);
+        Builtin(Default.MagicCircle, LayerSpace.Frame, 30);
+        Builtin(Default.Enemies, LayerSpace.Frame, 40);
+        Builtin(Default.Items, LayerSpace.Frame, 40);
+        Builtin(Default.Bullets, LayerSpace.Frame, 50);
+        Builtin(Default.Effects, LayerSpace.Frame, 60);
+        Builtin(Default.EffectsTop, LayerSpace.Frame, 65);
+        Builtin(Default.Hud, LayerSpace.Frame, 70);
+        Builtin(Default.HudTop, LayerSpace.Frame, 75);
 
-        Builtin("overlay", LayerSpace.Screen, 2);
-        Builtin("menu", LayerSpace.Screen, 10);
-        Builtin("menu.highlight", LayerSpace.Screen, 11);
-        Builtin("transition", LayerSpace.Screen, 100);
+        Builtin(Default.Overlay, LayerSpace.Screen, 2);
+        Builtin(Default.Menu, LayerSpace.Screen, 10);
+        Builtin(Default.MenuHighlight, LayerSpace.Screen, 11);
+        Builtin(Default.Transition, LayerSpace.Screen, 100);
 
         // Here, not where the background is drawn, so that it has the same place in every run
-        Define(IceMountainBackground.SpellLayer, above: "background");
+        Define(IceMountainBackground.SpellLayer, above: Default.Background);
 
         s_engineNames = [.. s_named.Keys];
     }

@@ -59,7 +59,7 @@ internal static class MagicCircle
         {
             PrimitiveType = PrimitiveType.TriangleStrip,
             BlendMode = BlendMode.AddRgb,
-            DrawLayer = "magiccircle",
+            DrawLayer = Layers.Default.MagicCircle,
         };
         obj.SetTexture(Dir + "img/Default_MagicCircle.png");
         obj.VertexCount = VertexCount;

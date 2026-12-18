@@ -5,6 +5,12 @@ local System = {}
 -- GetScreenWidth / GetScreenHeight: the size of the picture the game draws (the render area, 640x480 by default).
 function System.renderSize() return native.Dnh_Graphics_GetRenderWidth(), native.Dnh_Graphics_GetRenderHeight() end
 
+-- The whole picture the game draws, {0, 0, renderSize}: sprite.destRect = System.screenRect() covers the screen from a full-window
+-- layer (Layers.default.overlay, Layers.default.backdrop). On a frame layer use the size of the stage frame instead.
+function System.screenRect()
+  return { x = 0, y = 0, width = native.Dnh_Graphics_GetRenderWidth(), height = native.Dnh_Graphics_GetRenderHeight() }
+end
+
 -- GetWindowedWidth / GetWindowedHeight: the size of the window.
 function System.windowSize() return native.Dnh_Graphics_GetWindowWidth(), native.Dnh_Graphics_GetWindowHeight() end
 

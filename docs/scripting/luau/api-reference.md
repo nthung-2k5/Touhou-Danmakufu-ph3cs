@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rect](#rect), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
 
 ## actions
 
@@ -239,7 +239,11 @@ The player's hit circle (or circles) and how far beyond it a bullet grazes.
 
 `require("@std/color")`
 
-Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed form. A channel is a byte: a value outside 0-255 wraps round, as the original's cast to a byte does.
+Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed
+form. A channel is a byte: a value outside 0-255 wraps round, as the original's cast to a byte does.
+
+Also colour tables, as the C# Rgb and Rgba have them: named colours (Color.red ...), hex (Color.parse("#ff8000")), HSV 0 to 1
+(Color.fromHsv), Color.lerp, Color.scale and Color.withAlpha.
 
 ### Functions
 
@@ -249,6 +253,20 @@ Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and
 - `Color.hexToHsv(hex: number): Hsv` - ColorHexRGBtoHSV: the same for a packed colour.
 - `Color.hsvToRgb(hue: number, saturation: number, value: number): Types.Rgb` - ColorHSVtoRGB: hue in degrees (any number, it wraps), saturation and value 0-255.
 - `Color.hsvToHex(hue: number, saturation: number, value: number): number` - ColorHSVtoHexRGB: the same as a packed colour with no alpha (0x00RRGGBB; argbToHex adds one).
+- `Color.fromHex(hex: number): Types.Rgb` - A colour from a number written 0xRRGGBB: Color.fromHex(0xff8000) is orange.
+- `Color.toHex(color: Types.Rgb): number` - The colour as a number 0xRRGGBB (an alpha is left out).
+- `Color.rgbaFromHex(hex: number): Types.Rgba` - A colour with alpha from a number written 0xRRGGBBAA, as in CSS: Color.rgbaFromHex(0xff000080) is half-transparent red.
+- `Color.rgbaToHex(color: Types.Rgb): number` - The colour as a number 0xRRGGBBAA (opaque if it has no alpha).
+- `Color.parse(text: string): Types.Rgb` - A colour from text: "#RRGGBB" or the short "#RGB" ("#f80" is "#ff8800"); the '#' may be left out, the case does not matter. An error for anything else.
+- `Color.tryParse(text: string?): Types.Rgb?` - Color.parse without the error: nil for what is not a colour.
+- `Color.parseRgba(text: string): Types.Rgba` - A colour with alpha from text: "#RRGGBBAA", "#RRGGBB" (opaque), or the short "#RGBA" and "#RGB". An error for anything else.
+- `Color.tryParseRgba(text: string?): Types.Rgba?` - Color.parseRgba without the error: nil for what is not a colour.
+- `Color.fromHsv(hue: number, saturation: number, value: number): Types.Rgb` - A colour from its hue in degrees (0 red, 120 green, 240 blue; it wraps), its saturation and its value, both 0 to 1 (hsvToRgb takes them 0 to 255).
+- `Color.lerp(a: Types.Rgb, b: Types.Rgb, t: number): Types.Rgb` - The colour `t` of the way from `a` to `b` (0 is a, 1 is b; held to 0 to 1). If either has an alpha, so does the result (none counts as opaque).
+- `Color.scale(color: Types.Rgb, factor: number): Types.Rgb` - Each part times `factor`, held to 0 to 255 (an alpha is kept): Color.scale(Color.white, 0.5) is a mid grey.
+- `Color.withAlpha(color: Types.Rgb, alpha: number): Types.Rgba` - The colour with an alpha (0 invisible, 255 opaque): a new table.
+- `Color.withoutAlpha(color: Types.Rgb): Types.Rgb` - The colour without its alpha: a new table.
+- `Color.format(color: Types.Rgb): string` - "#rrggbb", or "#rrggbbaa" for a colour with an alpha.
 
 ### Type `Hsv`
 
@@ -629,6 +647,31 @@ effects.top (moved by the 2D camera), hud, hud.top (not moved) (frame); overlay,
 ### Type `Range`
 
 A name (that layer alone), or `from` .. `to` (either left out: the bottom or the top of the space), or all of a `space`.
+
+### Type `DefaultNames`
+
+The engine's own draw layer names (Layers.default), bottom to top in each space.
+
+| field | type | |
+| --- | --- | --- |
+| `backdrop` | `"backdrop"` | "backdrop" (background space) |
+| `panel` | `"panel"` | "panel" (background space) |
+| `panelText` | `"panel.text"` | "panel.text" (background space) |
+| `background` | `"background"` | "background" (frame space) |
+| `backgroundTop` | `"background.top"` | "background.top" (frame space) |
+| `player` | `"player"` | "player" (frame space) |
+| `magicCircle` | `"magiccircle"` | "magiccircle" (frame space) |
+| `enemies` | `"enemies"` | "enemies" (frame space) |
+| `items` | `"items"` | "items" (frame space) |
+| `bullets` | `"bullets"` | "bullets" (frame space) |
+| `effects` | `"effects"` | "effects" (frame space) |
+| `effectsTop` | `"effects.top"` | "effects.top" (frame space) |
+| `hud` | `"hud"` | "hud" (frame space) |
+| `hudTop` | `"hud.top"` | "hud.top" (frame space) |
+| `overlay` | `"overlay"` | "overlay" (screen space) |
+| `menu` | `"menu"` | "menu" (screen space) |
+| `menuHighlight` | `"menu.highlight"` | "menu.highlight" (screen space) |
+| `transition` | `"transition"` | "transition" (screen space) |
 
 ## material
 
@@ -1223,6 +1266,33 @@ Bullet programs: small programs in their own language that run natively on every
 | `get` | `(self: Group, name: string) -> (number \| { number })?` | The value last set: a number, or a table of 2 or 3 numbers; nil if never set. |
 | `count` | `(self: Group) -> number` | How many of its bullets are alive. |
 | `deleteBullets` | `(self: Group, immediate: boolean?) -> number` | Deletes its bullets (with the delete effect unless `immediate`); returns how many. |
+
+## rect
+
+`require("@std/rect")`
+
+Rectangles {x, y, width, height} (Types.rect), as the C# RectF has them: ways to make one, its edges, and moving, growing and
+testing it. Every function gives a new table and leaves the one it was given alone.
+
+sprite.destRect = Rect.centered(64, 64)                       -- -32, -32, 64, 64: centred on the object's position
+sprite.destRect = System.screenRect()                         -- the whole screen (on a full-window layer such as "overlay")
+sprite.sourceRect = Rect.offset(Rect.fromSize(32, 32), 32 * frameIndex, 0)   -- one frame of a strip
+
+### Functions
+
+- `Rect.new(x: number, y: number, width: number, height: number): Types.Rect` - {x, y, width, height} (the same as Types.rect).
+- `Rect.fromLTRB(left: number, top: number, right: number, bottom: number): Types.Rect` - The old script API's convention: left, top, right, bottom (the same as Types.rectFromLTRB).
+- `Rect.fromSize(width: number, height: number): Types.Rect` - 0, 0, width, height: from the origin, right and down.
+- `Rect.centered(width: number, height: number): Types.Rect` - A rectangle of that size centred on the origin: -width/2, -height/2, width, height. As a sprite's destRect it centres the picture on the object's position.
+- `Rect.fromCenter(x: number, y: number, width: number, height: number): Types.Rect` - A rectangle of that size centred on (x, y).
+- `Rect.right(rect: Types.Rect): number` - The right edge: x + width (the left one is rect.x).
+- `Rect.bottom(rect: Types.Rect): number` - The bottom edge: y + height (the top one is rect.y).
+- `Rect.center(rect: Types.Rect): (number, number)` - The middle of the rectangle, as two numbers x, y.
+- `Rect.contains(rect: Types.Rect, x: number, y: number): boolean` - True if the point is inside (the left and top edges count, the right and bottom ones do not).
+- `Rect.intersects(a: Types.Rect, b: Types.Rect): boolean` - True if the two rectangles overlap (touching edges do not).
+- `Rect.offset(rect: Types.Rect, dx: number, dy: number): Types.Rect` - The same rectangle moved by dx, dy.
+- `Rect.inflate(rect: Types.Rect, dx: number, dy: number?): Types.Rect` - Larger by dx on the left and right and dy on the top and bottom (dy defaults to dx; smaller if negative), around the same centre.
+- `Rect.scale(rect: Types.Rect, factor: number): Types.Rect` - Position and size times `factor`.
 
 ## rendertexture
 
@@ -1873,6 +1943,7 @@ The machine the game runs on: the window and the picture, how fast the game is g
 ### Functions
 
 - `System.renderSize(): (number, number)` - GetScreenWidth / GetScreenHeight: the size of the picture the game draws (the render area, 640x480 by default).
+- `System.screenRect(): Types.Rect` - The whole picture the game draws, {0, 0, renderSize}: sprite.destRect = System.screenRect() covers the screen from a full-window layer (Layers.default.overlay, Layers.default.backdrop).
 - `System.windowSize(): (number, number)` - GetWindowedWidth / GetWindowedHeight: the size of the window.
 - `System.monitorSize(): (number, number)` - GetMonitorWidth / GetMonitorHeight: the size of the monitor the window is on, in pixels (0, 0 if it cannot be told).
 - `System.configWindowTitle(): string` - GetConfigWindowTitle: the title the game was set up with (window.title of th_dnh.def).
@@ -1961,7 +2032,8 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 
 - `Types.rect(x: number, y: number, width: number, height: number): Rect` - A rectangle {x, y, width, height}.
 - `Types.rectFromLTRB(left: number, top: number, right: number, bottom: number): Rect` - The old script API's rectangle convention: left, top, right, bottom.
-- `Types.rgb(r: number, g: number, b: number): Rgb` - A colour {r, g, b}, each 0-255.
+- `Types.rgb(r: number, g: number?, b: number?): Rgb` - A colour {r, g, b}, each 0-255. With one number, a grey: Types.rgb(128) is {128, 128, 128}.
+- `Types.rgba(r: number, g: number?, b: number?, a: number?): Rgba` - A colour with alpha {r, g, b, a}, each 0-255 (a defaults to 255, opaque). With one number, every part that number, alpha included: Types.rgba(0) is transparent.
 - `Types.vec3(x: number, y: number?, z: number?): Vec3` - A vector {x, y, z}; z defaults to 0.
 - `Types.roundEven(value: number): number` - Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
 - `Types.truncate(value: number): number` - Cuts the fraction off (towards zero), as a cast to an integer does.
@@ -1970,6 +2042,10 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 ### Type `Rect`
 
 ### Type `Rgb`
+
+### Type `Rgba`
+
+A colour with alpha (0 invisible, 255 opaque).
 
 ### Type `Vec3`
 

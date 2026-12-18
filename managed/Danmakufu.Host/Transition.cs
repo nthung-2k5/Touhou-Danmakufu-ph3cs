@@ -23,7 +23,7 @@ public static class Transition
         Capture();
 
         (int width, int height) = GameSystem.RenderSize;
-        var picture = new Sprite2D { DrawLayer = "transition" };
+        var picture = new Sprite2D { DrawLayer = Layers.Default.Transition };
         picture.SetTexture(Texture);
         picture.SourceRect = new RectF(0, 0, width, height);
         picture.DestRect = new RectF(0, 0, width, height);

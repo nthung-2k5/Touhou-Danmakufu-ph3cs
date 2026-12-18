@@ -28,7 +28,50 @@ export type DefineOptions = {
 --- A name (that layer alone), or `from` .. `to` (either left out: the bottom or the top of the space), or all of a `space`.
 export type Range = string | { from: string?, to: string?, space: Space? }
 
+--- The engine's own draw layer names (Layers.default), bottom to top in each space.
+export type DefaultNames = {
+  --- "backdrop" (background space)
+  backdrop: "backdrop",
+  --- "panel" (background space)
+  panel: "panel",
+  --- "panel.text" (background space)
+  panelText: "panel.text",
+  --- "background" (frame space)
+  background: "background",
+  --- "background.top" (frame space)
+  backgroundTop: "background.top",
+  --- "player" (frame space)
+  player: "player",
+  --- "magiccircle" (frame space)
+  magicCircle: "magiccircle",
+  --- "enemies" (frame space)
+  enemies: "enemies",
+  --- "items" (frame space)
+  items: "items",
+  --- "bullets" (frame space)
+  bullets: "bullets",
+  --- "effects" (frame space)
+  effects: "effects",
+  --- "effects.top" (frame space)
+  effectsTop: "effects.top",
+  --- "hud" (frame space)
+  hud: "hud",
+  --- "hud.top" (frame space)
+  hudTop: "hud.top",
+  --- "overlay" (screen space)
+  overlay: "overlay",
+  --- "menu" (screen space)
+  menu: "menu",
+  --- "menu.highlight" (screen space)
+  menuHighlight: "menu.highlight",
+  --- "transition" (screen space)
+  transition: "transition",
+}
+
 local Layers = {}
+
+--- The names of the draw layers that come with the engine, so that a typo is an error the editor shows: drawLayer = Layers.default.overlay. Background and screen layers cover the whole window; frame layers are the STG frame's, clipped to it.
+Layers.default = (nil :: any) :: DefaultNames
 
 --- Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way, or no room left, is an error.
 function Layers.define(name: string, options: DefineOptions) end
