@@ -90,3 +90,30 @@ TEST_CASE("math: CeilBase rounds up to a multiple") {
 }
 
 TEST_CASE("math: HypotSq") { CHECK(Math::HypotSq(3.0, 4.0) == Approx(25.0)); }
+
+// The curves of the LerpTypes (what moveTo uses) at the quarters. The same table is in tests/native/StdlibTweenTest.cpp (Luau's
+// @std/ease) and managed/Danmakufu.Host.Tests/TweenTests.cs (C#'s Ease): a tween with a LerpType eases as moveTo does.
+TEST_CASE("math: the lerp curves at the quarters") {
+  struct Row {
+    double (*curve)(const double &, const double &, double);
+    double quarter, half, threeQuarters;
+  };
+  const Row rows[] = {
+      {&Math::Lerp::Linear<double, double>, 0.25, 0.5, 0.75},
+      {&Math::Lerp::Smooth<double, double>, 0.15625, 0.5, 0.84375},
+      {&Math::Lerp::Smoother<double, double>, 0.103515625, 0.5, 0.896484375},
+      {&Math::Lerp::Accelerate<double, double>, 0.0625, 0.25, 0.5625},
+      {&Math::Lerp::Decelerate<double, double>, 0.4375, 0.75, 0.9375},
+      {&Math::Lerp::CubicIn<double, double>, 0.015625, 0.125, 0.421875},
+      {&Math::Lerp::CubicOut<double, double>, 0.578125, 0.875, 0.984375},
+      {&Math::Lerp::SineIn<double, double>, 0.07612046748871326, 0.2928932188134524, 0.6173165676349102},
+      {&Math::Lerp::SineOut<double, double>, 0.3826834323650898, 0.7071067811865476, 0.9238795325112867},
+  };
+  for (const Row &row : rows) {
+    CHECK(row.curve(0.0, 1.0, 0.0) == Approx(0.0));
+    CHECK(row.curve(0.0, 1.0, 0.25) == Approx(row.quarter));
+    CHECK(row.curve(0.0, 1.0, 0.5) == Approx(row.half));
+    CHECK(row.curve(0.0, 1.0, 0.75) == Approx(row.threeQuarters));
+    CHECK(row.curve(0.0, 1.0, 1.0) == Approx(1.0));
+  }
+}

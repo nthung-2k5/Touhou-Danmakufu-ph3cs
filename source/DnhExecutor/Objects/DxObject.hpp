@@ -164,6 +164,8 @@ public:
 
   virtual void SetColor(int r, int g, int b) = 0;
   virtual void SetAlpha(int alpha) = 0;
+  // The colour and alpha as SetColor and SetAlpha left them (0xAARRGGBB)
+  [[nodiscard]] D3DCOLOR GetColorARGB() const { return color_; }
 
 
   vec3 &GetPosition() { return position_; }

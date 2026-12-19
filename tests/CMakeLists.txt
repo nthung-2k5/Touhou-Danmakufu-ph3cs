@@ -44,6 +44,7 @@ add_executable(DnhTests
     native/StgFireTest.cpp
     native/StgProgramReplayTest.cpp
     native/StdlibMathTest.cpp
+    native/StdlibTweenTest.cpp
     native/StdlibPathTest.cpp
     native/StdlibNativeTest.cpp
     native/TaskSchedulerTest.cpp
@@ -225,6 +226,18 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/sprite_rects_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # Tweens of drawn objects and of stage objects' looks, in the engine (tests/scene/TweenCheck.lua).
+  add_test(
+    NAME tween_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=tween_check -DSTAGE=TweenCheck.lua -DMAX_FRAMES=400
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/tween_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
   # Tasks and signal connections that belong to a drawn object end with it (tests/scene/ObjectOwnerCheck.lua).
   add_test(
     NAME object_owner_check
@@ -247,7 +260,7 @@ if(TARGET DnhExecutor)
       "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
       -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check draw_order_check sprite_rects_check object_owner_check sample_smoke PROPERTIES
+  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check draw_order_check sprite_rects_check object_owner_check tween_check sample_smoke PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

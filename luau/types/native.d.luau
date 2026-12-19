@@ -264,6 +264,7 @@ declare native: {
   Stg_Object_SetVisible: (handle: number, visible: number) -> (),
   Stg_Object_SetScale: (handle: number, x: number, y: number) -> (),
   Stg_Object_SetAngleZ: (handle: number, degrees: number) -> (),
+  Stg_Object_GetLooks: (handle: number) -> (number, number, number, number, number, number, number, number),
   Stg_Shot_SetIntersectionEnable: (handle: number, enable: number) -> (),
   Stg_Shot_SetDeleteFrame: (handle: number, frame: number) -> (),
   Stg_Laser_SetSourceEnable: (handle: number, enable: number) -> (),

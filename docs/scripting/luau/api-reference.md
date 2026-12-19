@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rect](#rect), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [types](#types)
+Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [ease](#ease), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rect](#rect), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [tween](#tween), [types](#types)
 
 ## actions
 
@@ -359,6 +359,61 @@ The old script language works in degrees; these mirror its sin/cos/tan/atan2 so 
 - `Deg.asin(value: number): number` - asin, in degrees.
 - `Deg.acos(value: number): number` - acos, in degrees.
 - `Deg.toRadians(degrees: number): number` - ToRadians: degrees to radians (math.deg goes the other way).
+
+## ease
+
+`require("@std/ease")`
+
+Easing curves: functions of a fraction t (0 at the start, 1 at the end) that bend it, so that a change speeds up, slows down,
+overshoots or bounces. Tweens take one (@std/tween), and so does anything that blends by a fraction:
+
+Tween.to(title, { alpha = 0 }, 30, { ease = Ease.outCubic })
+local x = startX + (endX - startX) * Ease.inOutSine(frame / 60)
+
+Every curve gives 0 at 0 and 1 at 1; back and elastic go past 0 and 1 on the way. `in` curves start slowly, `out` curves end
+slowly, `inOut` do both. Any function of t is a curve too. Ease.fromLerp gives the curve of an Enums.LerpType (those of moveTo).
+
+### Functions
+
+- `Ease.linear(t: number): number` - No bending: the same speed all the way (LerpType.Linear).
+- `Ease.smooth(t: number): number` - Speeds up, then slows down (LerpType.Smooth).
+- `Ease.smoother(t: number): number` - Like smooth, gentler at both ends (LerpType.Smoother).
+- `Ease.inQuad(t: number): number` - t squared: starts slow (LerpType.Accelerate).
+- `Ease.outQuad(t: number): number` - Ends slow (LerpType.Decelerate).
+- `Ease.inOutQuad(t: number): number` - Slow at both ends.
+- `Ease.inCubic(t: number): number` - t cubed: starts slower than inQuad (LerpType.CubicIn).
+- `Ease.outCubic(t: number): number` - Ends slower than outQuad (LerpType.CubicOut).
+- `Ease.inOutCubic(t: number): number` - Slow at both ends, more than inOutQuad.
+- `Ease.inQuart(t: number): number` - t to the fourth.
+- `Ease.outQuart(t: number): number` - The quart curve turned around: ends very slow.
+- `Ease.inOutQuart(t: number): number` - Quart at both ends.
+- `Ease.inQuint(t: number): number` - t to the fifth.
+- `Ease.outQuint(t: number): number` - The quint curve turned around.
+- `Ease.inOutQuint(t: number): number` - Quint at both ends.
+- `Ease.inSine(t: number): number` - A quarter of a cosine wave: starts gently (LerpType.SineIn).
+- `Ease.outSine(t: number): number` - Ends gently (LerpType.SineOut).
+- `Ease.inOutSine(t: number): number` - Gentle at both ends.
+- `Ease.inExpo(t: number): number` - Almost still at first, then very fast.
+- `Ease.outExpo(t: number): number` - Very fast, then almost still.
+- `Ease.inOutExpo(t: number): number` - Almost still at both ends.
+- `Ease.inCirc(t: number): number` - A quarter circle: starts slow, ends steep.
+- `Ease.outCirc(t: number): number` - Starts steep, ends slow.
+- `Ease.inOutCirc(t: number): number` - Circular at both ends.
+- `Ease.inBack(t: number): number` - Pulls back a little before it goes (below 0 at first).
+- `Ease.outBack(t: number): number` - Goes a little past the end, then settles back (above 1 near the end).
+- `Ease.inOutBack(t: number): number` - Pulls back, then goes past and settles.
+- `Ease.inElastic(t: number): number` - A spring wound up before it lets go (swings around 0).
+- `Ease.outElastic(t: number): number` - A spring that overshoots and settles at the end (swings around 1).
+- `Ease.inOutElastic(t: number): number` - Wound up, then overshooting.
+- `Ease.inBounce(t: number): number` - Bounces before it leaves.
+- `Ease.outBounce(t: number): number` - Drops and bounces to rest at the end.
+- `Ease.inOutBounce(t: number): number` - Bounces at both ends.
+- `Ease.fromLerp(lerpType: number): Easing` - The curve of an Enums.LerpType (the one moveTo uses); linear for a number that is none.
+- `Ease.resolve(curve: (Easing | number)?): Easing` - A curve from what a script gave: a function as it is, an Enums.LerpType number by fromLerp, nil as linear. Errors otherwise.
+
+### Type `Easing`
+
+A curve: t from 0 to 1 in, the bent fraction out.
 
 ## effects
 
@@ -2021,6 +2076,45 @@ Scene transitions: the picture on screen when the transition is started is kept 
 
 - `Transition.capture()` - Keeps the picture that is on screen now (the last frame drawn: whatever is made before the next frame is not in it).
 - `Transition.fade(step: number?)` - Draws a copy of what was on screen over the next scenes, reducing its alpha by `step` per frame (default 16). Call it in the same frame the next scene is started. Returns at once; the fade runs as a task of the calling script.
+
+## tween
+
+`require("@std/tween")`
+
+Tweens: a value changes from where it is to a target over a number of frames, along an easing curve (@std/ease).
+
+local fade = Tween.to(title, { alpha = 0, scale = Types.vec3(2, 2, 1) }, 30, { ease = Ease.outCubic })
+Flow.await(fade)                                  -- a task: fade:cancel(), fade:isDone(), Flow.race ...
+Tween.play(title, { alpha = 255 }, 20)            -- the same in the running task: returns once it is done
+Tween.value(0, 1, 60, function(v) music.volume = v end)
+Tween.to(boss, { alpha = 128, color = Types.rgb(255, 64, 64) }, 30)   -- a stage object's looks
+
+Over `frames` frames the value is from + (to - from) * ease(k / frames) for k = 1 .. frames, exactly `to` on the last one. The
+first step is made when the tween starts running: at once for play, the next frame for to and value (as every task). play returns
+in the frame the target is set; a task waiting for one started by to or value sees it done the frame after. 0 frames or fewer set
+the target at once. The start is read when the tween
+starts. A newer tween of the same property of the same object takes it over; a tween of an object ends when the object is
+deleted; stopping a tween leaves the value where it is. Drawn objects take any property that holds a number, a vector, a colour
+or a rectangle; stage objects take alpha, color, scale (a number or {x, y}) and angleZ.
+
+### Functions
+
+- `Tween.to(target: any, props: { [string]: any }, frames: number, options: Options?): Types.Task` - Changes the properties of `target` (a drawn or stage object) to `props` over `frames` frames, as a task of its own that belongs to the object. Returns the task: wait for it with Flow.await, cancel() stops it where it is.
+- `Tween.play(target: any, props: { [string]: any }, frames: number, options: Options?)` - Tween.to, run in the running task: returns once the tween is done (or the object is deleted).
+
+### Type `Options`
+
+What a tween takes besides the target and the frames; every field may be left out.
+
+| field | type | |
+| --- | --- | --- |
+| `ease` | `(Ease.Easing \| number)?` | The curve: a function of t, or an Enums.LerpType. Linear if left out. |
+| `delay` | `number?` | Frames to wait before the first step. |
+| `repeats` | `number?` | How many more times to play it (-1: for ever). |
+| `yoyo` | `boolean?` | Play every other time backwards. |
+| `from` | `{ [string]: any }?` | Where to start instead of the present value: a table of properties (to, play), or nothing (value takes its start as an argument). |
+| `owner` | `{ spawn: (self: any, f: () -> ()) -> Types.Task }?` | For value: the object the tween belongs to; it ends when the object is deleted. |
+| `whole` | `boolean?` | For value: round numbers to whole ones (half to even). |
 
 ## types
 

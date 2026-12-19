@@ -118,6 +118,37 @@ it replaces how the object moved (and any changes still to come), starts at once
 (`yield return enemy.Move(Motion.Linear(2, 90).After(60, Motion.Linear(0)));`). An enemy moves by it exactly as a bullet fired with it
 ([Firing bullets](the-stage.md#firing-bullets)).
 
+### Tweens
+
+A tween changes a value from where it is to a target over a number of frames, along an easing curve (`Ease`). It is a routine, so it
+is awaited, yielded, given to `AddTask` or `Wait.All` like any other:
+
+```csharp
+await title.TweenAlpha(0, 30, Ease.OutCubic);                           // part of this task: carries on once it is done
+title.TweenScale(new(1.1f, 1.1f, 1), 15).Repeat(-1).Yoyo().Start();      // a pulse: a task of its own that belongs to title
+await Wait.All(title.TweenAlpha(255, 20), title.TweenPosition(new(192, 100, 0), 40, Ease.InOutSine));
+await Boss.TweenAlpha(128, 30);                                          // a stage object's looks
+TaskHandle fadeIn = Tween.Value(0f, 1f, 60, v => volume = v).Start();
+```
+
+- Drawn objects have `TweenAlpha`, `TweenColor`, `TweenScale`, `TweenPosition`, `TweenAngle`, `TweenAngleZ` and `TweenDrawOrder`, a
+  `Text` also `TweenFontColorTop` and `TweenFontColorBottom`. Stage objects have `TweenAlpha`, `TweenColor`, `TweenScale` and
+  `TweenAngleZ` (they move by `MoveTo` and `Move`). `Tween.Value(from, to, frames, setter)` works on a `float`, `double`, `int`,
+  `Vector2/3/4`, `Rgb`, `Rgba` or `RectF`; whole numbers and colours are rounded (half to even).
+- Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one.
+  The first step is made when the tween starts running: at once when awaited or yielded, the next frame from `AddTask` or `Start()`.
+  0 frames or fewer set the target at once.
+- `Delay(frames)`, `Repeat(times)` (-1: for ever), `Yoyo()` and `From(start)` give a new tween; the one they were called on stays as it
+  was (so `fade.Delay(10);` on its own does nothing, and the analyzer says so). `Start()` runs a tween as a task of its own in the
+  scheduler of the running task and returns its `TaskHandle`; it throws outside a task.
+- The start is read when the tween starts, so a tween started while another runs carries on from where that one is. A newer tween of
+  the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is
+  deleted (whoever runs it); a value tween started with `Start(owner)` belongs to that owner. Stopping a tween leaves the value as it is.
+- The curves: `Ease.Linear`, `Smooth`, `Smoother`, and `In`, `Out` and `InOut` of `Quad`, `Cubic`, `Quart`, `Quint`, `Sine`, `Expo`,
+  `Circ`, `Back`, `Elastic` and `Bounce` (`Ease.OutBack`, `Ease.InOutSine` ...); any `t => ...` is a curve too.
+  `Ease.From(LerpType.Smooth)` is the curve `MoveTo` uses for that type. Luau's `@std/tween` and `@std/ease` are the same, frame for
+  frame.
+
 ### Getting an answer from a routine
 
 An iterator cannot return a value, so give the routine a `Result<T>` to leave it in:

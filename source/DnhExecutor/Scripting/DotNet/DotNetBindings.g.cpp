@@ -263,6 +263,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetVisible", reinterpret_cast<void *>(&Stg_Object_SetVisible));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetScale", reinterpret_cast<void *>(&Stg_Object_SetScale));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_SetAngleZ", reinterpret_cast<void *>(&Stg_Object_SetAngleZ));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Object_GetLooks", reinterpret_cast<void *>(&Stg_Object_GetLooks));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetIntersectionEnable", reinterpret_cast<void *>(&Stg_Shot_SetIntersectionEnable));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Shot_SetDeleteFrame", reinterpret_cast<void *>(&Stg_Shot_SetDeleteFrame));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Laser_SetSourceEnable", reinterpret_cast<void *>(&Stg_Laser_SetSourceEnable));

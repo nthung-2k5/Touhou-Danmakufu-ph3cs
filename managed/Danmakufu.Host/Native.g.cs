@@ -1572,6 +1572,12 @@ internal static unsafe partial class Native
     {
         Fn_Stg_Object_SetAngleZ(handle, degrees);
     }
+    private static delegate* unmanaged[Cdecl]<int, double*, int> Fn_Stg_Object_GetLooks;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Object_GetLooks(int handle, double* @out)
+    {
+        return Fn_Stg_Object_GetLooks(handle, @out);
+    }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Shot_SetIntersectionEnable;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Shot_SetIntersectionEnable(int handle, int enable)

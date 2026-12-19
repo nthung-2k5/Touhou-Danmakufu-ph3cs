@@ -134,6 +134,23 @@ public class TaskAnalyzerTests
     }
 
     [Fact]
+    public void ATweenThatIsThrownAwayDoesNothing()
+    {
+        // a Tween<T> is a routine too, and its options give a new tween: a statement of one changes nothing
+        Assert.Equal(["DMK2005"], Harness.Ids(Script("void A() { Tween.Value(0f, 1f, 30, v => { }); }")));
+        Assert.Equal(["DMK2005"], Harness.Ids(Script("void A(Tween<float> fade) { fade.Delay(10); }")));
+        Assert.Empty(Harness.Ids(Script("""
+            async DanmakuTask A()
+            {
+                await Tween.Value(0f, 1f, 30, v => { });
+                AddTask(Tween.Value(0f, 1f, 30, v => { }).Delay(5));
+                TaskHandle h = Tween.Value(0f, 1f, 30, v => { }).Start();
+                Tween.Value(0f, 1f, 30, v => { }).Start(); // Start runs it: the handle may be ignored
+            }
+            """)));
+    }
+
+    [Fact]
     public void TheCompilersNotAwaitedWarningGivesWayToIt()
     {
         // CS4014 would say the task carries on without being waited for; it does not run at all, which DMK2005 says

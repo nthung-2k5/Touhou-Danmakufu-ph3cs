@@ -243,8 +243,11 @@ internal sealed class TaskTypes
         return false;
     }
 
-    /// <summary>IEnumerable&lt;Yield&gt;, the iterator routine.</summary>
+    /// <summary>IEnumerable&lt;Yield&gt;, the iterator routine, or a type that is one (a Tween&lt;T&gt;).</summary>
     public bool IsRoutine(ITypeSymbol? type) =>
+        type is not null && (IsEnumerableOfYield(type) || type.AllInterfaces.Any(IsEnumerableOfYield));
+
+    private bool IsEnumerableOfYield(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true } named && _enumerable is not null && _yield is not null
         && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, _enumerable)
         && SymbolEqualityComparer.Default.Equals(named.TypeArguments[0], _yield);

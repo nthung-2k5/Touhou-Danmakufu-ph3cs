@@ -138,6 +138,9 @@ DNH_INTEROP_API void Stg_Object_SetColor(int32_t handle, int32_t r, int32_t g, i
 DNH_INTEROP_API void Stg_Object_SetVisible(int32_t handle, int32_t visible);
 DNH_INTEROP_API void Stg_Object_SetScale(int32_t handle, float x, float y);
 DNH_INTEROP_API void Stg_Object_SetAngleZ(int32_t handle, float degrees);
+// What those set, read back: fills out with alpha, red, green, blue (0-255), scale x, scale y and the angle about Z in degrees, and
+// returns 1; 0 (out untouched) when there is no such object.
+DNH_INTEROP_API int32_t Stg_Object_GetLooks(int32_t handle, double *out);
 // ObjShot_SetIntersectionEnable: whether a shot can hit anything (a shot that fades in is harmless until it is solid).
 DNH_INTEROP_API void Stg_Shot_SetIntersectionEnable(int32_t handle, int32_t enable);
 // ObjShot_SetDeleteFrame: the shot is deleted once this many frames have passed (after its delay).

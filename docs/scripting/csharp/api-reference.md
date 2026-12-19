@@ -6,13 +6,15 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
 **Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
 
 **Interfaces:** [ITaskOwner](#itaskowner)
+
+**Delegates:** [Easing](#easing)
 
 <a id="actions"></a>
 
@@ -2010,6 +2012,118 @@ public void SetShader(string path)
 
 ObjRender_SetShaderO: draws the object with a shader of your own, a file in the engine's shader language or GLSL, or `"builtin:<name>"` (see [`Shader`](#shader)). Set its values with [`Shader`](#shader), or use [`SetMaterial`](#danmakufuobject-setmaterial) for values of this object's own.
 
+<a id="danmakufuobject-tweenalpha"></a>
+
+#### TweenAlpha
+
+```csharp
+public Tween<int> TweenAlpha(int to, int frames, Easing? ease = null)
+```
+
+A tween of [`Alpha`](#danmakufuobject-alpha) to `to` over `frames` frames (each step rounded): `yield return title.TweenAlpha(0, 30);` fades it out. It belongs to the object (see [`Tween`](#tween)).
+
+**Parameters:**
+
+- `to`: The opacity to reach, 0 to 255.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweenangle"></a>
+
+#### TweenAngle
+
+```csharp
+public Tween<Vector3> TweenAngle(Vector3 to, int frames, Easing? ease = null)
+```
+
+A tween of [`Angle`](#danmakufuobject-angle), all three axes, in degrees. It turns the plain way from the start to `to`: from 350 to 10 is 340 degrees backwards, not 20 forwards (go to 370 for that).
+
+**Parameters:**
+
+- `to`: The angles to reach, in degrees.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweenanglez"></a>
+
+#### TweenAngleZ
+
+```csharp
+public Tween<float> TweenAngleZ(float to, int frames, Easing? ease = null)
+```
+
+A tween of [`AngleZ`](#danmakufuobject-anglez), in degrees (a 2D object's turn on screen): `yield return icon.TweenAngleZ(360, 60);`
+
+**Parameters:**
+
+- `to`: The angle to reach, in degrees.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweencolor"></a>
+
+#### TweenColor
+
+```csharp
+public Tween<Rgb> TweenColor(Rgb to, int frames, Easing? ease = null)
+```
+
+A tween of [`Color`](#danmakufuobject-color) (each part rounded): `yield return sprite.TweenColor(Rgb.Red, 20);`
+
+**Parameters:**
+
+- `to`: The colour to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweendraworder"></a>
+
+#### TweenDrawOrder
+
+```csharp
+public Tween<double> TweenDrawOrder(double to, int frames, Easing? ease = null)
+```
+
+A tween of [`DrawOrder`](#danmakufuobject-draworder): the object passes the others of its layer on the way.
+
+**Parameters:**
+
+- `to`: The draw order to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweenposition"></a>
+
+#### TweenPosition
+
+```csharp
+public Tween<Vector3> TweenPosition(Vector3 to, int frames, Easing? ease = null)
+```
+
+A tween of [`Position`](#danmakufuobject-position): `yield return sprite.TweenPosition(new(192, 100, 0), 60, Ease.InOutSine);`
+
+**Parameters:**
+
+- `to`: Where to go.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="danmakufuobject-tweenscale"></a>
+
+#### TweenScale
+
+```csharp
+public Tween<Vector3> TweenScale(Vector3 to, int frames, Easing? ease = null)
+```
+
+A tween of [`Scale`](#danmakufuobject-scale): `yield return sprite.TweenScale(new(2, 2, 1), 30, Ease.OutBack);`
+
+**Parameters:**
+
+- `to`: The size factor to reach along each axis.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
 <a id="danmakufuscript"></a>
 
 ## DanmakufuScript
@@ -3061,6 +3175,385 @@ The default shot graphics of script/default_system/Default_ShotData.txt - a stra
 | <a id="ds-ball-s-a-white"></a>`BALL_S_A_WHITE` | `248` | Small ball, drawn additively, white. `小弾（加算合成描画用）` |
 | <a id="ds-tengu"></a>`TENGU` | `254` | Tengu leaf. `天狗弾` |
 | <a id="ds-judgment"></a>`JUDGMENT` | `255` | Judgment. `弾幕裁判弾` |
+
+<a id="ease"></a>
+
+## Ease
+
+```csharp
+public static class Ease
+```
+
+**Static class**
+
+Easing curves, for tweens ([`Tween`](#tween)) and anything that blends by a fraction:
+
+```csharp
+yield return title.TweenAlpha(0, 30, Ease.OutCubic);
+float x = startX + (endX - startX) * Ease.InOutSine(frame / 60f);
+```
+
+`In` curves start slowly, `Out` curves end slowly, `InOut` do both. Back and Elastic go past 0 and 1 on the way. [`From`](#ease-from) gives the curve of a [`LerpType`](#lerptype) (those of `MoveTo`). The same curves, by the same names, are Luau's `@std/ease`.
+
+### Fields
+
+<a id="ease-inback"></a>
+
+#### InBack
+
+```csharp
+public static readonly Easing InBack
+```
+
+Pulls back a little before it goes (below 0 at first).
+
+<a id="ease-inbounce"></a>
+
+#### InBounce
+
+```csharp
+public static readonly Easing InBounce
+```
+
+Bounces before it leaves.
+
+<a id="ease-incirc"></a>
+
+#### InCirc
+
+```csharp
+public static readonly Easing InCirc
+```
+
+A quarter circle: starts slow, ends steep.
+
+<a id="ease-incubic"></a>
+
+#### InCubic
+
+```csharp
+public static readonly Easing InCubic
+```
+
+t cubed: starts slower than [`InQuad`](#ease-inquad) ([`LerpType.CubicIn`](#lerptype-cubicin)).
+
+<a id="ease-inelastic"></a>
+
+#### InElastic
+
+```csharp
+public static readonly Easing InElastic
+```
+
+A spring wound up before it lets go (swings around 0).
+
+<a id="ease-inexpo"></a>
+
+#### InExpo
+
+```csharp
+public static readonly Easing InExpo
+```
+
+Almost still at first, then very fast.
+
+<a id="ease-inoutback"></a>
+
+#### InOutBack
+
+```csharp
+public static readonly Easing InOutBack
+```
+
+Pulls back, then goes past and settles.
+
+<a id="ease-inoutbounce"></a>
+
+#### InOutBounce
+
+```csharp
+public static readonly Easing InOutBounce
+```
+
+Bounces at both ends.
+
+<a id="ease-inoutcirc"></a>
+
+#### InOutCirc
+
+```csharp
+public static readonly Easing InOutCirc
+```
+
+Circular at both ends.
+
+<a id="ease-inoutcubic"></a>
+
+#### InOutCubic
+
+```csharp
+public static readonly Easing InOutCubic
+```
+
+Slow at both ends, more than [`InOutQuad`](#ease-inoutquad).
+
+<a id="ease-inoutelastic"></a>
+
+#### InOutElastic
+
+```csharp
+public static readonly Easing InOutElastic
+```
+
+Wound up, then overshooting.
+
+<a id="ease-inoutexpo"></a>
+
+#### InOutExpo
+
+```csharp
+public static readonly Easing InOutExpo
+```
+
+Almost still at both ends.
+
+<a id="ease-inoutquad"></a>
+
+#### InOutQuad
+
+```csharp
+public static readonly Easing InOutQuad
+```
+
+Slow at both ends.
+
+<a id="ease-inoutquart"></a>
+
+#### InOutQuart
+
+```csharp
+public static readonly Easing InOutQuart
+```
+
+Quart at both ends.
+
+<a id="ease-inoutquint"></a>
+
+#### InOutQuint
+
+```csharp
+public static readonly Easing InOutQuint
+```
+
+Quint at both ends.
+
+<a id="ease-inoutsine"></a>
+
+#### InOutSine
+
+```csharp
+public static readonly Easing InOutSine
+```
+
+Gentle at both ends.
+
+<a id="ease-inquad"></a>
+
+#### InQuad
+
+```csharp
+public static readonly Easing InQuad
+```
+
+t squared: starts slow ([`LerpType.Accelerate`](#lerptype-accelerate)).
+
+<a id="ease-inquart"></a>
+
+#### InQuart
+
+```csharp
+public static readonly Easing InQuart
+```
+
+t to the fourth.
+
+<a id="ease-inquint"></a>
+
+#### InQuint
+
+```csharp
+public static readonly Easing InQuint
+```
+
+t to the fifth.
+
+<a id="ease-insine"></a>
+
+#### InSine
+
+```csharp
+public static readonly Easing InSine
+```
+
+A quarter of a cosine wave: starts gently ([`LerpType.SineIn`](#lerptype-sinein)).
+
+<a id="ease-linear"></a>
+
+#### Linear
+
+```csharp
+public static readonly Easing Linear
+```
+
+No bending: the same speed all the way ([`LerpType.Linear`](#lerptype-linear)).
+
+<a id="ease-outback"></a>
+
+#### OutBack
+
+```csharp
+public static readonly Easing OutBack
+```
+
+Goes a little past the end, then settles back (above 1 near the end).
+
+<a id="ease-outbounce"></a>
+
+#### OutBounce
+
+```csharp
+public static readonly Easing OutBounce
+```
+
+Drops and bounces to rest at the end.
+
+<a id="ease-outcirc"></a>
+
+#### OutCirc
+
+```csharp
+public static readonly Easing OutCirc
+```
+
+Starts steep, ends slow.
+
+<a id="ease-outcubic"></a>
+
+#### OutCubic
+
+```csharp
+public static readonly Easing OutCubic
+```
+
+Ends slower than [`OutQuad`](#ease-outquad) ([`LerpType.CubicOut`](#lerptype-cubicout)).
+
+<a id="ease-outelastic"></a>
+
+#### OutElastic
+
+```csharp
+public static readonly Easing OutElastic
+```
+
+A spring that overshoots and settles at the end (swings around 1).
+
+<a id="ease-outexpo"></a>
+
+#### OutExpo
+
+```csharp
+public static readonly Easing OutExpo
+```
+
+Very fast, then almost still.
+
+<a id="ease-outquad"></a>
+
+#### OutQuad
+
+```csharp
+public static readonly Easing OutQuad
+```
+
+Ends slow ([`LerpType.Decelerate`](#lerptype-decelerate)).
+
+<a id="ease-outquart"></a>
+
+#### OutQuart
+
+```csharp
+public static readonly Easing OutQuart
+```
+
+The quart curve turned around: ends very slow.
+
+<a id="ease-outquint"></a>
+
+#### OutQuint
+
+```csharp
+public static readonly Easing OutQuint
+```
+
+The quint curve turned around.
+
+<a id="ease-outsine"></a>
+
+#### OutSine
+
+```csharp
+public static readonly Easing OutSine
+```
+
+Ends gently ([`LerpType.SineOut`](#lerptype-sineout)).
+
+<a id="ease-smooth"></a>
+
+#### Smooth
+
+```csharp
+public static readonly Easing Smooth
+```
+
+Speeds up, then slows down ([`LerpType.Smooth`](#lerptype-smooth)).
+
+<a id="ease-smoother"></a>
+
+#### Smoother
+
+```csharp
+public static readonly Easing Smoother
+```
+
+Like [`Smooth`](#ease-smooth), gentler at both ends ([`LerpType.Smoother`](#lerptype-smoother)).
+
+### Methods
+
+<a id="ease-from"></a>
+
+#### From
+
+```csharp
+public static Easing From(LerpType type)
+```
+
+The curve of a [`LerpType`](#lerptype), the one `MoveTo` uses; [`Linear`](#ease-linear) for a value that is none.
+
+<a id="easing"></a>
+
+## Easing
+
+```csharp
+public delegate float Easing(float t);
+```
+
+**Delegate**
+
+An easing curve: `t` goes from 0 (the start) to 1 (the end), the result is how far along the change is. Every curve of [`Ease`](#ease) gives 0 at 0 and 1 at 1; any method or lambda of this shape is a curve too: `t => t * t`.
+
+**Parameters:**
+
+- `t`: The fraction of the time gone, 0 to 1.
 
 <a id="emitter"></a>
 
@@ -12182,6 +12675,86 @@ public void SetVisible(bool visible)
 
 Obj_SetVisible. A hidden object still moves and still collides.
 
+<a id="stgobject-tweenalpha"></a>
+
+#### TweenAlpha
+
+```csharp
+public Tween<int> TweenAlpha(int to, int frames, Easing? ease = null)
+```
+
+A tween of the opacity [`SetAlpha`](#stgobject-setalpha) sets, to `to` over `frames` frames (each step rounded): `yield return Boss.TweenAlpha(128, 30);`. It belongs to the object (see [`Tween`](#tween)). Stage objects move by `MoveTo` and `Move`, not by tweens.
+
+**Parameters:**
+
+- `to`: The opacity to reach, 0 to 255.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="stgobject-tweenanglez"></a>
+
+#### TweenAngleZ
+
+```csharp
+public Tween<float> TweenAngleZ(float to, int frames, Easing? ease = null)
+```
+
+A tween of the picture's turn [`SetAngleZ`](#stgobject-setanglez) sets, in degrees (not the heading).
+
+**Parameters:**
+
+- `to`: The angle to reach, in degrees.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="stgobject-tweencolor"></a>
+
+#### TweenColor
+
+```csharp
+public Tween<Rgb> TweenColor(Rgb to, int frames, Easing? ease = null)
+```
+
+A tween of the colour [`SetColor`](#stgobject-setcolor) sets (each part rounded).
+
+**Parameters:**
+
+- `to`: The colour to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="stgobject-tweenscale"></a>
+
+#### TweenScale
+
+```csharp
+public Tween<Vector2> TweenScale(Vector2 to, int frames, Easing? ease = null)
+```
+
+A tween of the size SetScale sets, along x and y.
+
+**Parameters:**
+
+- `to`: The size factors to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="stgobject-tweenscale-2"></a>
+
+#### TweenScale
+
+```csharp
+public Tween<Vector2> TweenScale(float to, int frames, Easing? ease = null)
+```
+
+A tween of the size SetScale sets, the same along x and y.
+
+**Parameters:**
+
+- `to`: The size factor to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
 ### Operators
 
 <a id="stgobject-operator-equality"></a>
@@ -12742,6 +13315,38 @@ public bool TrySetFontFamily(string family)
 
 Sets [`FontFamily`](#text-fontfamily); false (the font is unchanged) if no installed font has that name.
 
+<a id="text-tweenfontcolorbottom"></a>
+
+#### TweenFontColorBottom
+
+```csharp
+public Tween<Rgb> TweenFontColorBottom(Rgb to, int frames, Easing? ease = null)
+```
+
+A tween of [`FontColorBottom`](#text-fontcolorbottom) (each part rounded).
+
+**Parameters:**
+
+- `to`: The colour to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="text-tweenfontcolortop"></a>
+
+#### TweenFontColorTop
+
+```csharp
+public Tween<Rgb> TweenFontColorTop(Rgb to, int frames, Easing? ease = null)
+```
+
+A tween of [`FontColorTop`](#text-fontcolortop) (each part rounded).
+
+**Parameters:**
+
+- `to`: The colour to reach.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
 <a id="textalignment"></a>
 
 ## TextAlignment
@@ -13162,6 +13767,288 @@ public static IEnumerable<Yield> FadeOut(int alphaStep = 16)
 ```
 
 Captures now, and returns a routine that fades the picture out over whatever replaces it, taking `alphaStep` from its alpha every frame (16: a quarter of a second). Call it as the next scene starts, in the same frame: `AddTask(Transition.FadeOut());`. The picture is only removed by running the routine.
+
+<a id="tween"></a>
+
+## Tween
+
+```csharp
+public static class Tween
+```
+
+**Static class**
+
+Tweens: a value changes from where it is to a target over a number of frames, along an easing curve ([`Ease`](#ease)). A tween is a routine, so it runs the way every routine does:
+
+```csharp
+yield return title.TweenAlpha(0, 30, Ease.OutCubic);                    // in this task: carries on once it is done
+title.TweenScale(new(2, 2, 1), 30).Delay(10).Start();                     // a task of its own, alongside (it belongs to title)
+yield return Wait.All(title.TweenAlpha(0, 30), title.TweenPosition(new(0, 40, 0), 30));
+TaskHandle music = Tween.Value(0f, 1f, 60, v => volume = v, Ease.InOutSine).Start();
+yield return Boss.TweenAlpha(128, 30);                                    // a stage object's looks
+```
+
+Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one. The first step is made when the tween starts running: at once when yielded, the next frame when added as a task of its own (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
+
+The start is read when the tween starts ([`Tween<T>.From`](#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. Luau's `@std/tween` does the same, frame for frame.
+
+### Methods
+
+<a id="tween-value-9"></a>
+
+#### Value
+
+```csharp
+public static Tween<RectF> Value(RectF from, RectF to, int frames, Action<RectF> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-7"></a>
+
+#### Value
+
+```csharp
+public static Tween<Rgb> Value(Rgb from, Rgb to, int frames, Action<Rgb> setter, Easing? ease = null)
+```
+
+A colour going from `from` to `to`: each part rounded and held to 0 to 255.
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-8"></a>
+
+#### Value
+
+```csharp
+public static Tween<Rgba> Value(Rgba from, Rgba to, int frames, Action<Rgba> setter, Easing? ease = null)
+```
+
+A colour going from `from` to `to`: each part rounded and held to 0 to 255.
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-4"></a>
+
+#### Value
+
+```csharp
+public static Tween<Vector2> Value(Vector2 from, Vector2 to, int frames, Action<Vector2> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-5"></a>
+
+#### Value
+
+```csharp
+public static Tween<Vector3> Value(Vector3 from, Vector3 to, int frames, Action<Vector3> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-6"></a>
+
+#### Value
+
+```csharp
+public static Tween<Vector4> Value(Vector4 from, Vector4 to, int frames, Action<Vector4> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-2"></a>
+
+#### Value
+
+```csharp
+public static Tween<double> Value(double from, double to, int frames, Action<double> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value"></a>
+
+#### Value
+
+```csharp
+public static Tween<float> Value(float from, float to, int frames, Action<float> setter, Easing? ease = null)
+```
+
+Calls `setter` with a value going from `from` to `to` over `frames` frames: `yield return Tween.Value(0f, 1f, 60, v => volume = v);`
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-value-3"></a>
+
+#### Value
+
+```csharp
+public static Tween<int> Value(int from, int to, int frames, Action<int> setter, Easing? ease = null)
+```
+
+A whole number going from `from` to `to`: each step rounded (half to even).
+
+**Parameters:**
+
+- `from`: Where it starts.
+- `to`: Where it ends.
+- `frames`: How many frames it takes.
+- `setter`: What is given each value.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="tween-1"></a>
+
+## Tween&lt;T&gt;
+
+```csharp
+public sealed class Tween<T> : IEnumerable<Yield> where T : struct
+```
+
+**Class** · implements `IEnumerable<Yield>`
+
+A tween of a `T` (see [`Tween`](#tween)): a routine to `yield return`, pass to `AddTask` or [`Wait.All`](#wait-all), or [`Start`](#tween-1-start). [`Delay`](#tween-1-delay), [`Repeat`](#tween-1-repeat), [`Yoyo`](#tween-1-yoyo) and [`From`](#tween-1-from) give a new tween and leave this one as it is. Each run reads its start afresh, so one tween can be run again.
+
+**Type parameters:**
+
+- `T`: What changes: a number, vector, colour or rectangle.
+
+### Methods
+
+<a id="tween-1-delay"></a>
+
+#### Delay
+
+```csharp
+public Tween<T> Delay(int frames)
+```
+
+The same tween, waiting `frames` frames before its first step.
+
+**Parameters:**
+
+- `frames`: Frames to wait.
+
+<a id="tween-1-from"></a>
+
+#### From
+
+```csharp
+public Tween<T> From(T start)
+```
+
+The same tween, starting from `start` instead of the value there is when it starts.
+
+**Parameters:**
+
+- `start`: Where to start.
+
+<a id="tween-1-getenumerator"></a>
+
+#### GetEnumerator
+
+```csharp
+public IEnumerator<Yield> GetEnumerator()
+```
+
+The routine: the frames of the tween.
+
+<a id="tween-1-repeat"></a>
+
+#### Repeat
+
+```csharp
+public Tween<T> Repeat(int times)
+```
+
+The same tween, played `times` more times after the first (-1: for ever, until it is stopped).
+
+**Parameters:**
+
+- `times`: How many more times; -1 for ever.
+
+<a id="tween-1-start"></a>
+
+#### Start
+
+```csharp
+public TaskHandle Start(ITaskOwner? owner = null)
+```
+
+Runs the tween as a task of its own, from the next frame, in the scheduler of the task running now. A tween of an object belongs to that object; a value tween belongs to `owner`, or else to what the running task belongs to. Returns the task: [`TaskHandle.Stop`](#taskhandle-stop) leaves the value where it is. Throws outside a task.
+
+**Parameters:**
+
+- `owner`: For a value tween: the object it belongs to.
+
+<a id="tween-1-yoyo"></a>
+
+#### Yoyo
+
+```csharp
+public Tween<T> Yoyo()
+```
+
+The same tween, played backwards every other time (with [`Repeat`](#tween-1-repeat): there and back).
 
 <a id="virtualkey"></a>
 

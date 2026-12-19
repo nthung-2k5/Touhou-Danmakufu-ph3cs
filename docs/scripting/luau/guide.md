@@ -206,6 +206,45 @@ function (until it returns true) or a table with `poll()` (`boss.deleted`, `enem
 once and returns the frames until its last change, so `task.wait(enemy:move(Motion.linear{ speed = 2, angle = 90 }:after(60,
 Motion.linear{ speed = 0 })))` flies down for a second, stops and goes on. An enemy moves by it exactly as a bullet fired with it.
 
+### Tweens
+
+A tween changes a value from where it is to a target over a number of frames, along an easing curve. `@std/tween` runs it as a task,
+`@std/ease` has the curves:
+
+```lua
+local Tween = require("@std/tween")
+local Ease = require("@std/ease")
+
+local fade = Tween.to(title, { alpha = 0, scale = Types.vec3(2, 2, 1) }, 30, { ease = Ease.outCubic })
+Flow.await(fade)                                        -- a task: fade:cancel(), fade:isDone(), Flow.race ...
+Tween.play(title, { alpha = 255 }, 20)                  -- in the running task: returns once it is done
+Tween.to(title, { scale = Types.vec3(1.1, 1.1, 1) }, 15, { repeats = -1, yoyo = true })   -- a pulse, until the title goes
+Tween.to(boss, { alpha = 128, color = Types.rgb(255, 64, 64) }, 30)                      -- a stage object's looks
+Tween.value(0, 1, 60, function(v) volume = v end, { ease = Ease.inOutSine })
+```
+
+| call | meaning |
+| --- | --- |
+| `Tween.to(obj, props, frames, options)` | changes the object's properties to `props`, as a task of its own that **belongs to** the object. Returns the task |
+| `Tween.play(obj, props, frames, options)` | the same in the running task: returns once it is done (or the object is deleted) |
+| `Tween.value(from, to, frames, setter, options)` | calls `setter` with each value (numbers, or tables such as vectors and colours). Returns the task |
+| `Tween.playValue(from, to, frames, setter, options)` | the same in the running task |
+
+- Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly `to` on the last one. The
+  first step is made when the tween starts running: at once for `play`, the next frame for `to` and `value` (as with every task).
+  0 frames or fewer set the target at once.
+- `from` is read when the tween starts, so a tween started while another runs carries on from where that one is. A newer tween of
+  the same property of the same object takes it over: the older one stops changing it. Cancelling a tween leaves the value where it is.
+- Drawn objects (sprites, texts, meshes ...) take any property that holds a number, a vector, a colour or a rectangle (`alpha`,
+  `color`, `scale`, `position`, `angle`, `angleZ`, `drawOrder`, `fontColorTop`, `sourceRect` ...); alpha and colours are rounded to
+  whole numbers. Stage objects take `alpha`, `color`, `scale` (a number or `{x, y}`) and `angleZ`; they move by `moveTo` and `move`.
+- Options: `ease` (a function of t, or an `Enums.LerpType`; linear if left out), `delay` (frames before the first step), `repeats`
+  (more times; -1 for ever), `yoyo` (every other time backwards), `from` (a table of starting values), and for `value` `owner` (an
+  object the tween belongs to) and `whole` (round to whole numbers).
+- The curves: `Ease.linear`, `smooth`, `smoother`, and `in`, `out` and `inOut` of `Quad`, `Cubic`, `Quart`, `Quint`, `Sine`, `Expo`,
+  `Circ`, `Back`, `Elastic` and `Bounce` (`Ease.outBack`, `Ease.inOutSine` ...). `Ease.fromLerp(Enums.LerpType.Smooth)` is the
+  curve `moveTo` uses for that type. C#'s `Ease` and `Tween` are the same, frame for frame.
+
 ## Modules
 
 `require("name")` finds a file under the game folder, `require("./name")` is relative to the requiring script, and

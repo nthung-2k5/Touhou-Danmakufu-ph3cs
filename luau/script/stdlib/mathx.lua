@@ -148,21 +148,11 @@ end
 -- A lerp type is an Enums.LerpType (Linear, Smooth, Smoother, Accelerate, Decelerate, CubicIn, CubicOut, SineIn, SineOut), the
 -- ones Stage objects' moveTo knows. Anything else is linear.
 
-local EASING = {
-  [0] = function(x) return x end,
-  [1] = function(x) return x * x * (3 - 2 * x) end,
-  [2] = function(x) return x * x * x * (x * (x * 6 - 15) + 10) end,
-  [3] = function(x) return x * x end,
-  [4] = function(x) return 1 - (1 - x) * (1 - x) end,
-  [5] = function(x) return x * x * x end,
-  [6] = function(x) local inverse = 1 - x return 1 - inverse * inverse * inverse end,
-  [7] = function(x) return 1 - math.cos(x * PI / 2) end,
-  [8] = function(x) return math.sin(x * PI / 2) end,
-}
+local Ease = require("@std/ease")
 
--- The fraction x (0..1) as the lerp type bends it.
+-- The fraction x (0..1) as the lerp type bends it (the curves are @std/ease's).
 function Mathx.ease(lerpType, x)
-  return (EASING[lerpType] or EASING[0])(x)
+  return Ease.fromLerp(lerpType)(x)
 end
 
 -- a + (b - a) * x, for numbers and, element by element, for lists of equal length (points, colours ...).
@@ -181,10 +171,10 @@ function Mathx.interpolate(a, b, x, lerpType) return lerp(a, b, Mathx.ease(lerpT
 
 -- Interpolate_Linear / _Smooth / _Smoother / _Accelerate / _Decelerate
 function Mathx.interpolateLinear(a, b, x) return lerp(a, b, x) end
-function Mathx.interpolateSmooth(a, b, x) return lerp(a, b, EASING[1](x)) end
-function Mathx.interpolateSmoother(a, b, x) return lerp(a, b, EASING[2](x)) end
-function Mathx.interpolateAccelerate(a, b, x) return lerp(a, b, EASING[3](x)) end
-function Mathx.interpolateDecelerate(a, b, x) return lerp(a, b, EASING[4](x)) end
+function Mathx.interpolateSmooth(a, b, x) return lerp(a, b, Ease.smooth(x)) end
+function Mathx.interpolateSmoother(a, b, x) return lerp(a, b, Ease.smoother(x)) end
+function Mathx.interpolateAccelerate(a, b, x) return lerp(a, b, Ease.inQuad(x)) end
+function Mathx.interpolateDecelerate(a, b, x) return lerp(a, b, Ease.outQuad(x)) end
 
 -- Interpolate_Modulate: linear with a wobble of strength c added.
 function Mathx.interpolateModulate(a, b, c, x)

@@ -392,6 +392,21 @@ void Stg_Object_SetAngleZ(const int32_t handle, const float degrees) {
   if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetAngleZ(degrees);
 }
 
+int32_t Stg_Object_GetLooks(const int32_t handle, double *out) {
+  DxScriptRenderObject *obj = getStgObject(handle);
+  if (!obj || !out) return 0;
+  const D3DCOLOR color = obj->GetColorARGB();
+  const vec3 &scale = obj->GetScale();
+  out[0] = static_cast<double>((color >> 24) & 0xff);
+  out[1] = static_cast<double>((color >> 16) & 0xff);
+  out[2] = static_cast<double>((color >> 8) & 0xff);
+  out[3] = static_cast<double>(color & 0xff);
+  out[4] = scale.x;
+  out[5] = scale.y;
+  out[6] = Math::RadianToDegree(static_cast<double>(obj->GetAngle().z));
+  return 1;
+}
+
 void Stg_Shot_SetIntersectionEnable(const int32_t handle, const int32_t enable) {
   if (auto *shot = dynamic_cast<StgShotObject *>(getStgObject(handle))) shot->SetIntersectionEnable(enable != 0);
 }

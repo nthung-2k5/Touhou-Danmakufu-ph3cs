@@ -1971,6 +1971,21 @@ static int l_Stg_Object_SetAngleZ(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Object_GetLooks(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  double out[7] = {};
+  const int32_t result = Stg_Object_GetLooks(handle, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  return 8;
+}
+
 static int l_Stg_Shot_SetIntersectionEnable(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t enable = luau::checkInteger<int32_t>(L, 2);
@@ -4244,6 +4259,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Object_SetVisible", l_Stg_Object_SetVisible},
   {"Stg_Object_SetScale", l_Stg_Object_SetScale},
   {"Stg_Object_SetAngleZ", l_Stg_Object_SetAngleZ},
+  {"Stg_Object_GetLooks", l_Stg_Object_GetLooks},
   {"Stg_Shot_SetIntersectionEnable", l_Stg_Shot_SetIntersectionEnable},
   {"Stg_Shot_SetDeleteFrame", l_Stg_Shot_SetDeleteFrame},
   {"Stg_Laser_SetSourceEnable", l_Stg_Laser_SetSourceEnable},
