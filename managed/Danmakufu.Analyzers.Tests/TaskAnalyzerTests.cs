@@ -134,6 +134,20 @@ public class TaskAnalyzerTests
     }
 
     [Fact]
+    public void AnAsyncLambdaGivenToAddTaskIsADanmakuTask()
+    {
+        Assert.Empty(Harness.Ids(Script("""
+            void A(Signal hit)
+            {
+                AddTask(async () => { await Wait.Frames(10); });
+                hit.Connect(() => AddTask(async () => await Wait.Frame));
+            }
+            """)));
+        // given to a plain Action it is async void: still reported
+        Assert.Contains("DMK2003", Harness.Ids(Script("void A(Signal hit) { hit.Connect(async () => await Wait.Frame); }")));
+    }
+
+    [Fact]
     public void ATweenThatIsThrownAwayDoesNothing()
     {
         // a Tween<T> is a routine too, and its options give a new tween: a statement of one changes nothing

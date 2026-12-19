@@ -5,7 +5,7 @@ namespace Danmakufu.Host;
 /// <c>yield()</c>/<c>resume()</c> pair. Each task is a C# iterator method (<c>IEnumerable&lt;Yield&gt;</c>); <see cref="Tick"/>
 /// advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for
 /// concurrently spawned tasks (a script's <c>MainLoop</c> is task #1; whatever it spawns with
-/// <see cref="DanmakufuScript.AddTask"/> is appended after, in call order).
+/// <see cref="DanmakufuScript.AddTask(IEnumerable{Yield}, ITaskOwner?)"/> is appended after, in call order).
 ///
 /// What a task yields says when it wants to run again (see <see cref="Yield"/>). A routine it yields runs as part of the
 /// same task until it ends, then the task carries on.
@@ -27,7 +27,7 @@ public sealed class TaskManager
 
     /// <summary>
     /// The task whose code is running right now (innermost, for the branches of Wait.All/Any), on this thread; null between tasks.
-    /// <see cref="StgObject.OwnTask"/> and <see cref="Add"/> read it.
+    /// <see cref="StgObject.OwnTask"/> and <see cref="Add(IEnumerable{Yield}, ITaskOwner?)"/> read it.
     /// </summary>
     [ThreadStatic] private static Routine? s_advancing;
 
@@ -38,7 +38,7 @@ public sealed class TaskManager
     internal static Routine? Running => s_advancing;
 
     /// <summary>A running task: the root routine, plus the routines it is currently inside of.</summary>
-    internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, ITaskOwner? owner = null)
+    internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, ITaskOwner? owner = null, Routine? partOf = null)
     {
         private readonly Stack<IEnumerator<Yield>> _stack = new([root]);
 
@@ -50,7 +50,18 @@ public sealed class TaskManager
         private int _skip; // frames still to sit out
         private Func<bool>? _until; // condition still to wait for
         private bool _advancing; // its code is on the call stack right now
-        private bool _stopRequested; // stopped while advancing: it ends at its next yield
+        private bool _stopPending; // stopped while advancing: it ends at its next yield
+
+        private bool _stopAsked;
+
+        /// <summary>
+        /// Asked to stop (<see cref="TaskHandle.RequestStop"/>): the task decides when, by reading this. A branch of Wait.All/Any is
+        /// part of the task that waits, so it is asked when that task is.
+        /// </summary>
+        public bool StopRequested => _stopAsked || partOf is { StopRequested: true };
+
+        /// <summary>Asks the task to stop; it is not stopped by this.</summary>
+        public void RequestStop() => _stopAsked = true;
 
         /// <summary>Finished, stopped or failed: it never runs again.</summary>
         public bool IsDone { get; private set; }
@@ -79,7 +90,7 @@ public sealed class TaskManager
                 _advancing = false;
             }
 
-            if (alive && !_stopRequested) return true;
+            if (alive && !_stopPending) return true;
             Stop();
             return false;
         }
@@ -98,7 +109,7 @@ public sealed class TaskManager
                 _until = null;
             }
 
-            while (!_stopRequested && _stack.Count > 0)
+            while (!_stopPending && _stack.Count > 0)
             {
                 IEnumerator<Yield> top = _stack.Peek();
                 if (!top.MoveNext())
@@ -107,7 +118,7 @@ public sealed class TaskManager
                     _stack.Pop();
                     continue;
                 }
-                if (_stopRequested) break; // what it asked to wait for no longer matters
+                if (_stopPending) break; // what it asked to wait for no longer matters
 
                 // A switch EXPRESSION: forgetting a case of the union is then a compile error (CS8509, see the csproj).
                 Step step = top.Current switch
@@ -148,7 +159,7 @@ public sealed class TaskManager
             if (IsDone) return;
             if (_advancing)
             {
-                _stopRequested = true; // an iterator cannot be disposed while it runs
+                _stopPending = true; // an iterator cannot be disposed while it runs
                 return;
             }
 
@@ -177,7 +188,7 @@ public sealed class TaskManager
     {
         // (runs inside the task that yielded it, so the branches belong where it does: what they add inherits its owner)
         Routine? parent = s_advancing;
-        Routine[] routines = Array.ConvertAll(branches, branch => new Routine(Alone(branch).GetEnumerator(), parent?.Manager, parent?.Owner));
+        Routine[] routines = Array.ConvertAll(branches, branch => new Routine(Alone(branch).GetEnumerator(), parent?.Manager, parent?.Owner, parent));
         try
         {
             while (true)
@@ -213,7 +224,7 @@ public sealed class TaskManager
 
     private readonly LinkedList<Routine> _running = new();
     private readonly List<Routine> _pending = [];
-    private bool _stopRequested;
+    private bool _stopAllPending;
     private bool _ticking;
 
     /// <summary>Every task running or queued to start next tick. 0 means the script's whole task tree has finished.</summary>
@@ -242,6 +253,13 @@ public sealed class TaskManager
         return new TaskHandle(task);
     }
 
+    /// <summary><see cref="Add(IEnumerable{Yield}, ITaskOwner?)"/> for an async lambda (a <see cref="DanmakuTask"/>), called once, here.</summary>
+    public TaskHandle Add(Func<DanmakuTask> body, ITaskOwner? owner = null)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return Add(body(), owner);
+    }
+
     /// <summary>
     /// What <see cref="StgObject.OwnTask"/> and <see cref="DanmakufuObject.OwnTask"/> yield: the task running now belongs to
     /// <paramref name="owner"/> from here on. Carries on at
@@ -254,13 +272,16 @@ public sealed class TaskManager
         return owner.IsDeleted ? Wait.Frame : Wait.Frames(0);
     }
 
-    /// <summary>Ends every task at the end of the current <see cref="Tick"/> (safe to call from inside a task): CloseScript.</summary>
-    public void RequestStop() => _stopRequested = true;
+    /// <summary>
+    /// Ends every task at the end of the current <see cref="Tick"/> (safe to call from inside a task): CloseScript. This is a stop, not
+    /// a request (for that, see <see cref="TaskHandle.RequestStop"/>).
+    /// </summary>
+    public void StopAllAtEndOfTick() => _stopAllPending = true;
 
     /// <summary>Ends every task now, so none of them runs again; from inside its own <see cref="Tick"/>, at the end of it.</summary>
     public void Close()
     {
-        if (_ticking) RequestStop();
+        if (_ticking) StopAllAtEndOfTick();
         else Clear();
     }
 
@@ -297,9 +318,9 @@ public sealed class TaskManager
         }
         RemoveEnded();
 
-        if (_stopRequested)
+        if (_stopAllPending)
         {
-            _stopRequested = false;
+            _stopAllPending = false;
             Clear();
         }
     }

@@ -151,3 +151,70 @@ TEST_CASE("task owner: mistakes are errors") {
   const Lines want{"true", "true"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
+
+// ---- asking a task to stop (handle:requestStop(), like C++'s jthread request_stop); managed/Danmakufu.Host.Tests/StopRequestTests.cs
+// checks the same for C#
+
+TEST_CASE("stop request: nothing is cut off, the task reads it and ends in its own way; one that never looks goes on") {
+  OwnerHarness h(R"lua(
+    local attack = task.spawn(function()
+      local self = task.current()
+      while not self:stopRequested() do
+        print("shot")
+        yield()
+      end
+      print("wind down")
+      task.wait(2)
+      print("done")
+    end)
+    local forever = task.spawn(function() while true do yield() end end)
+    task.wait(3) -- attack runs on frames 2 and 3
+    attack:requestStop()
+    forever:requestStop()
+    print("asked " .. tostring(attack:stopRequested()) .. " " .. tostring(attack:isDone()))
+    task.wait(5)
+    print("attack " .. tostring(attack:isDone()) .. ", forever " .. tostring(forever:isDone()))
+    forever:cancel()
+  )lua");
+  h.tick(10);
+  const Lines want{"shot", "shot", "asked true false", "wind down", "done", "attack true, forever false"};
+  CHECK_MESSAGE(h.log == want, h.joined());
+}
+
+TEST_CASE("stop request: whenStopRequested wakes a sleeping task, and is done once the task ends unasked") {
+  OwnerHarness h(R"lua(
+    local Flow = require("@std/flow")
+    local frame = 0
+    task.spawn(function() while true do frame += 1 yield() end end)
+    local sleeper = task.spawn(function()
+      Flow.race(100, task.current():whenStopRequested())
+      print("woke " .. frame)
+    end)
+    local brief = task.spawn(function() task.wait(2) end)
+    task.spawn(function()
+      Flow.await(brief:whenStopRequested())
+      print("brief over " .. frame)
+    end)
+    task.wait(4)
+    sleeper:requestStop()
+    task.wait(4)
+  )lua");
+  h.tick(10);
+  const Lines want{"brief over 3", "woke 4"};
+  CHECK_MESSAGE(h.log == want, h.joined());
+}
+
+TEST_CASE("stop request: a repeating tween asked to stop finishes the round it is on") {
+  OwnerHarness h(R"lua(
+    local Tween = require("@std/tween")
+    local values = {}
+    local pulse = Tween.value(0, 10, 4, function(v) values[#values + 1] = v end, { repeats = -1, yoyo = true })
+    task.wait(6) -- the pulse runs on frames 2 .. 6: 2.5 5 7.5 10, then 7.5
+    pulse:requestStop()
+    task.wait(10)
+    print(table.concat(values, " ") .. " / " .. tostring(pulse:isDone()))
+  )lua");
+  h.tick(20);
+  const Lines want{"2.5 5 7.5 10 7.5 5 2.5 0 / true"};
+  CHECK_MESSAGE(h.log == want, h.joined());
+}

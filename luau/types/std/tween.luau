@@ -12,7 +12,8 @@
 -- in the frame the target is set; a task waiting for one started by to or value sees it done the frame after. 0 frames or fewer set
 -- the target at once. The start is read when the tween
 -- starts. A newer tween of the same property of the same object takes it over; a tween of an object ends when the object is
--- deleted; stopping a tween leaves the value where it is. Drawn objects take any property that holds a number, a vector, a colour
+-- deleted; stopping a tween leaves the value where it is; a repeating tween whose task is asked to stop (requestStop) ends after the
+-- round it is on. Drawn objects take any property that holds a number, a vector, a colour
 -- or a rectangle; stage objects take alpha, color, scale (a number or {x, y}) and angleZ.
 local Types = require("@std/types")
 local Ease = require("@std/ease")

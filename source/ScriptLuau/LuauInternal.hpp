@@ -21,7 +21,8 @@ struct ThreadContext {
 // What a task handle (the value task.spawn returns) shares with its task: it outlives the task, so a script can still ask a
 // finished task whether it is done.
 struct TaskState {
-  bool cancelled{false}; // the task ends at its next resume, without running again
+  bool cancelled{false};     // the task ends at its next resume, without running again
+  bool stopRequested{false}; // handle:requestStop(): the task was asked to stop, and decides when (nothing is cut off)
   bool done{false};      // it ended: ran to its end, failed, was cancelled, lost its owner, or its group closed
 };
 

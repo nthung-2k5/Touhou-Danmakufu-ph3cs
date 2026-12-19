@@ -7,7 +7,13 @@ export type Rgba = { r: number, g: number, b: number, a: number }
 export type Vec3 = { x: number, y: number, z: number }
 
 --- A running task (task.spawn, obj:spawn return one); the same as the engine's Task.
-export type Task = { cancel: (self: Task) -> (), isDone: (self: Task) -> boolean }
+export type Task = {
+  cancel: (self: Task) -> (),
+  isDone: (self: Task) -> boolean,
+  requestStop: (self: Task) -> (),
+  stopRequested: (self: Task) -> boolean,
+  whenStopRequested: (self: Task) -> { poll: () -> boolean },
+}
 
 --- Something Flow.await can wait for that is not a number, a task, a signal or a function: done once poll() returns true (the values
 --- after it are what the wait returns). A race that drops it calls cancel() if there is one.

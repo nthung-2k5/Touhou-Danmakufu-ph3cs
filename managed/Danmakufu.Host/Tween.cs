@@ -19,8 +19,8 @@ namespace Danmakufu.Host;
 /// <para>
 /// The start is read when the tween starts (<see cref="Tween{T}.From"/> gives another), so a tween started while another runs carries
 /// on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an
-/// object ends when the object is deleted. Stopping a tween leaves the value where it is. Luau's <c>@std/tween</c> does the same,
-/// frame for frame.
+/// object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop
+/// (<see cref="TaskHandle.RequestStop"/>) finishes the round it is on and ends. Luau's <c>@std/tween</c> does the same, frame for frame.
 /// </para>
 /// </summary>
 public static class Tween
@@ -233,6 +233,7 @@ public sealed class Tween<T> : IEnumerable<Yield> where T : struct
                 }
 
                 if (_repeats >= 0 && played >= _repeats) yield break;
+                if (TaskManager.Running is { StopRequested: true }) yield break; // asked to stop: this round was the last
                 yield return Wait.Frame;
                 if (Gone) yield break;
             }

@@ -41,7 +41,7 @@ internal sealed class PauseController
     /// <summary>The stage is going away: no half-open menu stays behind. (Safe from inside this controller's own task: the stop takes effect when the tick ends.)</summary>
     public void Release()
     {
-        _tasks.RequestStop();
+        _tasks.StopAllAtEndOfTick();
         _menu?.Delete();
         _dimmer?.Delete();
         _menu = null;

@@ -35,7 +35,7 @@ public abstract class DanmakufuScript
     /// <c>yield return Wait.Frame;</c> once per frame is the direct equivalent of the old language's
     /// <c>yield;</c>/<c>wait(1);</c>. Falling off the end ends this task, same as the old VM's
     /// thread finishing - but the script itself keeps running as long as any task it spawned
-    /// via <see cref="AddTask"/> is still alive, matching original Danmakufu.
+    /// via <see cref="AddTask(IEnumerable{Yield}, ITaskOwner?)"/> is still alive, matching original Danmakufu.
     /// </summary>
     public abstract IEnumerable<Yield> MainLoop();
 
@@ -61,6 +61,17 @@ public abstract class DanmakufuScript
             );
         }
         return _tasks.Add(routine, owner);
+    }
+
+    /// <summary>
+    /// <see cref="AddTask(IEnumerable{Yield}, ITaskOwner?)"/> for an async lambda: <c>AddTask(async () => { await Wait.Frames(10); Flash(); });</c>.
+    /// The lambda is a <see cref="DanmakuTask"/>, so its awaits are frame waits; it is called once, here, and its code starts on the
+    /// next frame as any added task's.
+    /// </summary>
+    protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return AddTask(body(), owner);
     }
 
     /// <summary>
@@ -134,7 +145,7 @@ public abstract class DanmakufuScript
     }
 
     /// <summary>Ends this script at the end of the current frame - every task it started stops (the old <c>CloseScript(GetOwnScriptID())</c>).</summary>
-    protected void CloseScript() => _tasks?.RequestStop();
+    protected void CloseScript() => _tasks?.StopAllAtEndOfTick();
 
     // ---- the engine's side: called by the executor through Coral, never by a script ----
 
@@ -224,7 +235,7 @@ public sealed class ChildScript
     public bool IsClosed => _tasks.Count == 0;
 
     /// <summary>Stops the child (the old <c>CloseScript(id)</c>).</summary>
-    public void Close() => _tasks.RequestStop();
+    public void Close() => _tasks.StopAllAtEndOfTick();
 
     internal IEnumerable<Yield> Pump()
     {

@@ -90,6 +90,30 @@ yield return Wait.Until(() => aim.IsDone);   // (already true here) ended, stopp
 
 Stopping another task ends it at once. A task that stops **itself** goes on to its next `yield` and ends there.
 
+`RequestStop()` asks instead, as C++'s `std::jthread::request_stop` does: nothing is cut off. The task reads `StopRequested` (or waits for
+`WhenStopRequested`) and ends in its own way; a task that never looks goes on, and `Stop()` is still there for that.
+
+```csharp
+attack.RequestStop();                                   // finish what you are doing
+yield return Wait.Any(Wait.Until(() => attack.IsDone), Wait.Frames(120));
+attack.Stop();                                          // (does nothing if it has ended)
+
+private async DanmakuTask Attack()
+{
+    TaskHandle self = TaskHandle.Current;
+    while (!self.StopRequested)
+    {
+        FireRing();
+        await Wait.Any(Wait.Frames(30), self.WhenStopRequested);   // sleeps until the next ring or the request
+    }
+    await sprite.TweenAlpha(0, 20);                     // winds down in its own way
+}
+```
+
+The branches of its `Wait.All` and `Wait.Any` are asked with it; tasks that belong to it (`owner: TaskHandle.Current`) are not, and end
+when it ends. A repeating tween asked to stop finishes the round it is on. (`TaskManager.StopAllAtEndOfTick()`, which `CloseScript` uses,
+is a stop, not a request.)
+
 ### Tasks that belong to an object
 
 `AddTask(routine, owner: obj)` makes a task that **belongs to** an object: an enemy, a shot, a sprite, a text, or any
@@ -124,6 +148,10 @@ private IEnumerable<Yield> Attack()
     for (int i = 0; i < 5; i++) { FireRing(); yield return Wait.Frames(30); }
 }
 ```
+
+`TaskOwner.Until(condition)` is an owner that is gone once the condition holds, and stays gone:
+`AddTask(Phase1(), owner: TaskOwner.Until(() => Boss.Life < 1000));`. It is asked once a frame for each task that belongs to it, so keep
+it cheap.
 
 `Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
 `enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`. Any other path is a `Motion` given with `obj.Move(motion)`:
@@ -213,6 +241,11 @@ private async DanmakuTask<int> Volley(int n) { /* ... */ return hits; }
   awaiting, it ends the task and is logged, as with an iterator.
 - A `DanmakuTask` runs once. A method overriding `IEnumerable<Yield> MainLoop()` (or a boss step's routine) may return `DanmakuTask`.
 - A wait used without awaiting it, such as a move that should only start, gets a `CS4014` warning: write `_ = Boss.MoveTo(...);`.
+- `AddTask` also takes an async lambda, which is then a `DanmakuTask`:
+  `AddTask(async () => { await title.TweenAlpha(0, 10); title.Delete(); }, owner: title);`. A listener that should wait starts one,
+  `hit.Connect(() => AddTask(async () => { await Wait.Frames(10); Flash(); }));`: an async lambda given to the listener itself would be
+  `async void`, which carries on outside the frame (the analyzer reports it). A lambda that returns a value needs a method or local
+  function returning `DanmakuTask<T>`.
 
 ## Scenes: one tree with typed results
 

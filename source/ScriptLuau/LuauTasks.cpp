@@ -113,6 +113,36 @@ int taskHandleIsDone(lua_State *L) {
   return 1;
 }
 
+// handle:requestStop(): asks the task to stop, as C++'s std::jthread::request_stop does: nothing is cut off. The task reads
+// stopRequested() (or waits for whenStopRequested()) and ends in its own way; one that never looks goes on. handle:cancel() is the
+// stop that does not ask. Tasks that belong to it are not asked; they end when it ends.
+int taskHandleRequestStop(lua_State *L) {
+  checkTaskHandle(L, 1).stopRequested = true;
+  return 0;
+}
+
+// handle:stopRequested(): true once requestStop() was called (it stays true)
+int taskHandleStopRequested(lua_State *L) {
+  lua_pushboolean(L, checkTaskHandle(L, 1).stopRequested);
+  return 1;
+}
+
+int pollStopRequested(lua_State *L) {
+  const TaskState &state = checkTaskHandle(L, lua_upvalueindex(1));
+  lua_pushboolean(L, state.stopRequested || state.done);
+  return 1;
+}
+
+// handle:whenStopRequested(): something to wait for (Flow.await, Flow.race) that is done once the task is asked to stop, or has ended
+int taskHandleWhenStopRequested(lua_State *L) {
+  checkTaskHandle(L, 1);
+  lua_createtable(L, 0, 1);
+  lua_pushvalue(L, 1);
+  lua_pushcclosure(L, pollStopRequested, "poll", 1);
+  lua_setfield(L, -2, "poll");
+  return 1;
+}
+
 int taskHandleToString(lua_State *L) {
   lua_pushstring(L, checkTaskHandle(L, 1).done ? "task (done)" : "task");
   return 1;
@@ -300,8 +330,15 @@ void luau::openTaskLibrary(lua_State *L) {
 
   // the methods of a task handle
   luaL_newmetatable(L, TASK_METATABLE);
-  const luaL_Reg methods[] = {{"cancel", taskHandleCancel}, {"isDone", taskHandleIsDone}, {nullptr, nullptr}};
-  lua_createtable(L, 0, 2);
+  const luaL_Reg methods[] = {
+    {"cancel", taskHandleCancel},
+    {"isDone", taskHandleIsDone},
+    {"requestStop", taskHandleRequestStop},
+    {"stopRequested", taskHandleStopRequested},
+    {"whenStopRequested", taskHandleWhenStopRequested},
+    {nullptr, nullptr},
+  };
+  lua_createtable(L, 0, 5);
   luaL_register(L, nullptr, methods);
   lua_setfield(L, -2, "__index");
   lua_pushcfunction(L, taskHandleToString, "__tostring");

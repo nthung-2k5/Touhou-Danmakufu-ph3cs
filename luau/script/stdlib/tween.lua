@@ -22,7 +22,8 @@
 --
 -- The start is read when the tween starts, so a tween started while another is running carries on smoothly. A newer tween of the
 -- same property of the same object takes it over: the older stops changing it, and ends once it has nothing left to change. A tween
--- of an object ends when the object is deleted. Stopping a tween leaves the value where it is.
+-- of an object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to
+-- stop (handle:requestStop()) finishes the round it is on and ends.
 local Ease = require("@std/ease")
 local Types = require("@std/types")
 
@@ -211,6 +212,7 @@ local function run(frames, options, start, alive)
     end
     played += 1
     if repeats >= 0 and played > repeats then break end
+    if task.current():stopRequested() then break end -- asked to stop: this round was the last
     yield()
     if not alive() then return finish() end
   end

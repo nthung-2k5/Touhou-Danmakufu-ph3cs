@@ -142,6 +142,65 @@ public class TaskOwnerTests
     }
 
     [Fact]
+    public void An_async_lambda_is_a_task_from_the_next_frame()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var title = new Thing();
+        int frame = 0;
+
+        TaskHandle plain = tasks.Add(async () =>
+        {
+            log.Add($"start {frame}");
+            await Wait.Frames(2);
+            log.Add($"end {frame}");
+        });
+        tasks.Add(async () =>
+        {
+            while (true)
+            {
+                log.Add($"owned {frame}");
+                await Wait.Frame;
+            }
+        }, owner: title);
+
+        for (int i = 0; i < 5; i++)
+        {
+            frame++;
+            if (frame == 3) title.IsDeleted = true;
+            tasks.Tick();
+        }
+        Assert.Equal(["start 1", "owned 1", "owned 2", "end 3"], log);
+        Assert.True(plain.IsDone);
+    }
+
+    [Fact]
+    public void Until_is_an_owner_that_is_gone_once_its_condition_holds_and_stays_gone()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        int life = 3;
+        int asked = 0;
+        ITaskOwner phase = TaskOwner.Until(() => { asked++; return life <= 1; });
+        var hit = new Signal();
+        int calls = 0;
+        hit.Connect(() => calls++, owner: phase);
+
+        tasks.Add(Count(log, "phase"), owner: phase);
+        Tick(tasks, 2);  // life 3: runs on frames 1 and 2
+        life = 1;        // the condition holds from now on
+        hit.Fire();
+        Tick(tasks, 2);
+        life = 3;        // and the owner stays gone though it no longer does
+        Assert.True(phase.IsDeleted);
+        Assert.Equal(["phase 1", "phase 2"], log);
+        Assert.Equal(0, calls);
+        int seen = asked;
+        Assert.True(phase.IsDeleted);
+        Assert.Equal(seen, asked); // once gone, the condition is not asked again
+    }
+
+    [Fact]
     public void Current_outside_a_task_is_an_error()
     {
         var e = Assert.Throws<InvalidOperationException>(() => TaskHandle.Current);

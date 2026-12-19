@@ -11,6 +11,13 @@ type Task = {
   cancel: (self: Task) -> (),
   -- True once the task has ended, by finishing, being cancelled or its owner being deleted.
   isDone: (self: Task) -> boolean,
+  -- Asks the task to stop (like C++'s jthread request_stop): nothing is cut off; the task reads stopRequested() and ends in its own
+  -- way. cancel() is the stop that does not ask.
+  requestStop: (self: Task) -> (),
+  -- True once requestStop() was called. Inside the task: task.current():stopRequested().
+  stopRequested: (self: Task) -> boolean,
+  -- Something to wait for (Flow.await, Flow.race): done once the task is asked to stop, or has ended.
+  whenStopRequested: (self: Task) -> { poll: () -> boolean },
 }
 
 declare task: {

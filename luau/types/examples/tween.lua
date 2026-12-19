@@ -31,5 +31,14 @@ return {
     hit:connect(function() end, task.current())
     task.setOwner(nil)
     print(helper:isDone())
+
+    -- asking a task to stop: it decides when
+    local attack = task.spawn(function()
+      local self = task.current()
+      while not self:stopRequested() do
+        Flow.race(30, self:whenStopRequested())
+      end
+    end)
+    attack:requestStop()
   end,
 }

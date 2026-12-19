@@ -274,7 +274,7 @@ public class TaskManagerTests
         IEnumerable<Yield> Stopper()
         {
             log.Add("stop");
-            tasks.RequestStop();
+            tasks.StopAllAtEndOfTick();
             yield return Wait.Frame;
             log.Add("never");
         }
@@ -393,7 +393,7 @@ public class TaskManagerTests
         var tasks = new TaskManager();
         tasks.Add(Owner(log, "a", 100));
         tasks.Tick();
-        tasks.RequestStop(); // CloseScript
+        tasks.StopAllAtEndOfTick(); // CloseScript
         tasks.Tick();
         Assert.Equal(["dispose a"], log);
         Assert.Equal(0, tasks.Count);

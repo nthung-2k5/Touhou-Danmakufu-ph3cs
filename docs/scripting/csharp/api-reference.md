@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -2159,6 +2159,16 @@ protected string ScriptDirectory { get; }
 The folder this script's DLL lives in, relative to the executable and ending with '/' (the old `GetCurrentScriptDirectory()`): `ScriptDirectory + "ExRumia.png"`.
 
 ### Methods
+
+<a id="danmakufuscript-addtask-2"></a>
+
+#### AddTask
+
+```csharp
+protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
+```
+
+[`AddTask`](#danmakufuscript-addtask) for an async lambda: `AddTask(async () => { await Wait.Frames(10); Flash(); });`. The lambda is a [`DanmakuTask`](#danmakutask), so its awaits are frame waits; it is called once, here, and its code starts on the next frame as any added task's.
 
 <a id="danmakufuscript-addtask"></a>
 
@@ -12914,7 +12924,42 @@ public bool IsDone { get; }
 
 True once the task has ended: it ran to its end, was stopped, or threw. To wait for it: `yield return Wait.Until(() => handle.IsDone);`
 
+<a id="taskhandle-stoprequested"></a>
+
+#### StopRequested
+
+```csharp
+public bool StopRequested { get; }
+```
+
+True once [`RequestStop`](#taskhandle-requeststop) was called (it stays true); for a branch of `Wait.All` or `Wait.Any`, also once the task it is part of was asked. Inside the task: `TaskHandle self = TaskHandle.Current; while (!self.StopRequested) { ... }`.
+
+<a id="taskhandle-whenstoprequested"></a>
+
+#### WhenStopRequested
+
+```csharp
+public Yield WhenStopRequested { get; }
+```
+
+A wait that ends once the task is asked to stop, or has ended: `await Wait.Any(Wait.Frames(30), self.WhenStopRequested);` sleeps until the next shot or the request, whichever comes first.
+
 ### Methods
+
+<a id="taskhandle-requeststop"></a>
+
+#### RequestStop
+
+```csharp
+public void RequestStop()
+```
+
+Asks the task to stop, the way C++'s `std::jthread::request_stop` does: nothing is cut off. The task reads [`StopRequested`](#taskhandle-stoprequested) (or waits for [`WhenStopRequested`](#taskhandle-whenstoprequested)) and ends in its own way, finishing a volley or fading out first; a task that never looks goes on. [`Stop`](#taskhandle-stop) is the stop that does not ask. Tasks that belong to this one are not asked; they end when it ends. A repeating tween finishes the round it is on and ends.
+
+```csharp
+attack.RequestStop();
+yield return Wait.Until(() => attack.IsDone);
+```
 
 <a id="taskhandle-stop"></a>
 
@@ -12962,6 +13007,16 @@ Every task running or queued to start next tick. 0 means the script's whole task
 
 ### Methods
 
+<a id="taskmanager-add-2"></a>
+
+#### Add
+
+```csharp
+public TaskHandle Add(Func<DanmakuTask> body, ITaskOwner? owner = null)
+```
+
+[`Add`](#taskmanager-add) for an async lambda (a [`DanmakuTask`](#danmakutask)), called once, here.
+
 <a id="taskmanager-add"></a>
 
 #### Add
@@ -12992,15 +13047,15 @@ public void Close()
 
 Ends every task now, so none of them runs again; from inside its own [`Tick`](#taskmanager-tick), at the end of it.
 
-<a id="taskmanager-requeststop"></a>
+<a id="taskmanager-stopallatendoftick"></a>
 
-#### RequestStop
+#### StopAllAtEndOfTick
 
 ```csharp
-public void RequestStop()
+public void StopAllAtEndOfTick()
 ```
 
-Ends every task at the end of the current [`Tick`](#taskmanager-tick) (safe to call from inside a task): CloseScript.
+Ends every task at the end of the current [`Tick`](#taskmanager-tick) (safe to call from inside a task): CloseScript. This is a stop, not a request (for that, see [`TaskHandle.RequestStop`](#taskhandle-requeststop)).
 
 <a id="taskmanager-tick"></a>
 
@@ -13011,6 +13066,38 @@ public void Tick()
 ```
 
 Runs one frame: every task that is due, in the order they were added; tasks added meanwhile wait for the next call.
+
+<a id="taskowner"></a>
+
+## TaskOwner
+
+```csharp
+public static class TaskOwner
+```
+
+**Static class**
+
+Owners made from something else than an object (see [`ITaskOwner`](#itaskowner)):
+
+```csharp
+AddTask(Phase1(), owner: TaskOwner.Until(() => Boss.Life < 1000));   // ends once the boss is down to 1000
+```
+
+### Methods
+
+<a id="taskowner-until"></a>
+
+#### Until
+
+```csharp
+public static ITaskOwner Until(Func<bool> condition)
+```
+
+An owner that is gone once `condition` holds, and stays gone after that even if the condition no longer holds. It is asked once a frame for each task that belongs to it (before the task runs) and before each call of a listener that does, so a task that belongs to it ends at the wait it is in. Keep the condition cheap and free of side effects.
+
+**Parameters:**
+
+- `condition`: When the owner is gone.
 
 <a id="taskstoppedexception"></a>
 
@@ -13807,7 +13894,7 @@ yield return Boss.TweenAlpha(128, 30);                                    // a s
 
 Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one. The first step is made when the tween starts running: at once when yielded, the next frame when added as a task of its own (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
 
-The start is read when the tween starts ([`Tween<T>.From`](#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. Luau's `@std/tween` does the same, frame for frame.
+The start is read when the tween starts ([`Tween<T>.From`](#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop ([`TaskHandle.RequestStop`](#taskhandle-requeststop)) finishes the round it is on and ends. Luau's `@std/tween` does the same, frame for frame.
 
 ### Methods
 
