@@ -13,6 +13,8 @@ local Class = {}
 --- A new class, optionally a subclass of `parent`. (Typed loosely: the editor cannot follow members added at run time.)
 function Class.define(parent: any?): any return nil :: any end
 
+--- What obj[n] reads and writes for a number n, on `class` and its subclasses: `get(self, n)`, `set(self, n, value)`.
+function Class.indexer(class: any, get: (self: any, index: number) -> any, set: ((self: any, index: number, value: any) -> ())?): () end
 --- A property of `class`: `get` is called for a read, `set` (if any) for a write.
 function Class.property(class: any, name: string, get: ((self: any) -> any)?, set: ((self: any, value: any) -> ())?): () end
 

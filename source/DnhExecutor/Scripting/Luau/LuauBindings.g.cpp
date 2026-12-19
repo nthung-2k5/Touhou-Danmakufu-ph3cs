@@ -942,6 +942,53 @@ static int l_Dnh_Primitive_SetVertexAlpha(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Primitive_SetVertexData(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t attribute = luau::checkInteger<int32_t>(L, 2);
+  const int32_t start = luau::checkInteger<int32_t>(L, 3);
+  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 4, 262144);
+  const int32_t result = Dnh_Primitive_SetVertexData(handle, attribute, start, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Primitive_GetVertexData(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t attribute = luau::checkInteger<int32_t>(L, 2);
+  const int32_t start = luau::checkInteger<int32_t>(L, 3);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 4);
+  const usize capacityUnits = luau::clampBuffer(capacity, 262144);
+  std::vector<float> out(capacityUnits * 1);
+  const int32_t result = Dnh_Primitive_GetVertexData(handle, attribute, start, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Primitive_SetIndices(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const std::vector<int32_t> indicesValues = luau::readNumberArray<int32_t>(L, 2, 1048576);
+  const int32_t result = Dnh_Primitive_SetIndices(handle, indicesValues.empty() ? nullptr : indicesValues.data(), static_cast<int32_t>(indicesValues.size()));
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Primitive_GetIndexCount(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Primitive_GetIndexCount(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Primitive_GetIndices(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 2);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1048576);
+  std::vector<int32_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_Primitive_GetIndices(handle, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
 static int l_Dnh_SpriteList2D_Create(lua_State *L) {
   const int32_t result = Dnh_SpriteList2D_Create();
   lua_pushnumber(L, static_cast<double>(result));
@@ -4134,6 +4181,11 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Primitive_SetVertexUV", l_Dnh_Primitive_SetVertexUV},
   {"Dnh_Primitive_SetVertexColor", l_Dnh_Primitive_SetVertexColor},
   {"Dnh_Primitive_SetVertexAlpha", l_Dnh_Primitive_SetVertexAlpha},
+  {"Dnh_Primitive_SetVertexData", l_Dnh_Primitive_SetVertexData},
+  {"Dnh_Primitive_GetVertexData", l_Dnh_Primitive_GetVertexData},
+  {"Dnh_Primitive_SetIndices", l_Dnh_Primitive_SetIndices},
+  {"Dnh_Primitive_GetIndexCount", l_Dnh_Primitive_GetIndexCount},
+  {"Dnh_Primitive_GetIndices", l_Dnh_Primitive_GetIndices},
   {"Dnh_SpriteList2D_Create", l_Dnh_SpriteList2D_Create},
   {"Dnh_SpriteList2D_SetSourceRect", l_Dnh_SpriteList2D_SetSourceRect},
   {"Dnh_SpriteList2D_SetDestRect", l_Dnh_SpriteList2D_SetDestRect},

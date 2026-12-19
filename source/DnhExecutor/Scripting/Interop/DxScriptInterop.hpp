@@ -280,6 +280,19 @@ DNH_INTEROP_API void Dnh_Primitive_SetVertexPosition(int32_t handle, int32_t ind
 DNH_INTEROP_API void Dnh_Primitive_SetVertexUV(int32_t handle, int32_t index, float u, float v);
 DNH_INTEROP_API void Dnh_Primitive_SetVertexColor(int32_t handle, int32_t index, int32_t r, int32_t g, int32_t b);
 DNH_INTEROP_API void Dnh_Primitive_SetVertexAlpha(int32_t handle, int32_t index, int32_t alpha);
+// One attribute of a run of vertices at once, as plain numbers: attribute 0 = position (x, y, z), 1 = texture coordinates as 0..1
+// fractions (u, v), 2 = colour (red, green, blue, alpha, each 0 to 255), 3 = normal (x, y, z; Primitive3D only). values holds count
+// numbers, the attribute of vertex start, then of start + 1 ...; vertices past the last are left out. Returns the vertices written.
+DNH_INTEROP_API int32_t Dnh_Primitive_SetVertexData(int32_t handle, int32_t attribute, int32_t start, const float *values, int32_t count);
+// The same attribute read back into out (capacity numbers at most), from vertex start; returns the numbers written.
+DNH_INTEROP_API int32_t Dnh_Primitive_GetVertexData(int32_t handle, int32_t attribute, int32_t start, float *out, int32_t capacity);
+// The order the vertices are drawn in, each from 0. No indices (count 0) draws them in order again, as before any were set; an index
+// that is not a vertex rejects the whole list (returns 0, else 1). Making the vertex count smaller than an index needs drops the list.
+DNH_INTEROP_API int32_t Dnh_Primitive_SetIndices(int32_t handle, const int32_t *indices, int32_t count);
+// How many indices the primitive draws (as many as its vertices while none were set).
+DNH_INTEROP_API int32_t Dnh_Primitive_GetIndexCount(int32_t handle);
+// The indices drawn, into out (capacity at most); returns how many were written.
+DNH_INTEROP_API int32_t Dnh_Primitive_GetIndices(int32_t handle, int32_t *out, int32_t capacity);
 
 // --- Tier 3: SpriteList2D (ObjSpriteList2D) ---
 DNH_INTEROP_API int32_t Dnh_SpriteList2D_Create();

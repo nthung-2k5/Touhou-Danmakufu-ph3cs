@@ -5,6 +5,8 @@ export type Rgb = { r: number, g: number, b: number }
 --- A colour with alpha (0 invisible, 255 opaque).
 export type Rgba = { r: number, g: number, b: number, a: number }
 export type Vec3 = { x: number, y: number, z: number }
+--- Texture coordinates, as 0..1 fractions of the texture's width and height.
+export type Uv = { u: number, v: number }
 
 --- A running task (task.spawn, obj:spawn return one); the same as the engine's Task.
 export type Task = {
@@ -31,6 +33,8 @@ function Types.rgb(r: number, g: number?, b: number?): Rgb return nil :: any end
 function Types.rgba(r: number, g: number?, b: number?, a: number?): Rgba return nil :: any end
 --- A vector {x, y, z}; z defaults to 0.
 function Types.vec3(x: number, y: number?, z: number?): Vec3 return nil :: any end
+--- Texture coordinates {u, v}, as 0..1 fractions of the texture's width and height.
+function Types.uv(u: number, v: number): Uv return nil :: any end
 --- Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
 function Types.roundEven(value: number): number return 0 end
 --- Cuts the fraction off (towards zero), as a cast to an integer does.

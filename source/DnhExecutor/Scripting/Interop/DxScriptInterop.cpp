@@ -806,6 +806,116 @@ void Dnh_Primitive_SetVertexAlpha(const int32_t handle, const int32_t index, con
   if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexAlpha(static_cast<size_t>(index), alpha);
 }
 
+namespace {
+// The vertex list of a primitive the script made (ObjPrim2D / ObjPrim3D), as one of the two mesh kinds; f is called with it.
+template <class F> auto withMesh(const int32_t handle, F &&f) -> decltype(f(std::declval<MeshPrimitive2D &>())) {
+  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  RenderObject *render = obj ? obj->GetOwnedRenderObject() : nullptr;
+  if (auto *mesh = dynamic_cast<MeshPrimitive2D *>(render)) return f(*mesh);
+  if (auto *mesh = dynamic_cast<MeshPrimitive3D *>(render)) return f(*mesh);
+  return {};
+}
+
+constexpr int32_t vertexAttributeWidth(const int32_t attribute) {
+  switch (attribute) {
+  case 0: return 3; // position
+  case 1: return 2; // texture coordinates
+  case 2: return 4; // colour and alpha
+  case 3: return 3; // normal
+  default: return 0;
+  }
+}
+
+u8 colorPart(const float value) { return static_cast<u8>(std::clamp(std::lround(value), 0L, 255L)); }
+} // namespace
+
+int32_t Dnh_Primitive_SetVertexData(
+  const int32_t handle, const int32_t attribute, const int32_t start, const float *values, const int32_t count
+) {
+  const int32_t width = vertexAttributeWidth(attribute);
+  if (width == 0 || start < 0 || !values || count < width) return 0;
+  return withMesh(handle, [&]<class Mesh>(Mesh &mesh) -> int32_t {
+    constexpr bool is3D = std::same_as<Mesh, MeshPrimitive3D>;
+    if (attribute == 3 && !is3D) return 0;
+    const size_t first = static_cast<size_t>(start);
+    const size_t wanted = static_cast<size_t>(count / width);
+    const size_t n = first < mesh.vertexCount() ? std::min(wanted, mesh.vertexCount() - first) : 0;
+    for (size_t i = 0; i < n; ++i) {
+      auto &vertex = *mesh.vertex(first + i);
+      const float *v = values + i * width;
+      switch (attribute) {
+      case 0: vertex.position = vec3(v[0], v[1], v[2]); break;
+      case 1: vertex.texCoord = vec2(v[0], v[1]); break;
+      case 2: vertex.color = u8color4(colorPart(v[0]), colorPart(v[1]), colorPart(v[2]), colorPart(v[3])); break;
+      default:
+        if constexpr (is3D) vertex.normal = vec3(v[0], v[1], v[2]);
+        break;
+      }
+    }
+    if (n > 0) mesh.markDirty();
+    return static_cast<int32_t>(n);
+  });
+}
+
+int32_t Dnh_Primitive_GetVertexData(
+  const int32_t handle, const int32_t attribute, const int32_t start, float *out, const int32_t capacity
+) {
+  const int32_t width = vertexAttributeWidth(attribute);
+  if (width == 0 || start < 0 || !out || capacity < width) return 0;
+  return withMesh(handle, [&]<class Mesh>(Mesh &mesh) -> int32_t {
+    constexpr bool is3D = std::same_as<Mesh, MeshPrimitive3D>;
+    if (attribute == 3 && !is3D) return 0;
+    const size_t first = static_cast<size_t>(start);
+    const size_t wanted = static_cast<size_t>(capacity / width);
+    const size_t n = first < mesh.vertexCount() ? std::min(wanted, mesh.vertexCount() - first) : 0;
+    for (size_t i = 0; i < n; ++i) {
+      const auto &vertex = *mesh.vertex(first + i);
+      float *o = out + i * width;
+      switch (attribute) {
+      case 0: o[0] = vertex.position.x, o[1] = vertex.position.y, o[2] = vertex.position.z; break;
+      case 1: o[0] = vertex.texCoord.x, o[1] = vertex.texCoord.y; break;
+      case 2:
+        o[0] = vertex.color.r(), o[1] = vertex.color.g(), o[2] = vertex.color.b(), o[3] = vertex.color.a();
+        break;
+      default:
+        if constexpr (is3D) o[0] = vertex.normal.x, o[1] = vertex.normal.y, o[2] = vertex.normal.z;
+        break;
+      }
+    }
+    return static_cast<int32_t>(n) * width;
+  });
+}
+
+int32_t Dnh_Primitive_SetIndices(const int32_t handle, const int32_t *indices, const int32_t count) {
+  return withMesh(handle, [&](auto &mesh) -> int32_t {
+    if (!indices || count <= 0) {
+      mesh.sequentialIndices();
+      return 1;
+    }
+    Vec<u16> list(static_cast<size_t>(count));
+    for (size_t i = 0; i < list.size(); ++i) {
+      if (indices[i] < 0 || static_cast<size_t>(indices[i]) >= mesh.vertexCount()) return 0;
+      list[i] = static_cast<u16>(indices[i]);
+    }
+    mesh.indices(list);
+    return 1;
+  });
+}
+
+int32_t Dnh_Primitive_GetIndexCount(const int32_t handle) {
+  return withMesh(handle, [](auto &mesh) -> int32_t { return static_cast<int32_t>(mesh.indices().size()); });
+}
+
+int32_t Dnh_Primitive_GetIndices(const int32_t handle, int32_t *out, const int32_t capacity) {
+  if (!out || capacity <= 0) return 0;
+  return withMesh(handle, [&](auto &mesh) -> int32_t {
+    const Vec<u16> &list = mesh.indices();
+    const size_t n = std::min(list.size(), static_cast<size_t>(capacity));
+    for (size_t i = 0; i < n; ++i) out[i] = list[i];
+    return static_cast<int32_t>(n);
+  });
+}
+
 //****************************************************************************
 // Tier 3: SpriteList2D
 //****************************************************************************

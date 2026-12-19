@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -7022,6 +7022,16 @@ public CullMode CullingMode { get; set; }
 
 ObjRender_SetCullingMode: which sides of its triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
 
+<a id="primitive3d-normals"></a>
+
+#### Normals
+
+```csharp
+public VertexArray<Vector3> Normals { get; }
+```
+
+The vertices' normals, for lighting: (0, 0, 1) at first. As one array, like [`PrimitiveBase.Positions`](#primitivebase-positions).
+
 <a id="primitive3d-ztest"></a>
 
 #### ZTest
@@ -7066,7 +7076,49 @@ protected PrimitiveBase(int handle)
 
 Wraps a primitive the engine made; `handle` is its number.
 
+### Fields
+
+<a id="primitivebase-maxvertices"></a>
+
+#### MaxVertices
+
+```csharp
+public const int MaxVertices = 65536
+```
+
+The most vertices a primitive can have.
+
 ### Properties
+
+<a id="primitivebase-colors"></a>
+
+#### Colors
+
+```csharp
+public VertexArray<Rgba> Colors { get; }
+```
+
+The vertices' colours and opacity, as one array: `prim.Colors.Fill(Rgba.White)`.
+
+<a id="primitivebase-indices"></a>
+
+#### Indices
+
+```csharp
+public PrimitiveIndices Indices { get; }
+```
+
+The order the vertices are drawn in. Unset, they are drawn as they are numbered; set, vertices can be shared: a square of 4 vertices as two triangles is `prim.Indices.Set([0, 1, 2, 2, 1, 3])`.
+
+<a id="primitivebase-positions"></a>
+
+#### Positions
+
+```csharp
+public VertexArray<Vector3> Positions { get; }
+```
+
+The vertices' positions, relative to the object's position, as one array: `prim.Positions[i] = p`, or all of them in one call with [`VertexArray<T>.Set`](#vertexarray-1-set). A view of the engine's vertices, not a copy.
 
 <a id="primitivebase-primitivetype"></a>
 
@@ -7078,6 +7130,16 @@ public PrimitiveType PrimitiveType { get; set; }
 
 ObjPrim_SetPrimitiveType: how the vertices are joined. [`PrimitiveType.TriangleList`](#primitivetype-trianglelist) at first.
 
+<a id="primitivebase-uvs"></a>
+
+#### Uvs
+
+```csharp
+public VertexArray<Vector2> Uvs { get; }
+```
+
+The vertices' texture coordinates as 0..1 fractions of the texture ([`SetVertexUVT`](#primitivebase-setvertexuvt) takes pixels), as one array.
+
 <a id="primitivebase-vertexcount"></a>
 
 #### VertexCount
@@ -7086,7 +7148,30 @@ ObjPrim_SetPrimitiveType: how the vertices are joined. [`PrimitiveType.TriangleL
 public int VertexCount { get; set; }
 ```
 
-ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque.
+ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque. More than [`MaxVertices`](#primitivebase-maxvertices) is [`MaxVertices`](#primitivebase-maxvertices).
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: The count is negative.
+
+<a id="primitivebase-this"></a>
+
+#### this[]
+
+```csharp
+public PrimitiveVertex this[int index] { get; set; }
+```
+
+Vertex `index` (from 0) whole: position, texture coordinates and colour. To change one of them across many vertices, [`Positions`](#primitivebase-positions), [`Uvs`](#primitivebase-uvs) and [`Colors`](#primitivebase-colors) do it in one call.
+
+```csharp
+prim[0] = new PrimitiveVertex(new(0, 0, 0), new(0, 0), Rgba.White);
+prim[1] = prim[1] with { Color = new Rgba(255, 0, 0, 128) };
+```
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: There is no such vertex.
 
 ### Methods
 
@@ -7098,7 +7183,7 @@ ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices.
 public PrimitiveVertex? GetVertex(int index)
 ```
 
-ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: the vertex as the engine has it, or null if there is none.
+ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: the vertex as the engine has it, or null if there is none (where [`this[]`](#primitivebase-this) throws).
 
 <a id="primitivebase-setvertexalpha"></a>
 
@@ -7150,6 +7235,73 @@ public void SetVertexUVT(int index, float u, float v)
 
 ObjPrim_SetVertexUVT: texture coordinates in pixels of the current texture (set the texture first).
 
+<a id="primitiveindices"></a>
+
+## PrimitiveIndices
+
+```csharp
+public sealed class PrimitiveIndices
+```
+
+**Class**
+
+The order a primitive's vertices are drawn in ([`PrimitiveBase.Indices`](#primitivebase-indices)), each a vertex number from 0. With none set the vertices are drawn as they are numbered; with a list, one vertex can be part of several triangles or lines.
+
+```csharp
+quad.VertexCount = 4;                      // corners: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+quad.Indices.Set([0, 1, 2, 2, 1, 3]);      // two triangles sharing an edge
+```
+
+Making [`PrimitiveBase.VertexCount`](#primitivebase-vertexcount) smaller than a set list needs drops the list (back to the vertices in order).
+
+### Properties
+
+<a id="primitiveindices-count"></a>
+
+#### Count
+
+```csharp
+public int Count { get; }
+```
+
+How many indices are drawn: as many as there are vertices while none were set.
+
+### Methods
+
+<a id="primitiveindices-reset"></a>
+
+#### Reset
+
+```csharp
+public void Reset()
+```
+
+Back to drawing the vertices as they are numbered, as before any list was set.
+
+<a id="primitiveindices-set"></a>
+
+#### Set
+
+```csharp
+public void Set(ReadOnlySpan<int> indices)
+```
+
+Draws the vertices in the order `indices` gives; an empty list is [`Reset`](#primitiveindices-reset).
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: An index is not a vertex of the primitive (then nothing changes).
+
+<a id="primitiveindices-toarray"></a>
+
+#### ToArray
+
+```csharp
+public int[] ToArray()
+```
+
+The indices drawn, copied into a new array.
+
 <a id="primitivetype"></a>
 
 ## PrimitiveType
@@ -7179,45 +7331,55 @@ public readonly record struct PrimitiveVertex : IEquatable<PrimitiveVertex>
 
 **Record struct** · implements `IEquatable<PrimitiveVertex>`
 
-A vertex of a [`Primitive2D`](#primitive2d) or [`Primitive3D`](#primitive3d).
+A vertex of a [`Primitive2D`](#primitive2d) or [`Primitive3D`](#primitive3d), as [prim[i]](#primitivebase-this) reads and writes it. Change one part with `with`: `prim[2] = prim[2] with { Color = Rgba.White };`
 
 ### Constructors
+
+<a id="primitivevertex-primitivevertex-2"></a>
+
+#### PrimitiveVertex
+
+```csharp
+public PrimitiveVertex(Vector3 position)
+```
+
+A white, opaque vertex at `position`, at the texture's top-left corner.
+
+<a id="primitivevertex-primitivevertex-3"></a>
+
+#### PrimitiveVertex
+
+```csharp
+public PrimitiveVertex(Vector3 position, Vector2 uv)
+```
+
+A vertex at `position` and `uv`, white and opaque.
 
 <a id="primitivevertex-primitivevertex"></a>
 
 #### PrimitiveVertex
 
 ```csharp
-public PrimitiveVertex(Vector3 Position, Rgb Color, int Alpha)
+public PrimitiveVertex(Vector3 Position, Vector2 Uv, Rgba Color)
 ```
 
 **Parameters:**
 
 - `Position`: Where it is, relative to the object's position.
-- `Color`: Its colour.
-- `Alpha`: Its opacity, 0 to 255.
+- `Uv`: Where on the texture it is, as 0..1 fractions of the texture's width and height.
+- `Color`: Its colour and opacity.
 
 ### Properties
-
-<a id="primitivevertex-alpha"></a>
-
-#### Alpha
-
-```csharp
-public int Alpha { get; init; }
-```
-
-Its opacity, 0 to 255.
 
 <a id="primitivevertex-color"></a>
 
 #### Color
 
 ```csharp
-public Rgb Color { get; init; }
+public Rgba Color { get; init; }
 ```
 
-Its colour.
+Its colour and opacity.
 
 <a id="primitivevertex-position"></a>
 
@@ -7228,6 +7390,16 @@ public Vector3 Position { get; init; }
 ```
 
 Where it is, relative to the object's position.
+
+<a id="primitivevertex-uv"></a>
+
+#### Uv
+
+```csharp
+public Vector2 Uv { get; init; }
+```
+
+Where on the texture it is, as 0..1 fractions of the texture's width and height.
 
 <a id="programgroup"></a>
 
@@ -14366,6 +14538,116 @@ public Tween<T> Yoyo()
 ```
 
 The same tween, played backwards every other time (with [`Repeat`](#tween-1-repeat): there and back).
+
+<a id="vertexarray-1"></a>
+
+## VertexArray&lt;T&gt;
+
+```csharp
+public sealed class VertexArray<T> : IReadOnlyList<T> where T : unmanaged
+```
+
+**Class** · implements `IReadOnlyList<T>`
+
+One part of every vertex of a primitive, as an array: [`PrimitiveBase.Positions`](#primitivebase-positions), [`PrimitiveBase.Uvs`](#primitivebase-uvs), [`PrimitiveBase.Colors`](#primitivebase-colors) or [`Primitive3D.Normals`](#primitive3d-normals). It is a view of the engine's vertices, not a copy: what is set shows on the next frame, and it is as long as [`PrimitiveBase.VertexCount`](#primitivebase-vertexcount). One element at a time with the indexer, many in one engine call with [`Set`](#vertexarray-1-set), [`CopyTo`](#vertexarray-1-copyto) and [`Fill`](#vertexarray-1-fill).
+
+```csharp
+ring.VertexCount = points.Length;
+ring.Positions.Set(points);          // every position at once
+ring.Colors.Fill(Rgba.White);
+ring.Positions[0] = new(0, 0, 0);    // or one of them
+foreach (Vector3 p in ring.Positions) { ... }
+```
+
+**Type parameters:**
+
+- `T`: `Vector3` for positions and normals, `Vector2` for texture coordinates, [`Rgba`](#rgba) for colours.
+
+### Properties
+
+<a id="vertexarray-1-count"></a>
+
+#### Count
+
+```csharp
+public int Count { get; }
+```
+
+How many vertices there are: the primitive's [`PrimitiveBase.VertexCount`](#primitivebase-vertexcount).
+
+<a id="vertexarray-1-this"></a>
+
+#### this[]
+
+```csharp
+public T this[int index] { get; set; }
+```
+
+The part of vertex `index` (from 0).
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: There is no such vertex.
+
+### Methods
+
+<a id="vertexarray-1-copyto"></a>
+
+#### CopyTo
+
+```csharp
+public int CopyTo(Span<T> destination, int start = 0)
+```
+
+Copies the part of the vertices from `start` on into `destination`, as many as fit or are left; returns how many.
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `start` is not a vertex (or the end).
+
+<a id="vertexarray-1-fill"></a>
+
+#### Fill
+
+```csharp
+public void Fill(T value)
+```
+
+Sets the part of every vertex to `value`.
+
+<a id="vertexarray-1-getenumerator"></a>
+
+#### GetEnumerator
+
+```csharp
+public IEnumerator<T> GetEnumerator()
+```
+
+Goes through a copy of the part of every vertex, taken when the loop starts.
+
+<a id="vertexarray-1-set"></a>
+
+#### Set
+
+```csharp
+public void Set(ReadOnlySpan<T> values, int start = 0)
+```
+
+Sets the part of the vertices from `start` on to `values`, in one engine call.
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: The values run past the last vertex.
+
+<a id="vertexarray-1-toarray"></a>
+
+#### ToArray
+
+```csharp
+public T[] ToArray()
+```
+
+The part of every vertex, copied into a new array.
 
 <a id="virtualkey"></a>
 

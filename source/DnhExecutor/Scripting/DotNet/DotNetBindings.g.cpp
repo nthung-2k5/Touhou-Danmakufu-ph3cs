@@ -138,6 +138,11 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_SetVertexUV", reinterpret_cast<void *>(&Dnh_Primitive_SetVertexUV));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_SetVertexColor", reinterpret_cast<void *>(&Dnh_Primitive_SetVertexColor));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_SetVertexAlpha", reinterpret_cast<void *>(&Dnh_Primitive_SetVertexAlpha));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_SetVertexData", reinterpret_cast<void *>(&Dnh_Primitive_SetVertexData));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_GetVertexData", reinterpret_cast<void *>(&Dnh_Primitive_GetVertexData));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_SetIndices", reinterpret_cast<void *>(&Dnh_Primitive_SetIndices));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_GetIndexCount", reinterpret_cast<void *>(&Dnh_Primitive_GetIndexCount));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Primitive_GetIndices", reinterpret_cast<void *>(&Dnh_Primitive_GetIndices));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_Create", reinterpret_cast<void *>(&Dnh_SpriteList2D_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_SetSourceRect", reinterpret_cast<void *>(&Dnh_SpriteList2D_SetSourceRect));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_SetDestRect", reinterpret_cast<void *>(&Dnh_SpriteList2D_SetDestRect));

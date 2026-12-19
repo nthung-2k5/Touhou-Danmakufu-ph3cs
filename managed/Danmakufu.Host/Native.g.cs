@@ -799,6 +799,36 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Primitive_SetVertexAlpha(handle, index, alpha);
     }
+    private static delegate* unmanaged[Cdecl]<int, int, int, float*, int, int> Fn_Dnh_Primitive_SetVertexData;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Primitive_SetVertexData(int handle, int attribute, int start, float* values, int count)
+    {
+        return Fn_Dnh_Primitive_SetVertexData(handle, attribute, start, values, count);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int, float*, int, int> Fn_Dnh_Primitive_GetVertexData;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Primitive_GetVertexData(int handle, int attribute, int start, float* @out, int capacity)
+    {
+        return Fn_Dnh_Primitive_GetVertexData(handle, attribute, start, @out, capacity);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int*, int, int> Fn_Dnh_Primitive_SetIndices;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Primitive_SetIndices(int handle, int* indices, int count)
+    {
+        return Fn_Dnh_Primitive_SetIndices(handle, indices, count);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_Primitive_GetIndexCount;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Primitive_GetIndexCount(int handle)
+    {
+        return Fn_Dnh_Primitive_GetIndexCount(handle);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int*, int, int> Fn_Dnh_Primitive_GetIndices;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Primitive_GetIndices(int handle, int* @out, int capacity)
+    {
+        return Fn_Dnh_Primitive_GetIndices(handle, @out, capacity);
+    }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_SpriteList2D_Create;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_SpriteList2D_Create()

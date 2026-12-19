@@ -15,11 +15,21 @@ public enum PrimitiveType
     TriangleStrip = 3,
 }
 
-/// <summary>A vertex of a <see cref="Primitive2D"/> or <see cref="Primitive3D"/>.</summary>
+/// <summary>
+/// A vertex of a <see cref="Primitive2D"/> or <see cref="Primitive3D"/>, as <see cref="PrimitiveBase.this[int]">prim[i]</see> reads
+/// and writes it. Change one part with <c>with</c>: <c>prim[2] = prim[2] with { Color = Rgba.White };</c>
+/// </summary>
 /// <param name="Position">Where it is, relative to the object's position.</param>
-/// <param name="Color">Its colour.</param>
-/// <param name="Alpha">Its opacity, 0 to 255.</param>
-public readonly record struct PrimitiveVertex(System.Numerics.Vector3 Position, Rgb Color, int Alpha);
+/// <param name="Uv">Where on the texture it is, as 0..1 fractions of the texture's width and height.</param>
+/// <param name="Color">Its colour and opacity.</param>
+public readonly record struct PrimitiveVertex(System.Numerics.Vector3 Position, System.Numerics.Vector2 Uv, Rgba Color)
+{
+    /// <summary>A white, opaque vertex at <paramref name="position"/>, at the texture's top-left corner.</summary>
+    public PrimitiveVertex(System.Numerics.Vector3 position) : this(position, default, Rgba.White) { }
+
+    /// <summary>A vertex at <paramref name="position"/> and <paramref name="uv"/>, white and opaque.</summary>
+    public PrimitiveVertex(System.Numerics.Vector3 position, System.Numerics.Vector2 uv) : this(position, uv, Rgba.White) { }
+}
 
 // The native side's vertex-editing functions dispatch through the common DxScriptPrimitiveObject base whichever concrete
 // type a handle is, so one set of calls covers both.
@@ -43,16 +53,64 @@ public abstract partial class PrimitiveBase : TexturedObject
         }
     } = PrimitiveType.TriangleList;
 
-    /// <summary>ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white and opaque.</summary>
+    /// <summary>The most vertices a primitive can have.</summary>
+    public const int MaxVertices = 65536;
+
+    /// <summary>
+    /// ObjPrim_SetVertexCount: how many vertices there are; set it before the vertices. 0 at first; new vertices are at 0, 0, 0, white
+    /// and opaque. More than <see cref="MaxVertices"/> is <see cref="MaxVertices"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The count is negative.</exception>
     public int VertexCount
     {
         get;
         set
         {
-            field = value;
-            Dnh_Primitive_SetVertexCount(Handle, value);
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            field = Math.Min(value, MaxVertices);
+            Dnh_Primitive_SetVertexCount(Handle, field);
         }
     }
+
+    /// <summary>
+    /// Vertex <paramref name="index"/> (from 0) whole: position, texture coordinates and colour. To change one of them across many
+    /// vertices, <see cref="Positions"/>, <see cref="Uvs"/> and <see cref="Colors"/> do it in one call.
+    /// <code>
+    /// prim[0] = new PrimitiveVertex(new(0, 0, 0), new(0, 0), Rgba.White);
+    /// prim[1] = prim[1] with { Color = new Rgba(255, 0, 0, 128) };
+    /// </code>
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">There is no such vertex.</exception>
+    public PrimitiveVertex this[int index]
+    {
+        get => new(Positions[index], Uvs[index], Colors[index]);
+        set
+        {
+            Positions[index] = value.Position;
+            Uvs[index] = value.Uv;
+            Colors[index] = value.Color;
+        }
+    }
+
+    /// <summary>
+    /// The vertices' positions, relative to the object's position, as one array: <c>prim.Positions[i] = p</c>, or all of them in one call
+    /// with <see cref="VertexArray{T}.Set"/>. A view of the engine's vertices, not a copy.
+    /// </summary>
+    public VertexArray<System.Numerics.Vector3> Positions => field ??= new(this, VertexAttribute.Position);
+
+    /// <summary>
+    /// The vertices' texture coordinates as 0..1 fractions of the texture (<see cref="SetVertexUVT"/> takes pixels), as one array.
+    /// </summary>
+    public VertexArray<System.Numerics.Vector2> Uvs => field ??= new(this, VertexAttribute.Uv);
+
+    /// <summary>The vertices' colours and opacity, as one array: <c>prim.Colors.Fill(Rgba.White)</c>.</summary>
+    public VertexArray<Rgba> Colors => field ??= new(this, VertexAttribute.Color);
+
+    /// <summary>
+    /// The order the vertices are drawn in. Unset, they are drawn as they are numbered; set, vertices can be shared:
+    /// a square of 4 vertices as two triangles is <c>prim.Indices.Set([0, 1, 2, 2, 1, 3])</c>.
+    /// </summary>
+    public PrimitiveIndices Indices => field ??= new(this);
 
     /// <summary>ObjPrim_SetVertexPosition: where vertex <paramref name="index"/> (from 0) is, relative to the object's position.</summary>
     public void SetVertexPosition(int index, float x, float y, float z) =>
@@ -70,14 +128,11 @@ public abstract partial class PrimitiveBase : TexturedObject
     /// <summary>ObjPrim_SetVertexAlpha: the opacity of vertex <paramref name="index"/>, 0 to 255.</summary>
     public void SetVertexAlpha(int index, int alpha) => Dnh_Primitive_SetVertexAlpha(Handle, index, alpha);
 
-    /// <summary>ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: the vertex as the engine has it, or null if there is none.</summary>
-    public unsafe PrimitiveVertex? GetVertex(int index)
-    {
-        double* v = stackalloc double[7]; // x, y, z, alpha, red, green, blue
-        if (Dnh_Primitive_GetVertex(Handle, index, v) == 0) return null;
-        return new PrimitiveVertex(
-            new System.Numerics.Vector3((float)v[0], (float)v[1], (float)v[2]), new Rgb((byte)v[4], (byte)v[5], (byte)v[6]), (int)v[3]);
-    }
+    /// <summary>
+    /// ObjPrim_GetVertexPosition / GetVertexColor / GetVertexAlpha: the vertex as the engine has it, or null if there is none (where
+    /// <see cref="this[int]"/> throws).
+    /// </summary>
+    public PrimitiveVertex? GetVertex(int index) => index >= 0 && index < VertexCount && !IsDeleted ? this[index] : null;
 }
 
 /// <summary>A shape of vertices drawn in 2D (<c>ObjPrim2D</c>).</summary>
@@ -92,4 +147,7 @@ public sealed partial class Primitive3D : PrimitiveBase
 {
     /// <summary>ObjPrim_Create(OBJ_PRIMITIVE_3D): makes an empty 3D primitive.</summary>
     public Primitive3D() : base(Dnh_Primitive3D_Create()) => ZTest = true; // (as the engine makes it)
+
+    /// <summary>The vertices' normals, for lighting: (0, 0, 1) at first. As one array, like <see cref="PrimitiveBase.Positions"/>.</summary>
+    public VertexArray<System.Numerics.Vector3> Normals => field ??= new(this, VertexAttribute.Normal);
 }

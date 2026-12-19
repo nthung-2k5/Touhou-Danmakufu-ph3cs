@@ -225,6 +225,12 @@ public:
   void vertexCount(const size_t count) {
     mVertices.resize(std::min<size_t>(count, 65536));
 
+    // An index list of the script's own that points past the new end would draw vertices that are not there: drop it.
+    if (!mSequentialIndices &&
+        std::ranges::any_of(mIndices, [this](const u16 index) { return index >= mVertices.size(); })) {
+      mSequentialIndices = true;
+    }
+
     // The old ObjPrim API drew its vertex list in order (no index buffer): keep 0..n-1 indices unless the
     // script supplied its own.
     if (mSequentialIndices) {
@@ -243,6 +249,16 @@ public:
   void indices(const Vec<u16> &newIndices) {
     mSequentialIndices = false;
     mIndices = newIndices;
+    mDirty = true;
+  }
+
+  const Vec<u16> &indices() const { return mIndices; }
+
+  // Back to drawing the vertices in order (0..n-1), as before any index list was set.
+  void sequentialIndices() {
+    mSequentialIndices = true;
+    mIndices.resize(mVertices.size());
+    std::iota(mIndices.begin(), mIndices.end(), static_cast<u16>(0));
     mDirty = true;
   }
 

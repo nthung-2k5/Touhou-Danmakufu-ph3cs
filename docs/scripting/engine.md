@@ -90,6 +90,46 @@ deletion members. The rest is only on the kinds that use it, the same in both la
 picture of their own: they have `SetTexture`, `SetSourceRect`, `SetDestRect`, `SetDestCenter` and the animations below
 (`StgSpriteObject` / `@std/stgsprite`); shots and items take theirs from their sheet.
 
+## Primitive vertices
+
+A `Primitive2D` or `Primitive3D` is a shape of vertices the script places itself (up to 65536). Set `VertexCount` / `vertexCount` first;
+new vertices are at 0, 0, 0, white and opaque. Then there are three ways at them:
+
+- **one vertex whole**: `prim[i]`, its position, texture coordinates and colour together;
+- **one part of every vertex as an array**: `Positions`, `Uvs`, `Colors` (and `Normals` on a `Primitive3D`), each as long as the vertex
+  count, read and written one element at a time or many in **one engine call** (`Set`, `CopyTo`, `Fill`): the fast way to change a
+  whole shape every frame;
+- the old per-vertex calls, `SetVertexPosition(i, x, y, z)` and the others, which are still there.
+
+The arrays are views of the engine's vertices, not copies: what is written is drawn on the next frame. Texture coordinates are 0..1
+fractions of the texture (`SetVertexUVT` takes pixels). The **index list** (`Indices` / `indices`) is the order the vertices are drawn
+in. Unset, they are drawn as they are numbered; set, one vertex can be shared, so a square is 4 vertices and 6 indices instead of 6
+vertices. An index that is not a vertex is an error, and making the vertex count smaller than a list needs drops the list.
+
+```csharp
+var quad = new Primitive2D { VertexCount = 4 };            // corners: top-left, top-right, bottom-left, bottom-right
+quad.Positions.Set([new(0, 0, 0), new(64, 0, 0), new(0, 64, 0), new(64, 64, 0)]);
+quad.Uvs.Set([new(0, 0), new(1, 0), new(0, 1), new(1, 1)]);
+quad.Colors.Fill(Rgba.White);
+quad.Indices.Set([0, 1, 2, 2, 1, 3]);                      // two triangles sharing an edge
+quad[3] = quad[3] with { Color = new Rgba(255, 0, 0, 128) };
+```
+
+```lua
+local quad = Objects.Primitive2D.new { vertexCount = 4 }
+quad.positions:set({ Types.vec3(0, 0), Types.vec3(64, 0), Types.vec3(0, 64), Types.vec3(64, 64) })
+quad.uvs:set({ Types.uv(0, 0), Types.uv(1, 0), Types.uv(0, 1), Types.uv(1, 1) })
+quad.colors:fill(Types.rgba(255))
+quad.indices:set({ 1, 2, 3, 3, 2, 4 })
+quad[4] = { color = Types.rgba(255, 0, 0, 128) }           -- sets only the parts given
+```
+
+The two languages count differently, each as its own lists do: **C# from 0, Luau from 1**, vertex numbers in an index list included
+(`quad.positions[1]` is C#'s `quad.Positions[0]`). Luau's old `setVertexPosition(index, ...)` and `getVertex(index)` keep counting from 0,
+as they always have. In C# a vertex is a `PrimitiveVertex` (change one part with `with`, as above: `quad[3].Color = ...` cannot compile,
+because `quad[3]` is a copy); in Luau a table `{position, uv, color}`. Reading past the last vertex is an error in both, where the old
+calls ignore it.
+
 ## Sprite animations
 
 A sprite's poses are an asset: a text file of frames, clips and rules. Attach one to an enemy or the player (it also sets the

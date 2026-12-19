@@ -272,7 +272,169 @@ local PrimitiveBase = Class.define(TexturedObject)
 pushedProperty(PrimitiveBase, "primitiveType", Enums.PrimitiveType.TriangleList,
   function(handle, v) native.Dnh_Primitive_SetPrimitiveType(handle, v) end)
 
-pushedProperty(PrimitiveBase, "vertexCount", 0, function(handle, v) native.Dnh_Primitive_SetVertexCount(handle, v) end)
+local MAX_VERTICES = 65536
+property(PrimitiveBase, "vertexCount",
+  function(self) return rawget(self, "_vertexCount") or 0 end,
+  function(self, value)
+    if type(value) ~= "number" or value < 0 or value % 1 ~= 0 then
+      error("vertexCount must be a whole number, 0 or more (got " .. tostring(value) .. ")", 3)
+    end
+    value = math.min(value, MAX_VERTICES)
+    rawset(self, "_vertexCount", value)
+    native.Dnh_Primitive_SetVertexCount(self.handle, value)
+  end)
+
+-- ---- vertex arrays: one part of every vertex as a list, counted from 1 like every Luau list ----
+-- prim.positions[1] is vertex 0 of the old setVertexPosition(0, ...). Each part crosses to the engine as plain numbers.
+
+local ATTRIBUTES = {
+  positions = { id = 0, width = 3,
+    pack = function(v, out, at) out[at], out[at + 1], out[at + 2] = v.x, v.y, v.z or 0 end,
+    unpack = function(n, at) return vec3(n[at], n[at + 1], n[at + 2]) end },
+  uvs = { id = 1, width = 2,
+    pack = function(v, out, at) out[at], out[at + 1] = v.u, v.v end,
+    unpack = function(n, at) return Types.uv(n[at], n[at + 1]) end },
+  colors = { id = 2, width = 4,
+    pack = function(v, out, at) out[at], out[at + 1], out[at + 2], out[at + 3] = v.r, v.g, v.b, v.a or 255 end,
+    unpack = function(n, at) return Types.rgba(n[at], n[at + 1], n[at + 2], n[at + 3]) end },
+  normals = { id = 3, width = 3 },
+}
+ATTRIBUTES.normals.pack, ATTRIBUTES.normals.unpack = ATTRIBUTES.positions.pack, ATTRIBUTES.positions.unpack
+
+local VertexArray = {}
+
+local function checkRange(array, first, count, level)
+  local vertices = array._owner.vertexCount
+  if type(first) ~= "number" or first % 1 ~= 0 or first < 1 or count < 0 or first + count - 1 > vertices then
+    error(string.format("vertices %s to %s of a primitive with %d", tostring(first), tostring(first + count - 1), vertices),
+      level + 1)
+  end
+end
+
+local function writeValues(array, first, values, count)
+  if count == 0 then return end
+  local spec, numbers = array._spec, {}
+  for i = 1, count do spec.pack(values[i], numbers, (i - 1) * spec.width + 1) end
+  native.Dnh_Primitive_SetVertexData(array._owner.handle, spec.id, first - 1, numbers)
+end
+
+local function readValues(array, first, count)
+  local spec, values = array._spec, {}
+  if count <= 0 then return values end
+  local numbers = native.Dnh_Primitive_GetVertexData(array._owner.handle, spec.id, first - 1, count * spec.width)
+  for i = 1, #numbers // spec.width do values[i] = spec.unpack(numbers, (i - 1) * spec.width + 1) end
+  return values
+end
+
+local methods = {}
+
+-- Sets the part of the vertices from `first` (1 by default) on to `values`, a list, in one engine call.
+function methods:set(values, first)
+  first = first or 1
+  checkRange(self, first, #values, 2)
+  writeValues(self, first, values, #values)
+end
+
+-- The part of `count` vertices from `first` (default: 1, and every one left) as a new list.
+function methods:get(first, count)
+  first = first or 1
+  count = count or (self._owner.vertexCount - first + 1)
+  checkRange(self, first, count, 2)
+  return readValues(self, first, count)
+end
+
+-- Sets the part of every vertex to `value`.
+function methods:fill(value)
+  local values, n = {}, self._owner.vertexCount
+  for i = 1, n do values[i] = value end
+  writeValues(self, 1, values, n)
+end
+
+VertexArray.__index = function(self, key)
+  if type(key) == "number" then
+    checkRange(self, key, 1, 2)
+    return readValues(self, key, 1)[1]
+  end
+  return methods[key]
+end
+
+VertexArray.__newindex = function(self, key, value)
+  if type(key) ~= "number" then error("a vertex array has no field " .. tostring(key), 2) end
+  checkRange(self, key, 1, 2)
+  writeValues(self, key, { value }, 1)
+end
+
+VertexArray.__len = function(self) return self._owner.vertexCount end
+
+-- for i, value in prim.positions do: goes through a copy taken when the loop starts.
+VertexArray.__iter = function(self) return next, readValues(self, 1, self._owner.vertexCount) end
+
+local function vertexArray(name)
+  local key = "_" .. name
+  return function(self)
+    local array = rawget(self, key)
+    if not array then
+      array = setmetatable({ _owner = self, _spec = ATTRIBUTES[name] }, VertexArray)
+      rawset(self, key, array)
+    end
+    return array
+  end
+end
+
+-- The vertices' positions, relative to the object's position: prim.positions[i] = Types.vec3(x, y, z), or prim.positions:set(list).
+property(PrimitiveBase, "positions", vertexArray("positions"))
+-- The vertices' texture coordinates as 0..1 fractions (Types.uv(u, v)); setVertexUVT takes pixels.
+property(PrimitiveBase, "uvs", vertexArray("uvs"))
+-- The vertices' colours with alpha (Types.rgba).
+property(PrimitiveBase, "colors", vertexArray("colors"))
+
+-- prim[i]: vertex i (from 1) as {position, uv, color}. Writing one sets the parts it has: prim[2] = { color = Types.rgba(255, 0, 0) }.
+Class.indexer(PrimitiveBase,
+  function(self, index)
+    return { position = self.positions[index], uv = self.uvs[index], color = self.colors[index] }
+  end,
+  function(self, index, vertex)
+    if vertex.position then self.positions[index] = vertex.position end
+    if vertex.uv then self.uvs[index] = vertex.uv end
+    if vertex.color then self.colors[index] = vertex.color end
+  end)
+
+-- ---- index lists: the order the vertices are drawn in ----
+
+local Indices = {}
+Indices.__index = Indices
+Indices.__len = function(self) return native.Dnh_Primitive_GetIndexCount(self._owner.handle) end
+
+-- Draws the vertices in the order of `list`, vertex numbers from 1 (like prim[i]); an empty list is reset(). An index that is not a
+-- vertex is an error, and nothing changes.
+function Indices:set(list)
+  if #list == 0 then return self:reset() end
+  local zeroBased = table.create(#list)
+  for i, index in ipairs(list) do zeroBased[i] = index - 1 end
+  if native.Dnh_Primitive_SetIndices(self._owner.handle, zeroBased) == 0 and not self._owner.isDeleted then
+    error("an index is not one of the primitive's " .. self._owner.vertexCount .. " vertices", 2)
+  end
+end
+
+-- Back to drawing the vertices as they are numbered, as before any list was set.
+function Indices:reset() native.Dnh_Primitive_SetIndices(self._owner.handle, nil) end
+
+-- The indices drawn, as vertex numbers from 1.
+function Indices:get()
+  local list = native.Dnh_Primitive_GetIndices(self._owner.handle, native.Dnh_Primitive_GetIndexCount(self._owner.handle))
+  for i, index in ipairs(list) do list[i] = index + 1 end
+  return list
+end
+
+-- The order the vertices are drawn in: prim.indices:set({ 1, 2, 3, 3, 2, 4 }) makes a square of two triangles from 4 vertices.
+property(PrimitiveBase, "indices", function(self)
+  local indices = rawget(self, "_indices")
+  if not indices then
+    indices = setmetatable({ _owner = self }, Indices)
+    rawset(self, "_indices", indices)
+  end
+  return indices
+end)
 
 function PrimitiveBase:setVertexPosition(index, x, y, z)
   native.Dnh_Primitive_SetVertexPosition(self.handle, index, x, y, z)
@@ -324,6 +486,8 @@ local Primitive3D = Class.define(PrimitiveBase)
 Objects.Primitive3D = Primitive3D
 depthProperties(Primitive3D, false, true)
 function Primitive3D.new(options) return make(Primitive3D, native.Dnh_Primitive3D_Create(), options) end
+-- The vertices' normals, for lighting: {0, 0, 1} at first. A list like positions.
+property(Primitive3D, "normals", vertexArray("normals"))
 
 -- ---- Mesh: a static 3D model ----
 

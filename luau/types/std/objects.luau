@@ -133,11 +133,44 @@ export type Sprite2D = QuadObject & {
   destRect: Types.Rect,
 }
 
---- A mesh whose vertices a script edits (2D or 3D).
+--- One part of every vertex of a primitive as a list, counted from 1 (positions, uvs, colors, normals): a view of the engine's vertices, as long as vertexCount. arr[i] reads or writes one; set, get and fill many in one engine call; `for i, v in arr` goes through a copy.
+export type VertexArray<T> = {
+  [number]: T,
+  --- Sets the part of the vertices from `first` (1 by default) on to `values`, in one engine call.
+  set: (self: VertexArray<T>, values: { T }, first: number?) -> (),
+  --- The part of `count` vertices from `first` (default: 1, and every one left), as a new list.
+  get: (self: VertexArray<T>, first: number?, count: number?) -> { T },
+  --- Sets the part of every vertex to `value`.
+  fill: (self: VertexArray<T>, value: T) -> (),
+}
+
+--- A vertex as prim[i] reads it; writing prim[i] sets the parts the table has.
+export type PrimitiveVertex = { position: Types.Vec3?, uv: Types.Uv?, color: Types.Rgba? }
+
+--- The order a primitive's vertices are drawn in, as vertex numbers from 1. Unset, they are drawn as numbered; #indices is how many are drawn.
+export type PrimitiveIndices = {
+  --- Draws the vertices in this order (an empty list is reset()); an index that is not a vertex is an error.
+  set: (self: PrimitiveIndices, list: { number }) -> (),
+  --- Back to drawing the vertices as they are numbered.
+  reset: (self: PrimitiveIndices) -> (),
+  --- The indices drawn, as a new list.
+  get: (self: PrimitiveIndices) -> { number },
+}
+
+--- A mesh whose vertices a script edits (2D or 3D). prim[i] is vertex i counted from 1 (the setVertex* methods count from 0).
 export type Primitive = TexturedObject & {
+  [number]: PrimitiveVertex,
+  --- The vertices' positions, relative to the object's position.
+  positions: VertexArray<Types.Vec3>,
+  --- The vertices' texture coordinates as 0..1 fractions (setVertexUVT takes pixels).
+  uvs: VertexArray<Types.Uv>,
+  --- The vertices' colours with alpha.
+  colors: VertexArray<Types.Rgba>,
+  --- The order the vertices are drawn in: indices:set({ 1, 2, 3, 3, 2, 4 }) is a square of two triangles.
+  indices: PrimitiveIndices,
   --- An Enums.PrimitiveType. Default TriangleList.
   primitiveType: number,
-  --- How many vertices there are; set it before the vertices. Default 0. New vertices are at 0, 0, 0, white and opaque.
+  --- How many vertices there are; set it before the vertices. Default 0, at most 65536. New vertices are at 0, 0, 0, white and opaque.
   vertexCount: number,
   setVertexPosition: (self: Primitive, index: number, x: number, y: number, z: number) -> (),
   --- Texture coordinates as 0..1 fractions of the texture.
@@ -156,7 +189,10 @@ export type Primitive = TexturedObject & {
 }
 
 --- A primitive in the 3D world.
-export type Primitive3D = Primitive & DepthSettings
+export type Primitive3D = Primitive & DepthSettings & {
+  --- The vertices' normals, for lighting: {0, 0, 1} at first.
+  normals: VertexArray<Types.Vec3>,
+}
 
 --- A static 3D model.
 export type Mesh = DanmakufuObject & DepthSettings & {

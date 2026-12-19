@@ -973,14 +973,42 @@ A textured quad.
 | `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. Default the whole texture. |
 | `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
 
-### Type `Primitive` (also everything in `TexturedObject`)
+### Type `VertexArray<T>`
 
-A mesh whose vertices a script edits (2D or 3D).
+One part of every vertex of a primitive as a list, counted from 1 (positions, uvs, colors, normals): a view of the engine's vertices, as long as vertexCount. arr[i] reads or writes one; set, get and fill many in one engine call; `for i, v in arr` goes through a copy.
 
 | field | type | |
 | --- | --- | --- |
+| `set` | `(self: VertexArray<T>, values: { T }, first: number?) -> ()` | Sets the part of the vertices from `first` (1 by default) on to `values`, in one engine call. |
+| `get` | `(self: VertexArray<T>, first: number?, count: number?) -> { T }` | The part of `count` vertices from `first` (default: 1, and every one left), as a new list. |
+| `fill` | `(self: VertexArray<T>, value: T) -> ()` | Sets the part of every vertex to `value`. |
+
+### Type `PrimitiveVertex`
+
+A vertex as prim[i] reads it; writing prim[i] sets the parts the table has.
+
+### Type `PrimitiveIndices`
+
+The order a primitive's vertices are drawn in, as vertex numbers from 1. Unset, they are drawn as numbered; #indices is how many are drawn.
+
+| field | type | |
+| --- | --- | --- |
+| `set` | `(self: PrimitiveIndices, list: { number }) -> ()` | Draws the vertices in this order (an empty list is reset()); an index that is not a vertex is an error. |
+| `reset` | `(self: PrimitiveIndices) -> ()` | Back to drawing the vertices as they are numbered. |
+| `get` | `(self: PrimitiveIndices) -> { number }` | The indices drawn, as a new list. |
+
+### Type `Primitive` (also everything in `TexturedObject`)
+
+A mesh whose vertices a script edits (2D or 3D). prim[i] is vertex i counted from 1 (the setVertex* methods count from 0).
+
+| field | type | |
+| --- | --- | --- |
+| `positions` | `VertexArray<Types.Vec3>` | The vertices' positions, relative to the object's position. |
+| `uvs` | `VertexArray<Types.Uv>` | The vertices' texture coordinates as 0..1 fractions (setVertexUVT takes pixels). |
+| `colors` | `VertexArray<Types.Rgba>` | The vertices' colours with alpha. |
+| `indices` | `PrimitiveIndices` | The order the vertices are drawn in: indices:set({ 1, 2, 3, 3, 2, 4 }) is a square of two triangles. |
 | `primitiveType` | `number` | An Enums.PrimitiveType. Default TriangleList. |
-| `vertexCount` | `number` | How many vertices there are; set it before the vertices. Default 0. New vertices are at 0, 0, 0, white and opaque. |
+| `vertexCount` | `number` | How many vertices there are; set it before the vertices. Default 0, at most 65536. New vertices are at 0, 0, 0, white and opaque. |
 | `setVertexPosition` | `(self: Primitive, index: number, x: number, y: number, z: number) -> ()` |  |
 | `setVertexUV` | `(self: Primitive, index: number, u: number, v: number) -> ()` | Texture coordinates as 0..1 fractions of the texture. |
 | `setVertexUVT` | `(self: Primitive, index: number, u: number, v: number) -> ()` | Texture coordinates in pixels of the current texture (set the texture first). |
@@ -995,6 +1023,10 @@ A mesh whose vertices a script edits (2D or 3D).
 ### Type `Primitive3D` (also everything in `Primitive`)
 
 A primitive in the 3D world.
+
+| field | type | |
+| --- | --- | --- |
+| `normals` | `VertexArray<Types.Vec3>` | The vertices' normals, for lighting: {0, 0, 1} at first. |
 
 ### Type `Mesh` (also everything in `DanmakufuObject`)
 
@@ -2132,6 +2164,7 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 - `Types.rgb(r: number, g: number?, b: number?): Rgb` - A colour {r, g, b}, each 0-255. With one number, a grey: Types.rgb(128) is {128, 128, 128}.
 - `Types.rgba(r: number, g: number?, b: number?, a: number?): Rgba` - A colour with alpha {r, g, b, a}, each 0-255 (a defaults to 255, opaque). With one number, every part that number, alpha included: Types.rgba(0) is transparent.
 - `Types.vec3(x: number, y: number?, z: number?): Vec3` - A vector {x, y, z}; z defaults to 0.
+- `Types.uv(u: number, v: number): Uv` - Texture coordinates {u, v}, as 0..1 fractions of the texture's width and height.
 - `Types.roundEven(value: number): number` - Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
 - `Types.truncate(value: number): number` - Cuts the fraction off (towards zero), as a cast to an integer does.
 - `Types.clamp(value: number, low: number, high: number): number` - `value` kept within [low, high].
@@ -2145,6 +2178,10 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 A colour with alpha (0 invisible, 255 opaque).
 
 ### Type `Vec3`
+
+### Type `Uv`
+
+Texture coordinates, as 0..1 fractions of the texture's width and height.
 
 ### Type `Task`
 
