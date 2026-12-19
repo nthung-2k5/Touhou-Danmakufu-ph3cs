@@ -25,7 +25,8 @@ struct CommonValue {
 //	unless named); every script in the process sees the same data, so a package script can hand things to its stages. An area
 //	can be saved to and loaded from a file.
 //
-//	The file is this engine's own ("DNHC" header, a version and tagged values), in .NET BinaryWriter's number/string format.
+//	The file is this engine's own ("DNHC" header, a version and tagged values), in .NET BinaryWriter's number/string format. It is
+//	written as version 1; version 2, the C# host's, also loads: its exact numbers (64-bit integers, decimals) come in as the nearest double.
 //	Keys are written in ordinal byte order so a given area always produces the same file.
 //****************************************************************************
 class CommonData {

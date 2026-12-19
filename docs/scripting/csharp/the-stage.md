@@ -204,7 +204,7 @@ A player script is configured from parts rather than written as one state machin
 ## Common data
 
 `CommonData` keeps named values every script of the process sees, in areas (the old `SetAreaCommonData` and friends); a value is a
-number, bool or string, or an array or list of those: `int[]`, `List<string>`, an `object[]` that mixes kinds, arrays of arrays. A named area is reached through the **indexer** `CommonData.Areas["Score"]` (C# has no
+number, enum (kept as its number), bool or string, or an array or list of those: `int[]`, `List<string>`, an `object[]` that mixes kinds, arrays of arrays. A named area is reached through the **indexer** `CommonData.Areas["Score"]` (C# has no
 static indexer, so it hangs off `Areas`); the area-less `SetCommonData` family are separate `...Default` functions on `CommonData`
 itself, for the area called `"default"`, with no indexer:
 
@@ -223,7 +223,11 @@ itself, for the area called `"default"`, with no indexer:
 
 `Areas[name]` is only the area's name (a small struct), so it is fine to keep it in a variable (`var score = CommonData.Areas["Score"];`)
 and the area need not exist yet; the first `Set` or a successful `Load` makes it. `Get` returns the fallback for a missing key or one of
-another type. A stored number converts to any numeric type (cut toward zero for the whole-number ones). An array comes back as the
+another type. Numbers are kept exactly: a whole number (any integer type, or an enum) as a 64-bit integer, a `decimal` as a `decimal`,
+`float` and `double` as a `double`, so `long.MaxValue` or a price of `19.99m` comes back to the last digit, from a file too. A stored
+number converts to any numeric type or enum that can hold it (cut toward zero for the whole-number ones), and gives the fallback if it
+cannot (300 asked for as a `byte`). Read as `object`, or as an item of an `object[]`, a whole number is a `long` (a `ulong` past
+`long.MaxValue`), not a `double`. An array comes back as the
 array or list type asked for, `Get("stages", Array.Empty<int>())` or `Get("names", new List<string>())` (the list interfaces work too),
 and as the fallback if any item is not of that type. What is stored is a copy, and so is an array handed out: changing either changes
 nothing in the data. `Load` returns `false`, leaving the area as it was, for a
@@ -260,6 +264,7 @@ public static partial class ScoreData
     [CommonDataKey("High_Score")] public static partial long HighScore { get; set; }
     public static partial List<string> SpellsGot { get; set; }                 // an empty list while missing
     public static partial int? Continues { get; set; }                         // null while missing; = null removes the key
+    [DefaultValue(Difficulty.Normal)] public static partial Difficulty Level { get; set; }   // an enum, kept as its number
 }
 
 ScoreData.Area.Load();                     // Area: CommonData.Areas["Score"], for Save, Load, Clear ...
@@ -269,8 +274,9 @@ ScoreData.Area.Save();
 
 - A missing key, or one holding another type, gives the `[DefaultValue]` (a constant of the property's type), else 0, `false`, `""`,
   an empty array or list, or `null` for a nullable property. Setting a nullable property to `null` removes its key.
-- A property's type is one `Get` accepts: a number, bool or string, an array or list of those (`object[]` mixes kinds), or a nullable
-  number or bool. `[CommonDataArea]` without a name is the default area.
+- A property's type is one `Get` accepts: a number, enum, bool or string, an array or list of those (`object[]` mixes kinds), or a
+  nullable number, enum or bool. An enum is kept as its number, so a file, a replay or a Luau script sees the number; its
+  `[DefaultValue]` is one of its names (or a number). `[CommonDataArea]` without a name is the default area.
 - The data is the area's, not the class's: a script that uses `CommonData.Areas["Score"].Get("High_Score", 0L)` sees the same value.
 - The build reports a class that is not `partial`, a property that is not `static` or of a type the data cannot hold, two properties
   with one key, and a `[DefaultValue]` that does not fit (DMK1101 to DMK1105).

@@ -1462,7 +1462,7 @@ DeleteCommonData: removes `key`; false if it was not there.
 public static void SetDefault(string key, object value)
 ```
 
-SetCommonData: sets `key` of the default area to a number, bool, string, or an array or list of those (see [`CommonDataArea.Set`](#commondataarea-set)).
+SetCommonData: sets `key` of the default area to a number, enum, bool, string, or an array or list of those (see [`CommonDataArea.Set`](#commondataarea-set)).
 
 <a id="commondataarea"></a>
 
@@ -1538,7 +1538,7 @@ IsExistAreaCommonData.
 public T? Get<T>(string key, T? fallback)
 ```
 
-GetAreaCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type. A number converts to any numeric type; an array to an array of the items' type (`Get("stages", Array.Empty<int>())`), a `List<T>` or a list interface, as a copy, and to the fallback if any item is not of that type.
+GetAreaCommonData: the value of `key` as a `T`, or `fallback` if it is missing or of another type. A number converts to any numeric type or enum that can hold it, cut toward zero for a whole-number type, and gives the fallback if it does not fit (300 as a `Byte`); a number that is none of an enum's names comes back as it is, as a cast would give it. An array converts to an array of the items' type (`Get("stages", Array.Empty<int>())`), a `List<T>` or a list interface, as a copy, and to the fallback if any item is not of that type.
 
 <a id="commondataarea-load"></a>
 
@@ -1598,7 +1598,7 @@ SaveCommonDataAreaToReplayFile: keeps the area, as it is now, in the replay the 
 public void Set(string key, object value)
 ```
 
-SetAreaCommonData: sets `key` to a number, bool, string, or an array or list of those (`int[]`, `List<string>`, `object[]` mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy.
+SetAreaCommonData: sets `key` to a number, enum, bool, string, or an array or list of those (`int[]`, `List<string>`, `object[]` mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy. Numbers are kept exactly: a whole number of any integer type as a 64-bit integer (`Int64`, or `UInt64` past `Int64.MaxValue`), a `Decimal` as it is, `Single` and `Double` as a double; an enum as its number. Read as `object` (or in an `object[]`), a number comes back in that form.
 
 <a id="commondataareas"></a>
 

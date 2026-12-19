@@ -20,9 +20,11 @@ public static class CommonData
     public const string DefaultArea = "default";
 
     internal const uint Magic = 0x43484E44; // "DNHC" little-endian
-    internal const int Version = 1;
+    // 2 added the exact numbers (Integer, Unsigned, Decimal); files of version 1 still load, their numbers all Number
+    internal const int Version = 2;
 
-    internal enum Tag : byte { Number, Bool, Text, Array }
+    // Number is a double; Integer a long, Unsigned a ulong past long.MaxValue, Decimal a decimal
+    internal enum Tag : byte { Number, Bool, Text, Array, Integer, Unsigned, Decimal }
 
     internal static readonly Dictionary<string, Dictionary<string, object>> Store = new(StringComparer.Ordinal);
 
@@ -43,7 +45,7 @@ public static class CommonData
 
     // ---- The default area: the old SetCommonData(key, value) family, which has no area argument ----
 
-    /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, bool, string, or an array or list of those (see <see cref="CommonDataArea.Set"/>).</summary>
+    /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, enum, bool, string, or an array or list of those (see <see cref="CommonDataArea.Set"/>).</summary>
     public static void SetDefault(string key, object value) => Areas[DefaultArea].Set(key, value);
 
     /// <summary>GetCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type (see <see cref="CommonDataArea.Get{T}"/>).</summary>
@@ -64,13 +66,17 @@ public static class CommonData
     // How deep arrays may nest: what a file may hold (ReadValue), so that whatever is set can be saved and read back
     internal const int MaxDepth = 32;
 
-    // Numbers are stored as double whatever the caller passed in, like the old engine's single number type; every array or list is
-    // stored as a fresh object[], so a caller's array changed later does not change the data
+    // Numbers are kept exactly, in one form for each kind so that equal values give equal bytes: a whole number (any integer type, an
+    // enum's number) as a long, or a ulong when it is past long.MaxValue; a decimal as a decimal; float and double as a double. Every
+    // array or list is stored as a fresh object[], so a caller's array changed later does not change the data.
     internal static object Normalize(object value) => value switch
     {
-        double or bool or string => value,
+        double or bool or string or long or decimal => value,
+        ulong whole => whole <= long.MaxValue ? (long)whole : whole,
+        float number => (double)number,
+        Enum => Normalize(Convert.ChangeType(value, Enum.GetUnderlyingType(value.GetType()), System.Globalization.CultureInfo.InvariantCulture)),
         System.Collections.IList items => NormalizeList(items),
-        _ => Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture),
+        _ => Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture), // the other integer types
     };
 
     private static object[] NormalizeList(System.Collections.IList items)
@@ -90,7 +96,7 @@ public static class CommonData
                 throw new ArgumentNullException(nameof(value), "CommonData holds no null, also not inside an array.");
             case bool or string:
                 return;
-            case sbyte or byte or short or ushort or int or uint or long or ulong or float or double:
+            case sbyte or byte or short or ushort or int or uint or long or ulong or float or double or decimal or Enum:
                 return;
             // arrays of any of these (int[], string[], object[], double[][] ...) and lists (List<T>, ImmutableArray<T> ...)
             case System.Collections.IList items when value is not System.Collections.IDictionary:
@@ -98,7 +104,7 @@ public static class CommonData
                 foreach (object? item in items) Validate(item, depth + 1);
                 return;
             default:
-                throw new ArgumentException($"CommonData holds numbers, bools, strings and arrays or lists of those, not {value.GetType().Name}.", nameof(value));
+                throw new ArgumentException($"CommonData holds numbers, enums, bools, strings and arrays or lists of those, not {value.GetType().Name}.", nameof(value));
         }
     }
 
@@ -129,7 +135,7 @@ public static class CommonData
         try
         {
             using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
-            if (reader.ReadUInt32() != Magic || reader.ReadInt32() != Version) return null;
+            if (reader.ReadUInt32() != Magic || reader.ReadInt32() is not (1 or Version)) return null;
 
             int count = reader.ReadInt32();
             if (count < 0 || count > bytes.Length) return null;
@@ -150,9 +156,10 @@ public static class CommonData
             : fallback;
 
     /// <summary>
-    /// A stored value as a <paramref name="type"/>: a number as any numeric type (cut toward zero for the whole-number ones), and an
-    /// array as an array (<c>int[]</c>, <c>string[][]</c> ...), a <c>List&lt;T&gt;</c> or one of the list interfaces, each item
-    /// converted the same way. Arrays always come out as copies. False if the value, or any item of it, is not of that type.
+    /// A stored value as a <paramref name="type"/>: a number as any numeric type or enum (cut toward zero for the whole-number ones,
+    /// and false if it does not fit), and an array as an array (<c>int[]</c>, <c>string[][]</c> ...), a <c>List&lt;T&gt;</c> or one
+    /// of the list interfaces, each item converted the same way. Arrays always come out as copies. False if the value, or any item
+    /// of it, is not of that type.
     /// </summary>
     internal static bool TryConvert(object value, Type type, out object? result)
     {
@@ -171,28 +178,57 @@ public static class CommonData
         }
 
         Type target = Nullable.GetUnderlyingType(type) ?? type;
-        if (value is double number && target != typeof(double) && target != typeof(object))
+        if (value is double or long or ulong or decimal && target != typeof(object) && !target.IsInstanceOfType(value))
         {
-            result = target switch
-            {
-                _ when target == typeof(int) => (int)number,
-                _ when target == typeof(long) => (long)number,
-                _ when target == typeof(float) => (float)number,
-                _ when target == typeof(short) => (short)number,
-                _ when target == typeof(byte) => (byte)number,
-                _ when target == typeof(sbyte) => (sbyte)number,
-                _ when target == typeof(ushort) => (ushort)number,
-                _ when target == typeof(uint) => (uint)number,
-                _ when target == typeof(ulong) => (ulong)number,
-                _ when target == typeof(decimal) => (decimal)number,
-                _ => null,
-            };
-            return result is not null;
+            return TryConvertNumber(value, target, out result);
         }
 
         if (!type.IsInstanceOfType(value)) return false;
         result = value;
         return true;
+    }
+
+    // A stored number (double, long, ulong or decimal) as another numeric type or an enum: exact where the type can hold it, cut
+    // toward zero for a whole-number type, false where it does not fit (300 as a byte, NaN as an int)
+    private static bool TryConvertNumber(object number, Type target, out object? result)
+    {
+        result = null;
+        if (target.IsEnum)
+        {
+            if (!TryConvertNumber(number, Enum.GetUnderlyingType(target), out object? underlying)) return false;
+            result = Enum.ToObject(target, underlying!);
+            return true;
+        }
+
+        TypeCode code = Type.GetTypeCode(target);
+        bool whole = code is >= TypeCode.SByte and <= TypeCode.UInt64;
+        if (!whole && code is not (TypeCode.Single or TypeCode.Double or TypeCode.Decimal)) return false;
+
+        // A double as a decimal is the shortest text that reads back as that double (-2.9 is -2.9, not -2.8999999999999999...)
+        if (code == TypeCode.Decimal && number is double fractional)
+        {
+            bool parsed = decimal.TryParse(fractional.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out decimal exact);
+            result = parsed ? exact : null;
+            return parsed;
+        }
+
+        // Convert rounds to the nearest whole number: cut toward zero first, as a cast does
+        object source = !whole ? number : number switch
+        {
+            double fraction => Math.Truncate(fraction),
+            decimal fraction => decimal.Truncate(fraction),
+            _ => number,
+        };
+        try
+        {
+            result = Convert.ChangeType(source, target, System.Globalization.CultureInfo.InvariantCulture);
+            return true;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
     }
 
     private static bool TryConvertItems(object[] items, Type element, out object? result)
@@ -238,6 +274,18 @@ public static class CommonData
                 writer.Write((byte)Tag.Number);
                 writer.Write(number);
                 break;
+            case long whole:
+                writer.Write((byte)Tag.Integer);
+                writer.Write(whole);
+                break;
+            case ulong whole:
+                writer.Write((byte)Tag.Unsigned);
+                writer.Write(whole);
+                break;
+            case decimal number:
+                writer.Write((byte)Tag.Decimal);
+                writer.Write(number);
+                break;
             case bool flag:
                 writer.Write((byte)Tag.Bool);
                 writer.Write(flag);
@@ -261,6 +309,9 @@ public static class CommonData
         switch ((Tag)reader.ReadByte())
         {
             case Tag.Number: return reader.ReadDouble();
+            case Tag.Integer: return reader.ReadInt64();
+            case Tag.Unsigned: return Normalize(reader.ReadUInt64()); // (one a file made by hand may hold under long.MaxValue)
+            case Tag.Decimal: return reader.ReadDecimal();
             case Tag.Bool: return reader.ReadBoolean();
             case Tag.Text: return reader.ReadString();
             case Tag.Array:
@@ -307,8 +358,11 @@ public readonly struct CommonDataArea
     public bool Exists => CommonData.Store.ContainsKey(Name);
 
     /// <summary>
-    /// SetAreaCommonData: sets <paramref name="key"/> to a number, bool, string, or an array or list of those (<c>int[]</c>,
+    /// SetAreaCommonData: sets <paramref name="key"/> to a number, enum, bool, string, or an array or list of those (<c>int[]</c>,
     /// <c>List&lt;string&gt;</c>, <c>object[]</c> mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy.
+    /// Numbers are kept exactly: a whole number of any integer type as a 64-bit integer (<see cref="long"/>, or <see cref="ulong"/>
+    /// past <see cref="long.MaxValue"/>), a <see cref="decimal"/> as it is, <see cref="float"/> and <see cref="double"/> as a double;
+    /// an enum as its number. Read as <c>object</c> (or in an <c>object[]</c>), a number comes back in that form.
     /// </summary>
     public void Set(string key, object value)
     {
@@ -319,7 +373,9 @@ public readonly struct CommonDataArea
 
     /// <summary>
     /// GetAreaCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is
-    /// missing or of another type. A number converts to any numeric type; an array to an array of the items' type (<c>Get("stages",
+    /// missing or of another type. A number converts to any numeric type or enum that can hold it, cut toward zero for a whole-number
+    /// type, and gives the fallback if it does not fit (300 as a <see cref="byte"/>); a number that is none of an enum's names comes
+    /// back as it is, as a cast would give it. An array converts to an array of the items' type (<c>Get("stages",
     /// Array.Empty&lt;int&gt;())</c>), a <c>List&lt;T&gt;</c> or a list interface, as a copy, and to the fallback if any item is not of that type.
     /// </summary>
     public T Get<T>(string key, T fallback) => CommonData.Get(Values, key, fallback);

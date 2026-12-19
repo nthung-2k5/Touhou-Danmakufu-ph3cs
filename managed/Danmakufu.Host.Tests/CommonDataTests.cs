@@ -76,7 +76,7 @@ public class CommonDataTests : IDisposable
     }
 
     [Fact]
-    public void Only_numbers_bools_strings_and_arrays_are_accepted()
+    public void Only_numbers_enums_bools_strings_and_arrays_are_accepted()
     {
         Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new object()));
         Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new object[] { 1, new object() }));
@@ -121,7 +121,7 @@ public class CommonDataTests : IDisposable
         Assert.Same(none, area.Get("mixed", none));
         Assert.Same(none, area.Get("names", none));
         Assert.Same(none, area.Get("grid", none));
-        Assert.Equal(new object[] { 1.0, "two" }, area.Get("mixed", Array.Empty<object>()));
+        Assert.Equal(new object[] { 1L, "two" }, area.Get("mixed", Array.Empty<object>())); // a whole number reads back as a long
         Assert.Equal(-1, area.Get("ints", -1)); // an array is not a number
     }
 
@@ -151,6 +151,148 @@ public class CommonDataTests : IDisposable
         var looped = new List<object>();
         looped.Add(looped); // a list that holds itself is no endless loop
         Assert.Throws<ArgumentException>(() => CommonData.Areas["deep"].Set("loop", looped));
+    }
+
+    private enum Difficulty { Easy, Normal, Hard = 5 }
+
+    [Flags]
+    private enum Unlocks : ulong { None = 0, Extra = 1, Phantasm = 1UL << 63 }
+
+    [Fact]
+    public void Enums_are_stored_as_their_number_and_come_back_as_enums()
+    {
+        var area = CommonData.Areas["options"];
+        area.Set("difficulty", Difficulty.Hard);
+        area.Set("unlocks", Unlocks.Extra | Unlocks.Phantasm); // past long.MaxValue, and past what a double holds exactly
+        area.Set("history", new[] { Difficulty.Easy, Difficulty.Hard });
+
+        Assert.Equal(5.0, area.Get("difficulty", 0.0)); // the number, as a file, a replay and Luau see it
+        Assert.Equal(Difficulty.Hard, area.Get("difficulty", Difficulty.Easy));
+        Assert.Equal((Difficulty?)Difficulty.Hard, area.Get<Difficulty?>("difficulty", null));
+        Assert.Equal(Unlocks.Extra | Unlocks.Phantasm, area.Get("unlocks", Unlocks.None));
+        Assert.Equal([Difficulty.Easy, Difficulty.Hard], area.Get("history", Array.Empty<Difficulty>()));
+        Assert.Equal([Difficulty.Easy, Difficulty.Hard], area.Get("history", new List<Difficulty>()));
+
+        area.Set("difficulty", 3); // a number that is none of its names comes back as it is, as a cast gives it
+        Assert.Equal((Difficulty)3, area.Get("difficulty", Difficulty.Easy));
+        area.Set("difficulty", "hard"); // not a number: the fallback
+        Assert.Equal(Difficulty.Normal, area.Get("difficulty", Difficulty.Normal));
+    }
+
+    [Fact]
+    public void Decimals_are_stored_as_numbers()
+    {
+        CommonData.Areas["a"].Set("price", 2.5m);
+        CommonData.Areas["a"].Set("prices", new List<decimal> { 1m, 0.25m });
+        Assert.Equal(2.5, CommonData.Areas["a"].Get("price", 0.0));
+        Assert.Equal(2.5m, CommonData.Areas["a"].Get("price", 0m));
+        Assert.Equal([1m, 0.25m], CommonData.Areas["a"].Get("prices", Array.Empty<decimal>()));
+    }
+
+    private enum Small : byte { A = 1 }
+
+    [Fact]
+    public void Numbers_are_kept_exactly_through_a_file()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"dnh-commondata-{Guid.NewGuid():N}", "exact.dat");
+        try
+        {
+            var area = CommonData.Areas["exact"];
+            area.Set("max", long.MaxValue);
+            area.Set("min", long.MinValue);
+            area.Set("past", (1L << 53) + 1); // the first whole number a double cannot hold
+            area.Set("unsigned", ulong.MaxValue);
+            area.Set("money", 12345678901234567.89m);
+            area.Set("tenth", 0.1m);
+            area.Set("ratio", 0.1);
+            area.Set("ids", new List<long> { long.MaxValue, -1 });
+            area.Save(path);
+
+            CommonData.ClearAll();
+            Assert.True(area.Load(path));
+            Assert.Equal(long.MaxValue, area.Get("max", 0L));
+            Assert.Equal(long.MinValue, area.Get("min", 0L));
+            Assert.Equal((1L << 53) + 1, area.Get("past", 0L));
+            Assert.Equal(ulong.MaxValue, area.Get("unsigned", 0UL));
+            Assert.Equal(12345678901234567.89m, area.Get("money", 0m));
+            Assert.Equal(0.1m, area.Get("tenth", 0m));
+            Assert.Equal(0.1, area.Get("ratio", 0.0));
+            Assert.Equal([long.MaxValue, -1L], area.Get("ids", Array.Empty<long>()));
+
+            // read as object, each in the form it is kept in
+            Assert.IsType<long>(area.Get<object>("max", 0));
+            Assert.IsType<ulong>(area.Get<object>("unsigned", 0));
+            Assert.IsType<decimal>(area.Get<object>("money", 0));
+            Assert.IsType<double>(area.Get<object>("ratio", 0));
+        }
+        finally
+        {
+            if (Path.GetDirectoryName(path) is { } directory && Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void Equal_whole_numbers_are_kept_the_same_way_whatever_their_type()
+    {
+        byte[] Bytes(object value) => CommonData.Encode(new Dictionary<string, object> { ["k"] = CommonData.Normalize(value) });
+        byte[] five = Bytes(5L);
+        Assert.Equal(five, Bytes(5));
+        Assert.Equal(five, Bytes((byte)5));
+        Assert.Equal(five, Bytes(5UL)); // a ulong is only kept as one past long.MaxValue
+        Assert.Equal(five, Bytes((Difficulty)5));
+        Assert.NotEqual(five, Bytes(5.0)); // a double stays a double
+    }
+
+    [Fact]
+    public void A_number_read_as_a_type_that_cannot_hold_it_gives_the_fallback()
+    {
+        var area = CommonData.Areas["a"];
+        area.Set("big", 300);
+        area.Set("negative", -1);
+        area.Set("fraction", -2.9);
+        area.Set("huge", 1e300);
+        area.Set("nan", double.NaN);
+        area.Set("unsigned", ulong.MaxValue);
+
+        Assert.Equal((byte)7, area.Get("big", (byte)7));
+        Assert.Equal(300, area.Get("big", 0));
+        Assert.Equal(300.0, area.Get("big", 0.0));
+        Assert.Equal(Small.A, area.Get("big", Small.A)); // an enum of byte cannot hold it either
+        Assert.Equal(9u, area.Get("negative", 9u));
+        Assert.Equal(-2, area.Get("fraction", 0)); // cut toward zero, as a cast
+        Assert.Equal(-2.9m, area.Get("fraction", 0m));
+        Assert.Equal(4m, area.Get("huge", 4m));
+        Assert.Equal(4, area.Get("nan", 4));
+        Assert.Equal(6L, area.Get("unsigned", 6L));
+        Assert.Equal((double)ulong.MaxValue, area.Get("unsigned", 0.0));
+        Assert.False(area.Get("big", false)); // a number is not a bool
+    }
+
+    [Fact]
+    public void A_file_of_the_first_version_still_loads()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"dnh-commondata-{Guid.NewGuid():N}", "old.dat");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var writer = new BinaryWriter(File.Create(path)))
+            {
+                writer.Write(CommonData.Magic);
+                writer.Write(1); // version 1: every number a double
+                writer.Write(1);
+                writer.Write("lives");
+                writer.Write((byte)CommonData.Tag.Number);
+                writer.Write(3.0);
+            }
+
+            Assert.True(CommonData.Areas["old"].Load(path));
+            Assert.Equal(3, CommonData.Areas["old"].Get("lives", 0));
+            Assert.Equal(3.0, CommonData.Areas["old"].Get<object>("lives", 0));
+        }
+        finally
+        {
+            if (Path.GetDirectoryName(path) is { } directory && Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
     }
 
     [Fact]
@@ -194,7 +336,7 @@ public class CommonDataTests : IDisposable
             Assert.Equal("日本語", CommonData.Areas["restored"].Get("s", ""));
 
             object[] list = CommonData.Areas["restored"].Get("list", Array.Empty<object>());
-            Assert.Equal(1.0, list[0]);
+            Assert.Equal(1L, list[0]);
             Assert.Equal("two", list[1]);
             Assert.Equal(new object[] { false }, (object[])list[2]);
             Assert.Equal(["b", "list", "n", "s"], CommonData.Areas["restored"].Keys.Order());

@@ -208,7 +208,7 @@ public sealed class CommonDataGenerator : IIncrementalGenerator
         return "default";
     }
 
-    // A number, bool or string; an array or list of storable things; object (only inside an array: object[])
+    // A number, enum, bool or string; an array or list of storable things; object (only inside an array: object[])
     private static bool IsStorable(ITypeSymbol type, int depth)
     {
         if (depth > 32) return false;
@@ -221,7 +221,9 @@ public sealed class CommonDataGenerator : IIncrementalGenerator
             && (named.TypeArguments[0].SpecialType == SpecialType.System_Object || IsStorable(named.TypeArguments[0], depth + 1));
     }
 
-    private static bool IsScalar(ITypeSymbol type) => type.SpecialType is SpecialType.System_Boolean or SpecialType.System_String
+    // (an enum is stored as its number, the same as CommonData.Validate in Danmakufu.Host)
+    private static bool IsScalar(ITypeSymbol type) => type.TypeKind == TypeKind.Enum
+        || type.SpecialType is SpecialType.System_Boolean or SpecialType.System_String
         or SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
         or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
         or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal;
@@ -239,11 +241,22 @@ public sealed class CommonDataGenerator : IIncrementalGenerator
         };
     }
 
-    // [DefaultValue(3)] on a number, bool or string property whose type the constant fits; null otherwise
+    // [DefaultValue(3)] on a number, bool or string property whose type the constant fits, [DefaultValue(Difficulty.Hard)] (or a number)
+    // on one of that enum; null otherwise
     private static string? DefaultOf(AttributeData attribute, ITypeSymbol type)
     {
-        if (attribute.ConstructorArguments.Length != 1 || attribute.ConstructorArguments[0] is not { Kind: TypedConstantKind.Primitive } constant) return null;
+        if (attribute.ConstructorArguments.Length != 1) return null;
+        TypedConstant constant = attribute.ConstructorArguments[0];
         ITypeSymbol target = type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T ? ((INamedTypeSymbol)type).TypeArguments[0] : type;
+
+        if (constant.Kind == TypedConstantKind.Enum)
+        {
+            // the enum's number, cast: the member's name may be shadowed where the generated code is
+            if (!SymbolEqualityComparer.Default.Equals(constant.Type, target) || constant.Value is null) return null;
+            string number = System.Convert.ToString(constant.Value, System.Globalization.CultureInfo.InvariantCulture);
+            return "(" + type.ToDisplayString(TypeFormat) + ")(" + number + ")";
+        }
+        if (constant.Kind != TypedConstantKind.Primitive) return null;
 
         bool fits = (target.SpecialType, constant.Value) switch
         {

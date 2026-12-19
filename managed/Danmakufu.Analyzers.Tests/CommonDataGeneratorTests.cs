@@ -93,7 +93,7 @@ public class CommonDataGeneratorTests : IDisposable
         Assert.Equal(new List<string> { "Moon Sign" }, Prop(data, "Spells").GetValue(null));
         Assert.Equal(new[] { 61.5 }, Prop(data, "Times").GetValue(null));
         Assert.Equal(new[] { new[] { 1 }, new[] { 2, 3 } }, Prop(data, "Grid").GetValue(null));
-        Assert.Equal(new object[] { 1.0, "a" }, Prop(data, "Mixed").GetValue(null));
+        Assert.Equal(new object[] { 1L, "a" }, Prop(data, "Mixed").GetValue(null));
 
         // setting null removes the key of a nullable one
         Prop(data, "Note").SetValue(null, "hi");
@@ -155,10 +155,63 @@ public class CommonDataGeneratorTests : IDisposable
     [InlineData("[CommonDataArea(\"A\")] static partial class C { public static partial int X { get; set; } [CommonDataKey(\"X\")] public static partial int Y { get; set; } }", "DMK1104")]
     [InlineData("[CommonDataArea(\"A\")] static partial class C { [System.ComponentModel.DefaultValue(\"three\")] public static partial int X { get; set; } }", "DMK1105")]
     [InlineData("[CommonDataArea(\"A\")] static partial class C { [System.ComponentModel.DefaultValue(1)] public static partial int[] X { get; set; } }", "DMK1105")]
+    [InlineData("enum E { A } enum F { B } [CommonDataArea(\"A\")] static partial class C { [System.ComponentModel.DefaultValue(F.B)] public static partial E X { get; set; } }", "DMK1105")]
+    [InlineData("enum E { A } [CommonDataArea(\"A\")] static partial class C { [System.ComponentModel.DefaultValue(E.A)] public static partial int X { get; set; } }", "DMK1105")]
     public void MistakesAreReported(string source, string id)
     {
         var run = Harness.GenerateCommonData("namespace TestScript;\n" + source);
         Assert.Contains(run.GeneratorDiagnostics, d => d.Id == id);
+    }
+
+    [Fact]
+    public void EnumsAndDecimalsAreStoredAndComeBackTyped()
+    {
+        var run = Harness.GenerateCommonData("""
+            using System.ComponentModel;
+            namespace TestScript;
+            public enum Difficulty { Easy, Normal, Hard = 5 }
+            [CommonDataArea("Options")]
+            public static partial class Options
+            {
+                [DefaultValue(Difficulty.Normal)] public static partial Difficulty Level { get; set; }
+                [DefaultValue(5)] public static partial Difficulty Numbered { get; set; }
+                public static partial Difficulty Plain { get; set; }
+                public static partial Difficulty? Chosen { get; set; }
+                public static partial Difficulty[] History { get; set; }
+                public static partial List<Difficulty> Wanted { get; set; }
+                [DefaultValue(1.5)] public static partial decimal Price { get; set; }
+            }
+            """);
+        Assert.Empty(run.Errors);
+        Assert.Empty(run.GeneratorDiagnostics);
+        Type data = run.Load().GetType("TestScript.Options")!;
+        Type difficulty = data.Assembly.GetType("TestScript.Difficulty")!;
+        object Value(string name) => Enum.ToObject(difficulty, Enum.Parse(difficulty, name));
+        CommonDataArea options = CommonData.Areas["Options"];
+
+        Assert.Equal(Value("Normal"), Prop(data, "Level").GetValue(null));
+        Assert.Equal(Value("Hard"), Prop(data, "Numbered").GetValue(null));
+        Assert.Equal(Value("Easy"), Prop(data, "Plain").GetValue(null));
+        Assert.Null(Prop(data, "Chosen").GetValue(null));
+        Assert.Equal(1.5m, Prop(data, "Price").GetValue(null));
+
+        Prop(data, "Level").SetValue(null, Value("Hard"));
+        Prop(data, "Chosen").SetValue(null, Value("Easy"));
+        Array history = Array.CreateInstance(difficulty, 2);
+        history.SetValue(Value("Hard"), 0);
+        history.SetValue(Value("Normal"), 1);
+        Prop(data, "History").SetValue(null, history);
+        Prop(data, "Price").SetValue(null, 2.25m);
+
+        Assert.Equal(5L, options.Get<object>("Level", 0)); // stored as its number
+        Assert.Equal(Value("Hard"), Prop(data, "Level").GetValue(null));
+        Assert.Equal(Value("Easy"), Prop(data, "Chosen").GetValue(null));
+        Assert.Equal(new[] { 5L, 1L }, options.Get("History", Array.Empty<long>()));
+        Assert.Equal(history, (Array)Prop(data, "History").GetValue(null)!);
+        Assert.Equal(2.25m, Prop(data, "Price").GetValue(null));
+
+        Prop(data, "Chosen").SetValue(null, null);
+        Assert.False(options.Contains("Chosen"));
     }
 
     [Fact]

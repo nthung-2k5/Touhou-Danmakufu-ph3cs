@@ -147,7 +147,7 @@ TEST_CASE("common data: a damaged or foreign file leaves the area as it was") {
   CHECK_FALSE(data.parse(truncated));
 
   Vec<byte> wrongVersion = source.serialize();
-  wrongVersion[4] = 2;
+  wrongVersion[4] = 3; // (2 is the C# host's version, which loads)
   CHECK_FALSE(data.parse(wrongVersion));
 
   CHECK(data.getNumber("keep", 0) == 1.0);
@@ -216,4 +216,35 @@ TEST_CASE("common data: a later duplicate key wins, as in a dictionary") {
   CommonData data;
   REQUIRE(data.parse(w.bytes()));
   CHECK(data.getNumber("k", 0) == 2.0);
+}
+
+TEST_CASE("common data: a version 2 file of the C# host loads, its exact numbers as the nearest double") {
+  const auto file = [](const i32 version, const u32 decimalFlags) {
+    ByteWriter w;
+    w.putU32(0x43484E44);
+    w.putI32(version);
+    w.putI32(3);
+    w.putString("d"); // keys in ordinal order, as the host writes them
+    w.putU8(6);       // Decimal: -12.5 is 125 with a scale of 1, negative
+    w.putU32(125);
+    w.putU32(0);
+    w.putU32(0);
+    w.putU32(decimalFlags);
+    w.putString("i");
+    w.putU8(4); // Integer
+    w.putI64(-5);
+    w.putString("u");
+    w.putU8(5); // Unsigned
+    w.putI64(static_cast<i64>(u64{1} << 63));
+    return w.bytes();
+  };
+
+  CommonData data;
+  REQUIRE(data.parse(file(2, (1u << 16) | 0x80000000u)));
+  CHECK(data.getNumber("d", 0) == -12.5);
+  CHECK(data.getNumber("i", 0) == -5.0);
+  CHECK(data.getNumber("u", 0) == 9223372036854775808.0);
+
+  CHECK_FALSE(data.parse(file(3, 1u << 16)));  // a later version
+  CHECK_FALSE(data.parse(file(2, 29u << 16))); // a decimal scale past 28
 }
