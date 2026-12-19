@@ -6,6 +6,7 @@ local Flow = require("@std/flow")
 local Tween = require("@std/tween")
 local Ease = require("@std/ease")
 local Enums = require("@std/enums")
+local Signal = require("@std/signal")
 
 return {
   mainLoop = function()
@@ -23,5 +24,12 @@ return {
     Tween.playValue(0, 1, 60, function(v: number) volume = v end, { ease = Ease.inOutSine })
     local spin = Tween.value(0, 360, 60, function(v: number) title.angleZ = v end, { owner = title, ease = function(t) return t * t end })
     print(volume, spin:isDone(), Ease.fromLerp(Enums.LerpType.SineOut)(0.5))
+
+    -- a helper that ends with the task that started it, and a connection that does too
+    local helper = task.spawnFor(task.current(), function() while true do yield() end end)
+    local hit = Signal.new()
+    hit:connect(function() end, task.current())
+    task.setOwner(nil)
+    print(helper:isDone())
   end,
 }

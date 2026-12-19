@@ -167,6 +167,8 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 | `task.spawn(f, ...)` | a new task; it first runs next frame. Returns the task: `t:cancel()`, `t:isDone()` |
 | `obj:spawn(f, ...)` | a task that **belongs to** an object (an enemy, a shot, a sprite, a text ...): it ends at the wait it is in once the object is deleted |
 | `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |
+| `task.current()` | the running task; `task.spawnFor(task.current(), f, ...)` starts a task that **belongs to** it: it ends once this one has ended |
+| `task.spawnFor(owner, f, ...)`, `task.setOwner(owner)` | what `obj:spawn` and `obj:ownTask` use: `owner` is a task, or an object's number |
 | `task.wait(n)` | wait `n` frames (default 1); works at any call depth inside a task |
 | `yield()` | same as `task.wait(1)` |
 | `script.close()` | end this script |
@@ -187,6 +189,17 @@ boss:spawn(function()
     task.wait(30)
   end
 end)
+```
+
+A task can also belong to another task. A helper started with `task.spawnFor(task.current(), aim)` ends at the wait it is in once the
+task that started it has ended, whether it ran to its end, was cancelled or lost its own owner; so do the tasks the helper spawns, and a
+signal connection given `task.current()` as its owner. Without it, a spawned task is a task of its own and carries on.
+
+```lua
+local function attack()
+  task.spawnFor(task.current(), aim)   -- stops when attack does
+  for i = 1, 5 do fireRing() task.wait(30) end
+end
 ```
 
 ### Waiting for things

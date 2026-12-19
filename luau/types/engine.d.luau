@@ -15,14 +15,17 @@ type Task = {
 
 declare task: {
   -- A new task running f(...) next to the others; it first runs on the next frame. A task spawned by a task that belongs to an object
-  -- belongs to it too.
+  -- or a task belongs to that one too.
   spawn: <T...>(f: (T...) -> (), T...) -> Task,
-  -- task.spawn for a task that belongs to an object: it ends at the wait it is in once the object is deleted, and so do the tasks it
-  -- spawns. `object` is a stage object's handle, or 2^32 + a drawn object's. Scripts use obj:spawn(f, ...).
-  spawnFor: <T...>(object: number, f: (T...) -> (), T...) -> Task,
-  -- The running task belongs to the object (named as for spawnFor; nil: to none) from here on. If the object is already gone the task ends here.
-  -- Scripts use obj:ownTask().
-  setOwner: (object: number?) -> (),
+  -- task.spawn for a task that belongs to `owner`: it ends at the wait it is in once that is gone, and so do the tasks it spawns. The
+  -- owner is a task (task.current(): the new task ends once this one does) or an object: a stage object's handle, or 2^32 + a drawn
+  -- object's (scripts use obj:spawn(f, ...) for those).
+  spawnFor: <T...>(owner: number | Task, f: (T...) -> (), T...) -> Task,
+  -- The running task belongs to `owner` (as for spawnFor; nil: to nothing) from here on. If that is already gone the task ends here.
+  -- Scripts use obj:ownTask() for objects.
+  setOwner: (owner: (number | Task)?) -> (),
+  -- The running task: give it as the owner of the tasks it starts, task.spawnFor(task.current(), f), and they end once it does.
+  current: () -> Task,
   -- Wait n frames (default 1) before the task goes on. Works from any depth of calls inside a task.
   wait: (frames: number?) -> (),
   -- A group of tasks of its own, for a boss-fight step or a child script. script.directory() inside it is `directory` (default: the

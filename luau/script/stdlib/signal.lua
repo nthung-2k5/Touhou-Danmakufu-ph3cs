@@ -18,8 +18,9 @@ function Signal.new()
   return setmetatable({ _connections = {}, _fires = 0 }, Signal)
 end
 
--- Calls fn(...) with the values of every fire from now on. `owner` (optional: a stage or drawn object, or any table with isDeleted):
--- the connection ends by itself once it is deleted. Returns the connection; connection:disconnect() ends it.
+-- Calls fn(...) with the values of every fire from now on. `owner` (optional: a stage or drawn object, a task such as task.current(),
+-- or any table with isDeleted): the connection ends by itself once it is deleted (a task: once it has ended). Returns the connection;
+-- connection:disconnect() ends it.
 function Signal:connect(fn, owner)
   local connection = setmetatable({ _signal = self, _fn = fn, _owner = owner, connected = true }, Connection)
   local list = self._connections
@@ -57,7 +58,7 @@ function Signal:fire(...)
   for _, connection in ipairs(listeners) do
     if connection.connected then
       local owner = connection._owner
-      if owner ~= nil and owner.isDeleted then
+      if owner ~= nil and (if typeof(owner) == "task" then owner:isDone() else owner.isDeleted) then
         connection:disconnect()
       else
         local ok, err = pcall(connection._fn, ...)

@@ -112,6 +112,19 @@ AddTask(Pulse(title), owner: title);         // a sprite's animation stops when 
 
 The other way round, a task that makes a sprite for itself deletes it with `using var sprite = new Sprite2D();`.
 
+A task is an owner too: `TaskHandle.Current` is the running task, and a task added with `owner: TaskHandle.Current` ends at the wait it is
+in once the task that added it has ended, whether it ran to its end, was stopped or lost its own owner. So do the tasks it adds and the
+signal connections given it as their owner. Without it, an added task is a task of its own and carries on. (Inside `Wait.All` or
+`Wait.Any`, the running task is the branch.)
+
+```csharp
+private IEnumerable<Yield> Attack()
+{
+    AddTask(Aim(), owner: TaskHandle.Current);   // stops when Attack does
+    for (int i = 0; i < 5; i++) { FireRing(); yield return Wait.Frames(30); }
+}
+```
+
 `Boss.MoveTo(x, y, frames)` returns a wait of those frames (`yield return Boss.MoveTo(cx, 60, 60);`), and `obj.Deleted` and
 `enemy.Defeated` (life down to 0, or deleted) are waits too, for `Wait.Any`. Any other path is a `Motion` given with `obj.Move(motion)`:
 it replaces how the object moved (and any changes still to come), starts at once and returns a wait until its last change

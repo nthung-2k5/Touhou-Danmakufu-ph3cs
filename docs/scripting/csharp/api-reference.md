@@ -4660,10 +4660,11 @@ public interface ITaskOwner
 
 **Interface**
 
-Something tasks and signal connections can belong to: they end by themselves once it is deleted. Every stage object ([`StgObject`](#stgobject): enemies, shots, items ...) and every drawn object ([`DanmakufuObject`](#danmakufuobject): sprites, text, meshes ...) is one, and a class of your own can be one too, for tasks that should live exactly as long as it does.
+Something tasks and signal connections can belong to: they end by themselves once it is deleted. Every stage object ([`StgObject`](#stgobject): enemies, shots, items ...), every drawn object ([`DanmakufuObject`](#danmakufuobject): sprites, text, meshes ...) and every task ([`TaskHandle`](#taskhandle): gone once it has ended) is one, and a class of your own can be one too, for tasks that should live exactly as long as it does.
 
 ```csharp
 AddTask(Pulse(title), owner: title);            // ends once the title sprite is deleted
+AddTask(Aim(), owner: TaskHandle.Current);      // ends once the running task has ended
 Events.PlayerHit.Connect(by => ..., owner: Boss);
 ```
 
@@ -12872,10 +12873,10 @@ Stops animating the object: it keeps the frame it shows.
 ## TaskHandle
 
 ```csharp
-public sealed class TaskHandle
+public sealed class TaskHandle : ITaskOwner
 ```
 
-**Class**
+**Class** · implements [`ITaskOwner`](#itaskowner)
 
 A task started with [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) (or [`TaskManager.Add`](#taskmanager-add)): ask whether it has ended, or stop it without stopping the whole script.
 
@@ -12885,7 +12886,23 @@ yield return Wait.Frames(120);
 aim.Stop();
 ```
 
+A task is also an owner ([`ITaskOwner`](#itaskowner)): a task that belongs to it ends once it has ended. [`Current`](#taskhandle-current) is the running task, so a task can start helpers that end with it:
+
+```csharp
+AddTask(Aim(), owner: TaskHandle.Current);   // ends at its next wait once this task has ended, however it ended
+```
+
 ### Properties
+
+<a id="taskhandle-current"></a>
+
+#### Current
+
+```csharp
+public static TaskHandle Current { get; }
+```
+
+The task running now (inside `Wait.All` or `Wait.Any`, the branch running now, which ends with the wait). Throws outside a task.
 
 <a id="taskhandle-isdone"></a>
 
@@ -12907,7 +12924,7 @@ True once the task has ended: it ran to its end, was stopped, or threw. To wait 
 public void Stop()
 ```
 
-Ends the task, running its pending `using` and `finally` blocks. Another task is ended at once and never runs again. A task that stops itself goes on to its next `yield` and ends there. Does nothing if the task has already ended. Tasks it added with `AddTask` are tasks of their own and carry on.
+Ends the task, running its pending `using` and `finally` blocks. Another task is ended at once and never runs again. A task that stops itself goes on to its next `yield` and ends there. Does nothing if the task has already ended. Tasks it added with `AddTask` are tasks of their own and carry on, unless they belong to it (`owner: TaskHandle.Current`).
 
 <a id="taskmanager"></a>
 

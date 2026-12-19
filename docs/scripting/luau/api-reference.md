@@ -1716,8 +1716,8 @@ next fire.
 
 | field | type | |
 | --- | --- | --- |
-| `connect` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, or any table with isDeleted) the connection ends by itself once the owner is deleted. |
-| `once` | `(self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection` | connect, for the next fire only. |
+| `connect` | `(self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } \| Types.Task)?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, a task such as task.current(), or any table with isDeleted) the connection ends by itself once the owner is deleted (a task: once it has ended). |
+| `once` | `(self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } \| Types.Task)?) -> Connection` | connect, for the next fire only. |
 | `fire` | `(self: Signal, ...any) -> ()` | Calls every listener with these values, in the order they connected. |
 | `disconnectAll` | `(self: Signal) -> ()` |  |
 | `listenerCount` | `(self: Signal) -> number` |  |

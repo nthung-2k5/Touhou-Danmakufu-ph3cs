@@ -7,6 +7,7 @@
 --
 -- A listener that errors is reported and does not stop the others. Listeners connected while a fire runs are first called on the
 -- next fire.
+local Types = require("@std/types")
 
 export type Connection = {
   --- Ends the connection (safe to call twice).
@@ -16,11 +17,11 @@ export type Connection = {
 }
 
 export type Signal = {
-  --- Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, or any table with isDeleted) the connection ends by itself once the
-  --- owner is deleted.
-  connect: (self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection,
+  --- Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, a task such as task.current(), or any table with isDeleted) the
+  --- connection ends by itself once the owner is deleted (a task: once it has ended).
+  connect: (self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } | Types.Task)?) -> Connection,
   --- connect, for the next fire only.
-  once: (self: Signal, fn: (...any) -> (), owner: { isDeleted: boolean }?) -> Connection,
+  once: (self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } | Types.Task)?) -> Connection,
   --- Calls every listener with these values, in the order they connected.
   fire: (self: Signal, ...any) -> (),
   disconnectAll: (self: Signal) -> (),

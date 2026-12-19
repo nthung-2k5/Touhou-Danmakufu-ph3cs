@@ -11,8 +11,8 @@ using namespace danmakufu;
 using namespace danmakufu::luau;
 
 LuauTask::LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, const int ref, const int argCount,
-                   const i64 ownerObject, std::shared_ptr<TaskState> state)
-    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, ownerObject},
+                   TaskOwner belongsTo, std::shared_ptr<TaskState> state)
+    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, MOVE(belongsTo)},
       mState{MOVE(state)} {
   lua_setthreaddata(thread, &mContext);
 }
@@ -24,9 +24,9 @@ LuauTask::~LuauTask() {
 }
 
 TaskResult LuauTask::resume() {
-  // Cancelled, or the object it belongs to is gone: it ends here, at the wait it stopped in, without running again
+  // Cancelled, or the object or task it belongs to is gone: it ends here, at the wait it stopped in, without running again
   if (mState->cancelled) return {TaskStatus::Finished, {}};
-  if (mContext.ownerObject >= 0 && !mRuntime.ownerAlive(mContext.ownerObject)) return {TaskStatus::Finished, {}};
+  if (!mRuntime.ownerAlive(mContext.belongsTo)) return {TaskStatus::Finished, {}};
 
   if (mWait > 0) {
     --mWait;
@@ -68,6 +68,13 @@ TaskResult LuauTask::resume() {
     return {TaskStatus::Failed, MOVE(text)};
   }
   }
+}
+
+bool LuauRuntime::ownerAlive(const TaskOwner &belongsTo) const {
+  // A task that is done, or cancelled (it ends at its next resume), is gone. A task ends as soon as its step returns, so a task that
+  // belongs to it and runs later in the same tick already sees that.
+  if (belongsTo.task && (belongsTo.task->done || belongsTo.task->cancelled)) return false;
+  return belongsTo.object < 0 || ownerAlive(belongsTo.object);
 }
 
 TaskGroup *LuauRuntime::currentGroup(lua_State *L) {
@@ -112,14 +119,14 @@ int taskHandleToString(lua_State *L) {
 }
 } // namespace
 
-void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, const i64 ownerObject, const bool pushHandle) {
+void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, const TaskOwner &belongsTo, const bool pushHandle) {
   lua_State *thread = lua_newthread(from);
   const int ref = lua_ref(from, -1);
   lua_pop(from, 1);
   lua_xmove(from, thread, count); // the function and its arguments
 
   auto state = std::make_shared<TaskState>();
-  owner.tasks().add(std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, ownerObject, state));
+  owner.tasks().add(std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, belongsTo, state));
   if (pushHandle) pushTaskHandle(from, MOVE(state));
 }
 
@@ -130,37 +137,56 @@ ThreadContext &requireContext(lua_State *L, const char *what) {
   return *context;
 }
 
+// What a task can belong to, from a script: an object's number (the host's owner check knows them: the engine's stage and drawn
+// objects) or a task handle.
+TaskOwner checkOwner(lua_State *L, const int index) {
+  if (lua_isuserdata(L, index)) return {-1, *static_cast<TaskStateRef *>(luaL_checkudata(L, index, TASK_METATABLE))};
+  if (lua_type(L, index) != LUA_TNUMBER) luaL_typeerror(L, index, "object number or task");
+  return {static_cast<i64>(lua_tonumber(L, index)), nullptr};
+}
+
 // task.spawn(f, ...): a new task running f(...) next to the others, first running on the next frame. Returns its handle. A task
-// spawned by a task that belongs to an object belongs to that object too.
+// spawned by a task that belongs to an object or a task belongs to that one too.
 int taskSpawn(lua_State *L) {
   luaL_checktype(L, 1, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawn");
-  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), context.ownerObject, true);
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), context.belongsTo, true);
   return 1;
 }
 
-// task.spawnFor(object, f, ...): task.spawn for a task that belongs to `object` (a number the host's owner check knows: the engine's
-// stage and drawn objects): it ends, at the wait it is in, once the object is gone, and so do the tasks it spawns. Returns its handle.
+// task.spawnFor(owner, f, ...): task.spawn for a task that belongs to `owner`, an object's number or a task: it ends, at the wait it
+// is in, once that is gone, and so do the tasks it spawns. Returns its handle.
 int taskSpawnFor(lua_State *L) {
-  const i64 object = static_cast<i64>(luaL_checknumber(L, 1));
+  TaskOwner belongsTo = checkOwner(L, 1);
   luaL_checktype(L, 2, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawnFor");
   lua_remove(L, 1);
-  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), object, true);
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), belongsTo, true);
   return 1;
 }
 
-// task.setOwner(object): the running task belongs to `object` from now on (nil: to no object), in place of the one it had. If the
-// object is already gone the task waits here and ends, so the code after the call never runs without its owner.
+// task.setOwner(owner): the running task belongs to `owner` (an object's number or a task; nil: to nothing) from now on, in place of
+// what it belonged to. If that is already gone the task waits here and ends, so the code after the call never runs without its owner.
 int taskSetOwner(lua_State *L) {
   ThreadContext *context = contextOf(L);
   if (!context || !context->task) luaL_error(L, "task.setOwner can only be used inside a task");
-  context->ownerObject = lua_isnoneornil(L, 1) ? -1 : static_cast<i64>(luaL_checknumber(L, 1));
-  if (context->ownerObject >= 0 && !runtimeOf(L).ownerAlive(context->ownerObject)) {
+  TaskOwner belongsTo = lua_isnoneornil(L, 1) ? TaskOwner{} : checkOwner(L, 1);
+  if (belongsTo.task == context->task->state()) luaL_error(L, "a task cannot belong to itself");
+  context->belongsTo = MOVE(belongsTo);
+  if (!runtimeOf(L).ownerAlive(context->belongsTo)) {
     context->task->setWait(0);
     return lua_yield(L, 0); // the next resume sees the owner gone and ends the task
   }
   return 0;
+}
+
+// task.current(): the handle of the running task, to give the tasks it starts as their owner (task.spawnFor(task.current(), f)): they
+// end once it does.
+int taskCurrent(lua_State *L) {
+  ThreadContext *context = contextOf(L);
+  if (!context || !context->task) luaL_error(L, "task.current can only be used inside a task");
+  pushTaskHandle(L, context->task->state());
+  return 1;
 }
 
 // task.wait(n): n frames (default 1) pass before the task goes on. Whatever the call depth: the task's whole Luau stack is
@@ -199,7 +225,7 @@ int taskGroupSpawn(lua_State *L) {
   TaskGroup &group = checkGroup(L, 1);
   luaL_checktype(L, 2, LUA_TFUNCTION);
   lua_remove(L, 1);
-  runtimeOf(L).spawnTask(group, L, lua_gettop(L), -1, true);
+  runtimeOf(L).spawnTask(group, L, lua_gettop(L), {}, true);
   return 1;
 }
 
@@ -264,7 +290,7 @@ int scriptName(lua_State *L) {
 
 void luau::openTaskLibrary(lua_State *L) {
   const luaL_Reg task[] = {
-    {"spawn", taskSpawn},           {"spawnFor", taskSpawnFor},   {"setOwner", taskSetOwner}, {"wait", taskWait},           {"newGroup", taskNewGroup},
+    {"spawn", taskSpawn},           {"spawnFor", taskSpawnFor},   {"setOwner", taskSetOwner}, {"current", taskCurrent}, {"wait", taskWait},           {"newGroup", taskNewGroup},
     {"groupSpawn", taskGroupSpawn}, {"groupRun", taskGroupRun},   {"groupTick", taskGroupTick},
     {"groupCount", taskGroupCount}, {"groupStop", taskGroupStop}, {"groupDestroy", taskGroupDestroy},
     {nullptr, nullptr},

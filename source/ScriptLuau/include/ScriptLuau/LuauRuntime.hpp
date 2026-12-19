@@ -4,6 +4,7 @@
 #include "ScriptCore/TaskScheduler.hpp"
 
 #include <map>
+#include <memory>
 #include <unordered_map>
 
 struct lua_State;
@@ -12,7 +13,16 @@ namespace danmakufu {
 class LuauRuntime;
 namespace luau {
 struct BudgetScope;
-}
+struct TaskState;
+
+// What a task belongs to, if anything: an object (a number the host's owner check knows, see LuauRuntime::setOwnerCheck) or another
+// task (task.current()). Once the owner is gone the task ends at its first resume, without running again. The tasks it spawns
+// belong to the same owner.
+struct TaskOwner {
+  i64 object{-1};                  // -1: not an object
+  std::shared_ptr<TaskState> task; // null: not a task
+};
+} // namespace luau
 
 // A function the host adds to the scripts' world: it is called with the Luau state, reads its arguments from the stack and
 // returns how many results it pushed (the lua_CFunction convention).
@@ -162,9 +172,12 @@ public:
   [[nodiscard]] const path_t &root() const { return mFiles.policy().root(); }
 
   // Moves the `count` values on top of `from` (a function and its arguments) into a new coroutine and queues it as a task of
-  // `owner`. It first runs on the next tick. With an `ownerObject` (not -1) it ends at its first resume after that object is gone
-  // (see setOwnerCheck). Leaves the task's handle on `from` when `pushHandle`.
-  void spawnTask(TaskGroup &owner, lua_State *from, int count, i64 ownerObject = -1, bool pushHandle = false);
+  // `owner`. It first runs on the next tick. With a `belongsTo` it ends at its first resume after that object or task is gone (see
+  // setOwnerCheck). Leaves the task's handle on `from` when `pushHandle`.
+  void spawnTask(TaskGroup &owner, lua_State *from, int count, const luau::TaskOwner &belongsTo = {}, bool pushHandle = false);
+
+  // Whether what a task belongs to is still there (true for nothing)
+  [[nodiscard]] bool ownerAlive(const luau::TaskOwner &belongsTo) const;
 
   // How the runtime learns whether the object a task belongs to still exists (task.spawnFor). Without one, every owner counts
   // as alive.

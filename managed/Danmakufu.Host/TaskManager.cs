@@ -34,6 +34,9 @@ public sealed class TaskManager
     /// <summary>The scheduler of the task running now, if any (what <see cref="StgObject.Emit"/> adds its watcher to).</summary>
     internal static TaskManager? Current => s_advancing?.Manager;
 
+    /// <summary>The task running now, innermost (a branch of Wait.All/Any), if any: <see cref="TaskHandle.Current"/>.</summary>
+    internal static Routine? Running => s_advancing;
+
     /// <summary>A running task: the root routine, plus the routines it is currently inside of.</summary>
     internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, ITaskOwner? owner = null)
     {

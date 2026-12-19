@@ -11,11 +11,11 @@ namespace danmakufu::luau {
 class LuauTask;
 
 // What a Luau thread knows about where it is running, kept in the thread's user data: the script it belongs to, for a task the
-// task itself (task.wait needs it), and the object the task belongs to (-1 for none), which the tasks it spawns inherit.
+// task itself (task.wait needs it), and the object or task the task belongs to, which the tasks it spawns inherit.
 struct ThreadContext {
   TaskGroup *owner{nullptr};
   LuauTask *task{nullptr};
-  i64 ownerObject{-1};
+  TaskOwner belongsTo;
 };
 
 // What a task handle (the value task.spawn returns) shares with its task: it outlives the task, so a script can still ask a
@@ -45,9 +45,9 @@ private:
 // One task of a script: a Luau coroutine, resumed once per tick by the script's TaskScheduler.
 class LuauTask final : public ITask {
 public:
-  // `thread` already holds the function and its `argCount` arguments; `ref` anchors the thread in the registry. With an
-  // `ownerObject` (not -1) the task ends, without running again, at its first resume once that object is gone.
-  LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, int ref, int argCount, i64 ownerObject,
+  // `thread` already holds the function and its `argCount` arguments; `ref` anchors the thread in the registry. With a
+  // `belongsTo` the task ends, without running again, at its first resume once that object or task is gone.
+  LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, int ref, int argCount, TaskOwner belongsTo,
            std::shared_ptr<TaskState> state);
   ~LuauTask() override;
 
@@ -55,6 +55,9 @@ public:
 
   // Skips this many ticks before the next resume (task.wait(n) waits n frames: n - 1 are skipped).
   void setWait(const int frames) { mWait = frames; }
+
+  // What its handles share with it (task.current() makes one)
+  [[nodiscard]] const std::shared_ptr<TaskState> &state() const { return mState; }
 
 private:
   LuauRuntime &mRuntime;
