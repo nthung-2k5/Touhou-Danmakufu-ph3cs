@@ -39,7 +39,7 @@ public sealed class TextMenu
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = borderWidth,
         DrawLayer = Layers.Default.Menu,
-        Position = new Vector3(x, y, 0),
+        Position = new Vector2(x, y),
     };
 
     /// <summary>One frame of input: the chosen index, or -1 while still choosing.</summary>

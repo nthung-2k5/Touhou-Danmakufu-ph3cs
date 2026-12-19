@@ -79,7 +79,7 @@ public static class ReplayScenes
             glow.Visible = onPage > 0;
             if (onPage > 0)
             {
-                glow.Position = new Vector3(32, 64 + 16 * cursor, 0);
+                glow.Position = new Vector2(32, 64 + 16 * cursor);
                 string text = rows[cursor].Content;
                 if (text != shown) glow.Content = shown = text;
             }
@@ -187,7 +187,7 @@ public static class ReplayScenes
             if (cursor < 0) cursor = onPage - 1;
             else if (cursor >= onPage) cursor = 0;
 
-            glow.Position = new Vector3(64, 64 + 30 * cursor, 0);
+            glow.Position = new Vector2(64, 64 + 30 * cursor);
             string text = rows[cursor].Content;
             if (text != shown) glow.Content = shown = text;
 
@@ -243,12 +243,12 @@ public static class ReplayScenes
 
                 if (nameText.Content != name) nameText.Content = name;
                 caret.Visible = name.Length < MaxName;
-                caret.Position = new Vector3(160 + name.Length * 17, 96, 0);
+                caret.Position = new Vector2(160 + name.Length * 17, 96);
 
                 (int dx, int dy) = cellPad.Update();
                 cx = (cx + dx + GridColumns) % GridColumns;
                 cy = (cy + dy + CharRows.Length) % CharRows.Length;
-                cellGlow.Position = new Vector3(120 + cx * 24, 200 + cy * 24, 0);
+                cellGlow.Position = new Vector2(120 + cx * 24, 200 + cy * 24);
                 if (cellGlow.Content != cells[cy, cx].Content) cellGlow.Content = cells[cy, cx].Content;
 
                 yield return Wait.Frame;

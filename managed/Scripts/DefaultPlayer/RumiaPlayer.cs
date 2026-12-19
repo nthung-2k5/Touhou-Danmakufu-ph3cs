@@ -183,7 +183,7 @@ public sealed class RumiaPlayer : PlayerScript
                 }
 
                 ring.Color = new Rgb((byte)(192 * alpha), (byte)(192 * alpha), (byte)(255 * alpha));
-                ring.Position = new Vector3(Player.X, Player.Y, 0);
+                ring.Position = new Vector2(Player.X, Player.Y);
                 ring.AngleZ = angleRender;
                 frame++;
             }
@@ -212,8 +212,8 @@ public sealed class RumiaPlayer : PlayerScript
             alpha -= 8;
             byte v = (byte)Math.Clamp(alpha, 0, 255);
             flash.Color = new Rgb(v, v, v);
-            flash.Position = new Vector3(Player.X, Player.Y, 0);
-            flash.Scale = new Vector3(scale, scale, 1);
+            flash.Position = new Vector2(Player.X, Player.Y);
+            flash.Scale = new Vector2(scale, scale);
             yield return Wait.Frame;
         }
         flash.Delete();
@@ -302,7 +302,7 @@ public sealed class RumiaPlayer : PlayerScript
                 fan.AngleZ = angle;
 
                 Vector2 center = bomb.Slow ? bomb.Target : new Vector2(player.X, player.Y);
-                fan.Position = new Vector3(center.X, center.Y, 0);
+                fan.Position = new Vector2(center.X, center.Y);
                 area?.SetCircle(center.X, center.Y, bomb.Slow ? 81 : 256);
 
                 int a255 = (int)Math.Clamp(alpha, 0, 255);
@@ -375,8 +375,8 @@ public sealed class RumiaPlayer : PlayerScript
                 alpha += 5;
                 int v = (int)Math.Clamp(alpha, 0, 255);
                 line.SetVertexColor(0, v, 0, v);
-                line.Scale = new Vector3(scale, scale * 3, 1);
-                line.Position = new Vector3(bomb.Target.X, bomb.Target.Y, 0);
+                line.Scale = new Vector2(scale, scale * 3);
+                line.Position = new Vector2(bomb.Target.X, bomb.Target.Y);
                 yield return Wait.Frame;
             }
             line.Delete();

@@ -15,7 +15,7 @@ public static class DefaultEffects
         sprite.DrawLayer = Layers.Default.EffectsTop;
         sprite.BlendMode = BlendMode.AddRgb;
         sprite.DestRect = new RectF(-31, -31, 62, 62);
-        sprite.Position = new System.Numerics.Vector3(x, y, 0);
+        sprite.Position = new System.Numerics.Vector2(x, y);
 
         float scale = 0;
         float alpha = 255;
@@ -23,7 +23,7 @@ public static class DefaultEffects
         {
             byte c = (byte)Math.Clamp(alpha, 0, 255);
             sprite.Color = new Rgb(c, c, c);
-            sprite.Scale = new System.Numerics.Vector3(scale, scale, 1);
+            sprite.Scale = new System.Numerics.Vector2(scale, scale);
 
             scale += dScale;
             alpha -= dAlpha;

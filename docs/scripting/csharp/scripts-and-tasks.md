@@ -166,15 +166,16 @@ is awaited, yielded, given to `AddTask` or `Wait.All` like any other:
 
 ```csharp
 await title.TweenAlpha(0, 30, Ease.OutCubic);                           // part of this task: carries on once it is done
-title.TweenScale(new(1.1f, 1.1f, 1), 15).Repeat(-1).Yoyo().Start();      // a pulse: a task of its own that belongs to title
-await Wait.All(title.TweenAlpha(255, 20), title.TweenPosition(new(192, 100, 0), 40, Ease.InOutSine));
+title.TweenScale(new(1.1f, 1.1f), 15).Repeat(-1).Yoyo().Start();      // a pulse: a task of its own that belongs to title
+await Wait.All(title.TweenAlpha(255, 20), title.TweenPosition(new(192, 100), 40, Ease.InOutSine));
 await Boss.TweenAlpha(128, 30);                                          // a stage object's looks
 TaskHandle fadeIn = Tween.Value(0f, 1f, 60, v => volume = v).Start();
 ```
 
 - Drawn objects have `TweenAlpha`, `TweenColor`, `TweenScale`, `TweenPosition`, `TweenAngle`, `TweenAngleZ` and `TweenDrawOrder`, a
   `Text` also `TweenFontColorTop` and `TweenFontColorBottom`. Stage objects have `TweenAlpha`, `TweenColor`, `TweenScale` and
-  `TweenAngleZ` (they move by `MoveTo` and `Move`). `Tween.Value(from, to, frames, setter)` works on a `float`, `double`, `int`,
+  `TweenAngleZ` (they move by `MoveTo` and `Move`). `TweenPosition` and `TweenScale` take a `Vector2` on the objects drawn in 2D and a
+  `Vector3` on the ones in the 3D scene, like their `Position` and `Scale`. `Tween.Value(from, to, frames, setter)` works on a `float`, `double`, `int`,
   `Vector2/3/4`, `Rgb`, `Rgba` or `RectF`; whole numbers and colours are rounded (half to even).
 - Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one.
   The first step is made when the tween starts running: at once when awaited or yielded, the next frame from `AddTask` or `Start()`.

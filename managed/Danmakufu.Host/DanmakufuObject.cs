@@ -92,16 +92,6 @@ public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
     /// <summary>Wraps an object the engine already made; <paramref name="handle"/> is its number.</summary>
     protected DanmakufuObject(int handle) => Handle = handle;
 
-    /// <summary>ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D. 0, 0, 0 at first.</summary>
-    public Vector3 Position
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetPosition(Handle, value.X, value.Y, value.Z);
-        }
-    }
 
     /// <summary>ObjRender_SetAngleXYZ: the rotation about all three axes at once, in degrees (the same as setting <see cref="AngleX"/>, <see cref="AngleY"/> and <see cref="AngleZ"/>). 0, 0, 0 at first.</summary>
     public Vector3 Angle
@@ -143,16 +133,6 @@ public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
         }
     }
 
-    /// <summary>ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.</summary>
-    public Vector3 Scale
-    {
-        get;
-        set
-        {
-            field = value;
-            Dnh_Object_SetScale(Handle, value.X, value.Y, value.Z);
-        }
-    } = Vector3.One;
 
     /// <summary>ObjRender_SetColor: the colour the picture is multiplied by. White (255, 255, 255) at first, which leaves it as it is.</summary>
     public Rgb Color
@@ -256,8 +236,8 @@ public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
     } = true;
 
     /// <summary>
-    /// ObjRender_SetRelativeObject: draws this object relative to another one, its <see cref="Position"/>, <see cref="Angle"/> and
-    /// <see cref="Scale"/> taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once
+    /// ObjRender_SetRelativeObject: draws this object relative to another one, its position, <see cref="Angle"/> and
+    /// scale taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once
     /// the other object is deleted this one is drawn as if it had none; null detaches it. Null at first.
     /// </summary>
     public DanmakufuObject? RelativeObject

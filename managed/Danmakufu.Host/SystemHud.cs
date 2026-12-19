@@ -41,7 +41,7 @@ internal sealed class SystemHud
             _list.SetTexture(Dir + "Default_SystemDigit.png");
             _list.BlendMode = BlendMode.AddRgb;
             _list.DrawLayer = drawLayer;
-            _list.Position = new System.Numerics.Vector3(0, y, 0);
+            _list.Position = new System.Numerics.Vector2(0, y);
         }
 
         /// <summary>Rebuilds the quads for <paramref name="value"/>, zero-padded to the row width.</summary>
@@ -60,7 +60,7 @@ internal sealed class SystemHud
 
             for (int i = 0; i < _count; i++)
             {
-                _list.Position = new System.Numerics.Vector3(_x + i * 14, _list.Position.Y, 0);
+                _list.Position = new System.Numerics.Vector2(_x + i * 14, _list.Position.Y);
                 _list.SourceRect = new RectF(digits[i] * DigitCellWidth, 0, DigitCellWidth, DigitCellHeight);
                 _list.DestRect = new RectF(0, 0, 16, 24);
                 _list.AddVertex();
@@ -176,7 +176,7 @@ internal sealed class SystemHud
         FontBorderColor = new Rgb(255, 255, 255),
         FontBorderWidth = 1,
         DrawLayer = Layers.Default.Effects,
-        Position = new System.Numerics.Vector3(x, y, 0),
+        Position = new System.Numerics.Vector2(x, y),
     };
 
     private static void Label(string text, int y)
@@ -192,7 +192,7 @@ internal sealed class SystemHud
             FontBorderColor = new Rgb(128, 128, 128),
             FontBorderWidth = 2,
             DrawLayer = Layers.Default.Panel,
-            Position = new System.Numerics.Vector3(428, y, 0),
+            Position = new System.Numerics.Vector2(428, y),
         };
     }
 }

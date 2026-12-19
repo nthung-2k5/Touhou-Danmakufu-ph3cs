@@ -8,8 +8,8 @@ namespace Danmakufu.Host;
 /// is a routine, so it runs the way every routine does:
 /// <code>
 /// yield return title.TweenAlpha(0, 30, Ease.OutCubic);                    // in this task: carries on once it is done
-/// title.TweenScale(new(2, 2, 1), 30).Delay(10).Start();                     // a task of its own, alongside (it belongs to title)
-/// yield return Wait.All(title.TweenAlpha(0, 30), title.TweenPosition(new(0, 40, 0), 30));
+/// title.TweenScale(new(2, 2), 30).Delay(10).Start();                        // a task of its own, alongside (it belongs to title)
+/// yield return Wait.All(title.TweenAlpha(0, 30), title.TweenPosition(new(0, 40), 30));
 /// TaskHandle music = Tween.Value(0f, 1f, 60, v => volume = v, Ease.InOutSine).Start();
 /// yield return Boss.TweenAlpha(128, 30);                                    // a stage object's looks
 /// </code>

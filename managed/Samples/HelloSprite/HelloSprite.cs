@@ -10,13 +10,9 @@ namespace HelloSprite;
 [Script(ScriptType.Single, Title = "HelloSprite (C#)", Text = "Orbiting sprites: the C# scripting proof of concept.", Stage = false)]
 public sealed class HelloSpriteScript : DanmakufuScript
 {
-    private const float CenterX = 240, CenterY = 240;
+    private static readonly Vector2 Center = new(240, 240);
 
-    private static Vector3 OrbitPosition(float degrees, float radius)
-    {
-        var (sin, cos) = MathDeg.SinCos(degrees);
-        return new Vector3(CenterX + cos * radius, CenterY + sin * radius, 0);
-    }
+    private static Vector2 OrbitPosition(float degrees, float radius) => Center + MathDeg.Direction(degrees, radius);
 
     private Sprite2D NewSprite()
     {

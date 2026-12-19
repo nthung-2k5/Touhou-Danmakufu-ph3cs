@@ -5,14 +5,12 @@
 --     local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMode.AddRgb }
 --     sprite:setTexture("script/foo/foo.png")
 --     sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
---     sprite.position = Types.vec3(x, y, 0)
+--     sprite.position = Types.vec2(x, y)
 local Types = require("@std/types")
 
 export type DanmakufuObject = {
   --- The engine's number for the object.
   handle: number,
-  --- Where it is drawn: pixels for 2D objects, world units in 3D. Default 0, 0, 0.
-  position: Types.Vec3,
   --- Rotation about the X axis, in degrees. Default 0.
   angleX: number,
   --- Rotation about the Y axis, in degrees. Default 0.
@@ -21,8 +19,6 @@ export type DanmakufuObject = {
   angleZ: number,
   --- All three axes at once, in degrees. Default 0, 0, 0.
   angle: Types.Vec3,
-  --- The size factor along each axis. Default 1, 1, 1.
-  scale: Types.Vec3,
   --- The colour the picture is multiplied by. Default white (255, 255, 255), which leaves it as it is.
   color: Types.Rgb,
   --- 0 (invisible) to 255 (opaque). Default 255.
@@ -66,6 +62,23 @@ export type DanmakufuObject = {
 }
 
 --- A drawn object that shows a picture: all but Mesh (its textures come from its model file) and Text (it draws its letters).
+--- Where an object drawn in 2D is and its size (Sprite2D, SpriteList2D, Primitive2D, Text, ParticleList2D). It is drawn flat, so it
+--- has no depth: a z given anyway is left out.
+export type Placed2D = {
+  --- Where it is drawn, in pixels of its layer (frame pixels in the stage frame). Default 0, 0.
+  position: Types.Vec2,
+  --- The size factor across and down. Default 1, 1.
+  scale: Types.Vec2,
+}
+
+--- Where an object in the 3D scene is and its size (Sprite3D, Primitive3D, Mesh, Trajectory3D, ParticleList3D).
+export type Placed3D = {
+  --- Where it is, in world units. Default 0, 0, 0.
+  position: Types.Vec3,
+  --- The size factor along each axis. Default 1, 1, 1.
+  scale: Types.Vec3,
+}
+
 export type TexturedObject = DanmakufuObject & {
   --- ObjPrim_SetTexture: the picture file the object draws (loaded now if it was not loaded before), or a render target ("__" names).
   setTexture: (self: TexturedObject, path: string) -> (),
@@ -103,12 +116,14 @@ export type QuadObject = TexturedObject & {
 
 --- What the creators take: any property of the object being made. What is left out keeps its default (see DanmakufuObject and the object's own type).
 export type ObjectOptions = {
-  position: Types.Vec3?,
+  --- {x, y} for a 2D object, {x, y, z} for a 3D one.
+  position: (Types.Vec2 | Types.Vec3)?,
   angleX: number?,
   angleY: number?,
   angleZ: number?,
   angle: Types.Vec3?,
-  scale: Types.Vec3?,
+  --- {x, y} for a 2D object, {x, y, z} for a 3D one.
+  scale: (Types.Vec2 | Types.Vec3)?,
   color: Types.Rgb?,
   alpha: number?,
   blendMode: number?,
@@ -126,7 +141,7 @@ export type ObjectOptions = {
 }
 
 --- A textured quad.
-export type Sprite2D = QuadObject & {
+export type Sprite2D = QuadObject & Placed2D & {
   --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
   --- Where it is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
@@ -189,13 +204,16 @@ export type Primitive = TexturedObject & {
 }
 
 --- A primitive in the 3D world.
-export type Primitive3D = Primitive & DepthSettings & {
+--- A primitive drawn in 2D.
+export type Primitive2D = Primitive & Placed2D
+
+export type Primitive3D = Primitive & DepthSettings & Placed3D & {
   --- The vertices' normals, for lighting: {0, 0, 1} at first.
   normals: VertexArray<Types.Vec3>,
 }
 
 --- A static 3D model.
-export type Mesh = DanmakufuObject & DepthSettings & {
+export type Mesh = DanmakufuObject & DepthSettings & Placed3D & {
   --- The model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world (write-only). Default false.
   coordinate2D: boolean,
   --- Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself.
@@ -204,7 +222,7 @@ export type Mesh = DanmakufuObject & DepthSettings & {
 
 --- A batch of sprites sharing one texture and one draw call. Set position, angleZ, scale and colour, then addVertex() to bake the
 --- current transform into the next quad; repeat; call clearVertexCount() each frame before baking them again.
-export type SpriteList2D = QuadObject & {
+export type SpriteList2D = QuadObject & Placed2D & {
   --- The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex.
   sourceRect: Types.Rect,
   --- Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
@@ -220,7 +238,7 @@ export type SpriteList2D = QuadObject & {
 }
 
 --- A textured quad in the 3D world.
-export type Sprite3D = QuadObject & DepthSettings & {
+export type Sprite3D = QuadObject & DepthSettings & Placed3D & {
   --- The part of the texture shown, in pixels. Default the whole texture.
   sourceRect: Types.Rect,
   --- The quad's corners in the object's own space. Default as large as sourceRect (0, 0, width, height), one world unit for each pixel; 0, 0, 1, 1 without a texture.
@@ -230,7 +248,7 @@ export type Sprite3D = QuadObject & DepthSettings & {
 }
 
 --- The path of a moving point, drawn as a ribbon: every frame it records where the object is (position) and draws a ribbon through the recorded points, oldest to newest. A texture can be put on it (setTexture).
-export type Trajectory3D = TexturedObject & DepthSettings & {
+export type Trajectory3D = TexturedObject & DepthSettings & Placed3D & {
   --- ObjTrajectory3D_SetInitialPoint: the two points the ribbon starts from, before the object has moved.
   setInitialLine: (self: Trajectory3D, first: Types.Vec3, second: Types.Vec3) -> (),
   --- How many points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived (read-only).
@@ -263,11 +281,14 @@ export type ParticleList = QuadObject & {
   ) -> (),
 }
 
+--- A particle list drawn in 2D.
+export type ParticleList2D = ParticleList & Placed2D
+
 --- A particle list in the 3D world.
-export type ParticleList3D = ParticleList & DepthSettings
+export type ParticleList3D = ParticleList & DepthSettings & Placed3D
 
 --- Laid-out text (one sprite per glyph, so it has no setTexture).
-export type Text = DanmakufuObject & {
+export type Text = DanmakufuObject & Placed2D & {
   --- The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). Default "".
   content: string,
   --- The height of the letters, in pixels. Default 20.
@@ -325,13 +346,13 @@ export type Text = DanmakufuObject & {
 
 local Objects = {
   Sprite2D = {} :: { new: (options: ObjectOptions?) -> Sprite2D },
-  Primitive2D = {} :: { new: (options: ObjectOptions?) -> Primitive },
+  Primitive2D = {} :: { new: (options: ObjectOptions?) -> Primitive2D },
   Primitive3D = {} :: { new: (options: ObjectOptions?) -> Primitive3D },
   Mesh = {} :: { new: (options: ObjectOptions?) -> Mesh },
   SpriteList2D = {} :: { new: (options: ObjectOptions?) -> SpriteList2D },
   Sprite3D = {} :: { new: (options: ObjectOptions?) -> Sprite3D },
   Trajectory3D = {} :: { new: (options: ObjectOptions?) -> Trajectory3D },
-  ParticleList2D = {} :: { new: (options: ObjectOptions?) -> ParticleList },
+  ParticleList2D = {} :: { new: (options: ObjectOptions?) -> ParticleList2D },
   ParticleList3D = {} :: { new: (options: ObjectOptions?) -> ParticleList3D },
   Text = {} :: { new: (options: ObjectOptions?) -> Text },
 }

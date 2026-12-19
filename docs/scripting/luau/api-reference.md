@@ -870,19 +870,17 @@ optional table of properties to start with:
 local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMode.AddRgb }
 sprite:setTexture("script/foo/foo.png")
 sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
-sprite.position = Types.vec3(x, y, 0)
+sprite.position = Types.vec2(x, y)
 
 ### Type `DanmakufuObject`
 
 | field | type | |
 | --- | --- | --- |
 | `handle` | `number` | The engine's number for the object. |
-| `position` | `Types.Vec3` | Where it is drawn: pixels for 2D objects, world units in 3D. Default 0, 0, 0. |
 | `angleX` | `number` | Rotation about the X axis, in degrees. Default 0. |
 | `angleY` | `number` | Rotation about the Y axis, in degrees. Default 0. |
 | `angleZ` | `number` | Rotation about the Z axis, in degrees: for a 2D object, its turn on screen (clockwise). Default 0. |
 | `angle` | `Types.Vec3` | All three axes at once, in degrees. Default 0, 0, 0. |
-| `scale` | `Types.Vec3` | The size factor along each axis. Default 1, 1, 1. |
 | `color` | `Types.Rgb` | The colour the picture is multiplied by. Default white (255, 255, 255), which leaves it as it is. |
 | `alpha` | `number` | 0 (invisible) to 255 (opaque). Default 255. |
 | `blendMode` | `number` | An Enums.BlendMode. Default Alpha. |
@@ -905,9 +903,25 @@ sprite.position = Types.vec3(x, y, 0)
 | `bringInFrontOf` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just in front of `target`, another render object, joining its layer and its drawOrder. Done once: it does not follow the target afterwards. |
 | `sendBehind` | `(self: DanmakufuObject, target: DanmakufuObject) -> ()` | Just behind `target`, another render object, joining its layer and its drawOrder. Done once. |
 
-### Type `TexturedObject` (also everything in `DanmakufuObject`)
+### Type `Placed2D`
 
-A drawn object that shows a picture: all but Mesh (its textures come from its model file) and Text (it draws its letters).
+A drawn object that shows a picture: all but Mesh (its textures come from its model file) and Text (it draws its letters). Where an object drawn in 2D is and its size (Sprite2D, SpriteList2D, Primitive2D, Text, ParticleList2D). It is drawn flat, so it has no depth: a z given anyway is left out.
+
+| field | type | |
+| --- | --- | --- |
+| `position` | `Types.Vec2` | Where it is drawn, in pixels of its layer (frame pixels in the stage frame). Default 0, 0. |
+| `scale` | `Types.Vec2` | The size factor across and down. Default 1, 1. |
+
+### Type `Placed3D`
+
+Where an object in the 3D scene is and its size (Sprite3D, Primitive3D, Mesh, Trajectory3D, ParticleList3D).
+
+| field | type | |
+| --- | --- | --- |
+| `position` | `Types.Vec3` | Where it is, in world units. Default 0, 0, 0. |
+| `scale` | `Types.Vec3` | The size factor along each axis. Default 1, 1, 1. |
+
+### Type `TexturedObject` (also everything in `DanmakufuObject`)
 
 | field | type | |
 | --- | --- | --- |
@@ -944,12 +958,12 @@ What the creators take: any property of the object being made. What is left out 
 
 | field | type | |
 | --- | --- | --- |
-| `position` | `Types.Vec3?` |  |
+| `position` | `(Types.Vec2 \| Types.Vec3)?` | {x, y} for a 2D object, {x, y, z} for a 3D one. |
 | `angleX` | `number?` |  |
 | `angleY` | `number?` |  |
 | `angleZ` | `number?` |  |
 | `angle` | `Types.Vec3?` |  |
-| `scale` | `Types.Vec3?` |  |
+| `scale` | `(Types.Vec2 \| Types.Vec3)?` | {x, y} for a 2D object, {x, y, z} for a 3D one. |
 | `color` | `Types.Rgb?` |  |
 | `alpha` | `number?` |  |
 | `blendMode` | `number?` |  |
@@ -1020,9 +1034,11 @@ A mesh whose vertices a script edits (2D or 3D). prim[i] is vertex i counted fro
 | `getVertexAlpha` | `(self: Primitive, index: number) -> number?` |  |
 | `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color). |
 
-### Type `Primitive3D` (also everything in `Primitive`)
+### Type `Primitive2D` (also everything in `Primitive`)
 
-A primitive in the 3D world.
+A primitive in the 3D world. A primitive drawn in 2D.
+
+### Type `Primitive3D` (also everything in `Primitive`)
 
 | field | type | |
 | --- | --- | --- |
@@ -1088,6 +1104,10 @@ One quad drawn many times in one call. Describe the quad once (sourceRect and de
 | `color` | `Types.Rgb?` |  |
 | `alpha` | `number?` |  |
 | `extra` | `Types.Vec3?` |  |
+
+### Type `ParticleList2D` (also everything in `ParticleList`)
+
+A particle list drawn in 2D.
 
 ### Type `ParticleList3D` (also everything in `ParticleList`)
 
@@ -2163,6 +2183,7 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 - `Types.rectFromLTRB(left: number, top: number, right: number, bottom: number): Rect` - The old script API's rectangle convention: left, top, right, bottom.
 - `Types.rgb(r: number, g: number?, b: number?): Rgb` - A colour {r, g, b}, each 0-255. With one number, a grey: Types.rgb(128) is {128, 128, 128}.
 - `Types.rgba(r: number, g: number?, b: number?, a: number?): Rgba` - A colour with alpha {r, g, b, a}, each 0-255 (a defaults to 255, opaque). With one number, every part that number, alpha included: Types.rgba(0) is transparent.
+- `Types.vec2(x: number, y: number): Vec2` - A vector {x, y}: a 2D object's position or scale.
 - `Types.vec3(x: number, y: number?, z: number?): Vec3` - A vector {x, y, z}; z defaults to 0.
 - `Types.uv(u: number, v: number): Uv` - Texture coordinates {u, v}, as 0..1 fractions of the texture's width and height.
 - `Types.roundEven(value: number): number` - Rounds half to even, as the host's Math.Round does (math.floor(x + 0.5) rounds halves up).
@@ -2176,6 +2197,10 @@ Plain value helpers: rectangles, colours and 3D vectors are tables with named fi
 ### Type `Rgba`
 
 A colour with alpha (0 invisible, 255 opaque).
+
+### Type `Vec2`
+
+Where a 2D object is, or its size factor across and down.
 
 ### Type `Vec3`
 

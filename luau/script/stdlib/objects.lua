@@ -65,6 +65,23 @@ property(DanmakufuObject, "angle",
 pushedProperty(DanmakufuObject, "scale", function() return vec3(1, 1, 1) end,
   function(handle, v) native.Dnh_Object_SetScale(handle, v.x, v.y, v.z or 1) end)
 
+-- The kinds drawn in 2D (Sprite2D, SpriteList2D, Primitive2D, Text, ParticleList2D) are placed with {x, y}: they are drawn flat, so a
+-- depth would change nothing, and the engine is given z = 0 and a z scale of 1 whatever z a table has.
+local function placed2D(class)
+  property(class, "position",
+    function(self) return rawget(self, "_position") or Types.vec2(0, 0) end,
+    function(self, v)
+      rawset(self, "_position", Types.vec2(v.x, v.y))
+      native.Dnh_Object_SetPosition(self.handle, v.x, v.y, 0)
+    end)
+  property(class, "scale",
+    function(self) return rawget(self, "_scale") or Types.vec2(1, 1) end,
+    function(self, v)
+      rawset(self, "_scale", Types.vec2(v.x, v.y))
+      native.Dnh_Object_SetScale(self.handle, v.x, v.y, 1)
+    end)
+end
+
 pushedProperty(DanmakufuObject, "color", function() return Types.rgb(255, 255, 255) end,
   function(handle, v) native.Dnh_Object_SetColor(handle, v.r, v.g, v.b) end)
 
@@ -256,6 +273,7 @@ local Sprite2D = Class.define(QuadObject)
 Objects.Sprite2D = Sprite2D
 
 function Sprite2D.new(options) return make(Sprite2D, native.Dnh_Sprite2D_Create(), options) end
+placed2D(Sprite2D)
 
 spriteRects(Sprite2D, native.Dnh_Sprite2D_SetSourceRect, native.Dnh_Sprite2D_SetDestRect)
 
@@ -481,6 +499,7 @@ end
 local Primitive2D = Class.define(PrimitiveBase)
 Objects.Primitive2D = Primitive2D
 function Primitive2D.new(options) return make(Primitive2D, native.Dnh_Primitive2D_Create(), options) end
+placed2D(Primitive2D)
 
 local Primitive3D = Class.define(PrimitiveBase)
 Objects.Primitive3D = Primitive3D
@@ -512,6 +531,7 @@ local SpriteList2D = Class.define(QuadObject)
 Objects.SpriteList2D = SpriteList2D
 
 function SpriteList2D.new(options) return make(SpriteList2D, native.Dnh_SpriteList2D_Create(), options) end
+placed2D(SpriteList2D)
 
 spriteRects(SpriteList2D, native.Dnh_SpriteList2D_SetSourceRect, native.Dnh_SpriteList2D_SetDestRect)
 
@@ -615,6 +635,7 @@ function ParticleList2D.new(options)
   rawset(object, "_is3D", 0)
   return applyOptions(object, options)
 end
+placed2D(ParticleList2D)
 
 local ParticleList3D = Class.define(ParticleListBase)
 Objects.ParticleList3D = ParticleList3D
@@ -634,6 +655,7 @@ local Text = Class.define(DanmakufuObject)
 Objects.Text = Text
 
 function Text.new(options) return make(Text, native.Dnh_Text_Create(), options) end
+placed2D(Text)
 
 local function colorSetter(push)
   return function(handle, v) push(handle, v.r, v.g, v.b) end

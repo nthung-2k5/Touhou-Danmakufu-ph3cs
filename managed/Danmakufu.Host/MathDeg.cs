@@ -8,7 +8,7 @@ namespace Danmakufu.Host;
 /// turn is 360. <c>MathDeg.Cos(90)</c> is exactly 0 and <c>MathDeg.Sin(180)</c> exactly 0 (they are computed in half-turns, not
 /// through an inexact radian value).
 /// <code>
-/// sprite.Position = new Vector3(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius, 0);
+/// sprite.Position = new Vector2(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius);
 /// float toPlayer = MathDeg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
 /// </code>
 /// <see cref="Deg"/> is the same on <see cref="double"/>, for code that wants the old language's exact precision.

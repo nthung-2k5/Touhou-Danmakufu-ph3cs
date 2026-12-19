@@ -6,13 +6,13 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
 **Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
 
-**Interfaces:** [ITaskOwner](#itaskowner)
+**Interfaces:** [IObject2D](#iobject2d), [IObject3D](#iobject3d), [ITaskOwner](#itaskowner)
 
 **Delegates:** [Easing](#easing)
 
@@ -1862,16 +1862,6 @@ public bool IsDeleted { get; }
 
 Obj_IsDeleted: true once the object was deleted, by [`Delete`](#danmakufuobject-delete) (or `Dispose`) or at the end of the stage. The tasks and connections that belong to it end then (see [`ITaskOwner`](#itaskowner)).
 
-<a id="danmakufuobject-position"></a>
-
-#### Position
-
-```csharp
-public Vector3 Position { get; set; }
-```
-
-ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in the stage frame, world units in 3D. 0, 0, 0 at first.
-
 <a id="danmakufuobject-relativeobject"></a>
 
 #### RelativeObject
@@ -1880,17 +1870,7 @@ ObjRender_SetPosition: where the object is drawn: frame pixels for 2D objects in
 public DanmakufuObject? RelativeObject { get; set; }
 ```
 
-ObjRender_SetRelativeObject: draws this object relative to another one, its [`Position`](#danmakufuobject-position), [`Angle`](#danmakufuobject-angle) and [`Scale`](#danmakufuobject-scale) taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once the other object is deleted this one is drawn as if it had none; null detaches it. Null at first.
-
-<a id="danmakufuobject-scale"></a>
-
-#### Scale
-
-```csharp
-public Vector3 Scale { get; set; }
-```
-
-ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
+ObjRender_SetRelativeObject: draws this object relative to another one, its position, [`Angle`](#danmakufuobject-angle) and scale taken in the other's place, turn and size every frame (a trail following a moving sprite, for instance). Once the other object is deleted this one is drawn as if it had none; null detaches it. Null at first.
 
 <a id="danmakufuobject-visible"></a>
 
@@ -2089,38 +2069,6 @@ A tween of [`DrawOrder`](#danmakufuobject-draworder): the object passes the othe
 **Parameters:**
 
 - `to`: The draw order to reach.
-- `frames`: How many frames it takes.
-- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
-
-<a id="danmakufuobject-tweenposition"></a>
-
-#### TweenPosition
-
-```csharp
-public Tween<Vector3> TweenPosition(Vector3 to, int frames, Easing? ease = null)
-```
-
-A tween of [`Position`](#danmakufuobject-position): `yield return sprite.TweenPosition(new(192, 100, 0), 60, Ease.InOutSine);`
-
-**Parameters:**
-
-- `to`: Where to go.
-- `frames`: How many frames it takes.
-- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
-
-<a id="danmakufuobject-tweenscale"></a>
-
-#### TweenScale
-
-```csharp
-public Tween<Vector3> TweenScale(Vector3 to, int frames, Easing? ease = null)
-```
-
-A tween of [`Scale`](#danmakufuobject-scale): `yield return sprite.TweenScale(new(2, 2, 1), 30, Ease.OutBack);`
-
-**Parameters:**
-
-- `to`: The size factor to reach along each axis.
 - `frames`: How many frames it takes.
 - `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
 
@@ -4660,6 +4608,74 @@ public override string ToString()
 
 The action's name and its virtual key, for logs.
 
+<a id="iobject2d"></a>
+
+## IObject2D
+
+```csharp
+public interface IObject2D
+```
+
+**Interface**
+
+A drawn object placed in 2D: [`Sprite2D`](#sprite2d), [`SpriteList2D`](#spritelist2d), [`Primitive2D`](#primitive2d), [`Text`](#text) and [`ParticleList2D`](#particlelist2d). Code for any of them can take an `IObject2D`; [`PlacementTweens`](#placementtweens) tweens them.
+
+### Properties
+
+<a id="iobject2d-position"></a>
+
+#### Position
+
+```csharp
+Vector2 Position { get; set; }
+```
+
+Where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="iobject2d-scale"></a>
+
+#### Scale
+
+```csharp
+Vector2 Scale { get; set; }
+```
+
+The size factor across and down (1 is the natural size). 1, 1 at first.
+
+<a id="iobject3d"></a>
+
+## IObject3D
+
+```csharp
+public interface IObject3D
+```
+
+**Interface**
+
+A drawn object placed in the 3D scene: [`Sprite3D`](#sprite3d), [`Primitive3D`](#primitive3d), [`Mesh`](#mesh), [`Trajectory3D`](#trajectory3d) and [`ParticleList3D`](#particlelist3d).
+
+### Properties
+
+<a id="iobject3d-position"></a>
+
+#### Position
+
+```csharp
+Vector3 Position { get; set; }
+```
+
+Where the object is, in world units (pixels for a [`Mesh`](#mesh) drawn with `Coordinate2D`). 0, 0, 0 at first.
+
+<a id="iobject3d-scale"></a>
+
+#### Scale
+
+```csharp
+Vector3 Scale { get; set; }
+```
+
+The size factor along each axis (1 is the natural size). 1, 1, 1 at first.
+
 <a id="itaskowner"></a>
 
 ## ITaskOwner
@@ -5696,7 +5712,7 @@ public static class MathDeg
 Trigonometry in degrees, on `Single`: what the engine itself works in (`Position`, `AngleZ`, speeds), so there is nothing to cast. Like the old script language's `sin`/`cos`/`atan2`, angles are degrees and a full turn is 360. `MathDeg.Cos(90)` is exactly 0 and `MathDeg.Sin(180)` exactly 0 (they are computed in half-turns, not through an inexact radian value).
 
 ```csharp
-sprite.Position = new Vector3(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius, 0);
+sprite.Position = new Vector2(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius);
 float toPlayer = MathDeg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
 ```
 
@@ -5856,10 +5872,10 @@ Degrees to radians, for an API that wants them.
 ## Mesh
 
 ```csharp
-public sealed class Mesh : DanmakufuObject
+public sealed class Mesh : DanmakufuObject, IObject3D
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject)
+**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements [`IObject3D`](#iobject3d)
 
 A 3D model (the old `ObjMesh_*` functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads; Metasequoia .mqo files are not read (convert them, for example with the engine's `tools/mqo2obj.py`). Its textures come from the model file, so it has no `SetTexture`.
 
@@ -5896,6 +5912,26 @@ public CullMode CullingMode { get; set; }
 ```
 
 ObjRender_SetCullingMode: which sides of its triangles are not drawn. [`CullMode.None`](#cullmode-none) at first.
+
+<a id="mesh-position"></a>
+
+#### Position
+
+```csharp
+public Vector3 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is, in world units. 0, 0, 0 at first.
+
+<a id="mesh-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector3 Scale { get; set; }
+```
+
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
 
 <a id="mesh-ztest"></a>
 
@@ -6092,10 +6128,10 @@ A constant.
 ## ParticleList2D
 
 ```csharp
-public sealed class ParticleList2D : ParticleListBase
+public sealed class ParticleList2D : ParticleListBase, IObject2D
 ```
 
-**Class** · base [`ParticleListBase`](#particlelistbase)
+**Class** · base [`ParticleListBase`](#particlelistbase) · implements [`IObject2D`](#iobject2d)
 
 Many copies of one quad drawn in 2D in one go, each with its own colour, position, scale and angle (`ObjParticleList`, 2D).
 
@@ -6111,15 +6147,37 @@ public ParticleList2D()
 
 ObjParticleList_Create(OBJ_PARTICLE_LIST_2D): makes an empty 2D particle list.
 
+### Properties
+
+<a id="particlelist2d-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="particlelist2d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector2 Scale { get; set; }
+```
+
+ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1, 1 at first.
+
 <a id="particlelist3d"></a>
 
 ## ParticleList3D
 
 ```csharp
-public sealed class ParticleList3D : ParticleListBase
+public sealed class ParticleList3D : ParticleListBase, IObject3D
 ```
 
-**Class** · base [`ParticleListBase`](#particlelistbase)
+**Class** · base [`ParticleListBase`](#particlelistbase) · implements [`IObject3D`](#iobject3d)
 
 Many copies of one quad drawn in the 3D scene in one go (`ObjParticleList`, 3D).
 
@@ -6146,6 +6204,26 @@ public CullMode CullingMode { get; set; }
 ```
 
 ObjRender_SetCullingMode: which side of each particle's quad is not drawn. [`CullMode.None`](#cullmode-none) at first.
+
+<a id="particlelist3d-position"></a>
+
+#### Position
+
+```csharp
+public Vector3 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is, in world units. 0, 0, 0 at first.
+
+<a id="particlelist3d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector3 Scale { get; set; }
+```
+
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
 
 <a id="particlelist3d-ztest"></a>
 
@@ -6501,6 +6579,92 @@ The shape a [`PatternShot`](#patternshot) fires (the old `PATTERN_*` constants).
 | <a id="patterntype-lineaimed"></a>`LineAimed` | `14` | Line, its base angle measured from the line to the player (`PATTERN_LINE_AIMED`). |
 | <a id="patterntype-rose"></a>`Rose` | `15` | A rose curve (`PATTERN_ROSE`). |
 | <a id="patterntype-roseaimed"></a>`RoseAimed` | `16` | Rose, its base angle measured from the line to the player (`PATTERN_ROSE_AIMED`). |
+
+<a id="placementtweens"></a>
+
+## PlacementTweens
+
+```csharp
+public static class PlacementTweens
+```
+
+**Static class**
+
+The tweens of [`IObject2D.Position`](#iobject2d-position) and [`IObject2D.Scale`](#iobject2d-scale) (and their 3D twins): like the other tweens of a drawn object ([`DanmakufuObject.TweenAlpha`](#danmakufuobject-tweenalpha)), they belong to the object and the latest of a property wins.
+
+```csharp
+yield return sprite.TweenPosition(new(192, 100), 60, Ease.InOutSine);
+```
+
+### Methods
+
+<a id="placementtweens-tweenposition"></a>
+
+#### TweenPosition
+
+```csharp
+public static Tween<Vector2> TweenPosition(this IObject2D obj, Vector2 to, int frames, Easing? ease = null)
+```
+
+A tween of a 2D object's [`IObject2D.Position`](#iobject2d-position).
+
+**Parameters:**
+
+- `obj`: The object.
+- `to`: Where to go.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="placementtweens-tweenposition-2"></a>
+
+#### TweenPosition
+
+```csharp
+public static Tween<Vector3> TweenPosition(this IObject3D obj, Vector3 to, int frames, Easing? ease = null)
+```
+
+A tween of a 3D object's [`IObject3D.Position`](#iobject3d-position).
+
+**Parameters:**
+
+- `obj`: The object.
+- `to`: Where to go.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="placementtweens-tweenscale"></a>
+
+#### TweenScale
+
+```csharp
+public static Tween<Vector2> TweenScale(this IObject2D obj, Vector2 to, int frames, Easing? ease = null)
+```
+
+A tween of a 2D object's [`IObject2D.Scale`](#iobject2d-scale): `yield return sprite.TweenScale(new(2, 2), 30, Ease.OutBack);`
+
+**Parameters:**
+
+- `obj`: The object.
+- `to`: The size factor to reach across and down.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
+
+<a id="placementtweens-tweenscale-2"></a>
+
+#### TweenScale
+
+```csharp
+public static Tween<Vector3> TweenScale(this IObject3D obj, Vector3 to, int frames, Easing? ease = null)
+```
+
+A tween of a 3D object's [`IObject3D.Scale`](#iobject3d-scale).
+
+**Parameters:**
+
+- `obj`: The object.
+- `to`: The size factor to reach along each axis.
+- `frames`: How many frames it takes.
+- `ease`: The curve; [`Ease.Linear`](#ease-linear) if left out.
 
 <a id="player"></a>
 
@@ -6967,10 +7131,10 @@ Where the player is between being hit and coming back ([`Player.State`](#player-
 ## Primitive2D
 
 ```csharp
-public sealed class Primitive2D : PrimitiveBase
+public sealed class Primitive2D : PrimitiveBase, IObject2D
 ```
 
-**Class** · base [`PrimitiveBase`](#primitivebase)
+**Class** · base [`PrimitiveBase`](#primitivebase) · implements [`IObject2D`](#iobject2d)
 
 A shape of vertices drawn in 2D (`ObjPrim2D`).
 
@@ -6986,15 +7150,37 @@ public Primitive2D()
 
 ObjPrim_Create(OBJ_PRIMITIVE_2D): makes an empty 2D primitive.
 
+### Properties
+
+<a id="primitive2d-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="primitive2d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector2 Scale { get; set; }
+```
+
+ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1, 1 at first.
+
 <a id="primitive3d"></a>
 
 ## Primitive3D
 
 ```csharp
-public sealed class Primitive3D : PrimitiveBase
+public sealed class Primitive3D : PrimitiveBase, IObject3D
 ```
 
-**Class** · base [`PrimitiveBase`](#primitivebase)
+**Class** · base [`PrimitiveBase`](#primitivebase) · implements [`IObject3D`](#iobject3d)
 
 A shape of vertices drawn in the 3D scene (`ObjPrim3D`).
 
@@ -7031,6 +7217,26 @@ public VertexArray<Vector3> Normals { get; }
 ```
 
 The vertices' normals, for lighting: (0, 0, 1) at first. As one array, like [`PrimitiveBase.Positions`](#primitivebase-positions).
+
+<a id="primitive3d-position"></a>
+
+#### Position
+
+```csharp
+public Vector3 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is, in world units. 0, 0, 0 at first.
+
+<a id="primitive3d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector3 Scale { get; set; }
+```
+
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
 
 <a id="primitive3d-ztest"></a>
 
@@ -7585,7 +7791,7 @@ A textured object drawn as quads, each showing a rectangle of its picture: [`Spr
 public RectF DestRect { get; set; }
 ```
 
-ObjSprite2D_SetDestRect (and the same of the other kinds): where the picture is drawn, relative to [`DanmakufuObject.Position`](#danmakufuobject-position) (x, y, width, height), in pixels for a 2D object and world units for a 3D one. Until it is set, as large as [`SourceRect`](#quadobject-sourcerect), to the right and down from the position; one unit (0, 0, 1, 1) without a texture. On particle lists empty (all 0) until set: nothing is seen then.
+ObjSprite2D_SetDestRect (and the same of the other kinds): where the picture is drawn, relative to the object's `Position` (x, y, width, height), in pixels for a 2D object and world units for a 3D one. Until it is set, as large as [`SourceRect`](#quadobject-sourcerect), to the right and down from the position; one unit (0, 0, 1, 1) without a texture. On particle lists empty (all 0) until set: nothing is seen then.
 
 <a id="quadobject-sourcerect"></a>
 
@@ -11856,10 +12062,10 @@ A rectangle, in playfield coordinates: the width runs along `angle` (degrees). T
 ## Sprite2D
 
 ```csharp
-public sealed class Sprite2D : QuadObject
+public sealed class Sprite2D : QuadObject, IObject2D
 ```
 
-**Class** · base [`QuadObject`](#quadobject)
+**Class** · base [`QuadObject`](#quadobject) · implements [`IObject2D`](#iobject2d)
 
 A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): give it a texture and place it with the members of [`DanmakufuObject`](#danmakufuobject). [`QuadObject.SourceRect`](#quadobject-sourcerect) picks a part of the texture, [`QuadObject.DestRect`](#quadobject-destrect) the place and size it is drawn at.
 
@@ -11875,15 +12081,37 @@ public Sprite2D()
 
 ObjPrim_Create(OBJ_SPRITE_2D): makes a 2D sprite; give it a texture and the rectangles.
 
+### Properties
+
+<a id="sprite2d-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="sprite2d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector2 Scale { get; set; }
+```
+
+ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1, 1 at first.
+
 <a id="sprite3d"></a>
 
 ## Sprite3D
 
 ```csharp
-public sealed class Sprite3D : QuadObject
+public sealed class Sprite3D : QuadObject, IObject3D
 ```
 
-**Class** · base [`QuadObject`](#quadobject)
+**Class** · base [`QuadObject`](#quadobject) · implements [`IObject3D`](#iobject3d)
 
 A rectangle of a picture drawn in the 3D scene, optionally always facing the camera (the old `ObjSprite3D_*` functions).
 
@@ -11921,6 +12149,26 @@ public CullMode CullingMode { get; set; }
 
 ObjRender_SetCullingMode: which side of the quad is not drawn. [`CullMode.None`](#cullmode-none) at first.
 
+<a id="sprite3d-position"></a>
+
+#### Position
+
+```csharp
+public Vector3 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is, in world units. 0, 0, 0 at first.
+
+<a id="sprite3d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector3 Scale { get; set; }
+```
+
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
+
 <a id="sprite3d-ztest"></a>
 
 #### ZTest
@@ -11946,10 +12194,10 @@ ObjRender_SetZWrite: whether the sprite writes its depth, so that 3D objects dra
 ## SpriteList2D
 
 ```csharp
-public sealed class SpriteList2D : QuadObject
+public sealed class SpriteList2D : QuadObject, IObject2D
 ```
 
-**Class** · base [`QuadObject`](#quadobject)
+**Class** · base [`QuadObject`](#quadobject) · implements [`IObject2D`](#iobject2d)
 
 Many 2D quads of one texture drawn in one go (the old `ObjSpriteList2D_*` functions): set the position, angle, scale and colour (the members of [`DanmakufuObject`](#danmakufuobject)) and the rectangles, call [`AddVertex`](#spritelist2d-addvertex) to add a quad there, repeat, then [`CloseVertex`](#spritelist2d-closevertex) if you like.
 
@@ -11976,6 +12224,26 @@ public bool AutoClearVertices { get; set; }
 ```
 
 ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in. False at first.
+
+<a id="spritelist2d-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="spritelist2d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector2 Scale { get; set; }
+```
+
+ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1, 1 at first.
 
 ### Methods
 
@@ -13511,10 +13779,10 @@ public TaskStoppedException()
 ## Text
 
 ```csharp
-public sealed class Text : DanmakufuObject
+public sealed class Text : DanmakufuObject, IObject2D
 ```
 
-**Class** · base [`DanmakufuObject`](#danmakufuobject)
+**Class** · base [`DanmakufuObject`](#danmakufuobject) · implements [`IObject2D`](#iobject2d)
 
 Text drawn on screen (the old `ObjText_*` functions): `new Text { Content = "Spell Card", FontSize = 24 }`. Its look is set by the `Font...` properties, its layout by [`MaxWidth`](#text-maxwidth), the pitches and the alignments; [`TotalWidth`](#text-totalwidth) and [`TotalHeight`](#text-totalheight) measure the result. It draws its letters, so it has no `SetTexture`; [`DanmakufuObject.SetShader`](#danmakufuobject-setshader) works.
 
@@ -13711,6 +13979,26 @@ public int MaxWidth { get; set; }
 ```
 
 ObjText_SetMaxWidth: the width, in pixels, at which a line wraps. 0 at first: no limit.
+
+<a id="text-position"></a>
+
+#### Position
+
+```csharp
+public Vector2 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is drawn, in pixels of its layer (frame pixels in the stage frame). 0, 0 at first.
+
+<a id="text-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector2 Scale { get; set; }
+```
+
+ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1, 1 at first.
 
 <a id="text-sidepitch"></a>
 
@@ -14090,10 +14378,10 @@ How a picture is sampled (ObjRender_SetTextureFilter).
 ## Trajectory3D
 
 ```csharp
-public sealed class Trajectory3D : TexturedObject
+public sealed class Trajectory3D : TexturedObject, IObject3D
 ```
 
-**Class** · base [`TexturedObject`](#texturedobject)
+**Class** · base [`TexturedObject`](#texturedobject) · implements [`IObject3D`](#iobject3d)
 
 A trail in 3D (the old `ObjTrajectory3D_*` functions): it records where the object is once a frame (relative to [`DanmakufuObject.RelativeObject`](#danmakufuobject-relativeobject) if it has one) and draws a ribbon through those points, smoothed by [`ComplementCount`](#trajectory3d-complementcount) and fading towards its tail by [`AlphaVariation`](#trajectory3d-alphavariation).
 
@@ -14150,6 +14438,26 @@ public int PointCount { get; }
 ```
 
 The points the ribbon has recorded: the two of the initial line, then one for every frame the object has lived.
+
+<a id="trajectory3d-position"></a>
+
+#### Position
+
+```csharp
+public Vector3 Position { get; set; }
+```
+
+ObjRender_SetPosition: where the object is, in world units. 0, 0, 0 at first.
+
+<a id="trajectory3d-scale"></a>
+
+#### Scale
+
+```csharp
+public Vector3 Scale { get; set; }
+```
+
+ObjRender_SetScaleXYZ: the size factor along each axis (1 is the natural size). 1, 1, 1 at first.
 
 <a id="trajectory3d-ztest"></a>
 
@@ -14271,8 +14579,8 @@ Tweens: a value changes from where it is to a target over a number of frames, al
 
 ```csharp
 yield return title.TweenAlpha(0, 30, Ease.OutCubic);                    // in this task: carries on once it is done
-title.TweenScale(new(2, 2, 1), 30).Delay(10).Start();                     // a task of its own, alongside (it belongs to title)
-yield return Wait.All(title.TweenAlpha(0, 30), title.TweenPosition(new(0, 40, 0), 30));
+title.TweenScale(new(2, 2), 30).Delay(10).Start();                        // a task of its own, alongside (it belongs to title)
+yield return Wait.All(title.TweenAlpha(0, 30), title.TweenPosition(new(0, 40), 30));
 TaskHandle music = Tween.Value(0f, 1f, 60, v => volume = v, Ease.InOutSine).Start();
 yield return Boss.TweenAlpha(128, 30);                                    // a stage object's looks
 ```

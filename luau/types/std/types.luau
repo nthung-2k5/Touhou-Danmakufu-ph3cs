@@ -4,6 +4,8 @@ export type Rect = { x: number, y: number, width: number, height: number }
 export type Rgb = { r: number, g: number, b: number }
 --- A colour with alpha (0 invisible, 255 opaque).
 export type Rgba = { r: number, g: number, b: number, a: number }
+--- Where a 2D object is, or its size factor across and down.
+export type Vec2 = { x: number, y: number }
 export type Vec3 = { x: number, y: number, z: number }
 --- Texture coordinates, as 0..1 fractions of the texture's width and height.
 export type Uv = { u: number, v: number }
@@ -31,6 +33,8 @@ function Types.rectFromLTRB(left: number, top: number, right: number, bottom: nu
 function Types.rgb(r: number, g: number?, b: number?): Rgb return nil :: any end
 --- A colour with alpha {r, g, b, a}, each 0-255 (a defaults to 255, opaque). With one number, every part that number, alpha included: Types.rgba(0) is transparent.
 function Types.rgba(r: number, g: number?, b: number?, a: number?): Rgba return nil :: any end
+--- A vector {x, y}: a 2D object's position or scale.
+function Types.vec2(x: number, y: number): Vec2 return nil :: any end
 --- A vector {x, y, z}; z defaults to 0.
 function Types.vec3(x: number, y: number?, z: number?): Vec3 return nil :: any end
 --- Texture coordinates {u, v}, as 0..1 fractions of the texture's width and height.

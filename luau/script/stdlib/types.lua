@@ -25,6 +25,9 @@ end
 -- Texture coordinates {u, v}, as 0..1 fractions of the texture's width and height.
 function Types.uv(u, v) return { u = u, v = v } end
 
+-- A vector {x, y}: a 2D object's position or scale.
+function Types.vec2(x, y) return { x = x, y = y } end
+
 -- A vector {x, y, z}; z defaults to 0.
 function Types.vec3(x, y, z) return { x = x, y = y or 0, z = z or 0 } end
 

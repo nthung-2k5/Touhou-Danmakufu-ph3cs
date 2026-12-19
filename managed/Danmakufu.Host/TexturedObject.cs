@@ -53,7 +53,7 @@ public abstract partial class QuadObject : TexturedObject
 
     /// <summary>
     /// ObjSprite2D_SetDestRect (and the same of the other kinds): where the picture is drawn, relative to
-    /// <see cref="DanmakufuObject.Position"/> (x, y, width, height), in pixels for a 2D object and world units for a 3D one. Until it is
+    /// the object's <c>Position</c> (x, y, width, height), in pixels for a 2D object and world units for a 3D one. Until it is
     /// set, as large as <see cref="SourceRect"/>, to the right and down from the position; one unit (0, 0, 1, 1) without a texture. On
     /// particle lists empty (all 0) until set: nothing is seen then.
     /// </summary>

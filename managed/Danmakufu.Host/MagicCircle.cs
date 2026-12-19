@@ -83,7 +83,7 @@ internal static class MagicCircle
             obj.Color = lastSpell
                 ? new Rgb((byte)(255 * alpha), (byte)(192 * alpha), (byte)(192 * alpha))
                 : new Rgb((byte)(192 * alpha), (byte)(192 * alpha), (byte)(255 * alpha));
-            obj.Position = new Vector3(cx, cy, 0);
+            obj.Position = new Vector2(cx, cy);
             obj.AngleZ = angleRender;
         }
 

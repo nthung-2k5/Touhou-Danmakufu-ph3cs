@@ -229,10 +229,10 @@ A tween changes a value from where it is to a target over a number of frames, al
 local Tween = require("@std/tween")
 local Ease = require("@std/ease")
 
-local fade = Tween.to(title, { alpha = 0, scale = Types.vec3(2, 2, 1) }, 30, { ease = Ease.outCubic })
+local fade = Tween.to(title, { alpha = 0, scale = Types.vec2(2, 2) }, 30, { ease = Ease.outCubic })
 Flow.await(fade)                                        -- a task: fade:cancel(), fade:isDone(), Flow.race ...
 Tween.play(title, { alpha = 255 }, 20)                  -- in the running task: returns once it is done
-Tween.to(title, { scale = Types.vec3(1.1, 1.1, 1) }, 15, { repeats = -1, yoyo = true })   -- a pulse, until the title goes
+Tween.to(title, { scale = Types.vec2(1.1, 1.1) }, 15, { repeats = -1, yoyo = true })      -- a pulse, until the title goes
 Tween.to(boss, { alpha = 128, color = Types.rgb(255, 64, 64) }, 30)                      -- a stage object's looks
 Tween.value(0, 1, 60, function(v) volume = v end, { ease = Ease.inOutSine })
 ```

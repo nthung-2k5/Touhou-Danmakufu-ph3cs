@@ -6,7 +6,7 @@ namespace Danmakufu.Host;
 
 public abstract partial class DanmakufuObject
 {
-    private Tween<T> TweenOf<T>(string property, Func<T> read, Action<T> write, T to, int frames, Easing? ease,
+    internal Tween<T> TweenOf<T>(string property, Func<T> read, Action<T> write, T to, int frames, Easing? ease,
         Func<T, T, float, T> lerp) where T : struct =>
         Tween.Of(this, Tween.DrawnKind, Handle, property, read, write, to, frames, ease, lerp);
 
@@ -26,20 +26,6 @@ public abstract partial class DanmakufuObject
     /// <param name="ease">The curve; <see cref="Ease.Linear"/> if left out.</param>
     public Tween<Rgb> TweenColor(Rgb to, int frames, Easing? ease = null) =>
         TweenOf(nameof(Color), () => Color, v => Color = v, to, frames, ease, Tween.Lerp);
-
-    /// <summary>A tween of <see cref="Scale"/>: <c>yield return sprite.TweenScale(new(2, 2, 1), 30, Ease.OutBack);</c></summary>
-    /// <param name="to">The size factor to reach along each axis.</param>
-    /// <param name="frames">How many frames it takes.</param>
-    /// <param name="ease">The curve; <see cref="Ease.Linear"/> if left out.</param>
-    public Tween<Vector3> TweenScale(Vector3 to, int frames, Easing? ease = null) =>
-        TweenOf(nameof(Scale), () => Scale, v => Scale = v, to, frames, ease, Tween.Lerp);
-
-    /// <summary>A tween of <see cref="Position"/>: <c>yield return sprite.TweenPosition(new(192, 100, 0), 60, Ease.InOutSine);</c></summary>
-    /// <param name="to">Where to go.</param>
-    /// <param name="frames">How many frames it takes.</param>
-    /// <param name="ease">The curve; <see cref="Ease.Linear"/> if left out.</param>
-    public Tween<Vector3> TweenPosition(Vector3 to, int frames, Easing? ease = null) =>
-        TweenOf(nameof(Position), () => Position, v => Position = v, to, frames, ease, Tween.Lerp);
 
     /// <summary>
     /// A tween of <see cref="Angle"/>, all three axes, in degrees. It turns the plain way from the start to <paramref name="to"/>: from 350

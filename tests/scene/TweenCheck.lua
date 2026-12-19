@@ -52,7 +52,7 @@ return {
     sprite:setTexture(EFFECT)
     local shown = picture("tweens")
     check("the sprite is seen", shown ~= blank, true)
-    local fade = Tween.to(sprite, { alpha = 0, color = Types.rgb(255, 0, 0), scale = Types.vec3(2, 2, 1) }, 10)
+    local fade = Tween.to(sprite, { alpha = 0, color = Types.rgb(255, 0, 0), scale = Types.vec2(2, 2) }, 10)
     task.wait(5) -- the tween has made 4 steps (it started the frame after it was made)
     check("half way: alpha", sprite.alpha, 153) -- 255 * (1 - 4/10)
     check("half way: colour", string.format("%d %d %d", sprite.color.r, sprite.color.g, sprite.color.b), "255 153 153")
@@ -60,11 +60,11 @@ return {
     Flow.await(fade)
     check("the end: alpha", sprite.alpha, 0)
     check("the end: colour", string.format("%d %d %d", sprite.color.r, sprite.color.g, sprite.color.b), "255 0 0")
-    check("the end: scale", string.format("%g %g %g", sprite.scale.x, sprite.scale.y, sprite.scale.z), "2 2 1")
+    check("the end: scale", string.format("%g %g", sprite.scale.x, sprite.scale.y), "2 2")
     check("a sprite tweened to alpha 0 is not seen", picture("tweens"), blank)
 
     -- play, with a curve, and back
-    Tween.play(sprite, { alpha = 255, scale = Types.vec3(1, 1, 1), color = Types.rgb(255, 255, 255) }, 6, { ease = Ease.outCubic })
+    Tween.play(sprite, { alpha = 255, scale = Types.vec2(1, 1), color = Types.rgb(255, 255, 255) }, 6, { ease = Ease.outCubic })
     check("played back: alpha", sprite.alpha, 255)
     check("played back: seen as before", picture("tweens"), shown)
 

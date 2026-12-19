@@ -325,7 +325,7 @@ at once: `var (s, c) = MathDeg.SinCos(a);`), `ToRadians` and `ToDegrees`. Quarte
 way back. `Deg` is the same on `double`.
 
 ```csharp
-sprite.Position = new Vector3(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius, 0);
+sprite.Position = new Vector2(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius);
 float toPlayer = MathDeg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
 Vector2 step = MathDeg.Direction(toPlayer, speed);          // the same as (Cos, Sin) * speed
 float heading = MathDeg.Angle(target - from);               // the way back
