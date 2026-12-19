@@ -139,6 +139,11 @@ var file = new ReplayFile { PlayerName = PlayerName, Date = DateTime.Now };
 #pragma warning restore DMK2007
 ```
 
+`Stage.Rand` and `Stage.RandInt` include both ends. Where a `Random` is the right thing (a menu, a tool, an effect a replay need not
+match), `RandomExtensions` gives it what it lacks: `NextInc(1, 6)`, C# ranges (`Next(0..items.Length)` leaves the end out as
+ranges do, `NextInc(1..6)` keeps it), and real numbers between two values, `NextSingle(0.5f, 1.5f)` and `NextDouble(min, max)` up
+to the maximum, `NextSingleInc` and `NextDoubleInc` with it.
+
 ## Every diagnostic
 
 | Id | Severity | From | Meaning |

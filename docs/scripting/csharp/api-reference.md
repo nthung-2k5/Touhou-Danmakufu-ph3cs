@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -7399,6 +7399,172 @@ public void SetSourceDestRect(RectF rect)
 ```
 
 ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size ([`SourceRect`](#quadobject-sourcerect) then [`SetDestCenter`](#quadobject-setdestcenter)).
+
+<a id="randomextensions"></a>
+
+## RandomExtensions
+
+```csharp
+public static class RandomExtensions
+```
+
+**Static class**
+
+What `Random` lacks: whole numbers with the maximum included, C# ranges (`1..7`), and real numbers between two values, with the maximum left out or included.
+
+```csharp
+var random = new Random(seed);
+int die = random.NextInc(1, 6);       // 1 to 6
+int slot = random.Next(0..slots.Length);    // an index: the end of a range is left out ...
+int floor = random.NextInc(1..10);    // ... unless you ask for it
+float size = random.NextSingle(0.5f, 1.5f); // [0.5, 1.5)
+double t = random.NextDoubleInc(0, 1); // [0, 1]: can be exactly 1
+```
+
+In a stage, numbers that change what happens must come from [`Stage.Rand`](#stage-rand) and [`Stage.RandInt`](#stage-randint), which a replay repeats (they include both ends); the build check DMK2006 reports a `Random` made in a script. These are for everything else: menus, tools, effects a replay does not need to match.
+
+### Methods
+
+<a id="randomextensions-next"></a>
+
+#### Next
+
+```csharp
+public static int Next(this Random random, Range range)
+```
+
+A whole number in `range`, its end left out as everywhere in C#: `random.Next(0..items.Length)` is an index of `items`. The range counts from the start (`^1` has no meaning here) and must not be empty.
+
+**Parameters:**
+
+- `random`: The generator.
+- `range`: Where the number lies: `start..end`, end left out.
+
+<a id="randomextensions-nextdouble"></a>
+
+#### NextDouble
+
+```csharp
+public static double NextDouble(this Random random, double min, double max)
+```
+
+A real number from `min` up to `max`, which it never reaches. With `max` equal to `min`, `min`.
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: Where the numbers end; not below `min`.
+
+<a id="randomextensions-nextdoubleinc"></a>
+
+#### NextDoubleInc
+
+```csharp
+public static double NextDoubleInc(this Random random, double min, double max)
+```
+
+A real number from `min` to `max`, both included: either end can come out exactly.
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: The largest number it can give; not below `min`.
+
+<a id="randomextensions-nextinc-4"></a>
+
+#### NextInc
+
+```csharp
+public static int NextInc(this Random random, Range range)
+```
+
+A whole number in `range`, its end included: `random.NextInc(1..6)` is a die.
+
+**Parameters:**
+
+- `random`: The generator.
+- `range`: Where the number lies: `start..end`, end included; it counts from the start.
+
+<a id="randomextensions-nextinc-2"></a>
+
+#### NextInc
+
+```csharp
+public static int NextInc(this Random random, int max)
+```
+
+A whole number from 0 to `max`, both included.
+
+**Parameters:**
+
+- `random`: The generator.
+- `max`: The largest number it can give; not negative.
+
+<a id="randomextensions-nextinc"></a>
+
+#### NextInc
+
+```csharp
+public static int NextInc(this Random random, int min, int max)
+```
+
+A whole number from `min` to `max`, both included (Next leaves the maximum out).
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: The largest number it can give; not below `min`.
+
+<a id="randomextensions-nextinc-3"></a>
+
+#### NextInc
+
+```csharp
+public static long NextInc(this Random random, long min, long max)
+```
+
+A whole number from `min` to `max`, both included.
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: The largest number it can give; not below `min`.
+
+<a id="randomextensions-nextsingle"></a>
+
+#### NextSingle
+
+```csharp
+public static float NextSingle(this Random random, float min, float max)
+```
+
+A real number from `min` up to `max`, which it never reaches. With `max` equal to `min`, `min`.
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: Where the numbers end; not below `min`.
+
+<a id="randomextensions-nextsingleinc"></a>
+
+#### NextSingleInc
+
+```csharp
+public static float NextSingleInc(this Random random, float min, float max)
+```
+
+A real number from `min` to `max`, both included: either end can come out exactly.
+
+**Parameters:**
+
+- `random`: The generator.
+- `min`: The smallest number it can give.
+- `max`: The largest number it can give; not below `min`.
 
 <a id="rectf"></a>
 
