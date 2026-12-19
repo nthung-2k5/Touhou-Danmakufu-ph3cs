@@ -149,6 +149,15 @@ private IEnumerable<Yield> Attack()
 }
 ```
 
+A task added **without** an owner takes the owner of the task that adds it: the helpers of an attack that belongs to the boss end with
+the boss, with nothing to write. For one that should outlive whoever started it, such as a score popup after an enemy dies, give it
+`TaskOwner.None`: it belongs to nothing, runs until it finishes, is stopped or the script ends, and so do the tasks it adds.
+
+```csharp
+AddTask(Burst());                                  // the boss's, like the attack that adds it
+AddTask(ScorePopup(x, y), owner: TaskOwner.None);  // nobody's: it stays after the boss is gone
+```
+
 `TaskOwner.Until(condition)` is an owner that is gone once the condition holds, and stays gone:
 `AddTask(Phase1(), owner: TaskOwner.Until(() => Boss.Life < 1000));`. It is asked once a frame for each task that belongs to it, so keep
 it cheap.

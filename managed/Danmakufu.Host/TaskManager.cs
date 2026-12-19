@@ -242,7 +242,8 @@ public sealed class TaskManager
     /// <summary>
     /// Queues a new task. It joins the FIFO running order on the next <see cref="Tick"/>, not this one. With an
     /// <paramref name="owner"/> the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a
-    /// task added by a task of this scheduler that belongs to an object belongs to that object too.
+    /// task added by a task of this scheduler that belongs to an object belongs to that object too; <see cref="TaskOwner.None"/> makes it
+    /// belong to nothing all the same.
     /// </summary>
     public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
     {

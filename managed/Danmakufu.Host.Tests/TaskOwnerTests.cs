@@ -95,6 +95,40 @@ public class TaskOwnerTests
     }
 
     [Fact]
+    public void None_is_nothing_even_inside_a_task_that_belongs_to_something_and_so_is_what_it_adds()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        var boss = new Thing();
+        TaskHandle? inherited = null, free = null;
+
+        IEnumerable<Yield> Popup()
+        {
+            tasks.Add(Count(log, "grandchild")); // no owner given: the popup's, which is nothing
+            foreach (Yield wait in Count(log, "free")) yield return wait;
+        }
+
+        IEnumerable<Yield> Attack()
+        {
+            inherited = tasks.Add(Count(log, "inherited"));          // the boss's, like the attack
+            free = tasks.Add(Popup(), owner: TaskOwner.None);        // nothing's
+            while (true) yield return Wait.Frame;
+        }
+
+        tasks.Add(Attack(), owner: boss);
+        Tick(tasks, 3);
+        boss.IsDeleted = true;
+        Tick(tasks, 2);
+        // the attack runs on frame 1, its two tasks from frame 2, the grandchild from 3; the boss goes after frame 3
+        Assert.Equal(
+            ["inherited 1", "free 1", "inherited 2", "free 2", "grandchild 1", "free 3", "grandchild 2", "free 4", "grandchild 3"],
+            log);
+        Assert.True(inherited!.IsDone);
+        Assert.False(free!.IsDone);
+        Assert.False(TaskOwner.None.IsDeleted);
+    }
+
+    [Fact]
     public void Inside_Wait_Any_the_running_task_is_the_branch()
     {
         var log = new List<string>();

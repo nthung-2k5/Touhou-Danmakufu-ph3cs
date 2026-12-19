@@ -13678,7 +13678,7 @@ public TaskHandle Add(Func<DanmakuTask> body, ITaskOwner? owner = null)
 public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
-Queues a new task. It joins the FIFO running order on the next [`Tick`](#taskmanager-tick), not this one. With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too.
+Queues a new task. It joins the FIFO running order on the next [`Tick`](#taskmanager-tick), not this one. With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too; [`TaskOwner.None`](#taskowner-none) makes it belong to nothing all the same.
 
 <a id="taskmanager-clear"></a>
 
@@ -13734,7 +13734,20 @@ Owners made from something else than an object (see [`ITaskOwner`](#itaskowner))
 
 ```csharp
 AddTask(Phase1(), owner: TaskOwner.Until(() => Boss.Life < 1000));   // ends once the boss is down to 1000
+AddTask(Popup(), owner: TaskOwner.None);                               // belongs to nothing, whoever starts it
 ```
+
+### Properties
+
+<a id="taskowner-none"></a>
+
+#### None
+
+```csharp
+public static ITaskOwner None { get; }
+```
+
+Nothing: a task added with it belongs to nothing even when the task adding it belongs to something, so it runs until it finishes, is stopped or the script ends. Without an owner a task takes the owner of the task that adds it (a helper of a boss's attack ends with the boss); this is the way out, for one that should outlive whoever started it, such as a score popup after an enemy dies. It is an owner that is never gone, so the tasks it adds in turn (taking it as theirs) belong to nothing either. Connecting a signal listener with it is the same as with no owner.
 
 ### Methods
 

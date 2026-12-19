@@ -169,7 +169,7 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 | `obj:spawn(f, ...)` | a task that **belongs to** an object (an enemy, a shot, a sprite, a text ...): it ends at the wait it is in once the object is deleted |
 | `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |
 | `task.current()` | the running task; `task.spawnFor(task.current(), f, ...)` starts a task that **belongs to** it: it ends once this one has ended |
-| `task.spawnFor(owner, f, ...)`, `task.setOwner(owner)` | what `obj:spawn` and `obj:ownTask` use: `owner` is a task, or an object's number |
+| `task.spawnFor(owner, f, ...)`, `task.setOwner(owner)` | what `obj:spawn` and `obj:ownTask` use: `owner` is a task, or an object's number; `nil` is nothing (see below) |
 | `task.wait(n)` | wait `n` frames (default 1); works at any call depth inside a task |
 | `yield()` | same as `task.wait(1)` |
 | `script.close()` | end this script |
@@ -201,6 +201,16 @@ local function attack()
   task.spawnFor(task.current(), aim)   -- stops when attack does
   for i = 1, 5 do fireRing() task.wait(30) end
 end
+```
+
+A task spawned with `task.spawn` takes the owner of the task that spawns it: the helpers of an attack that belongs to the boss end with
+the boss, with nothing to write. For one that should outlive whoever started it, such as a score popup after an enemy dies,
+`task.spawnFor(nil, f, ...)` makes it belong to nothing: it runs until it finishes, is cancelled or the script ends, and so do the tasks
+it spawns.
+
+```lua
+task.spawn(burst)                       -- the boss's, like the attack that spawns it
+task.spawnFor(nil, scorePopup, x, y)    -- nobody's: it stays after the boss is gone
 ```
 
 ### Waiting for things

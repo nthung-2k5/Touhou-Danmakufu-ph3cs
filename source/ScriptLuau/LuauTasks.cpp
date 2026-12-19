@@ -185,9 +185,10 @@ int taskSpawn(lua_State *L) {
 }
 
 // task.spawnFor(owner, f, ...): task.spawn for a task that belongs to `owner`, an object's number or a task: it ends, at the wait it
-// is in, once that is gone, and so do the tasks it spawns. Returns its handle.
+// is in, once that is gone, and so do the tasks it spawns. A nil owner is nothing: the task belongs to nothing even when the running
+// task belongs to something (task.spawn would pass that on). Returns its handle.
 int taskSpawnFor(lua_State *L) {
-  TaskOwner belongsTo = checkOwner(L, 1);
+  TaskOwner belongsTo = lua_isnil(L, 1) ? TaskOwner{} : checkOwner(L, 1);
   luaL_checktype(L, 2, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawnFor");
   lua_remove(L, 1);

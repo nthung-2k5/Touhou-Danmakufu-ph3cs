@@ -107,6 +107,31 @@ TEST_CASE("task owner: what a task that belongs to it spawns belongs to it too")
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
+TEST_CASE("task owner: spawnFor(nil) is nothing even inside a task that belongs to something, and so is what it spawns") {
+  OwnerHarness h(R"lua(
+    local boss = task.spawn(function() while true do yield() end end)
+    local inherited, free
+    task.spawnFor(boss, function()
+      inherited = task.spawn(count, "inherited")   -- the boss's, like the attack
+      free = task.spawnFor(nil, function()          -- nothing's
+        task.spawn(count, "grandchild")            -- no owner given: the popup's, which is nothing
+        count("free")
+      end)
+      while true do yield() end
+    end)
+    task.wait(3)
+    boss:cancel()
+    task.wait(2)
+    print("inherited done " .. tostring(inherited:isDone()) .. ", free done " .. tostring(free:isDone()))
+  )lua");
+  h.tick(6);
+  // the attack runs from frame 2, its tasks from frame 3 (the grandchild from 4); the main loop cancels the boss on frame 4, before
+  // the inherited task comes up again, and reports on frame 6, before the two that go on come up that frame
+  const Lines want{"inherited 1", "free 1", "free 2", "grandchild 1", "free 3", "grandchild 2",
+                   "inherited done true, free done false", "free 4", "grandchild 3"};
+  CHECK_MESSAGE(h.log == want, h.joined());
+}
+
 TEST_CASE("task owner: setOwner hands the running task to another task, and a signal connection can belong to one") {
   OwnerHarness h(R"lua(
     local hit = Signal.new()

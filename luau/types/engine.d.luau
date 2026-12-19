@@ -26,8 +26,9 @@ declare task: {
   spawn: <T...>(f: (T...) -> (), T...) -> Task,
   -- task.spawn for a task that belongs to `owner`: it ends at the wait it is in once that is gone, and so do the tasks it spawns. The
   -- owner is a task (task.current(): the new task ends once this one does) or an object: a stage object's handle, or 2^32 + a drawn
-  -- object's (scripts use obj:spawn(f, ...) for those).
-  spawnFor: <T...>(owner: number | Task, f: (T...) -> (), T...) -> Task,
+  -- object's (scripts use obj:spawn(f, ...) for those). nil is nothing: the task belongs to nothing even when the running task belongs
+  -- to something (task.spawn passes that on), for one that should outlive whoever started it.
+  spawnFor: <T...>(owner: number | Task | nil, f: (T...) -> (), T...) -> Task,
   -- The running task belongs to `owner` (as for spawnFor; nil: to nothing) from here on. If that is already gone the task ends here.
   -- Scripts use obj:ownTask() for objects.
   setOwner: (owner: (number | Task)?) -> (),
