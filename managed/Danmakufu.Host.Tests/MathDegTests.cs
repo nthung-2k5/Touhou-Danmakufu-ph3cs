@@ -77,6 +77,29 @@ public class MathDegTests
     [InlineData(1f, 1f, 45f)]
     public void Atan2IsTheDirectionOfAPoint(float y, float x, float degrees) => Near(degrees, MathDeg.Atan2(y, x), 1e-4f);
 
+    [Theory]
+    [InlineData(0f, 1f, 0f)]
+    [InlineData(90f, 0f, 1f)]   // down the screen
+    [InlineData(180f, -1f, 0f)]
+    [InlineData(270f, 0f, -1f)]
+    [InlineData(-90f, 0f, -1f)]
+    [InlineData(450f, 0f, 1f)]
+    public void DirectionIsExactOnQuarterTurns(float degrees, float x, float y) =>
+        Assert.Equal(new System.Numerics.Vector2(x, y), MathDeg.Direction(degrees));
+
+    [Fact]
+    public void DirectionIsAUnitVectorWithALengthAndAngleIsItsReverse()
+    {
+        System.Numerics.Vector2 d = MathDeg.Direction(30f);
+        Near(MathF.Sqrt(3) / 2, d.X);
+        Near(0.5f, d.Y);
+        Near(1f, d.Length());
+        Assert.Equal(new System.Numerics.Vector2(-5, 0), MathDeg.Direction(180f, 5f));
+        Near(-135f, MathDeg.Angle(MathDeg.Direction(-135f, 2f)), 1e-4f);
+        Near(90f, MathDeg.Angle(new(0, 3)), 1e-4f);
+        Assert.Equal(0f, MathDeg.Angle(System.Numerics.Vector2.Zero));
+    }
+
     [Fact]
     public void Conversions()
     {

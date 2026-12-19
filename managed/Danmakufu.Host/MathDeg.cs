@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Danmakufu.Host;
 
 /// <summary>
@@ -39,6 +41,30 @@ public static class MathDeg
 
     /// <summary>The direction of the point (<paramref name="x"/>, <paramref name="y"/>) in degrees, -180 to 180: 0 is +x, 90 is +y (down the screen).</summary>
     public static float Atan2(float y, float x) => float.Atan2Pi(y, x) * 180f;
+
+    /// <summary>
+    /// The unit vector pointing at <paramref name="degrees"/>: (cos, sin), length 1. 0 is +x (right), 90 is +y (down the screen), as for
+    /// headings everywhere in the engine. Quarter turns are exact: <c>Direction(90)</c> is (0, 1).
+    /// <code>Vector2 step = MathDeg.Direction(angle) * speed;</code>
+    /// </summary>
+    /// <param name="degrees">The heading, in degrees.</param>
+    public static Vector2 Direction(float degrees)
+    {
+        (float sin, float cos) = float.SinCosPi(degrees / 180f);
+        return new Vector2(cos, sin);
+    }
+
+    /// <summary>The vector <paramref name="length"/> long pointing at <paramref name="degrees"/>: <c>center + MathDeg.Direction(a, radius)</c> is on a circle.</summary>
+    /// <param name="degrees">The heading, in degrees.</param>
+    /// <param name="length">How long the vector is.</param>
+    public static Vector2 Direction(float degrees, float length) => Direction(degrees) * length;
+
+    /// <summary>
+    /// The heading of a vector in degrees, -180 to 180, the reverse of <see cref="Direction(float)"/>: <c>MathDeg.Angle(target - from)</c>
+    /// aims at the target. 0 for the zero vector.
+    /// </summary>
+    /// <param name="vector">Any vector; its length does not matter.</param>
+    public static float Angle(Vector2 vector) => Atan2(vector.Y, vector.X);
 
     /// <summary>Degrees to radians, for an API that wants them.</summary>
     public static float ToRadians(float degrees) => degrees * ToRad;

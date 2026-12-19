@@ -5714,6 +5714,20 @@ public static float Acos(float value)
 
 The angle, in degrees (0 to 180), whose cosine is `value`; NaN outside -1..1.
 
+<a id="mathdeg-angle"></a>
+
+#### Angle
+
+```csharp
+public static float Angle(Vector2 vector)
+```
+
+The heading of a vector in degrees, -180 to 180, the reverse of [`Direction`](#mathdeg-direction): `MathDeg.Angle(target - from)` aims at the target. 0 for the zero vector.
+
+**Parameters:**
+
+- `vector`: Any vector; its length does not matter.
+
 <a id="mathdeg-asin"></a>
 
 #### Asin
@@ -5753,6 +5767,39 @@ public static float Cos(float degrees)
 ```
 
 The cosine of an angle in degrees.
+
+<a id="mathdeg-direction"></a>
+
+#### Direction
+
+```csharp
+public static Vector2 Direction(float degrees)
+```
+
+The unit vector pointing at `degrees`: (cos, sin), length 1. 0 is +x (right), 90 is +y (down the screen), as for headings everywhere in the engine. Quarter turns are exact: `Direction(90)` is (0, 1).
+
+```csharp
+Vector2 step = MathDeg.Direction(angle) * speed;
+```
+
+**Parameters:**
+
+- `degrees`: The heading, in degrees.
+
+<a id="mathdeg-direction-2"></a>
+
+#### Direction
+
+```csharp
+public static Vector2 Direction(float degrees, float length)
+```
+
+The vector `length` long pointing at `degrees`: `center + MathDeg.Direction(a, radius)` is on a circle.
+
+**Parameters:**
+
+- `degrees`: The heading, in degrees.
+- `length`: How long the vector is.
 
 <a id="mathdeg-sin"></a>
 

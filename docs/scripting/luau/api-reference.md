@@ -777,6 +777,8 @@ The maths of the old script language that Luau's own math library does not have:
 - `Mathx.angleBetweenRad(x1: number, y1: number, x2: number, y2: number): number` - rdottheta: angleBetween in radians.
 - `Mathx.rotate2D(x: number, y: number, angle: number, ox: number?, oy: number?): (number, number)` - Rotate2D: (x, y) turned by `angle` degrees about (ox, oy) (the origin by default). Returns the new x, y.
 - `Mathx.rotate3D(x: number, y: number, z: number, angleX: number, angleY: number, angleZ: number, ox: number?, oy: number?, oz: number?): (number, number, number)` - Rotate3D: (x, y, z) turned about the x, y and z axes (degrees) about (ox, oy, oz). Returns the new x, y, z.
+- `Mathx.direction(angle: number, length: number?): (number, number)` - The unit vector pointing at `angle` degrees, times `length` (1 by default): returns x, y. 0 is +x, 90 is +y (down the screen); quarter turns are exact (direction(90) is 0, 1). Mathx.angleBetween(0, 0, x, y) is the way back.
+- `Mathx.directionRad(angle: number, length: number?): (number, number)` - direction for an angle in radians.
 - `Mathx.sincos(angle: number): (number, number)` - sincos / rsincos: the sine and the cosine in one call.
 - `Mathx.sincosRad(angle: number): (number, number)` - rsincos: sincos of an angle in radians.
 - `Mathx.cbrt(x: number): number` - cbrt: the cube root, negative for a negative x.

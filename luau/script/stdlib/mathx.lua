@@ -87,6 +87,22 @@ function Mathx.rotate3D(x, y, z, angleX, angleY, angleZ, ox, oy, oz)
   return ox + (x * m11 + y * m21 + z * m31), oy + (x * m12 + y * m22 + z * m32), oz + (x * m13 + y * m23 + z * m33)
 end
 
+-- The unit vector pointing at `angle` degrees, times `length` (1 by default): returns x, y. 0 is +x, 90 is +y (down the screen);
+-- quarter turns are exact (direction(90) is 0, 1), as C#'s MathDeg.Direction.
+local QUARTERS = { [0] = { 1, 0 }, [1] = { 0, 1 }, [2] = { -1, 0 }, [3] = { 0, -1 } }
+function Mathx.direction(angle, length)
+  length = length or 1
+  if angle % 90 == 0 then
+    local quarter = QUARTERS[(angle // 90) % 4]
+    return quarter[1] * length, quarter[2] * length
+  end
+  return math.cos(angle * TO_RAD) * length, math.sin(angle * TO_RAD) * length
+end
+function Mathx.directionRad(angle, length)
+  length = length or 1
+  return math.cos(angle) * length, math.sin(angle) * length
+end
+
 -- sincos / rsincos: the sine and the cosine in one call.
 function Mathx.sincos(angle) return math.sin(angle * TO_RAD), math.cos(angle * TO_RAD) end
 function Mathx.sincosRad(angle) return math.sin(angle), math.cos(angle) end

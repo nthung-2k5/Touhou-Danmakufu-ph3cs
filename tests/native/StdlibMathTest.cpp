@@ -93,6 +93,20 @@ TEST_CASE("mathx: angles and distances") {
     check("rotate3D x", { a, b, c }, { 0, 0, 1 }, 1e-12)
     local s, co = M.sincos(30)
     check("sincos", { s, co }, { 0.5, math.sqrt(3) / 2 }, 1e-12)
+    -- direction: quarter turns exactly (eps 0), any turn, negative angles, a length, and back with angleBetween
+    for i, want in { { 0, 1, 0 }, { 90, 0, 1 }, { 180, -1, 0 }, { 270, 0, -1 }, { 360, 1, 0 }, { -90, 0, -1 }, { 450, 0, 1 } } do
+      local dx, dy = M.direction(want[1])
+      check("direction " .. want[1], { dx, dy }, { want[2], want[3] }, 0)
+    end
+    x, y = M.direction(30)
+    check("direction 30", { x, y }, { math.sqrt(3) / 2, 0.5 }, 1e-12)
+    check("direction is a unit vector", x * x + y * y, 1, 1e-12)
+    x, y = M.direction(180, 5)
+    check("direction with a length", { x, y }, { -5, 0 }, 0)
+    x, y = M.direction(-135, 2)
+    check("direction and back", M.angleBetween(0, 0, x, y), -135, 1e-12)
+    x, y = M.directionRad(math.pi / 3, 2)
+    check("directionRad", { x, y }, { 1, math.sqrt(3) }, 1e-12)
     check("cbrt", M.cbrt(-27), -3)
     check("nroot", M.nroot(16, 4), 2)
     check("nroot 0", M.nroot(5, 0), 1)

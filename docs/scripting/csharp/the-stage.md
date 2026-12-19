@@ -321,9 +321,12 @@ division.
 Angles in the engine are degrees, and `Math`/`MathF` take radians. `MathDeg` is the old language's `sin`/`cos`/`atan2` on `float`, the
 type the engine's own API uses, so there is nothing to cast: `Sin`, `Cos`, `Tan`, `Asin`, `Acos`, `Atan`, `Atan2(y, x)`, `SinCos` (both
 at once: `var (s, c) = MathDeg.SinCos(a);`), `ToRadians` and `ToDegrees`. Quarter turns are exact (`MathDeg.Cos(90)` is `0`, not
-`-4e-8`). `Deg` is the same on `double`.
+`-4e-8`). `Direction(angle)` is the unit vector pointing that way (`Direction(angle, length)` scales it) and `Angle(vector)` is the
+way back. `Deg` is the same on `double`.
 
 ```csharp
 sprite.Position = new Vector3(cx + MathDeg.Cos(angle) * radius, cy + MathDeg.Sin(angle) * radius, 0);
 float toPlayer = MathDeg.Atan2(player.Y - Boss.Y, player.X - Boss.X);
+Vector2 step = MathDeg.Direction(toPlayer, speed);          // the same as (Cos, Sin) * speed
+float heading = MathDeg.Angle(target - from);               // the way back
 ```
