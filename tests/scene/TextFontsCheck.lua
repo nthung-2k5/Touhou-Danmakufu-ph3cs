@@ -67,7 +67,6 @@ return {
     again:delete()
 
     -- The same text in a markup size measures as one of that size: a span's size does not stay on the font
-    -- (sizes of 24 and up: a smaller script text is laid out at a multiple of its size, and markup sizes are not scaled with it)
     local marked = text { fontSize = 30, content = "[font size=48]Shared fonts" }
     local plainLarge = text { fontSize = 48 }
     local plainBase = text { fontSize = 30 }
@@ -79,6 +78,18 @@ return {
     plainLarge:delete()
     plainBase:delete()
     after:delete()
+
+    -- A script text under size 24 is laid out at a multiple of its size and drawn scaled down: its markup sizes are scaled with it,
+    -- so they come out as written
+    for _, case in ipairs({ { 20, 40 }, { 16, 32 }, { 12, 48 } }) do
+      local base, size = case[1], case[2]
+      local small = text { fontSize = base, content = string.format("[font size=%d]Shared fonts", size) }
+      local plain = text { fontSize = size }
+      check(string.format("a markup size %d in a size %d text measures as size %d", size, base, size), small.totalWidth,
+        plain.totalWidth)
+      small:delete()
+      plain:delete()
+    end
 
     -- Style: bold and underline show on the text that asks for them, and only there
     local plain = drawn {}

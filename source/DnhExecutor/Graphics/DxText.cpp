@@ -455,6 +455,10 @@ TextInfo TextRenderer::createTextInfo(Text *dxText) {
     const auto ast = MarkupParser::parse(text);
     const auto sequence = TextParser::convertSequence(ast);
 
+    // Markup sizes and offsets are pixels as drawn: laid out at a multiple of the text's size, they are scaled with it
+    const float scale = dxText->markupScale();
+    const auto scaled = [scale](const float pixels) { return pixels * scale; };
+
     TextSpanBuilder builder(baseStyle);
     for (auto &tag : sequence) {
       std::visit(
@@ -463,9 +467,9 @@ TextInfo TextRenderer::createTextInfo(Text *dxText) {
           [&](const NewlineTag &) { builder.newline(); },
           [&](const FontTag &f) {
             if (f.reset) builder.clear();
-            if (f.size) builder.size(static_cast<int>(*f.size));
-            if (f.ox) builder.offsetX(*f.ox);
-            if (f.oy) builder.offsetY(*f.oy);
+            if (f.size) builder.size(static_cast<int>(std::lround(scaled(*f.size))));
+            if (f.ox) builder.offsetX(scaled(*f.ox));
+            if (f.oy) builder.offsetY(scaled(*f.oy));
             if (f.italic) builder.italic(*f.italic);
             if (f.weight) builder.weight(static_cast<int>(*f.weight));
             if (f.backgroundColor) builder.bottomColor(*f.backgroundColor);
@@ -475,9 +479,9 @@ TextInfo TextRenderer::createTextInfo(Text *dxText) {
           [&](const RubyTag &r) {
             RubyConfig cfg;
             cfg.text = r.rubyText;
-            if (r.size) cfg.size = static_cast<int>(*r.size);
+            if (r.size) cfg.size = static_cast<int>(std::lround(scaled(*r.size)));
             if (r.weight) cfg.weight = static_cast<int>(*r.weight);
-            cfg.margin = vec2(r.leftMargin.value_or(0.0f), r.topMargin.value_or(0.0f));
+            cfg.margin = vec2(scaled(r.leftMargin.value_or(0.0f)), scaled(r.topMargin.value_or(0.0f)));
             builder.ruby(r.rubyBase, cfg);
           },
           [](const UnknownTag &) {

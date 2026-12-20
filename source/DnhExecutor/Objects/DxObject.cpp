@@ -958,10 +958,12 @@ void DxScriptTextObject::_BuildInfo() {
   text_.linePitch(linePitch * f);
   text_.sidePitch(sidePitch * f);
   text_.margin(irect{margin.position * static_cast<int>(f), margin.size * static_cast<int>(f)});
+  text_.markupScale(f); // (markup sizes and offsets too)
 
   textInfo_ = text_.createTextInfo();
   scaledRenderer_ = text_.createRenderObject(textInfo_);
 
+  text_.markupScale(1.f);
   text_.fontSize(size);
   text_.fontBorderWidth(borderWidth);
   text_.maxWidth(maxWidth);

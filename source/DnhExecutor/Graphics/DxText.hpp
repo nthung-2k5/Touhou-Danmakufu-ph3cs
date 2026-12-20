@@ -586,6 +586,9 @@ protected:
   TextFont mFont; // its SDL::Font is shared with every Text of the same face and size (see TextRenderer::font)
   String mFontPath; // the file of the face
   float mFontSize{20.0f};
+  // What the pixel values of markup (sizes, offsets, ruby margins) are multiplied by while the layout is built: a script text laid
+  // out at a multiple of its size (DxScriptTextObject::_BuildInfo) scales them with it, so they come out as written.
+  float mMarkupScale{1.0f};
   SDL::FontStyleFlags mBaseStyle{SDL::STYLE_NORMAL};
 
   // Style lives here, not on the shared font: layout applies it before each use
@@ -686,6 +689,8 @@ public:
   PROPERTY(isPermitCamera, mPermitCamera)
 
   PROPERTY(isSyntacticAnalysis, mSyntacticAnalysis)
+
+  PROPERTY(markupScale, mMarkupScale)
 
   Str text() const { return mText; }
 
