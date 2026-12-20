@@ -14,8 +14,8 @@ namespace Danmakufu.Host;
 /// yield return Boss.TweenAlpha(128, 30);                                    // a stage object's looks
 /// </code>
 /// Over <c>frames</c> frames the value is <c>from + (to - from) * ease(k / frames)</c> for k = 1 .. frames, exactly the target on the
-/// last one. The first step is made when the tween starts running: at once when yielded, the next frame when added as a task of its
-/// own (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
+/// last one. The first step is made when the tween starts running: at once, whether yielded or added as a task of its own from a task
+/// (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
 /// <para>
 /// The start is read when the tween starts (<see cref="Tween{T}.From"/> gives another), so a tween started while another runs carries
 /// on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an
@@ -187,7 +187,7 @@ public sealed class Tween<T> : IEnumerable<Yield> where T : struct
     public Tween<T> From(T start) => Copy(start);
 
     /// <summary>
-    /// Runs the tween as a task of its own, from the next frame, in the scheduler of the task running now. A tween of an object belongs
+    /// Runs the tween as a task of its own in the scheduler of the task running now: its first step is made at once, before this returns. A tween of an object belongs
     /// to that object; a value tween belongs to <paramref name="owner"/>, or else to what the running task belongs to. Returns the
     /// task: <see cref="TaskHandle.Stop"/> leaves the value where it is. Throws outside a task.
     /// </summary>

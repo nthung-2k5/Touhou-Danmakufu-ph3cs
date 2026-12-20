@@ -51,7 +51,7 @@ TEST_CASE("flow: await of a number waits that many frames, like task.wait") {
     print("after 0", frame())
   )lua");
   h.tick(5);
-  CHECK(h.log == Lines{"start\t1", "after 3\t4", "after 0\t4"});
+  CHECK_MESSAGE((h.log == Lines{"start\t1", "after 3\t4", "after 0\t4"}), joinedLines(h.log));
 }
 
 TEST_CASE("flow: await of a task waits until it has ended") {
@@ -61,8 +61,8 @@ TEST_CASE("flow: await of a task waits until it has ended") {
     print("awaited", frame())
   )lua");
   h.tick(6);
-  // the child first runs on frame 2, ends on frame 4; the main loop runs before it in a frame, so it sees that on frame 5
-  CHECK(h.log == Lines{"child done\t4", "awaited\t5"});
+  // the child runs at once on frame 1 and ends on frame 3; the main loop runs before it in a frame, so it sees that on frame 4
+  CHECK_MESSAGE((h.log == Lines{"child done\t3", "awaited\t4"}), joinedLines(h.log));
 }
 
 TEST_CASE("flow: await of a condition checks it now, then once a frame") {
@@ -75,7 +75,7 @@ TEST_CASE("flow: await of a condition checks it now, then once a frame") {
     print("waitUntil", frame())
   )lua");
   h.tick(6);
-  CHECK(h.log == Lines{"at once\t1", "condition\t3", "waitUntil\t5"});
+  CHECK_MESSAGE((h.log == Lines{"at once\t1", "condition\t3", "waitUntil\t5"}), joinedLines(h.log));
 }
 
 TEST_CASE("flow: await of a signal returns the values of its next fire") {
@@ -87,8 +87,8 @@ TEST_CASE("flow: await of a signal returns the values of its next fire") {
     print(what, n, frame(), hit:listenerCount())
   )lua");
   h.tick(5);
-  // fired on frame 4 by a task that runs after the main loop, so the main loop sees it on frame 5
-  CHECK(h.log == Lines{"bullet\t7\t5\t0"});
+  // fired on frame 3 by a task that runs after the main loop (from frame 2), so the main loop sees it on frame 4
+  CHECK_MESSAGE((h.log == Lines{"bullet\t7\t4\t0"}), joinedLines(h.log));
 }
 
 TEST_CASE("flow: race returns the first to end, the earlier listed on a tie, and cancels the tasks that lost") {
@@ -104,13 +104,14 @@ TEST_CASE("flow: race returns the first to end, the earlier listed on a tie, and
     local tie = Flow.race(1, 1)
     print("tie", tie)
 
+    -- A spawned task runs at once, up to its first wait: one that fired straight away would fire before the race listens
     local fired = Signal.new()
-    task.spawn(function() fired:fire("x") end)
+    task.spawn(function() yield() fired:fire("x") end)
     local index, value = Flow.race(50, fired)
     print("signal", index, value, fired:listenerCount())
   )lua");
   h.tick(10);
-  CHECK(h.log == Lines{"winner\t2\t5", "slow cancelled\ttrue", "tie\t1", "signal\t2\tx\t0"});
+  CHECK_MESSAGE((h.log == Lines{"winner\t2\t4", "slow cancelled\ttrue", "tie\t1", "signal\t2\tx\t0"}), joinedLines(h.log)); // fast ends on frame 3
 }
 
 TEST_CASE("flow: all waits for every one of them") {
@@ -121,7 +122,7 @@ TEST_CASE("flow: all waits for every one of them") {
     print("none", frame())
   )lua");
   h.tick(8);
-  CHECK(h.log == Lines{"all\t7", "none\t7"});
+  CHECK_MESSAGE((h.log == Lines{"all\t6", "none\t6"}), joinedLines(h.log)); // the task ends on frame 5, seen on 6
 }
 
 TEST_CASE("flow: something that cannot be waited for is an error naming it") {
@@ -130,7 +131,7 @@ TEST_CASE("flow: something that cannot be waited for is an error naming it") {
     print(ok, string.find(err, "not something to wait for: string", 1, true) ~= nil)
   )lua");
   h.tick(1);
-  CHECK(h.log == Lines{"false\ttrue"});
+  CHECK_MESSAGE((h.log == Lines{"false\ttrue"}), joinedLines(h.log));
 }
 
 TEST_CASE("signal: listeners run in order, can disconnect, run once, and a failing one does not stop the others") {
@@ -146,7 +147,7 @@ TEST_CASE("signal: listeners run in order, can disconnect, run once, and a faili
     print("listeners", s:listenerCount())
   )lua");
   h.tick(1);
-  CHECK(h.log == Lines{"a\t1", "once\t1", "c\t1", "c\t2", "listeners\t2"});
+  CHECK_MESSAGE((h.log == Lines{"a\t1", "once\t1", "c\t1", "c\t2", "listeners\t2"}), joinedLines(h.log));
   REQUIRE(h.warnings.size() == 2);
   CHECK(h.warnings[0].find("boom") != String::npos);
 }
@@ -167,5 +168,5 @@ TEST_CASE("signal: a listener connected during a fire first hears the next one; 
     print("left", t:listenerCount())
   )lua");
   h.tick(1);
-  CHECK(h.log == Lines{"late\t2", "owned\t1", "left\t0"});
+  CHECK_MESSAGE((h.log == Lines{"late\t2", "owned\t1", "left\t0"}), joinedLines(h.log));
 }

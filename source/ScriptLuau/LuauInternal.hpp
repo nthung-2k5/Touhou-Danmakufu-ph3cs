@@ -13,9 +13,10 @@ class LuauTask;
 // What a Luau thread knows about where it is running, kept in the thread's user data: the script it belongs to, for a task the
 // task itself (task.wait needs it), and the object or task the task belongs to, which the tasks it spawns inherit.
 struct ThreadContext {
-  TaskGroup *owner{nullptr};
+  TaskGroup *owner{nullptr}; // where task.spawn puts tasks: the task's own group, or another one while task.groupRun runs in it
   LuauTask *task{nullptr};
   TaskOwner belongsTo;
+  TaskGroup *home{nullptr}; // the group the task itself is in (owner may be another one for a while)
 };
 
 // What a task handle (the value task.spawn returns) shares with its task: it outlives the task, so a script can still ask a
@@ -54,6 +55,15 @@ public:
 
   TaskResult resume() override;
 
+  // resume() from inside another coroutine `from` (a task starting a task at once): Luau counts the nesting from it.
+  TaskResult resumeFrom(lua_State *from);
+
+  // Ended outside the scheduler (its first step, run at once, ended it): done now, and dropped at its next resume.
+  void markEnded() {
+    mEnded = true;
+    mState->done = true;
+  }
+
   // Skips this many ticks before the next resume (task.wait(n) waits n frames: n - 1 are skipped).
   void setWait(const int frames) { mWait = frames; }
 
@@ -66,6 +76,7 @@ private:
   int mRef;
   int mArgCount;
   int mWait{0};
+  bool mEnded{false};
   ThreadContext mContext;
   std::shared_ptr<TaskState> mState;
 };

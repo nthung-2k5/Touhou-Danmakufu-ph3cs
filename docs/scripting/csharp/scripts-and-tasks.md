@@ -14,7 +14,7 @@ public sealed class Hello : DanmakufuScript
     public override IEnumerable<Yield> MainLoop()
     {
         yield return Wait.Frames(60);          // 60 frames from now
-        AddTask(Blink());                      // a task of its own, running from the next frame
+        AddTask(Blink());                      // a task of its own: it runs at once up to its first wait, then here carries on
         while (true) yield return Wait.Frame;  // the old language's `yield;`
     }
 
@@ -51,8 +51,11 @@ A task is an iterator method returning `IEnumerable<Yield>`. What it yields says
 | `Wait.All(a, b, ...)` | when every one of them has ended |
 | `Wait.Any(a, b, ...)` | when the first of them has ended; the others are stopped |
 
-Tasks run in creation order every frame; a task started during a frame first runs on the next one; a script is over when its main
-loop and every task it started have ended. Adding a case to `Yield` makes every `switch` that forgets it fail to build
+Tasks run in creation order every frame. A task added by a task starts at once, as a task call did in the original: it runs up to
+its first wait inside `AddTask`, then the task that added it carries on, the same frame; from the next frame it takes its turn after
+the tasks that were there before it. One that ends or fails before its first wait is done when `AddTask` returns (a failure is
+logged and does not stop the task that added it). A task added from anywhere else (a constructor, `Initialize`, the engine) first runs
+on the next frame. A script is over when its main loop and every task it started have ended. Adding a case to `Yield` makes every `switch` that forgets it fail to build
 (`CS8509` is an error in `Danmakufu.Host.csproj`).
 
 ### Waiting for several things
@@ -187,7 +190,8 @@ TaskHandle fadeIn = Tween.Value(0f, 1f, 60, v => volume = v).Start();
   `Vector3` on the ones in the 3D scene, like their `Position` and `Scale`. `Tween.Value(from, to, frames, setter)` works on a `float`, `double`, `int`,
   `Vector2/3/4`, `Rgb`, `Rgba` or `RectF`; whole numbers and colours are rounded (half to even).
 - Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one.
-  The first step is made when the tween starts running: at once when awaited or yielded, the next frame from `AddTask` or `Start()`.
+  The first step is made when the tween starts running, which is at once both when it is yielded and when `AddTask` or `Start()`
+  runs it as a task of its own (from a task).
   0 frames or fewer set the target at once.
 - `Delay(frames)`, `Repeat(times)` (-1: for ever), `Yoyo()` and `From(start)` give a new tween; the one they were called on stays as it
   was (so `fade.Delay(10);` on its own does nothing, and the analyzer says so). `Start()` runs a tween as a task of its own in the
@@ -276,7 +280,7 @@ StageResult result = await StartStage(new MyStage(), replay);               // a
 ```
 
 The scene is over once `Play` has returned and every task it added has ended; closing it, or stopping the task that started it, stops
-them all at once. Like `StartScript`, it first runs next frame. `BossScene.Fight(steps)` plays a boss fight and returns one
+them all at once. Like `StartScript` (and unlike `AddTask`), it first runs next frame. `BossScene.Fight(steps)` plays a boss fight and returns one
 `StepResult(Step, Spell, Captured, Bonus)` per step. The ExRumia package awaits its screens for their choices instead of leaving them
 in fields.
 

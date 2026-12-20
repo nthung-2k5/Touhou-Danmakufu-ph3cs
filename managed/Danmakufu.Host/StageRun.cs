@@ -194,8 +194,8 @@ public sealed class StageRun
         else Events.PauseLeave.Fire();
     }
 
-    // Fires the signals of the native stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so whatever a
-    // listener starts begins on the next frame, like anything spawned by a task.
+    // Fires the signals of the native stage's events (hits, grazes, items, bombs ...). It is a task of the framework, not of the
+    // listener's script, so a task a listener adds to its script is queued and begins on the next frame.
     private IEnumerable<Yield> DispatchEvents()
     {
         var buffer = new StgEvent[256];

@@ -80,14 +80,14 @@ TEST_CASE("tween: play steps in the running task, from the frame it is called") 
   CHECK(h.warnings.empty());
 }
 
-TEST_CASE("tween: value is a task of its own, starting the next frame") {
+TEST_CASE("tween: value is a task of its own that makes its first step at once") {
   TweenHarness h(R"lua(
     local t = Tween.value(0, 10, 5, put)
     Flow.await(t)
     print("awaited " .. frame())
   )lua");
   h.tick(8);
-  const Lines want{"2 2", "4 3", "6 4", "8 5", "10 6", "awaited 7"};
+  const Lines want{"2 1", "4 2", "6 3", "8 4", "10 5", "awaited 6"}; // its first step at once, as a yielded tween's
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -117,7 +117,7 @@ TEST_CASE("tween: zero frames sets the target at once; repeats -1 goes on until 
     print("stopped " .. tostring(stopped) .. " " .. tostring(last))
   )lua");
   h.tick(12);
-  const Lines want{"10 1", "stopped 2 2"};
+  const Lines want{"10 1", "stopped 4 4"}; // the endless one went 2 4 2 0 2 4 on frames 1 to 6, and stays at 4
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -149,7 +149,7 @@ TEST_CASE("tween: a value tween belongs to what its task belongs to, or to its o
     t:cancel()
   )lua");
   h.tick(6);
-  const Lines want{"ran 2"};
+  const Lines want{"ran 3"}; // frames 1 to 3
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 

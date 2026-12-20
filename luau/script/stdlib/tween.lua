@@ -9,9 +9,9 @@
 --   Tween.to(boss, { alpha = 128, color = Types.rgb(255, 64, 64) }, 30)   -- a stage object's looks
 --
 -- Timing: over `frames` frames the value is from + (to - from) * ease(k / frames) for k = 1 .. frames, exactly `to` on the last one.
--- The first step is made when the tween starts running: at once for play, the next frame for to and value (as every task). play
--- returns in the frame the target is set; a task that waits for one started by to or value sees it done the frame after, as with
--- any task. With 0 frames or fewer the target is set at once.
+-- The first step is made when the tween starts running: at once for play, and for to and value too (a task spawned from a task
+-- runs at once, up to its first wait). play returns in the frame the target is set; a task that waits for one started by to or value
+-- sees it done the frame after, as with any task. With 0 frames or fewer the target is set at once.
 --
 -- Options (the last argument, all optional):
 --   ease      a curve: a function of t, or an Enums.LerpType (linear by default)

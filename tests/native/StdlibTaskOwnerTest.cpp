@@ -65,8 +65,8 @@ TEST_CASE("task owner: a task that belongs to the running task ends once that on
     print("child done " .. tostring(child:isDone()))
   )lua");
   h.tick(12);
-  // the child runs from the frame after it was spawned; the parent ends before the child comes up in that frame
-  const Lines want{"child 1", "child 2", "parent done", "child done true"};
+  // the child runs at once (frame 1), then on 2 and 3; the parent, before it in the order, ends on frame 4 before the child comes up
+  const Lines want{"child 1", "child 2", "child 3", "parent done", "child done true"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -86,8 +86,8 @@ TEST_CASE("task owner: it also ends when the running task is cancelled or its ow
     print("end")
   )lua");
   h.tick(10);
-  // the parents run from frame 2, the children from frame 3; the main loop cancels on frame 5, before the others come up
-  const Lines want{"a 1", "b 1", "a 2", "b 2", "end"};
+  // the parents and the children all start at once, on frame 1; the main loop cancels on frame 5, before the others come up
+  const Lines want{"a 1", "b 1", "a 2", "b 2", "a 3", "b 3", "a 4", "b 4", "end"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -103,7 +103,7 @@ TEST_CASE("task owner: what a task that belongs to it spawns belongs to it too")
     print("end")
   )lua");
   h.tick(12);
-  const Lines want{"grandchild 1", "grandchild 2", "end"};
+  const Lines want{"grandchild 1", "grandchild 2", "grandchild 3", "grandchild 4", "end"}; // frames 1 to 4; the parent ends on 5
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -125,10 +125,12 @@ TEST_CASE("task owner: spawnFor(nil) is nothing even inside a task that belongs 
     print("inherited done " .. tostring(inherited:isDone()) .. ", free done " .. tostring(free:isDone()))
   )lua");
   h.tick(6);
-  // the attack runs from frame 2, its tasks from frame 3 (the grandchild from 4); the main loop cancels the boss on frame 4, before
-  // the inherited task comes up again, and reports on frame 6, before the two that go on come up that frame
-  const Lines want{"inherited 1", "free 1", "free 2", "grandchild 1", "free 3", "grandchild 2",
-                   "inherited done true, free done false", "free 4", "grandchild 3"};
+  // the attack and its tasks all start on frame 1 (the grandchild inside the popup's first step, before "free 1"); from frame 2
+  // they run in the order they were started; the main loop cancels the boss on frame 4, before the inherited task comes up, and
+  // reports on frame 6, before the two that go on come up that frame
+  const Lines want{"inherited 1", "grandchild 1", "free 1", "inherited 2", "free 2", "grandchild 2", "inherited 3", "free 3",
+                   "grandchild 3", "free 4", "grandchild 4", "free 5", "grandchild 5", "inherited done true, free done false",
+                   "free 6", "grandchild 6"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -158,7 +160,7 @@ TEST_CASE("task owner: setOwner hands the running task to another task, and a si
     task.wait(2)
   )lua");
   h.tick(12);
-  // holder runs from frame 2 and ends on frame 5; the other task runs on frames 2 to 4
+  // holder runs from frame 1 and ends on frame 4; the other task runs on frames 1 to 3 (both start at once)
   const Lines want{"calls 1 listeners 0 steps 3"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
@@ -193,7 +195,7 @@ TEST_CASE("stop request: nothing is cut off, the task reads it and ends in its o
       print("done")
     end)
     local forever = task.spawn(function() while true do yield() end end)
-    task.wait(3) -- attack runs on frames 2 and 3
+    task.wait(3) -- attack runs on frames 1 (at once) to 3
     attack:requestStop()
     forever:requestStop()
     print("asked " .. tostring(attack:stopRequested()) .. " " .. tostring(attack:isDone()))
@@ -202,7 +204,7 @@ TEST_CASE("stop request: nothing is cut off, the task reads it and ends in its o
     forever:cancel()
   )lua");
   h.tick(10);
-  const Lines want{"shot", "shot", "asked true false", "wind down", "done", "attack true, forever false"};
+  const Lines want{"shot", "shot", "shot", "asked true false", "wind down", "done", "attack true, forever false"};
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
@@ -225,7 +227,7 @@ TEST_CASE("stop request: whenStopRequested wakes a sleeping task, and is done on
     task.wait(4)
   )lua");
   h.tick(10);
-  const Lines want{"brief over 3", "woke 4"};
+  const Lines want{"brief over 3", "woke 5"}; // (the frame counter now starts on frame 1 too)
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 

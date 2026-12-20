@@ -250,7 +250,7 @@ public class TaskControlTests
         Run(tasks, 2);
         handle!.Stop();
         Run(tasks, 2);
-        Assert.Equal(["2 child"], _log);
+        Assert.Equal(["1 child", "2 child"], _log); // the child starts at once, in the main loop's first frame
         Assert.Equal(0, tasks.Count);
     }
 

@@ -52,10 +52,11 @@ public class TweenTests
     }
 
     [Fact]
-    public void A_started_tween_is_a_task_of_its_own_from_the_next_frame()
+    public void A_started_tween_is_a_task_of_its_own_that_makes_its_first_step_at_once()
     {
         List<string> log = Run((frame, log) => Body(frame, log), 8);
-        Assert.Equal(["2 2", "4 3", "6 4", "8 5", "10 6", "awaited 7"], log);
+        // the same frames as a yielded tween; the body sees it done a frame later, as it runs before the tween in a frame
+        Assert.Equal(["2 1", "4 2", "6 3", "8 4", "10 5", "awaited 6"], log);
 
         static IEnumerable<Yield> Body(Func<int> frame, List<string> log)
         {
@@ -87,7 +88,7 @@ public class TweenTests
     public void Zero_frames_sets_the_target_at_once_and_a_stopped_tween_leaves_the_value_where_it_is()
     {
         List<string> log = Run((frame, log) => Body(frame, log), 12);
-        Assert.Equal(["10 1", "stopped 2 2"], log);
+        Assert.Equal(["10 1", "stopped 4 4"], log); // the endless one went 2 4 2 0 2 4 on frames 1 to 6, and stays at 4
 
         static IEnumerable<Yield> Body(Func<int> frame, List<string> log)
         {
@@ -155,7 +156,7 @@ public class TweenTests
         IEnumerable<Yield> Body()
         {
             TaskHandle first = Tween.Of(target, key.DrawnKind, key.Item2, key.Item3, () => value, v => { value = v; log.Add($"first {v}"); }, 80f, 8, null, Tween.Lerp).Start();
-            yield return Wait.Frames(3); // the first runs on frames 2 .. 4
+            yield return Wait.Frames(3); // the first runs on frames 1 .. 3
             TaskHandle second = Tween.Of(target, key.DrawnKind, key.Item2, key.Item3, () => value, v => { value = v; log.Add($"second {v}"); }, 0f, 4, null, Tween.Lerp).Start();
             yield return Wait.Frames(3);
             log.Add($"first done {first.IsDone}");
@@ -166,10 +167,10 @@ public class TweenTests
 
         tasks.Add(Body());
         for (int i = 0; i < 12; i++) tasks.Tick();
-        // the second starts from 40, where the first left it, and takes over: the first never changes it again. Deleting the object
+        // the second starts from 30, where the first left it, and takes over: the first never changes it again. Deleting the object
         // ends the second where it was (the body runs before the tweens in a frame, so it sees them end a frame later).
-        Assert.Equal(["first 10", "first 20", "first 30", "first 40", "second 30", "second 20", "first done True",
-            "second done True at 20"], log);
+        Assert.Equal(["first 10", "first 20", "first 30", "second 22.5", "second 15", "second 7.5", "first done True",
+            "second done True at 7.5"], log);
     }
 
     [Fact]
@@ -188,7 +189,7 @@ public class TweenTests
 
         tasks.Add(Body());
         for (int i = 0; i < 12; i++) tasks.Tick();
-        Assert.Equal(2, seen); // frames 2 and 3: on frame 4 the owner goes before the tween comes up (the body runs first)
+        Assert.Equal(3, seen); // frames 1 to 3: on frame 4 the owner goes before the tween comes up (the body runs first)
     }
 
     [Fact]

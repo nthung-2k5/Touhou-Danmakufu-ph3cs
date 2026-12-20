@@ -43,8 +43,8 @@ public class TaskOwnerTests
 
         tasks.Add(Parent());
         Tick(tasks, 8);
-        // the child runs from frame 2; the parent ends on frame 4, before the child comes up that frame
-        Assert.Equal(["child 1", "child 2", "parent done"], log);
+        // the child runs at once, on frame 1, then on 2 and 3; the parent ends on frame 4, before the child comes up that frame
+        Assert.Equal(["child 1", "child 2", "child 3", "parent done"], log);
         Assert.True(child!.IsDone);
     }
 
@@ -63,11 +63,11 @@ public class TaskOwnerTests
 
         TaskHandle stopped = tasks.Add(Parent("a"));
         tasks.Add(Parent("b"), owner: boss);
-        Tick(tasks, 3); // the children ran on frames 2 and 3
+        Tick(tasks, 3); // the children ran on frames 1 (at once) to 3
         stopped.Stop();
         boss.IsDeleted = true;
         Tick(tasks, 3);
-        Assert.Equal(["a 1", "b 1", "a 2", "b 2"], log);
+        Assert.Equal(["a 1", "b 1", "a 2", "b 2", "a 3", "b 3"], log);
         Assert.Equal(0, tasks.Count);
     }
 
@@ -91,7 +91,7 @@ public class TaskOwnerTests
 
         tasks.Add(Parent());
         Tick(tasks, 8);
-        Assert.Equal(["grandchild 1", "grandchild 2"], log); // frames 3 and 4; the parent ended on frame 5
+        Assert.Equal(["grandchild 1", "grandchild 2", "grandchild 3", "grandchild 4"], log); // frames 1 to 4; the parent ends on frame 5
     }
 
     [Fact]
@@ -119,9 +119,11 @@ public class TaskOwnerTests
         Tick(tasks, 3);
         boss.IsDeleted = true;
         Tick(tasks, 2);
-        // the attack runs on frame 1, its two tasks from frame 2, the grandchild from 3; the boss goes after frame 3
+        // the attack and its tasks all start on frame 1 (the grandchild inside the popup's first step, before "free 1"); from frame 2
+        // they run in the order they were started; the boss goes after frame 3
         Assert.Equal(
-            ["inherited 1", "free 1", "inherited 2", "free 2", "grandchild 1", "free 3", "grandchild 2", "free 4", "grandchild 3"],
+            ["inherited 1", "grandchild 1", "free 1", "inherited 2", "free 2", "grandchild 2", "inherited 3", "free 3", "grandchild 3",
+             "free 4", "grandchild 4", "free 5", "grandchild 5"],
             log);
         Assert.True(inherited!.IsDone);
         Assert.False(free!.IsDone);
@@ -149,8 +151,8 @@ public class TaskOwnerTests
 
         tasks.Add(Parent());
         Tick(tasks, 10);
-        // the helper runs on frame 2; the branch ends on frame 3, before the helper comes up that frame, and it never runs again
-        Assert.Equal(["helper 1", "branch over"], log);
+        // the helper runs on frames 1 (at once) and 2; the branch ends on frame 3, before the helper comes up, which never runs again
+        Assert.Equal(["helper 1", "helper 2", "branch over"], log);
     }
 
     [Fact]

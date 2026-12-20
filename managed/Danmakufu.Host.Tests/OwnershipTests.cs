@@ -102,12 +102,12 @@ public unsafe class OwnershipTests
 
         tasks.Add(Parent(), owner: boss);
         tasks.Add(Forever(log, "free"));
-        tasks.Tick(); // the parent adds the child
-        tasks.Tick(); // the child runs once
+        tasks.Tick(); // the parent adds the child, which runs at once
+        tasks.Tick(); // the child runs again, after the free task (added before it)
         boss.MarkDeleted();
         tasks.Tick();
 
-        Assert.Equal(["free0", "free1", "child0", "free2"], log);
+        Assert.Equal(["child0", "free0", "free1", "child1", "free2"], log);
         Assert.Equal(1, tasks.Count); // only the free task is left
     }
 
@@ -269,7 +269,7 @@ public unsafe class OwnershipTests
         title.MarkDeleted();
         tasks.Tick();
 
-        Assert.Equal(["pulse0", "pulse1", "child0"], log);
+        Assert.Equal(["pulse0", "child0", "pulse1", "child1"], log);
         Assert.True(pulse.IsDone);
         Assert.Equal(0, tasks.Count);
     }

@@ -23,12 +23,12 @@ public abstract class PlayerScript
 
     /// <summary>
     /// Starts <paramref name="scene"/> - a bomb, say - on tasks of its own, ticked among the player's: await it, watch it, or close it. It first
-    /// runs next frame, like a task added now.
+    /// runs next frame, like a started script (a task added now starts at once).
     /// </summary>
     protected SceneRun<T> StartScene<T>(Scene<T> scene)
     {
         var run = SceneRun<T>.Create(scene);
-        Tasks.Add(run.Pump());
+        Tasks.AddNextFrame(run.Pump());
         return run;
     }
 }

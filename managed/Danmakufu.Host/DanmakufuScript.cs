@@ -42,31 +42,25 @@ public abstract class DanmakufuScript
     /// <summary>
     /// Spawns a new concurrent task in this script's own <see cref="TaskManager"/> - the managed
     /// equivalent of spawning a sub-thread in the old VM. Runs alongside <see cref="MainLoop"/>
-    /// and every other already-running task, in the order AddTask was called, starting on the
-    /// NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can
-    /// stop it; ignore it if you need neither.
+    /// and every other already-running task, in the order AddTask was called. Called from a task it starts at once, as a task call of
+    /// the old VM did: it runs up to its first wait before AddTask returns, then the caller carries on; called from anywhere else it
+    /// first runs next frame (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need
+    /// neither.
     /// <para>
     /// With an <paramref name="owner"/> the task belongs to that object (a stage or drawn object, or any <see cref="ITaskOwner"/>): it
     /// ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more <c>while (!Boss.IsDeleted)</c> loops:
     /// <code>AddTask(Work(), owner: Boss);</code>
     /// </para>
     /// </summary>
-    protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
-    {
-        if (_tasks is null)
-        {
-            throw new InvalidOperationException(
-                "AddTask can only be called once the script has been loaded (not from a constructor) - " +
-                "the TaskManager isn't attached yet."
-            );
-        }
-        return _tasks.Add(routine, owner);
-    }
+    protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null) => AttachedTasks.Add(routine, owner);
+
+    private TaskManager AttachedTasks => _tasks ?? throw new InvalidOperationException(
+        "AddTask can only be called once the script has been loaded (not from a constructor) - the TaskManager isn't attached yet.");
 
     /// <summary>
     /// <see cref="AddTask(IEnumerable{Yield}, ITaskOwner?)"/> for an async lambda: <c>AddTask(async () => { await Wait.Frames(10); Flash(); });</c>.
-    /// The lambda is a <see cref="DanmakuTask"/>, so its awaits are frame waits; it is called once, here, and its code starts on the
-    /// next frame as any added task's.
+    /// The lambda is a <see cref="DanmakuTask"/>, so its awaits are frame waits; it is called once, here, and its code starts as any
+    /// added task's.
     /// </summary>
     protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
     {
@@ -86,18 +80,19 @@ public abstract class DanmakufuScript
         tasks.Add(child.MainLoop());
 
         var handle = new ChildScript(tasks);
-        AddTask(handle.Pump());
+        AttachedTasks.AddNextFrame(handle.Pump()); // (a started script runs from the next frame, as in the original)
         return handle;
     }
 
     /// <summary>
     /// Starts <paramref name="scene"/> alongside this script, on tasks of its own (as <see cref="StartScript"/>), and returns it: await it for
-    /// its result, or watch <see cref="SceneRun{T}.IsDone"/>. It first runs next frame, like a task added now.
+    /// its result, or watch <see cref="SceneRun{T}.IsDone"/>. It first runs next frame, like a started script (a task added now starts
+    /// at once).
     /// </summary>
     protected SceneRun<T> StartScene<T>(Scene<T> scene)
     {
         var run = SceneRun<T>.Create(scene);
-        AddTask(run.Pump());
+        AttachedTasks.AddNextFrame(run.Pump());
         return run;
     }
 

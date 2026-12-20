@@ -1512,7 +1512,7 @@ local results = Flow.await(fight)
 
 The scene's function runs as the first task of a task group of its own; every task it spawns belongs to the scene too, and the scene
 is over once the function has returned AND all those tasks have ended. Closing a scene, or ending the task that started it, stops all
-of them. A scene started this frame first runs next frame, like a spawned task.
+of them. A scene started this frame first runs next frame (a spawned task runs at once), as a started script did in the original.
 
 ### Type `Scene`
 
@@ -2144,8 +2144,8 @@ Tween.value(0, 1, 60, function(v) music.volume = v end)
 Tween.to(boss, { alpha = 128, color = Types.rgb(255, 64, 64) }, 30)   -- a stage object's looks
 
 Over `frames` frames the value is from + (to - from) * ease(k / frames) for k = 1 .. frames, exactly `to` on the last one. The
-first step is made when the tween starts running: at once for play, the next frame for to and value (as every task). play returns
-in the frame the target is set; a task waiting for one started by to or value sees it done the frame after. 0 frames or fewer set
+first step is made when the tween starts running: at once for play, and for to and value too (a task spawned from a task runs at
+once, up to its first wait). play returns in the frame the target is set; a task waiting for one started by to or value sees it done the frame after. 0 frames or fewer set
 the target at once. The start is read when the tween
 starts. A newer tween of the same property of the same object takes it over; a tween of an object ends when the object is
 deleted; stopping a tween leaves the value where it is; a repeating tween whose task is asked to stop (requestStop) ends after the

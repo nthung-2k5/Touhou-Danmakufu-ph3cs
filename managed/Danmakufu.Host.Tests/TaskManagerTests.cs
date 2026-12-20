@@ -47,7 +47,7 @@ public class TaskManagerTests
     }
 
     [Fact]
-    public void A_task_added_mid_tick_first_runs_on_the_next_tick()
+    public void A_task_added_by_a_task_runs_at_once_up_to_its_first_wait_then_takes_its_turn_from_the_next_tick()
     {
         var log = new List<string>();
         var tasks = new TaskManager();
@@ -55,18 +55,86 @@ public class TaskManagerTests
         IEnumerable<Yield> Spawner()
         {
             log.Add("spawner");
-            tasks.Add(Record(log, "child", 1));
+            tasks.Add(Record(log, "child", 3));
+            log.Add("spawner after the call"); // the child has run up to its first wait by now, as a task call of the original
             yield return Wait.Frame;
-            log.Add("spawner-again");
+            log.Add("spawner again");
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Spawner());
+        tasks.Add(Record(log, "older", 3));
+        tasks.Tick();
+        // the child is not stepped a second time in the frame it started in
+        Assert.Equal(["spawner", "child0", "spawner after the call", "older0"], log);
+
+        log.Clear();
+        tasks.Tick();
+        Assert.Equal(["spawner again", "older1", "child1"], log); // from now on after the tasks that were there before it
+    }
+
+    [Fact]
+    public void A_task_added_from_outside_any_task_first_runs_at_the_next_tick()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+        tasks.Add(Record(log, "queued", 2));
+        Assert.Empty(log);
+        tasks.Tick();
+        Assert.Equal(["queued0"], log);
+    }
+
+    [Fact]
+    public void A_task_that_fails_at_once_does_not_take_the_one_that_added_it_down()
+    {
+        var log = new List<string>();
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Fails()
+        {
+            log.Add("fails");
+            throw new InvalidOperationException("on purpose");
+#pragma warning disable CS0162 // (an iterator needs a yield)
+            yield break;
+#pragma warning restore CS0162
+        }
+
+        IEnumerable<Yield> Spawner()
+        {
+            TaskHandle failed = tasks.Add(Fails());
+            log.Add($"spawner goes on, the other done: {failed.IsDone}");
             yield return Wait.Frame;
         }
 
         tasks.Add(Spawner());
         tasks.Tick();
-        Assert.Equal(["spawner"], log); // the child exists but has not run yet
+        Assert.Equal(["fails", "spawner goes on, the other done: True"], log);
+    }
 
+    [Fact]
+    public void A_task_that_ends_before_its_first_wait_is_done_when_the_call_returns()
+    {
+        var tasks = new TaskManager();
+        bool ran = false, doneAtOnce = false;
+
+        IEnumerable<Yield> Quick()
+        {
+            ran = true;
+            yield break;
+        }
+
+        IEnumerable<Yield> Spawner()
+        {
+            doneAtOnce = tasks.Add(Quick()).IsDone;
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Spawner());
         tasks.Tick();
-        Assert.Equal(["spawner", "spawner-again", "child0"], log);
+        Assert.True(ran);
+        Assert.True(doneAtOnce);
+        tasks.Tick();
+        Assert.Equal(0, tasks.Count);
     }
 
     [Fact]

@@ -23,8 +23,10 @@ function Script.start(child)
   end)
   if child.mainLoop then task.groupSpawn(group, child.mainLoop, child) end
 
-  -- the child's tasks advance as a task of the caller's, after the caller's earlier tasks of the frame
+  -- the child's tasks advance as a task of the caller's, after the caller's earlier tasks of the frame, from the next frame (as a
+  -- started script did in the original; a spawned task itself runs at once)
   task.spawn(function()
+    yield()
     while task.groupCount(group) > 0 do
       task.groupTick(group)
       yield()

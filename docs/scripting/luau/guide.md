@@ -164,7 +164,7 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 
 | call | meaning |
 | --- | --- |
-| `task.spawn(f, ...)` | a new task; it first runs next frame. Returns the task: `t:cancel()`, `t:isDone()` |
+| `task.spawn(f, ...)` | a new task; from a task it runs at once up to its first wait, then the spawner carries on (from elsewhere it first runs next frame). Returns the task: `t:cancel()`, `t:isDone()` |
 | `t:requestStop()` | asks the task to stop (like C++'s jthread `request_stop`): nothing is cut off. The task reads `task.current():stopRequested()`, or waits for `t:whenStopRequested()`, and ends in its own way; a repeating tween finishes its round |
 | `obj:spawn(f, ...)` | a task that **belongs to** an object (an enemy, a shot, a sprite, a text ...): it ends at the wait it is in once the object is deleted |
 | `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |
@@ -255,7 +255,8 @@ Tween.value(0, 1, 60, function(v) volume = v end, { ease = Ease.inOutSine })
 | `Tween.playValue(from, to, frames, setter, options)` | the same in the running task |
 
 - Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly `to` on the last one. The
-  first step is made when the tween starts running: at once for `play`, the next frame for `to` and `value` (as with every task).
+  first step is made when the tween starts running, which is at once for `play`, and for `to` and `value` too (a task spawned from a
+  task runs at once, up to its first wait).
   0 frames or fewer set the target at once.
 - `from` is read when the tween starts, so a tween started while another runs carries on from where that one is. A newer tween of
   the same property of the same object takes it over: the older one stops changing it. Cancelling a tween leaves the value where it is.
@@ -333,7 +334,8 @@ local results = Flow.await(fight)               -- one { step, spell, captured, 
 - The function runs as the first task of the scene's own task group, and every task it spawns belongs to the scene: the scene is over
   once the function has returned **and** those tasks have ended. `scene:close()`, or ending the task that started it, stops them all
   at once.
-- A scene started this frame first runs next frame, like a spawned task; the task that started it, running earlier in the frame, sees it
+- A scene started this frame first runs next frame (unlike a spawned task, which runs at once), as a started script did in the
+  original; the task that started it, running earlier in the frame, sees it
   end in the frame after the scene's last task ends (`scene:isDone()` in that frame, from tasks after the scene's).
 - A scene is a waitable: `Flow.await(scene)` returns its results, `Flow.race` closes a scene that loses. So is a stage run
   (`Flow.await(run)` gives its `Enums.StageResult`), and `Stages.play(path, options)` plays a stage to its end.

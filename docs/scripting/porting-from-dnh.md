@@ -238,8 +238,10 @@ and `EV_*` are in `@std/enums` (`Enums.BlendMode.AddRgb`, `Enums.VirtualKey.Ok`,
 
 - **Indexing.** Lua tables start at 1 and a `for` range includes both ends; `ascent(i in 0..n)` is `for i = 0, n - 1`. C# arrays start
   at 0 as the old ones did.
-- **Frames.** A task started with `AddTask` / `task.spawn` first runs on the NEXT frame, as in the original; `Wait.Frame` /
-  `task.wait(1)` is `yield;`.
+- **Frames.** A task started with `AddTask` / `task.spawn` from a task runs at once, up to its first wait, as a task call did in the
+  original; then the caller carries on, in the same frame. Its later frames come in creation order, where the original walked the
+  tasks backwards, so two tasks that touch the same thing in one frame can do so in the other order. A started script or scene first
+  runs on the next frame, as `StartScript` did. `Wait.Frame` / `task.wait(1)` is `yield;`.
 - **Randomness.** Use `Stage.Rand` / `Stage.rand` for anything that changes the game, or a replay of your stage will not play back the
   same (`math.random` is removed from Luau on purpose; `System.Random` in C# is not recorded).
 - **Sprite rectangles.** They are optional: a sprite that was given only a texture shows all of it at its own size, to the right and down

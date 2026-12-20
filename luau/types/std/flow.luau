@@ -18,6 +18,6 @@ function Flow.waitUntil(condition: () -> boolean): () end
 function Flow.race(...: any): (number, ...any) return 0 end
 --- Waits until every waitable is done.
 function Flow.all(...: any): () end
---- Runs fn(...) as a task and waits for it to end (the task starts next frame, like any spawned task).
+--- Runs fn(...) as a task and waits for it to end (spawned from a task, it runs at once up to its first wait).
 function Flow.run<T...>(fn: (T...) -> (), ...: T...): () end
 return Flow

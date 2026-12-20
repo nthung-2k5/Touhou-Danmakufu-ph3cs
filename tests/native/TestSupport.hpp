@@ -31,6 +31,13 @@ private:
   path_t mPath;
 };
 
+// Lines joined by " | ", to show a log in a failed check's message.
+inline String joinedLines(const Vec<String> &lines) {
+  String all;
+  for (const String &line : lines) all += line + " | ";
+  return all;
+}
+
 inline void writeFile(const path_t &path, const Vec<byte> &data) {
   fs::create_directories(path.parent_path());
   std::ofstream out{path, std::ios::binary};

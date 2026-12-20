@@ -2116,7 +2116,7 @@ The folder this script's DLL lives in, relative to the executable and ending wit
 protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
 ```
 
-[`AddTask`](#danmakufuscript-addtask) for an async lambda: `AddTask(async () => { await Wait.Frames(10); Flash(); });`. The lambda is a [`DanmakuTask`](#danmakutask), so its awaits are frame waits; it is called once, here, and its code starts on the next frame as any added task's.
+[`AddTask`](#danmakufuscript-addtask) for an async lambda: `AddTask(async () => { await Wait.Frames(10); Flash(); });`. The lambda is a [`DanmakuTask`](#danmakutask), so its awaits are frame waits; it is called once, here, and its code starts as any added task's.
 
 <a id="danmakufuscript-addtask"></a>
 
@@ -2126,7 +2126,7 @@ protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
 protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
-Spawns a new concurrent task in this script's own [`TaskManager`](#taskmanager) - the managed equivalent of spawning a sub-thread in the old VM. Runs alongside [`MainLoop`](#danmakufuscript-mainloop) and every other already-running task, in the order AddTask was called, starting on the NEXT frame rather than the one it was called during (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need neither.
+Spawns a new concurrent task in this script's own [`TaskManager`](#taskmanager) - the managed equivalent of spawning a sub-thread in the old VM. Runs alongside [`MainLoop`](#danmakufuscript-mainloop) and every other already-running task, in the order AddTask was called. Called from a task it starts at once, as a task call of the old VM did: it runs up to its first wait before AddTask returns, then the caller carries on; called from anywhere else it first runs next frame (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need neither.
 
 With an `owner` the task belongs to that object (a stage or drawn object, or any [`ITaskOwner`](#itaskowner)): it ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more `while (!Boss.IsDeleted)` loops:
 
@@ -2232,7 +2232,7 @@ Plays `scene` to its end and returns its result: `var choice = await PlayScene(n
 protected SceneRun<T?> StartScene<T>(Scene<T?> scene)
 ```
 
-Starts `scene` alongside this script, on tasks of its own (as [`StartScript`](#danmakufuscript-startscript)), and returns it: await it for its result, or watch [`SceneRun<T>.IsDone`](#scenerun-1-isdone). It first runs next frame, like a task added now.
+Starts `scene` alongside this script, on tasks of its own (as [`StartScript`](#danmakufuscript-startscript)), and returns it: await it for its result, or watch [`SceneRun<T>.IsDone`](#scenerun-1-isdone). It first runs next frame, like a started script (a task added now starts at once).
 
 <a id="danmakufuscript-startscript"></a>
 
@@ -7105,7 +7105,7 @@ Starts the player's tasks in the stage framework's task manager.
 protected SceneRun<T?> StartScene<T>(Scene<T?> scene)
 ```
 
-Starts `scene` - a bomb, say - on tasks of its own, ticked among the player's: await it, watch it, or close it. It first runs next frame, like a task added now.
+Starts `scene` - a bomb, say - on tasks of its own, ticked among the player's: await it, watch it, or close it. It first runs next frame, like a started script (a task added now starts at once).
 
 <a id="playerstate"></a>
 
@@ -13634,7 +13634,7 @@ public sealed class TaskManager
 
 **Class**
 
-One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its `yield()`/`resume()` pair. Each task is a C# iterator method (`IEnumerable<Yield>`); [`Tick`](#taskmanager-tick) advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for concurrently spawned tasks (a script's `MainLoop` is task #1; whatever it spawns with [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is appended after, in call order). What a task yields says when it wants to run again (see [`Yield`](#yield)). A routine it yields runs as part of the same task until it ends, then the task carries on. A task added mid-tick (typically a task spawning another one) is queued and first runs on the NEXT [`Tick`](#taskmanager-tick): the observable behaviour of original Danmakufu, where something created this frame does not act until the next.
+One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its `yield()`/`resume()` pair. Each task is a C# iterator method (`IEnumerable<Yield>`); [`Tick`](#taskmanager-tick) advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for concurrently spawned tasks (a script's `MainLoop` is task #1; whatever it spawns with [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is appended after, in call order). What a task yields says when it wants to run again (see [`Yield`](#yield)). A routine it yields runs as part of the same task until it ends, then the task carries on. A task added by a running task of the same scheduler starts at once, as a task call of original Danmakufu did: it runs up to its first wait inside the call, then the task that added it carries on, the same frame; from the next frame on it takes its place in the running order after the tasks that were there before. A task added from anywhere else (before the first tick, from the engine) is queued and first runs at the next [`Tick`](#taskmanager-tick).
 
 ### Constructors
 
@@ -13678,7 +13678,7 @@ public TaskHandle Add(Func<DanmakuTask> body, ITaskOwner? owner = null)
 public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
-Queues a new task. It joins the FIFO running order on the next [`Tick`](#taskmanager-tick), not this one. With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too; [`TaskOwner.None`](#taskowner-none) makes it belong to nothing all the same.
+Adds a new task. Added by a running task of this scheduler it starts at once, running up to its first wait before this returns (as a task call of original Danmakufu did); added from anywhere else it first runs at the next [`Tick`](#taskmanager-tick). Either way it joins the FIFO running order from the next [`Tick`](#taskmanager-tick). With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too; [`TaskOwner.None`](#taskowner-none) makes it belong to nothing all the same.
 
 <a id="taskmanager-clear"></a>
 
@@ -13718,7 +13718,7 @@ Ends every task at the end of the current [`Tick`](#taskmanager-tick) (safe to c
 public void Tick()
 ```
 
-Runs one frame: every task that is due, in the order they were added; tasks added meanwhile wait for the next call.
+Runs one frame: every task that is due, in the order they were added. A task added meanwhile by one of them has already made this frame's step (see [`Add`](#taskmanager-add)) and is stepped again from the next call.
 
 <a id="taskowner"></a>
 
@@ -14598,7 +14598,7 @@ TaskHandle music = Tween.Value(0f, 1f, 60, v => volume = v, Ease.InOutSine).Star
 yield return Boss.TweenAlpha(128, 30);                                    // a stage object's looks
 ```
 
-Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one. The first step is made when the tween starts running: at once when yielded, the next frame when added as a task of its own (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
+Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one. The first step is made when the tween starts running: at once, whether yielded or added as a task of its own from a task (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
 
 The start is read when the tween starts ([`Tween<T>.From`](#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop ([`TaskHandle.RequestStop`](#taskhandle-requeststop)) finishes the round it is on and ends. Luau's `@std/tween` does the same, frame for frame.
 
@@ -14844,7 +14844,7 @@ The same tween, played `times` more times after the first (-1: for ever, until i
 public TaskHandle Start(ITaskOwner? owner = null)
 ```
 
-Runs the tween as a task of its own, from the next frame, in the scheduler of the task running now. A tween of an object belongs to that object; a value tween belongs to `owner`, or else to what the running task belongs to. Returns the task: [`TaskHandle.Stop`](#taskhandle-stop) leaves the value where it is. Throws outside a task.
+Runs the tween as a task of its own in the scheduler of the task running now: its first step is made at once, before this returns. A tween of an object belongs to that object; a value tween belongs to `owner`, or else to what the running task belongs to. Returns the task: [`TaskHandle.Stop`](#taskhandle-stop) leaves the value where it is. Throws outside a task.
 
 **Parameters:**
 

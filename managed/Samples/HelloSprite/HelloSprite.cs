@@ -5,7 +5,8 @@ namespace HelloSprite;
 
 /// <summary>
 /// The smallest script that shows something: its main loop orbits a sprite, and partway through it starts a second task that
-/// orbits a second sprite the other way for a while. A task started mid-run first runs on the NEXT frame, like in the original Danmakufu.
+/// orbits a second sprite the other way for a while. A task started by a task runs at once, up to its first wait, like in the original
+/// Danmakufu.
 /// </summary>
 [Script(ScriptType.Single, Title = "HelloSprite (C#)", Text = "Orbiting sprites: the C# scripting proof of concept.", Stage = false)]
 public sealed class HelloSpriteScript : DanmakufuScript

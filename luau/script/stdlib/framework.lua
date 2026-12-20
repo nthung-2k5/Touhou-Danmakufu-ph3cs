@@ -44,8 +44,8 @@ local function fireSignal(event)
   if signal:listenerCount() > 0 then signal:fire(entry[2](event)) end
 end
 
--- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so whatever a listener
--- starts begins on the next frame, like anything spawned by a task.
+-- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, a script of its own, so a
+-- task a listener spawns in another script is queued there and begins on the next frame.
 local function dispatchEvents()
   while true do
     local count

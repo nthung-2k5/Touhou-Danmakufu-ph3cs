@@ -9,7 +9,7 @@
 --
 -- The scene's function runs as the first task of a task group of its own; every task it spawns belongs to the scene too, and the scene
 -- is over once the function has returned AND all those tasks have ended. Closing a scene, or ending the task that started it, stops all
--- of them. A scene started this frame first runs next frame, like a spawned task.
+-- of them. A scene started this frame first runs next frame (a spawned task runs at once), as a started script did in the original.
 
 export type Scene = {
   --- True once the function has returned and every task of the scene has ended (or it was closed).

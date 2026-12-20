@@ -48,11 +48,11 @@ TEST_CASE("luau: initialize runs at once, the main loop on the first frame, both
     }
   )lua");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"init"});
+  CHECK_MESSAGE((h.log == Lines{"init"}), joinedLines(h.log));
   CHECK(script->running()); // the main loop is queued
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"init", "main\t5"});
+  CHECK_MESSAGE((h.log == Lines{"init", "main\t5"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a task advances once per frame and the script is over when none is left") {
@@ -63,11 +63,11 @@ TEST_CASE("luau: a task advances once per frame and the script is over when none
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"a"});
+  CHECK_MESSAGE((h.log == Lines{"a"}), joinedLines(h.log));
   CHECK(script->running());
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"a", "b"});
+  CHECK_MESSAGE((h.log == Lines{"a", "b"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
 }
 
@@ -86,18 +86,23 @@ TEST_CASE("luau: tasks run in the order they were started, every frame") {
 
   Harness::tick(script, 2);
   // what initialize spawned comes first: the main loop is queued once initialize has returned (as in the managed host)
-  CHECK(h.log == Lines{"a0", "b0", "main0", "a1", "b1", "main1"});
+  CHECK_MESSAGE((h.log == Lines{"a0", "b0", "main0", "a1", "b1", "main1"}), joinedLines(h.log));
 }
 
-TEST_CASE("luau: a task spawned during a frame first runs on the next one") {
+TEST_CASE("luau: a task spawned by a task runs at once up to its first wait, then takes its turn from the next frame") {
   Harness h;
   LuauScript *script = h.load(R"lua(
+    local older
     return {
+      initialize = function()
+        older = task.spawn(function() for i = 0, 2 do print("older" .. i) yield() end end) -- not from a task: queued (before the main loop)
+      end,
       mainLoop = function()
         print("spawner")
-        task.spawn(function() print("child0") yield() end)
+        task.spawn(function() for i = 0, 2 do print("child" .. i) yield() end end)
+        print("spawner after the call") -- the child has run up to its first wait by now, as a task call of the original
         yield()
-        print("spawner-again")
+        print("spawner again")
         yield()
       end,
     }
@@ -105,10 +110,30 @@ TEST_CASE("luau: a task spawned during a frame first runs on the next one") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"spawner"}); // the child exists but has not run yet
+  // the child is not resumed a second time in the frame it started in
+  CHECK_MESSAGE((h.log == Lines{"older0", "spawner", "child0", "spawner after the call"}), joinedLines(h.log));
 
+  h.log.clear();
   Harness::tick(script);
-  CHECK(h.log == Lines{"spawner", "spawner-again", "child0"});
+  // from now on after the tasks that were there before it
+  CHECK_MESSAGE((h.log == Lines{"older1", "spawner again", "child1"}), joinedLines(h.log));
+}
+
+TEST_CASE("luau: a spawned task that fails at once does not take the spawner down") {
+  Harness h;
+  LuauScript *script = h.load(R"lua(
+    return { mainLoop = function()
+      local failed = task.spawn(function() error("on purpose") end)
+      print("spawner goes on, the other done:", failed:isDone())
+      local quick = task.spawn(function() end)
+      print("one that ends at once is done:", quick:isDone())
+      yield()
+    end }
+  )lua");
+  REQUIRE(script != nullptr);
+
+  Harness::tick(script, 2);
+  CHECK_MESSAGE((h.log == Lines{"spawner goes on, the other done:\ttrue", "one that ends at once is done:\ttrue"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a task can pass arguments to what it spawns") {
@@ -119,7 +144,7 @@ TEST_CASE("luau: a task can pass arguments to what it spawns") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  CHECK(h.log == Lines{"5"});
+  CHECK_MESSAGE((h.log == Lines{"5"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a function that waits is called like any other, however deep") {
@@ -132,11 +157,11 @@ TEST_CASE("luau: a function that waits is called like any other, however deep") 
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"outer-before", "inner0"});
+  CHECK_MESSAGE((h.log == Lines{"outer-before", "inner0"}), joinedLines(h.log));
   Harness::tick(script);
-  CHECK(h.log == Lines{"outer-before", "inner0", "inner1"});
+  CHECK_MESSAGE((h.log == Lines{"outer-before", "inner0", "inner1"}), joinedLines(h.log));
   Harness::tick(script); // the sub-routine ends and the caller carries on within the same frame
-  CHECK(h.log == Lines{"outer-before", "inner0", "inner1", "outer-after", "done"});
+  CHECK_MESSAGE((h.log == Lines{"outer-before", "inner0", "inner1", "outer-after", "done"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a function that does not wait costs no frame") {
@@ -148,7 +173,7 @@ TEST_CASE("luau: a function that does not wait costs no frame") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"ran"});
+  CHECK_MESSAGE((h.log == Lines{"ran"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: task.wait(n) lets n frames pass") {
@@ -159,11 +184,11 @@ TEST_CASE("luau: task.wait(n) lets n frames pass") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"start"});
+  CHECK_MESSAGE((h.log == Lines{"start"}), joinedLines(h.log));
   Harness::tick(script, 2);
-  CHECK(h.log == Lines{"start"}); // frames 2 and 3 are the wait
+  CHECK_MESSAGE((h.log == Lines{"start"}), joinedLines(h.log)); // frames 2 and 3 are the wait
   Harness::tick(script);
-  CHECK(h.log == Lines{"start", "end"});
+  CHECK_MESSAGE((h.log == Lines{"start", "end"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
 }
 
@@ -175,7 +200,7 @@ TEST_CASE("luau: waiting for nothing does not wait") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"a", "b", "c"});
+  CHECK_MESSAGE((h.log == Lines{"a", "b", "c"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: waiting outside a task is an error") {
@@ -201,7 +226,7 @@ TEST_CASE("luau: a task that fails is dropped without stopping the others") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 3);
-  CHECK(h.log == Lines{"ok0", "ok1", "ok2"});
+  CHECK_MESSAGE((h.log == Lines{"ok0", "ok1", "ok2"}), joinedLines(h.log));
   CHECK(script->running()); // the healthy task has not been seen to finish yet
 
   Harness::tick(script);
@@ -219,11 +244,11 @@ TEST_CASE("luau: script.close ends every task at the end of the frame") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"other0", "stop"}); // the rest of the frame still runs
+  CHECK_MESSAGE((h.log == Lines{"other0", "stop"}), joinedLines(h.log)); // the rest of the frame still runs
   CHECK_FALSE(script->running());
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"other0", "stop"});
+  CHECK_MESSAGE((h.log == Lines{"other0", "stop"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a script without a main loop ends when its tasks do") {
@@ -235,7 +260,7 @@ TEST_CASE("luau: a script without a main loop ends when its tasks do") {
   CHECK(script->running());
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"only"});
+  CHECK_MESSAGE((h.log == Lines{"only"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
 }
 
@@ -296,7 +321,7 @@ TEST_CASE("luau: a file loads with its folder, and a byte-order mark is skipped"
 
   LuauScript *script = h.runtime.load("scripts/boss/main.lua");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"scripts/boss/\tscripts/boss/main.lua"});
+  CHECK_MESSAGE((h.log == Lines{"scripts/boss/\tscripts/boss/main.lua"}), joinedLines(h.log));
   CHECK(script->directory() == "scripts/boss/");
 }
 
@@ -374,7 +399,7 @@ TEST_CASE("luau: scripts do not see each other's globals") {
   LuauScript *second = h.load("return { initialize = function() print(tostring(Shared)) end }");
   REQUIRE(second != nullptr);
 
-  CHECK(h.log == Lines{"from the first", "nil"});
+  CHECK_MESSAGE((h.log == Lines{"from the first", "nil"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: print and warn go to the handler, arguments tab-separated") {
@@ -384,7 +409,7 @@ TEST_CASE("luau: print and warn go to the handler, arguments tab-separated") {
   )lua");
   REQUIRE(script != nullptr);
 
-  CHECK(h.log == Lines{"a\t1\ttrue\tnil"});
+  CHECK_MESSAGE((h.log == Lines{"a\t1\ttrue\tnil"}), joinedLines(h.log));
   CHECK(h.warnings == Lines{"careful\t2"});
 }
 
@@ -404,7 +429,7 @@ TEST_CASE("luau: require loads a module once and hands every caller the same val
     }
   )lua");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"loading util", "true\t42"});
+  CHECK_MESSAGE((h.log == Lines{"loading util", "true\t42"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: require finds init files, accepts a backslash, and counts a module that returns nothing as true") {
@@ -428,7 +453,7 @@ TEST_CASE("luau: ./ is relative to the folder of the script that asks") {
 
   LuauScript *script = h.runtime.load("boss/main.lua");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"boss\troot"});
+  CHECK_MESSAGE((h.log == Lines{"boss\troot"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a module sees the same sandbox, with its own globals") {
@@ -439,7 +464,7 @@ TEST_CASE("luau: a module sees the same sandbox, with its own globals") {
     return { initialize = function() print(require("mod").sees, tostring(Leak)) end }
   )lua");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"nil\tnil"}); // no math.random there either, and Leak stayed in the module
+  CHECK_MESSAGE((h.log == Lines{"nil\tnil"}), joinedLines(h.log)); // no math.random there either, and Leak stayed in the module
 }
 
 TEST_CASE("luau: require cannot leave the game folder") {
@@ -539,7 +564,7 @@ TEST_CASE("luau: modules are read again once no script is left running") {
 
   LuauScript *first = h.load("return { initialize = function() print(require('mod').version) end }");
   REQUIRE(first != nullptr);
-  CHECK(h.log == Lines{"1"});
+  CHECK_MESSAGE((h.log == Lines{"1"}), joinedLines(h.log));
 
   // while a script is loaded the module stays as it was loaded
   h.put("mod.lua", "return { version = 2 }");
@@ -577,8 +602,8 @@ TEST_CASE("luau: task.spawn returns a handle that tells when the task is done an
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 3);
-  // frame 2: the main loop runs first and cancels `long` before it ever ran, so it never does
-  CHECK(h.log == Lines{"task\tfalse\tfalse", "after one frame\tfalse\tfalse", "short", "after cancel\ttrue"});
+  // both run at once when spawned (`short` to its end); frame 2: the main loop runs first and cancels `long` before its second step
+  CHECK_MESSAGE((h.log == Lines{"short", "long 1", "task\ttrue\tfalse", "after one frame\ttrue\tfalse", "after cancel\ttrue"}), joinedLines(h.log));
   CHECK(h.warnings.empty());
 }
 
@@ -601,7 +626,7 @@ TEST_CASE("luau: a task that cancels itself goes on to its next wait and ends th
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 3);
-  CHECK(h.log == Lines{"still running until the wait", "done\ttrue"});
+  CHECK_MESSAGE((h.log == Lines{"still running until the wait", "done\ttrue"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a task that belongs to an object ends at its wait once the object is gone, with the tasks it spawned") {
@@ -624,12 +649,13 @@ TEST_CASE("luau: a task that belongs to an object ends at its wait once the obje
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  CHECK(h.log == Lines{"owned", "free", "owned", "free", "child"});
+  // (spawned by initialize, not by a task, the two first run at the first tick; the child, spawned by a task, at once)
+  CHECK_MESSAGE((h.log == Lines{"child", "owned", "free", "owned", "free", "child"}), joinedLines(h.log));
 
   h.log.clear();
   alive.erase(7);
   Harness::tick(script, 2);
-  CHECK(h.log == Lines{"free", "free"});
+  CHECK_MESSAGE((h.log == Lines{"free", "free"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: task.setOwner moves the running task to another object, and ends it at once if that one is gone") {
@@ -657,7 +683,7 @@ TEST_CASE("luau: task.setOwner moves the running task to another object, and end
   Harness::tick(script);
   alive.erase(2);
   Harness::tick(script);
-  CHECK(h.log == Lines{"now 2's", "now 2's"});
+  CHECK_MESSAGE((h.log == Lines{"now 2's", "now 2's"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
 }
 
@@ -673,7 +699,7 @@ TEST_CASE("luau: setOwner and handles need a task, and a handle is checked") {
   )lua");
   REQUIRE(script != nullptr);
   Harness::tick(script);
-  CHECK(h.log == Lines{"false\ttrue"});
+  CHECK_MESSAGE((h.log == Lines{"false\ttrue"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a task group ticks only when it is told to") {
@@ -693,7 +719,7 @@ TEST_CASE("luau: a task group ticks only when it is told to") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  CHECK(h.log == Lines{"count\t1", "main again; group has not run", "group 1", "group 2", "count\t1"});
+  CHECK_MESSAGE((h.log == Lines{"count\t1", "main again; group has not run", "group 1", "group 2", "count\t1"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: task.spawn goes to the group while a function runs inside it") {
@@ -718,10 +744,10 @@ TEST_CASE("luau: task.spawn goes to the group while a function runs inside it") 
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  // frame 1: the group got its task, the script its own; frame 2: the main loop runs the group by hand (its task ends on the
-  // second tick), then the script's own task runs
-  CHECK(h.log == Lines{"returned\t42\tdone", "group tasks\t1", "the group has not run by itself", "in the group",
-                       "still in the group", "group tasks\t0", "in the script"});
+  // frame 1: the group got its task, which waits for the group's tick (another group's), and the script's own ran at once; frame 2:
+  // the main loop runs the group by hand (its task ends on the second tick)
+  CHECK_MESSAGE((h.log == Lines{"returned\t42\tdone", "in the script", "group tasks\t1", "the group has not run by itself",
+                       "in the group", "still in the group", "group tasks\t0"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a failing function run in a group puts the owner back and reports the error") {
@@ -741,8 +767,8 @@ TEST_CASE("luau: a failing function run in a group puts the owner back and repor
   REQUIRE(h.log.size() == 3);
   CHECK(h.log[0].starts_with("false\t"));
   CHECK(h.log[0].find("inside") != String::npos);
-  CHECK(h.log[1] == "group tasks\t0");
-  CHECK(h.log[2] == "spawned in the script");
+  CHECK(h.log[1] == "spawned in the script"); // (a task of the script itself: it runs at once)
+  CHECK(h.log[2] == "group tasks\t0");
 }
 
 TEST_CASE("luau: a group can be stopped, ended by its tasks, and destroyed") {
@@ -830,7 +856,7 @@ TEST_CASE("luau: a task group has the folder of the script that made it") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK(h.log == Lines{"boss/"});
+  CHECK_MESSAGE((h.log == Lines{"boss/"}), joinedLines(h.log));
 }
 
 // ---- files from a script ----
@@ -895,7 +921,7 @@ TEST_CASE("luau: a full-access script reaches outside the game folder") {
   LuauScript *script = h.load("return { initialize = function() print(fs.level, fs.write('" + escaped + "', 'free'), fs.read('" +
                               escaped + "')) end }");
   REQUIRE(script != nullptr);
-  CHECK(h.log == Lines{"full\ttrue\tfree"});
+  CHECK_MESSAGE((h.log == Lines{"full\ttrue\tfree"}), joinedLines(h.log));
 
   fs::remove(outside);
 }
@@ -1073,7 +1099,7 @@ TEST_CASE("luau limits: the budget is per frame, so a long-running task is fine"
   )lua");
   REQUIRE(script != nullptr);
   Harness::tick(script, 60);
-  CHECK(h.log == Lines{"done"});
+  CHECK_MESSAGE((h.log == Lines{"done"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau limits: a script that allocates past the memory limit gets an error") {
@@ -1106,7 +1132,7 @@ TEST_CASE("luau limits: zero turns a limit off") {
   )lua");
   REQUIRE(script != nullptr);
   Harness::tick(script);
-  CHECK(h.log == Lines{"3000000"});
+  CHECK_MESSAGE((h.log == Lines{"3000000"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau catalog: scripts with a header are listed, libraries are not") {

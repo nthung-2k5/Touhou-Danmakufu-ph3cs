@@ -12,7 +12,7 @@ using namespace danmakufu::luau;
 
 LuauTask::LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, const int ref, const int argCount,
                    TaskOwner belongsTo, std::shared_ptr<TaskState> state)
-    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, MOVE(belongsTo)},
+    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, MOVE(belongsTo), &owner},
       mState{MOVE(state)} {
   lua_setthreaddata(thread, &mContext);
 }
@@ -23,7 +23,10 @@ LuauTask::~LuauTask() {
   lua_unref(mRuntime.state(), mRef); // the coroutine may now be collected
 }
 
-TaskResult LuauTask::resume() {
+TaskResult LuauTask::resume() { return resumeFrom(mRuntime.state()); }
+
+TaskResult LuauTask::resumeFrom(lua_State *from) {
+  if (mEnded) return {TaskStatus::Finished, {}};
   // Cancelled, or the object or task it belongs to is gone: it ends here, at the wait it stopped in, without running again
   if (mState->cancelled) return {TaskStatus::Finished, {}};
   if (!mRuntime.ownerAlive(mContext.belongsTo)) return {TaskStatus::Finished, {}};
@@ -40,7 +43,7 @@ TaskResult LuauTask::resume() {
     return value ? std::atof(value) : 0.0;
   }();
   const auto began = std::chrono::steady_clock::now();
-  const int status = lua_resume(mThread, mRuntime.state(), mArgCount);
+  const int status = lua_resume(mThread, from, mArgCount);
   mArgCount = 0;
   if (profileMs > 0.0) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
@@ -156,8 +159,27 @@ void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, 
   lua_xmove(from, thread, count); // the function and its arguments
 
   auto state = std::make_shared<TaskState>();
-  owner.tasks().add(std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, belongsTo, state));
-  if (pushHandle) pushTaskHandle(from, MOVE(state));
+  auto task = std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, belongsTo, state);
+  if (pushHandle) pushTaskHandle(from, state);
+
+  // Spawned by a running task of the same script, it starts at once, as a task call of the original did: it runs up to its first
+  // wait here, then the spawning task carries on, the same frame. It is queued first, so it keeps its place before the tasks its
+  // first step spawns; queued tasks join at the next tick, so this tick does not resume it again. From anywhere else it is only
+  // queued, and first runs at the next tick.
+  const ThreadContext *here = contextOf(from);
+  const bool now = here && here->task && here->home == &owner; // (another group's task, as from task.groupRun, waits for its tick)
+  LuauTask *started = task.get();
+  owner.tasks().add(MOVE(task));
+  if (!now) return;
+  TaskResult result;
+  try {
+    result = started->resumeFrom(from);
+  } catch (const std::exception &e) {
+    result = {TaskStatus::Failed, e.what()};
+  }
+  if (result.status == TaskStatus::Yielded) return;
+  if (result.status == TaskStatus::Failed) DNH_LOG_ERROR("Task threw: {}", result.error); // its own: the spawner goes on
+  started->markEnded();
 }
 
 namespace {
@@ -175,7 +197,8 @@ TaskOwner checkOwner(lua_State *L, const int index) {
   return {static_cast<i64>(lua_tonumber(L, index)), nullptr};
 }
 
-// task.spawn(f, ...): a new task running f(...) next to the others, first running on the next frame. Returns its handle. A task
+// task.spawn(f, ...): a new task running f(...) next to the others; from a task it runs at once up to its first wait (see spawnTask),
+// from elsewhere it first runs on the next frame. Returns its handle. A task
 // spawned by a task that belongs to an object or a task belongs to that one too.
 int taskSpawn(lua_State *L) {
   luaL_checktype(L, 1, LUA_TFUNCTION);

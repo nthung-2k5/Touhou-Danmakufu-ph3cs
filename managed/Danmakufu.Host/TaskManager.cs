@@ -10,8 +10,10 @@ namespace Danmakufu.Host;
 /// What a task yields says when it wants to run again (see <see cref="Yield"/>). A routine it yields runs as part of the
 /// same task until it ends, then the task carries on.
 ///
-/// A task added mid-tick (typically a task spawning another one) is queued and first runs on the NEXT <see cref="Tick"/>:
-/// the observable behaviour of original Danmakufu, where something created this frame does not act until the next.
+/// A task added by a running task of the same scheduler starts at once, as a task call of original Danmakufu did: it runs up to its
+/// first wait inside the call, then the task that added it carries on, the same frame; from the next frame on it takes its place in
+/// the running order after the tasks that were there before. A task added from anywhere else (before the first tick, from the
+/// engine) is queued and first runs at the next <see cref="Tick"/>.
 /// </summary>
 public sealed class TaskManager
 {
@@ -240,17 +242,42 @@ public sealed class TaskManager
     }
 
     /// <summary>
-    /// Queues a new task. It joins the FIFO running order on the next <see cref="Tick"/>, not this one. With an
-    /// <paramref name="owner"/> the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a
-    /// task added by a task of this scheduler that belongs to an object belongs to that object too; <see cref="TaskOwner.None"/> makes it
-    /// belong to nothing all the same.
+    /// Adds a new task. Added by a running task of this scheduler it starts at once, running up to its first wait before this returns
+    /// (as a task call of original Danmakufu did); added from anywhere else it first runs at the next <see cref="Tick"/>. Either way it
+    /// joins the FIFO running order from the next <see cref="Tick"/>. With an <paramref name="owner"/> the task belongs to that object:
+    /// it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an
+    /// object belongs to that object too; <see cref="TaskOwner.None"/> makes it belong to nothing all the same.
     /// </summary>
-    public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
+    public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null) => Add(routine, owner, startNow: true);
+
+    /// <summary>
+    /// <see cref="Add(IEnumerable{Yield}, ITaskOwner?)"/> that never starts the task at once: it first runs at the next <see cref="Tick"/>.
+    /// What ticks another script or a scene uses it, so that starting one (StartScript, StartScene) takes effect the next frame, as a
+    /// started script did in the original.
+    /// </summary>
+    internal TaskHandle AddNextFrame(IEnumerable<Yield> routine, ITaskOwner? owner = null) => Add(routine, owner, startNow: false);
+
+    private TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner, bool startNow)
     {
         Routine? adder = s_advancing;
-        owner ??= adder is not null && adder.Manager == this ? adder.Owner : null;
+        bool fromHere = adder is not null && adder.Manager == this;
+        owner ??= fromHere ? adder!.Owner : null;
         var task = new Routine(routine.GetEnumerator(), this, owner);
+        // Queued first, so it keeps its place before the tasks its first step adds; queued tasks join at the next tick, so this tick
+        // does not step it again. One that ends in its first step is dropped there.
         _pending.Add(task);
+        if (fromHere && startNow)
+        {
+            try
+            {
+                task.Advance(); // its first step is this frame's
+            }
+            catch (Exception ex)
+            {
+                ScriptLog.Error("Task", ex); // its failure is its own: the task that added it carries on
+                task.Stop();
+            }
+        }
         return new TaskHandle(task);
     }
 
@@ -286,7 +313,10 @@ public sealed class TaskManager
         else Clear();
     }
 
-    /// <summary>Runs one frame: every task that is due, in the order they were added; tasks added meanwhile wait for the next call.</summary>
+    /// <summary>
+    /// Runs one frame: every task that is due, in the order they were added. A task added meanwhile by one of them has already made this
+    /// frame's step (see <see cref="Add(IEnumerable{Yield}, ITaskOwner?)"/>) and is stepped again from the next call.
+    /// </summary>
     public void Tick()
     {
         if (_pending.Count > 0)

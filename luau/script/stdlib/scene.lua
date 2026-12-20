@@ -9,7 +9,8 @@
 -- The scene's function runs as the first task of a task group of its own; every task it spawns belongs to the scene too, and the
 -- scene is over once the function has returned AND all those tasks have ended (as a script's tasks). Closing a scene, or ending the
 -- task that started it, stops all of them. The group is ticked by a task of the scene that started it, after that scene's earlier
--- tasks of the frame - so a scene started this frame first runs next frame, like a spawned task.
+-- tasks of the frame, from the next one - so a scene started this frame first runs next frame (a spawned task runs at once), as a
+-- started script did in the original.
 local Scene = {}
 Scene.__index = Scene
 
@@ -23,8 +24,10 @@ function Scene.start(fn, ...)
     scene._results = table.pack(fn(table.unpack(args, 1, args.n)))
   end)
 
-  -- the scene's tasks advance as a task of the caller's
+  -- the scene's tasks advance as a task of the caller's, from the next frame (a spawned task runs at once, but a started scene,
+  -- like a started script in the original, first runs the frame after)
   task.spawn(function()
+    yield()
     while task.groupCount(group) > 0 do
       task.groupTick(group)
       yield()

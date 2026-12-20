@@ -14,8 +14,9 @@
 --   a function               until it returns a true value (checked now, then once a frame)
 --   a table with poll()      until poll() returns true (and then the values it returns after it); an optional cancel() is called
 --                            when a race drops it
--- Each check happens once a frame, when the waiting task runs: a task spawned this frame first runs next frame, so waiting for it
--- takes at least that frame.
+-- Each check happens once a frame, when the waiting task runs. A task spawned from a task runs at once, up to its first wait, before
+-- task.spawn returns: what it does or fires before that wait has happened before the next line, so a signal it fires at once is fired
+-- before a Flow.await or Flow.race after the spawn listens.
 local Flow = {}
 
 local function isTaskHandle(value) return typeof(value) == "task" end
@@ -110,7 +111,7 @@ function Flow.all(...)
   end
 end
 
--- Runs fn(...) as a task and waits for it to end (the task starts next frame, like any spawned task).
+-- Runs fn(...) as a task and waits for it to end (spawned from a task, it runs at once up to its first wait).
 function Flow.run(fn, ...)
   Flow.await(task.spawn(fn, ...))
 end
