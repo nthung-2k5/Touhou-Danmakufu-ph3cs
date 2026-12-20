@@ -227,6 +227,19 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/sprite_rects_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # Texts share one open font per face and size and keep their own size and style (tests/scene/TextFontsCheck.lua).
+  add_test(
+    NAME text_fonts_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=text_fonts_check -DSTAGE=TextFontsCheck.lua -DMAX_FRAMES=120
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/text_fonts_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
+  set_tests_properties(text_fonts_check PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
   # Tweens of drawn objects and of stage objects' looks, in the engine (tests/scene/TweenCheck.lua).
   add_test(
     NAME tween_check

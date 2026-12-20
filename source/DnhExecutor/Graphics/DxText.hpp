@@ -93,6 +93,8 @@ class CharCacheKey {
   int size_{0};
   int weight_{0};
   bool italic_{false};
+  // (the font is shared by every Text of its face and size, so its underline style is not the text's own either)
+  bool underline_{false};
 
   // Identity for cache lookup/ordering - every field that actually affects the rendered glyph
   // bitmap (glyph code, gradient colors, border style/width/color, size/weight/italic, and which
@@ -118,6 +120,7 @@ class CharCacheKey {
       size_,
       weight_,
       italic_,
+      underline_,
       font_.mSDLFont.get()
     );
   }
@@ -509,14 +512,25 @@ public:
 class TextRenderer final {
   friend class Graphics; // the one owner: Graphics::textRenderer()
 
-  // Starts SDL_ttf, which must be up before any SDL::Font is opened (every Text opens its own).
+  // Starts SDL_ttf, which must be up before any SDL::Font is opened.
   TextRenderer();
 
 protected:
   CharCache cache_;
   u8color4 mVertexColor{255, 255, 255, 255};
   Mutex mLock;
-  HashMap<String, Rc<SDL::Font>> mFontCacheMap;
+
+  // The open fonts, shared by every Text: one SDL::Font per font file and size, opened the first time a text asks for it and kept
+  // (a game uses a handful). A text never changes its font's state outside mLock: measuring and drawing apply the text's own
+  // size and style first (applyStyle in DxText.cpp). Keyed by size too, because SDL_ttf drops its glyph cache whenever a font's
+  // size changes. Lock order: mFontsLock, then imageLibraryMutex().
+  Mutex mFontsLock;
+  HashMap<String, Rc<SDL::Font>> mFonts;
+  Option<String> mDefaultFontPath; // resolved once; empty when no usable font was found
+  bool mDefaultFontResolved{false};
+
+  // The font at `path` and `size`, opened once; null when it cannot be opened. mFontsLock must be held.
+  Rc<SDL::Font> _OpenFont(const String &path, float size);
 
   // Measures one span's text against the given font (font size/style are the caller's
   // responsibility to have already applied via SDL::Font::SetSize/SetStyle) and appends glyphs
@@ -549,6 +563,15 @@ public:
 
   size_t cacheCount() const { return cache_.count(); }
 
+  // How many fonts are open (one per font file and size in use).
+  size_t openFontCount();
+
+  // The shared font of the file at `path` at `size`, opened the first time it is asked for; null when it cannot be opened.
+  Rc<SDL::Font> font(const String &path, float size);
+
+  // The file of the engine's default gothic face, or of the first usable fallback face, found once. Throws when there is none.
+  String defaultFontPath();
+
   bool addFontFromFile(Str path);
 };
 
@@ -560,16 +583,18 @@ class Text {
   friend TextRenderer;
 
 protected:
-  TextFont mFont;
+  TextFont mFont; // its SDL::Font is shared with every Text of the same face and size (see TextRenderer::font)
+  String mFontPath; // the file of the face
+  float mFontSize{20.0f};
   SDL::FontStyleFlags mBaseStyle{SDL::STYLE_NORMAL};
 
+  // Style lives here, not on the shared font: layout applies it before each use
   void setStyleFlag(const SDL::FontStyleFlags flag, const bool on) {
     if (on) {
       mBaseStyle |= flag;
     } else {
       mBaseStyle &= ~flag;
     }
-    mFont.mSDLFont->SetStyle(mBaseStyle);
   }
 
   ivec2 mPosition{};
@@ -602,15 +627,19 @@ public:
 
   void font(const TextFont &font) { mFont = font; }
 
-  void font(Rc<SDL::Font> font) { mFont.mSDLFont = MOVE(font); }
+  GETTER(fontSize, mFontSize)
 
-  GETTER(fontSize, mFont.mSDLFont->GetSize())
+  // Takes the shared font of this face at that size (opened the first time any text uses it); keeps the current one if it cannot
+  // be opened.
+  void fontSize(const auto value) { fontSize(static_cast<float>(value)); }
+  void fontSize(float size);
 
-  void fontSize(auto value) { mFont.mSDLFont->SetSize(static_cast<float>(value)); }
+  // The file of the face in use.
+  [[nodiscard]] const String &fontPath() const { return mFontPath; }
 
-  // Bold/italic/underline are tracked here, NOT read back from the SDL font: layout applies each
-  // span's resolved style onto the (shared, mutable) SDL::Font (see applyStyle in DxText.cpp), which
-  // would otherwise overwrite a flag set through these setters.
+  // Size and bold/italic/underline are tracked here, NOT read back from the SDL font: it is shared by every
+  // text of the face and size, and layout applies each span's resolved style onto it (see applyStyle in
+  // DxText.cpp).
   GETTER(fontWeight, (mBaseStyle & SDL::STYLE_BOLD) != 0 ? 700 : mFont.mSDLFont->GetWeight())
 
   GETTER(baseFontStyle, mBaseStyle)

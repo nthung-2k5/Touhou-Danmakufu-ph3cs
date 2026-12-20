@@ -570,6 +570,7 @@ Rc<Sprite2D> TextRenderer::_GetGlyphSprite(
   key.size_ = style.size.value_or(dxText->fontSize());
   key.weight_ = style.weight.value_or(dxText->fontWeight());
   key.italic_ = style.italic.value_or(dxText->isFontItalic());
+  key.underline_ = dxText->isFontUnderline();
 
   CharGlyph *glyph = cache_.glyph(key);
   if (glyph == nullptr) {
@@ -684,22 +685,80 @@ Rc<TextRenderObject> TextRenderer::createRenderObject(Text *text, const TextInfo
   return render;
 }
 
+namespace {
+// The key of a font file at a size in TextRenderer::mFonts
+String fontKey(const Str path, const float size) { return std::format("{}|{}", path, size); }
+} // namespace
+
+Rc<SDL::Font> TextRenderer::_OpenFont(const String &path, const float size) {
+  const String key = fontKey(path, size);
+  if (const auto it = mFonts.find(key); it != mFonts.end()) return it->second;
+  try {
+    Lock libraryLock(imageLibraryMutex());
+    auto font = std::make_shared<SDL::Font>(path, size);
+    mFonts.emplace(key, font);
+    return font;
+  } catch (...) {
+    return nullptr; // (not remembered: a file that turns up later can still be opened)
+  }
+}
+
+Rc<SDL::Font> TextRenderer::font(const String &path, const float size) {
+  Lock lock(mFontsLock);
+  return _OpenFont(path, size);
+}
+
+size_t TextRenderer::openFontCount() {
+  Lock lock(mFontsLock);
+  return mFonts.size();
+}
+
+String TextRenderer::defaultFontPath() {
+  Lock lock(mFontsLock);
+  if (!mDefaultFontResolved) {
+    mDefaultFontResolved = true;
+    // The engine's default gothic font isn't installed everywhere (Meiryo is missing on some Windows installs, and the Linux path
+    // names one distribution's layout): fall back through common faces of every platform, Japanese ones first, rather than failing
+    // to build text.
+    if (_OpenFont(SystemFont::GOTHIC, 20.0f)) {
+      mDefaultFontPath = SystemFont::GOTHIC;
+    } else {
+      for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP",
+                               "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic", "DejaVu Sans", "Liberation Sans", "Arial"}) {
+        const auto path = System::getSystemFontFilePath(face);
+        if (path && _OpenFont(path->string(), 20.0f)) {
+          mDefaultFontPath = path->string();
+          break;
+        }
+      }
+    }
+  }
+  if (!mDefaultFontPath) throw Exception("Text: no usable system font found");
+  return *mDefaultFontPath;
+}
+
 bool TextRenderer::addFontFromFile(const Str path) {
   const Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) {
     throw Exception::fileNotFound(path);
   }
 
-  Lock libraryLock(imageLibraryMutex());
-  auto font = std::make_shared<SDL::Font>(stream->baseStream(), 16.0f);
-  if (font) {
-    Lock lock(mLock);
-    mFontCacheMap.insert_or_assign(Path::sanitize(path).value(), font);
-    DNH_LOG_INFO("addFontFromFile: Font loaded. [{}]", Path::sanitize(path).value());
-  } else {
-    DNH_LOG_ERROR("addFontFromFile: Failed to load font. [{}]", Path::sanitize(path).value());
+  const String name = Path::sanitize(path).value();
+  Rc<SDL::Font> font;
+  {
+    Lock lock(mFontsLock);
+    try {
+      Lock libraryLock(imageLibraryMutex());
+      font = std::make_shared<SDL::Font>(stream->baseStream(), 20.0f);
+      mFonts.insert_or_assign(fontKey(name, 20.0f), font);
+    } catch (...) {
+    }
   }
-
+  if (font) {
+    DNH_LOG_INFO("addFontFromFile: Font loaded. [{}]", name);
+  } else {
+    DNH_LOG_ERROR("addFontFromFile: Failed to load font. [{}]", name);
+  }
   return font != nullptr;
 }
 
@@ -714,28 +773,11 @@ Text::Text() {
   mFont.borderWidth = 0;
   mFont.borderColor = {255, 255, 255, 255};
 
-  // The engine's default gothic font isn't installed everywhere (Meiryo is missing on some Windows installs, and
-  // the Linux path below names one distribution's layout): fall back through common faces of every platform,
-  // Japanese ones first, rather than failing to build text.
-  Rc<SDL::Font> font;
-  try {
-    Lock libraryLock(imageLibraryMutex());
-    font = std::make_shared<SDL::Font>(SystemFont::GOTHIC, 20.0f);
-  } catch (...) {
-    for (const char *face : {"Meiryo", "Yu Gothic", "Segoe UI", "MS Gothic", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP",
-                             "IPAexGothic", "IPAGothic", "TakaoGothic", "VL Gothic", "DejaVu Sans", "Liberation Sans", "Arial"}) {
-      const auto path = System::getSystemFontFilePath(face);
-      if (!path) continue;
-      try {
-        Lock libraryLock(imageLibraryMutex());
-        font = std::make_shared<SDL::Font>(path->string(), 20.0f);
-        break;
-      } catch (...) {
-      }
-    }
-  }
-  if (!font) throw Exception("Text: no usable system font found");
-  this->font(MOVE(font));
+  // The default face, shared with every other text of it: nothing is opened here once a text has used it at this size
+  TextRenderer &renderer = engine().graphics().textRenderer();
+  mFontPath = renderer.defaultFontPath();
+  mFont.mSDLFont = renderer.font(mFontPath, mFontSize);
+  if (!mFont.mSDLFont) throw Exception("Text: no usable system font found");
 }
 
 Text::~Text() = default;
@@ -744,20 +786,26 @@ bool Text::fontFace(const String &faceName) {
   const auto path = System::getSystemFontFilePath(faceName);
   if (!path) return false;
 
-  try {
-    const float size = mFont.mSDLFont->GetSize();
-    Lock libraryLock(imageLibraryMutex());
-    auto font = std::make_shared<SDL::Font>(path->string(), size);
-    font->SetStyle(mBaseStyle);
-    mFont.mSDLFont = MOVE(font);
-    return true;
-  } catch (...) {
-    return false;
-  }
+  String file = path->string();
+  Rc<SDL::Font> font = engine().graphics().textRenderer().font(file, mFontSize);
+  if (!font) return false;
+  mFont.mSDLFont = MOVE(font);
+  mFontPath = MOVE(file);
+  return true;
+}
+
+void Text::fontSize(const float size) {
+  if (size == mFontSize && mFont.mSDLFont) return;
+  Rc<SDL::Font> font = engine().graphics().textRenderer().font(mFontPath, size);
+  if (!font) return;
+  mFont.mSDLFont = MOVE(font);
+  mFontSize = size;
 }
 
 void Text::Copy(const Text &src) {
   mFont = src.mFont;
+  mFontPath = src.mFontPath;
+  mFontSize = src.mFontSize;
   mBaseStyle = src.mBaseStyle;
   mPosition = src.mPosition;
   mMaxSize = src.mMaxSize;
