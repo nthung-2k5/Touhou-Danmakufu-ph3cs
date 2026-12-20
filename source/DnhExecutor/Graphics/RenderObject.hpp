@@ -280,12 +280,12 @@ using MeshPrimitive3D = RenderMesh<Vertex3D>;
 //	texture, or without `fitTexture`, unset means nothing of the texture on a quad of 1 x 1.
 //****************************************************************************
 struct SpriteRects {
-  Option<irect> source;
+  Option<rect> source; // texture pixels; fractions are kept (a background scrolled by half a pixel a frame moves smoothly)
   Option<rect> destination;
   bool centered{false}; // the unset destination is centred on the position instead
   bool fitTexture{false};
 
-  [[nodiscard]] irect sourceOn(const Texture *texture) const;
+  [[nodiscard]] rect sourceOn(const Texture *texture) const;
   [[nodiscard]] rect destinationOn(const Texture *texture) const;
 
   void setDestination(const rect r) {
@@ -318,7 +318,7 @@ public:
   void record(const RenderContext &ctx) override;
   void copy(const RenderObject *src) override;
 
-  void sourceRect(irect rect);
+  void sourceRect(rect rect);
   void destinationRect(rect rect);
   void destinationCenter();
   void fitTexture(bool fit);
@@ -352,7 +352,7 @@ public:
   void record(const RenderContext &ctx) override;
   void copy(const RenderObject *src) override;
 
-  void sourceRect(irect rect);
+  void sourceRect(rect rect);
   void destinationRect(rect rect);
   void sourceDestRect(rect rect);
   void fitTexture(bool fit);
@@ -547,7 +547,7 @@ public:
   void clear();
   void addSprite(vec3 localPosition, float localAngleZ = 0.0f, vec3 localScale = vec3{1.f});
 
-  void sourceRect(const irect rect) { mRects.source = rect; }
+  void sourceRect(const rect rect) { mRects.source = rect; }
 
   void destinationRect(const rect rect) { mRects.setDestination(rect); }
 
@@ -586,7 +586,7 @@ class ParticleList2D final : public RenderObject {
   bool mVertexDirty{true};
   bool mInstanceDirty{true};
 
-  irect mSourceRect;
+  rect mSourceRect;
   rect mDestinationRect;
 
   void rebuildVertices();
@@ -596,7 +596,7 @@ public:
   void copy(const RenderObject *src) override;
   void record(const RenderContext &ctx) override;
 
-  void sourceRect(irect rect);
+  void sourceRect(rect rect);
   void destinationRect(rect rect);
 
   void clearInstances();
@@ -624,7 +624,7 @@ class ParticleList3D final : public RenderObject {
   bool mInstanceDirty{true};
 
   bool mBillboard{false};
-  irect mSourceRect;
+  rect mSourceRect;
   rect mDestinationRect;
 
   void rebuildVertices();
@@ -634,7 +634,7 @@ public:
   void copy(const RenderObject *src) override;
   void record(const RenderContext &ctx) override;
 
-  void sourceRect(irect rect);
+  void sourceRect(rect rect);
   void destinationRect(rect rect);
 
   PROPERTY(billboardMode, mBillboard)

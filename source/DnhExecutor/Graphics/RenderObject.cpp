@@ -111,15 +111,15 @@ uvec2 sizeOf(const Texture *texture) { return texture ? uvec2{texture->width(), 
 bool hasSize(const Texture *texture) { return texture && texture->width() > 0 && texture->height() > 0; }
 } // namespace
 
-irect SpriteRects::sourceOn(const Texture *texture) const {
-  if (source || !fitTexture || !hasSize(texture)) return source.value_or(irect{});
-  return irect{0, 0, static_cast<int>(texture->width()), static_cast<int>(texture->height())};
+rect SpriteRects::sourceOn(const Texture *texture) const {
+  if (source || !fitTexture || !hasSize(texture)) return source.value_or(rect{});
+  return rect{0.f, 0.f, static_cast<float>(texture->width()), static_cast<float>(texture->height())};
 }
 
 rect SpriteRects::destinationOn(const Texture *texture) const {
   if (destination) return *destination;
 
-  const irect shown = sourceOn(texture);
+  const rect shown = sourceOn(texture);
   const vec2 size{std::abs(shown.width()), std::abs(shown.height())}; // (a mirrored source has a negative one)
   if (centered) return rect{-size / 2.f, size};
   if (fitTexture && hasSize(texture)) return rect{vec2{0.f}, size};
@@ -128,7 +128,7 @@ rect SpriteRects::destinationOn(const Texture *texture) const {
 
 void SpriteRects::center() {
   if (source || !fitTexture) {
-    const irect shown = source.value_or(irect{});
+    const rect shown = source.value_or(rect{});
     const vec2 size{shown.width(), shown.height()};
     setDestination(rect{-size / 2.f, size});
   } else {
@@ -143,7 +143,7 @@ void SpriteRects::center() {
 void Sprite2D::rebuildVertices() {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
   mTextureSize = sizeOf(material.texture.get());
-  const irect source = mRects.sourceOn(material.texture.get());
+  const rect source = mRects.sourceOn(material.texture.get());
   const rect destination = mRects.destinationOn(material.texture.get());
 
   const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
@@ -198,7 +198,7 @@ void Sprite2D::copy(const RenderObject *src) {
   }
 }
 
-void Sprite2D::sourceRect(const irect rect) {
+void Sprite2D::sourceRect(const rect rect) {
   mRects.source = rect;
   mDirty = true;
 }
@@ -224,7 +224,7 @@ void Sprite2D::fitTexture(const bool fit) {
 void Sprite3D::rebuildVertices() {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
   mTextureSize = sizeOf(material.texture.get());
-  const irect source = mRects.sourceOn(material.texture.get());
+  const rect source = mRects.sourceOn(material.texture.get());
   const rect destination = mRects.destinationOn(material.texture.get());
 
   const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
@@ -329,7 +329,7 @@ void Sprite3D::copy(const RenderObject *src) {
   }
 }
 
-void Sprite3D::sourceRect(const irect rect) {
+void Sprite3D::sourceRect(const rect rect) {
   mRects.source = rect;
   mDirty = true;
 }
@@ -340,7 +340,7 @@ void Sprite3D::destinationRect(const rect rect) {
 }
 
 void Sprite3D::sourceDestRect(const rect r) {
-  mRects.source = irect{static_cast<ivec2>(r.position), static_cast<ivec2>(r.size)};
+  mRects.source = r;
   mRects.setDestination(r);
   mDirty = true;
 }
@@ -572,7 +572,7 @@ void SpriteList2D::appendQuad(const Array<Vertex2D, 4> &verts) {
 
 void SpriteList2D::addSprite(const vec3 localPosition, const float localAngleZ, const vec3 localScale) {
   const vec2 texSize = material.texture ? vec2{material.texture->width(), material.texture->height()} : vec2{1.f, 1.f};
-  const irect source = mRects.sourceOn(material.texture.get());
+  const rect source = mRects.sourceOn(material.texture.get());
   const rect destination = mRects.destinationOn(material.texture.get());
 
   const vec2 uvMin = vec2{source.x(), source.y()} / texSize;
@@ -755,7 +755,7 @@ void ParticleList2D::copy(const RenderObject *src) {
   }
 }
 
-void ParticleList2D::sourceRect(const irect rect) {
+void ParticleList2D::sourceRect(const rect rect) {
   mSourceRect = rect;
   mVertexDirty = true;
 }
@@ -881,7 +881,7 @@ void ParticleList3D::copy(const RenderObject *src) {
   }
 }
 
-void ParticleList3D::sourceRect(const irect rect) {
+void ParticleList3D::sourceRect(const rect rect) {
   mSourceRect = rect;
   mVertexDirty = true;
 }

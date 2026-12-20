@@ -115,6 +115,43 @@ return {
       sprite:delete()
     end
 
+    -- A source rectangle keeps its fractions: half a pixel along is drawn between the two whole-pixel places (sampled linearly), and
+    -- reads back as it was set. (Until 2026-12 the engine cut each part to whole pixels.)
+    local function from(x, y)
+      return function(s)
+        s:setTexture(EFFECT)
+        s.sourceRect = Types.rect(x, y, 24, 24)
+        s.destRect = Types.rect(0, 0, 96, 96) -- (enlarged, so a fraction of a texture pixel is several screen pixels)
+      end
+    end
+    for _, class in { "Sprite2D", "SpriteList2D" } do
+      local function at(x, y)
+        return drawn(class, function(s)
+          from(x, y)(s)
+          if s.addVertex then s:addVertex() end
+        end)
+      end
+      local at8, at9, between = at(8, 16), at(9, 16), at(8.5, 16)
+      check(class .. ": whole pixels 8 and 9 differ", at8 ~= at9, true)
+      check(class .. ": 8.5 is neither 8 nor 9", between ~= at8 and between ~= at9, true)
+      check(class .. ": 8.5 down is neither 16 nor 17", at(8, 16.5) ~= at8 and at(8, 16.5) ~= at(8, 17), true)
+      check(class .. ": a fractional width is kept", drawn(class, function(s)
+        from(8, 16)(s)
+        s.sourceRect = Types.rect(8, 16, 24.5, 24)
+        if s.addVertex then s:addVertex() end
+      end) ~= at8, true)
+    end
+    local exact = Objects.Sprite2D.new { visible = false }
+    exact:setTexture(EFFECT)
+    exact.sourceRect = Types.rect(8.5, 16.25, 24.5, 31.75)
+    local _, sx, sy, sw, sh, dx, dy, dw, dh = native.Dnh_Sprite_GetRects(exact.handle)
+    check("the engine keeps the fractions", string.format("%g %g %g %g", sx, sy, sw, sh), "8.5 16.25 24.5 31.75")
+    check("an unset destination is as large, fractions and all", string.format("%g %g %g %g", dx, dy, dw, dh), "0 0 24.5 31.75")
+    exact:setDestCenter()
+    _, _, _, _, _, dx, dy, dw, dh = native.Dnh_Sprite_GetRects(exact.handle)
+    check("centred on a fractional source", string.format("%g %g %g %g", dx, dy, dw, dh), "-12.25 -15.875 24.5 31.75")
+    exact:delete()
+
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end
   end,

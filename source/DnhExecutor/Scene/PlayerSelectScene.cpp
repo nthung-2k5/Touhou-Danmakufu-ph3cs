@@ -154,7 +154,7 @@ void PlayerSelectScene::update() {
 
   if (mImage && mImage->state() == AssetState::Ready) {
     const auto w = static_cast<int>(mImage->width()), h = static_cast<int>(mImage->height());
-    mImageSprite->sourceRect(irect{0, 0, w, h});
+    mImageSprite->sourceRect(rect(irect{0, 0, w, h}));
     mImageSprite->destinationRect(rect{0.f, 0.f, static_cast<float>(w), static_cast<float>(h)});
     engine().frameRenderer().layers().enqueue(*mImageSprite);
   }

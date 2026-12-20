@@ -104,7 +104,7 @@ export type DepthSettings = {
 
 --- A textured object drawn as quads, each showing a rectangle of its picture: sprites, sprite lists (the next quad) and particle lists (every particle's quad).
 export type QuadObject = TexturedObject & {
-  --- The part of the texture shown, in pixels.
+  --- The part of the texture shown, in pixels; fractions are kept (an edge between two pixels shows a blend of both).
   sourceRect: Types.Rect,
   --- Where it is drawn relative to the object's position.
   destRect: Types.Rect,

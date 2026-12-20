@@ -39,7 +39,9 @@ public abstract partial class QuadObject : TexturedObject
 
     /// <summary>
     /// ObjSprite2D_SetSourceRect (and the same of the other kinds): the part of the texture drawn, in texture pixels (x, y, width,
-    /// height). The whole texture until it is set, except on particle lists: empty (all 0) there.
+    /// height). The whole texture until it is set, except on particle lists: empty (all 0) there. Fractions are kept: a background
+    /// scrolled by moving it half a pixel a frame moves smoothly, and an edge between two texture pixels is a blend of both (with the
+    /// default linear filter).
     /// </summary>
     public RectF SourceRect
     {

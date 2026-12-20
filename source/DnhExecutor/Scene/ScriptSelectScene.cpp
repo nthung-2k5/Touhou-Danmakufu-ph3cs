@@ -274,7 +274,7 @@ void ScriptSelectScene::update() {
   if (mInfoText) mInfoText->enqueue(RenderLayer::Stage, SceneLayer::INFO);
 
   if (mPreview && mPreview->state() == AssetState::Ready && mInfoPath) {
-    mPreviewSprite->sourceRect(irect{0, 0, static_cast<int>(mPreview->width()), static_cast<int>(mPreview->height())});
+    mPreviewSprite->sourceRect(rect(irect{0, 0, static_cast<int>(mPreview->width()), static_cast<int>(mPreview->height())}));
     mPreviewSprite->destinationRect(rect{340.f, 250.f, 280.f, 210.f});
     engine().frameRenderer().layers().enqueue(*mPreviewSprite);
   }

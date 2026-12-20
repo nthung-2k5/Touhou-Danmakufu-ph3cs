@@ -690,7 +690,7 @@ int32_t Dnh_Sprite2D_Create() {
 void Dnh_Sprite2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
   if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) {
-      ptr->sourceRect(irect{static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h)});
+      ptr->sourceRect(rect{x, y, w, h});
     }
   }
 }
@@ -712,7 +712,7 @@ int32_t Dnh_Sprite_GetRects(const int32_t handle, double *out) {
   const auto write = [&](const auto *sprite) -> int32_t {
     if (!sprite) return 0;
     const Texture *texture = sprite->material.texture.get();
-    const irect source = sprite->rects().sourceOn(texture);
+    const rect source = sprite->rects().sourceOn(texture);
     const rect destination = sprite->rects().destinationOn(texture);
     const Array<double, 8> values{
       static_cast<double>(source.x()), static_cast<double>(source.y()), static_cast<double>(source.width()),
@@ -738,7 +738,7 @@ int32_t Dnh_Sprite3D_Create() {
 void Dnh_Sprite3D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
   if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) {
     if (Sprite3D *ptr = sprite->GetSpritePointer()) {
-      ptr->sourceRect(irect{static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h)});
+      ptr->sourceRect(rect{x, y, w, h});
     }
   }
 }
@@ -928,7 +928,7 @@ int32_t Dnh_SpriteList2D_Create() {
 void Dnh_SpriteList2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
   if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
     if (SpriteList2D *ptr = obj->GetSpritePointer()) {
-      ptr->sourceRect(irect{static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h)});
+      ptr->sourceRect(rect{x, y, w, h});
     }
   }
 }
@@ -979,7 +979,7 @@ int32_t Dnh_ParticleList3D_Create() {
 void Dnh_ParticleList_SetSourceRect(
   const int32_t handle, const int32_t is3D, const float x, const float y, const float w, const float h
 ) {
-  const irect r{static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h)};
+  const rect r{x, y, w, h};
   if (is3D) {
     if (DxScriptParticleListObject3D *obj = getParticleList3D(handle)) {
       if (ParticleList3D *ptr = obj->GetParticlePointer()) ptr->sourceRect(r);

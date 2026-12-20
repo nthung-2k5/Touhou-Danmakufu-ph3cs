@@ -338,7 +338,7 @@ void AnimatorList::work(StgStageController &stage) {
     animator.shown = frame;
     if (Sprite2D *drawn = sprite->GetSpritePointer()) {
       const AnimationAsset::Frame &f = asset.frames[frame];
-      drawn->sourceRect(irect{f.left, f.top, f.right - f.left, f.bottom - f.top});
+      drawn->sourceRect(rect(irect{f.left, f.top, f.right - f.left, f.bottom - f.top}));
       drawn->destinationCenter();
     }
   }

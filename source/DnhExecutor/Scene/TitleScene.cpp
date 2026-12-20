@@ -33,7 +33,7 @@ void Backdrop::enqueue() {
   if (!mSprite || mTexture->state() != AssetState::Ready) return;
 
   const Graphics &graphics = engine().graphics();
-  mSprite->sourceRect(irect{0, 0, static_cast<int>(mTexture->width()), static_cast<int>(mTexture->height())});
+  mSprite->sourceRect(rect(irect{0, 0, static_cast<int>(mTexture->width()), static_cast<int>(mTexture->height())}));
   mSprite->destinationRect(
     rect{0.f, 0.f, static_cast<float>(graphics.renderWidth()), static_cast<float>(graphics.renderHeight())}
   );

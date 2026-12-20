@@ -580,7 +580,7 @@ Rc<Sprite2D> TextRenderer::_GetGlyphSprite(
 
   auto sprite = std::make_shared<Sprite2D>();
   sprite->material.texture = glyph->texture();
-  sprite->sourceRect(irect{0, 0, static_cast<int>(glyph->maxSize().x), static_cast<int>(glyph->maxSize().y)});
+  sprite->sourceRect(rect(irect{0, 0, static_cast<int>(glyph->maxSize().x), static_cast<int>(glyph->maxSize().y)}));
   sprite->destinationRect(
     rect{0.0f, 0.0f, static_cast<float>(glyph->maxSize().x), static_cast<float>(glyph->maxSize().y)}
   );

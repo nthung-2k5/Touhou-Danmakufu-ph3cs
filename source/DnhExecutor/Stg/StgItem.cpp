@@ -714,7 +714,7 @@ void StgItemObject::RenderOnItemManager() {
     }
 
     renderer->spriteColor(DxMath::ARGBToColor(color));
-    renderer->sourceRect(rcSrc);
+    renderer->sourceRect(rect{rcSrc});
     renderer->destinationCenter();
     renderer->addSprite(vec3(static_cast<float>(spos[0]), static_cast<float>(spos[1]), 0.f), 0.f, vec3(scale));
   } else {
@@ -739,7 +739,7 @@ void StgItemObject::RenderOnItemManager() {
                                    static_cast<float>(spos[0] + (listNum.size() - iNum) * fontSize / 2),
                                    static_cast<float>(spos[1] + fontSize));
 
-      renderer->sourceRect(rcSrc);
+      renderer->sourceRect(rect{rcSrc});
       renderer->destinationRect(rcDest);
       renderer->addSprite(vec3(0.f), 0.f, vec3(1.f));
     }

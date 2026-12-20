@@ -947,7 +947,7 @@ A textured object drawn as quads, each showing a rectangle of its picture: sprit
 
 | field | type | |
 | --- | --- | --- |
-| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels. |
+| `sourceRect` | `Types.Rect` | The part of the texture shown, in pixels; fractions are kept (an edge between two pixels shows a blend of both). |
 | `destRect` | `Types.Rect` | Where it is drawn relative to the object's position. |
 | `setDestCenter` | `(self: QuadObject) -> ()` | ObjSprite2D_SetDestCenter: draws the picture centred on the object's position, at the size of sourceRect (set that first, if it is not the whole texture). On a Sprite2D and a SpriteList2D it follows the source rectangle from then on; on the others it is worked out once, now. |
 | `setSourceDestRect` | `(self: QuadObject, rect: Types.Rect) -> ()` | ObjSprite3D_SetSourceDestRect: shows the part `rect` of the texture centred on the object's position, at its size (sourceRect, then setDestCenter). |

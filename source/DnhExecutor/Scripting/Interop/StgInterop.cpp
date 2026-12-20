@@ -441,7 +441,7 @@ int32_t Stg_CreatePlayer() {
 void Stg_Sprite_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
   if (DxScriptSpriteObject2D *sprite = getStgSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) {
-      ptr->sourceRect(irect{static_cast<int>(x), static_cast<int>(y), static_cast<int>(w), static_cast<int>(h)});
+      ptr->sourceRect(rect{x, y, w, h});
     }
   }
 }

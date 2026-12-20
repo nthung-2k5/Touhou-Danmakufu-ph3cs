@@ -88,6 +88,10 @@ deletion members. The rest is only on the kinds that use it, the same in both la
 | the rectangles of quads | `Sprite2D`, `Sprite3D`, `SpriteList2D`, `ParticleList2D`, `ParticleList3D` | `QuadObject`: `SourceRect`, `DestRect`, `SetDestCenter`, `SetSourceDestRect` | `sourceRect`, `destRect`, `setDestCenter`, `setSourceDestRect` |
 | depth | the ones drawn in 3D: `Sprite3D`, `Primitive3D`, `ParticleList3D`, `Trajectory3D`, `Mesh` | `ZWrite`, `ZTest`, `CullingMode` | `zWrite`, `zTest`, `cullingMode` |
 
+A source rectangle keeps its fractions, in both languages: a background scrolled by moving it half a pixel a frame moves smoothly
+instead of a pixel every other frame. With the default linear filter, an edge that falls between two texture pixels shows a blend of
+both, so a frame of a sprite sheet with fractional edges can show a faint line of its neighbour; keep sheet frames on whole pixels.
+
 2D objects are drawn flat, without depth, so they have none of the three, and their position and scale have no z: the engine
 draws them at z 0 with a z scale of 1 (a Luau table with a `z` still works; the `z` is left out). The one thing a z scale changed
 before is a tilted `Primitive2D` (`AngleX`/`AngleY`) whose vertices have a z of their own: scale those z values instead. Of the stage's objects, enemies and the player are drawn from a
