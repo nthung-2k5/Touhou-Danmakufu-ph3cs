@@ -10,10 +10,11 @@ namespace Danmakufu.Host;
 /// What a task yields says when it wants to run again (see <see cref="Yield"/>). A routine it yields runs as part of the
 /// same task until it ends, then the task carries on.
 ///
-/// A task added by a running task of the same scheduler starts at once, as a task call of original Danmakufu did: it runs up to its
-/// first wait inside the call, then the task that added it carries on, the same frame; from the next frame on it takes its place in
-/// the running order after the tasks that were there before. A task added from anywhere else (before the first tick, from the
-/// engine) is queued and first runs at the next <see cref="Tick"/>.
+/// A task added by script code starts at once, as every task call of original Danmakufu did: it runs up to its first wait inside the
+/// call, then the code that added it carries on, the same frame; from the next frame on it takes its place in the running order after
+/// the tasks that were there before. Script code is any task (of any scheduler, so an event listener too) and a script's
+/// <c>Initialize</c> (or a player's <c>Create</c> and <c>Run</c>). A task the engine adds (a main loop, a started script or scene) is
+/// queued and first runs at the next <see cref="Tick"/>.
 /// </summary>
 public sealed class TaskManager
 {
@@ -38,6 +39,23 @@ public sealed class TaskManager
 
     /// <summary>The task running now, innermost (a branch of Wait.All/Any), if any: <see cref="TaskHandle.Current"/>.</summary>
     internal static Routine? Running => s_advancing;
+
+    /// <summary>How deep this thread is in script code outside any task (an Initialize): tasks added there start at once.</summary>
+    [ThreadStatic] private static int s_scriptCode;
+
+    /// <summary>Runs <paramref name="code"/> - a script's Initialize, say - as script code: the tasks it adds start at once.</summary>
+    internal static void RunScriptCode(Action code)
+    {
+        s_scriptCode++;
+        try
+        {
+            code();
+        }
+        finally
+        {
+            s_scriptCode--;
+        }
+    }
 
     /// <summary>A running task: the root routine, plus the routines it is currently inside of.</summary>
     internal sealed class Routine(IEnumerator<Yield> root, TaskManager? manager = null, ITaskOwner? owner = null, Routine? partOf = null)
@@ -242,18 +260,19 @@ public sealed class TaskManager
     }
 
     /// <summary>
-    /// Adds a new task. Added by a running task of this scheduler it starts at once, running up to its first wait before this returns
-    /// (as a task call of original Danmakufu did); added from anywhere else it first runs at the next <see cref="Tick"/>. Either way it
-    /// joins the FIFO running order from the next <see cref="Tick"/>. With an <paramref name="owner"/> the task belongs to that object:
-    /// it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an
-    /// object belongs to that object too; <see cref="TaskOwner.None"/> makes it belong to nothing all the same.
+    /// Adds a new task. Added by script code (a running task of any scheduler, or a script's Initialize) it starts at once, running
+    /// up to its first wait before this returns (as a task call of original Danmakufu did); added from anywhere else it first runs at
+    /// the next <see cref="Tick"/>. Either way it joins the FIFO running order from the next <see cref="Tick"/>.
+    /// With an <paramref name="owner"/> the task belongs to that object: it ends at its next wait once the object is deleted. Without
+    /// one, a task added by a task of this scheduler that belongs to an object belongs to that object too; <see cref="TaskOwner.None"/>
+    /// makes it belong to nothing all the same.
     /// </summary>
     public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null) => Add(routine, owner, startNow: true);
 
     /// <summary>
     /// <see cref="Add(IEnumerable{Yield}, ITaskOwner?)"/> that never starts the task at once: it first runs at the next <see cref="Tick"/>.
-    /// What ticks another script or a scene uses it, so that starting one (StartScript, StartScene) takes effect the next frame, as a
-    /// started script did in the original.
+    /// The engine uses it for what it adds itself (main loops, framework tasks, what ticks another script or a scene), so that starting
+    /// one (StartScript, StartScene) takes effect the next frame, as a started script did in the original.
     /// </summary>
     internal TaskHandle AddNextFrame(IEnumerable<Yield> routine, ITaskOwner? owner = null) => Add(routine, owner, startNow: false);
 
@@ -266,7 +285,7 @@ public sealed class TaskManager
         // Queued first, so it keeps its place before the tasks its first step adds; queued tasks join at the next tick, so this tick
         // does not step it again. One that ends in its first step is dropped there.
         _pending.Add(task);
-        if (fromHere && startNow)
+        if (startNow && (adder is not null || s_scriptCode > 0))
         {
             try
             {
@@ -274,7 +293,7 @@ public sealed class TaskManager
             }
             catch (Exception ex)
             {
-                ScriptLog.Error("Task", ex); // its failure is its own: the task that added it carries on
+                ScriptLog.Error("Task", ex); // its failure is its own: the code that added it carries on
                 task.Stop();
             }
         }

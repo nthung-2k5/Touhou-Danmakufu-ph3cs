@@ -16,7 +16,6 @@ struct ThreadContext {
   TaskGroup *owner{nullptr}; // where task.spawn puts tasks: the task's own group, or another one while task.groupRun runs in it
   LuauTask *task{nullptr};
   TaskOwner belongsTo;
-  TaskGroup *home{nullptr}; // the group the task itself is in (owner may be another one for a while)
 };
 
 // What a task handle (the value task.spawn returns) shares with its task: it outlives the task, so a script can still ask a

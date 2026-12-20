@@ -85,6 +85,53 @@ public class TaskManagerTests
     }
 
     [Fact]
+    public void A_task_added_to_another_scheduler_by_a_task_starts_at_once_and_runs_on_with_that_scheduler()
+    {
+        // an event listener: run by a task of the framework, it adds a task to its own script
+        var log = new List<string>();
+        var framework = new TaskManager();
+        var script = new TaskManager();
+
+        IEnumerable<Yield> Dispatch()
+        {
+            log.Add("event");
+            script.Add(Record(log, "listener task", 3));
+            log.Add("after the listener");
+            yield return Wait.Frame;
+        }
+
+        framework.Add(Dispatch());
+        framework.Tick();
+        Assert.Equal(["event", "listener task0", "after the listener"], log);
+
+        framework.Tick(); // nothing of the script's runs with the framework
+        Assert.Equal(3, log.Count);
+        script.Tick();
+        Assert.Equal(["event", "listener task0", "after the listener", "listener task1"], log);
+    }
+
+    [Fact]
+    public void What_the_engine_adds_inside_a_task_waits_for_the_next_tick()
+    {
+        // a started script's or scene's pump, a main loop: AddNextFrame, even from inside a task
+        var log = new List<string>();
+        var tasks = new TaskManager();
+
+        IEnumerable<Yield> Starter()
+        {
+            tasks.AddNextFrame(Record(log, "pump", 2));
+            log.Add("started");
+            yield return Wait.Frame;
+        }
+
+        tasks.Add(Starter());
+        tasks.Tick();
+        Assert.Equal(["started"], log);
+        tasks.Tick();
+        Assert.Equal(["started", "pump0"], log);
+    }
+
+    [Fact]
     public void A_task_that_fails_at_once_does_not_take_the_one_that_added_it_down()
     {
         var log = new List<string>();
@@ -391,7 +438,7 @@ public class TaskManagerTests
         Assert.True(pending.Disposed);
     }
 
-    // The script base class is a thin wrapper over the manager: Initialize's tasks run before MainLoop's.
+    // The script base class is a thin wrapper over the manager: Initialize's tasks start at once and run before MainLoop's.
     [Script(ScriptType.Single, Stage = false)] // not a stage: that would need the engine
     private sealed class Probe(List<string> log) : DanmakufuScript
     {
@@ -415,12 +462,12 @@ public class TaskManagerTests
         var script = new Probe(log);
 
         Assert.Equal(1, script.EngineStart("script/x/", "", ""));
-        Assert.Equal(["init"], log);
+        Assert.Equal(["init", "init-task0"], log); // a task Initialize adds starts at once, as one @Initialize started did
 
         Assert.Equal(1, script.EngineTick());
-        Assert.Equal(["init", "init-task0", "main"], log); // tasks Initialize started run before MainLoop
+        Assert.Equal(["init", "init-task0", "main"], log); // MainLoop first runs on the first tick, after Initialize's tasks
 
-        Assert.Equal(0, script.EngineTick()); // both bodies had one step: they finish on the second tick, and the script is over
+        Assert.Equal(0, script.EngineTick()); // MainLoop had one step: it finishes on the second tick, and the script is over
     }
 
     // A stand-in for a sprite: what `using var sprite = new Sprite2D();` does in a task is run Dispose when the task goes away

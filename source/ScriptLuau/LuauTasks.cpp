@@ -12,7 +12,7 @@ using namespace danmakufu::luau;
 
 LuauTask::LuauTask(LuauRuntime &runtime, TaskGroup &owner, lua_State *thread, const int ref, const int argCount,
                    TaskOwner belongsTo, std::shared_ptr<TaskState> state)
-    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, MOVE(belongsTo), &owner},
+    : mRuntime{runtime}, mThread{thread}, mRef{ref}, mArgCount{argCount}, mContext{&owner, this, MOVE(belongsTo)},
       mState{MOVE(state)} {
   lua_setthreaddata(thread, &mContext);
 }
@@ -152,7 +152,8 @@ int taskHandleToString(lua_State *L) {
 }
 } // namespace
 
-void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, const TaskOwner &belongsTo, const bool pushHandle) {
+void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, const TaskOwner &belongsTo, const bool pushHandle,
+                            const bool startNow) {
   lua_State *thread = lua_newthread(from);
   const int ref = lua_ref(from, -1);
   lua_pop(from, 1);
@@ -162,15 +163,13 @@ void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, 
   auto task = std::make_unique<LuauTask>(*this, owner, thread, ref, count - 1, belongsTo, state);
   if (pushHandle) pushTaskHandle(from, state);
 
-  // Spawned by a running task of the same script, it starts at once, as a task call of the original did: it runs up to its first
-  // wait here, then the spawning task carries on, the same frame. It is queued first, so it keeps its place before the tasks its
-  // first step spawns; queued tasks join at the next tick, so this tick does not resume it again. From anywhere else it is only
-  // queued, and first runs at the next tick.
-  const ThreadContext *here = contextOf(from);
-  const bool now = here && here->task && here->home == &owner; // (another group's task, as from task.groupRun, waits for its tick)
+  // With startNow (task.spawn from script code: a task, a listener, an initialize) it starts at once, as every task call of the
+  // original did: it runs up to its first wait here, then the code that spawned it carries on, the same frame. It is queued first,
+  // so it keeps its place before the tasks its first step spawns; queued tasks join at the next tick, so this tick does not resume
+  // it again. Otherwise (a main loop, task.groupSpawn) it is only queued, and first runs at the next tick.
   LuauTask *started = task.get();
   owner.tasks().add(MOVE(task));
-  if (!now) return;
+  if (!startNow || !contextOf(from)) return;
   TaskResult result;
   try {
     result = started->resumeFrom(from);
@@ -197,13 +196,12 @@ TaskOwner checkOwner(lua_State *L, const int index) {
   return {static_cast<i64>(lua_tonumber(L, index)), nullptr};
 }
 
-// task.spawn(f, ...): a new task running f(...) next to the others; from a task it runs at once up to its first wait (see spawnTask),
-// from elsewhere it first runs on the next frame. Returns its handle. A task
-// spawned by a task that belongs to an object or a task belongs to that one too.
+// task.spawn(f, ...): a new task running f(...) next to the others; it runs at once up to its first wait (see spawnTask), then the
+// caller carries on. Returns its handle. A task spawned by a task that belongs to an object or a task belongs to that one too.
 int taskSpawn(lua_State *L) {
   luaL_checktype(L, 1, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawn");
-  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), context.belongsTo, true);
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), context.belongsTo, true, true);
   return 1;
 }
 
@@ -215,7 +213,7 @@ int taskSpawnFor(lua_State *L) {
   luaL_checktype(L, 2, LUA_TFUNCTION);
   ThreadContext &context = requireContext(L, "task.spawnFor");
   lua_remove(L, 1);
-  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), belongsTo, true);
+  runtimeOf(L).spawnTask(*context.owner, L, lua_gettop(L), belongsTo, true, true);
   return 1;
 }
 

@@ -112,7 +112,8 @@ var (shot, x, y) = await Events.Graze;                                // in an a
 
 A listener cannot yield: start a task for anything that takes time. One that throws is logged (as `Events.Graze listener`), and the
 others still run. Every connection is dropped when a stage starts, so connect in `Initialize` (a player, in `Create`). The engine fires
-the events at the start of the next frame, before any script task runs; a task started by a listener first runs on the frame after.
+the events at the start of the next frame, before any script task runs; a task started by a listener runs at once, up to its first
+wait.
 
 **The objects in events** are ordinary `Shot`, `Enemy` and `Item` objects:
 

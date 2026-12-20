@@ -31,7 +31,8 @@ public abstract class DanmakufuScript
     public virtual void Initialize() { }
 
     /// <summary>
-    /// The script's main body, registered as this script's first task (see <see cref="TaskManager"/>).
+    /// The script's main body, a task added after Initialize, so it runs after the tasks Initialize started
+    /// (see <see cref="TaskManager"/>).
     /// <c>yield return Wait.Frame;</c> once per frame is the direct equivalent of the old language's
     /// <c>yield;</c>/<c>wait(1);</c>. Falling off the end ends this task, same as the old VM's
     /// thread finishing - but the script itself keeps running as long as any task it spawned
@@ -42,9 +43,9 @@ public abstract class DanmakufuScript
     /// <summary>
     /// Spawns a new concurrent task in this script's own <see cref="TaskManager"/> - the managed
     /// equivalent of spawning a sub-thread in the old VM. Runs alongside <see cref="MainLoop"/>
-    /// and every other already-running task, in the order AddTask was called. Called from a task it starts at once, as a task call of
-    /// the old VM did: it runs up to its first wait before AddTask returns, then the caller carries on; called from anywhere else it
-    /// first runs next frame (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need
+    /// and every other already-running task, in the order AddTask was called. It starts at once, as a task call of the old VM did: it
+    /// runs up to its first wait before AddTask returns, then the caller (a task, a listener, Initialize) carries on (see
+    /// TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need
     /// neither.
     /// <para>
     /// With an <paramref name="owner"/> the task belongs to that object (a stage or drawn object, or any <see cref="ITaskOwner"/>): it
@@ -76,8 +77,8 @@ public abstract class DanmakufuScript
     {
         var tasks = new TaskManager();
         child.Attach(tasks, Scheduler.ScriptDirectoryOf(child.GetType().Assembly));
-        child.Initialize();
-        tasks.Add(child.MainLoop());
+        TaskManager.RunScriptCode(child.Initialize);
+        tasks.AddNextFrame(child.MainLoop());
 
         var handle = new ChildScript(tasks);
         AttachedTasks.AddNextFrame(handle.Pump()); // (a started script runs from the next frame, as in the original)
@@ -112,7 +113,7 @@ public abstract class DanmakufuScript
         {
             ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
         };
-        AddTask(PumpStage(run));
+        AttachedTasks.AddNextFrame(PumpStage(run)); // (a started stage runs from the next frame, as a started script)
         return run;
     }
 
@@ -173,8 +174,8 @@ public abstract class DanmakufuScript
             {
                 _tasks = new TaskManager();
                 Attach(_tasks, scriptDirectory);
-                Initialize();
-                _tasks.Add(MainLoop()); // always this script's first task
+                TaskManager.RunScriptCode(Initialize);
+                _tasks.AddNextFrame(MainLoop()); // after the tasks Initialize started
             }
             return 1;
         }

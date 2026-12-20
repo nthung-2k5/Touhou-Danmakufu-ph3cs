@@ -386,8 +386,8 @@ public sealed class BossScene
         };
         _running.Add(_active);
 
-        step.Initialize();
-        tasks.Add(step.MainLoop());
+        TaskManager.RunScriptCode(step.Initialize);
+        tasks.AddNextFrame(step.MainLoop());
 
         if (step.IsSpell) StartSpell();
         return true;

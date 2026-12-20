@@ -44,8 +44,8 @@ local function fireSignal(event)
   if signal:listenerCount() > 0 then signal:fire(entry[2](event)) end
 end
 
--- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, a script of its own, so a
--- task a listener spawns in another script is queued there and begins on the next frame.
+-- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so a task a listener spawns
+-- starts at once (in the framework's tasks), as one started by an event of the original did.
 local function dispatchEvents()
   while true do
     local count
@@ -59,6 +59,16 @@ local function dispatchEvents()
   end
 end
 
+-- The framework's own tasks are the engine's, not script code: like a main loop they first run next frame (task.spawn from an
+-- initialize runs at once). Queued now, so they keep their order.
+local function spawnNextFrame(fn, ...)
+  local args = table.pack(...)
+  task.spawn(function()
+    yield()
+    fn(table.unpack(args, 1, args.n))
+  end)
+end
+
 return {
   initialize = function()
     State.reset()
@@ -67,7 +77,7 @@ return {
     local info = stage.info()
 
     -- first, so the other tasks see this frame's events handled
-    task.spawn(dispatchEvents)
+    spawnNextFrame(dispatchEvents)
 
     -- The player is a module of its own: a table with new(), which makes an object with create() and run()
     local playerModule = require(info.playerPath)
@@ -78,15 +88,15 @@ return {
     local player = playerModule.new()
     State.player = player
     player:create() -- before the stage script's initialize, so scripts can fetch the player there
-    player:run()    -- the player's tasks start here, in the framework's
+    player:run()    -- the player's tasks start here, in the framework's, at once (as those of its @Initialize)
 
     -- The heads-up display, and the magic circle under the boss (a script with its own interface draws its own)
-    task.spawn(Hud.run, info.customHud)
-    if not info.customHud then task.spawn(MagicCircle.watch) end
+    spawnNextFrame(Hud.run, info.customHud)
+    if not info.customHud then spawnNextFrame(MagicCircle.watch) end
 
     -- The IceMountain background
     if string.find(string.lower(info.background), "icemountain", 1, true) then
-      task.spawn(IceMountain.run)
+      spawnNextFrame(IceMountain.run)
     end
 
     if info.kind == "single" then
@@ -103,7 +113,7 @@ return {
       local scene = BossScene.new()
       scene.onDeleted = stage.sceneDone
       scene:add(0, step)
-      task.spawn(scene.run, scene)
+      spawnNextFrame(scene.run, scene)
     end
   end,
 }

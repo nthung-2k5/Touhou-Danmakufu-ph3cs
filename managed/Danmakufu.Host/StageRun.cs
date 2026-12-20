@@ -75,7 +75,7 @@ public sealed class StageRun
         try
         {
             if (replay is not null) StartReplay(replay, $"stage {script.GetType().Name}");
-            _framework.Add(DispatchEvents()); // first, so the others see this frame's events handled
+            _framework.AddNextFrame(DispatchEvents()); // first, so the others see this frame's events handled
             StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default));
 
             if (script is BossStep step)
@@ -84,14 +84,14 @@ public sealed class StageRun
                 // the scene creates the boss, runs the script as its step and drives the HUD.
                 _scene = new BossScene();
                 _scene.Add(0, step);
-                _framework.Add(_scene.Run());
+                _framework.AddNextFrame(_scene.Run());
             }
             else
             {
                 _script = script;
                 script.Attach(_tasks, scriptDirectory);
-                script.Initialize();
-                _tasks.Add(script.MainLoop()); // MainLoop is always the script's first task
+                TaskManager.RunScriptCode(script.Initialize);
+                _tasks.AddNextFrame(script.MainLoop()); // after the tasks Initialize started
             }
         }
         catch
@@ -194,8 +194,8 @@ public sealed class StageRun
         else Events.PauseLeave.Fire();
     }
 
-    // Fires the signals of the native stage's events (hits, grazes, items, bombs ...). It is a task of the framework, not of the
-    // listener's script, so a task a listener adds to its script is queued and begins on the next frame.
+    // Fires the signals of the native stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so a task a
+    // listener adds (to its own script) starts at once, as one started by an event of the original did.
     private IEnumerable<Yield> DispatchEvents()
     {
         var buffer = new StgEvent[256];

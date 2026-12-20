@@ -17,7 +17,8 @@ struct FlowHarness {
   Lines warnings;
   LuauScript *script{nullptr};
 
-  // `body` is the main loop; Flow and Signal are in scope, and frame() is the number of the frame being run (from 1).
+  // `body` is the main loop; Flow and Signal are in scope, and frame() is the number of the frame being run (from 1: the counter,
+  // spawned in initialize, runs once at load and yields before it counts).
   explicit FlowHarness(const Str body) {
     runtime.setPrintHandler([this](const bool warning, const String &text) { (warning ? warnings : log).push_back(text); });
     const String source = String{R"lua(
@@ -26,7 +27,7 @@ struct FlowHarness {
       local frameNumber = 0
       local function frame() return frameNumber end
       return {
-        initialize = function() task.spawn(function() while true do frameNumber = frameNumber + 1 yield() end end) end,
+        initialize = function() task.spawn(function() while true do yield() frameNumber = frameNumber + 1 end end) end,
         mainLoop = function()
     )lua"} + String{body} + R"lua(
         end,

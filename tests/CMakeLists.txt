@@ -107,7 +107,7 @@ if(TARGET DnhExecutor)
   )
 
   # The same replay with a player who cannot be hit, so the run lasts all 2400 frames of keys: past where the first test's
-  # player is shot down (frame 1783) and into the spell card, whose big balls and their emitters it alone reaches.
+  # player is shot down (frame 1277) and into the spell card, whose big balls and their emitters it alone reaches.
   set(DNH_SPELL_REPLAY_ARGUMENTS
     "-DEXE=$<TARGET_FILE:DnhExecutor>"
     "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"

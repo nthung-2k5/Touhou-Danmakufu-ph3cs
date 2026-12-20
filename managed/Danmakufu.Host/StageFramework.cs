@@ -60,14 +60,17 @@ public static class StageFramework
 
         Player = player;
         Player.Attach(framework);
-        Player.Create();
-        Player.Run(framework);
+        TaskManager.RunScriptCode(() =>
+        {
+            Player.Create();
+            Player.Run(framework); // the player's tasks start at once, as those its @Initialize started
+        });
 
-        framework.Add(new SystemHud().Run());
-        framework.Add(MagicCircle.Watch(framework));
+        framework.AddNextFrame(new SystemHud().Run());
+        framework.AddNextFrame(MagicCircle.Watch(framework));
 
         // The IceMountain background
         if (info is not null && info.Background.Contains("IceMountain", StringComparison.OrdinalIgnoreCase))
-            framework.Add(IceMountainBackground.Run());
+            framework.AddNextFrame(IceMountainBackground.Run());
     }
 }

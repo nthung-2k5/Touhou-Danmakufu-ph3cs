@@ -16,6 +16,7 @@ StageRun.__index = StageRun
 
 -- Runs the stage a frame at a time as a task of the starting script, like the original's stage scene driven from a package.
 local function pump(run)
+  yield() -- a started stage runs from the next frame, as a started script (a spawned task runs at once)
   while not run._released do
     stage.tickStage(run.id)
 

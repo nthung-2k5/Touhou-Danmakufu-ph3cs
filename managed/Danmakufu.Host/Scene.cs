@@ -49,8 +49,8 @@ public sealed class SceneRun<T>
     {
         var tasks = new TaskManager();
         scene.Attach(tasks, Scheduler.ScriptDirectoryOf(scene.GetType().Assembly));
-        scene.Initialize();
-        tasks.Add(scene.MainLoop());
+        TaskManager.RunScriptCode(scene.Initialize);
+        tasks.AddNextFrame(scene.MainLoop());
         return new SceneRun<T>(tasks, scene);
     }
 

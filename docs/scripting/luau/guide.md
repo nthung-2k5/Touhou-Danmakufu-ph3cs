@@ -164,7 +164,7 @@ Everything a script does over time runs in tasks, which are coroutines advanced 
 
 | call | meaning |
 | --- | --- |
-| `task.spawn(f, ...)` | a new task; from a task it runs at once up to its first wait, then the spawner carries on (from elsewhere it first runs next frame). Returns the task: `t:cancel()`, `t:isDone()` |
+| `task.spawn(f, ...)` | a new task; it runs at once up to its first wait, then the caller carries on (from a task, a listener or `initialize` alike). Returns the task, once its first step is done (inside, `task.current()` is the task): `t:cancel()`, `t:isDone()` |
 | `t:requestStop()` | asks the task to stop (like C++'s jthread `request_stop`): nothing is cut off. The task reads `task.current():stopRequested()`, or waits for `t:whenStopRequested()`, and ends in its own way; a repeating tween finishes its round |
 | `obj:spawn(f, ...)` | a task that **belongs to** an object (an enemy, a shot, a sprite, a text ...): it ends at the wait it is in once the object is deleted |
 | `obj:ownTask()` | the running task belongs to the object from here on (ends here if it is already gone) |

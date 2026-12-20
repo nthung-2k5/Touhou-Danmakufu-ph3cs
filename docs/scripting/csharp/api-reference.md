@@ -2126,7 +2126,7 @@ protected TaskHandle AddTask(Func<DanmakuTask> body, ITaskOwner? owner = null)
 protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
-Spawns a new concurrent task in this script's own [`TaskManager`](#taskmanager) - the managed equivalent of spawning a sub-thread in the old VM. Runs alongside [`MainLoop`](#danmakufuscript-mainloop) and every other already-running task, in the order AddTask was called. Called from a task it starts at once, as a task call of the old VM did: it runs up to its first wait before AddTask returns, then the caller carries on; called from anywhere else it first runs next frame (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need neither.
+Spawns a new concurrent task in this script's own [`TaskManager`](#taskmanager) - the managed equivalent of spawning a sub-thread in the old VM. Runs alongside [`MainLoop`](#danmakufuscript-mainloop) and every other already-running task, in the order AddTask was called. It starts at once, as a task call of the old VM did: it runs up to its first wait before AddTask returns, then the caller (a task, a listener, Initialize) carries on (see TaskManager). The handle tells whether the task has ended and can stop it; ignore it if you need neither.
 
 With an `owner` the task belongs to that object (a stage or drawn object, or any [`ITaskOwner`](#itaskowner)): it ends at the wait it is in once the object is deleted, and so do the tasks it adds. No more `while (!Boss.IsDeleted)` loops:
 
@@ -2212,7 +2212,7 @@ Called once, synchronously, before [`MainLoop`](#danmakufuscript-mainloop)'s fir
 public abstract IEnumerable<Yield> MainLoop()
 ```
 
-The script's main body, registered as this script's first task (see [`TaskManager`](#taskmanager)). `yield return Wait.Frame;` once per frame is the direct equivalent of the old language's `yield;`/`wait(1);`. Falling off the end ends this task, same as the old VM's thread finishing - but the script itself keeps running as long as any task it spawned via [`AddTask`](#danmakufuscript-addtask) is still alive, matching original Danmakufu.
+The script's main body, a task added after Initialize, so it runs after the tasks Initialize started (see [`TaskManager`](#taskmanager)). `yield return Wait.Frame;` once per frame is the direct equivalent of the old language's `yield;`/`wait(1);`. Falling off the end ends this task, same as the old VM's thread finishing - but the script itself keeps running as long as any task it spawned via [`AddTask`](#danmakufuscript-addtask) is still alive, matching original Danmakufu.
 
 <a id="danmakufuscript-playscene"></a>
 
@@ -3591,7 +3591,7 @@ public EndScene()
 public override IEnumerable<Yield> MainLoop()
 ```
 
-The script's main body, registered as this script's first task (see [`TaskManager`](#taskmanager)). `yield return Wait.Frame;` once per frame is the direct equivalent of the old language's `yield;`/`wait(1);`. Falling off the end ends this task, same as the old VM's thread finishing - but the script itself keeps running as long as any task it spawned via [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is still alive, matching original Danmakufu.
+The script's main body, a task added after Initialize, so it runs after the tasks Initialize started (see [`TaskManager`](#taskmanager)). `yield return Wait.Frame;` once per frame is the direct equivalent of the old language's `yield;`/`wait(1);`. Falling off the end ends this task, same as the old VM's thread finishing - but the script itself keeps running as long as any task it spawned via [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is still alive, matching original Danmakufu.
 
 <a id="enemy"></a>
 
@@ -13634,7 +13634,7 @@ public sealed class TaskManager
 
 **Class**
 
-One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its `yield()`/`resume()` pair. Each task is a C# iterator method (`IEnumerable<Yield>`); [`Tick`](#taskmanager-tick) advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for concurrently spawned tasks (a script's `MainLoop` is task #1; whatever it spawns with [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is appended after, in call order). What a task yields says when it wants to run again (see [`Yield`](#yield)). A routine it yields runs as part of the same task until it ends, then the task carries on. A task added by a running task of the same scheduler starts at once, as a task call of original Danmakufu did: it runs up to its first wait inside the call, then the task that added it carries on, the same frame; from the next frame on it takes its place in the running order after the tasks that were there before. A task added from anywhere else (before the first tick, from the engine) is queued and first runs at the next [`Tick`](#taskmanager-tick).
+One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its `yield()`/`resume()` pair. Each task is a C# iterator method (`IEnumerable<Yield>`); [`Tick`](#taskmanager-tick) advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for concurrently spawned tasks (a script's `MainLoop` is task #1; whatever it spawns with [`DanmakufuScript.AddTask`](#danmakufuscript-addtask) is appended after, in call order). What a task yields says when it wants to run again (see [`Yield`](#yield)). A routine it yields runs as part of the same task until it ends, then the task carries on. A task added by script code starts at once, as every task call of original Danmakufu did: it runs up to its first wait inside the call, then the code that added it carries on, the same frame; from the next frame on it takes its place in the running order after the tasks that were there before. Script code is any task (of any scheduler, so an event listener too) and a script's `Initialize` (or a player's `Create` and `Run`). A task the engine adds (a main loop, a started script or scene) is queued and first runs at the next [`Tick`](#taskmanager-tick).
 
 ### Constructors
 
@@ -13678,7 +13678,7 @@ public TaskHandle Add(Func<DanmakuTask> body, ITaskOwner? owner = null)
 public TaskHandle Add(IEnumerable<Yield> routine, ITaskOwner? owner = null)
 ```
 
-Adds a new task. Added by a running task of this scheduler it starts at once, running up to its first wait before this returns (as a task call of original Danmakufu did); added from anywhere else it first runs at the next [`Tick`](#taskmanager-tick). Either way it joins the FIFO running order from the next [`Tick`](#taskmanager-tick). With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too; [`TaskOwner.None`](#taskowner-none) makes it belong to nothing all the same.
+Adds a new task. Added by script code (a running task of any scheduler, or a script's Initialize) it starts at once, running up to its first wait before this returns (as a task call of original Danmakufu did); added from anywhere else it first runs at the next [`Tick`](#taskmanager-tick). Either way it joins the FIFO running order from the next [`Tick`](#taskmanager-tick). With an `owner` the task belongs to that object: it ends at its next wait once the object is deleted. Without one, a task added by a task of this scheduler that belongs to an object belongs to that object too; [`TaskOwner.None`](#taskowner-none) makes it belong to nothing all the same.
 
 <a id="taskmanager-clear"></a>
 

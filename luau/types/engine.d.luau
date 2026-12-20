@@ -21,8 +21,9 @@ type Task = {
 }
 
 declare task: {
-  -- A new task running f(...) next to the others; from a task it runs at once up to its first wait, from elsewhere it first runs on
-  -- the next frame. A task spawned by a task that belongs to an object or a task belongs to that one too.
+  -- A new task running f(...) next to the others; it runs at once up to its first wait (before the handle is returned: use
+  -- task.current() inside), then the caller carries on. A task spawned by a task that belongs to an object or a task belongs to
+  -- that one too.
   spawn: <T...>(f: (T...) -> (), T...) -> Task,
   -- task.spawn for a task that belongs to `owner`: it ends at the wait it is in once that is gone, and so do the tasks it spawns. The
   -- owner is a task (task.current(): the new task ends once this one does) or an object: a stage object's handle, or 2^32 + a drawn

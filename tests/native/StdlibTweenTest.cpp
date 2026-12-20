@@ -47,7 +47,7 @@ struct TweenHarness {
       end
       local function put(v) print(show(v) .. " " .. frame()) end
       return {
-        initialize = function() task.spawn(function() while true do frameNumber = frameNumber + 1 yield() end end) end,
+        initialize = function() task.spawn(function() while true do yield() frameNumber = frameNumber + 1 end end) end,
         mainLoop = function()
     )lua"} + String{body} + R"lua(
         end,

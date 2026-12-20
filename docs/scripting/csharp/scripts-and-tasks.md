@@ -33,9 +33,10 @@ public sealed class Hello : DanmakufuScript
 and `Players`. `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a key
 recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
 
-A script derives from `DanmakufuScript` (`Initialize`, then `MainLoop` as its first task), or from one of the classes the stage
-framework builds on it: `BossStep` for one attack or spell card, `Scene<T>` for a part of the game with a result, `PlayerScript` for a
-player. `ScriptDirectory` is the folder of the script's DLL ([Assets](getting-started.md#assets)); `CloseScript()` ends the script.
+A script derives from `DanmakufuScript` (`Initialize`, then `MainLoop`, a task after the ones `Initialize` started), or from one of
+the classes the stage framework builds on it: `BossStep` for one attack or spell card, `Scene<T>` for a part of the game with a
+result, `PlayerScript` for a player. `ScriptDirectory` is the folder of the script's DLL ([Assets](getting-started.md#assets));
+`CloseScript()` ends the script.
 
 ## Tasks and `Yield`
 
@@ -51,12 +52,15 @@ A task is an iterator method returning `IEnumerable<Yield>`. What it yields says
 | `Wait.All(a, b, ...)` | when every one of them has ended |
 | `Wait.Any(a, b, ...)` | when the first of them has ended; the others are stopped |
 
-Tasks run in creation order every frame. A task added by a task starts at once, as a task call did in the original: it runs up to
-its first wait inside `AddTask`, then the task that added it carries on, the same frame; from the next frame it takes its turn after
-the tasks that were there before it. One that ends or fails before its first wait is done when `AddTask` returns (a failure is
-logged and does not stop the task that added it). A task added from anywhere else (a constructor, `Initialize`, the engine) first runs
-on the next frame. A script is over when its main loop and every task it started have ended. Adding a case to `Yield` makes every `switch` that forgets it fail to build
-(`CS8509` is an error in `Danmakufu.Host.csproj`).
+Tasks run in creation order every frame. A task added by script code starts at once, as every task call did in the original: it
+runs up to its first wait inside `AddTask`, then the code that added it carries on, the same frame; from the next frame it takes its
+turn after the tasks that were there before it. Script code is a task, an event listener, `Initialize`, and a player's `Create` and
+`Run`. One that ends or fails before its first wait is done when `AddTask` returns (a failure is logged and does not stop the code
+that added it). Its first step runs before `AddTask` has handed back the handle: a task that needs its own handle at once uses
+`TaskHandle.Current`. Only what the engine adds itself (a main loop, a started script, scene or stage) waits for the next frame;
+`MainLoop` first runs on the first frame, after the tasks `Initialize` started. A script is over when its main loop and every task it
+started have ended. Adding a case to `Yield` makes every `switch` that forgets it fail to build (`CS8509` is an error in
+`Danmakufu.Host.csproj`).
 
 ### Waiting for several things
 

@@ -289,8 +289,8 @@ or a boss step connects to the ones it cares about, and a task can wait for the 
 
 - Deleting an object yourself raises no event.
 - The engine queues these as things happen, and they are fired at the start of the next frame, before any script task runs. A task
-  started by a listener first runs on the frame after. So **an object an event names may already be deleted**: a shot that hit the
-  player usually is. Check `IsDeleted` / `isDeleted` before relying on one.
+  started by a listener runs at once, up to its first wait, as one any script code starts. So **an object an event names may already
+  be deleted**: a shot that hit the player usually is. Check `IsDeleted` / `isDeleted` before relying on one.
 - Every connection is dropped when a stage starts, so connect in `Initialize` / `initialize` (a player, in `Create` / `create()`).
 - A listener that throws (errors) is logged, and the others still run.
 - The boss events (`EV_START_BOSS_SPELL`, `EV_TIMEOUT`, `EV_GAIN_SPELL`, `EV_END_BOSS_STEP`, the `EV_REQUEST_*` answers) belong to

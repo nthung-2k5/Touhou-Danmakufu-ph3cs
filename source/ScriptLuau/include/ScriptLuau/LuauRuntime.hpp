@@ -174,7 +174,8 @@ public:
   // Moves the `count` values on top of `from` (a function and its arguments) into a new coroutine and queues it as a task of
   // `owner`. It first runs on the next tick. With a `belongsTo` it ends at its first resume after that object or task is gone (see
   // setOwnerCheck). Leaves the task's handle on `from` when `pushHandle`.
-  void spawnTask(TaskGroup &owner, lua_State *from, int count, const luau::TaskOwner &belongsTo = {}, bool pushHandle = false);
+  void spawnTask(TaskGroup &owner, lua_State *from, int count, const luau::TaskOwner &belongsTo = {}, bool pushHandle = false,
+                 bool startNow = false);
 
   // Whether what a task belongs to is still there (true for nothing)
   [[nodiscard]] bool ownerAlive(const luau::TaskOwner &belongsTo) const;

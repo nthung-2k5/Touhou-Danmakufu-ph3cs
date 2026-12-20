@@ -33,7 +33,7 @@ internal sealed class PauseController
     public PauseController(StageRun run)
     {
         _run = run;
-        _tasks.Add(Watch());
+        _tasks.AddNextFrame(Watch());
     }
 
     public void Tick() => _tasks.Tick();

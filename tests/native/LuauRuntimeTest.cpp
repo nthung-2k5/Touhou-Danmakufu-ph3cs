@@ -85,8 +85,9 @@ TEST_CASE("luau: tasks run in the order they were started, every frame") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  // what initialize spawned comes first: the main loop is queued once initialize has returned (as in the managed host)
-  CHECK_MESSAGE((h.log == Lines{"a0", "b0", "main0", "a1", "b1", "main1"}), joinedLines(h.log));
+  // what initialize spawns runs at once, at load; the main loop is queued once initialize has returned, so it comes after them (as
+  // in the managed host)
+  CHECK_MESSAGE((h.log == Lines{"a0", "b0", "a1", "b1", "main0", "main1"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a task spawned by a task runs at once up to its first wait, then takes its turn from the next frame") {
@@ -95,7 +96,7 @@ TEST_CASE("luau: a task spawned by a task runs at once up to its first wait, the
     local older
     return {
       initialize = function()
-        older = task.spawn(function() for i = 0, 2 do print("older" .. i) yield() end end) -- not from a task: queued (before the main loop)
+        older = task.spawn(function() for i = 0, 2 do print("older" .. i) yield() end end) -- at once, at load (before the main loop)
       end,
       mainLoop = function()
         print("spawner")
@@ -111,12 +112,12 @@ TEST_CASE("luau: a task spawned by a task runs at once up to its first wait, the
 
   Harness::tick(script);
   // the child is not resumed a second time in the frame it started in
-  CHECK_MESSAGE((h.log == Lines{"older0", "spawner", "child0", "spawner after the call"}), joinedLines(h.log));
+  CHECK_MESSAGE((h.log == Lines{"older0", "older1", "spawner", "child0", "spawner after the call"}), joinedLines(h.log));
 
   h.log.clear();
   Harness::tick(script);
   // from now on after the tasks that were there before it
-  CHECK_MESSAGE((h.log == Lines{"older1", "spawner again", "child1"}), joinedLines(h.log));
+  CHECK_MESSAGE((h.log == Lines{"older2", "spawner again", "child1"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a spawned task that fails at once does not take the spawner down") {
@@ -225,7 +226,7 @@ TEST_CASE("luau: a task that fails is dropped without stopping the others") {
   )lua");
   REQUIRE(script != nullptr);
 
-  Harness::tick(script, 3);
+  Harness::tick(script, 2); // (both made their first step at load)
   CHECK_MESSAGE((h.log == Lines{"ok0", "ok1", "ok2"}), joinedLines(h.log));
   CHECK(script->running()); // the healthy task has not been seen to finish yet
 
@@ -244,11 +245,12 @@ TEST_CASE("luau: script.close ends every task at the end of the frame") {
   REQUIRE(script != nullptr);
 
   Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"other0", "stop"}), joinedLines(h.log)); // the rest of the frame still runs
+  // (other0 at load) the rest of the frame still runs
+  CHECK_MESSAGE((h.log == Lines{"other0", "other1", "stop"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
 
   Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"other0", "stop"}), joinedLines(h.log));
+  CHECK_MESSAGE((h.log == Lines{"other0", "other1", "stop"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a script without a main loop ends when its tasks do") {
@@ -614,7 +616,7 @@ TEST_CASE("luau: a task that cancels itself goes on to its next wait and ends th
     return {
       initialize = function()
         handle = task.spawn(function()
-          handle:cancel()
+          task.current():cancel() -- (it runs at once, before task.spawn has handed `handle` back)
           print("still running until the wait")
           yield()
           print("never")
@@ -649,8 +651,8 @@ TEST_CASE("luau: a task that belongs to an object ends at its wait once the obje
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  // (spawned by initialize, not by a task, the two first run at the first tick; the child, spawned by a task, at once)
-  CHECK_MESSAGE((h.log == Lines{"child", "owned", "free", "owned", "free", "child"}), joinedLines(h.log));
+  // all three start at once, at load (the child inside the owned task's first step); from then on in the order they were queued
+  CHECK_MESSAGE((h.log == Lines{"child", "owned", "free", "owned", "child", "free", "owned", "child", "free"}), joinedLines(h.log));
 
   h.log.clear();
   alive.erase(7);
@@ -683,7 +685,7 @@ TEST_CASE("luau: task.setOwner moves the running task to another object, and end
   Harness::tick(script);
   alive.erase(2);
   Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"now 2's", "now 2's"}), joinedLines(h.log));
+  CHECK_MESSAGE((h.log == Lines{"now 2's", "now 2's", "now 2's"}), joinedLines(h.log)); // at load, then on ticks 1 and 2
   CHECK_FALSE(script->running());
 }
 
@@ -744,10 +746,10 @@ TEST_CASE("luau: task.spawn goes to the group while a function runs inside it") 
   REQUIRE(script != nullptr);
 
   Harness::tick(script, 2);
-  // frame 1: the group got its task, which waits for the group's tick (another group's), and the script's own ran at once; frame 2:
-  // the main loop runs the group by hand (its task ends on the second tick)
-  CHECK_MESSAGE((h.log == Lines{"returned\t42\tdone", "in the script", "group tasks\t1", "the group has not run by itself",
-                       "in the group", "still in the group", "group tasks\t0"}), joinedLines(h.log));
+  // frame 1: both spawns run at once, the first into the group (where its later steps wait for the group's ticks); frame 2: the main
+  // loop runs the group by hand (its task ends on the first tick)
+  CHECK_MESSAGE((h.log == Lines{"in the group", "returned\t42\tdone", "in the script", "group tasks\t1",
+                       "the group has not run by itself", "still in the group", "group tasks\t0"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: a failing function run in a group puts the owner back and reports the error") {
