@@ -55,6 +55,15 @@ public sealed class ScriptAttribute(ScriptType type) : Attribute
     /// <summary>The system script it asks for (#System); kept as information, not used yet.</summary>
     public string System { get; init; } = "";
 
+    /// <summary>
+    /// The stage draws its own interface (Luau's <c>--@customHud true</c>): the stage framework then draws none of its own - no frame
+    /// artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the
+    /// boss. Everything such a HUD shows can be read: <see cref="Stage.Score"/>, <see cref="Stage.Graze"/>,
+    /// <see cref="Player.Current"/> (lives, bombs), <see cref="BossScene.Current"/> (life, steps, timer,
+    /// <see cref="BossScene.SpellGained"/>), and <see cref="Stage.Frame"/> moves the playfield.
+    /// </summary>
+    public bool CustomHud { get; init; }
+
     /// <summary>Player scripts this script offers (#Player), empty = the default player list.</summary>
     public string[] Players { get; init; } = [];
 }

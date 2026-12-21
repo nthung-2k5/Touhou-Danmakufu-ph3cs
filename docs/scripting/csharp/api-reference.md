@@ -9591,6 +9591,16 @@ public string Background { get; init; }
 
 Optional background / system script paths (#Background, #System) - only metadata for now.
 
+<a id="scriptattribute-customhud"></a>
+
+#### CustomHud
+
+```csharp
+public bool CustomHud { get; init; }
+```
+
+The stage draws its own interface (Luau's `--@customHud true`): the stage framework then draws none of its own - no frame artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the boss. Everything such a HUD shows can be read: [`Stage.Score`](#stage-score), [`Stage.Graze`](#stage-graze), [`Player.Current`](#player-current) (lives, bombs), [`BossScene.Current`](#bossscene-current) (life, steps, timer, [`BossScene.SpellGained`](#bossscene-spellgained)), and [`Stage.Frame`](#stage-frame) moves the playfield.
+
 <a id="scriptattribute-id"></a>
 
 #### Id

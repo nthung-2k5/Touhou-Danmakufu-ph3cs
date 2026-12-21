@@ -51,6 +51,12 @@ public static class StageFramework
         Events.Reset();
     }
 
+    /// <summary>
+    /// Whether the stage framework draws its own HUD and the magic circle for a stage: not when it asks for a
+    /// <see cref="ScriptAttribute.CustomHud"/>.
+    /// </summary>
+    internal static bool DrawsSystemHud(ScriptAttribute? info) => info is not { CustomHud: true };
+
     internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player)
     {
         Events.Reset(); // no listener outlives its stage
@@ -66,8 +72,11 @@ public static class StageFramework
             Player.Run(framework); // the player's tasks start at once, as those its @Initialize started
         });
 
-        framework.AddNextFrame(new SystemHud().Run());
-        framework.AddNextFrame(MagicCircle.Watch(framework));
+        if (DrawsSystemHud(info))
+        {
+            framework.AddNextFrame(new SystemHud().Run());
+            framework.AddNextFrame(MagicCircle.Watch(framework));
+        }
 
         // The IceMountain background
         if (info is not null && info.Background.Contains("IceMountain", StringComparison.OrdinalIgnoreCase))

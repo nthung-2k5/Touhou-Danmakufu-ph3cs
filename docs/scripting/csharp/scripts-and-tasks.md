@@ -29,9 +29,12 @@ public sealed class Hello : DanmakufuScript
 ```
 
 `[Script(...)]` is read from the assembly's metadata without loading it, which is how the script list is built. It takes the kind
-(`ScriptType.Single`, `Plural`, `Stage`, `Package`, `Player`) and `Title`, `Text`, `Image`, `Id`, `ReplayName`, `Background`, `System`
-and `Players`. `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a key
-recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
+(`ScriptType.Single`, `Plural`, `Stage`, `Package`, `Player`) and `Title`, `Text`, `Image`, `Id`, `ReplayName`, `Background`, `System`,
+`Players` and `CustomHud`. `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a
+key recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
+`CustomHud = true` (Luau's `--@customHud true`) leaves the HUD to the stage: the frame artwork, the counters, the boss life bar, timer
+and spell-bonus text and the magic circle under the boss are not drawn. `Stage.Score`, `Stage.Graze`, `Player.Current` and
+`BossScene.Current` give what to show, and `Stage.Frame` moves the playfield.
 
 A script derives from `DanmakufuScript` (`Initialize`, then `MainLoop`, a task after the ones `Initialize` started), or from one of
 the classes the stage framework builds on it: `BossStep` for one attack or spell card, `Scene<T>` for a part of the game with a
