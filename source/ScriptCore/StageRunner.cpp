@@ -26,6 +26,7 @@ void StageRunner::startReplay(IStageHost &host, StageReplay *replay) {
 }
 
 void StageRunner::setPaused(const bool paused) {
+  if (mHeld) return; // a held stage stays frozen until it is closed or continued
   if (paused && (isFinished() || isReplay())) return;
   mPaused = paused;
   mHost.setFrozen(paused);
@@ -94,6 +95,11 @@ void StageRunner::tick() {
     if (++mOutFrames >= mGameOverDelay) finish(StageResult::PlayerDown);
     return;
   }
+  if (out && mHoldWhenOver) {
+    // Held at once, the script's tasks as they are: a continue carries on from this very frame
+    finish(StageResult::PlayerDown);
+    return;
+  }
 
   if (mEndFrames >= 0) {
     ++mEndFrames;
@@ -109,7 +115,44 @@ void StageRunner::tick() {
 }
 
 void StageRunner::terminate() {
-  if (!isFinished()) finish(StageResult::BrokenOff);
+  if (mHeld) {
+    close();
+    return;
+  }
+  if (isFinished()) return;
+  const bool hold = mHoldWhenOver;
+  mHoldWhenOver = false; // an end asked for is not held
+  finish(StageResult::BrokenOff);
+  mHoldWhenOver = hold;
+}
+
+void StageRunner::close() {
+  if (!mHeld) return;
+  mHeld = false;
+  mHost.setFrozen(false);
+  tearDown(mResetStageOnFinish);
+}
+
+bool StageRunner::continueStage(const double lives) {
+  if (!mHeld || mResult != StageResult::PlayerDown || isReplay()) return false;
+  if (!mHost.continuePlayer(lives)) return false;
+
+  DNH_LOG_INFO("[StageRun] continued at frame {} with {} lives", mFrames, lives);
+  mHeld = false;
+  mResult = StageResult::Running;
+  mEndFrames = -1;
+  mOutFrames = 0;
+  ++mContinues;
+  if (mReplay) mReplay->continued = true; // its keys stopped at the game over
+  mHost.setFrozen(false);
+  return true;
+}
+
+void StageRunner::tearDown(const bool resetStage) {
+  mScript.clear();
+  mFramework.clear();
+  mHost.stageEnded();
+  if (resetStage) mHost.resetStage();
 }
 
 void StageRunner::finish(const StageResult result) {
@@ -120,7 +163,7 @@ void StageRunner::finish(const StageResult result) {
     isReplay() ? " (replay)" : ""
   );
 
-  if (mReplay) {
+  if (mReplay && !mReplay->continued) { // (a continued one stopped recording at its first game over)
     if (!mReplay->playing) { // a recording: keep what was pressed and how it ended
       mReplay->keys = mHost.replayRecorded();
       mReplay->programs = mHost.replayPrograms();
@@ -131,13 +174,21 @@ void StageRunner::finish(const StageResult result) {
 
   clearSlow();
   setPaused(false);
-  mScript.clear();
-  mFramework.clear();
-  mHost.stageEnded();
-  if (mResetStageOnFinish) mHost.resetStage();
+  if (mHoldWhenOver) {
+    // Held: frozen with everything on screen, until close() (or a continue)
+    mHeld = true;
+    mHost.setFrozen(true);
+    return;
+  }
+  tearDown(mResetStageOnFinish);
 }
 
-void StageRunner::release(const bool resetStage) {
+void StageRunner::release(bool resetStage) {
+  if (mHeld) {
+    // a held stage was never torn down: it is now, as close() would
+    mHeld = false;
+    resetStage = resetStage || mResetStageOnFinish;
+  }
   clearSlow();
   setPaused(false);
   mScript.clear();

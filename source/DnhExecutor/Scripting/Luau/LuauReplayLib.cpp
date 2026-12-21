@@ -200,6 +200,12 @@ int replaySaveFile(lua_State *L) {
   size_t length = 0;
   const char *name = luaL_checklstring(L, 4, &length);
 
+  if (!file.canSave()) {
+    lua_pushnil(L);
+    lua_pushstring(L, "a stage of the replay was continued: it cannot be played back, so it is not saved");
+    return 2;
+  }
+
   file.userName = String{name, length};
   file.dateTicks = ReplayFile::nowTicks();
 
@@ -229,6 +235,12 @@ int replayNewFile(lua_State *L) {
 // replay.info(file): { index, userName, playerName, date, totalScore, stageCount }
 int replayInfo(lua_State *L) {
   pushInfo(L, checkFile(L, 1));
+  return 1;
+}
+
+// replay.canSave(file): false when a stage of it was continued (it would not play back)
+int replayCanSave(lua_State *L) {
+  lua_pushboolean(L, checkFile(L, 1).canSave() ? 1 : 0);
   return 1;
 }
 
@@ -297,7 +309,7 @@ const NativeEntry REPLAY_NATIVES[] = {
   {"newFile", replayNewFile},   {"info", replayInfo},               {"addStage", replayAddStage},
   {"userData", replayUserData}, {"setUserData", replaySetUserData}, {"checkPrograms", replayCheckPrograms},
   {"stage", replayStage},       {"newStage", replayNewStage},       {"stageScore", replayStageScore},
-  {"release", replayRelease},
+  {"release", replayRelease},   {"canSave", replayCanSave},
 };
 } // namespace
 

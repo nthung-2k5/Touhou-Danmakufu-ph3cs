@@ -29,8 +29,11 @@ export type ReplayFile = {
   stage: (self: ReplayFile, n: number) -> StageReplay?,
   --- A copy of a stage replay joins the file's stages, and its score the file's total.
   addStage: (self: ReplayFile, stage: StageReplay) -> (),
-  --- Files the replay in a slot as played by `userName`. true, or nil and why.
+  --- Files the replay in a slot as played by `userName`. true, or nil and why (a file holding a continued stage is refused).
   save: (self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?),
+  --- False when a stage of it was continued (StageRun:continue): its keys stop at the game over, so it would not play back, and
+  --- save refuses it.
+  canSave: (self: ReplayFile) -> boolean,
   --- SetReplayUserData: keeps a value with the file (saved with it; numbers, booleans, strings and lists of those). Set them before save.
   setUserData: (self: ReplayFile, key: string, value: number | boolean | string | { any }) -> (),
   --- GetReplayUserData: the value, or `default` (nil if none).

@@ -106,6 +106,20 @@ public static partial class Stage
     public static void StopSlow() => StageFramework.SetSlow(SlowMotion.Normal);
 
     /// <summary>
+    /// How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage
+    /// script's tasks are cut). With a delay the script goes on, and can call <c>CloseStage</c> itself when it has shown what it wants to.
+    /// Set from the stage script; 0 outside a stage.
+    /// </summary>
+    public static int GameOverDelay
+    {
+        get => StageRun.Active?.GameOverDelay ?? 0;
+        set
+        {
+            if (StageRun.Active is { } run) run.GameOverDelay = Math.Max(value, 0);
+        }
+    }
+
+    /// <summary>
     /// The draw layers of enemy and player shots, and of items, made from now on (SetShotRenderPriority / SetItemRenderPriority); both
     /// frame names. At first shots are on "bullets" and items on "items".
     /// </summary>

@@ -105,13 +105,23 @@ public abstract class DanmakufuScript
     /// <c>SetStageMainScript</c> + <c>StartStageScene</c>). For package scripts: poll <see cref="StageRun.IsFinished"/> /
     /// <see cref="StageRun.Result"/> to follow it. The stage is cleaned up when it ends; only one can run at a time.
     /// <paramref name="player"/> picks the player script (default: the original's Rumia). With a <paramref name="replay"/> the stage's keys are recorded into it (empty), or played back from it (recorded).
+    /// <para>
+    /// With <paramref name="holdWhenOver"/> an ended stage is not cleaned up: it stays on screen, frozen, until
+    /// <see cref="StageRun.Close"/>, so the package can show its game over (with <see cref="StageRun.Continue"/>), retry or stage clear
+    /// screen over it. A stage whose player goes out is held at once; a cleared one after its <see cref="StageRun.EndDelayFrames"/>.
+    /// Starting the next stage closes a held one.
+    /// </para>
     /// </summary>
-    protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null)
+    protected StageRun StartStage(
+        DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false)
     {
+        if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
+
         var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
         var run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
         {
             ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
+            HoldWhenOver = holdWhenOver,
         };
         AttachedTasks.AddNextFrame(PumpStage(run)); // (a started stage runs from the next frame, as a started script)
         return run;
@@ -121,7 +131,8 @@ public abstract class DanmakufuScript
     {
         try
         {
-            while (!run.IsFinished)
+            // (a held stage waits here, frozen, until it is closed or continued)
+            while (!run.IsFinished || run.IsHeld)
             {
                 run.Tick();
                 yield return Wait.Frame;
@@ -129,7 +140,8 @@ public abstract class DanmakufuScript
         }
         finally
         {
-            if (!run.IsFinished) run.Release(resetStage: true); // the package was stopped while its stage was still going
+            // the package was stopped while its stage was still going, or still held
+            if (!run.IsFinished || run.IsHeld) run.Release(resetStage: true);
         }
     }
 

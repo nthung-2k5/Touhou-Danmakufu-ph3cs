@@ -1467,7 +1467,8 @@ One stage's seed, keys and score. Empty (from newStage) it records when a stage 
 | `checkPrograms` | `(self: ReplayFile) -> string?` | nil if the replay can be played back, else why not: a bullet program file it was recorded with has changed since (it would drift). A stage started with it checks this too. |
 | `stage` | `(self: ReplayFile, n: number) -> StageReplay?` | A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage. |
 | `addStage` | `(self: ReplayFile, stage: StageReplay) -> ()` | A copy of a stage replay joins the file's stages, and its score the file's total. |
-| `save` | `(self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?)` | Files the replay in a slot as played by `userName`. true, or nil and why. |
+| `save` | `(self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?)` | Files the replay in a slot as played by `userName`. true, or nil and why (a file holding a continued stage is refused). |
+| `canSave` | `(self: ReplayFile) -> boolean` | False when a stage of it was continued (StageRun:continue): its keys stop at the game over, so it would not play back, and save refuses it. |
 | `setUserData` | `(self: ReplayFile, key: string, value: number \| boolean \| string \| { any }) -> ()` | SetReplayUserData: keeps a value with the file (saved with it; numbers, booleans, strings and lists of those). Set them before save. |
 | `getUserData` | `(self: ReplayFile, key: string, default: any?) -> any?` | GetReplayUserData: the value, or `default` (nil if none). |
 | `hasUserData` | `(self: ReplayFile, key: string) -> boolean` | IsReplayUserDataExists |
@@ -1895,12 +1896,12 @@ Stage-wide queries: the playfield rectangle, the score counters and the replay-s
 
 `require("@std/stages")`
 
-Starting stages from a package script: a package is not a stage itself, it plays stages when it needs them, with the default player and HUD around the stage script. Only one stage can run at a time. The stage is ticked by a task of the script that started it, so it follows that script: pausing the package's own tasks pauses it, and unloading the package ends it.
+Starting stages from a package script: a package is not a stage itself, it plays stages when it needs them, with the default player and HUD around the stage script. Only one stage can run at a time. The stage is ticked by a task of the script that started it, so it follows that script: pausing the package's own tasks pauses it, and unloading the package ends it. With holdWhenOver an ended stage stays on screen, frozen, until run:close(); run:continue(lives) brings back a player who went out.
 
 ### Functions
 
 - `Stages.start(scriptPath: string, options: StartOptions?): StageRun` - Starts the stage script at `scriptPath` (relative to the game folder).
-- `Stages.play(scriptPath: string, options: StartOptions?): number` - Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult.
+- `Stages.play(scriptPath: string, options: StartOptions?): number` - Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult. A held stage is closed before this returns: hold one with Stages.start.
 
 ### Type `StageRun`
 
@@ -1909,7 +1910,11 @@ Starting stages from a package script: a package is not a stage itself, it plays
 | `id` | `number` |  |
 | `isFinished` | `(self: StageRun) -> boolean` | True once the stage has ended. |
 | `result` | `(self: StageRun) -> number` | An Enums.StageResult: Running while it goes. |
-| `terminate` | `(self: StageRun) -> ()` | Ends the stage right now. |
+| `terminate` | `(self: StageRun) -> ()` | Ends the stage right now, held or not. |
+| `isHeld` | `(self: StageRun) -> boolean` | True while the stage has ended but is held, frozen on screen (started with holdWhenOver), until close() or a continue. |
+| `close` | `(self: StageRun) -> ()` | Tears a held stage down: its scripts stop, and its objects, shots and player go. Nothing for a stage that is not held. |
+| `continue` | `(self: StageRun, lives: number) -> boolean` | A continue: a held stage whose player went out goes on from where it stopped, the player back with `lives`. False when it cannot be continued (not held, not a player-out end, or a replay played back). A stage being recorded is marked continued, and a replay file holding it cannot be saved. |
+| `continues` | `(self: StageRun) -> number` | How many times the stage was continued. |
 | `setPaused` | `(self: StageRun, paused: boolean) -> ()` | While paused nothing of the stage advances: the package decides when and runs its own menu meanwhile. A stage that plays a replay cannot be paused. |
 | `isPaused` | `(self: StageRun) -> boolean` |  |
 | `isReplay` | `(self: StageRun) -> boolean` | True while a recorded stage is being played back. |
@@ -1923,6 +1928,7 @@ Starting stages from a package script: a package is not a stage itself, it plays
 | --- | --- | --- |
 | `player` | `string?` | The player script's path (default: the default player). |
 | `replay` | `Replay.StageReplay?` | A stage replay: an empty one is recorded into, a recorded one is played back. |
+| `holdWhenOver` | `boolean?` | Hold the stage when it ends: it stays on screen, frozen, until run:close(), for a game over, continue or stage clear screen over it. (A stage whose player goes out is held at once; a cleared one after its 300 frames.) |
 
 ## stgobject
 

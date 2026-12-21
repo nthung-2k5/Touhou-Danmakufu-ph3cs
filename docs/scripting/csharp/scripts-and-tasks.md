@@ -294,6 +294,32 @@ in fields.
 A package plays stages with `StartStage(script, replay, player)`, which returns a `StageRun` (`IsFinished`, `Result`, `IsReplay`,
 `Terminate()`; awaitable for its `StageResult`). One stage runs at a time.
 
+The package pauses the stage it started and shows the engine's pause screen itself:
+
+```csharp
+run.Paused = true;                                   // refused for a replay being played back
+PauseChoice choice = await PauseScreen.Show();       // Resume, End or Retry
+if (choice == PauseChoice.Resume) run.Paused = false; else run.Terminate();
+```
+
+A game over, continue or stage clear screen runs over the frozen stage. With `StartStage(..., holdWhenOver: true)` an ended stage
+is held instead of being torn down. It keeps its `Result`, but stays frozen on screen with its objects, shots, player and HUD until
+`run.Close()`. A stage whose player goes out is held at once. A cleared one is held after its 300 frames.
+
+```csharp
+StageRun run = StartStage(new MyStage(), replay, holdWhenOver: true);
+StageResult result = await run;
+// (GameOverScreen: the package's own)
+if (result == StageResult.PlayerDown && await GameOverScreen() == Choice.Continue && run.Continue(lives: 3))
+    result = await run;                              // the same stage goes on from where it stopped
+run.Close();                                         // now its objects go; the next StartStage also closes a held one
+```
+
+`Continue` returns false for a stage played back from a replay, or one that did not end with the player out. `IsHeld` and
+`Continues` say where it is. A continue is not recorded: the stage's replay is marked `IsContinued`, and `ReplayFile.Save` refuses
+a file holding it (`CanSave` says so first; `ReplayScenes.Save` shows nothing). `Stage.GameOverDelay`, set by the stage, keeps it
+running that many frames after the player goes out, before it ends or is held.
+
 ## Cleaning up objects
 
 Everything a script creates stays until it is deleted or the stage ends (then the engine removes it all), and dropping the C# variable

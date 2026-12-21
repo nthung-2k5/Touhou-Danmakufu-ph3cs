@@ -18,6 +18,9 @@ struct LuauStageParams {
   StageReplay *externalReplay{nullptr};
   bool recordLastRun{true};
   bool resetStageOnFinish{false};
+  // The stage is held when it ends, until the package closes it (StageRunner::setHoldWhenOver): its game over or clear screen runs
+  // over it.
+  bool holdWhenOver{false};
 
   // A stage run from the script list has the engine's pause menu (the pause key); a stage a package starts leaves pausing to the package.
   bool pauseMenu{false};
@@ -110,6 +113,7 @@ public:
   [[nodiscard]] Vec<u32> replayRecorded() const override;
   [[nodiscard]] Option<String> replayPrograms() const override;
   void stageEnded() override;
+  bool continuePlayer(double lives) override;
 
 private:
   LuauStage(LuauRuntime &runtime, LuauStageParams params);

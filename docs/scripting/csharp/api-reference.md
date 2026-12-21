@@ -6,11 +6,11 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
-**Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
+**Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PauseChoice](#pausechoice), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
 
 **Interfaces:** [IObject2D](#iobject2d), [IObject3D](#iobject3d), [ITaskOwner](#itaskowner)
 
@@ -2249,10 +2249,12 @@ The old `LoadScript` + `StartScript`: runs `child` as a script of its own (own t
 #### StartStage
 
 ```csharp
-protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null)
+protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false)
 ```
 
 Plays `main` as a stage with the default player and HUD around it (the old `InitializeStageScene` + `SetStageMainScript` + `StartStageScene`). For package scripts: poll [`StageRun.IsFinished`](#stagerun-isfinished) / [`StageRun.Result`](#stagerun-result) to follow it. The stage is cleaned up when it ends; only one can run at a time. `player` picks the player script (default: the original's Rumia). With a `replay` the stage's keys are recorded into it (empty), or played back from it (recorded).
+
+With `holdWhenOver` an ended stage is not cleaned up: it stays on screen, frozen, until [`StageRun.Close`](#stagerun-close), so the package can show its game over (with [`StageRun.Continue`](#stagerun-continue)), retry or stage clear screen over it. A stage whose player goes out is held at once; a cleared one after its [`StageRun.EndDelayFrames`](#stagerun-enddelayframes). Starting the next stage closes a held one.
 
 <a id="danmakutask"></a>
 
@@ -6580,6 +6582,56 @@ The shape a [`PatternShot`](#patternshot) fires (the old `PATTERN_*` constants).
 | <a id="patterntype-rose"></a>`Rose` | `15` | A rose curve (`PATTERN_ROSE`). |
 | <a id="patterntype-roseaimed"></a>`RoseAimed` | `16` | Rose, its base angle measured from the line to the player (`PATTERN_ROSE_AIMED`). |
 
+<a id="pausechoice"></a>
+
+## PauseChoice
+
+```csharp
+public enum PauseChoice
+```
+
+**Enum**
+
+What the pause screen answered.
+
+| Name | Value | Description |
+| --- | ---: | --- |
+| <a id="pausechoice-resume"></a>`Resume` | `0` | Carry on with the stage. |
+| <a id="pausechoice-end"></a>`End` | `1` | Stop the stage. |
+| <a id="pausechoice-retry"></a>`Retry` | `2` | Start the stage again. |
+
+<a id="pausescreen"></a>
+
+## PauseScreen
+
+```csharp
+public static class PauseScreen
+```
+
+**Static class**
+
+The pause screen of Default_Pause.txt: the stage area dims and a menu offers to carry on, stop the stage, or start again. A package pauses the stage it started and shows it from a task of its own (a stage run from the script list has it on the pause key):
+
+```csharp
+run.Paused = true;
+PauseChoice choice = await PauseScreen.Show();
+run.Paused = false;
+```
+
+Stopping the task that shows it takes the screen away.
+
+### Methods
+
+<a id="pausescreen-show"></a>
+
+#### Show
+
+```csharp
+public static DanmakuTask<PauseChoice> Show()
+```
+
+Shows the pause screen until the player has chosen, and returns the choice.
+
 <a id="placementtweens"></a>
 
 ## PlacementTweens
@@ -8368,6 +8420,16 @@ public ReplayFile()
 
 ### Properties
 
+<a id="replayfile-cansave"></a>
+
+#### CanSave
+
+```csharp
+public bool CanSave { get; }
+```
+
+False when a stage of it was continued ([`StageReplay.IsContinued`](#stagereplay-iscontinued)): its keys stop at the game over, so it would not play back, and [`Save`](#replayfile-save) refuses it.
+
 <a id="replayfile-comment"></a>
 
 #### Comment
@@ -8488,7 +8550,7 @@ Reads a replay, or returns null if the file is missing or not one.
 public void Save(string path)
 ```
 
-Writes the replay to `path` in this engine's replay format, making the folder if needed. Throws an `IOException` if it cannot write.
+Writes the replay to `path` in this engine's replay format, making the folder if needed. Throws an `IOException` if it cannot write, and an `InvalidOperationException` if it cannot be saved ([`CanSave`](#replayfile-cansave)).
 
 <a id="replayfile-setuserdata"></a>
 
@@ -8522,7 +8584,7 @@ The package's replay screens: picking a saved replay to watch (ExRumia_Package_R
 public static IEnumerable<Yield> Save(ReplayStore store, string background, ReplayFile file)
 ```
 
-Asks for a slot and a name and stores `file` there. Cancel on the slot list saves nothing.
+Asks for a slot and a name and stores `file` there. Cancel on the slot list saves nothing, and so does a file that cannot be saved ([`ReplayFile.CanSave`](#replayfile-cansave): a stage of it was continued).
 
 <a id="replayscenes-select"></a>
 
@@ -12341,6 +12403,16 @@ public static float FrameWidth { get; }
 
 The stage frame's width in pixels (GetStgFrameWidth; 384 by default).
 
+<a id="stage-gameoverdelay"></a>
+
+#### GameOverDelay
+
+```csharp
+public static int GameOverDelay { get; set; }
+```
+
+How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage script's tasks are cut). With a delay the script goes on, and can call `CloseStage` itself when it has shown what it wants to. Set from the stage script; 0 outside a stage.
+
 <a id="stage-graze"></a>
 
 #### Graze
@@ -12640,6 +12712,16 @@ public int Frames { get; }
 
 How many frames were recorded.
 
+<a id="stagereplay-iscontinued"></a>
+
+#### IsContinued
+
+```csharp
+public bool IsContinued { get; }
+```
+
+True once the stage was continued after the player went out ([`StageRun.Continue`](#stagerun-continue)): what happened after that is not in [`Keys`](#stagereplay-keys), so a [`ReplayFile`](#replayfile) holding it cannot be saved. Not part of the file.
+
 <a id="stagereplay-isrecorded"></a>
 
 #### IsRecorded
@@ -12727,6 +12809,16 @@ Frames the stage stays up after the script itself has finished (the original's `
 
 ### Properties
 
+<a id="stagerun-continues"></a>
+
+#### Continues
+
+```csharp
+public int Continues { get; }
+```
+
+How many times the stage was continued.
+
 <a id="stagerun-isfinished"></a>
 
 #### IsFinished
@@ -12737,6 +12829,16 @@ public bool IsFinished { get; }
 
 Whether the stage has ended.
 
+<a id="stagerun-isheld"></a>
+
+#### IsHeld
+
+```csharp
+public bool IsHeld { get; }
+```
+
+True while the stage has ended but is held on screen (see [`DanmakufuScript.StartStage`](#danmakufuscript-startstage)), until [`Close`](#stagerun-close) or [`Continue`](#stagerun-continue).
+
 <a id="stagerun-isreplay"></a>
 
 #### IsReplay
@@ -12746,6 +12848,16 @@ public bool IsReplay { get; }
 ```
 
 True while a recorded stage is being played back.
+
+<a id="stagerun-paused"></a>
+
+#### Paused
+
+```csharp
+public bool Paused { get; set; }
+```
+
+While paused nothing of the stage advances, native objects included (the old `PauseStageScene`): a package pauses the stage it started and runs its own menu meanwhile ([`PauseScreen.Show`](#pausescreen-show)). A stage that plays back a replay, or that has ended, cannot be paused.
 
 <a id="stagerun-playerreplayname"></a>
 
@@ -12769,6 +12881,26 @@ How the stage ended; [`StageResult.Running`](#stageresult-running) while it play
 
 ### Methods
 
+<a id="stagerun-close"></a>
+
+#### Close
+
+```csharp
+public void Close()
+```
+
+Tears a held stage down, as an ending stage that is not held is: its scripts stop, and its objects, shots and player go. Nothing for a stage that is not held.
+
+<a id="stagerun-continue"></a>
+
+#### Continue
+
+```csharp
+public bool Continue(double lives)
+```
+
+A continue: a held stage that ended because the player was out goes on from where it stopped, the player back with `lives`, as if it had never ended ([`Result`](#stagerun-result) is [`StageResult.Running`](#stageresult-running) again). False when it cannot be continued: not held, not a player-out end, or a stage playing back a replay. A stage being recorded is marked continued ([`StageReplay.IsContinued`](#stagereplay-iscontinued)): what follows is not in its keys, so a replay file holding it cannot be saved.
+
 <a id="stagerun-getawaiter"></a>
 
 #### GetAwaiter
@@ -12787,7 +12919,7 @@ Lets an `async DanmakuTask` wait for the stage's end: `StageResult result = awai
 public void Terminate()
 ```
 
-Ends the stage right now (the old `TerminateStageScene`).
+Ends the stage right now (the old `TerminateStageScene`), and tears it down, held or not.
 
 <a id="stepresult"></a>
 

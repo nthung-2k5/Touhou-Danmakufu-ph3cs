@@ -44,6 +44,11 @@ public:
   void replayStop() override { calls.push_back("stop"); }
   Vec<u32> replayRecorded() const override { return recorded; }
   void stageEnded() override { calls.push_back("ended"); }
+  bool continuePlayer(const double lives) override {
+    calls.push_back("continue " + std::to_string(static_cast<int>(lives)));
+    out = false;
+    return true;
+  }
 
   bool called(const Str what) const { return ranges::find(calls, String{what}) != calls.end(); }
 };
@@ -312,4 +317,150 @@ TEST_CASE("stage runner: releasing a running stage ends it without a result of i
   done.runner->release(false);
   CHECK(done.runner->result() == StageResult::PlayerDown);
   CHECK_FALSE(done.host.called("stop"));
+}
+
+// ---- holding an ended stage (a package's game over, continue and stage clear screens run over it) ----
+
+TEST_CASE("stage runner: held, a stage whose player is out ends at once and stays frozen with everything on it") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.runner->setResetStageOnFinish(true);
+  stage.tick(3);
+  stage.host.out = true;
+  stage.host.calls.clear();
+
+  stage.tick(); // the frame that sees it
+  CHECK(stage.runner->result() == StageResult::PlayerDown);
+  CHECK(stage.runner->isHeld());
+  CHECK(stage.host.calls == Lines{"unfreeze", "freeze"}); // (finishing lets go of a pause, then the hold freezes it)
+  CHECK(stage.script.count() == 1); // nothing is cut or torn down
+  CHECK(stage.framework.count() == 1);
+
+  const usize logged = stage.log.size();
+  stage.tick(10);
+  CHECK(stage.log.size() == logged); // nothing of it runs
+  CHECK(stage.runner->frames() == 4);
+
+  stage.runner->setPaused(false); // a pause cannot let a held stage go
+  CHECK(stage.host.calls.back() == "freeze");
+
+  stage.host.calls.clear();
+  stage.runner->close();
+  CHECK_FALSE(stage.runner->isHeld());
+  CHECK(stage.runner->result() == StageResult::PlayerDown);
+  CHECK(stage.host.calls == Lines{"unfreeze", "ended", "reset"});
+  CHECK(stage.script.count() == 0);
+  CHECK(stage.framework.count() == 0);
+
+  stage.host.calls.clear();
+  stage.runner->close(); // only once
+  CHECK(stage.host.calls.empty());
+}
+
+TEST_CASE("stage runner: held, a cleared stage waits for close after its 300 frames") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.script.clear();
+  stage.tick(StageRunner::END_DELAY_FRAMES);
+  CHECK(stage.runner->result() == StageResult::Cleared);
+  CHECK(stage.runner->isHeld());
+  CHECK(stage.framework.count() == 1); // the HUD and the player are still there
+  CHECK_FALSE(stage.host.called("ended"));
+
+  CHECK_FALSE(stage.runner->continueStage(3)); // only a player who went out can be continued
+  stage.runner->close();
+  CHECK(stage.host.called("ended"));
+}
+
+TEST_CASE("stage runner: a continue brings the player back and the stage goes on from where it stopped") {
+  Stage stage{true};
+  stage.runner->setHoldWhenOver(true);
+  stage.runner->startReplay();
+  stage.tick(3);
+  stage.host.out = true;
+  stage.tick();
+  REQUIRE(stage.runner->isHeld());
+  stage.host.calls.clear();
+
+  CHECK(stage.runner->continueStage(2));
+  CHECK(stage.host.calls == Lines{"continue 2", "unfreeze"});
+  CHECK_FALSE(stage.runner->isHeld());
+  CHECK(stage.runner->result() == StageResult::Running);
+  CHECK(stage.runner->continues() == 1);
+  CHECK(stage.replay.continued); // what follows is not in its keys: it cannot be saved
+
+  stage.log.clear();
+  stage.tick();
+  CHECK(stage.log == Lines{"framework", "script"}); // the script's tasks were never cut
+  CHECK(stage.runner->frames() == 5);
+
+  CHECK_FALSE(stage.runner->continueStage(2)); // nothing to continue now
+
+  // out again: held again, and continued again
+  stage.host.out = true;
+  stage.tick();
+  CHECK(stage.runner->isHeld());
+  CHECK(stage.runner->continueStage(1));
+  CHECK(stage.runner->continues() == 2);
+}
+
+TEST_CASE("stage runner: a stage played back from a replay cannot be continued") {
+  Stage played{true};
+  played.runner->setHoldWhenOver(true);
+  played.replay.keys = {1, 2, 3};
+  played.runner->startReplay();
+  played.host.out = true;
+  played.tick();
+  REQUIRE(played.runner->isHeld());
+  CHECK_FALSE(played.runner->continueStage(3));
+  CHECK_FALSE(played.host.called("continue 3"));
+  CHECK(played.runner->isHeld());
+}
+
+TEST_CASE("stage runner: an end asked for is not held, and terminating a held stage closes it") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.tick();
+  stage.runner->terminate();
+  CHECK(stage.runner->result() == StageResult::BrokenOff);
+  CHECK_FALSE(stage.runner->isHeld());
+  CHECK(stage.host.called("ended"));
+
+  Stage held;
+  held.runner->setHoldWhenOver(true);
+  held.host.out = true;
+  held.tick();
+  REQUIRE(held.runner->isHeld());
+  held.runner->terminate();
+  CHECK_FALSE(held.runner->isHeld());
+  CHECK(held.runner->result() == StageResult::PlayerDown); // its own result stays
+  CHECK(held.host.called("ended"));
+}
+
+TEST_CASE("stage runner: releasing a held stage tears it down and wipes it if asked to") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.runner->setResetStageOnFinish(true);
+  stage.host.out = true;
+  stage.tick();
+  REQUIRE(stage.runner->isHeld());
+  stage.host.calls.clear();
+
+  stage.runner->release(false); // (what the backend passes for a stage that has a result)
+  CHECK_FALSE(stage.runner->isHeld());
+  CHECK(stage.host.calls == Lines{"unfreeze", "ended", "reset"});
+  CHECK(stage.script.count() == 0);
+}
+
+TEST_CASE("stage runner: with a game over delay the stage goes on first, then it is held") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.runner->setGameOverDelay(3);
+  stage.host.out = true;
+  stage.tick(2);
+  CHECK_FALSE(stage.runner->isFinished());
+  stage.tick();
+  CHECK(stage.runner->isHeld());
+  CHECK(stage.runner->result() == StageResult::PlayerDown);
+  CHECK(stage.script.count() == 1);
 }

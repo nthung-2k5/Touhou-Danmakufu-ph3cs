@@ -44,6 +44,7 @@ add_executable(DnhTests
     native/StgFireTest.cpp
     native/StgProgramReplayTest.cpp
     native/StdlibMathTest.cpp
+    native/StdlibStagesTest.cpp
     native/StdlibTweenTest.cpp
     native/StdlibTaskOwnerTest.cpp
     native/StdlibPathTest.cpp

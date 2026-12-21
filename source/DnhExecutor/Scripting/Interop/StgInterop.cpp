@@ -484,6 +484,13 @@ int32_t Stg_Player_GetState(const int32_t handle) {
   return player ? player->GetState() : StgPlayerObject::STATE_END;
 }
 
+int32_t Stg_Player_Continue(const int32_t handle, const double life) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  if (!player) return 0;
+  player->Continue(life);
+  return 1;
+}
+
 int32_t Stg_Player_GetInvincibilityFrame(const int32_t handle) {
   StgPlayerObject *player = getStgPlayer(handle);
   return player ? player->GetInvincibilityFrame() : 0;

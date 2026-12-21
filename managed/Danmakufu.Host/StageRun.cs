@@ -35,7 +35,9 @@ public sealed class StageRun
     private int _endFrames = -1;
     private int _frames;
     private PauseController? _pause; // the pause key's menu (stages run from the script list), ticked even while the stage is held
-    private bool _held;
+    private bool _held; // paused
+    private bool _heldOver; // ended, and held until Close (HoldWhenOver)
+    private int _outFrames;
     private bool _skippingSlowFrame; // what the native stage was last told (StartSlow)
 
     /// <summary>How the stage ended; <see cref="StageResult.Running"/> while it plays.</summary>
@@ -49,6 +51,42 @@ public sealed class StageRun
 
     /// <summary>Wipe the native stage (every object, shot, the player ...) the moment the run ends - what a package script needs between stages.</summary>
     internal bool ResetStageOnFinish { get; init; }
+
+    /// <summary>
+    /// Hold the stage when it ends instead of tearing it down: it has its <see cref="Result"/>, but it stays frozen on screen (objects,
+    /// shots, the player, the HUD) until <see cref="Close"/>, so a package can show its game over, continue or stage clear screen over
+    /// it. A stage whose player goes out ends at once, its script's tasks as they are, so <see cref="Continue"/> carries on from there.
+    /// Set through <see cref="DanmakufuScript.StartStage"/>.
+    /// </summary>
+    internal bool HoldWhenOver { get; init; }
+
+    /// <summary>How many frames the stage goes on after the player lost the last life (0, the default: it ends at once and the stage
+    /// script's tasks are cut). With a delay the script goes on, and can close the stage itself. <see cref="Stage.GameOverDelay"/> sets
+    /// it from the stage.</summary>
+    internal int GameOverDelay { get; set; }
+
+    /// <summary>True while the stage has ended but is held on screen (see <see cref="DanmakufuScript.StartStage"/>), until
+    /// <see cref="Close"/> or <see cref="Continue"/>.</summary>
+    public bool IsHeld => _heldOver;
+
+    /// <summary>How many times the stage was continued.</summary>
+    public int Continues { get; private set; }
+
+    /// <summary>
+    /// While paused nothing of the stage advances, native objects included (the old <c>PauseStageScene</c>): a package pauses the
+    /// stage it started and runs its own menu meanwhile (<see cref="PauseScreen.Show"/>). A stage that plays back a replay, or that has
+    /// ended, cannot be paused.
+    /// </summary>
+    public bool Paused
+    {
+        get => _held;
+        set
+        {
+            if (value && (IsFinished || IsReplay)) return;
+            if (_heldOver) return;
+            Hold(value);
+        }
+    }
 
     private readonly StageReplay? _replay;
 
@@ -172,6 +210,21 @@ public sealed class StageRun
             _endFrames = 0;
         }
 
+        bool playerOut = StageFramework.PlayerIsOut;
+        if (playerOut && GameOverDelay > 0)
+        {
+            // Game over with a delay: the stage and its script go on for a while (the script ends the stage when it has shown what it wants)
+            if (_outFrames == 0) ScriptLog.Info($"[StageRun] player is out, the stage goes on for {GameOverDelay} frames");
+            if (++_outFrames >= GameOverDelay) Finish(StageResult.PlayerDown);
+            return;
+        }
+        if (playerOut && HoldWhenOver)
+        {
+            // Held at once, the script's tasks as they are: a continue carries on from this very frame
+            Finish(StageResult.PlayerDown);
+            return;
+        }
+
         if (_endFrames >= 0)
         {
             _endFrames++;
@@ -268,18 +321,57 @@ public sealed class StageRun
         _playerContext = null;
     }
 
-    /// <summary>Ends the stage right now (the old <c>TerminateStageScene</c>).</summary>
+    /// <summary>Ends the stage right now (the old <c>TerminateStageScene</c>), and tears it down, held or not.</summary>
     public void Terminate()
     {
-        if (!IsFinished) Finish(StageResult.BrokenOff);
+        if (_heldOver)
+        {
+            Close();
+            return;
+        }
+        if (!IsFinished) Finish(StageResult.BrokenOff, hold: false); // an end asked for is not held
     }
 
-    private void Finish(StageResult result)
+    /// <summary>Tears a held stage down, as an ending stage that is not held is: its scripts stop, and its objects, shots and player
+    /// go. Nothing for a stage that is not held.</summary>
+    public void Close()
+    {
+        if (!_heldOver) return;
+        _heldOver = false;
+        Stg_SetPaused(0);
+        TearDown();
+    }
+
+    /// <summary>
+    /// A continue: a held stage that ended because the player was out goes on from where it stopped, the player back with
+    /// <paramref name="lives"/>, as if it had never ended (<see cref="Result"/> is <see cref="StageResult.Running"/> again). False when
+    /// it cannot be continued: not held, not a player-out end, or a stage playing back a replay. A stage being recorded is marked
+    /// continued (<see cref="StageReplay.IsContinued"/>): what follows is not in its keys, so a replay file holding it cannot be saved.
+    /// </summary>
+    public bool Continue(double lives)
+    {
+        if (!_heldOver || Result != StageResult.PlayerDown || IsReplay) return false;
+        if (StageFramework.Player is not { } player || Stg_Player_Continue(player.Player.Handle, lives) == 0) return false;
+
+        ScriptLog.Info($"[StageRun] continued at frame {_frames} with {lives} lives");
+        _heldOver = false;
+        Result = StageResult.Running;
+        _endFrames = -1;
+        _outFrames = 0;
+        Continues++;
+        if (_replay is not null) _replay.IsContinued = true; // its keys stopped at the game over
+        Stg_SetPaused(0);
+        return true;
+    }
+
+    private void Finish(StageResult result) => Finish(result, HoldWhenOver);
+
+    private void Finish(StageResult result, bool hold)
     {
         Result = result;
         StageTrace.Active?.Complete(result); // before the stage state is torn down
         ScriptLog.Info($"[StageRun] finished: {result}, frame {_frames}, score {Stage.Score}, graze {Stage.Graze}{(IsReplay ? " (replay)" : "")}");
-        if (_replay is not null)
+        if (_replay is not null && !_replay.IsContinued) // (a continued one stopped recording at its first game over)
         {
             if (!_replay.Playing) // a recording: keep what was pressed and how it ended
             {
@@ -289,8 +381,20 @@ public sealed class StageRun
             }
             ReplayInput.Stop();
         }
-        if (Active == this) Active = null;
         ReleasePause();
+        if (hold)
+        {
+            // Held: frozen with everything on screen, until Close (or a continue)
+            _heldOver = true;
+            Stg_SetPaused(1);
+            return;
+        }
+        TearDown();
+    }
+
+    private void TearDown()
+    {
+        if (Active == this) Active = null;
         _tasks.Clear();
         _framework.Clear();
         StageFramework.End();
@@ -301,6 +405,13 @@ public sealed class StageRun
     /// <summary>Stops everything without a result - the scheduler dropping a script mid-stage.</summary>
     internal void Release(bool resetStage)
     {
+        if (_heldOver)
+        {
+            // a held stage was never torn down: it is now, as Close would
+            _heldOver = false;
+            Stg_SetPaused(0);
+            resetStage = resetStage || ResetStageOnFinish;
+        }
         if (Active == this) Active = null;
         ReleasePause();
         _tasks.Clear();

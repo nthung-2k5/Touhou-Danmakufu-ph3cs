@@ -10,6 +10,9 @@ struct StageReplay {
   Vec<u32> keys; // one packed word per frame: 2 bits of key state per replay key
   i64 score{0};  // the score at the end of the stage
   bool playing{false}; // set by the stage while it plays this back
+  // The stage was continued after the player went out (StageRunner::continueStage): what happened after that is not in the keys, so
+  // a replay holding it cannot be saved. Not part of the file.
+  bool continued{false};
 
   // Common data areas the stage saved into the replay (SaveCommonDataAreaToReplayFile), by area name: what the script gave, kept as
   // it came (the engine never looks inside).
@@ -50,6 +53,11 @@ struct ReplayFile {
 
   int index{0};  // the slot (1-99) this was loaded from, 0 when it has not been saved
   String path;
+
+  // False when a stage of it was continued (StageReplay::continued): its keys stop at the game over, so it would not play back.
+  [[nodiscard]] bool canSave() const {
+    return ranges::none_of(stages, [](const StageReplay &stage) { return stage.continued; });
+  }
 
   // Now, as .NET ticks in local time.
   [[nodiscard]] static i64 nowTicks();

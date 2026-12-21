@@ -2289,6 +2289,14 @@ static int l_Stg_Player_GetState(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Player_Continue(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double life = static_cast<double>(luaL_checknumber(L, 2));
+  const int32_t result = Stg_Player_Continue(handle, life);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Player_SetInvincibilityFrame(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t frame = luau::checkInteger<int32_t>(L, 2);
@@ -4345,6 +4353,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_SetPaused", l_Stg_SetPaused},
   {"Stg_GetPaused", l_Stg_GetPaused},
   {"Stg_Player_GetState", l_Stg_Player_GetState},
+  {"Stg_Player_Continue", l_Stg_Player_Continue},
   {"Stg_Player_SetInvincibilityFrame", l_Stg_Player_SetInvincibilityFrame},
   {"Stg_Input_GetVirtualKeyState", l_Stg_Input_GetVirtualKeyState},
   {"Stg_LoadItemData", l_Stg_LoadItemData},

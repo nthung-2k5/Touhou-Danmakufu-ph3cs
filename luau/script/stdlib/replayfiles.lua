@@ -66,6 +66,10 @@ function File:addStage(stage) replay.addStage(self.id, stage.id) end
 -- Files the replay in a slot as played by `userName`. true, or nil and why.
 function File:save(store, slot, userName) return replay.saveFile(store, slot, self.id, userName) end
 
+-- False when a stage of it was continued (StageRun:continue): its keys stop at the game over, so it would not play back, and save
+-- refuses it.
+function File:canSave() return replay.canSave(self.id) end
+
 -- SetReplayUserData / GetReplayUserData / IsReplayUserDataExists: values kept with the replay file (saved with it; the file's own
 -- area of common data: numbers, booleans, strings and lists of those). Set them before save.
 local function userArea(file)

@@ -221,6 +221,10 @@ public:
 
   void SetEnableStateEnd(bool bEnable) { enableStateEnd_ = bEnable; }
 
+  // A continue: the player gets `life` lives and, if it was out (STATE_END), comes back as at the end of STATE_DOWN, with the
+  // PlayerRebirth event.
+  void Continue(double life);
+
   void SetEnableShootdownEvent(bool bEnable) { enableShootdownEvent_ = bEnable; }
 };
 

@@ -121,6 +121,7 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
   StageTrace *trace = stage->mParams.trace ? &*stage->mParams.trace : nullptr;
   stage->mRunner = std::make_unique<StageRunner>(*stage, stage->mFramework->tasks(), script, replay, trace);
   if (stage->mParams.resetStageOnFinish) stage->mRunner->setResetStageOnFinish(true);
+  if (stage->mParams.holdWhenOver) stage->mRunner->setHoldWhenOver(true);
   return stage;
 }
 
@@ -202,6 +203,11 @@ Vec<u32> LuauStage::replayRecorded() const {
   Vec<u32> keys(static_cast<usize>(std::max(Stg_Replay_GetFrameCount(), 0)));
   if (!keys.empty()) Stg_Replay_CopyFrames(keys.data(), static_cast<int32_t>(keys.size()));
   return keys;
+}
+
+bool LuauStage::continuePlayer(const double lives) {
+  const int32_t player = Stg_GetPlayerObjectID();
+  return player >= 0 && Stg_Player_Continue(player, lives) != 0;
 }
 
 void LuauStage::stageEnded() {
@@ -349,12 +355,14 @@ LuauStage &packageStageArg(lua_State *L, const int index) {
   return *stage;
 }
 
-// stage.startStage(scriptPath, playerPath, stageReplay): a new stage running the script, with the player script (empty = the default
-// player), recording into / playing back the stage replay (0 = neither). Returns its number, or nil and why.
+// stage.startStage(scriptPath, playerPath, stageReplay, holdWhenOver): a new stage running the script, with the player script (empty =
+// the default player), recording into / playing back the stage replay (0 = neither); held when it ends, until closeStage, with
+// holdWhenOver. Returns its number, or nil and why.
 int stageStartStage(lua_State *L) {
   const String path{luaL_checkstring(L, 1)};
   const String player = lua_isnoneornil(L, 2) ? String{} : String{luaL_checkstring(L, 2)};
   const int replayId = static_cast<int>(luaL_optinteger(L, 3, 0));
+  const bool holdWhenOver = lua_toboolean(L, 4) != 0;
 
   const path_t file = path_t{path}.is_absolute() ? path_t{path} : Path::getExecutableDirectory() / path;
   const Option<ScriptHeader> header = readLuauScriptHeader(file);
@@ -370,6 +378,7 @@ int stageStartStage(lua_State *L) {
   params.header = *header;
   params.recordLastRun = false;
   params.resetStageOnFinish = true; // the stage's objects, shots and player go away with it
+  params.holdWhenOver = holdWhenOver;
   if (replayId != 0) {
     params.externalReplay = findStageReplay(replayId);
     if (!params.externalReplay) luaL_error(L, "bad argument #3 (no such stage replay)");
@@ -424,6 +433,32 @@ int stageStageIsReplay(lua_State *L) {
   return 1;
 }
 
+// stage.stageHeld(stage): true while it has ended and is held (started with holdWhenOver), until closeStage or a continue
+int stageStageHeld(lua_State *L) {
+  lua_pushboolean(L, packageStageArg(L, 1).runner().isHeld() ? 1 : 0);
+  return 1;
+}
+
+// stage.closeStage(stage): tears a held stage down (its scripts, the framework, its objects)
+int stageCloseStage(lua_State *L) {
+  packageStageArg(L, 1).runner().close();
+  return 0;
+}
+
+// stage.continueStage(stage, lives): a held stage whose player went out goes on, the player back with `lives`. False when it cannot
+// (not held, not a player-out end, or a replay played back); a replay being recorded is marked continued and can no longer be saved.
+int stageContinueStage(lua_State *L) {
+  LuauStage &stage = packageStageArg(L, 1);
+  lua_pushboolean(L, stage.runner().continueStage(luaL_checknumber(L, 2)) ? 1 : 0);
+  return 1;
+}
+
+// stage.stageContinues(stage): how many times it was continued
+int stageStageContinues(lua_State *L) {
+  lua_pushinteger(L, packageStageArg(L, 1).runner().continues());
+  return 1;
+}
+
 // stage.stagePlayerName(stage): the player script's #ReplayName
 int stageStagePlayerName(lua_State *L) {
   const String &name = packageStageArg(L, 1).playerName();
@@ -459,6 +494,10 @@ const NativeEntry STAGE_NATIVES[] = {
   {"stagePaused", stageStagePaused},
   {"stageIsReplay", stageStageIsReplay},
   {"stagePlayerName", stageStagePlayerName},
+  {"stageHeld", stageStageHeld},
+  {"closeStage", stageCloseStage},
+  {"continueStage", stageContinueStage},
+  {"stageContinues", stageStageContinues},
   {"releaseStage", stageReleaseStage},
 };
 } // namespace

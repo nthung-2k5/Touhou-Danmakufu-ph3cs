@@ -9,26 +9,14 @@ namespace Danmakufu.Host;
 /// </summary>
 internal sealed class PauseController
 {
-    /// <summary>What the pause menu answered.</summary>
-    private enum Choice
-    {
-        Resume,
-        End,
-        Retry,
-    }
-
     // What StageScene reads from Dnh_SetSceneResult once the stage is over (see Scene/StageScene.cpp)
     private const int SceneLeave = 1;
     private const int SceneRetry = 2;
 
-    private static readonly string[] Labels = ["再開", "再生終了", "最初からやり直す"];
-
     private readonly StageRun _run;
     private readonly TaskManager _tasks = new();
 
-    private Sprite2D? _dimmer;
-    private TextMenu? _menu;
-    private Choice _choice;
+    private PauseChoice _choice;
 
     public PauseController(StageRun run)
     {
@@ -39,14 +27,7 @@ internal sealed class PauseController
     public void Tick() => _tasks.Tick();
 
     /// <summary>The stage is going away: no half-open menu stays behind. (Safe from inside this controller's own task: the stop takes effect when the tick ends.)</summary>
-    public void Release()
-    {
-        _tasks.StopAllAtEndOfTick();
-        _menu?.Delete();
-        _dimmer?.Delete();
-        _menu = null;
-        _dimmer = null;
-    }
+    public void Release() => _tasks.Close(); // (the pause screen's own finally takes it away)
 
     private IEnumerable<Yield> Watch()
     {
@@ -57,56 +38,21 @@ internal sealed class PauseController
                 _run.Hold(true);
                 _run.NotifyPause(entered: true);
                 if (_run.IsFinished) yield break; // a handler ended the stage
-                yield return Run();
+                yield return PauseScreen.Run(picked => _choice = picked);
 
-                if (_choice == Choice.Resume)
+                if (_choice == PauseChoice.Resume)
                 {
                     _run.Hold(false);
                     _run.NotifyPause(entered: false);
                 }
                 else
                 {
-                    Dnh_SetSceneResult(_choice == Choice.Retry ? SceneRetry : SceneLeave);
+                    Dnh_SetSceneResult(_choice == PauseChoice.Retry ? SceneRetry : SceneLeave);
                     _run.Hold(false);
                     _run.Terminate(); // the stage ends at once; the scene acts on the answer
                 }
             }
             yield return Wait.Frame;
         }
-    }
-
-    // The pause screen: the stage area dims down (255 -> 128 over half a second in the original, the rest of the picture stays)
-    private IEnumerable<Yield> Run()
-    {
-        _dimmer = new Sprite2D { DrawLayer = Layers.Default.Overlay, Color = new Rgb(0, 0, 0), DestRect = Stage.Frame, Alpha = 0 };
-        _menu = new TextMenu(Labels, 48, 32);
-
-        // The key that paused has to be let go of first
-        while (!Actions.Pause.IsFree) yield return Wait.Frame;
-
-        int frames = 0;
-        while (true)
-        {
-            frames++;
-            _dimmer.Alpha = Math.Min(frames * 128 / 30, 128);
-
-            int picked = _menu.Update();
-            if (picked >= 0)
-            {
-                _choice = (Choice)picked;
-                break;
-            }
-            if (Actions.Cancel.IsReleased || Actions.Pause.IsReleased)
-            {
-                _choice = Choice.Resume;
-                break;
-            }
-            yield return Wait.Frame;
-        }
-
-        _menu.Delete();
-        _dimmer.Delete();
-        _menu = null;
-        _dimmer = null;
     }
 }

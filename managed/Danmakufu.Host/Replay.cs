@@ -29,6 +29,12 @@ public sealed class StageReplay
     internal bool Playing { get; set; }
 
     /// <summary>
+    /// True once the stage was continued after the player went out (<see cref="StageRun.Continue"/>): what happened after that is not
+    /// in <see cref="Keys"/>, so a <see cref="ReplayFile"/> holding it cannot be saved. Not part of the file.
+    /// </summary>
+    public bool IsContinued { get; internal set; }
+
+    /// <summary>
     /// The bullet programs the stage ran, as the engine records them (opaque here): checked before the stage plays back, since a
     /// changed program would make it drift. Null for a replay older than programs.
     /// </summary>
@@ -93,9 +99,17 @@ public sealed class ReplayFile
     /// <summary>IsReplayUserDataExists.</summary>
     public bool HasUserData(string key) => UserValues.ContainsKey(key);
 
-    /// <summary>Writes the replay to <paramref name="path"/> in this engine's replay format, making the folder if needed. Throws an <see cref="IOException"/> if it cannot write.</summary>
+    /// <summary>False when a stage of it was continued (<see cref="StageReplay.IsContinued"/>): its keys stop at the game over, so it
+    /// would not play back, and <see cref="Save"/> refuses it.</summary>
+    public bool CanSave => !Stages.Any(stage => stage.IsContinued);
+
+    /// <summary>Writes the replay to <paramref name="path"/> in this engine's replay format, making the folder if needed. Throws an
+    /// <see cref="IOException"/> if it cannot write, and an <see cref="InvalidOperationException"/> if it cannot be saved
+    /// (<see cref="CanSave"/>).</summary>
     public void Save(string path)
     {
+        if (!CanSave) throw new InvalidOperationException("A stage of the replay was continued: it cannot be played back, so it is not saved.");
+
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
 
         using var writer = new BinaryWriter(File.Create(path));

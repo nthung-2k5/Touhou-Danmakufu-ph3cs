@@ -371,7 +371,29 @@ local choice = Pause.run()        -- "resume", "end" or "retry"
 if choice == "resume" then run:setPaused(false) else run:terminate() end
 ```
 
-A run that plays a replay cannot be paused. `transition` fades the previous scene's picture out over the next one: call
+A run that plays a replay cannot be paused.
+
+A game over, continue or stage clear screen runs over the frozen stage. Start the stage with `holdWhenOver = true` and it is held
+when it ends, instead of being torn down. It keeps its result, but stays frozen on screen with its objects, shots, player and HUD
+until `run:close()`. A stage whose player goes out is held at once. A cleared one is held after its 300 frames.
+
+```lua
+local run = Stages.start(path, { holdWhenOver = true, replay = recording })
+Flow.await(run)
+-- (GameOver: the package's own screen)
+if run:result() == Enums.StageResult.PlayerDown and GameOver.run() == "continue" and run:continue(3) then
+  Flow.await(run)                 -- the same stage goes on from where it stopped, the player back with 3 lives
+end
+run:close()                       -- now its objects go; starting the next stage also closes a held one
+```
+
+`run:continue(lives)` returns false for a stage played back from a replay, or one that did not end with the player out.
+`run:isHeld()` and `run:continues()` say where it is. A continue is not recorded: the stage's replay is marked continued, and
+`file:save` refuses a file holding it (`file:canSave()` says so first; `ReplayScenes.save` returns false at once).
+`Stage.setGameOverDelay(frames)`, called by the stage, keeps it running that long after the player goes out, before it ends or
+is held.
+
+`transition` fades the previous scene's picture out over the next one: call
 `Transition.fade()` (or `Transition.fade(step)`, alpha lost per frame, default 16) in the same frame the next scene is started.
 `Transition.capture()` only keeps the picture, and a sprite can show it with `sprite:setTexture(Transition.TEXTURE)`.
 

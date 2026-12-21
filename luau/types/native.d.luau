@@ -303,6 +303,7 @@ declare native: {
   Stg_SetPaused: (paused: number) -> (),
   Stg_GetPaused: () -> number,
   Stg_Player_GetState: (handle: number) -> number,
+  Stg_Player_Continue: (handle: number, life: number) -> number,
   Stg_Player_SetInvincibilityFrame: (handle: number, frame: number) -> (),
   Stg_Input_GetVirtualKeyState: (key: number) -> number,
   Stg_LoadItemData: (pathUtf8: string) -> number,

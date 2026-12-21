@@ -302,6 +302,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetPaused", reinterpret_cast<void *>(&Stg_SetPaused));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetPaused", reinterpret_cast<void *>(&Stg_GetPaused));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_GetState", reinterpret_cast<void *>(&Stg_Player_GetState));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_Continue", reinterpret_cast<void *>(&Stg_Player_Continue));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_SetInvincibilityFrame", reinterpret_cast<void *>(&Stg_Player_SetInvincibilityFrame));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Input_GetVirtualKeyState", reinterpret_cast<void *>(&Stg_Input_GetVirtualKeyState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_LoadItemData", reinterpret_cast<void *>(&Stg_LoadItemData));

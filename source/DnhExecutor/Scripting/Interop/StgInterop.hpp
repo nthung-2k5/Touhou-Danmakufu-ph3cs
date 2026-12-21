@@ -212,6 +212,9 @@ DNH_INTEROP_API int32_t Stg_TakePlayerShotHits();
 DNH_INTEROP_API void Stg_SetPaused(int32_t paused);
 DNH_INTEROP_API int32_t Stg_GetPaused();
 DNH_INTEROP_API int32_t Stg_Player_GetState(int32_t handle); // StgPlayerObject::STATE_NORMAL/HIT/DOWN/END
+// A continue: the player gets `life` lives and, if it was out, comes back as after any lost life (with the PlayerRebirth event).
+// 0 when there is no such player.
+DNH_INTEROP_API int32_t Stg_Player_Continue(int32_t handle, double life);
 DNH_INTEROP_API void Stg_Player_SetInvincibilityFrame(int32_t handle, int32_t frame);
 
 // Raw virtual-key state (Core/Types.hpp's KeyState: 0=Free,1=Push,2=Pull,3=Hold), so a player

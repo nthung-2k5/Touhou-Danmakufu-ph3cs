@@ -1806,6 +1806,12 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Player_GetState(handle);
     }
+    private static delegate* unmanaged[Cdecl]<int, double, int> Fn_Stg_Player_Continue;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Player_Continue(int handle, double life)
+    {
+        return Fn_Stg_Player_Continue(handle, life);
+    }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Player_SetInvincibilityFrame;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Player_SetInvincibilityFrame(int handle, int frame)

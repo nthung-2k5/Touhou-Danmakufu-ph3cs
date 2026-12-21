@@ -156,8 +156,9 @@ return SampleA02
 | `CloseScript(GetOwnScriptID())`, `CloseStgScene()` | `CloseScript()`, `CloseStage()` | `script.close()`, `Stage.closeStage()` |
 | `LoadScript` + `StartScript` + `IsCloseScript` | `StartScript(new Child())` and `child.IsClosed` | `Script.start(table)` and `child:isClosed()` |
 | `ObjEnemyBossScene_Create` / `_Add` / `_LoadInThread` / `_Regist` | `BossScene.Fight(step, step, ...)`, played with `PlayScene` / `StartScene` from a `Scene<T>` | `BossScene.new()`, `scene:add(group, step)`, `task.spawn(scene.run, scene)`, or `BossScene.fight { step, step }` |
-| `InitializeStageScene` / `SetStageMainScript` / `StartStageScene` / `GetStageSceneState` / `GetStageSceneResult` / `TerminateStageScene` / `PauseStageScene` | `StartStage(script, replay, player)` and the run's `IsFinished`, `Result`, `Terminate()` (await it for its result) | `Stages.start(path, options)` and the run's `isFinished()`, `result()`, `terminate()`, `setPaused()` |
-| The title, end, pause, replay save and replay select screens | `TextMenu`, `ReplayScenes`, the pause menu, `Transition` (see `managed/Scripts/ExRumia`) | `TextMenu`, `ReplayScenes`, `Pause`, `Transition` (see `script/ExRumia/ExRumiaPackage.lua`) |
+| `InitializeStageScene` / `SetStageMainScript` / `StartStageScene` / `GetStageSceneState` / `GetStageSceneResult` / `TerminateStageScene` / `PauseStageScene` | `StartStage(script, replay, player)` and the run's `IsFinished`, `Result`, `Terminate()`, `Paused` (await it for its result) | `Stages.start(path, options)` and the run's `isFinished()`, `result()`, `terminate()`, `setPaused()` |
+| A game over (continue / retry / title) or stage clear screen over the stopped stage | `StartStage(..., holdWhenOver: true)`, then `run.Continue(lives)` or `run.Close()` | `Stages.start(path, { holdWhenOver = true })`, then `run:continue(lives)` or `run:close()` |
+| The title, end, pause, replay save and replay select screens | `TextMenu`, `ReplayScenes`, `PauseScreen`, `Transition` (see `managed/Scripts/ExRumia`) | `TextMenu`, `ReplayScenes`, `Pause`, `Transition` (see `script/ExRumia/ExRumiaPackage.lua`) |
 
 The stage events, with the C# and Luau name of each and its old `EV_*`, are in [Stage events](engine.md#stage-events).
 

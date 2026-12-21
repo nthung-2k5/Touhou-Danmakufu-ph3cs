@@ -72,6 +72,16 @@ void StgPlayerObject::_InitializeRebirth() {
   SetY(static_cast<float>((rebirthY_ == REBIRTH_DEFAULT) ? rcStgFrame->bottom() - 48 : rebirthY_));
 }
 
+void StgPlayerObject::Continue(const double life) {
+  infoPlayer_->life_ = life;
+  if (state_ != STATE_END) return;
+  bVisible_ = true;
+  frameState_ = 0;
+  _InitializeRebirth();
+  state_ = STATE_NORMAL;
+  _PushEvent(StgEventType::PlayerRebirth);
+}
+
 void StgPlayerObject::Work() {
   Input &input = Input::instance();
 

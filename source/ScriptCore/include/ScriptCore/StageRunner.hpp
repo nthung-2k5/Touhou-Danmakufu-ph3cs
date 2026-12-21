@@ -52,6 +52,10 @@ public:
 
   // The stage is over and its framework state (the player, boss scene counters ...) goes away.
   virtual void stageEnded() = 0;
+
+  // A continue: the player, out of lives, gets `lives` and comes back as after any other loss of a life. False when there is no
+  // player to bring back.
+  virtual bool continuePlayer(double lives) = 0;
 };
 
 //****************************************************************************
@@ -62,6 +66,8 @@ public:
 //	  - when the script is over the stage stays up END_DELAY_FRAMES for the last shots to clear
 //	  - when the player is out the script's tasks are cut and the stage ends on the next frame (unless a game over delay is set: then the
 //	    stage goes on for that many frames, or until the script closes it)
+//	  - with hold-when-over (a package that shows a game over, continue or stage clear screen) a stage that ends is held instead of torn
+//	    down: frozen, with everything still on screen, until close(); one whose player went out can be continued
 //	The two schedulers belong to the caller; the runner only ticks and clears them.
 //****************************************************************************
 class StageRunner {
@@ -108,7 +114,27 @@ public:
   // Wipe the native stage the moment the run ends (what a package needs between stages).
   void setResetStageOnFinish(const bool reset) { mResetStageOnFinish = reset; }
 
-  // Ends the stage right now (the old TerminateStageScene).
+  // Hold the stage when it ends, rather than tear it down: it has its result, but it stays frozen on screen (objects, shots, the
+  // player, the HUD) until close(), so a package can show its game over, continue or stage clear screen over it. A player-out stage
+  // ends at once (its script's tasks are not cut), so a continue picks up where it stopped. Off: the stage is torn down as it ends.
+  void setHoldWhenOver(const bool hold) { mHoldWhenOver = hold; }
+
+  // True while an ended stage is held (see setHoldWhenOver).
+  [[nodiscard]] bool isHeld() const { return mHeld; }
+
+  // Tears a held stage down, as an ending stage without hold-when-over is: its scripts stop, the framework goes, and the stage is
+  // wiped if asked to. Nothing for a stage that is not held.
+  void close();
+
+  // A continue: a held stage that ended because the player was out goes on, the player back with `lives`, as if it had never ended
+  // (the result is Running again). Not for a replay: one being recorded is marked continued (it cannot be saved), and one being
+  // played back cannot be continued, as nothing after a continue is in its keys. False when the stage cannot be continued.
+  bool continueStage(double lives);
+
+  // How many times the stage has been continued.
+  [[nodiscard]] i32 continues() const { return mContinues; }
+
+  // Ends the stage right now (the old TerminateStageScene), and tears it down, held or not.
   void terminate();
 
   // Stops everything without a result: the script being dropped mid-stage.
@@ -116,6 +142,7 @@ public:
 
 private:
   void finish(StageResult result);
+  void tearDown(bool resetStage);
   void clearSlow();
 
   IStageHost &mHost;
@@ -130,6 +157,9 @@ private:
   i32 mSlowAccum{0};
   bool mSlowFrozen{false};
   bool mResetStageOnFinish{false};
+  bool mHoldWhenOver{false};
+  bool mHeld{false};
+  i32 mContinues{0};
   i32 mEndFrames{-1};
   i32 mGameOverDelay{0};
   i32 mOutFrames{0};

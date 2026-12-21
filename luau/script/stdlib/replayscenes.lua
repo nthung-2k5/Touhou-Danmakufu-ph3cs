@@ -176,11 +176,15 @@ function ReplayScenes.select(storeName, background)
 end
 
 -- Asks for a slot and a name and files `file` (a replay file; by default the run that just ended) there under `storeName`. Cancel on
--- the slot list saves nothing. Returns true if a replay was saved.
+-- the slot list saves nothing. Returns true if a replay was saved. A file holding a continued stage cannot be saved: false at once.
 function ReplayScenes.save(storeName, background, file)
   local madeHere = file == nil
   file = file or Replay.fromLastRun()
   if not file then return false end
+  if not file:canSave() then
+    if madeHere then file:release() end
+    return false
+  end
 
   local PER_PAGE = 10
   local slotCount = LAST_SLOT - FIRST_SLOT + 1

@@ -124,9 +124,12 @@ public static class ReplayScenes
     private const int GridColumns = 16;
     private const int MaxName = 8;
 
-    /// <summary>Asks for a slot and a name and stores <paramref name="file"/> there. Cancel on the slot list saves nothing.</summary>
+    /// <summary>Asks for a slot and a name and stores <paramref name="file"/> there. Cancel on the slot list saves nothing, and so does
+    /// a file that cannot be saved (<see cref="ReplayFile.CanSave"/>: a stage of it was continued).</summary>
     public static IEnumerable<Yield> Save(ReplayStore store, string background, ReplayFile file)
     {
+        if (!file.CanSave) yield break;
+
         const int perPage = 10;
         int slotCount = ReplayStore.LastIndex - ReplayStore.FirstIndex + 1;
         int pageMax = Math.Max((slotCount - 1) / perPage, 1);
