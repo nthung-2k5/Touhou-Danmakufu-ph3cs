@@ -31,7 +31,7 @@ public sealed partial class Enemy : StgSpriteObject
     /// <summary>ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame - positive after damage, negative after healing.</summary>
     public double LifeDelta => Stg_Enemy_GetLifeDelta(Handle);
 
-    /// <summary>ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells.</summary>
+    /// <summary>ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells: 1 (the default) is full damage, 0.1 a tenth (ph3 counted to 100).</summary>
     public void SetDamageRate(double shot, double spell) => Stg_Enemy_SetDamageRate(Handle, shot, spell);
 
     /// <summary>ObjEnemy_SetAutoDelete: whether the enemy is deleted once it leaves the delete area around the stage frame (<see cref="SetAutoDeleteClip"/>). Off at first.</summary>

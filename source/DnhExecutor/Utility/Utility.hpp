@@ -265,6 +265,10 @@ public:
   static String Canonicalize(const String &srcPath);
 
   static String GetUnique(const String &srcPath);
+
+  // A path written in the data file `file` (the image of a shot or item sheet), normalized as by GetUnique: one that starts with
+  // "./" or "../" is relative to the file's folder, any other is taken as it is (relative to the game folder, or absolute).
+  static String ResolveFrom(const String &file, const String &path);
 };
 
 //================================================================

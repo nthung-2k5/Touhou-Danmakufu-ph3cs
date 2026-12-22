@@ -2696,6 +2696,12 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_Player_IsSpellActive(handle);
     }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Player_CallSpell;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Player_CallSpell(int handle)
+    {
+        return Fn_Stg_Player_CallSpell(handle);
+    }
     private static delegate* unmanaged[Cdecl]<int, double, void> Fn_Stg_Player_SetItemScope;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Player_SetItemScope(int handle, double radius)

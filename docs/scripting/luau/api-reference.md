@@ -446,7 +446,7 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 | `life` | `number` |  |
 | `lifeDelta` | `number` | ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only). |
 | `addLife` | `(self: Enemy, delta: number) -> ()` |  |
-| `setDamageRate` | `(self: Enemy, shot: number, spell: number) -> ()` | Multipliers for the damage of player shots and of spells. |
+| `setDamageRate` | `(self: Enemy, shot: number, spell: number) -> ()` | Multipliers for the damage of player shots and of spells. (1, the default, is full damage, 0.1 a tenth; ph3 counted to 100) |
 | `setAutoDelete` | `(self: Enemy, enabled: boolean) -> ()` |  |
 | `deleteFrame` | `number` | ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only). |
 | `maximumDamage` | `number` | ObjEnemy_SetMaximumDamage: the most life a frame can take from the enemy, whatever hits it (write-only). |
@@ -1273,6 +1273,7 @@ The stage's one player object, created and driven by the stage: it moves with th
 | `canShoot` | `boolean` | IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now (read-only). |
 | `canBomb` | `boolean` |  |
 | `isWaitingLastSpell` | `boolean` | IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only). |
+| `callBomb` | `(self: Player) -> boolean` | Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (the PlayerSpell event). False when it cannot be called now: bombing is forbidden, the player is not in play, a bomb is already active, or there is none left. |
 | `isSpellActive` | `boolean` | IsPlayerSpellActive: a bomb is going on (read-only). |
 | `itemScope` | `number` | SetPlayerItemScope: the radius within which the player picks items up (write-only). |
 | `grazeWhileInvincible` | `boolean` | SetPlayerInvincibleGraze: whether the player still grazes while invincible (write-only). |

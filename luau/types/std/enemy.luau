@@ -12,6 +12,7 @@ export type Enemy = StgSpriteObject.StgSpriteObject & {
   lifeDelta: number,
   addLife: (self: Enemy, delta: number) -> (),
   --- Multipliers for the damage of player shots and of spells.
+  --- (1, the default, is full damage, 0.1 a tenth; ph3 counted to 100)
   setDamageRate: (self: Enemy, shot: number, spell: number) -> (),
   setAutoDelete: (self: Enemy, enabled: boolean) -> (),
   --- ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only).

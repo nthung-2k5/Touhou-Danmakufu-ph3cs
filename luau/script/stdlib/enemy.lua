@@ -55,7 +55,8 @@ function Enemy:addLife(delta) native.Stg_Enemy_AddLife(self.handle, delta) end
 -- How much life changed last frame: negative means the enemy took damage since the frame before.
 property(Enemy, "lifeDelta", function(self) return native.Stg_Enemy_GetLifeDelta(self.handle) end)
 
--- ObjEnemy_SetDamageRate: multipliers for the damage of player shots and of spells.
+-- ObjEnemy_SetDamageRate: multipliers for the damage of player shots and of spells: 1 (the default) is full damage, 0.1 a
+-- tenth (ph3 counted to 100).
 function Enemy:setDamageRate(shot, spell) native.Stg_Enemy_SetDamageRate(self.handle, shot, spell) end
 
 -- ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only).

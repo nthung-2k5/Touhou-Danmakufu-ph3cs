@@ -451,6 +451,7 @@ declare native: {
   Stg_Player_IsPermitSpell: (handle: number) -> number,
   Stg_Player_IsWaitLastSpell: (handle: number) -> number,
   Stg_Player_IsSpellActive: (handle: number) -> number,
+  Stg_Player_CallSpell: (handle: number) -> number,
   Stg_Player_SetItemScope: (handle: number, radius: number) -> (),
   Stg_Player_SetInvincibleGraze: (handle: number, enable: number) -> (),
   Stg_Player_SetEraseShotOnHit: (handle: number, enable: number) -> (),

@@ -106,7 +106,10 @@ public:
   void Work() override;
   void Move();
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-  void CallSpell();
+  // The bomb key's effect: uses up a bomb from the stock and starts the spell (the PlayerSpell event), as pressing the key does.
+  // False when it cannot be called now: bombing is forbidden, the player is not in play (or not yet within the deathbomb window),
+  // a spell is already active, or there is no bomb left.
+  bool CallSpell();
   void KillSelf(int hitObj);
 
   void SendGrazeEvent();

@@ -253,6 +253,18 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/tween_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # The player's bomb called by a script (tests/scene/PlayerBombCheck.lua).
+  add_test(
+    NAME player_bomb_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=player_bomb_check -DSTAGE=PlayerBombCheck.lua -DMAX_FRAMES=100
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/player_bomb_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
   # A primitive's vertices through prim[i], the vertex arrays and the index list (tests/scene/PrimitiveVerticesCheck.lua).
   add_test(
     NAME primitive_vertices_check

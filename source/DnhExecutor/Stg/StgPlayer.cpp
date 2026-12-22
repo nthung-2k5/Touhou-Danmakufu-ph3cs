@@ -217,14 +217,14 @@ bool StgPlayerObject::_IsValidSpell() {
   return res;
 }
 
-void StgPlayerObject::CallSpell() {
-  if (!_IsValidSpell()) return;
-  if (!IsPermitSpell()) return;
+bool StgPlayerObject::CallSpell() {
+  if (!_IsValidSpell()) return false;
+  if (!IsPermitSpell()) return false;
 
   auto objectManager = stageController_->GetMainObjectManager();
 
   // A bomb in stock is used up here; the managed player script performs it when it sees the PlayerSpell event.
-  if (GetSpell() < 1) return;
+  if (GetSpell() < 1) return false;
   SetSpell(GetSpell() - 1);
 
   objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
@@ -237,6 +237,7 @@ void StgPlayerObject::CallSpell() {
   }
 
   _PushEvent(StgEventType::PlayerSpell);
+  return true;
 }
 
 void StgPlayerObject::EndSpell() {

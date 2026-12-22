@@ -7,6 +7,7 @@
 local Enemy = require("@std/enemy")
 local Collider = require("@std/collider")
 local Enums = require("@std/enums")
+local Item = require("@std/item")
 local Player = require("@std/player")
 local Shot = require("@std/shot")
 local SpellArea = require("@std/spellarea")
@@ -29,6 +30,9 @@ end
 return {
   mainLoop = function()
     check("shot sheet loads", Shot.loadEnemyShotData(script.directory() .. "KnifeShotData.txt"), true)
+    -- sheets whose picture is in the folder above theirs
+    check("shot sheet finds ../ picture", Shot.loadEnemyShotData(script.directory() .. "sheets/ParentShotData.txt"), true)
+    check("item sheet finds ./../ picture", Item.loadData(script.directory() .. "sheets/ParentItemData.txt"), true)
     local player = Player.current()
     player.forbidSpell = true
     player.eraseShotsOnHit = false -- a test bullet that hits is used again

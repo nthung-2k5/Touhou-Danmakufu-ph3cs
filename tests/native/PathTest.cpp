@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include "Core/Path.hpp"
+#include "Utility/Utility.hpp"
 #include "TestSupport.hpp"
 
 TEST_CASE("path: file name is the part after the last separator") {
@@ -97,4 +98,24 @@ TEST_CASE("path: findIgnoringCase reports files that do not exist") {
 
   CHECK_FALSE(Path::findIgnoringCase(dir.path() / "a/c.txt").has_value());
   CHECK_FALSE(Path::findIgnoringCase(dir.path() / "x/b.txt").has_value());
+}
+
+TEST_CASE("path: a sheet's image is relative to the sheet only when it starts with ./ or ../") {
+  const String sheet = "C:/game/script/x/shots.txt";
+  const auto resolved = [&](const char *image) { return PathProperty::ResolveFrom(sheet, image); };
+
+  CHECK(resolved("./a.png") == "C:/game/script/x/a.png");
+  CHECK(resolved("../a.png") == "C:/game/script/a.png");
+  CHECK(resolved("../../a.png") == "C:/game/a.png");
+  CHECK(resolved("./../img/a.png") == "C:/game/script/img/a.png");
+  CHECK(resolved("./img/./a.png") == "C:/game/script/x/img/a.png");
+
+  // anything else is taken as it is, whatever comes later in it
+  CHECK(resolved("script/img/a.png") == "script/img/a.png");
+  CHECK(resolved("script/img/../a.png") == "script/a.png");
+  CHECK(resolved("script/dir./a.png") == "script/dir./a.png");
+  CHECK(resolved("D:/art/a.png") == "D:/art/a.png");
+
+  // a sheet named from the game folder
+  CHECK(PathProperty::ResolveFrom("script/x/shots.txt", "../a.png") == "script/a.png");
 }

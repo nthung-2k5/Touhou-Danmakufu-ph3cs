@@ -524,6 +524,9 @@ DNH_INTEROP_API int32_t Stg_Player_IsPermitShot(int32_t handle);
 DNH_INTEROP_API int32_t Stg_Player_IsPermitSpell(int32_t handle);
 DNH_INTEROP_API int32_t Stg_Player_IsWaitLastSpell(int32_t handle);
 DNH_INTEROP_API int32_t Stg_Player_IsSpellActive(int32_t handle);
+// A bomb called by the script, as if the bomb key had been pressed: uses up one from the stock and starts the spell (the PlayerSpell
+// event). 1 if it was called, 0 if not (no such player, bombing forbidden, not in play, a spell already active, or no bomb left).
+DNH_INTEROP_API int32_t Stg_Player_CallSpell(int32_t handle);
 // SetPlayerItemScope (the radius within which the player picks items up), SetPlayerInvincibleGraze (grazing while invincible),
 // SetPlayerIntersectionEraseShot (a hit clears the shot that did it), SetPlayerStateEndEnable (the player may reach the End state)
 // and SetPlayerShootdownEventEnable (a hit sends the shoot-down event).

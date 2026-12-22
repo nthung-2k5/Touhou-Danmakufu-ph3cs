@@ -251,6 +251,11 @@ and `EV_*` are in `@std/enums` (`Enums.BlendMode.AddRgb`, `Enums.VirtualKey.Ok`,
   from its position (`SetDestCenter()` / `setDestCenter()` centres it). Without a `DestRect` / `destRect` it is as large as its source.
   Particle lists still need both.
 - **Degrees.** `Math.Sin` and `math.sin` take radians; `MathDeg.Sin` and `Deg.sin` take degrees like the old `sin`.
+- **Damage rates are 0 to 1, not 0 to 100.** `ObjEnemy_SetDamageRate(obj, 100, 100)` was full damage in ph3 and older ph3sx; here
+  full damage is `1`, the default. Divide the old rates by 100: `ObjEnemy_SetDamageRate(obj, 10, 10)` becomes
+  `boss.SetDamageRate(0.1, 0.1)` / `boss:setDamageRate(0.1, 0.1)`. A rate left as `100` makes the enemy take 100 times the damage.
+  The rates read back (`DamageRate` / `getDamageRate()`) are on the same scale. Scripts written for a later ph3sx already use it. The
+  damage of the shots and bombs themselves has not changed.
 - **Hit circles.** `ObjEnemy_AddIntersectionCircleA1` and the per-frame `ObjEnemy_SetIntersectionCircleToShot` / `ToPlayer` are
   gone: attach the shapes once with `enemy.Collider(hurtbox: ..., body: ..., both: ...)` / `enemy:collider{ hurtbox = ..., body = ...,
   both = ... }` and attach again to change them ([Hit areas](engine.md#hit-areas)).

@@ -1113,6 +1113,11 @@ int32_t Stg_Player_IsPermitShot(const int32_t handle) {
   return player && player->IsPermitShot();
 }
 
+int32_t Stg_Player_CallSpell(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player && player->CallSpell();
+}
+
 int32_t Stg_Player_IsPermitSpell(const int32_t handle) {
   StgPlayerObject *player = getStgPlayer(handle);
   return player && player->IsPermitSpell();

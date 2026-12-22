@@ -35,6 +35,9 @@ export type Player = StgSpriteObject.StgSpriteObject & {
   canBomb: boolean,
   --- IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only).
   isWaitingLastSpell: boolean,
+  --- Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (the PlayerSpell event). False
+  --- when it cannot be called now: bombing is forbidden, the player is not in play, a bomb is already active, or there is none left.
+  callBomb: (self: Player) -> boolean,
   --- IsPlayerSpellActive: a bomb is going on (read-only).
   isSpellActive: boolean,
   --- SetPlayerItemScope: the radius within which the player picks items up (write-only).

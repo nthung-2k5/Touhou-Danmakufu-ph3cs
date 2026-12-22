@@ -148,6 +148,13 @@ public sealed partial class Player : StgSpriteObject
     /// <summary>IsPermitPlayerSpell: whether the player may bomb right now.</summary>
     public bool CanBomb => Stg_Player_IsPermitSpell(Handle) != 0;
 
+    /// <summary>
+    /// Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (<c>PlayerSpell</c> event).
+    /// False when it cannot be called now: bombing is forbidden (<see cref="CanBomb"/>), the player is not in play, a bomb is already
+    /// active, or there is none left.
+    /// </summary>
+    public bool CallBomb() => Stg_Player_CallSpell(Handle) != 0;
+
     /// <summary>IsPlayerSpellActive: a bomb is going on.</summary>
     public bool IsBombActive => Stg_Player_IsSpellActive(Handle) != 0;
 

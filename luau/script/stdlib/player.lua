@@ -91,6 +91,10 @@ property(Player, "canBomb", function(self) return native.Stg_Player_IsPermitSpel
 -- IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only).
 property(Player, "isWaitingLastSpell", function(self) return native.Stg_Player_IsWaitLastSpell(self.handle) ~= 0 end)
 
+-- Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (the PlayerSpell event). False
+-- when it cannot be called now: bombing is forbidden, the player is not in play, a bomb is already active, or there is none left.
+function Player:callBomb() return native.Stg_Player_CallSpell(self.handle) ~= 0 end
+
 -- IsPlayerSpellActive: a bomb is going on (read-only).
 property(Player, "isSpellActive", function(self) return native.Stg_Player_IsSpellActive(self.handle) ~= 0 end)
 

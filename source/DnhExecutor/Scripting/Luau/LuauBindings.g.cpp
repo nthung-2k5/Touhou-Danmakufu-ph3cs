@@ -3410,6 +3410,13 @@ static int l_Stg_Player_IsSpellActive(lua_State *L) {
   return 1;
 }
 
+static int l_Stg_Player_CallSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_CallSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Player_SetItemScope(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const double radius = static_cast<double>(luaL_checknumber(L, 2));
@@ -4501,6 +4508,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Player_IsPermitSpell", l_Stg_Player_IsPermitSpell},
   {"Stg_Player_IsWaitLastSpell", l_Stg_Player_IsWaitLastSpell},
   {"Stg_Player_IsSpellActive", l_Stg_Player_IsSpellActive},
+  {"Stg_Player_CallSpell", l_Stg_Player_CallSpell},
   {"Stg_Player_SetItemScope", l_Stg_Player_SetItemScope},
   {"Stg_Player_SetInvincibleGraze", l_Stg_Player_SetInvincibleGraze},
   {"Stg_Player_SetEraseShotOnHit", l_Stg_Player_SetEraseShotOnHit},

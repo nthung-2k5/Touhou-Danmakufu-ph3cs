@@ -3789,7 +3789,7 @@ SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an en
 public void SetDamageRate(double shot, double spell)
 ```
 
-ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells.
+ObjEnemy_SetDamageRate: multipliers applied to damage from player shots / spells: 1 (the default) is full damage, 0.1 a tenth (ph3 counted to 100).
 
 <a id="enemy-setdamageratebyshotdata"></a>
 
@@ -6863,6 +6863,16 @@ public (double Fast, double Slow) WalkSpeed { get; set; }
 SetPlayerSpeed / GetPlayerSpeed: how fast the player walks, and how fast with the slow key held.
 
 ### Methods
+
+<a id="player-callbomb"></a>
+
+#### CallBomb
+
+```csharp
+public bool CallBomb()
+```
+
+Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (`PlayerSpell` event). False when it cannot be called now: bombing is forbidden ([`CanBomb`](#player-canbomb)), the player is not in play, a bomb is already active, or there is none left.
 
 <a id="player-collider"></a>
 

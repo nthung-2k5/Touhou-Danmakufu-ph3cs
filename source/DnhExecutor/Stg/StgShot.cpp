@@ -307,9 +307,7 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
     }
 
     if (pathImage.size() == 0) throw Exception("Shot texture must be set.");
-    String dir = PathProperty::GetFileDirectory(path);
-    pathImage = StringUtils::replace(pathImage, "./", dir);
-    pathImage = PathProperty::GetUnique(pathImage);
+    pathImage = PathProperty::ResolveFrom(path, pathImage);
 
     Rc<Texture> texture = TextureManager::instance().createFromFile(pathImage, false);
     if (texture == nullptr || texture->state() == AssetState::Error) {

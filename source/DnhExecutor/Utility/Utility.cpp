@@ -767,6 +767,12 @@ String PathProperty::GetUnique(const String &srcPath) {
   return ReplaceYenToSlash(p);
 }
 
+String PathProperty::ResolveFrom(const String &file, const String &path) {
+  // Only the start counts: "./" is also inside every "../" further on, which GetUnique takes care of
+  const bool relativeToFile = path.starts_with("./") || path.starts_with("../");
+  return GetUnique(relativeToFile ? GetFileDirectory(file) + path : path);
+}
+
 //*******************************************************************
 // Scanner
 //*******************************************************************

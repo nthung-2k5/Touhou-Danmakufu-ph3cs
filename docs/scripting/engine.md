@@ -223,6 +223,9 @@ A shot sheet names the graphics of a texture by id, as ph3's do: `Shot.LoadEnemy
 default sheet). An item sheet does the same for items (`Item.LoadItemData` / `Item.loadData`). The format is ph3's, so a ph3 sheet
 loads as it is.
 
+The picture's path is relative to the sheet's folder when it starts with `./` or `../` (ph3 sheets could not start with `../`), and
+to the game folder otherwise.
+
 ```
 #UserShotData
 
