@@ -106,11 +106,12 @@ void PlayerSelectScene::update() {
   if (!mBuilt) {
     mBuilt = true;
 
-    // A script can name the players it supports (by id or class); none named = every player
+    // A script can name the players it supports (by id or class); none named = every player that is not hidden
     for (const ScriptEntry &player : mCatalog.entries()) {
-      const bool offered = mScript.players.empty() || ranges::any_of(mScript.players, [&](const String &name) {
-                             return name == player.id || name == player.entry;
-                           });
+      const bool named = ranges::any_of(mScript.players, [&](const String &name) {
+        return name == player.id || name == player.entry;
+      });
+      const bool offered = mScript.players.empty() ? !player.hidden : named;
       // (and only those that run on the stage's own scripting runtime)
       if (offered && engine().scriptHost().sameRuntime(mScript.path, player.path)) mPlayers.push_back(player);
     }

@@ -22,6 +22,7 @@ struct ScriptEntry {
   String background;
   String system;
   Vec<String> players;
+  bool hidden{false};  // the script asks not to be listed (--@hidden true, [Script(Hidden = true)])
 
   String folder; // folders only: "script/sample/" (always ends with '/')
 
@@ -35,8 +36,8 @@ struct ScriptEntry {
 //****************************************************************************
 // ScriptCatalog
 //	Background scan of the script folder. The script metadata comes from the script backends
-//	(ScriptHost::enumerateScripts - reads it from the files without running any script); folders are listed with
-//	std::filesystem. Poll ready() from the main thread, then read entries(). The sort matches the original:
+//	(ScriptHost::enumerateScripts - reads it from the files without running any script); a folder is listed when there is a
+//	script to list in it or further down. Poll ready() from the main thread, then read entries(). The sort matches the original:
 //	folders first, then case-insensitive by path.
 //****************************************************************************
 class ScriptCatalog {
@@ -46,7 +47,8 @@ public:
   // `directory` is relative to the executable and ends with '/' (ROOT for the top). Directory mode lists
   // that folder's own scripts and sub-folders; every other mode scans the whole tree below it. A scan of ROOT also takes in
   // the extra roots: the other modes list their scripts too, Directory mode shows each as a folder of its own.
-  ScriptCatalog(ScriptFilter filter, String directory);
+  // Hidden scripts are left out unless `includeHidden`, for the scenes that look for a script somebody named.
+  ScriptCatalog(ScriptFilter filter, String directory, bool includeHidden = false);
 
   // Script folders outside script/ that the engine was started with (--script-dir: a script project's output folder, which
   // `dotnet run` passes). Absolute, '/' separated, ending with '/'. Set once at startup, before any scan.
@@ -76,6 +78,12 @@ private:
   Vec<ScriptEntry> mEntries;
   bool mReady{false};
 };
+
+// What a scan lists, from the backends' table of the scripts in and below the folder `root` (which the list calls `directory`),
+// unsorted. Directory mode gives the scripts in `root` itself and the folders in it that lead to one, the other modes every script.
+[[nodiscard]] Vec<ScriptEntry> listScripts(
+  const String &table, ScriptFilter filter, const path_t &root, const String &directory, bool includeHidden
+);
 
 [[nodiscard]] const char *scriptFilterName(ScriptFilter filter);
 [[nodiscard]] const char *scriptKindName(ScriptKind kind);

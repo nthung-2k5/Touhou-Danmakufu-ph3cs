@@ -22,6 +22,7 @@ public sealed class ExRumiaPlural : Scene<IReadOnlyList<StepResult>>
     ScriptType.Stage,
     Title = "EXルーミアテストステージ",
     Text = "EXルーミアテストステージ",
+    Hidden = true, // the package plays it
     Image = "./ExRumia(星符「ミッドナイトレヴァリエ」).jpg",
     Background = "script/default_system/Default_Background_IceMountain.txt")]
 public sealed class ExRumiaStage : DanmakufuScript

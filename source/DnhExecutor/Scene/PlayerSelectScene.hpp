@@ -17,7 +17,7 @@ class PlayerSelectScene final : public Scene {
   Backdrop mBackground{"resource/img/System_ScriptSelect_Background.png"};
 
   ScriptEntry mScript;
-  ScriptCatalog mCatalog{ScriptFilter::Player, ScriptCatalog::ROOT};
+  ScriptCatalog mCatalog{ScriptFilter::Player, ScriptCatalog::ROOT, true};
   Vec<ScriptEntry> mPlayers; // the catalog entries this script offers
   MenuCursor mMenu{5, true};
 

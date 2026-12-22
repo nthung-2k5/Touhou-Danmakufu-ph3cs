@@ -11,6 +11,12 @@ public sealed class CatalogFixtureFull : DanmakufuScript
     public override IEnumerable<Yield> MainLoop() { yield break; }
 }
 
+[Script(ScriptType.Stage, Title = "Hidden", Hidden = true)]
+public sealed class CatalogFixtureHidden : DanmakufuScript
+{
+    public override IEnumerable<Yield> MainLoop() { yield break; }
+}
+
 [Script(ScriptType.Single, Title = "Plain")]
 public sealed class CatalogFixturePlain : DanmakufuScript
 {
@@ -52,6 +58,16 @@ public class ScriptCatalogTests
         Assert.Equal("Plain", entry.Title);
         Assert.Empty(entry.Players);
         Assert.Equal("", entry.Text);
+        Assert.False(entry.Hidden);
+    }
+
+    [Fact]
+    public void A_hidden_script_is_found_and_says_so()
+    {
+        ScriptEntry entry = Assert.Single(EnumerateThisAssembly(), e => e.TypeName == typeof(CatalogFixtureHidden).FullName);
+
+        Assert.True(entry.Hidden);
+        Assert.EndsWith("\u001f1\u001e", Encoding.UTF8.GetString(ScriptCatalog.Serialize([entry])));
     }
 
     [Fact]
@@ -132,10 +148,10 @@ public class ScriptCatalogTests
         Assert.Equal("", records[2]);
 
         string[] fields = records[0].Split('\x1f');
-        Assert.Equal(["a/b.dll", "N.T", "3", "id", "title", "text", "img", "rn", "bg", "sys", "p1\x1dp2"], fields);
+        Assert.Equal(["a/b.dll", "N.T", "3", "id", "title", "text", "img", "rn", "bg", "sys", "p1\x1dp2", "0"], fields);
 
         string[] empty = records[1].Split('\x1f');
-        Assert.Equal(11, empty.Length);
+        Assert.Equal(12, empty.Length);
         Assert.Equal("", empty[10]); // no players -> empty list field
     }
 

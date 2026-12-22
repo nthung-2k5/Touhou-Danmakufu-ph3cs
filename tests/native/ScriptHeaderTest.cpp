@@ -16,6 +16,7 @@ TEST_CASE("script header: the block at the top declares the script") {
     "--@system script/system.lua\n"
     "--@stage true\n"
     "--@customHud true\n"
+    "--@hidden true\n"
     "--@players ReimuA, ReimuB ,Marisa\n"
     "\n"
     "local x = 1\n",
@@ -33,6 +34,7 @@ TEST_CASE("script header: the block at the top declares the script") {
   CHECK(header->system == "script/system.lua");
   CHECK(header->stage);
   CHECK(header->customHud);
+  CHECK(header->hidden);
   CHECK(header->players == Vec<String>{"ReimuA", "ReimuB", "Marisa"});
 }
 
@@ -44,6 +46,7 @@ TEST_CASE("script header: defaults match the managed attribute") {
   CHECK(header->id == "my_script"); // the file's name when none is given
   CHECK(header->stage);
   CHECK_FALSE(header->customHud);
+  CHECK_FALSE(header->hidden);
   CHECK(header->text.empty());
   CHECK(header->players.empty());
 }
@@ -137,7 +140,7 @@ TEST_CASE("script header: the catalog record has the fields the script list read
            "bg\x1f"
            "sys\x1f"
            "p1\x1d"
-           "p2\x1e")
+           "p2\x1f" "0\x1e")
   );
 }
 
@@ -148,5 +151,5 @@ TEST_CASE("script header: separator characters in a value cannot break the recor
   const String record = serializeCatalogRecord("p", "e", header);
   CHECK(record.find("abcd") != String::npos);
   CHECK(ranges::count(record, '\x1e') == 1);
-  CHECK(ranges::count(record, '\x1f') == 10); // eleven fields
+  CHECK(ranges::count(record, '\x1f') == 11); // twelve fields
 }

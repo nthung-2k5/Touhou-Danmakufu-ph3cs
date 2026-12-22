@@ -35,9 +35,12 @@ return {
 ```
 
 Header keys (`--@key value`): `kind` (`stage`, `single`, `plural`, `package`, `player`), `title`, `text`, `image`, `id`,
-`replayName`, `background`, `system`, `customHud`, `players`, and `stage false` for a script that is not a stage (a package,
-for example). A file with no `--@kind` is a library: it can be `require`d but not started. Scripts are never run to build the
-script list; only their headers are read.
+`replayName`, `background`, `system`, `customHud`, `players`, `hidden`, and `stage false` for a script that is not a stage (a package,
+for example). `--@hidden true` keeps a script off the script-select screen, as for a stage that only its package plays: it still runs
+when something starts it, and a hidden player is still offered by a stage that names it in `players`.
+
+A file with no `--@kind` is a library: it can be `require`d but not started. Scripts are never run to build the script list; only
+their headers are read.
 
 ## Kinds of script
 

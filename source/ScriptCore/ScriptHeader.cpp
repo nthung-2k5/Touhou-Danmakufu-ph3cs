@@ -102,6 +102,8 @@ Option<ScriptHeader> danmakufu::parseScriptHeader(const Str source, const Str de
       header.stage = parseBool(value, header.stage);
     } else if (key == "customHud") {
       header.customHud = parseBool(value, header.customHud);
+    } else if (key == "hidden") {
+      header.hidden = parseBool(value, header.hidden);
     } else if (key == "players") {
       header.players = splitList(value);
     }
@@ -133,6 +135,7 @@ String danmakufu::serializeCatalogRecord(const Str path, const Str entry, const 
     players += clean(player);
   }
   fields.push_back(MOVE(players));
+  fields.emplace_back(header.hidden ? "1" : "0");
 
   String record;
   for (usize i = 0; i < fields.size(); ++i) {

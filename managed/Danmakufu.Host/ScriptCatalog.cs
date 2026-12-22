@@ -17,6 +17,7 @@ namespace Danmakufu.Host;
 /// <param name="Background"><see cref="ScriptAttribute.Background"/>.</param>
 /// <param name="System"><see cref="ScriptAttribute.System"/>.</param>
 /// <param name="Players"><see cref="ScriptAttribute.Players"/>.</param>
+/// <param name="Hidden"><see cref="ScriptAttribute.Hidden"/>.</param>
 public sealed record ScriptEntry(
     string AssemblyPath,
     string TypeName,
@@ -28,7 +29,8 @@ public sealed record ScriptEntry(
     string ReplayName,
     string Background,
     string System,
-    string[] Players);
+    string[] Players,
+    bool Hidden = false);
 
 /// <summary>
 /// Finds [Script] classes in script assemblies by reading PE/CLI metadata directly (System.Reflection.Metadata) -
@@ -93,7 +95,8 @@ public static class ScriptCatalog
 
                 result.Add(new ScriptEntry(path, fullName, scriptType,
                     Str("Id") is { Length: > 0 } id ? id : name,
-                    Str("Title"), Str("Text"), Str("Image"), Str("ReplayName"), Str("Background"), Str("System"), players));
+                    Str("Title"), Str("Text"), Str("Image"), Str("ReplayName"), Str("Background"), Str("System"), players,
+                    Named(value, "Hidden") is true));
             }
         }
     }
@@ -139,7 +142,8 @@ public static class ScriptCatalog
               .Append(e.ReplayName).Append('\x1f')
               .Append(e.Background).Append('\x1f')
               .Append(e.System).Append('\x1f')
-              .Append(string.Join('\x1d', e.Players))
+              .Append(string.Join('\x1d', e.Players)).Append('\x1f')
+              .Append(e.Hidden ? '1' : '0')
               .Append('\x1e');
         }
         return Encoding.UTF8.GetBytes(sb.ToString());

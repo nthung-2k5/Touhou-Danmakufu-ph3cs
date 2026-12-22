@@ -9673,6 +9673,16 @@ public bool CustomHud { get; init; }
 
 The stage draws its own interface (Luau's `--@customHud true`): the stage framework then draws none of its own - no frame artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the boss. Everything such a HUD shows can be read: [`Stage.Score`](#stage-score), [`Stage.Graze`](#stage-graze), [`Player.Current`](#player-current) (lives, bombs), [`BossScene.Current`](#bossscene-current) (life, steps, timer, [`BossScene.SpellGained`](#bossscene-spellgained)), and [`Stage.Frame`](#stage-frame) moves the playfield.
 
+<a id="scriptattribute-hidden"></a>
+
+#### Hidden
+
+```csharp
+public bool Hidden { get; init; }
+```
+
+Leaves the script out of the script-select screen (Luau's `--@hidden true`): for a stage only its package plays, say. It runs as any other: a package starts it, a `th_dnh.def` can name it, and a hidden player script is still offered by the scripts that name it in their [`Players`](#scriptattribute-players).
+
 <a id="scriptattribute-id"></a>
 
 #### Id
@@ -9816,7 +9826,7 @@ One script found by [`ScriptCatalog`](#scriptcatalog).
 #### ScriptEntry
 
 ```csharp
-public ScriptEntry(string AssemblyPath, string TypeName, ScriptType Type, string Id, string Title, string Text, string Image, string ReplayName, string Background, string System, string[] Players)
+public ScriptEntry(string AssemblyPath, string TypeName, ScriptType Type, string Id, string Title, string Text, string Image, string ReplayName, string Background, string System, string[] Players, bool Hidden = false)
 ```
 
 **Parameters:**
@@ -9832,6 +9842,7 @@ public ScriptEntry(string AssemblyPath, string TypeName, ScriptType Type, string
 - `Background`: [`ScriptAttribute.Background`](#scriptattribute-background).
 - `System`: [`ScriptAttribute.System`](#scriptattribute-system).
 - `Players`: [`ScriptAttribute.Players`](#scriptattribute-players).
+- `Hidden`: [`ScriptAttribute.Hidden`](#scriptattribute-hidden).
 
 ### Properties
 
@@ -9854,6 +9865,16 @@ public string Background { get; init; }
 ```
 
 [`ScriptAttribute.Background`](#scriptattribute-background).
+
+<a id="scriptentry-hidden"></a>
+
+#### Hidden
+
+```csharp
+public bool Hidden { get; init; }
+```
+
+[`ScriptAttribute.Hidden`](#scriptattribute-hidden).
 
 <a id="scriptentry-id"></a>
 

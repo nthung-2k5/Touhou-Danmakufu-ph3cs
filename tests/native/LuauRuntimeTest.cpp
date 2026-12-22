@@ -1169,7 +1169,7 @@ TEST_CASE("luau catalog: the records are what the script list parses") {
   REQUIRE(table.size() > 1);
   CHECK(table.back() == '\x1e');
 
-  // path, entry, kind, id, title, text, image, replayName, background, system, players
+  // path, entry, kind, id, title, text, image, replayName, background, system, players, hidden
   Vec<String> fields;
   usize start = 0;
   while (true) {
@@ -1178,7 +1178,7 @@ TEST_CASE("luau catalog: the records are what the script list parses") {
     if (table[end] == '\x1e') break;
     start = end + 1;
   }
-  REQUIRE(fields.size() == 11);
+  REQUIRE(fields.size() == 12);
   CHECK(fields[0].ends_with("/me.lua"));
   CHECK(fields[1].empty());
   CHECK(fields[2] == "4");
@@ -1186,6 +1186,7 @@ TEST_CASE("luau catalog: the records are what the script list parses") {
   CHECK(fields[4] == "Me");
   CHECK(fields[6] == "./me.png");
   CHECK(fields[7] == "Mine");
+  CHECK(fields[11] == "0");
 }
 
 TEST_CASE("luau catalog: a folder that is not there lists nothing") {

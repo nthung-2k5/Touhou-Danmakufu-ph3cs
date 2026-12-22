@@ -14,133 +14,37 @@ String lower(String s) {
   return s;
 }
 
-Vec<String> split(const String &text, const char separator) {
-  Vec<String> parts;
-  size_t start = 0;
-  while (true) {
-    const size_t end = text.find(separator, start);
-    if (end == String::npos) {
-      parts.push_back(text.substr(start));
-      return parts;
-    }
-    parts.push_back(text.substr(start, end - start));
-    start = end + 1;
-  }
-}
-
-// Relative to the executable where that makes sense; absolute for a file outside its folder (an extra root), where a relative path
-// would only be a chain of "../", and on another drive, where there is none (fs::relative then returns an empty path, no error).
-String relativeToExe(const path_t &absolute) {
-  std::error_code ec;
-  const path_t rel = fs::relative(absolute, Path::getExecutableDirectory(), ec);
-  const bool outside = ec || rel.empty() || rel.generic_string().starts_with("..");
-  return (outside ? absolute : rel).lexically_normal().generic_string();
-}
-
-// "./art.png" is relative to the script's folder, anything else to the executable.
-String resolveImage(const String &image, const String &assemblyPath) {
-  if (image.empty()) return {};
-  if (image.starts_with("./") || image.starts_with(".\\")) {
-    return (path_t{assemblyPath}.parent_path() / image.substr(2)).lexically_normal().generic_string();
-  }
-  return path_t{image}.lexically_normal().generic_string();
-}
-
-bool accepts(const ScriptFilter filter, const ScriptKind kind) {
-  switch (filter) {
-  case ScriptFilter::Single:
-    return kind == ScriptKind::Single;
-  case ScriptFilter::Plural:
-    return kind == ScriptKind::Plural;
-  case ScriptFilter::Stage:
-    return kind == ScriptKind::Stage;
-  case ScriptFilter::Package:
-    return kind == ScriptKind::Package;
-  case ScriptFilter::Player:
-    return kind == ScriptKind::Player;
-  case ScriptFilter::All:
-  case ScriptFilter::Directory:
-    return kind != ScriptKind::Player; // player scripts are only offered by the player-select
-  }
-  return false;
-}
-
-Vec<ScriptEntry> parseTable(const String &table) {
-  Vec<ScriptEntry> entries;
-
-  for (const String &record : split(table, '\x1e')) {
-    if (record.empty()) continue;
-
-    const Vec<String> f = split(record, '\x1f');
-    if (f.size() < 11) continue;
-
-    ScriptEntry entry;
-    entry.path = relativeToExe(f[0]);
-    entry.entry = f[1];
-    entry.kind = static_cast<ScriptKind>(std::clamp(std::atoi(f[2].c_str()), 0, 4));
-    entry.id = f[3];
-    entry.title = f[4];
-    entry.text = f[5];
-    entry.image = resolveImage(f[6], entry.path);
-    entry.replayName = f[7];
-    entry.background = f[8];
-    entry.system = f[9];
-    if (!f[10].empty()) entry.players = split(f[10], '\x1d');
-
-    entries.push_back(MOVE(entry));
-  }
-
-  return entries;
-}
-
 Vec<String> &extraRootList() {
   static Vec<String> roots;
   return roots;
 }
 
-// The scripts in `absolute` (and below it, unless Directory mode) that `filter` lists
-void addScripts(Vec<ScriptEntry> &result, const ScriptFilter filter, const path_t &absolute) {
-  const String blob = engine().scriptHost().enumerateScripts(absolute.generic_string(), filter != ScriptFilter::Directory);
-  for (ScriptEntry &entry : parseTable(blob)) {
-    if (entry.title.empty() || !accepts(filter, entry.kind)) continue; // like the original: no title, no listing
-    result.push_back(MOVE(entry));
-  }
+Vec<ScriptEntry> scanFolder(const ScriptFilter filter, const path_t &absolute, const String &directory, const bool includeHidden) {
+  const String table = engine().scriptHost().enumerateScripts(absolute.generic_string(), true);
+  return listScripts(table, filter, absolute, directory, includeHidden);
 }
 
-Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory) {
+Vec<ScriptEntry> scan(const ScriptFilter filter, const String &directory, const bool includeHidden) {
   Vec<ScriptEntry> result;
 
   const path_t absolute = Path::getExecutableDirectory() / directory; // (an absolute `directory`, an extra root, stays as it is)
   std::error_code ec;
-  if (fs::is_directory(absolute, ec)) {
-    if (filter == ScriptFilter::Directory) {
-      for (const auto &item : fs::directory_iterator(absolute, ec)) {
-        if (!item.is_directory(ec)) continue;
-
-        ScriptEntry folder;
-        folder.kind = ScriptKind::Directory;
-        folder.title = item.path().filename().generic_string();
-        folder.folder = directory + folder.title + "/";
-        result.push_back(MOVE(folder));
-      }
-    }
-
-    addScripts(result, filter, absolute);
-  }
+  if (fs::is_directory(absolute, ec)) result = scanFolder(filter, absolute, directory, includeHidden);
 
   // The extra roots belong to the top: as folders of their own in Directory mode, their scripts mixed in everywhere else
   if (directory == ScriptCatalog::ROOT) {
     for (const String &root : extraRootList()) {
       if (!fs::is_directory(path_t{root}, ec)) continue;
 
-      if (filter == ScriptFilter::Directory) {
+      Vec<ScriptEntry> inRoot = scanFolder(filter, path_t{root}, root, includeHidden);
+      if (filter != ScriptFilter::Directory) {
+        ranges::move(inRoot, std::back_inserter(result));
+      } else if (!inRoot.empty()) { // like any folder, only when there is something in it
         ScriptEntry folder;
         folder.kind = ScriptKind::Directory;
         folder.title = root;
         folder.folder = root;
         result.push_back(MOVE(folder));
-      } else {
-        addScripts(result, filter, path_t{root});
       }
     }
 
@@ -181,11 +85,11 @@ bool ScriptCatalog::isExtraRoot(const String &directory) {
   return ranges::find(extraRootList(), directory) != extraRootList().end();
 }
 
-ScriptCatalog::ScriptCatalog(const ScriptFilter filter, String directory)
+ScriptCatalog::ScriptCatalog(const ScriptFilter filter, String directory, const bool includeHidden)
     : mFilter{filter}, mDirectory{MOVE(directory)} {
-  mFuture = std::async(std::launch::async, [filter, dir = mDirectory]() {
+  mFuture = std::async(std::launch::async, [filter, dir = mDirectory, includeHidden]() {
     try {
-      return scan(filter, dir);
+      return scan(filter, dir, includeHidden);
     } catch (const std::exception &e) {
       DNH_LOG_ERROR("ScriptCatalog: scan of [{}] failed: {}", dir, e.what());
       return Vec<ScriptEntry>{};

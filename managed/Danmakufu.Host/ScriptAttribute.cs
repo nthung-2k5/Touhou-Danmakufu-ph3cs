@@ -64,6 +64,13 @@ public sealed class ScriptAttribute(ScriptType type) : Attribute
     /// </summary>
     public bool CustomHud { get; init; }
 
+    /// <summary>
+    /// Leaves the script out of the script-select screen (Luau's <c>--@hidden true</c>): for a stage only its package plays, say. It
+    /// runs as any other: a package starts it, a <c>th_dnh.def</c> can name it, and a hidden player script is still offered by the
+    /// scripts that name it in their <see cref="Players"/>.
+    /// </summary>
+    public bool Hidden { get; init; }
+
     /// <summary>Player scripts this script offers (#Player), empty = the default player list.</summary>
     public string[] Players { get; init; } = [];
 }

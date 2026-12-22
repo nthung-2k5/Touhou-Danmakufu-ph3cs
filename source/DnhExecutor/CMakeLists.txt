@@ -61,6 +61,7 @@ add_library(DnhEngine STATIC
     Scene/ScriptErrorOverlay.hpp
     Scene/ScriptCatalog.cpp
     Scene/ScriptCatalog.hpp
+    Scene/ScriptListing.cpp
     Scene/PackageLaunchScene.cpp
     Scene/PackageLaunchScene.hpp
     Scene/PlayerSelectScene.cpp

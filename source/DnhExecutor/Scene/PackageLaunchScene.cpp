@@ -44,7 +44,7 @@ PackageLaunchScene::PackageLaunchScene() {
   if (folder == "./") folder.clear();
 
   DNH_LOG_INFO("PackageLaunchScene: starting package [{}]", mPath);
-  mCatalog = std::make_unique<ScriptCatalog>(ScriptFilter::Package, MOVE(folder));
+  mCatalog = std::make_unique<ScriptCatalog>(ScriptFilter::Package, MOVE(folder), true); // named by th_dnh.def, hidden or not
 }
 
 void PackageLaunchScene::update() {

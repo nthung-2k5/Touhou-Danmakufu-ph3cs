@@ -30,7 +30,9 @@ public sealed class Hello : DanmakufuScript
 
 `[Script(...)]` is read from the assembly's metadata without loading it, which is how the script list is built. It takes the kind
 (`ScriptType.Single`, `Plural`, `Stage`, `Package`, `Player`) and `Title`, `Text`, `Image`, `Id`, `ReplayName`, `Background`, `System`,
-`Players` and `CustomHud`. `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a
+`Players`, `Hidden` and `CustomHud`. `Hidden = true` keeps a script off the script-select screen (a stage a package plays needs no
+`[Script]` at all): it still runs when something starts it, and a hidden player is still offered by a stage that names it in `Players`.
+`Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a
 key recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
 `CustomHud = true` (Luau's `--@customHud true`) leaves the HUD to the stage: the frame artwork, the counters, the boss life bar, timer
 and spell-bonus text and the magic circle under the boss are not drawn. `Stage.Score`, `Stage.Graze`, `Player.Current` and

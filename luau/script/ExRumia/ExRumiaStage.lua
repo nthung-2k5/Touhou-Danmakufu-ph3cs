@@ -3,6 +3,7 @@
 --@text EXルーミアテストステージ
 --@image ./ExRumia(星符「ミッドナイトレヴァリエ」).jpg
 --@background script/default_system/Default_Background_IceMountain.txt
+--@hidden true
 
 -- ExRumia_Stage: plays the boss fight as a scene of the stage and ends the stage a few seconds after it is over.
 local Enums = require("@std/enums")

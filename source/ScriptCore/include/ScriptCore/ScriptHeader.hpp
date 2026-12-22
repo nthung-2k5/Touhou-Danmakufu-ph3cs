@@ -16,6 +16,7 @@ struct ScriptHeader {
   String system;
   bool stage{true};     // runs on the STG stage (default player, HUD ...); false for scripts that manage themselves
   bool customHud{false}; // draws its own counters and boss gauges
+  bool hidden{false};    // not listed on the script-select screen (a stage only its package plays)
   Vec<String> players;   // player scripts it offers, empty = the default list
 };
 
@@ -26,8 +27,8 @@ struct ScriptHeader {
 //
 // Blank lines and ordinary "--" comments may be mixed in; the block ends at the first line that is neither. A directive is
 // "--@<key> <value to the end of the line>". Keys: kind (single|plural|stage|package|player - required), id, title, text,
-// image, replayName, background, system, stage (true|false), customHud (true|false), players (comma separated). Unknown keys
-// are ignored so newer scripts still list on older engines.
+// image, replayName, background, system, stage (true|false), customHud (true|false), hidden (true|false), players (comma
+// separated). Unknown keys are ignored so newer scripts still list on older engines.
 //
 // The script is only read, never run, so listing a folder of scripts is safe and cheap. Nothing is returned when there is no
 // "kind": a file without one is a library, not a script.
