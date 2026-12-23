@@ -40,8 +40,7 @@ public sealed class HelloSpriteScript : DanmakufuScript
     public override IEnumerable<Yield> MainLoop()
     {
         // Load the picture in the background first: the game keeps running while it decodes, and the sprites below find it ready
-        Texture.PreloadAsync(Assets.HelloSprite_png);
-        yield return Wait.Until(() => Texture.Pending == 0);
+        yield return Texture.PreloadAsync(Assets.HelloSprite_png).Done;
 
         Sprite2D sprite = NewSprite();
         int frame = 0;

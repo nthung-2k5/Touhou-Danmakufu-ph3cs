@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [AssetLoad](#assetload), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -175,6 +175,91 @@ public void Set(string name, bool value)
 ```
 
 Sets a flag: true counts as 1, false as 0.
+
+<a id="assetload"></a>
+
+## AssetLoad
+
+```csharp
+public sealed class AssetLoad
+```
+
+**Class**
+
+A file being loaded in the background: what [`Texture.PreloadAsync`](#texture-preloadasync) and [`Sound.PreloadAsync`](#sound-preloadasync) return. The load goes on whether or not anything waits for it, and is not a task: stopping the task that waits does not stop it.
+
+```csharp
+AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
+if (!await boss) { /* missing or broken */ }     // in an async DanmakuTask
+yield return boss.Done;                          // in an iterator; then boss.Succeeded
+await AssetLoad.All(boss, bullets, music);
+```
+
+How many frames a load takes differs from run to run: in a stage, don't let what happens in the game depend on it, or a replay will not play back the same.
+
+### Properties
+
+<a id="assetload-done"></a>
+
+#### Done
+
+```csharp
+public Yield Done { get; }
+```
+
+A wait for its end, however it ends, for `yield return`, `Wait.Any` and `Wait.All`.
+
+<a id="assetload-isdone"></a>
+
+#### IsDone
+
+```csharp
+public bool IsDone { get; }
+```
+
+True once the file is ready, or could not be loaded. (Once seen, the outcome stays: letting go of the file later changes nothing.)
+
+<a id="assetload-path"></a>
+
+#### Path
+
+```csharp
+public string Path { get; }
+```
+
+The path that was asked for.
+
+<a id="assetload-succeeded"></a>
+
+#### Succeeded
+
+```csharp
+public bool Succeeded { get; }
+```
+
+True once the file is ready. False while it loads, if it does not exist or cannot be decoded, and if it was let go of (`Unload`) before anything saw it ready.
+
+### Methods
+
+<a id="assetload-all"></a>
+
+#### All
+
+```csharp
+public static Yield All(params ReadOnlySpan<AssetLoad> loads)
+```
+
+A wait until every one of `loads` is done. Ask each for [`Succeeded`](#assetload-succeeded) after it.
+
+<a id="assetload-getawaiter"></a>
+
+#### GetAwaiter
+
+```csharp
+public ResultAwaiter<bool> GetAwaiter()
+```
+
+Lets an `async DanmakuTask` wait for it; the value is [`Succeeded`](#assetload-succeeded): `if (!await load) ...`.
 
 <a id="blendmode"></a>
 
@@ -11955,6 +12040,16 @@ public static bool Preload(string path)
 
 LoadSound: loads a file now, so that a later [`Create`](#sound-create) or [`PlaySe`](#sound-playse) does not read the disk. False if it could not be loaded.
 
+<a id="sound-preloadasync"></a>
+
+#### PreloadAsync
+
+```csharp
+public static AssetLoad PreloadAsync(string path)
+```
+
+Starts loading `path` on a worker thread, so the game keeps running. Wait for the load that is returned before relying on it (playing the file earlier still works, but that frame waits for it); it also says whether the file could be loaded. Asking for a file that is already loaded or on its way is harmless.
+
 <a id="sound-seek"></a>
 
 #### Seek
@@ -12043,7 +12138,7 @@ Stops every sound, fading out over `fadeMs` milliseconds (0: at once).
 public static void Unload(string path)
 ```
 
-RemoveSound: lets go of a file loaded with [`Preload`](#sound-preload).
+RemoveSound: lets go of a file loaded with [`Preload`](#sound-preload) or [`PreloadAsync`](#sound-preloadasync).
 
 <a id="sounddivision"></a>
 
@@ -14417,9 +14512,9 @@ public static class Texture
 Loading picture files ahead of use (the old `LoadTexture` / `LoadTextureInLoadThread`), so that a sprite that asks for the file later finds it ready instead of stalling the frame it is made in. A kept picture stays in memory until [`Unload`](#texture-unload): it is not released when the script ends (every picture a sprite has asked for stays too).
 
 ```csharp
-Texture.PreloadAsync(ScriptDirectory + "boss.png");
-Texture.PreloadAsync(ScriptDirectory + "bullets.png");
-yield return Wait.Until(() => Texture.Pending == 0);   // the game keeps drawing while they load
+AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
+AssetLoad bullets = Texture.PreloadAsync(ScriptDirectory + "bullets.png");
+yield return AssetLoad.All(boss, bullets);   // the game keeps drawing while they load; then boss.Succeeded
 ```
 
 ### Properties
@@ -14461,10 +14556,10 @@ Loads `path` now, on the calling thread (the frame takes as long as the file doe
 #### PreloadAsync
 
 ```csharp
-public static bool PreloadAsync(string path)
+public static AssetLoad PreloadAsync(string path)
 ```
 
-Starts loading `path` in the background: it is decoded on a worker thread and uploaded to the graphics card a little each frame, so the game keeps running. Wait for [`Pending`](#texture-pending) to reach 0 before relying on it (a sprite made earlier still works, it just loads the file itself). False if the file does not exist; true also when it is already loaded or on its way, so listing a file twice is harmless.
+Starts loading `path` in the background: it is decoded on a worker thread and uploaded to the graphics card a little each frame, so the game keeps running. Wait for the load that is returned before relying on it (a sprite made earlier still works, but its frame waits for the file); it also says whether the file could be loaded. Asking for a file that is already loaded or on its way is harmless.
 
 <a id="texture-save"></a>
 

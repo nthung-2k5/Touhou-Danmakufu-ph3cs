@@ -36,7 +36,21 @@ bool SoundRegistry::preload(const String &path) {
 }
 
 void SoundRegistry::unload(const String &path) {
-  if (const Option<String> key = Path::sanitize(path)) mPreloaded.erase(*key);
+  if (const Option<String> key = Path::sanitize(path)) {
+    mPreloaded.erase(*key);
+    mBackground.remove(*key);
+  }
+}
+
+bool SoundRegistry::preloadAsync(const String &path) {
+  const Option<String> key = Path::sanitize(path);
+  if (!key) return false;
+  return mBackground.has(*key) || mBackground.add(*key, AudioManager::instance().createAsync(path));
+}
+
+PreloadState SoundRegistry::preloadState(const String &path) const {
+  const Option<String> key = Path::sanitize(path);
+  return key ? mBackground.state(*key) : PreloadState::Failed;
 }
 
 //****************************************************************************
@@ -58,6 +72,14 @@ Rc<AudioSource> loadSource(const char *path) {
 } // namespace
 
 DNH_INTEROP_API int32_t Dnh_Sound_Preload(const char *path) { return path && engine().scriptWorld().sounds().preload(path); }
+
+DNH_INTEROP_API int32_t Dnh_Sound_PreloadAsync(const char *path) {
+  return path && engine().scriptWorld().sounds().preloadAsync(path);
+}
+
+DNH_INTEROP_API int32_t Dnh_Sound_PreloadState(const char *path) {
+  return static_cast<int32_t>(path ? engine().scriptWorld().sounds().preloadState(path) : PreloadState::Failed);
+}
 
 DNH_INTEROP_API void Dnh_Sound_Unload(const char *path) {
   if (path) engine().scriptWorld().sounds().unload(path);

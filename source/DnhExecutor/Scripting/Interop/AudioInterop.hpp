@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../Assets/PreloadList.hpp"
 #include "../../Audio/Audio.hpp"
 #include "Interop.hpp"
 
@@ -20,6 +21,7 @@ class SoundRegistry final {
 
   HashMap<int32_t, Rc<AudioPlayer>> mPlayers;
   HashMap<String, Rc<AudioSource>> mPreloaded;
+  PreloadList<AudioSource> mBackground; // the ones asked for with preloadAsync
   int32_t mNextHandle = 1;
 
 public:
@@ -28,6 +30,8 @@ public:
   AudioPlayer *get(int32_t handle);
 
   bool preload(const String &path);
+  bool preloadAsync(const String &path);
+  [[nodiscard]] PreloadState preloadState(const String &path) const;
   void unload(const String &path);
 
   // Must run before AssetRegistry::shutdown() (players hold MIX_Tracks of the manager's mixer and
@@ -35,6 +39,7 @@ public:
   void clear() {
     mPlayers.clear();
     mPreloaded.clear();
+    mBackground.clear();
   }
 };
 } // namespace danmakufu
@@ -43,6 +48,11 @@ public:
 // Exports (defined in AudioInterop.cpp)
 //****************************************************************************
 DNH_INTEROP_API int32_t Dnh_Sound_Preload(const char *path);
+// Like Dnh_Sound_Preload, but on a worker thread. Returns 1 if the load began (or the file was already loaded or on its way), 0 if it
+// has failed already (the file does not exist).
+DNH_INTEROP_API int32_t Dnh_Sound_PreloadAsync(const char *path);
+// How a load started by Dnh_Sound_PreloadAsync stands: a PreloadState (Assets/PreloadList.hpp).
+DNH_INTEROP_API int32_t Dnh_Sound_PreloadState(const char *path);
 DNH_INTEROP_API void Dnh_Sound_Unload(const char *path);
 DNH_INTEROP_API int32_t Dnh_Sound_Create(const char *path, int32_t division);
 DNH_INTEROP_API void Dnh_Sound_Delete(int32_t handle);

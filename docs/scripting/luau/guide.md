@@ -219,7 +219,7 @@ task.spawnFor(nil, scorePopup, x, y)    -- nobody's: it stays after the boss is 
 ### Waiting for things
 
 `@std/flow` waits, inside a task, for any **waitable**: a number of frames, a task (until it ends), a signal (its next fire), a
-function (until it returns true) or a table with `poll()` (`boss.deleted`, `enemy.defeated`).
+function (until it returns true) or a table with `poll()` (`boss.deleted`, `enemy.defeated`, a file loading in the background).
 
 | call | meaning |
 | --- | --- |
@@ -232,6 +232,21 @@ function (until it returns true) or a table with `poll()` (`boss.deleted`, `enem
 [motion](#firing-bullets) given with `obj:move(motion)`: it replaces how the object moved (and any changes still to come), starts at
 once and returns the frames until its last change, so `task.wait(enemy:move(Motion.linear{ speed = 2, angle = 90 }:after(60,
 Motion.linear{ speed = 0 })))` flies down for a second, stops and goes on. An enemy moves by it exactly as a bullet fired with it.
+
+### Loading files in the background
+
+`Texture.loadAsync(path)` and `Sound.preloadAsync(path)` load a file on a worker thread while the game goes on, and return the load, a
+waitable that gives whether the file loaded:
+
+```lua
+local boss = Texture.loadAsync(script.directory() .. "boss.png")
+local music = Sound.preloadAsync(script.directory() .. "theme.ogg")
+if not Flow.await(boss) then print("missing, or not a picture: " .. boss.path) end
+Flow.all(boss, music)                                   -- then music:succeeded()
+```
+
+A load is not a task: a race that drops it does not stop it. How many frames it takes differs from run to run, so load before the stage
+starts (in the package), or let nothing in the game depend on when it is done; otherwise a replay will not play back the same.
 
 ### Tweens
 

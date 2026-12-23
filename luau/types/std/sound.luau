@@ -1,5 +1,7 @@
 --!strict
 -- Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) that a script can steer.
+local AssetLoad = require("@std/assetload")
+
 local Sound = {}
 
 --- The mixing divisions: each has a master volume of its own (setDivisionVolume).
@@ -54,6 +56,8 @@ export type SoundObject = {
 
 --- Preloads a file so playing it later does not read the disk; true if it loaded.
 function Sound.preload(path: string): boolean return true end
+--- The same on a worker thread, so the game keeps running meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the file loaded. Playing a file that is still on its way waits for it.
+function Sound.preloadAsync(path: string): AssetLoad.AssetLoad return nil :: any end
 --- Forgets a preloaded file (RemoveSound); playing it again reads the disk.
 function Sound.unload(path: string): () end
 --- Plays a sound effect once, in the SE division; true if it started.

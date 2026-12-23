@@ -19,6 +19,20 @@ internal static unsafe partial class Native
         fixed (byte* p_path = Utf8Z(path))
             return Fn_Dnh_Sound_Preload(p_path);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Sound_PreloadAsync;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Sound_PreloadAsync(string path)
+    {
+        fixed (byte* p_path = Utf8Z(path))
+            return Fn_Dnh_Sound_PreloadAsync(p_path);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Sound_PreloadState;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Sound_PreloadState(string path)
+    {
+        fixed (byte* p_path = Utf8Z(path))
+            return Fn_Dnh_Sound_PreloadState(p_path);
+    }
     private static delegate* unmanaged[Cdecl]<byte*, void> Fn_Dnh_Sound_Unload;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_Sound_Unload(string path)
@@ -513,6 +527,13 @@ internal static unsafe partial class Native
     {
         fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
             return Fn_Dnh_Texture_PreloadAsync(p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Texture_PreloadState;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Texture_PreloadState(string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Dnh_Texture_PreloadState(p_pathUtf8);
     }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_Texture_PreloadPending;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -1,5 +1,7 @@
 #include "DxScriptInterop.hpp"
 
+#include "Assets/PreloadList.hpp"
+
 #include <atomic>
 #include <cmath>
 
@@ -622,9 +624,9 @@ int32_t Dnh_Texture_Preload(const char *pathUtf8) {
 }
 
 namespace {
-// Pictures Dnh_Texture_PreloadAsync has started and not seen finish yet (the same Rc also goes into preloadedTextures once it is ready)
-Vec<std::pair<String, Rc<Texture>>> &preloadsInFlight() {
-  static Vec<std::pair<String, Rc<Texture>>> textures;
+// The pictures asked for with Dnh_Texture_PreloadAsync, kept until they are unloaded
+PreloadList<Texture> &backgroundTextures() {
+  static PreloadList<Texture> textures;
   return textures;
 }
 } // namespace
@@ -632,40 +634,20 @@ Vec<std::pair<String, Rc<Texture>>> &preloadsInFlight() {
 int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8) {
   if (!pathUtf8) return 0;
   const String path{pathUtf8};
-  if (preloadedTextures().contains(path)) return 1;
-  for (const auto &[flyingPath, flying] : preloadsInFlight()) {
-    if (flyingPath == path) return 1; // listed twice: the first request is still on its way
-  }
-  const Rc<Texture> texture = TextureManager::instance().createFromFileAsync(path, true);
-  if (!texture) return 0; // the file does not exist (already logged)
-  if (texture->state() == AssetState::Ready) {
-    preloadedTextures().insert_or_assign(path, texture);
-  } else {
-    preloadsInFlight().emplace_back(path, texture);
-  }
-  return 1;
+  if (backgroundTextures().has(path)) return 1; // listed twice
+  return backgroundTextures().add(path, TextureManager::instance().createFromFileAsync(path, true)) ? 1 : 0;
 }
 
-int32_t Dnh_Texture_PreloadPending() {
-  auto &flying = preloadsInFlight();
-  int32_t pending = 0;
-  for (auto it = flying.begin(); it != flying.end();) {
-    const AssetState state = it->second->state();
-    if (state == AssetState::Ready) {
-      preloadedTextures().insert_or_assign(it->first, it->second);
-      it = flying.erase(it);
-    } else if (state == AssetState::Error) {
-      it = flying.erase(it);
-    } else {
-      ++pending;
-      ++it;
-    }
-  }
-  return pending;
+int32_t Dnh_Texture_PreloadState(const char *pathUtf8) {
+  return static_cast<int32_t>(pathUtf8 ? backgroundTextures().state(pathUtf8) : PreloadState::Failed);
 }
+
+int32_t Dnh_Texture_PreloadPending() { return backgroundTextures().pending(); }
 
 void Dnh_Texture_Unload(const char *pathUtf8) {
-  if (pathUtf8) preloadedTextures().erase(String{pathUtf8});
+  if (!pathUtf8) return;
+  preloadedTextures().erase(String{pathUtf8});
+  backgroundTextures().remove(pathUtf8);
 }
 
 int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out) {

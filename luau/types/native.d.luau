@@ -10,6 +10,8 @@ export type StgEvent = { kind: number, objectId: number, a: number, b: number, x
 declare native: {
   -- ---- AudioInterop.hpp
   Dnh_Sound_Preload: (path: string) -> number,
+  Dnh_Sound_PreloadAsync: (path: string) -> number,
+  Dnh_Sound_PreloadState: (path: string) -> number,
   Dnh_Sound_Unload: (path: string) -> (),
   Dnh_Sound_Create: (path: string, division: number) -> number,
   Dnh_Sound_Delete: (handle: number) -> (),
@@ -90,6 +92,7 @@ declare native: {
   Dnh_Texture_Preload: (pathUtf8: string) -> number,
   Dnh_Mesh_Preload: (pathUtf8: string) -> number,
   Dnh_Texture_PreloadAsync: (pathUtf8: string) -> number,
+  Dnh_Texture_PreloadState: (pathUtf8: string) -> number,
   Dnh_Texture_PreloadPending: () -> number,
   Dnh_Texture_Unload: (pathUtf8: string) -> (),
   Dnh_Texture_GetSize: (pathUtf8: string) -> (number, number, number),

@@ -182,11 +182,13 @@ DNH_INTEROP_API int32_t Dnh_Texture_Preload(const char *pathUtf8);
 // Loads a model now (on this thread) and keeps it, so that the sprite that asks for it later does not stall the frame.
 DNH_INTEROP_API int32_t Dnh_Mesh_Preload(const char *pathUtf8);
 // Like Dnh_Texture_Preload, but the picture is decoded on a worker thread and uploaded to the GPU a little each frame, so the game keeps drawing meanwhile.
-// Returns 1 if the load began (or the file was already loaded or on its way), 0 if the file does not exist.
+// Returns 1 if the load began (or the file was already loaded or on its way), 0 if it has failed already (the file does not exist).
 DNH_INTEROP_API int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8);
+// How a load started by Dnh_Texture_PreloadAsync stands: a PreloadState (Assets/PreloadList.hpp).
+DNH_INTEROP_API int32_t Dnh_Texture_PreloadState(const char *pathUtf8);
 // How many pictures started by Dnh_Texture_PreloadAsync are not ready yet (a picture that failed to load counts as done).
 DNH_INTEROP_API int32_t Dnh_Texture_PreloadPending();
-// Lets go of a texture kept by Dnh_Texture_Preload (it is freed once no sprite uses it).
+// Lets go of a texture kept by Dnh_Texture_Preload or Dnh_Texture_PreloadAsync (it is freed once no sprite uses it).
 DNH_INTEROP_API void Dnh_Texture_Unload(const char *pathUtf8);
 // GetTextureWidth / GetTextureHeight: the size of a picture in pixels (out = width, height). A picture that is not loaded yet is
 // loaded now. Returns 0 if it cannot be loaded, or is still on its way from Dnh_Texture_PreloadAsync.

@@ -20,6 +20,20 @@ static int l_Dnh_Sound_Preload(lua_State *L) {
   return 1;
 }
 
+static int l_Dnh_Sound_PreloadAsync(lua_State *L) {
+  const char *path = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Sound_PreloadAsync(path);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Sound_PreloadState(lua_State *L) {
+  const char *path = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Sound_PreloadState(path);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Sound_Unload(lua_State *L) {
   const char *path = luau::checkCString(L, 1);
   Dnh_Sound_Unload(path);
@@ -579,6 +593,13 @@ static int l_Dnh_Mesh_Preload(lua_State *L) {
 static int l_Dnh_Texture_PreloadAsync(lua_State *L) {
   const char *pathUtf8 = luau::checkCString(L, 1);
   const int32_t result = Dnh_Texture_PreloadAsync(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Texture_PreloadState(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Texture_PreloadState(pathUtf8);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
@@ -4071,6 +4092,8 @@ static int l_Stg_DrainEvents(lua_State *L) {
 
 const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Sound_Preload", l_Dnh_Sound_Preload},
+  {"Dnh_Sound_PreloadAsync", l_Dnh_Sound_PreloadAsync},
+  {"Dnh_Sound_PreloadState", l_Dnh_Sound_PreloadState},
   {"Dnh_Sound_Unload", l_Dnh_Sound_Unload},
   {"Dnh_Sound_Create", l_Dnh_Sound_Create},
   {"Dnh_Sound_Delete", l_Dnh_Sound_Delete},
@@ -4149,6 +4172,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Texture_Preload", l_Dnh_Texture_Preload},
   {"Dnh_Mesh_Preload", l_Dnh_Mesh_Preload},
   {"Dnh_Texture_PreloadAsync", l_Dnh_Texture_PreloadAsync},
+  {"Dnh_Texture_PreloadState", l_Dnh_Texture_PreloadState},
   {"Dnh_Texture_PreloadPending", l_Dnh_Texture_PreloadPending},
   {"Dnh_Texture_Unload", l_Dnh_Texture_Unload},
   {"Dnh_Texture_GetSize", l_Dnh_Texture_GetSize},

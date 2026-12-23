@@ -55,7 +55,18 @@ public sealed partial class Sound : IDisposable
     /// <summary>LoadSound: loads a file now, so that a later <see cref="Create"/> or <see cref="PlaySe"/> does not read the disk. False if it could not be loaded.</summary>
     public static bool Preload(string path) => Dnh_Sound_Preload(path) != 0;
 
-    /// <summary>RemoveSound: lets go of a file loaded with <see cref="Preload"/>.</summary>
+    /// <summary>
+    /// Starts loading <paramref name="path"/> on a worker thread, so the game keeps running. Wait for the load that is returned before
+    /// relying on it (playing the file earlier still works, but that frame waits for it); it also says whether the file could be loaded.
+    /// Asking for a file that is already loaded or on its way is harmless.
+    /// </summary>
+    public static AssetLoad PreloadAsync(string path)
+    {
+        Dnh_Sound_PreloadAsync(path);
+        return new AssetLoad(path, Dnh_Sound_PreloadState);
+    }
+
+    /// <summary>RemoveSound: lets go of a file loaded with <see cref="Preload"/> or <see cref="PreloadAsync"/>.</summary>
     public static void Unload(string path) => Dnh_Sound_Unload(path);
 
     /// <summary>PlayBGM: plays a file as music, looping from <paramref name="loopStart"/> to <paramref name="loopEnd"/> seconds (end 0: the end of the file). Nothing to keep; <see cref="Stop(string, int)"/> stops it. False if it could not be played.</summary>

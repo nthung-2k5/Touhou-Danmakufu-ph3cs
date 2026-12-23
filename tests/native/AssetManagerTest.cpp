@@ -13,6 +13,7 @@
 #include <doctest/doctest.h>
 
 #include "Assets/AssetManager.hpp"
+#include "Assets/PreloadList.hpp"
 
 #include <chrono>
 #include <thread>
@@ -222,4 +223,50 @@ TEST_CASE("asset manager: finalization is spread over frames but everything fini
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   for (const Rc<TestAsset> &a : assets) CHECK(a->state() == AssetState::Ready);
+}
+
+TEST_CASE("asset manager: asking again for an asset being preloaded gives the same one") {
+  tf::Executor executor(1);
+  std::atomic<bool> go{false};
+  executor.silent_async([&go] {
+    while (!go) std::this_thread::yield(); // the only worker is busy: the load below cannot have finished
+  });
+  TestManager mgr{executor};
+  const Rc<TestAsset> first = mgr.createAsync("twice");
+  const Rc<TestAsset> second = mgr.createAsync("twice");
+  go = true;
+  REQUIRE(first);
+  CHECK(first == second);
+  drainUntilFinished(mgr, first);
+  CHECK(first->state() == AssetState::Ready);
+  CHECK(mgr.createAsync("twice") == first); // now from the cache
+}
+
+TEST_CASE("preload list: how a load stands, failures included") {
+  tf::Executor executor(2);
+  TestManager mgr{executor};
+  PreloadList<TestAsset> list;
+  CHECK(list.state("a") == PreloadState::None);
+
+  CHECK(list.add("a", mgr.createAsync("a")));
+  CHECK(list.has("a"));
+  CHECK(list.state("a") == PreloadState::Loading); // nothing is ready before an update()
+  CHECK(list.pending() == 1);
+
+  list.add("broken", mgr.createAsync("fail_broken"));
+  CHECK_FALSE(list.add("missing", nullptr));
+  CHECK(list.state("missing") == PreloadState::Failed);
+  CHECK_FALSE(list.has("missing")); // may be asked for again
+
+  for (int i = 0; i < 400 && list.pending() > 0; ++i) {
+    mgr.update();
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+  CHECK(list.state("a") == PreloadState::Ready);
+  CHECK(list.state("broken") == PreloadState::Failed);
+  CHECK(mgr.find("a") != nullptr); // the list keeps it alive
+
+  list.remove("a");
+  CHECK(list.state("a") == PreloadState::None);
+  CHECK(mgr.find("a") == nullptr);
 }

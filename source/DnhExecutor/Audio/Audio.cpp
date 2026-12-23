@@ -49,6 +49,8 @@ AudioManager::AudioManager(tf::Executor &executor) : AssetManager{"Audio", execu
 AudioManager::~AudioManager() {
   DNH_LOG_DEBUG("AudioManager: Finalizing");
 
+  waitForWorkers(); // a load still running uses the mixer
+
   {
     Lock lock(mMutex);
     mOwned.clear();
@@ -68,6 +70,10 @@ AudioManager &AudioManager::instance() { return engine().graphics().assets().aud
 
 Rc<AudioSource> AudioManager::create(const String &path) {
   return getOrCreateFromFile<AudioSource::Loader>(path, mMixer);
+}
+
+Rc<AudioSource> AudioManager::createAsync(const String &path) {
+  return getOrCreateFromFileAsync<AudioSource::Loader>(path, mMixer);
 }
 
 const char *AudioManager::divisionTag(const AudioDivision division) {

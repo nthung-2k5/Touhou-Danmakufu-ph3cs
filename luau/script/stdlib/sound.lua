@@ -1,5 +1,6 @@
 -- Sound: fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) that a script can steer. (The decoded
 -- data of a file is shared and cached by the engine.)
+local AssetLoad = require("@std/assetload")
 local Class = require("@std/class")
 
 local Sound = {}
@@ -12,6 +13,14 @@ Sound.Format = { Unknown = 0, Wave = 1, Ogg = 2, Mp3 = 3, Flac = 4, Opus = 5 }
 
 -- Preloads a file so playing it later does not read the disk; true if it loaded.
 function Sound.preload(path) return native.Dnh_Sound_Preload(path) ~= 0 end
+
+-- The same on a worker thread, so the game keeps running meanwhile. Returns the load (@std/assetload), a waitable: `Flow.await(load)`
+-- gives whether the file loaded. Playing a file that is still on its way waits for it.
+function Sound.preloadAsync(path)
+  native.Dnh_Sound_PreloadAsync(path)
+  return AssetLoad.new(path, native.Dnh_Sound_PreloadState)
+end
+
 function Sound.unload(path) native.Dnh_Sound_Unload(path) end
 
 -- Plays a sound effect once, in the SE division; true if it started.

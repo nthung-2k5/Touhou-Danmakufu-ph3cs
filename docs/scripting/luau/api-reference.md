@@ -6,7 +6,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it. The eng
 `yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without
 the prefix.
 
-Contents: [actions](#actions), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [ease](#ease), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rect](#rect), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [tween](#tween), [types](#types)
+Contents: [actions](#actions), [assetload](#assetload), [bossscene](#bossscene), [bulletspec](#bulletspec), [camera](#camera), [collider](#collider), [color](#color), [commondata](#commondata), [deg](#deg), [ease](#ease), [effects](#effects), [enemy](#enemy), [enums](#enums), [events](#events), [flow](#flow), [geometry](#geometry), [icemountain](#icemountain), [input](#input), [item](#item), [layers](#layers), [material](#material), [mathx](#mathx), [matrix](#matrix), [motion](#motion), [objects](#objects), [path](#path), [patternshot](#patternshot), [pause](#pause), [player](#player), [playerparts](#playerparts), [program](#program), [rect](#rect), [rendertexture](#rendertexture), [replayfiles](#replayfiles), [replayscenes](#replayscenes), [rng](#rng), [scene](#scene), [script](#script), [shader](#shader), [shape](#shape), [shot](#shot), [signal](#signal), [sound](#sound), [spellarea](#spellarea), [stage](#stage), [stages](#stages), [stgobject](#stgobject), [stgsprite](#stgsprite), [style](#style), [system](#system), [textmenu](#textmenu), [texture](#texture), [transition](#transition), [tween](#tween), [types](#types)
 
 ## actions
 
@@ -29,6 +29,30 @@ The menu keys (ok, cancel, pause and the four directions) are actions too. Input
 - `Actions.held(action: string): boolean` - Held from an earlier frame (not pressed just now).
 - `Actions.released(action: string): boolean` - Let go this frame.
 - `Actions.free(action: string): boolean` - Not pressed, and not let go just now either.
+
+## assetload
+
+`require("@std/assetload")`
+
+A file being loaded in the background: what Texture.loadAsync and Sound.preloadAsync return. It is a waitable (Flow.await gives
+whether the file loaded), not a task: a race that drops it does not stop the load.
+
+local boss = Texture.loadAsync(script.directory() .. "boss.png")
+if not Flow.await(boss) then print("no picture: " .. boss.path) end
+Flow.all(boss, bullets, music)
+
+### Functions
+
+- `AssetLoad.new(path: string, state: (path: string) -> number): AssetLoad` - For the libraries: a load of `path`, whose state `state(path)` asks the engine for.
+
+### Type `AssetLoad`
+
+| field | type | |
+| --- | --- | --- |
+| `path` | `string` | The path that was asked for. |
+| `isDone` | `(self: AssetLoad) -> boolean` | True once the file is ready, or could not be loaded. |
+| `succeeded` | `(self: AssetLoad) -> boolean` | True once the file is ready. False while it loads, if it does not exist or cannot be decoded, and if it was let go of (unload) before anything saw it ready. |
+| `poll` | `(self: AssetLoad) -> (boolean, boolean?)` | What Flow.await and the others ask: done, then whether it loaded. |
 
 ## bossscene
 
@@ -1788,6 +1812,7 @@ Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) 
 ### Functions
 
 - `Sound.preload(path: string): boolean` - Preloads a file so playing it later does not read the disk; true if it loaded.
+- `Sound.preloadAsync(path: string): AssetLoad.AssetLoad` - The same on a worker thread, so the game keeps running meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the file loaded. Playing a file that is still on its way waits for it.
 - `Sound.unload(path: string)` - Forgets a preloaded file (RemoveSound); playing it again reads the disk.
 - `Sound.playSe(path: string): boolean` - Plays a sound effect once, in the SE division; true if it started.
 - `Sound.playBgm(path: string, loopStart: number?, loopEnd: number?): boolean` - Plays a file once as music, looping from `loopStart` to `loopEnd` seconds (0 = the end of the file).
@@ -2120,7 +2145,7 @@ Textures kept ready: loading a picture before the first sprite that shows it, so
 ### Functions
 
 - `Texture.load(path: string): boolean` - LoadTexture: loads a picture now and keeps it until it is unloaded; true if it loaded.
-- `Texture.loadAsync(path: string): boolean` - LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing meanwhile. True if the load began (or the picture was already loaded or on its way), false if the file does not exist. Wait for it with `while Texture.pending() > 0 do yield() end`.
+- `Texture.loadAsync(path: string): AssetLoad.AssetLoad` - LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the picture loaded.
 - `Texture.pending(): number` - How many pictures started with loadAsync are not ready yet (one that failed to load counts as done).
 - `Texture.unload(path: string)` - RemoveTexture: lets go of a picture kept by load or loadAsync (it is freed once no sprite uses it).
 - `Texture.encode(name: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): string?` - A picture encoded as an image file (a string of bytes), or nil if there is no such texture. "" is the screen as last drawn; `format` is an Enums.ImageFormat (PNG if left out).

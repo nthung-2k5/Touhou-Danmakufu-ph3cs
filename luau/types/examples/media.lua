@@ -3,6 +3,7 @@
 local Sound = require("@std/sound")
 local Item = require("@std/item")
 local Texture = require("@std/texture")
+local Flow = require("@std/flow")
 local Objects = require("@std/objects")
 local Enums = require("@std/enums")
 local Stage = require("@std/stage")
@@ -10,8 +11,11 @@ local Types = require("@std/types")
 
 return {
   mainLoop = function()
-    Texture.loadAsync("script/demo/boss.png")
-    while Texture.pending() > 0 do yield() end
+    local boss = Texture.loadAsync("script/demo/boss.png")
+    local theme = Sound.preloadAsync("script/demo/theme.ogg")
+    if not Flow.await(boss) then print("no picture: " .. boss.path) end
+    Flow.all(boss, theme)
+    print(theme:isDone(), theme:succeeded(), Texture.pending())
 
     local music = Sound.create("script/demo/theme.ogg", Sound.Division.Bgm)
     if music then

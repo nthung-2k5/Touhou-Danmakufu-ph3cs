@@ -16,9 +16,9 @@ public enum ImageFormat
 /// the file later finds it ready instead of stalling the frame it is made in. A kept picture stays in memory until
 /// <see cref="Unload"/>: it is not released when the script ends (every picture a sprite has asked for stays too).
 /// <code>
-/// Texture.PreloadAsync(ScriptDirectory + "boss.png");
-/// Texture.PreloadAsync(ScriptDirectory + "bullets.png");
-/// yield return Wait.Until(() => Texture.Pending == 0);   // the game keeps drawing while they load
+/// AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
+/// AssetLoad bullets = Texture.PreloadAsync(ScriptDirectory + "bullets.png");
+/// yield return AssetLoad.All(boss, bullets);   // the game keeps drawing while they load; then boss.Succeeded
 /// </code>
 /// </summary>
 public static class Texture
@@ -31,11 +31,15 @@ public static class Texture
 
     /// <summary>
     /// Starts loading <paramref name="path"/> in the background: it is decoded on a worker thread and uploaded to the graphics card a
-    /// little each frame, so the game keeps running. Wait for <see cref="Pending"/> to reach 0 before relying on it (a sprite made
-    /// earlier still works, it just loads the file itself). False if the file does not exist; true also when it is already loaded
-    /// or on its way, so listing a file twice is harmless.
+    /// little each frame, so the game keeps running. Wait for the load that is returned before relying on it (a sprite made earlier
+    /// still works, but its frame waits for the file); it also says whether the file could be loaded. Asking for a file that is already
+    /// loaded or on its way is harmless.
     /// </summary>
-    public static bool PreloadAsync(string path) => Dnh_Texture_PreloadAsync(path) != 0;
+    public static AssetLoad PreloadAsync(string path)
+    {
+        Dnh_Texture_PreloadAsync(path);
+        return new AssetLoad(path, Dnh_Texture_PreloadState);
+    }
 
     /// <summary>How many files started by <see cref="PreloadAsync"/> are not ready yet. A file that failed to load counts as done.</summary>
     public static int Pending => Dnh_Texture_PreloadPending();

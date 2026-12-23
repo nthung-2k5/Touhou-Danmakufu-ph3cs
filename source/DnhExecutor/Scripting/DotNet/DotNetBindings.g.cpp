@@ -13,6 +13,8 @@
 namespace danmakufu {
 void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_Preload", reinterpret_cast<void *>(&Dnh_Sound_Preload));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_PreloadAsync", reinterpret_cast<void *>(&Dnh_Sound_PreloadAsync));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_PreloadState", reinterpret_cast<void *>(&Dnh_Sound_PreloadState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_Unload", reinterpret_cast<void *>(&Dnh_Sound_Unload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_Create", reinterpret_cast<void *>(&Dnh_Sound_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_Delete", reinterpret_cast<void *>(&Dnh_Sound_Delete));
@@ -91,6 +93,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_Preload", reinterpret_cast<void *>(&Dnh_Texture_Preload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_Preload", reinterpret_cast<void *>(&Dnh_Mesh_Preload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadAsync", reinterpret_cast<void *>(&Dnh_Texture_PreloadAsync));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadState", reinterpret_cast<void *>(&Dnh_Texture_PreloadState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadPending", reinterpret_cast<void *>(&Dnh_Texture_PreloadPending));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_Unload", reinterpret_cast<void *>(&Dnh_Texture_Unload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_GetSize", reinterpret_cast<void *>(&Dnh_Texture_GetSize));

@@ -47,6 +47,10 @@ public:
   // asset when decoding failed.
   Rc<AudioSource> create(const String &path);
 
+  // The same on a worker thread: the source is Ready once update() has seen the worker finish; a create() of the same path meanwhile
+  // waits for it.
+  Rc<AudioSource> createAsync(const String &path);
+
   // A new player on `source` (not started). Null if the source is not ready.
   Rc<AudioPlayer> createPlayer(const Rc<AudioSource> &source, AudioDivision division = AudioDivision::SE);
 

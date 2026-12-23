@@ -64,7 +64,7 @@ class AssetManager : public IAssetManager {
   // --- The cache ---
   mutable HashMap<String, Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
   HashSet<String> mInFlight;          // keys currently being loaded (sync or async)
-  HashSet<String> mAsyncInFlight;     // the subset of mInFlight that a worker thread is decoding (or that waits to be finalized)
+  HashMap<String, Rc<T>> mAsyncInFlight; // the ones of mInFlight that a worker thread is decoding (or that wait to be finalized)
   mutable Mutex mCacheMutex;          // protects mCache and mInFlight together
 
   // Must be called with mCacheMutex held. Returns a live, non-Error asset on a genuine
@@ -145,7 +145,10 @@ class AssetManager : public IAssetManager {
 protected:
   AssetManager(Str typeName, tf::Executor &executor) : mTypeName{typeName}, mExecutor{executor} {}
 
-  ~AssetManager() override { mExecutor.wait_for_all(); }
+  ~AssetManager() override { waitForWorkers(); }
+
+  // For a manager whose loaders use something it destroys itself (the audio mixer): no load is running once this returns.
+  void waitForWorkers() { mExecutor.wait_for_all(); }
 
   // Key is used verbatim - for synthetic names ("__RENDERTARGET_TRANSITION__", "sprite2d",
   // a script-supplied logical name, ...) that are not filesystem paths and must not be
@@ -231,27 +234,25 @@ protected:
   // (see AssetLoader<T>) - this is checked at compile time so a loader that hasn't been
   // reviewed for thread safety can't be dispatched to a worker by accident.
   //
-  // A key already in flight is treated the same as the sync path: logged and refused
-  // rather than started twice. There is deliberately no blocking rendezvous for a second
-  // caller yet - add one (condition_variable on mInFlight) only once something actually
-  // needs to wait rather than poll state().
+  // A key already being loaded asynchronously gives the asset of that load, to poll state() on. One being loaded
+  // synchronously right now (from inside its own loader, or by another thread) is logged and refused.
   template <class L, class... Args>
     requires std::derived_from<L, AssetLoader<T>>
   Rc<T> getOrCreateAsync(String key, Args &&...args) {
     static_assert(L::kBackgroundSafe, "Loader is not marked kBackgroundSafe - see AssetLoader<T>::kBackgroundSafe.");
 
+    Rc<T> asset;
     {
       Lock lock(mCacheMutex);
       if (Rc<T> hit = lookupLocked(key)) return hit;
-      if (mAsyncInFlight.contains(key)) return nullptr; // already being preloaded: nothing more to do
+      if (const auto it = mAsyncInFlight.find(key); it != mAsyncInFlight.end()) return it->second;
       if (!mInFlight.insert(key).second) {
         DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
         return nullptr;
       }
-      mAsyncInFlight.insert(key);
+      asset = std::make_shared<T>(key);
+      mAsyncInFlight.emplace(key, asset);
     }
-
-    Rc<T> asset = std::make_shared<T>(key);
 
     // Args are captured once and consumed once (the lambda runs exactly one time), as
     // plain captured members rather than a second std::forward - forwarding twice from
@@ -300,6 +301,7 @@ protected:
     {
       Lock lock(mCacheMutex);
       if (Rc<T> hit = lookupLocked(*key)) return hit;
+      if (const auto it = mAsyncInFlight.find(*key); it != mAsyncInFlight.end()) return it->second;
     }
 
     Rc<Stream> fileStream = engine().files().getFileStream(*key);

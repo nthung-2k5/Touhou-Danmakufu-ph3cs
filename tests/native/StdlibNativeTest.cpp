@@ -67,7 +67,7 @@ int record(lua_State *L, const char *name) {
   X(Dnh_Sound_GetInfo) X(Dnh_Sound_GetLengthSamples) X(Dnh_Sound_GetLengthSeconds) X(Dnh_Sound_SetDivisionVolume)       \
   X(Dnh_Sound_GetDivisionVolume) X(Stg_LoadItemData) X(Stg_CreateItemA1) X(Stg_CreateItemU1) X(Stg_CreateItemU2)        \
   X(Stg_CreateItemScore) X(Stg_Item_MoveToPlayer) X(Stg_Item_SetRenderScoreEnable) X(Stg_Object_SetX)                   \
-  X(Dnh_Texture_Preload) X(Dnh_Texture_PreloadAsync) X(Dnh_Texture_PreloadPending) X(Dnh_Texture_Unload)                \
+  X(Dnh_Texture_Preload) X(Dnh_Texture_PreloadAsync) X(Dnh_Texture_PreloadState) X(Dnh_Sound_PreloadAsync) X(Dnh_Sound_PreloadState) X(Dnh_Texture_PreloadPending) X(Dnh_Texture_Unload)                \
   X(Dnh_Trajectory3D_Create) X(Dnh_Trajectory3D_SetInitialLine) X(Dnh_Trajectory3D_SetAlphaVariation)                   \
   X(Dnh_Trajectory3D_SetComplementCount) X(Stg_GetCurrentFps) X(Stg_Rand) X(Stg_RandInt) \
  X(Stg_Shot_SetDelay) X(Stg_Shot_GetDelay) X(Stg_Shot_SetGraphic) X(Stg_Shot_SetOwnerType) X(Stg_Shot_FadeDelete)      \
@@ -229,15 +229,33 @@ TEST_CASE("items: creating, steering and the cap") {
 }
 
 TEST_CASE("textures: kept ready and let go") {
-  gAnswers = {{"Dnh_Texture_Preload", 1}, {"Dnh_Texture_PreloadAsync", 0}, {"Dnh_Texture_PreloadPending", 3}};
+  gAnswers = {{"Dnh_Texture_Preload", 1}, {"Dnh_Texture_PreloadPending", 3}};
   const Lines log = run(R"lua(
     local Texture = require("@std/texture")
-    print(Texture.load("a.png"), Texture.loadAsync("b.png"), Texture.pending())
+    print(Texture.load("a.png"), Texture.loadAsync("b.png").path, Texture.pending())
     Texture.unload("a.png")
   )lua");
-  CHECK_MESSAGE(log == Lines{"true\tfalse\t3"}, join(log));
+  CHECK_MESSAGE(log == Lines{"true\tb.png\t3"}, join(log));
   CHECK(gCalls == Lines{"Dnh_Texture_Preload(a.png)", "Dnh_Texture_PreloadAsync(b.png)", "Dnh_Texture_PreloadPending()",
                         "Dnh_Texture_Unload(a.png)"});
+}
+
+TEST_CASE("background loads: done and succeeded follow the engine's state, and the outcome stays") {
+  const String script = R"lua(
+    local AssetLoad = require("@std/assetload")
+    local Flow = require("@std/flow")
+    local state = { 1, 1, 2, 0 }    -- PreloadState: loading, loading, ready, then let go of
+    local asked = 0
+    local load = AssetLoad.new("b.png", function() asked += 1 return state[asked] end)
+    print(load:isDone(), load:succeeded(), load:isDone(), load:succeeded(), asked)
+    local texture = require("@std/texture").loadAsync("c.png")
+    print(texture:isDone(), texture:succeeded(), Flow.await(texture))
+    local sound = require("@std/sound").preloadAsync("d.wav")
+    print(sound.path, sound:isDone(), sound:succeeded(), Flow.await(sound))
+  )lua";
+  gAnswers = {{"Dnh_Texture_PreloadState", 3}, {"Dnh_Sound_PreloadState", 2}}; // the picture failed, the sound is ready
+  const Lines log = run(script.c_str());
+  CHECK_MESSAGE((log == Lines{"false\tfalse\ttrue\ttrue\t3", "true\tfalse\tfalse", "d.wav\ttrue\ttrue\ttrue"}), join(log));
 }
 
 TEST_CASE("trajectories: the ribbon's settings reach the engine") {

@@ -1,13 +1,18 @@
 -- Textures kept ready: loading a picture before the first sprite that shows it, so that sprite does not stall the frame.
+local AssetLoad = require("@std/assetload")
+
 local Texture = {}
 
 -- LoadTexture: loads a picture now and keeps it until it is unloaded; true if it loaded.
 function Texture.load(path) return native.Dnh_Texture_Preload(path) ~= 0 end
 
 -- LoadTextureInLoadThread: the picture is decoded on a worker thread and uploaded a little each frame, so the game keeps drawing
--- meanwhile. True if the load began (or the picture was already loaded or on its way), false if the file does not exist. Wait for
--- it with `while Texture.pending() > 0 do yield() end`.
-function Texture.loadAsync(path) return native.Dnh_Texture_PreloadAsync(path) ~= 0 end
+-- meanwhile. Returns the load (@std/assetload), a waitable: `Flow.await(load)` gives whether the picture loaded. Asking for a picture
+-- again is harmless.
+function Texture.loadAsync(path)
+  native.Dnh_Texture_PreloadAsync(path)
+  return AssetLoad.new(path, native.Dnh_Texture_PreloadState)
+end
 
 -- How many pictures started with loadAsync are not ready yet (one that failed to load counts as done).
 function Texture.pending() return native.Dnh_Texture_PreloadPending() end

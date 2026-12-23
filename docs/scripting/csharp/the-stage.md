@@ -286,15 +286,20 @@ ScoreData.Area.Save();
 
 A sprite loads its picture when it is made, which can stall that frame. `Texture` loads files earlier (the old `LoadTexture` and
 `LoadTextureInLoadThread`). `Texture.PreloadAsync(path)` decodes on a worker thread and uploads a little each frame, so the game keeps
-drawing; `Texture.Pending` is how many such loads are not ready yet (a failed one counts as done), and `Texture.Preload(path)` loads right
-now on the calling thread. Both return `false` for a file that does not exist (`true` for one already loaded or on its way).
+drawing. It returns an `AssetLoad` to wait for, which knows whether the file loaded. `Texture.Preload(path)` loads right now on the calling
+thread and returns `false` if it cannot. `Texture.Pending` is how many background loads are not ready yet (a failed one counts as done).
 `Texture.Unload(path)` lets go of a kept file (they are not released when the script ends):
 
 ```csharp
-Texture.PreloadAsync(ScriptDirectory + "boss.png");
-Texture.PreloadAsync(ScriptDirectory + "bullets.png");
-yield return Wait.Until(() => Texture.Pending == 0);   // show "Loading..." meanwhile if you like
+AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
+AssetLoad music = Sound.PreloadAsync(ScriptDirectory + "theme.ogg");
+yield return AssetLoad.All(boss, music);   // show "Loading..." meanwhile if you like
+if (!boss.Succeeded) { /* missing, or not a picture */ }
 ```
+
+One load is `yield return boss.Done;`, or `if (!await boss)` in an `async DanmakuTask`. A load is not a task: it goes on when the task that
+waits for it stops. How many frames it takes differs from run to run, so load before the stage starts (in the package), or let nothing in
+the game depend on when it is done; otherwise a replay will not play back the same.
 
 `Texture.Size(path)` is the old `GetTextureWidth` / `GetTextureHeight`; `Texture.Save` and `Texture.Encode` write a texture or render
 target to a file or to bytes.
@@ -311,8 +316,8 @@ the player's, not the game's: a font file shipped with the script is not loadabl
 ## Sound
 
 `Sound.PlaySe(path)` and `Sound.PlayBgm(path, loopStart, loopEnd)` play a file (the old `PlaySE`, `PlayBGM`); `Sound.Stop(path)` and
-`Sound.StopAll()` stop them, with an optional fade in milliseconds. `Sound.Preload(path)` / `Sound.Unload(path)` (synchronous) load a file
-ahead. `Sound.Create(path, division)` is a sound object of your own (the old `ObjSound_*`): `Play()`, `Pause()`, `Stop()`, `Volume` and
+`Sound.StopAll()` stop them, with an optional fade in milliseconds. `Sound.Preload(path)` / `Sound.Unload(path)` load a file
+ahead, and `Sound.PreloadAsync(path)` does it in the background (see [Textures](#textures)). `Sound.Create(path, division)` is a sound object of your own (the old `ObjSound_*`): `Play()`, `Pause()`, `Stop()`, `Volume` and
 `Pan` (fractions, 0 to 1 and -1 to 1, not the old percentages), `Loop`, `SetLoopTime(start, end)`, `Seek(seconds)`, `Fade(rate)`,
 `LengthSeconds` ... It is `IDisposable`. `Sound.SetDivisionVolume(division, volume)` sets the volume of the BGM, sound-effect or voice
 division.

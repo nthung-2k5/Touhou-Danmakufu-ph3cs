@@ -254,6 +254,18 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/tween_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # Pictures and sounds loaded in the background, missing and broken files included (tests/scene/PreloadCheck.lua).
+  add_test(
+    NAME preload_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=preload_check -DSTAGE=PreloadCheck.lua -DMAX_FRAMES=900
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/preload_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
   # The player's bomb called by a script (tests/scene/PlayerBombCheck.lua).
   add_test(
     NAME player_bomb_check
