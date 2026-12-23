@@ -79,6 +79,8 @@ public sealed class MyPackage : DanmakufuScript
 }
 
 /// <summary>The stage of the package: a falling line of shots every half second, then the stage is over.</summary>
+// No [Script] here, so the script-select screen does not list it: only the package plays it. If it needs the attribute (for Background,
+// System or CustomHud), add Hidden = true to keep it off the list.
 public sealed class MyPackageStage : DanmakufuScript
 {
     public override IEnumerable<Yield> MainLoop()
