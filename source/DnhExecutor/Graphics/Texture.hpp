@@ -163,6 +163,11 @@ class TextureManager final : public AssetManager<Texture> {
 
   Rc<AssetInfoPanel<Texture>> mInfoPanel;
 
+  // The image formats a file has been decoded of on the main thread. The image library sets a format's decoder up the first time that
+  // format is read, which several threads must not do at once: workers only get the formats in here.
+  HashSet<String> mDecodedFormats;
+  Mutex mDecodedFormatsMutex;
+
   static const String TARGET_TRANSITION;
 
   static Vec<AssetColumn<Texture>> infoColumns();
@@ -181,8 +186,9 @@ public:
   // --- Creation Methods ---
   Rc<Texture> createFromFile(const String &path, bool genMipmap);
   // Starts decoding the file on a worker thread and returns at once with a texture still in the Loading state (nullptr if the file
-  // is missing, or if the same file is already being preloaded). The GPU upload happens on the main thread, a little each frame, in
-  // update(); a createFromFile() of the same path meanwhile waits for it.
+  // is missing; the same texture if it is already on its way). The GPU upload happens on the main thread, a little each frame, in
+  // update(); a createFromFile() of the same path meanwhile waits for it. The first file of a format nothing has been loaded of yet
+  // is loaded right now instead (mDecodedFormats).
   Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
   Rc<Texture>
   createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U, bool includeDepth = true, u32 samples = 0U);

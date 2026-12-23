@@ -214,23 +214,30 @@ TextureManager::TextureManager(tf::Executor &executor) : AssetManager{"Texture",
 
 TextureManager &TextureManager::instance() { return engine().graphics().assets().textures(); }
 
+// The lower-case extension, which is what tells the image formats apart
+static String formatOf(const String &path) {
+  String extension = std::filesystem::path{path}.extension().string();
+  ranges::transform(extension, extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return extension;
+}
+
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
   Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);
   assert(!tex || tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
+  if (tex && tex->state() == AssetState::Ready) {
+    Lock lock(mDecodedFormatsMutex);
+    mDecodedFormats.insert(formatOf(path));
+  }
   return tex;
 }
 
 Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
-  // The image library sets a format's decoder up the first time that format is read, and that set-up is not meant to be raced
-  // by several threads: the first file of each format is decoded here, on the calling thread, and only then are workers used.
-  static Mutex warmedMutex;
-  static HashSet<String> warmedFormats;
-  String extension = std::filesystem::path{path}.extension().string();
-  ranges::transform(extension, extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  bool decoderReady;
   {
-    Lock lock(warmedMutex);
-    if (warmedFormats.insert(extension).second) return createFromFile(path, genMipmap);
+    Lock lock(mDecodedFormatsMutex);
+    decoderReady = mDecodedFormats.contains(formatOf(path));
   }
+  if (!decoderReady) return createFromFile(path, genMipmap);
   return getOrCreateFromFileAsync<Texture::Loader>(path, genMipmap);
 }
 
