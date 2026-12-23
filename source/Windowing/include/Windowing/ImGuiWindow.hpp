@@ -67,6 +67,9 @@ namespace ImGuiExt { // NOLINT(*-identifier-naming)
 void BeginGroupPanel(ImVector<ImRect> *stack, const char *name, const ImVec2 &size = ImVec2(0.0f, 0.0f));
 void EndGroupPanel(ImVector<ImRect> *stack); // NOLINT(*-identifier-naming)
 
+// A tooltip for a sentence or more: ImGui::SetTooltip draws one long line, which is cut off at the edge of the window.
+void WrappedTooltip(const char *text); // NOLINT(*-identifier-naming)
+
 template <typename T>
   requires std::is_enum_v<T>
 bool EnumRadioButton(const char *label, T *currentVal, T buttonVal) {

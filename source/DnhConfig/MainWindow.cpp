@@ -332,7 +332,7 @@ void DevicePanel::processGui() {
         for (const ScalingEntry &entry : SCALING) {
           const bool selected = mConfig.scalingMode == entry.mode;
           if (ImGui::Selectable(entry.label, selected)) mConfig.scalingMode = entry.mode;
-          if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.hint);
+          if (ImGui::IsItemHovered()) ImGuiExt::WrappedTooltip(entry.hint);
 
           if (selected) ImGui::SetItemDefaultFocus();
         }
@@ -1238,7 +1238,7 @@ void OptionPanel::processGui() {
         for (const MouseEntry &entry : MOUSE) {
           const bool selected = mConfig.mouseControl == entry.mode;
           if (ImGui::Selectable(entry.label, selected)) mConfig.mouseControl = entry.mode;
-          if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", entry.hint);
+          if (ImGui::IsItemHovered()) ImGuiExt::WrappedTooltip(entry.hint);
           if (selected) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();

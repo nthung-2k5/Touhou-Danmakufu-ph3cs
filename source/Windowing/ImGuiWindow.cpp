@@ -143,6 +143,22 @@ bool DnhImGuiWindow::onEvent(const SDL::Event &event) {
 }
 
 // ------------------------------------------------------------------------
+void ImGuiExt::WrappedTooltip(const char *text) {
+  if (!ImGui::BeginTooltip()) return;
+
+  // A tooltip stays inside the window it is shown in, so its text may be as wide as that less the tooltip's own margins - and no
+  // wider than is comfortable to read
+  const ImGuiStyle &style = ImGui::GetStyle();
+  const float margins = 2.0f * (style.WindowPadding.x + style.WindowBorderSize + style.DisplaySafeAreaPadding.x);
+  const float width = ImMin(ImGui::GetFontSize() * 25.0f, ImGui::GetMainViewport()->WorkSize.x - margins);
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImMax(width, 1.0f));
+  ImGui::TextUnformatted(text);
+  ImGui::PopTextWrapPos();
+
+  ImGui::EndTooltip();
+}
+
+// ------------------------------------------------------------------------
 // https://github.com/ocornut/imgui/issues/1496#issuecomment-655048353
 void ImGuiExt::BeginGroupPanel(ImVector<ImRect> *stack, const char *name, const ImVec2 &size) {
   ImGui::BeginGroup();

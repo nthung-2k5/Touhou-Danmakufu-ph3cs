@@ -51,6 +51,7 @@ add_executable(DnhTests
     native/StdlibPathTest.cpp
     native/StdlibNativeTest.cpp
     native/TaskSchedulerTest.cpp
+    native/TooltipTest.cpp
 )
 
 # A replay file the first (managed) host wrote, read back by the native ReplayFile.
