@@ -266,6 +266,18 @@ if(TARGET DnhExecutor)
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/preload_check.report.json"
       -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
   )
+  # A transition shows the last picture of the scene before it from its first frame on (tests/scene/TransitionCheck.lua).
+  add_test(
+    NAME transition_check
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEXE=$<TARGET_FILE:DnhExecutor>"
+      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
+      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+      -DNAME=transition_check -DSTAGE=TransitionCheck.lua -DMAX_FRAMES=240
+      "-DREPORT=${CMAKE_BINARY_DIR}/tests/transition_check.report.json"
+      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
+  )
   # The player's bomb called by a script (tests/scene/PlayerBombCheck.lua).
   add_test(
     NAME player_bomb_check
@@ -312,7 +324,7 @@ if(TARGET DnhExecutor)
       "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
       -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check draw_order_check sprite_rects_check object_owner_check tween_check primitive_vertices_check sample_smoke PROPERTIES
+  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check draw_order_check sprite_rects_check object_owner_check tween_check primitive_vertices_check preload_check player_bomb_check transition_check sample_smoke PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"

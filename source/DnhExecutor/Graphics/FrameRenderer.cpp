@@ -400,6 +400,16 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
 
   const Rc<Texture> accumulator = graphics.primaryRenderTarget();
 
+  // The transition picture is the frame before this one, and this frame already draws it (the fading sprite is made in the frame that
+  // asks for the capture): copy it before anything is drawn. It comes from the copy of the last frame, not from the accumulator, which
+  // cannot be copied at the start of a frame.
+  if (mTransitionRequested) {
+    mTransitionRequested = false;
+    if (mTransition && mTransition->state() == AssetState::Ready && mLastFrame && mLastFrame->state() == AssetState::Ready) {
+      blit(*mLastFrame, *mTransition);
+    }
+  }
+
   // Render-to-texture requests first: the layers below may sample the results.
   runTexturePasses();
 
@@ -408,14 +418,7 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
     compositeLayer(layer, accumulator);
   }
 
-  // The transition picture is the frame before this one: copy it out of the rolling copy of the last frame before that is
-  // replaced by this one. (A copy at the start of the frame, from the accumulator, finds the target unwritable.)
-  if (mTransitionRequested) {
-    mTransitionRequested = false;
-    if (mTransition && mTransition->state() == AssetState::Ready && mLastFrame && mLastFrame->state() == AssetState::Ready) {
-      blit(*mLastFrame, *mTransition);
-    }
-  }
+  // Kept for the next frame, which may ask for it as its transition picture
   if (mLastFrame && mLastFrame->state() == AssetState::Ready) blit(*accumulator, *mLastFrame);
 
   if (mCaptureRequested) {
