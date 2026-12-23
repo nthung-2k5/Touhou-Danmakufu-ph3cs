@@ -227,7 +227,7 @@ export type SpriteList2D = QuadObject & Placed2D & {
   sourceRect: Types.Rect,
   --- Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture.
   destRect: Types.Rect,
-  --- Bakes the object's current position, angle and scale as the next quad of the batch.
+  --- Bakes the object's current position, angle, scale, colour and alpha as the next quad of the batch. Setting them afterwards does not change the quads already added.
   addVertex: (self: SpriteList2D) -> (),
   --- Drops every baked quad.
   clearVertexCount: (self: SpriteList2D) -> (),

@@ -400,6 +400,7 @@ void DxScriptSpriteListObject2D::SetRenderState() {
     obj->transform.position = vec3{0.f};
     obj->transform.angle = vec3{0.f};
     obj->transform.scale = vec3{1.f};
+    obj->color = u8color4{255, 255, 255, 255};
   }
 }
 

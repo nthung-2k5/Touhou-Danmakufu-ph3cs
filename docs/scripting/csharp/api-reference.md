@@ -12453,7 +12453,7 @@ ObjRender_SetScaleXY: the size factor across and down (1 is the natural size). 1
 public void AddVertex()
 ```
 
-Bakes the object's current Position/AngleZ/Scale (see [`DanmakufuObject`](#danmakufuobject)) as the next quad in the batch.
+Bakes the object's current Position, AngleZ, Scale, Color and Alpha (see [`DanmakufuObject`](#danmakufuobject)) as the next quad in the batch. Setting them afterwards does not change the quads already added.
 
 <a id="spritelist2d-clearvertexcount"></a>
 

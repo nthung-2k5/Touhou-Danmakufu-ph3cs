@@ -1085,7 +1085,7 @@ A batch of sprites sharing one texture and one draw call. Set position, angleZ, 
 | --- | --- | --- |
 | `sourceRect` | `Types.Rect` | The part of the texture the next quad shows, in pixels. Default the whole texture: call setTexture before addVertex. |
 | `destRect` | `Types.Rect` | Where the next quad is drawn relative to the object's position. Default as large as sourceRect, to the right and down from the position; one pixel (0, 0, 1, 1) without a texture. |
-| `addVertex` | `(self: SpriteList2D) -> ()` | Bakes the object's current position, angle and scale as the next quad of the batch. |
+| `addVertex` | `(self: SpriteList2D) -> ()` | Bakes the object's current position, angle, scale, colour and alpha as the next quad of the batch. Setting them afterwards does not change the quads already added. |
 | `clearVertexCount` | `(self: SpriteList2D) -> ()` | Drops every baked quad. |
 | `autoClearVertexCount` | `boolean` | ObjSpriteList2D_SetAutoClearVertexCount: the quads are forgotten after every frame they were drawn in (write-only). Default false. |
 | `closeVertex` | `(self: SpriteList2D) -> ()` | Marks the batch closed and resets position, angle and scale to identity. |

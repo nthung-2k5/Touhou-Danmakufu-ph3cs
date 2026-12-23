@@ -371,8 +371,8 @@ public:
   virtual void CleanUp();
   virtual bool HasCleanUp() const { return true; }
 
-  // Every quad already carries the position/angle/scale it was added with (AddVertex), so the list
-  // itself is drawn with an identity transform - the object's own Position is only the NEXT vertex's.
+  // Every quad already carries the position/angle/scale and the colour it was added with (AddVertex), so
+  // the list itself is drawn with an identity transform and in white - the object's own are only the NEXT quad's.
   virtual void SetRenderState();
 
   SpriteList2D *GetSpritePointer() { return dynamic_cast<SpriteList2D *>(mRenderObject.get()); }

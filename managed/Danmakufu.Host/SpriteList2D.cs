@@ -32,7 +32,10 @@ public sealed partial class SpriteList2D : QuadObject
         return true;
     }
 
-    /// <summary>Bakes the object's current Position/AngleZ/Scale (see <see cref="DanmakufuObject"/>) as the next quad in the batch.</summary>
+    /// <summary>
+    /// Bakes the object's current Position, AngleZ, Scale, Color and Alpha (see <see cref="DanmakufuObject"/>) as the next quad in the
+    /// batch. Setting them afterwards does not change the quads already added.
+    /// </summary>
     public void AddVertex() => Dnh_SpriteList2D_AddVertex(Handle);
 
     /// <summary>ObjSpriteList2D_ClearVertexCount: drops every baked quad - call each frame before re-adding them.</summary>

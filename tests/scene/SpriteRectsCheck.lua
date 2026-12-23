@@ -83,6 +83,38 @@ return {
     check("a list, centred", drawn("SpriteList2D", function(s) s:setTexture(EFFECT) s:setDestCenter() s:addVertex() end)
       == drawn("SpriteList2D", function(s) whole(-width / 2, -height / 2, width, height)(s) s:addVertex() end), true)
 
+    -- Each quad of a list has the colour and alpha it was added with, and what is set afterwards changes none of them: the list
+    -- draws as sprites of those colours do
+    local quads = { { 60, Types.rgb(255, 255, 255), 255 }, { 200, Types.rgb(255, 128, 64), 255 }, { 340, Types.rgb(64, 255, 64), 128 } }
+    local function list(count, after)
+      return drawn("SpriteList2D", function(s)
+        s:setTexture(EFFECT)
+        s.destRect = Types.rect(0, 0, 100, 100)
+        for i = 1, count do
+          s.position, s.color, s.alpha = Types.vec2(quads[i][1], 150), quads[i][2], quads[i][3]
+          s:addVertex()
+        end
+        if after then after(s) end
+      end)
+    end
+    local function sprites(count)
+      local made = {}
+      for i = 1, count do
+        made[i] = Objects.Sprite2D.new { drawLayer = "rects", position = Types.vec2(quads[i][1], 150), color = quads[i][2], alpha = quads[i][3] }
+        made[i]:setTexture(EFFECT)
+        made[i].destRect = Types.rect(0, 0, 100, 100)
+      end
+      local seen = picture("rects")
+      for _, sprite in made do sprite:delete() end
+      return seen
+    end
+    check("a list: quads of three colours, each its own", list(3) == sprites(3), true)
+    check("a list: a coloured quad is not coloured twice", list(2) == sprites(2), true)
+    check("a list: a colour and alpha set after the last quad change nothing", list(3, function(s)
+      s.color, s.alpha = Types.rgb(0, 0, 255), 10
+    end) == sprites(3), true)
+    check("a list: the colours are seen", list(3) ~= list(2) and list(2) ~= list(1), true)
+
     -- Sprite3D, flat and facing the camera
     for _, billboard in { false, true } do
       local function in3D(make)
