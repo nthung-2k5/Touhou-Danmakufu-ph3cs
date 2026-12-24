@@ -429,6 +429,72 @@ def _split_signature(rest: str) -> tuple[str, str]:
     return params, tail[1:].strip() if tail.startswith(":") else ""
 
 
+def _split_top_level(text: str, separator: str) -> list[str]:
+    """Splits at the separators that stand outside every bracket."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        depth += ch in "({"
+        depth -= ch in ")}"
+        if depth == 0 and text.startswith(separator, i):
+            parts.append(text[start:i])
+            start = i + len(separator)
+    return [part.strip() for part in parts + [text[start:]]]
+
+
+def _call_signatures(kind: str) -> list[tuple[str, str]]:
+    """The (parameters, result) of a function type, one for each overload of `(f) & (g)`; none if it is no function."""
+    signatures = []
+    for overload in _split_top_level(kind, " & "):
+        if overload.startswith("((") and overload.endswith(")") and len(_split_top_level(overload, "->")) == 1:
+            overload = overload[1:-1]
+        parts = _split_top_level(overload, "->")
+        if len(parts) < 2 or not (parts[0].startswith("(") and parts[0].endswith(")")):
+            return []
+        signatures.append((parts[0][1:-1], " -> ".join(parts[1:])))
+    return signatures
+
+
+def _member_doc(comments: list[str]) -> str:
+    """The text of `---` lines (without the dashes); lines indented like code are shown as code."""
+    return " ".join(f"`{line.strip()}`" if line.startswith("     ") else line.strip() for line in comments if line.strip())
+
+
+def class_table_functions(lines: list[str]) -> list[tuple[int, str, str, list[tuple[str, str]], str]]:
+    """The functions declared in the type of a class table, `Name = {} :: { fn: (...) -> ... }`, on its own (`local BossScene = ...`)
+    or as a field of the module's table (`local Objects = { Mesh = ... }`): (line index, table, function, signatures, doc) each."""
+    found = []
+    owner = ""
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if m := re.match(r"local ([A-Za-z0-9_]+) = \{$", line):
+            owner = m.group(1) + "."
+        elif line == "}":
+            owner = ""
+        m = re.match(r"(local |  )([A-Za-z0-9_]+) = \{\} :: \{(.*)$", line)
+        if not m or (m.group(1) == "  " and not owner):
+            i += 1
+            continue
+
+        table = (owner if m.group(1) == "  " else "") + m.group(2)
+        end = i if m.group(3) else i + _balanced_end(["{"] + lines[i + 1:], 0)
+        if end == i:
+            members = [(i, part) for part in _split_top_level(m.group(3).rstrip(", ").removesuffix("}"), ",")]
+        else:
+            members = [(j, lines[j].strip()) for j in range(i + 1, end)]
+        comments: list[str] = []
+        for number, member in members:
+            if member.startswith("---"):
+                comments.append(lines[number].strip()[3:])
+                continue
+            if declared := re.match(r"([A-Za-z0-9_]+): (.*?),?$", member):
+                if signatures := _call_signatures(declared.group(2)):
+                    found.append((number, table, declared.group(1), signatures, _member_doc(comments)))
+            comments = []
+        i = end + 1
+    return found
+
+
 def render_module_doc(path: Path) -> str:
     lines = path.read_text(encoding="utf-8").splitlines()
     name = path.stem
@@ -484,10 +550,14 @@ def render_module_doc(path: Path) -> str:
         body = "\n".join(lines[lines.index("local Enums = {") + 1:lines.index("}")])
         out += ["```lua", "Enums = {", body, "}", "```", ""]
 
-    if functions:
+    class_functions = class_table_functions(lines)
+    if functions or class_functions:
         out += ["### Functions", ""]
         for module, sep, fn, params, ret, doc in functions:
             out.append(f"- `{module}{sep}{fn}({params}){': ' + ret if ret and ret != '()' else ''}`" + (f" - {doc}" if doc else ""))
+        for _, table, fn, signatures, doc in class_functions:
+            calls = " or ".join(f"`{table}.{fn}({params}){': ' + ret if ret != '()' else ''}`" for params, ret in signatures)
+            out.append(f"- {calls}" + (f" - {doc}" if doc else ""))
         out.append("")
     for type_name, base, summary, members in types:
         out += [f"### Type `{type_name}`" + (f" (also everything in `{base}`)" if base else ""), ""]
@@ -515,6 +585,9 @@ def undocumented_functions() -> list[str]:
             if line.startswith("function ") and (number < 2 or not lines[number - 2].startswith("---")):
                 name = line[len("function "):].split("(", 1)[0].split("<", 1)[0]
                 problems.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {name} has no --- comment above it")
+        for index, table, fn, _, doc in class_table_functions(lines):
+            if not doc and fn != "new":  # (what a class makes is told by its type)
+                problems.append(f"{path.relative_to(ROOT).as_posix()}:{index + 1}: {table}.{fn} has no --- comment above it")
     return problems
 
 

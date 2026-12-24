@@ -71,6 +71,13 @@ Attack.life = 1500
 Attack.timerSeconds = 60
 function Attack:initialize() ... self.boss ... end
 
+### Functions
+
+- `BossStep.new(): BossStep`
+- `BossStep.define(base: any, data: StepData): any` or `BossStep.define(data: StepData): any` - A step declared as data: a class built on `base` (BossStep when left out) with those values, and a new() that makes one. `local MidnightReverie = BossStep.define(ExRumiaStep, { title = "Midnight Reverie", life = 300, timer = 60, bonus = 30000 })`
+- `BossScene.new(): BossScene`
+- `BossScene.fight(steps: { BossStep }): { StepResult }` - Plays a boss fight of `steps`, one after the other, in the running task (as a scene: Scene.play(BossScene.fight, steps)), and returns how each step ended, in order.
+
 ### Type `BossStep`
 
 What a step is: set these as fields of the step's class (or in new/initialize), and define initialize and mainLoop.
@@ -895,6 +902,22 @@ local sprite = Objects.Sprite2D.new { drawLayer = "effects", blendMode = BlendMo
 sprite:setTexture("script/foo/foo.png")
 sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
 sprite.position = Types.vec2(x, y)
+
+### Functions
+
+- `Objects.Sprite2D.new(options: ObjectOptions?): Sprite2D`
+- `Objects.Primitive2D.new(options: ObjectOptions?): Primitive2D`
+- `Objects.Primitive3D.new(options: ObjectOptions?): Primitive3D`
+- `Objects.Mesh.new(options: ObjectOptions?): Mesh`
+- `Objects.Mesh.preload(path: string): boolean` - Loads a model now and keeps it until it is unloaded, so that the mesh that loads it later does not stall a frame; true if it loaded.
+- `Objects.Mesh.preloadAsync(path: string): AssetLoad.AssetLoad` - The same on a worker thread, so the game keeps running meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the model loaded.
+- `Objects.Mesh.unload(path: string)` - Lets go of a model kept by preload, preloadAsync or load. The meshes that show it stay as they are.
+- `Objects.SpriteList2D.new(options: ObjectOptions?): SpriteList2D`
+- `Objects.Sprite3D.new(options: ObjectOptions?): Sprite3D`
+- `Objects.Trajectory3D.new(options: ObjectOptions?): Trajectory3D`
+- `Objects.ParticleList2D.new(options: ObjectOptions?): ParticleList2D`
+- `Objects.ParticleList3D.new(options: ObjectOptions?): ParticleList3D`
+- `Objects.Text.new(options: ObjectOptions?): Text`
 
 ### Type `DanmakufuObject`
 
