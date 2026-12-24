@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include "Core/Stream.hpp"
 #include "ScriptCore/BinaryIO.hpp"
 #include "ScriptCore/Deflate.hpp"
 #include "TestSupport.hpp"
@@ -134,4 +135,22 @@ TEST_CASE("deflate: fewer bytes than the stream holds are returned, the rest ign
   const Option<Vec<byte>> head = inflateRaw(deflateRaw(data), 100);
   REQUIRE(head.has_value());
   CHECK(*head == Vec<byte>(data.begin(), data.begin() + 100));
+}
+
+TEST_CASE("stream: a position counts from the start, in a file as in memory") {
+  const TempDir dir;
+  const Vec<byte> data = bytesOf({10, 11, 12, 13, 14});
+  writeFile(dir / "data.bin", data);
+
+  FileInputStream file{dir / "data.bin"};
+  MemoryStream memory{data};
+  for (Stream *stream : {static_cast<Stream *>(&file), static_cast<Stream *>(&memory)}) {
+    CHECK(stream->readByte() == byte{10});
+    CHECK(stream->readByte() == byte{11});
+    stream->position(0);
+    CHECK(stream->readByte() == byte{10});
+    stream->position(3);
+    CHECK(stream->position() == 3);
+    CHECK(stream->readByte() == byte{13});
+  }
 }

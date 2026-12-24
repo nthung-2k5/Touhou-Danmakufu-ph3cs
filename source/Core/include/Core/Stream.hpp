@@ -169,7 +169,7 @@ public:
     if (mStream) mStream.Flush();
   }
 
-  void position(const isize position) override { mStream.Seek(position, SDL::IO_SEEK_CUR); }
+  void position(const isize position) override { mStream.Seek(position, SDL::IO_SEEK_SET); }
 
   usize length() const override { return fs::file_size(mPath); }
 
