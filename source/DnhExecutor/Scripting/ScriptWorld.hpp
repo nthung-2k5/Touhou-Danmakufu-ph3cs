@@ -43,9 +43,13 @@ public:
   // Makes the stage. Idempotent.
   void initialize() { mHarness.initialize(); }
 
-  // A fresh start for the next script (Stg_ResetStage, a stage scene ending): every object and sound
-  // the scripts made goes, the render priorities they hid come back, the camera and fog return to
-  // their defaults, every sound stops, and a new, empty stage is made.
+  // A fresh start for the next stage (Stg_ResetStage: a stage a package started has ended): every object and sound object the
+  // scripts made goes, the render priorities they hid come back, the camera and fog return to their defaults, every sound stops,
+  // and a new, empty stage is made. The sound files the scripts preloaded stay: the package may have loaded them for all its stages.
+  void resetStage();
+
+  // A fresh start for the next script (a stage scene closing): resetStage(), and the preloaded sound files go too, as the script
+  // that would unload them is gone.
   void reset();
 };
 } // namespace danmakufu

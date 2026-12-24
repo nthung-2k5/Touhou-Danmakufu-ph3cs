@@ -52,7 +52,7 @@ public sealed partial class Sound : IDisposable
         return handle < 0 ? null : new Sound(handle, division);
     }
 
-    /// <summary>LoadSound: loads a file now, so that a later <see cref="Create"/> or <see cref="PlaySe"/> does not read the disk. False if it could not be loaded.</summary>
+    /// <summary>LoadSound: loads a file now, so that a later <see cref="Create"/> or <see cref="PlaySe"/> does not read the disk. It stays loaded until <see cref="Unload"/> or until the script closes; a stage that a package started may end meanwhile. False if it could not be loaded.</summary>
     public static bool Preload(string path) => Dnh_Sound_Preload(path) != 0;
 
     /// <summary>

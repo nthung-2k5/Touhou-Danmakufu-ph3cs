@@ -34,10 +34,13 @@ public:
   [[nodiscard]] PreloadState preloadState(const String &path) const;
   void unload(const String &path);
 
+  // Every sound object goes; the preloaded files stay
+  void clearPlayers() { mPlayers.clear(); }
+
   // Must run before AssetRegistry::shutdown() (players hold MIX_Tracks of the manager's mixer and
   // sources hold MIX_Audio). ScriptWorld::reset() and ~ScriptWorld() call it.
   void clear() {
-    mPlayers.clear();
+    clearPlayers();
     mPreloaded.clear();
     mBackground.clear();
   }

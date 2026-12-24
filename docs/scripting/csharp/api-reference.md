@@ -12058,7 +12058,7 @@ PlaySE: plays a file once as a sound effect. False if it could not be played.
 public static bool Preload(string path)
 ```
 
-LoadSound: loads a file now, so that a later [`Create`](#sound-create) or [`PlaySe`](#sound-playse) does not read the disk. False if it could not be loaded.
+LoadSound: loads a file now, so that a later [`Create`](#sound-create) or [`PlaySe`](#sound-playse) does not read the disk. It stays loaded until [`Unload`](#sound-unload) or until the script closes; a stage that a package started may end meanwhile. False if it could not be loaded.
 
 <a id="sound-preloadasync"></a>
 

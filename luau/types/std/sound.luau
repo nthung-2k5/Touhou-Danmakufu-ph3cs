@@ -54,7 +54,7 @@ export type SoundObject = {
   bytesPerSample: number,
 }
 
---- Preloads a file so playing it later does not read the disk; true if it loaded.
+--- Preloads a file so playing it later does not read the disk; true if it loaded. It stays loaded until unload() or until the script closes (a stage that a package started may end meanwhile).
 function Sound.preload(path: string): boolean return true end
 --- The same on a worker thread, so the game keeps running meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the file loaded. Playing a file that is still on its way waits for it.
 function Sound.preloadAsync(path: string): AssetLoad.AssetLoad return nil :: any end

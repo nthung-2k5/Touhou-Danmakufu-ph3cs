@@ -4,14 +4,19 @@
 
 using namespace danmakufu;
 
-void ScriptWorld::reset() {
+void ScriptWorld::resetStage() {
   mObjects.clear();
   Dnh_ClearRenderPriorityVisibility();
   Dnh_ResetCameraAndFog();
   AudioManager::instance().stopAll();
-  mSounds.clear();
+  mSounds.clearPlayers();
   mHarness.shutdown();
   mHarness.initialize();
+}
+
+void ScriptWorld::reset() {
+  resetStage();
+  mSounds.clear();
 }
 
 ScriptWorld::~ScriptWorld() {

@@ -1622,7 +1622,7 @@ int32_t Stg_Replay_CheckPrograms(const uint8_t *record, const int32_t count, con
 
 int32_t Stg_Replay_IsExhausted() { return Input::instance().replayExhausted() ? 1 : 0; }
 
-void Stg_ResetStage() { engine().scriptWorld().reset(); }
+void Stg_ResetStage() { engine().scriptWorld().resetStage(); }
 
 void Stg_SetStgFrame(const int32_t left, const int32_t top, const int32_t right, const int32_t bottom) {
   StgStageController *stage = currentStage();

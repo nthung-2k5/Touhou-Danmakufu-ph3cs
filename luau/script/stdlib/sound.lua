@@ -11,7 +11,8 @@ Sound.Division = { Bgm = 0, Se = 1, Voice = 2 }
 -- The file formats a sound object reports (SoundObject.format).
 Sound.Format = { Unknown = 0, Wave = 1, Ogg = 2, Mp3 = 3, Flac = 4, Opus = 5 }
 
--- Preloads a file so playing it later does not read the disk; true if it loaded.
+-- Preloads a file so playing it later does not read the disk; true if it loaded. It stays loaded until unload() or until the script closes
+-- (a stage that a package started may end meanwhile).
 function Sound.preload(path) return native.Dnh_Sound_Preload(path) ~= 0 end
 
 -- The same on a worker thread, so the game keeps running meanwhile. Returns the load (@std/assetload), a waitable: `Flow.await(load)`

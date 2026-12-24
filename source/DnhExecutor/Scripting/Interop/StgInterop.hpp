@@ -308,8 +308,9 @@ DNH_INTEROP_API int32_t Stg_GetPlayerObjectID();
 DNH_INTEROP_API void Stg_GetStgFrame(int32_t *out4);
 DNH_INTEROP_API void Stg_SetStgFrame(int32_t left, int32_t top, int32_t right, int32_t bottom);
 
-// Throws away everything a stage created - render objects, sounds, shots/enemies/items/the player - and starts the
-// stage machinery afresh (what leaving a stage inside a package script needs; StageScene does the same on exit).
+// Throws away everything a stage created - render objects, sound objects, shots/enemies/items/the player - and starts the
+// stage machinery afresh (what leaving a stage inside a package script needs). Preloaded files stay; StageScene, on exit, lets go
+// of the preloaded sounds too.
 DNH_INTEROP_API void Stg_ResetStage();
 
 // The stage's random generator seed (what a replay has to store and restore).

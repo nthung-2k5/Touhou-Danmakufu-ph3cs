@@ -251,6 +251,10 @@ Flow.all(boss, music)                                   -- then music:succeeded(
 A load is not a task: a race that drops it does not stop it. How many frames it takes differs from run to run, so load before the stage
 starts (in the package), or let nothing in the game depend on when it is done; otherwise a replay will not play back the same.
 
+Preloaded files stay in memory when a stage that a package started ends, so a package can load what all its stages need once. Sounds are
+let go of by `Sound.unload`, or when the package itself closes; textures and models only by their `unload`. Everything else goes with the
+stage: every sound stops, and all sound objects and drawn objects are gone, the package's own included.
+
 ### Tweens
 
 A tween changes a value from where it is to a target over a number of frames, along an easing curve. `@std/tween` runs it as a task,

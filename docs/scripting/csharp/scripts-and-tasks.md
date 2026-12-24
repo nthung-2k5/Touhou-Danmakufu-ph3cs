@@ -324,8 +324,8 @@ running that many frames after the player goes out, before it ends or is held.
 
 ## Cleaning up objects
 
-Everything a script creates stays until it is deleted or the stage ends (then the engine removes it all), and dropping the C# variable
-deletes nothing. `obj.Delete()` removes one. The objects a script owns (`Sprite2D`, `Sprite3D`, `SpriteList2D`, `Text`,
+Everything a script creates stays until it is deleted or the stage ends (then the engine removes it all, the objects of the package that
+started the stage included; [preloaded files](the-stage.md#sound) stay), and dropping the C# variable deletes nothing. `obj.Delete()` removes one. The objects a script owns (`Sprite2D`, `Sprite3D`, `SpriteList2D`, `Text`,
 `Primitive2D`/`3D`, `Mesh`, `Trajectory3D`, `ParticleList2D`/`3D`) are also `IDisposable` (`Dispose` is `Delete`), so a task can tie an
 object to its own life: it is deleted when the task ends, **or when the task is stopped** (`CloseScript()`, the stage closing, the script
 unloading), which an explicit `Delete()` at the end of the loop would miss. That goes for every task: a boss step's, those of a script run
