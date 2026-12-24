@@ -10,6 +10,8 @@ target_sources(DnhEngine
     GLDebug.cpp
     GLState.cpp
     GLState.hpp
+    ImageDecode.cpp
+    ImageDecode.hpp
     ImageEncode.cpp
     ImageEncode.hpp
     ShaderTranslator.cpp

@@ -698,7 +698,6 @@ Rc<SDL::Font> TextRenderer::_OpenFont(const String &path, const float size) {
   const String key = fontKey(path, size);
   if (const auto it = mFonts.find(key); it != mFonts.end()) return it->second;
   try {
-    Lock libraryLock(imageLibraryMutex());
     auto font = std::make_shared<SDL::Font>(path, size);
     mFonts.emplace(key, font);
     return font;
@@ -752,7 +751,6 @@ bool TextRenderer::addFontFromFile(const Str path) {
   {
     Lock lock(mFontsLock);
     try {
-      Lock libraryLock(imageLibraryMutex());
       font = std::make_shared<SDL::Font>(stream->baseStream(), 20.0f);
       mFonts.insert_or_assign(fontKey(name, 20.0f), font);
     } catch (...) {

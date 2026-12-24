@@ -5,7 +5,6 @@
 #include "Assets/AssetRegistry.hpp"
 #include "Graphics.hpp"
 
-#include <SDL3_image/SDL_image.h>
 #include "Engine.hpp"
 
 using namespace danmakufu;
@@ -31,63 +30,31 @@ usize Texture::resourceSize() const {
 //****************************************************************************
 // Texture
 //****************************************************************************
-Mutex &danmakufu::imageLibraryMutex() {
-  static Mutex mutex;
-  return mutex;
-}
-
 bool Texture::Loader::loadInBackground() {
-  Lock decodeLock(imageLibraryMutex()); // (see Texture.hpp)
-  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> surface{
-    IMG_Load_IO(mStream->baseStream(), false),
-    SDL_DestroySurface,
-  };
-  if (!surface) {
-    DNH_LOG_ERROR("SDL_image could not load {}: {}", name(), SDL_GetError());
-    return false;
-  }
-
-  const Box<SDL_Surface, decltype(&SDL_DestroySurface)> converted{
-    SDL_ConvertSurface(surface.get(), SDL_PIXELFORMAT_RGBA32),
-    SDL_DestroySurface,
-  };
-  if (!converted) {
-    DNH_LOG_ERROR("SDL_ConvertSurface failed for {}: {}", name(), SDL_GetError());
-    return false;
-  }
-
-  mDecodedWidth = static_cast<u32>(converted->w);
-  mDecodedHeight = static_cast<u32>(converted->h);
-
-  // Repack to tightly-packed rows (the surface pitch may include padding).
-  const size_t rowBytes = static_cast<size_t>(converted->w) * 4;
-  mRawData.resize(rowBytes * static_cast<size_t>(converted->h));
-  for (int y = 0; y < converted->h; ++y) {
-    const auto *src = static_cast<const byte *>(converted->pixels) + static_cast<size_t>(y) * converted->pitch;
-    std::copy_n(src, rowBytes, mRawData.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(y) * rowBytes));
-  }
-
+  Option<DecodedImage> image = decodeImage(*mStream, name());
+  if (!image) return false;
+  mImage = MOVE(*image);
   return true;
 }
 
 bool Texture::Loader::finalizeOnMainThread() {
+  const u32 width = mImage.width, height = mImage.height;
   asset().mType = TextureType::TEXTURE;
-  asset().mWidth = mDecodedWidth;
-  asset().mHeight = mDecodedHeight;
-  asset().mMipLevels = mGenerateMipmap ? static_cast<u32>(std::bit_width(std::max(mDecodedWidth, mDecodedHeight))) : 1;
+  asset().mWidth = width;
+  asset().mHeight = height;
+  asset().mMipLevels = mGenerateMipmap ? static_cast<u32>(std::bit_width(std::max(width, height))) : 1;
 
   GLuint id = 0;
   glCreateTextures(GL_TEXTURE_2D, 1, &id);
   asset().mTexture.reset(id);
 
   glObjectLabel(GL_TEXTURE, id, static_cast<GLsizei>(asset().name().size()), asset().name().c_str());
-  glTextureStorage2D(id, static_cast<GLsizei>(asset().mMipLevels), GL_RGBA8, mDecodedWidth, mDecodedHeight);
-  glTextureSubImage2D(id, 0, 0, 0, mDecodedWidth, mDecodedHeight, GL_RGBA, GL_UNSIGNED_BYTE, mRawData.data());
+  glTextureStorage2D(id, static_cast<GLsizei>(asset().mMipLevels), GL_RGBA8, width, height);
+  glTextureSubImage2D(id, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, mImage.pixels.data());
 
   if (asset().mMipLevels > 1) glGenerateTextureMipmap(id);
 
-  mRawData.clear();
-  mRawData.shrink_to_fit();
+  mImage = {};
   return true;
 }
 
@@ -214,30 +181,13 @@ TextureManager::TextureManager(tf::Executor &executor) : AssetManager{"Texture",
 
 TextureManager &TextureManager::instance() { return engine().graphics().assets().textures(); }
 
-// The lower-case extension, which is what tells the image formats apart
-static String formatOf(const String &path) {
-  String extension = std::filesystem::path{path}.extension().string();
-  ranges::transform(extension, extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  return extension;
-}
-
 Rc<Texture> TextureManager::createFromFile(const String &path, const bool genMipmap) {
   Rc<Texture> tex = getOrCreateFromFile<Texture::Loader>(path, genMipmap);
   assert(!tex || tex->type() == TextureType::TEXTURE); // Should not already exist as a render target
-  if (tex && tex->state() == AssetState::Ready) {
-    Lock lock(mDecodedFormatsMutex);
-    mDecodedFormats.insert(formatOf(path));
-  }
   return tex;
 }
 
 Rc<Texture> TextureManager::createFromFileAsync(const String &path, const bool genMipmap) {
-  bool decoderReady;
-  {
-    Lock lock(mDecodedFormatsMutex);
-    decoderReady = mDecodedFormats.contains(formatOf(path));
-  }
-  if (!decoderReady) return createFromFile(path, genMipmap);
   return getOrCreateFromFileAsync<Texture::Loader>(path, genMipmap);
 }
 

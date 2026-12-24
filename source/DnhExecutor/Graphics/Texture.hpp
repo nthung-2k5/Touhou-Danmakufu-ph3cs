@@ -6,15 +6,12 @@
 #include "Assets/AssetManager.hpp"
 #include "File/FileManager.hpp"
 #include "GL.hpp"
+#include "ImageDecode.hpp"
 #include "Graphics.hpp"
 #include "Engine.hpp"
 
 namespace danmakufu {
 class AssetRegistry;
-
-// Taken around every use of the image and font libraries (SDL_image decoding, SDL_ttf font opening): they share code underneath and
-// do not stand being entered by several threads at once, and the texture preloading runs them on worker threads.
-Mutex &imageLibraryMutex();
 
 enum class TextureType : u8 { TEXTURE, RENDER_TARGET };
 
@@ -93,9 +90,7 @@ public:
 private:
   Rc<Stream> mStream;
   bool mGenerateMipmap;
-  Vec<byte> mRawData; // Only used during loading, released after finalization
-  u32 mDecodedWidth{0};
-  u32 mDecodedHeight{0};
+  DecodedImage mImage; // Only used during loading, released after finalization
 
 protected:
   bool loadInBackground() override;
@@ -163,11 +158,6 @@ class TextureManager final : public AssetManager<Texture> {
 
   Rc<AssetInfoPanel<Texture>> mInfoPanel;
 
-  // The image formats a file has been decoded of on the main thread. The image library sets a format's decoder up the first time that
-  // format is read, which several threads must not do at once: workers only get the formats in here.
-  HashSet<String> mDecodedFormats;
-  Mutex mDecodedFormatsMutex;
-
   static const String TARGET_TRANSITION;
 
   static Vec<AssetColumn<Texture>> infoColumns();
@@ -187,8 +177,7 @@ public:
   Rc<Texture> createFromFile(const String &path, bool genMipmap);
   // Starts decoding the file on a worker thread and returns at once with a texture still in the Loading state (nullptr if the file
   // is missing; the same texture if it is already on its way). The GPU upload happens on the main thread, a little each frame, in
-  // update(); a createFromFile() of the same path meanwhile waits for it. The first file of a format nothing has been loaded of yet
-  // is loaded right now instead (mDecodedFormats).
+  // update(); a createFromFile() of the same path meanwhile waits for it.
   Rc<Texture> createFromFileAsync(const String &path, bool genMipmap);
   Rc<Texture>
   createRenderTarget(const String &name, u32 width = 0U, u32 height = 0U, bool includeDepth = true, u32 samples = 0U);

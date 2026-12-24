@@ -1,6 +1,7 @@
 #include "ImageEncode.hpp"
 
 #include "GL.hpp"
+#include "ImageDecode.hpp"
 #include "Core/Log.hpp"
 
 #include <SDL3/SDL.h>
@@ -55,6 +56,7 @@ Option<Vec<u8>> danmakufu::encodeTextureImage(const Texture &texture, const Opti
     return std::nullopt;
   }
 
+  prepareImageLibrary();
   bool saved = false;
   switch (format) {
   case ImageFormat::Bmp:

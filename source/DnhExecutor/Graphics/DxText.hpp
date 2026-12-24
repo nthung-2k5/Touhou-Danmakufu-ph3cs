@@ -523,7 +523,7 @@ protected:
   // The open fonts, shared by every Text: one SDL::Font per font file and size, opened the first time a text asks for it and kept
   // (a game uses a handful). A text never changes its font's state outside mLock: measuring and drawing apply the text's own
   // size and style first (applyStyle in DxText.cpp). Keyed by size too, because SDL_ttf drops its glyph cache whenever a font's
-  // size changes. Lock order: mFontsLock, then imageLibraryMutex().
+  // size changes.
   Mutex mFontsLock;
   HashMap<String, Rc<SDL::Font>> mFonts;
   Option<String> mDefaultFontPath; // resolved once; empty when no usable font was found
