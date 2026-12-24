@@ -1,8 +1,8 @@
 namespace Danmakufu.Host;
 
 /// <summary>
-/// A file being loaded in the background: what <see cref="Texture.PreloadAsync"/> and <see cref="Sound.PreloadAsync"/> return. The load
-/// goes on whether or not anything waits for it, and is not a task: stopping the task that waits does not stop it.
+/// A file being loaded in the background: what <see cref="Texture.PreloadAsync"/>, <see cref="Sound.PreloadAsync"/> and
+/// <see cref="Mesh.PreloadAsync"/> return. The load goes on whether or not anything waits for it, and is not a task: stopping the task that waits does not stop it.
 /// <code>
 /// AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
 /// if (!await boss) { /* missing or broken */ }     // in an async DanmakuTask

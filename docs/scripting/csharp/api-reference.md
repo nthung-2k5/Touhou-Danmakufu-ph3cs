@@ -186,7 +186,7 @@ public sealed class AssetLoad
 
 **Class**
 
-A file being loaded in the background: what [`Texture.PreloadAsync`](#texture-preloadasync) and [`Sound.PreloadAsync`](#sound-preloadasync) return. The load goes on whether or not anything waits for it, and is not a task: stopping the task that waits does not stop it.
+A file being loaded in the background: what [`Texture.PreloadAsync`](#texture-preloadasync), [`Sound.PreloadAsync`](#sound-preloadasync) and [`Mesh.PreloadAsync`](#mesh-preloadasync) return. The load goes on whether or not anything waits for it, and is not a task: stopping the task that waits does not stop it.
 
 ```csharp
 AssetLoad boss = Texture.PreloadAsync(ScriptDirectory + "boss.png");
@@ -6061,6 +6061,26 @@ public static bool Preload(string path)
 ```
 
 Loads a model now and keeps it, so that the mesh that asks for it later does not stall a frame. False if it cannot.
+
+<a id="mesh-preloadasync"></a>
+
+#### PreloadAsync
+
+```csharp
+public static AssetLoad PreloadAsync(string path)
+```
+
+Starts loading a model in the background: it is read, and its pictures are decoded, on a worker thread, so the game keeps running. Wait for the load that is returned before using the model (a [`Load`](#mesh-load) of it earlier still works, but its frame waits for the file); it also says whether the model could be loaded. Asking for a model that is already loaded or on its way is harmless.
+
+<a id="mesh-unload"></a>
+
+#### Unload
+
+```csharp
+public static void Unload(string path)
+```
+
+Lets go of a model kept by [`Preload`](#mesh-preload), [`PreloadAsync`](#mesh-preloadasync) or [`Load`](#mesh-load). The meshes that show it stay as they are.
 
 <a id="motion"></a>
 

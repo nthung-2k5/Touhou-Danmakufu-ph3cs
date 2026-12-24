@@ -29,7 +29,7 @@ endforeach()
 set(folder "${WORKDIR}/script/_test_${NAME}")
 file(REMOVE_RECURSE "${folder}")
 file(COPY "${SOURCE}/" DESTINATION "${folder}" FILES_MATCHING PATTERN "*.lua" PATTERN "*.txt" PATTERN "*.png"
-     PATTERN "*.bullet" PATTERN "*.wav")
+     PATTERN "*.bullet" PATTERN "*.wav" PATTERN "*.obj" PATTERN "*.mtl" PATTERN "*.glb")
 
 file(REMOVE "${REPORT}")
 execute_process(

@@ -75,6 +75,7 @@ public:
 };
 
 class EngineIOSystem final : public Assimp::IOSystem {
+  const FileManager &mFiles;
   String mMainName;
   Rc<Stream> mMainStream;
 
@@ -85,14 +86,15 @@ class EngineIOSystem final : public Assimp::IOSystem {
     }
 
     try {
-      return engine().files().getFileStream(path);
+      return mFiles.getFileStream(path);
     } catch (const std::exception &) {
       return nullptr;
     }
   }
 
 public:
-  EngineIOSystem(String mainName, Rc<Stream> mainStream) : mMainName{MOVE(mainName)}, mMainStream{MOVE(mainStream)} {}
+  EngineIOSystem(const FileManager &files, String mainName, Rc<Stream> mainStream)
+      : mFiles{files}, mMainName{MOVE(mainName)}, mMainStream{MOVE(mainStream)} {}
 
   bool Exists(const char *path) const override { return open(path) != nullptr; }
 
@@ -111,9 +113,12 @@ public:
 //****************************************************************************
 // Mesh::Loader
 //****************************************************************************
+Mesh::Loader::Loader(const Rc<Mesh> &asset, const Rc<Stream> &stream)
+    : AssetLoader{asset}, mStream{stream}, mFiles{engine().files()}, mTextures{TextureManager::instance()} {}
+
 bool Mesh::Loader::loadInBackground() {
   Assimp::Importer importer;
-  importer.SetIOHandler(new EngineIOSystem(name(), mStream));
+  importer.SetIOHandler(new EngineIOSystem(mFiles, name(), mStream));
 
   // ConvertToLeftHanded matches the old .mqo pipeline's manual Z-negation (D3D9's left-handed
   // convention) - implies FlipWindingOrder and FlipUVs. Triangulate/JoinIdenticalVertices are
@@ -161,6 +166,7 @@ MeshBucket Mesh::Loader::buildBucket(
   const aiScene &scene, const aiMesh &mesh, const mat4 &transform, const String &baseDirectory
 ) {
   MeshBucket bucket;
+  mBucketPictures.emplace_back();
 
   const mat3 normalMatrix = glm::inverseTranspose(mat3{transform});
 
@@ -205,64 +211,118 @@ MeshBucket Mesh::Loader::buildBucket(
   }
 
   if (mesh.mMaterialIndex < scene.mNumMaterials) {
-    bucket.texture = resolveMaterialTexture(scene, *scene.mMaterials[mesh.mMaterialIndex], baseDirectory);
+    mBucketPictures.back() = materialPicture(scene, *scene.mMaterials[mesh.mMaterialIndex], baseDirectory);
   }
 
   return bucket;
 }
 
-Rc<Texture>
-Mesh::Loader::resolveMaterialTexture(const aiScene &scene, const aiMaterial &material, const String &baseDirectory) {
+Option<usize>
+Mesh::Loader::materialPicture(const aiScene &scene, const aiMaterial &material, const String &baseDirectory) {
   aiString texPath;
   const bool hasTexture = material.GetTexture(aiTextureType_BASE_COLOR, 0, &texPath) == aiReturn_SUCCESS ||
                           material.GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == aiReturn_SUCCESS;
-  if (!hasTexture || texPath.length == 0) return nullptr;
-
-  const Str rawPath{texPath.C_Str()};
+  if (!hasTexture || texPath.length == 0) return None;
 
   // Embedded texture ("*N" indexes scene.mTextures) - common for glTF/.glb/.fbx exports that
   // pack images into the model file itself instead of referencing an external file.
-  if (rawPath.starts_with('*')) {
-    int index;
-    if (auto [ptr, ec] = std::from_chars(rawPath.data() + 1, rawPath.data() + rawPath.size(), index);
-        ec != std::errc{} || index < 0 || static_cast<unsigned>(index) >= scene.mNumTextures)
-      return nullptr;
+  const Str rawPath{texPath.C_Str()};
+  const bool embedded = rawPath.starts_with('*');
 
-    const aiTexture &embedded = *scene.mTextures[index];
-    const String embeddedName = std::format("{}#{}", name(), index);
-
-    if (embedded.mHeight == 0) {
-      // Compressed image data (PNG/JPG/...); mWidth holds the byte length in this case.
-      const auto *bytes = reinterpret_cast<const byte *>(embedded.pcData);
-      const auto stream = std::make_shared<MemoryStream>(Vec<byte>(bytes, bytes + embedded.mWidth));
-      return TextureManager::instance().createFromStream(embeddedName, stream, true);
+  String pictureName;
+  if (embedded) {
+    pictureName = std::format("{}#{}", name(), rawPath.substr(1));
+  } else {
+    // External file, referenced relative to the mesh file's own directory.
+    String relativePath = PathProperty::ReplaceYenToSlash(String{rawPath});
+    if (relativePath.find(':') != String::npos || relativePath.starts_with('/')) {
+      // Some exporters bake an absolute/drive-rooted path in; sanitize() would reject that anyway,
+      // so fall back to just the filename, resolved relative to the mesh's own directory.
+      relativePath = PathProperty::GetFileName(relativePath);
     }
 
-    // Uncompressed texel array.
-    Vec<u8> pixels(static_cast<size_t>(embedded.mWidth) * embedded.mHeight * 4);
-    for (size_t i = 0; i < static_cast<size_t>(embedded.mWidth) * embedded.mHeight; ++i) {
-      const auto &[b, g, r, a] = embedded.pcData[i];
-      pixels[i * 4 + 0] = r;
-      pixels[i * 4 + 1] = g;
-      pixels[i * 4 + 2] = b;
-      pixels[i * 4 + 3] = a;
+    const Option<String> path = Path::sanitize(PathProperty::GetUnique(baseDirectory + relativePath));
+    if (!path) {
+      DNH_LOG_ERROR("Mesh: Invalid texture path [{}] in [{}]", rawPath, name());
+      return None;
     }
-    return TextureManager::instance().createFromPixels(embeddedName, embedded.mWidth, embedded.mHeight, MOVE(pixels));
+    pictureName = *path;
   }
 
-  // External file, referenced relative to the mesh file's own directory.
-  // (Pre-existing typo fixed in passing: PathProperty::ReplaceYenToSlash, not Path::ReplaceYenToSlash
-  // - the latter doesn't exist on Core/Path.hpp's Path class.)
-  String relativePath = PathProperty::ReplaceYenToSlash(String{rawPath});
-  if (relativePath.find(':') != String::npos || relativePath.starts_with('/')) {
-    // Some exporters bake an absolute/drive-rooted path in; sanitize() would reject that anyway,
-    // so fall back to just the filename, resolved relative to the mesh's own directory.
-    relativePath = PathProperty::GetFileName(relativePath);
+  // Materials often share a picture
+  if (const auto it = ranges::find(mPictures, pictureName, &Picture::name); it != mPictures.end()) {
+    return static_cast<usize>(it - mPictures.begin());
   }
 
-  const String fullPath = PathProperty::GetUnique(baseDirectory + relativePath);
-  const Rc<Texture> texture = TextureManager::instance().createFromFile(fullPath, true);
-  return (!texture || texture->state() == AssetState::Error) ? nullptr : texture;
+  Option<Picture> picture = embedded ? readEmbedded(scene, rawPath.substr(1), pictureName) : readFile(pictureName);
+  if (!picture) return None;
+  mPictures.push_back(MOVE(*picture));
+  return mPictures.size() - 1;
+}
+
+Option<Mesh::Loader::Picture>
+Mesh::Loader::readEmbedded(const aiScene &scene, const Str reference, String pictureName) const {
+  int index;
+  if (auto [ptr, ec] = std::from_chars(reference.data(), reference.data() + reference.size(), index);
+      ec != std::errc{} || index < 0 || static_cast<unsigned>(index) >= scene.mNumTextures)
+    return None;
+
+  const aiTexture &embedded = *scene.mTextures[index];
+  Picture picture{.name = MOVE(pictureName), .image = None, .stream = nullptr};
+
+  if (embedded.mHeight == 0) {
+    // Compressed image data (PNG/JPG/...); mWidth holds the byte length in this case.
+    const auto *bytes = reinterpret_cast<const byte *>(embedded.pcData);
+    picture.stream = std::make_shared<MemoryStream>(Vec<byte>(bytes, bytes + embedded.mWidth));
+    if (mTextures.has(picture.name)) return picture;
+
+    picture.image = decodeImage(*picture.stream, picture.name);
+    if (!picture.image) return None;
+    return picture;
+  }
+
+  // Uncompressed texel array.
+  DecodedImage image{.width = embedded.mWidth, .height = embedded.mHeight, .pixels = {}};
+  image.pixels.reserve(static_cast<size_t>(embedded.mWidth) * embedded.mHeight * 4);
+  for (size_t i = 0; i < static_cast<size_t>(embedded.mWidth) * embedded.mHeight; ++i) {
+    const auto &[b, g, r, a] = embedded.pcData[i];
+    for (const u8 channel : {r, g, b, a})
+      image.pixels.push_back(static_cast<byte>(channel));
+  }
+  picture.image = MOVE(image);
+  picture.mipmap = false;
+  return picture;
+}
+
+Option<Mesh::Loader::Picture> Mesh::Loader::readFile(const String &path) const {
+  Picture picture{.name = path, .image = None, .stream = nullptr};
+  if (mTextures.has(path)) return picture;
+
+  const Rc<Stream> stream = mFiles.getFileStream(path); // (it logs a missing file)
+  if (!stream) return None;
+  picture.image = decodeImage(*stream, path);
+  if (!picture.image) return None;
+  return picture;
+}
+
+bool Mesh::Loader::finalizeStepOnMainThread() {
+  if (mPictureTextures.size() == mPictures.size()) return false;
+
+  Picture &picture = mPictures[mPictureTextures.size()];
+  Rc<Texture> texture = picture.image    ? mTextures.createFromImage(picture.name, MOVE(*picture.image), picture.mipmap)
+                        : picture.stream ? mTextures.createFromStream(picture.name, picture.stream, true)
+                                         : mTextures.createFromFile(picture.name, true);
+  // A model is drawn without a picture that cannot be loaded
+  if (texture && texture->state() == AssetState::Error) texture = nullptr;
+  mPictureTextures.push_back(MOVE(texture));
+  return mPictureTextures.size() < mPictures.size();
+}
+
+bool Mesh::Loader::finalizeOnMainThread() {
+  for (usize i = 0; i < asset().mBuckets.size(); ++i) {
+    if (const Option<usize> picture = mBucketPictures[i]) asset().mBuckets[i].texture = mPictureTextures[*picture];
+  }
+  return true;
 }
 
 //****************************************************************************
@@ -271,9 +331,7 @@ Mesh::Loader::resolveMaterialTexture(const aiScene &scene, const aiMaterial &mat
 MeshManager &MeshManager::instance() { return engine().graphics().assets().meshes(); }
 
 Rc<Mesh> MeshManager::createFromFile(const String &path) {
-  // Assimp's ReadFileFromMemory hint wants the extension without the leading dot.
-  String extension = PathProperty::GetFileExtension(path);
-  if (!extension.empty() && extension.front() == '.') extension.erase(0, 1);
-
-  return getOrCreateFromFile<Mesh::Loader>(path, extension);
+  return getOrCreateFromFile<Mesh::Loader>(path);
 }
+
+Rc<Mesh> MeshManager::createFromFileAsync(const String &path) { return getOrCreateFromFileAsync<Mesh::Loader>(path); }

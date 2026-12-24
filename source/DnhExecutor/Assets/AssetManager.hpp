@@ -263,16 +263,17 @@ protected:
         const bool loaded = loader->load(); // Stage 1, this worker thread
 
         if (loaded) {
+          asset.reset(); // the loader has it: if this were the last reference, the GPU objects would be freed on this thread
           Lock lock(mQueueMutex);
           mPendingFinalization.emplace_back(MOVE(loader));
           return;
         }
       } catch (const std::exception &e) {
         DNH_LOG_ERROR("Asset [{}]: exception during background load: {}", key, e.what());
-        asset->state(AssetState::Error);
+        if (asset) asset->state(AssetState::Error);
       } catch (...) {
         DNH_LOG_ERROR("Asset [{}]: unknown exception during background load", key);
-        asset->state(AssetState::Error);
+        if (asset) asset->state(AssetState::Error);
       }
 
       // Reached only on a false/thrown load(): no loader was queued for update() to drain,
@@ -320,6 +321,14 @@ public:
   Rc<T> find(const String &key) const {
     Lock lock(mCacheMutex);
     return lookupLocked(key);
+  }
+
+  // Whether `key` is cached or being loaded. For any thread: unlike find() it never holds the asset, whose last reference must not be
+  // dropped off the main thread.
+  bool has(const String &key) const {
+    Lock lock(mCacheMutex);
+    const auto it = mCache.find(key);
+    return mInFlight.contains(key) || (it != mCache.end() && !it->second.expired());
   }
 
   // Point-in-time list of every currently-live cached asset, safe to iterate without
@@ -371,7 +380,7 @@ public:
   enum class DrainMode { Budgeted, Everything };
 
   // Finalizing is a GPU upload: with a lot of preloads finishing at once, doing them all in one frame would freeze the screen,
-  // so a frame finalizes for about this long (and always at least one).
+  // so a frame finalizes for about this long (and always at least one, or one step of one: AssetLoader::finalizeStep).
   static constexpr auto kFinalizeBudget = std::chrono::microseconds(3000);
 
   void update() override { update(DrainMode::Budgeted); }
@@ -385,9 +394,11 @@ public:
 
     const auto started = std::chrono::steady_clock::now();
     usize done = 0;
-    for (; done < pending.size(); ++done) {
-      if (done > 0 && mode == DrainMode::Budgeted && std::chrono::steady_clock::now() - started >= kFinalizeBudget) break;
+    for (bool first = true; done < pending.size(); first = false) {
+      if (!first && mode == DrainMode::Budgeted && std::chrono::steady_clock::now() - started >= kFinalizeBudget) break;
       Box<AssetLoader<T>> &loader = pending[done];
+      if (loader && loader->finalizeStep()) continue; // it has more to do, in this frame or the next
+      ++done;
       if (!loader) continue;
 
       const String key = loader->name();

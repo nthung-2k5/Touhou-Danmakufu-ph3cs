@@ -28,6 +28,10 @@ protected:
   // thread. Returns true on success, false on error.
   virtual bool finalizeOnMainThread() = 0;
 
+  // One piece of the main-thread work, for a loader with a lot of it (the pictures of a model); true while there is more. Runs before
+  // finalizeOnMainThread(), over several frames for a background load, so that no single frame does it all.
+  virtual bool finalizeStepOnMainThread() { return false; }
+
   virtual void fallback() = 0;
 
 public:
@@ -60,10 +64,15 @@ public:
     return true;
   }
 
+  // Does a piece of what finalize() has to do; true while there is more, which finalize() does if it is called now
+  bool finalizeStep() { return mAsset->state() == AssetState::Loaded && finalizeStepOnMainThread(); }
+
   bool finalize() {
     if (mAsset->state() != AssetState::Loaded) {
       return false;
     }
+
+    while (finalizeStepOnMainThread()) {}
 
     if (!finalizeOnMainThread()) {
       mAsset->state(AssetState::Error);

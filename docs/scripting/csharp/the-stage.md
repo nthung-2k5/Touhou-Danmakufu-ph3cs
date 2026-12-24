@@ -301,6 +301,8 @@ One load is `yield return boss.Done;`, or `if (!await boss)` in an `async Danmak
 waits for it stops. How many frames it takes differs from run to run, so load before the stage starts (in the package), or let nothing in
 the game depend on when it is done; otherwise a replay will not play back the same.
 
+3D models work the same way: `Mesh.PreloadAsync(path)`, `Mesh.Preload(path)` and `Mesh.Unload(path)`. A model's pictures are loaded with it.
+
 `Texture.Size(path)` is the old `GetTextureWidth` / `GetTextureHeight`; `Texture.Save` and `Texture.Encode` write a texture or render
 target to a file or to bytes.
 

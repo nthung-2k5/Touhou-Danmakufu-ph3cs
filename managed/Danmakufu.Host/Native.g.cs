@@ -521,6 +521,27 @@ internal static unsafe partial class Native
         fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
             return Fn_Dnh_Mesh_Preload(p_pathUtf8);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Mesh_PreloadAsync;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Mesh_PreloadAsync(string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Dnh_Mesh_PreloadAsync(p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Mesh_PreloadState;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Mesh_PreloadState(string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            return Fn_Dnh_Mesh_PreloadState(p_pathUtf8);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, void> Fn_Dnh_Mesh_Unload;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Mesh_Unload(string pathUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            Fn_Dnh_Mesh_Unload(p_pathUtf8);
+    }
     private static delegate* unmanaged[Cdecl]<byte*, int> Fn_Dnh_Texture_PreloadAsync;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Texture_PreloadAsync(string pathUtf8)

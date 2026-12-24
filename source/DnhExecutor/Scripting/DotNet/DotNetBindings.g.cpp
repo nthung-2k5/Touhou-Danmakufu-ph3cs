@@ -92,6 +92,9 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Object_SetTexture", reinterpret_cast<void *>(&Dnh_Object_SetTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_Preload", reinterpret_cast<void *>(&Dnh_Texture_Preload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_Preload", reinterpret_cast<void *>(&Dnh_Mesh_Preload));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_PreloadAsync", reinterpret_cast<void *>(&Dnh_Mesh_PreloadAsync));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_PreloadState", reinterpret_cast<void *>(&Dnh_Mesh_PreloadState));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Mesh_Unload", reinterpret_cast<void *>(&Dnh_Mesh_Unload));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadAsync", reinterpret_cast<void *>(&Dnh_Texture_PreloadAsync));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadState", reinterpret_cast<void *>(&Dnh_Texture_PreloadState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Texture_PreloadPending", reinterpret_cast<void *>(&Dnh_Texture_PreloadPending));

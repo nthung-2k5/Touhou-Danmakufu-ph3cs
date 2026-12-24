@@ -14,7 +14,9 @@ return {
     local boss = Texture.loadAsync("script/demo/boss.png")
     local theme = Sound.preloadAsync("script/demo/theme.ogg")
     if not Flow.await(boss) then print("no picture: " .. boss.path) end
-    Flow.all(boss, theme)
+    local model = Objects.Mesh.preloadAsync("script/demo/stage.glb")
+    Flow.all(boss, theme, model)
+    if not model:succeeded() then Objects.Mesh.unload(model.path) end
     print(theme:isDone(), theme:succeeded(), Texture.pending())
 
     local music = Sound.create("script/demo/theme.ogg", Sound.Division.Bgm)

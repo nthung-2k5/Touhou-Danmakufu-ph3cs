@@ -7,6 +7,7 @@
 --   sprite.position = Types.vec3(x, y, 0)
 --
 -- Properties are cached here: reading one gives back what was last set (the engine has no getter for most of them).
+local AssetLoad = require("@std/assetload")
 local Class = require("@std/class")
 local Types = require("@std/types")
 local Enums = require("@std/enums")
@@ -518,6 +519,19 @@ function Mesh.new(options) return make(Mesh, native.Dnh_Mesh_Create(), options) 
 
 -- Loads the model (glTF 2 or .glb, .fbx, .obj); true if it loaded. Its textures come from the model file itself.
 function Mesh:load(path) return native.Dnh_Mesh_Load(self.handle, path) ~= 0 end
+
+-- Loads a model now and keeps it until it is unloaded, so that the mesh that loads it later does not stall a frame; true if it loaded.
+function Mesh.preload(path) return native.Dnh_Mesh_Preload(path) ~= 0 end
+
+-- The same on a worker thread, so the game keeps running meanwhile: the model is read and its pictures are decoded there. Returns the
+-- load (@std/assetload), a waitable: `Flow.await(load)` gives whether the model loaded. Asking for a model again is harmless.
+function Mesh.preloadAsync(path)
+  native.Dnh_Mesh_PreloadAsync(path)
+  return AssetLoad.new(path, native.Dnh_Mesh_PreloadState)
+end
+
+-- Lets go of a model kept by preload, preloadAsync or load. The meshes that show it stay as they are.
+function Mesh.unload(path) native.Dnh_Mesh_Unload(path) end
 
 -- ObjMesh_SetCoordinate2D: the model is placed like a sprite (pixels of its layer, y running down) instead of in the 3D world.
 property(Mesh, "coordinate2D", nil, function(self, value) native.Dnh_Mesh_SetCoordinate2D(self.handle, flag(value)) end)

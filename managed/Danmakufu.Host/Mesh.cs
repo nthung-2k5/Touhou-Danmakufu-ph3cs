@@ -18,6 +18,23 @@ public sealed partial class Mesh : DanmakufuObject
     /// <summary>Loads a model now and keeps it, so that the mesh that asks for it later does not stall a frame. False if it cannot.</summary>
     public static bool Preload(string path) => Dnh_Mesh_Preload(path) != 0;
 
+    /// <summary>
+    /// Starts loading a model in the background: it is read, and its pictures are decoded, on a worker thread, so the game keeps running.
+    /// Wait for the load that is returned before using the model (a <see cref="Load"/> of it earlier still works, but its frame waits for
+    /// the file); it also says whether the model could be loaded. Asking for a model that is already loaded or on its way is harmless.
+    /// </summary>
+    public static AssetLoad PreloadAsync(string path)
+    {
+        Dnh_Mesh_PreloadAsync(path);
+        return new AssetLoad(path, Dnh_Mesh_PreloadState);
+    }
+
+    /// <summary>
+    /// Lets go of a model kept by <see cref="Preload"/>, <see cref="PreloadAsync"/> or <see cref="Load"/>. The meshes that show it stay as
+    /// they are.
+    /// </summary>
+    public static void Unload(string path) => Dnh_Mesh_Unload(path);
+
     /// <summary>ObjMesh_SetCoordinate2D: placed like a sprite - pixels of its layer, y down - instead of in the 3D world. False at first.</summary>
     public bool Coordinate2D
     {

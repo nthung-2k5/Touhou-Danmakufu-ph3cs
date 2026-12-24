@@ -590,6 +590,26 @@ static int l_Dnh_Mesh_Preload(lua_State *L) {
   return 1;
 }
 
+static int l_Dnh_Mesh_PreloadAsync(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Mesh_PreloadAsync(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_PreloadState(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Mesh_PreloadState(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_Unload(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  Dnh_Mesh_Unload(pathUtf8);
+  return 0;
+}
+
 static int l_Dnh_Texture_PreloadAsync(lua_State *L) {
   const char *pathUtf8 = luau::checkCString(L, 1);
   const int32_t result = Dnh_Texture_PreloadAsync(pathUtf8);
@@ -4171,6 +4191,9 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Object_SetTexture", l_Dnh_Object_SetTexture},
   {"Dnh_Texture_Preload", l_Dnh_Texture_Preload},
   {"Dnh_Mesh_Preload", l_Dnh_Mesh_Preload},
+  {"Dnh_Mesh_PreloadAsync", l_Dnh_Mesh_PreloadAsync},
+  {"Dnh_Mesh_PreloadState", l_Dnh_Mesh_PreloadState},
+  {"Dnh_Mesh_Unload", l_Dnh_Mesh_Unload},
   {"Dnh_Texture_PreloadAsync", l_Dnh_Texture_PreloadAsync},
   {"Dnh_Texture_PreloadState", l_Dnh_Texture_PreloadState},
   {"Dnh_Texture_PreloadPending", l_Dnh_Texture_PreloadPending},

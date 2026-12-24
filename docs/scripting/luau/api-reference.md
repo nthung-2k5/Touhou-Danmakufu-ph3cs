@@ -34,7 +34,7 @@ The menu keys (ok, cancel, pause and the four directions) are actions too. Input
 
 `require("@std/assetload")`
 
-A file being loaded in the background: what Texture.loadAsync and Sound.preloadAsync return. It is a waitable (Flow.await gives
+A file being loaded in the background: what Texture.loadAsync, Sound.preloadAsync and Objects.Mesh.preloadAsync return. It is a waitable (Flow.await gives
 whether the file loaded), not a task: a race that drops it does not stop the load.
 
 local boss = Texture.loadAsync(script.directory() .. "boss.png")

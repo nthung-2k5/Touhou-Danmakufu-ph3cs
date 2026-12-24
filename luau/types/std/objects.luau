@@ -6,6 +6,7 @@
 --     sprite:setTexture("script/foo/foo.png")
 --     sprite.sourceRect = Types.rectFromLTRB(1, 1, 63, 63)
 --     sprite.position = Types.vec2(x, y)
+local AssetLoad = require("@std/assetload")
 local Types = require("@std/types")
 
 export type DanmakufuObject = {
@@ -348,7 +349,15 @@ local Objects = {
   Sprite2D = {} :: { new: (options: ObjectOptions?) -> Sprite2D },
   Primitive2D = {} :: { new: (options: ObjectOptions?) -> Primitive2D },
   Primitive3D = {} :: { new: (options: ObjectOptions?) -> Primitive3D },
-  Mesh = {} :: { new: (options: ObjectOptions?) -> Mesh },
+  Mesh = {} :: {
+    new: (options: ObjectOptions?) -> Mesh,
+    --- Loads a model now and keeps it until it is unloaded, so that the mesh that loads it later does not stall a frame; true if it loaded.
+    preload: (path: string) -> boolean,
+    --- The same on a worker thread, so the game keeps running meanwhile. Returns the load, a waitable: Flow.await(load) gives whether the model loaded.
+    preloadAsync: (path: string) -> AssetLoad.AssetLoad,
+    --- Lets go of a model kept by preload, preloadAsync or load. The meshes that show it stay as they are.
+    unload: (path: string) -> (),
+  },
   SpriteList2D = {} :: { new: (options: ObjectOptions?) -> SpriteList2D },
   Sprite3D = {} :: { new: (options: ObjectOptions?) -> Sprite3D },
   Trajectory3D = {} :: { new: (options: ObjectOptions?) -> Trajectory3D },

@@ -245,6 +245,9 @@ if not Flow.await(boss) then print("missing, or not a picture: " .. boss.path) e
 Flow.all(boss, music)                                   -- then music:succeeded()
 ```
 
+3D models work the same way: `Objects.Mesh.preloadAsync(path)`, with `Objects.Mesh.preload(path)` to load one at once and
+`Objects.Mesh.unload(path)` to let go of it. A model's pictures are loaded with it.
+
 A load is not a task: a race that drops it does not stop it. How many frames it takes differs from run to run, so load before the stage
 starts (in the package), or let nothing in the game depend on when it is done; otherwise a replay will not play back the same.
 

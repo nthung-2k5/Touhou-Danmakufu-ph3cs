@@ -83,12 +83,16 @@ public:
   explicit Loader(const Rc<Texture> &asset, const Rc<Stream> &stream, const bool generateMipmap)
       : AssetLoader{asset}, mStream{stream}, mGenerateMipmap{generateMipmap} {}
 
+  // Of a picture that is decoded already
+  explicit Loader(const Rc<Texture> &asset, DecodedImage image, const bool generateMipmap)
+      : AssetLoader{asset}, mGenerateMipmap{generateMipmap}, mImage{MOVE(image)} {}
+
   // loadInBackground() is pure CPU (image decode + conversion to tightly-packed RGBA8); every GL
   // call happens in finalizeOnMainThread() on the context thread.
   static constexpr bool kBackgroundSafe = true;
 
 private:
-  Rc<Stream> mStream;
+  Rc<Stream> mStream; // null: mImage was given
   bool mGenerateMipmap;
   DecodedImage mImage; // Only used during loading, released after finalization
 
@@ -192,6 +196,9 @@ public:
   // FileManager-resolved path - used for embedded textures pulled out of a model file by
   // Mesh::Loader (Graphics/Mesh.cpp).
   Rc<Texture> createFromStream(const String &name, const Rc<Stream> &stream, bool genMipmap);
+
+  // From a picture decoded beforehand (decodeImage), on a worker thread for instance
+  Rc<Texture> createFromImage(const String &name, DecodedImage image, bool genMipmap);
 
   Rc<AssetInfoPanel<Texture>> infoPanel() const { return mInfoPanel; }
 

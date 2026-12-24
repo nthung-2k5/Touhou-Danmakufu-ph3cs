@@ -31,6 +31,8 @@ usize Texture::resourceSize() const {
 // Texture
 //****************************************************************************
 bool Texture::Loader::loadInBackground() {
+  if (!mStream) return true;
+
   Option<DecodedImage> image = decodeImage(*mStream, name());
   if (!image) return false;
   mImage = MOVE(*image);
@@ -245,6 +247,10 @@ Rc<Texture> TextureManager::createFromStream(const String &name, const Rc<Stream
   Rc<Texture> tex = getOrCreate<Texture::Loader>(name, stream, genMipmap);
   assert(!tex || tex->type() == TextureType::TEXTURE);
   return tex;
+}
+
+Rc<Texture> TextureManager::createFromImage(const String &name, DecodedImage image, const bool genMipmap) {
+  return getOrCreate<Texture::Loader>(name, MOVE(image), genMipmap);
 }
 
 String TextureManager::reservedRenderTargetName(int index) {

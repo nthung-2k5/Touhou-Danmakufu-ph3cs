@@ -1,4 +1,4 @@
--- A file being loaded in the background: what Texture.loadAsync and Sound.preloadAsync return.
+-- A file being loaded in the background: what Texture.loadAsync, Sound.preloadAsync and Objects.Mesh.preloadAsync return.
 --
 --   local boss = Texture.loadAsync(script.directory() .. "boss.png")
 --   if not Flow.await(boss) then print("no picture: " .. boss.path) end

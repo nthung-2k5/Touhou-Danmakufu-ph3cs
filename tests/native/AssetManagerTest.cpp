@@ -41,6 +41,31 @@ protected:
   void fallback() override {}
 };
 
+// Its main-thread work is three steps that take longer than a frame may spend on finalizing
+class SteppedLoader final : public AssetLoader<TestAsset> {
+public:
+  static constexpr bool kBackgroundSafe = true;
+
+  explicit SteppedLoader(const Rc<TestAsset> &asset, int &steps) : AssetLoader{asset}, mSteps{&steps} {}
+
+protected:
+  bool loadInBackground() override { return true; }
+
+  bool finalizeStepOnMainThread() override {
+    if (*mSteps == 3) return false;
+    ++*mSteps;
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    return *mSteps < 3;
+  }
+
+  bool finalizeOnMainThread() override { return *mSteps == 3; }
+
+  void fallback() override {}
+
+private:
+  int *mSteps;
+};
+
 class TestManager final : public AssetManager<TestAsset> {
 public:
   explicit TestManager(tf::Executor &executor) : AssetManager{"Test", executor} {}
@@ -48,6 +73,12 @@ public:
   Rc<TestAsset> create(const String &key) { return getOrCreate<TestLoader>(key); }
 
   Rc<TestAsset> createAsync(const String &key) { return getOrCreateAsync<TestLoader>(key); }
+
+  Rc<TestAsset> createStepped(const String &key, int &steps) { return getOrCreate<SteppedLoader>(key, steps); }
+
+  Rc<TestAsset> createSteppedAsync(const String &key, int &steps) {
+    return getOrCreateAsync<SteppedLoader>(key, std::ref(steps));
+  }
 };
 
 void drainUntilFinished(TestManager &mgr, const Rc<TestAsset> &asset) {
@@ -223,6 +254,30 @@ TEST_CASE("asset manager: finalization is spread over frames but everything fini
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   for (const Rc<TestAsset> &a : assets) CHECK(a->state() == AssetState::Ready);
+}
+
+TEST_CASE("asset manager: a load with a lot of main-thread work does one step of it a frame") {
+  tf::Executor exec(1);
+  TestManager mgr{exec};
+
+  int steps = 0;
+  const Rc<TestAsset> background = mgr.createSteppedAsync("background", steps);
+  exec.wait_for_all();
+  mgr.update();
+  CHECK(steps == 1);
+  CHECK_FALSE(background->isFinished());
+  mgr.update();
+  CHECK(steps == 2);
+  CHECK_FALSE(background->isFinished());
+
+  SUBCASE("until it is done") { mgr.update(); }
+  SUBCASE("or the asset is asked for: then the rest at once") { CHECK(mgr.createStepped("background", steps) == background); }
+  CHECK(steps == 3);
+  CHECK(background->state() == AssetState::Ready);
+
+  int syncSteps = 0;
+  CHECK(mgr.createStepped("now", syncSteps)->state() == AssetState::Ready); // on the calling thread all of it, at once
+  CHECK(syncSteps == 3);
 }
 
 TEST_CASE("asset manager: asking again for an asset being preloaded gives the same one") {
