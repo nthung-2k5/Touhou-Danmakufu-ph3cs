@@ -73,6 +73,14 @@ column by column, arrays of them). Objects with different materials are drawn in
 shots that look alike. In C#, `material.Release()` lets go of a material (objects drawn with it keep it); otherwise it lasts until the
 end of the stage.
 
+### Fully transparent pixels
+
+The engine's own shaders do not draw a pixel whose alpha (the texture's times the object's) is 0, whatever the blend mode. Some modes do
+not look at alpha (`Multiply`, `AddRgb`, `Shadow`, `InvDestRgb`, `None`), and would otherwise show the colour a picture has stored under
+its transparent parts. In those modes a pixel that is only nearly transparent is still drawn at full strength. A `spatial`
+shader (below) skips such pixels too; a `canvas_item` or plain GLSL one decides for itself: `if (COLOR.a <= 0.0) discard;` at the end of
+`fragment()` (`o_Color.a` in GLSL) does the same.
+
 ### A whole range of layers
 
 To change how a whole range of draw layers looks (what the old `SetShaderI` did), either put a full-screen sprite above them whose

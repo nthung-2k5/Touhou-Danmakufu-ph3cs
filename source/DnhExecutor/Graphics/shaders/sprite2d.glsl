@@ -63,6 +63,10 @@ void main() {
     color *= texture(g_MainTex, v_UV);
   }
 
+  // As in the 3D shaders, a fully transparent pixel is not drawn at all: the blend modes that do not look at alpha (multiply, add
+  // RGB, shadow, inverse, none) would show the colour stored under it.
+  if (color.a < 0.5 / 255.0) discard;
+
   if ((g_Flags & OBJECT_FLAG_INVERT_RGB) != 0u) {
     color.rgb = 1.0 - color.rgb;
   }
