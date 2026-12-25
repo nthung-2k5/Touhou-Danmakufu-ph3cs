@@ -714,7 +714,7 @@ effects.top (moved by the 2D camera), hud, hud.top (not moved) (frame); overlay,
 
 ### Functions
 
-- `Layers.define(name: string, options: DefineOptions)` - Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way, or no room left, is an error.
+- `Layers.define(name: string, options: DefineOptions)` - Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way is an error. The new layer is right next to the one given: of two put above the same one, the later is the lower.
 - `Layers.has(name: string): boolean` - True if `name` has been made.
 - `Layers.describe(name: string): (Space, boolean)` - The space of `name` and whether the 2D camera moves it; an error if there is no such name.
 - `Layers.isBelow(a: string, b: string): boolean` - True if `a` is drawn under `b` (same space only). Names drawn together (enemies, items) are neither.

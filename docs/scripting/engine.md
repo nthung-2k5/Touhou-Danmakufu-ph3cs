@@ -39,6 +39,9 @@ A game adds its own names next to these:
 | its space and camera flag | `Layers.Describe(name)` | `Layers.describe(name)` |
 | the order of two names | `Layers.IsBelow(a, b)` | `Layers.isBelow(a, b)` |
 
+A new name goes right next to the one given: of two put above `bullets`, the later is the lower. There is no limit to run into: a game can
+define hundreds, all next to the same name if it likes.
+
 Defining a name again the same way does nothing, so every script that uses a name may define it; another way is an error. A name
 cannot be moved or removed while scripts run. The names scripts defined go when the last running script ends, so a restarted or
 reloaded stage defines them afresh.

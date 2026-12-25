@@ -127,7 +127,7 @@ public static partial class Stage
     {
         if (Layers.Describe(shots).Space != LayerSpace.Frame || Layers.Describe(items).Space != LayerSpace.Frame)
             throw new ArgumentException("Shots and items are drawn on frame layers.");
-        Stg_SetShotRenderPriorities(Layers.Place(shots).Order, Layers.Place(items).Order);
+        Stg_SetShotRenderPriorities(Layers.Place(shots).Id, Layers.Place(items).Id);
     }
 
     /// <summary>

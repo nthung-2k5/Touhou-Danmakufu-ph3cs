@@ -47,8 +47,8 @@ class FrameRenderer final {
     Rc<Texture> target;
     bool clear{false};
     RenderLayer layer{RenderLayer::World};
-    size_t subMin{0};
-    size_t subMax{0};
+    int subLow{0}; // a range of `layer`'s sub-layers (LayerOrder::range)
+    int subHigh{0};
     RenderObject *object{nullptr}; // set: draw just this object (full-target orthographic) instead of a sub-layer range
     // set: only fill the target (or the part of it in fillRect, in pixels from its top-left corner) with this colour, nothing drawn
     Option<Array<GLfloat, 4>> fillColor;
@@ -74,7 +74,7 @@ class FrameRenderer final {
   // Draws sub-layers [subMin, subMax] of `layer` into whatever framebuffer is bound (`target` supplies the size
   // and depth info). Hidden sub-layers are skipped unless `ignoreVisibility`.
   void drawSublayers(
-    RenderLayer layer, const Texture &target, size_t subMin, size_t subMax, bool ignoreVisibility, bool useScreenCamera = false
+    RenderLayer layer, const Texture &target, Span<const u16> subLayers, bool ignoreVisibility, bool useScreenCamera = false
   );
 
   void drawLayer(RenderLayer layer, const Rc<Texture> &accumulator);
@@ -117,7 +117,7 @@ public:
   // frame behind the end scene. It is copied into the layer, not drawn, so the layer's own objects go on top as usual.
   void useBackdrop(const bool enable) { mUseBackdrop = enable; }
 
-  void requestTexturePass(const Rc<Texture> &target, RenderLayer layer, size_t subMin, size_t subMax, bool clear);
+  void requestTexturePass(const Rc<Texture> &target, RenderLayer layer, int subLow, int subHigh, bool clear);
 
   // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame.
   void requestObjectPass(const Rc<Texture> &target, RenderObject *object, bool clear);

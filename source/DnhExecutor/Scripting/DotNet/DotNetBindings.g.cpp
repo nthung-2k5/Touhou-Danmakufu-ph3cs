@@ -157,11 +157,11 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_CloseVertex", reinterpret_cast<void *>(&Dnh_SpriteList2D_CloseVertex));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_ClearVertexCount", reinterpret_cast<void *>(&Dnh_SpriteList2D_ClearVertexCount));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SpriteList2D_SetAutoClearVertexCount", reinterpret_cast<void *>(&Dnh_SpriteList2D_SetAutoClearVertexCount));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Layer_Define", reinterpret_cast<void *>(&Dnh_Layer_Define));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderToTexture", reinterpret_cast<void *>(&Dnh_RenderToTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderObjectToTexture", reinterpret_cast<void *>(&Dnh_RenderObjectToTexture));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SetRenderPriorityVisible", reinterpret_cast<void *>(&Dnh_SetRenderPriorityVisible));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_ClearRenderPriorityVisibility", reinterpret_cast<void *>(&Dnh_ClearRenderPriorityVisibility));
-  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_SetRenderPriorityCamera", reinterpret_cast<void *>(&Dnh_SetRenderPriorityCamera));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderTarget_Create", reinterpret_cast<void *>(&Dnh_RenderTarget_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_RenderTarget_Clear", reinterpret_cast<void *>(&Dnh_RenderTarget_Clear));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Image_Encode", reinterpret_cast<void *>(&Dnh_Image_Encode));

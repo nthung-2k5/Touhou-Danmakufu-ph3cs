@@ -50,6 +50,7 @@ public:
   ) override;
 
   [[nodiscard]] bool isScriptRunning(int32_t handle) const override;
+  [[nodiscard]] bool isIdle() const override { return mScripts.empty() && mPackageStages.empty(); }
 
   void unloadScript(int32_t handle) override;
 

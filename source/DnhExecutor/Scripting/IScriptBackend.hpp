@@ -57,6 +57,9 @@ public:
   // True while the script is loaded and still has running tasks (it unloads itself once they all end).
   [[nodiscard]] virtual bool isScriptRunning(int32_t handle) const = 0;
 
+  // True while no script is loaded: what scripts leave in their libraries (the names of their draw layers) is gone then.
+  [[nodiscard]] virtual bool isIdle() const = 0;
+
   virtual void unloadScript(int32_t handle) = 0;
 
   // The script that runs when a stage started by this backend is over (the engine's end screen: save a replay, retry, leave).

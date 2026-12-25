@@ -127,13 +127,13 @@ void FrameRenderer::drawLayer(const RenderLayer layer, const Rc<Texture> &accumu
     glClearNamedFramebufferfv(drawFbo, GL_DEPTH, 0, &farDepth);
   }
 
-  drawSublayers(layer, *target, 0, SIZE_MAX, false, isWorld);
+  drawSublayers(layer, *target, mLayers.order(layer).all(), false, isWorld);
 
   if (multisampled) target->resolve();
 }
 
 void FrameRenderer::drawSublayers(
-  const RenderLayer layer, const Texture &target, const size_t subMin, const size_t subMax, const bool ignoreVisibility,
+  const RenderLayer layer, const Texture &target, const Span<const u16> subLayers, const bool ignoreVisibility,
   const bool useScreenCamera
 ) {
   const bool isWorld = layer == RenderLayer::World;
@@ -156,7 +156,8 @@ void FrameRenderer::drawSublayers(
 
   mDrawSize = uvec2{target.width(), target.height()};
   auto &subs = mLayers.sublayers(layer);
-  for (size_t i = subMin; i < subs.size() && i <= subMax; ++i) {
+  for (const u16 i : subLayers) {
+    if (i >= subs.size()) continue; // (nothing was ever drawn on it)
     SubLayer &sub = subs[i];
     if ((!sub.visible && !ignoreVisibility) || sub.queue.empty()) continue;
     sub.sort();
@@ -180,10 +181,10 @@ void FrameRenderer::drawSublayers(
 }
 
 void FrameRenderer::requestTexturePass(
-  const Rc<Texture> &target, const RenderLayer layer, const size_t subMin, const size_t subMax, const bool clear
+  const Rc<Texture> &target, const RenderLayer layer, const int subLow, const int subHigh, const bool clear
 ) {
   if (!target) return;
-  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .layer = layer, .subMin = subMin, .subMax = subMax});
+  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .layer = layer, .subLow = subLow, .subHigh = subHigh});
 }
 
 void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *object, const bool clear) {
@@ -259,7 +260,7 @@ void FrameRenderer::runTexturePasses() {
       pass.object->record(ctx);
       pass.object->visible = wasVisible;
     } else {
-      drawSublayers(pass.layer, *pass.target, pass.subMin, pass.subMax, true);
+      drawSublayers(pass.layer, *pass.target, mLayers.order(pass.layer).range(pass.subLow, pass.subHigh), true);
     }
   }
 

@@ -177,9 +177,9 @@ public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            (RenderLayer layer, int order) = Layers.Place(value);
+            (RenderLayer layer, int id) = Layers.Place(value);
             _drawLayer = value;
-            Dnh_Object_SetRenderLayer(Handle, (int)layer, order);
+            Dnh_Object_SetRenderLayer(Handle, (int)layer, id);
         }
     }
 

@@ -919,6 +919,12 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_SpriteList2D_SetAutoClearVertexCount(handle, enable);
     }
+    private static delegate* unmanaged[Cdecl]<int, int, int, int, int, void> Fn_Dnh_Layer_Define;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Layer_Define(int layer, int id, int reference, int above, int followsCamera)
+    {
+        Fn_Dnh_Layer_Define(layer, id, reference, above, followsCamera);
+    }
     private static delegate* unmanaged[Cdecl]<byte*, int, int, int, int, void> Fn_Dnh_RenderToTexture;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Dnh_RenderToTexture(string target, int layer, int priorityMin, int priorityMax, int clear)
@@ -944,12 +950,6 @@ internal static unsafe partial class Native
     internal static void Dnh_ClearRenderPriorityVisibility()
     {
         Fn_Dnh_ClearRenderPriorityVisibility();
-    }
-    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Dnh_SetRenderPriorityCamera;
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Dnh_SetRenderPriorityCamera(int priority, int follow)
-    {
-        Fn_Dnh_SetRenderPriorityCamera(priority, follow);
     }
     private static delegate* unmanaged[Cdecl]<byte*, int, int, int> Fn_Dnh_RenderTarget_Create;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

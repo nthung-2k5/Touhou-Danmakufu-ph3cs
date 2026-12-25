@@ -68,6 +68,9 @@ private:
   // The available backend that runs scripts stored in `path`, or nullptr.
   [[nodiscard]] IScriptBackend *backendFor(const String &path) const;
 
+  // Before a script starts: with no other running, the draw layers of the last run go (their names went with its scripts)
+  void forgetLayersIfIdle() const;
+
   // The backend a handle came from and its own number for it; false for a handle that is not valid.
   [[nodiscard]] bool resolve(int32_t handle, IScriptBackend *&backend, int32_t &local) const;
 

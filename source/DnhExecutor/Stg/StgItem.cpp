@@ -43,14 +43,8 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
   defaultItemSpeedMultiplier = 1;
 
   {
-    // Fixed cap indexed by sub-layer (was GetRenderBucketCapacity(), a concept that no longer
-    // exists - items are always RenderLayer::World, indexed by their own subLayer_).
-    constexpr size_t MAX_SUBLAYER = 128;
-
-    listRenderQueue_.resize(MAX_SUBLAYER);
-    for (size_t i = 0; i < MAX_SUBLAYER; ++i) {
-      listRenderQueue_[i].listItem.resize(32);
-    }
+    // One for each sub-layer (items are always RenderLayer::World); LoadRenderQueue() adds more for the layers scripts define
+    listRenderQueue_.resize(LayerOrder::ENGINE_COUNT);
   }
 }
 
@@ -186,10 +180,11 @@ void StgItemManager::LoadRenderQueue() {
 
     obj->RenderOnItemManager();
 
-    auto &[count, listItem] = listRenderQueue_[obj->GetRenderSubLayer()];
+    const size_t subLayer = obj->GetRenderSubLayer();
+    if (subLayer >= listRenderQueue_.size()) listRenderQueue_.resize(subLayer + 1);
+    auto &[count, listItem] = listRenderQueue_[subLayer];
 
-    while (count >= listItem.size())
-      listItem.resize(listItem.size() * 2);
+    if (count >= listItem.size()) listItem.resize(std::max<size_t>(32, listItem.size() * 2));
     listItem[count++] = obj.get();
   }
 

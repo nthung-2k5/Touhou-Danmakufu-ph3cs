@@ -30,7 +30,7 @@ public partial class LayersTests
             Assert.True(Layers.Has(name), name);
             Assert.Equal(space, Layers.Describe(name).Space);
             Assert.Equal(space == LayerSpace.Frame && order <= 69, Layers.Describe(name).Camera);
-            Assert.Equal(order, Layers.Place(name).Order);
+            Assert.Equal(order, Layers.Place(name).Id);
         }
     }
 
@@ -91,18 +91,26 @@ public partial class LayersTests
     }
 
     [Fact]
-    public void Runs_do_not_use_up_the_room_between_names()
+    public void There_is_always_room_next_to_a_name()
     {
-        for (int run = 0; run < 20; run++) // only a few fit above "bullets"
-        {
-            Layers.Define($"test.run{run}", above: "bullets");
-            HostEntry.ForgetScripts();
-        }
+        for (int i = 0; i < 300; i++) Layers.Define($"test.many{i}", above: "bullets");
+        Assert.True(Layers.IsBelow("bullets", "test.many299"));
+        for (int i = 1; i < 300; i++) Assert.True(Layers.IsBelow($"test.many{i}", $"test.many{i - 1}"));
+        Assert.True(Layers.IsBelow("test.many0", "effects"));
+
+        // Right after one another, and above the top
+        Layers.Define("test.squeezed", above: "menu");
+        Assert.True(Layers.IsBelow("menu", "test.squeezed"));
+        Assert.True(Layers.IsBelow("test.squeezed", "menu.highlight"));
+        Layers.Define("test.top", above: "transition");
+        Assert.True(Layers.IsBelow("transition", "test.top"));
+        HostEntry.ForgetScripts();
     }
 
     [Fact]
     public void The_ice_mountain_spell_layer_is_there_before_the_background_runs()
     {
+        Layers.Define(IceMountainBackground.SpellLayer, above: "background"); // as the Luau one does: nothing new
         Layers.Define("test.shadow", above: IceMountainBackground.SpellLayer);
         Assert.True(Layers.IsBelow("background", IceMountainBackground.SpellLayer));
         Assert.True(Layers.IsBelow(IceMountainBackground.SpellLayer, "test.shadow"));
@@ -117,9 +125,6 @@ public partial class LayersTests
         Assert.Throws<ArgumentException>(() => Layers.Define("test.both", above: "bullets", below: "effects"));
         Assert.Throws<ArgumentException>(() => Layers.Define("test.neither"));
         Assert.Throws<ArgumentException>(() => Layers.Define("test.screencam", above: "menu", camera: true));
-
-        // menu (10) and menu.highlight (11) leave no room between them
-        Assert.Throws<InvalidOperationException>(() => Layers.Define("test.squeezed", above: "menu"));
     }
 
     [Fact]
@@ -127,8 +132,8 @@ public partial class LayersTests
     {
         Assert.Equal((RenderLayer.World, 50, 50), Layers.Resolve("bullets"));
         Assert.Equal((RenderLayer.World, 20, 28), Layers.Resolve(LayerRange.Between("background", "background.top")));
-        Assert.Equal((RenderLayer.World, 30, Layers.Top), Layers.Resolve(LayerRange.Between("player", null)));
-        Assert.Equal((RenderLayer.Stage, 0, Layers.Top), Layers.Resolve(LayerRange.All(LayerSpace.Screen)));
+        Assert.Equal((RenderLayer.World, 30, Layers.OpenEnd), Layers.Resolve(LayerRange.Between("player", null)));
+        Assert.Equal((RenderLayer.Stage, 0, Layers.OpenEnd), Layers.Resolve(LayerRange.All(LayerSpace.Screen)));
         Assert.Throws<ArgumentException>(() => Layers.Resolve(LayerRange.Between("effects", "bullets")));
         Assert.Throws<ArgumentException>(() => Layers.Resolve(LayerRange.Between("backdrop", "bullets")));
     }

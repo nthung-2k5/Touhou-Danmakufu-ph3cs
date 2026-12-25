@@ -22,6 +22,8 @@ target_sources(DnhEngine
     Mesh.hpp
     Pipeline.cpp
     Pipeline.hpp
+    LayerOrder.cpp
+    LayerOrder.hpp
     RenderLayer.cpp
     RenderLayer.hpp
     RenderObject.cpp

@@ -25,13 +25,18 @@ local Layers = {}
 -- The engine's three layers (danmakufu::RenderLayer) behind the spaces
 local RENDER_LAYER = { background = 0, frame = 1, screen = 2 }
 
--- The draw order is kept in the engine as a whole number from 0 to TOP within each space; a defined name takes the middle of the gap
--- it is put in.
-local TOP = 100
+-- Every layer has a number in the engine. The engine's own are drawn in the order of their numbers; a defined one gets the next free
+-- number and a place in the engine's list, so there is always room between two others.
+local FIRST_DEFINED, LAST_DEFINED = 128, 65535
+local nextId = FIRST_DEFINED
+-- The end of a range that is open at the top
+local OPEN_END = -1
 -- The original's rule for the 2D camera: it moves the frame's priorities up to this one.
 local CAMERA_LAST = 69
 
 local named = {}
+-- The numbers of the names of each space, bottom to top (the same order as in the engine; names drawn together share one)
+local drawn = { background = {}, frame = {}, screen = {} }
 
 -- The names of the draw layers that come with the engine, so that a typo is an error the editor shows:
 -- drawLayer = Layers.default.overlay. Background and screen layers cover the whole window, in window pixels; frame layers are the
@@ -57,8 +62,11 @@ Layers.default = table.freeze({
   transition = "transition",
 })
 
-local function builtin(name, space, order)
-  named[name] = { space = space, order = order, camera = space == "frame" and order <= CAMERA_LAST }
+-- (called bottom to top)
+local function builtin(name, space, id)
+  named[name] = { space = space, id = id, camera = space == "frame" and id <= CAMERA_LAST }
+  local ids = drawn[space]
+  if ids[#ids] ~= id then table.insert(ids, id) end
 end
 
 builtin("backdrop", "background", 1)
@@ -90,7 +98,8 @@ end
 
 -- Makes the draw layer `name`, `above` or `below` an existing one (exactly one of the two), in that one's space. `camera` (frame
 -- only) says whether the 2D camera moves it; by default it does what the name it is put next to does. Defining a name again the same
--- way does nothing (so every script that uses a name can define it); any other way is an error, as is no room left there.
+-- way does nothing (so every script that uses a name can define it); any other way is an error. The new layer is right next to the
+-- one given: of two put above the same one, the later is the lower.
 function Layers.define(name, options)
   assert(type(name) == "string", "a draw layer's name is a string")
   options = options or {}
@@ -109,27 +118,15 @@ function Layers.define(name, options)
   end
   if options.camera ~= nil and space ~= "frame" then error("only frame layers have a camera to follow", 2) end
 
-  -- The gap between the name given and the next name on that side
-  local low, high
-  if above then
-    low, high = next.order, TOP + 1
-    for _, entry in pairs(named) do
-      if entry.space == space and entry.order > low and entry.order < high then high = entry.order end
-    end
-  else
-    low, high = -1, next.order
-    for _, entry in pairs(named) do
-      if entry.space == space and entry.order < high and entry.order > low then low = entry.order end
-    end
-  end
-  local order = (low + high) // 2
-  if order <= low or order >= high then
-    error(("no room left %s %s for %s"):format(above and "above" or "below", above or below, name), 2)
-  end
+  if nextId > LAST_DEFINED then error("too many draw layers", 2) end
 
+  local id = nextId
+  nextId += 1
+  local ids = drawn[space]
+  table.insert(ids, table.find(ids, next.id) + (if above then 1 else 0), id)
   local camera = space == "frame" and (if options.camera == nil then next.camera else options.camera == true)
-  named[name] = { space = space, order = order, camera = camera, request = request }
-  if space == "frame" then native.Dnh_SetRenderPriorityCamera(order, camera and 1 or 0) end
+  named[name] = { space = space, id = id, camera = camera, request = request }
+  native.Dnh_Layer_Define(RENDER_LAYER[space], id, next.id, above and 1 or 0, camera and 1 or 0)
 end
 
 -- True if `name` has been made.
@@ -145,21 +142,22 @@ end
 function Layers.isBelow(a, b)
   local first, second = lookup(a, 2), lookup(b, 2)
   if first.space ~= second.space then error(("%s and %s are not in the same space"):format(a, b), 2) end
-  return first.order < second.order
+  local ids = drawn[first.space]
+  return table.find(ids, first.id) < table.find(ids, second.id)
 end
 
--- (internal) The engine's layer and order for `name`.
+-- (internal) The engine's layer and number for `name`.
 function Layers._place(name)
   local entry = lookup(name, 3)
-  return RENDER_LAYER[entry.space], entry.order
+  return RENDER_LAYER[entry.space], entry.id
 end
 
--- (internal) The engine's layer and the orders a range covers: a name (that layer alone), or { from = name, to = name } (either may be
+-- (internal) The engine's layer and the numbers a range goes from and to: a name (that layer alone), or { from = name, to = name } (either may be
 -- left out for the bottom or the top of the space), or { space = "frame" } for all of a space.
 function Layers._range(range)
   if type(range) == "string" then
     local entry = lookup(range, 3)
-    return RENDER_LAYER[entry.space], entry.order, entry.order
+    return RENDER_LAYER[entry.space], entry.id, entry.id
   end
   if type(range) ~= "table" then error("a range of draw layers is a name or { from = ..., to = ... }", 3) end
   local from = range.from and lookup(range.from, 3)
@@ -167,9 +165,10 @@ function Layers._range(range)
   local space = range.space or (from and from.space) or (to and to.space)
   if not RENDER_LAYER[space] then error("a range of draw layers needs a name or a space (background, frame or screen)", 3) end
   if (from and from.space ~= space) or (to and to.space ~= space) then error("a range of draw layers stays in one space", 3) end
-  local low, high = from and from.order or 0, to and to.order or TOP
-  if low > high then error(("%s is above %s"):format(range.from, range.to), 3) end
-  return RENDER_LAYER[space], low, high
+  if from and to and table.find(drawn[space], from.id) > table.find(drawn[space], to.id) then
+    error(("%s is above %s"):format(range.from, range.to), 3)
+  end
+  return RENDER_LAYER[space], from and from.id or 0, to and to.id or OPEN_END
 end
 
 return Layers

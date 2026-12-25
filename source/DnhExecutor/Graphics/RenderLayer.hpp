@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LayerOrder.hpp"
 #include "Shader.hpp"
 
 #include <compare>
@@ -80,7 +81,8 @@ class RenderLayerStack {
   static constexpr size_t LAYER_COUNT = static_cast<size_t>(RenderLayer::Count);
   static constexpr size_t DEFAULT_SUBLAYER_COUNT = 64;
 
-  Array<Vec<SubLayer>, LAYER_COUNT> mLayers;
+  Array<Vec<SubLayer>, LAYER_COUNT> mLayers; // by number, which says nothing about the order: see mOrders
+  Array<LayerOrder, LAYER_COUNT> mOrders;
   Array<Rc<Texture>, LAYER_COUNT> mTargets; // color+depth bundled per Texture
 
   // Per-RenderLayer post-composite effect (distinct from SubLayer::shaderOverride): when set,
@@ -94,6 +96,19 @@ public:
   SubLayer &subLayer(RenderLayer layer, size_t index);
 
   Vec<SubLayer> &sublayers(const RenderLayer layer) { return mLayers[+layer]; }
+
+  // The order the sub-layers of `layer` are drawn in
+  [[nodiscard]] const LayerOrder &order(const RenderLayer layer) const { return mOrders[+layer]; }
+
+  // Makes the sub-layer `id` (LayerOrder::ENGINE_COUNT or more) of `layer`, right above or below `reference`. It is hidden if both its
+  // neighbours are: it is then inside a range that a script has hidden. `followsCamera` counts for the world only.
+  void define(RenderLayer layer, u16 id, u16 reference, bool above, bool followsCamera);
+
+  // Drops the sub-layers define() made. Only while no script runs: theirs are the names.
+  void forgetDefined();
+
+  // Shows or hides the sub-layers from `low` to `high` on screen (see LayerOrder::range)
+  void setVisible(RenderLayer layer, int low, int high, bool visible);
 
   // Queues `obj` into its declared (layer, subLayer). No-op if obj.visible is false.
   void enqueue(RenderObject &obj);

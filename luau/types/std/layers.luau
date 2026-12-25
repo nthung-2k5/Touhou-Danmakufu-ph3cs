@@ -73,7 +73,7 @@ local Layers = {}
 --- The names of the draw layers that come with the engine, so that a typo is an error the editor shows: drawLayer = Layers.default.overlay. Background and screen layers cover the whole window; frame layers are the STG frame's, clipped to it.
 Layers.default = (nil :: any) :: DefaultNames
 
---- Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way, or no room left, is an error.
+--- Makes the draw layer `name` above or below an existing one. Defining it again the same way does nothing; another way is an error. The new layer is right next to the one given: of two put above the same one, the later is the lower.
 function Layers.define(name: string, options: DefineOptions) end
 
 --- True if `name` has been made.

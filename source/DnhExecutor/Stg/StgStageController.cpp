@@ -104,6 +104,9 @@ void StgStageController::CollectRenderObjects() {
     if (isWorldLayer) {
       itemManager_->LoadRenderQueue();
       shotManager_->LoadRenderQueue();
+      // Shots and items may be the only things on their sub-layers
+      const size_t count = std::max(itemManager_->GetRenderQueueCount(), shotManager_->GetRenderQueueCount());
+      if (count > renderLists->size()) renderLists->resize(count);
     }
 
     for (size_t iSub = 0; iSub < renderLists->size(); ++iSub) {

@@ -47,7 +47,7 @@ protected:
   static Array<BlendMode, BLEND_COUNT> blendTypeRenderOrder;
 
   struct RenderQueue {
-    size_t count;
+    size_t count{0};
     Vec<StgItemObject *> listItem;
   };
 
@@ -85,6 +85,7 @@ public:
   void Work();
   void Render(u16 subLayer);
   void LoadRenderQueue();
+  size_t GetRenderQueueCount() const { return listRenderQueue_.size(); } // the sub-layers Render() knows
 
   danmakufu::QuadBatchPool &GetQuadBatches() { return quadBatches_; }
 

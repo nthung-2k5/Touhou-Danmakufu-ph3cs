@@ -318,6 +318,15 @@ DNH_INTEROP_API void Dnh_SpriteList2D_SetAutoClearVertexCount(int32_t handle, in
 //****************************************************************************
 // Render-to-texture and hidden render priorities (the old RenderToTextureA1/B1, SetInvalidRenderPriorityA1)
 //****************************************************************************
+// A render priority is the number of a sub-layer. The engine's own (0 to 127) are drawn in the order of their numbers; those made with
+// Dnh_Layer_Define (128 and up) where they were put. A range [priorityMin, priorityMax] is everything drawn from the one to the other;
+// a priorityMax of -1 is the top of what scripts draw on.
+
+// Makes the sub-layer `id` (128 to 65535) of `layer` (0 background, 1 world, 2 stage), right above (above != 0) or below the
+// sub-layer `reference`. followsCamera (world only) says whether the script's 2D camera moves what is drawn on it. The engine
+// forgets these when a script starts while no other runs.
+DNH_INTEROP_API void Dnh_Layer_Define(int32_t layer, int32_t id, int32_t reference, int32_t above, int32_t followsCamera);
+
 // Render priorities [priorityMin, priorityMax] of `layer` (0 background, 1 world, 2 stage; hidden ones included) into the
 // render-target texture `target` (e.g. "__RESERVED_RENDER_TARGET__0") at the end of this frame's scripts. clear != 0
 // empties the target first. World content lands inside the STG frame rectangle of the texture, as on screen.
@@ -329,9 +338,6 @@ DNH_INTEROP_API void Dnh_RenderObjectToTexture(const char *target, int32_t objec
 // Hide / show render priorities [priorityMin, priorityMax] of a layer on screen (their objects still feed render-to-texture).
 DNH_INTEROP_API void Dnh_SetRenderPriorityVisible(int32_t layer, int32_t priorityMin, int32_t priorityMax, int32_t visible);
 DNH_INTEROP_API void Dnh_ClearRenderPriorityVisibility(); // everything visible again
-// Whether the script's 2D camera moves what is drawn on world render priority `priority`: 1 yes, 0 no, -1 the default (yes up to 69,
-// the original's camera-focus-permit priority). The named draw layers set it for each name they make.
-DNH_INTEROP_API void Dnh_SetRenderPriorityCamera(int32_t priority, int32_t follow);
 
 // CreateRenderTarget / CreateRenderTargetEx: a render target called `name`, width x height pixels (0, 0: the render size), kept
 // until Dnh_Texture_Unload lets go of it. Returns 1, or 0 if a texture of that name that is no render target is in the way. A

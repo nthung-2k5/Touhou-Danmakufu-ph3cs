@@ -1252,8 +1252,7 @@ void Dnh_RenderToTexture(
   if (!texture || texture->state() != AssetState::Ready) return;
 
   engine().frameRenderer().requestTexturePass(
-    texture, static_cast<RenderLayer>(std::clamp(layer, 0, 2)), static_cast<size_t>(std::max(0, priorityMin)),
-    static_cast<size_t>(std::max(0, priorityMax)), clear != 0
+    texture, static_cast<RenderLayer>(std::clamp(layer, 0, 2)), std::max(0, priorityMin), priorityMax, clear != 0
   );
 }
 
@@ -1268,18 +1267,19 @@ void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, c
 }
 
 void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin, const int32_t priorityMax, const int32_t visible) {
-  RenderLayerStack &layers = engine().frameRenderer().layers();
-  const auto renderLayer = static_cast<RenderLayer>(std::clamp(layer, 0, 2));
-
-  for (int32_t i = std::max(0, priorityMin); i <= priorityMax && i < 4096; ++i) {
-    layers.subLayer(renderLayer, static_cast<size_t>(i)).visible = visible != 0;
-  }
+  engine().frameRenderer().layers().setVisible(
+    static_cast<RenderLayer>(std::clamp(layer, 0, 2)), std::max(0, priorityMin), priorityMax, visible != 0
+  );
 }
 
-void Dnh_SetRenderPriorityCamera(const int32_t priority, const int32_t follow) {
-  if (priority < 0 || priority >= 4096) return;
-  SubLayer &sub = engine().frameRenderer().layers().subLayer(RenderLayer::World, static_cast<size_t>(priority));
-  sub.followsCamera = follow < 0 ? Option<bool>{} : Option<bool>{follow != 0};
+void Dnh_Layer_Define(
+  const int32_t layer, const int32_t id, const int32_t reference, const int32_t above, const int32_t followsCamera
+) {
+  constexpr int32_t LAST = std::numeric_limits<u16>::max();
+  if (layer < 0 || layer > 2 || id < 0 || id > LAST || reference < 0 || reference > LAST) return;
+  engine().frameRenderer().layers().define(
+    static_cast<RenderLayer>(layer), static_cast<u16>(id), static_cast<u16>(reference), above != 0, followsCamera != 0
+  );
 }
 
 int32_t Dnh_RenderTarget_Create(const char *name, const int32_t width, const int32_t height) {

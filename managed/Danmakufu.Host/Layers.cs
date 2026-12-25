@@ -100,18 +100,27 @@ public static class Layers
         public const string Transition = "transition";
     }
 
-    // The draw order is kept in the engine as a whole number from 0 to Top within each space; a defined name takes the middle of the
-    // gap it is put in.
-    internal const int Top = 100;
+    // Every layer has a number in the engine. The engine's own are drawn in the order of their numbers; a defined one gets the next
+    // free number and a place in the engine's list, so there is always room between two others.
+    private const int FirstDefined = 128, LastDefined = ushort.MaxValue;
+    private static int s_nextId = FirstDefined;
+
+    // The end of a range that is open at the top
+    internal const int OpenEnd = -1;
 
     // The original's rule for the 2D camera: it moves the frame's priorities up to this one.
     private const int CameraLast = 69;
 
-    private sealed record Entry(LayerSpace Space, int Order, bool Camera, string? Request)
+    private sealed record Entry(LayerSpace Space, int Id, bool Camera, string? Request);
+
+    // The numbers of the names of each space, bottom to top (the same order as in the engine; names drawn together share one)
+    private static readonly Dictionary<LayerSpace, List<int>> s_drawn = new()
     {
-        // A defined frame name tells the engine its camera flag the first time something is drawn on it
-        public bool Told;
-    }
+        [LayerSpace.Background] = [], [LayerSpace.Frame] = [], [LayerSpace.Screen] = [],
+    };
+
+    // The defined layers the engine has not been told of, in the order they were defined: it is when one of them is first used
+    private static readonly List<(Entry Entry, int Reference, bool Above)> s_untold = [];
 
     private static readonly Dictionary<string, Entry> s_named = new();
 
@@ -125,6 +134,8 @@ public static class Layers
         Builtin(Default.PanelText, LayerSpace.Background, 10);
 
         Builtin(Default.Background, LayerSpace.Frame, 20);
+        // The default background's own, here so that it has the same place in every run. (A script may define it as the Luau one does.)
+        Builtin(IceMountainBackground.SpellLayer, LayerSpace.Frame, 24, $"{Default.Background}||");
         Builtin(Default.BackgroundTop, LayerSpace.Frame, 28);
         Builtin(Default.Player, LayerSpace.Frame, 30);
         Builtin(Default.MagicCircle, LayerSpace.Frame, 30);
@@ -141,14 +152,18 @@ public static class Layers
         Builtin(Default.MenuHighlight, LayerSpace.Screen, 11);
         Builtin(Default.Transition, LayerSpace.Screen, 100);
 
-        // Here, not where the background is drawn, so that it has the same place in every run
-        Define(IceMountainBackground.SpellLayer, above: Default.Background);
-
         s_engineNames = [.. s_named.Keys];
     }
 
-    private static void Builtin(string name, LayerSpace space, int order) =>
-        s_named[name] = new Entry(space, order, space == LayerSpace.Frame && order <= CameraLast, null);
+    // (called bottom to top)
+    private static void Builtin(string name, LayerSpace space, int id, string? request = null)
+    {
+        s_named[name] = new Entry(space, id, space == LayerSpace.Frame && id <= CameraLast, request);
+        var ids = s_drawn[space];
+        if (ids.Count == 0 || ids[^1] != id) ids.Add(id);
+    }
+
+    private static int Position(Entry entry) => s_drawn[entry.Space].IndexOf(entry.Id);
 
     private static Entry Lookup(string name) =>
         s_named.TryGetValue(name, out var entry) ? entry : throw new ArgumentException($"No draw layer named \"{name}\" (Layers.Define makes one).", nameof(name));
@@ -157,7 +172,8 @@ public static class Layers
     /// Makes the draw layer <paramref name="name"/>, <paramref name="above"/> or <paramref name="below"/> an existing one (exactly one of
     /// the two), in that one's space. <paramref name="camera"/> (frame only) says whether the 2D camera moves it; by default it does what
     /// the name it is put next to does. Defining a name again the same way does nothing (so every script that uses a name can define
-    /// it); any other way is an error, as is no room left there.
+    /// it); any other way is an error. The new layer is right next to the one given: of two put above the same one, the later is the
+    /// lower.
     /// </summary>
     public static void Define(string name, string? above = null, string? below = null, bool? camera = null)
     {
@@ -174,37 +190,25 @@ public static class Layers
         var space = next.Space;
         if (camera is not null && space != LayerSpace.Frame) throw new ArgumentException("Only frame layers have a camera to follow.", nameof(camera));
 
-        // The gap between the name given and the next name on that side
-        int low, high;
-        if (above is not null)
-        {
-            (low, high) = (next.Order, Top + 1);
-            foreach (var entry in s_named.Values)
-                if (entry.Space == space && entry.Order > low && entry.Order < high) high = entry.Order;
-        }
-        else
-        {
-            (low, high) = (-1, next.Order);
-            foreach (var entry in s_named.Values)
-                if (entry.Space == space && entry.Order < high && entry.Order > low) low = entry.Order;
-        }
-        int order = (int)Math.Floor((low + high) / 2.0);
-        if (order <= low || order >= high)
-            throw new InvalidOperationException($"No room left {(above is not null ? "above" : "below")} {reference} for {name}.");
+        if (s_nextId > LastDefined) throw new InvalidOperationException("Too many draw layers.");
 
-        bool follows = space == LayerSpace.Frame && (camera ?? next.Camera);
-        s_named[name] = new Entry(space, order, follows, request);
+        var entry = new Entry(space, s_nextId++, space == LayerSpace.Frame && (camera ?? next.Camera), request);
+        s_drawn[space].Insert(Position(next) + (above is not null ? 1 : 0), entry.Id);
+        s_named[name] = entry;
+        s_untold.Add((entry, next.Id, above is not null));
     }
 
     /// <summary>
     /// Drops the names scripts defined. This assembly is never unloaded, so without this one run's names would stay for the next. Only
-    /// while no script is loaded. The camera flags the engine was told stay behind: no name uses those places until one is defined
-    /// there, and that one tells the engine its own.
+    /// while no script is loaded. The engine drops its side when the next one starts.
     /// </summary>
     internal static void ForgetScriptLayers()
     {
         foreach (string name in s_named.Keys)
             if (!s_engineNames.Contains(name)) s_named.Remove(name);
+        foreach (var ids in s_drawn.Values) ids.RemoveAll(id => id >= FirstDefined);
+        s_untold.Clear();
+        s_nextId = FirstDefined;
     }
 
     /// <summary>True if <paramref name="name"/> has been made.</summary>
@@ -225,33 +229,39 @@ public static class Layers
     {
         Entry first = Lookup(a), second = Lookup(b);
         if (first.Space != second.Space) throw new ArgumentException($"{a} and {b} are not in the same space.");
-        return first.Order < second.Order;
+        return Position(first) < Position(second);
     }
 
-    /// <summary>The engine's layer and order for <paramref name="name"/>.</summary>
-    internal static (RenderLayer Layer, int Order) Place(string name)
+    // Tells the engine of the defined layers it does not know, if `entry` is a defined one: all of them, in the order they were defined,
+    // as one may have been put next to another
+    private static Entry Told(Entry entry)
     {
-        var entry = Lookup(name);
-        if (entry.Request is not null && entry.Space == LayerSpace.Frame && !entry.Told)
-        {
-            Dnh_SetRenderPriorityCamera(entry.Order, entry.Camera ? 1 : 0);
-            entry.Told = true;
-        }
-        return (ToRenderLayer(entry.Space), entry.Order);
+        if (entry.Id < FirstDefined) return entry;
+        foreach (var (defined, reference, above) in s_untold)
+            Dnh_Layer_Define((int)ToRenderLayer(defined.Space), defined.Id, reference, above ? 1 : 0, defined.Camera ? 1 : 0);
+        s_untold.Clear();
+        return entry;
     }
 
-    /// <summary>The engine's layer and the orders <paramref name="range"/> covers.</summary>
+    /// <summary>The engine's layer and number for <paramref name="name"/>.</summary>
+    internal static (RenderLayer Layer, int Id) Place(string name)
+    {
+        var entry = Told(Lookup(name));
+        return (ToRenderLayer(entry.Space), entry.Id);
+    }
+
+    /// <summary>The engine's layer and the numbers <paramref name="range"/> goes from and to.</summary>
     internal static (RenderLayer Layer, int Low, int High) Resolve(LayerRange range)
     {
-        Entry? from = range.From is null ? null : Lookup(range.From);
-        Entry? to = range.To is null ? null : Lookup(range.To);
+        Entry? from = range.From is null ? null : Told(Lookup(range.From));
+        Entry? to = range.To is null ? null : Told(Lookup(range.To));
         var space = range.Space ?? from?.Space ?? to?.Space
             ?? throw new ArgumentException("A range of draw layers needs a name or a space.", nameof(range));
         if ((from is not null && from.Space != space) || (to is not null && to.Space != space))
             throw new ArgumentException("A range of draw layers stays in one space.", nameof(range));
-        int low = from?.Order ?? 0, high = to?.Order ?? Top;
-        if (low > high) throw new ArgumentException($"{range.From} is above {range.To}.", nameof(range));
-        return (ToRenderLayer(space), low, high);
+        if (from is not null && to is not null && Position(from) > Position(to))
+            throw new ArgumentException($"{range.From} is above {range.To}.", nameof(range));
+        return (ToRenderLayer(space), from?.Id ?? 0, to?.Id ?? OpenEnd);
     }
 
     private static RenderLayer ToRenderLayer(LayerSpace space) => space switch

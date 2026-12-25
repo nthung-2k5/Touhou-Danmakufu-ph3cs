@@ -1,6 +1,8 @@
 #include "ScriptHost.hpp"
 
 #include "Core/Log.hpp"
+#include "Engine.hpp"
+#include "Graphics/FrameRenderer.hpp"
 #include "Luau/LuauBackend.hpp"
 #ifdef DNH_WITH_DOTNET
   #include "DotNet/DotNetBackend.hpp"
@@ -59,6 +61,12 @@ bool ScriptHost::resolve(const int32_t handle, IScriptBackend *&backend, int32_t
   return local > 0;
 }
 
+void ScriptHost::forgetLayersIfIdle() const {
+  if (ranges::all_of(mBackends, [](const IScriptBackend *backend) { return backend->isIdle(); })) {
+    engine().frameRenderer().layers().forgetDefined();
+  }
+}
+
 int32_t ScriptHost::loadScript(const ScriptRef &script, const ScriptRef &player) {
   IScriptBackend *backend = backendFor(script.path);
   if (!backend) {
@@ -76,6 +84,7 @@ int32_t ScriptHost::loadScript(const ScriptRef &script, const ScriptRef &player)
     usedPlayer = {};
   }
 
+  forgetLayersIfIdle();
   const auto index = static_cast<size_t>(ranges::find(mBackends, backend) - mBackends.begin());
   return pack(index, backend->loadScript(script, usedPlayer));
 }
@@ -90,6 +99,7 @@ int32_t ScriptHost::loadReplayTest(
     return 0;
   }
 
+  forgetLayersIfIdle();
   const auto index = static_cast<size_t>(ranges::find(mBackends, backend) - mBackends.begin());
   return pack(index, backend->loadReplayTest(script, player, replayPath, reportPath, maxFrames));
 }

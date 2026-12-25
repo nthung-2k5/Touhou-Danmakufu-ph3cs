@@ -651,8 +651,8 @@ void Stg_SetShotRenderPriorities(const int32_t shot, const int32_t item) {
   StgStageController *stage = currentStage();
   if (!stage) return;
 
-  stage->GetStageInformation()->SetShotObjectSubLayer(static_cast<u16>(std::clamp(shot, 0, 127)));
-  stage->GetStageInformation()->SetItemObjectSubLayer(static_cast<u16>(std::clamp(item, 0, 127)));
+  stage->GetStageInformation()->SetShotObjectSubLayer(static_cast<u16>(std::clamp(shot, 0, 0xFFFF)));
+  stage->GetStageInformation()->SetItemObjectSubLayer(static_cast<u16>(std::clamp(item, 0, 0xFFFF)));
 }
 
 int32_t Stg_TakePlayerShotHits() {

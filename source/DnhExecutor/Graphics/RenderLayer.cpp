@@ -28,6 +28,32 @@ SubLayer &RenderLayerStack::subLayer(const RenderLayer layer, const size_t index
   return subs[index];
 }
 
+void RenderLayerStack::define(
+  const RenderLayer layer, const u16 id, const u16 reference, const bool above, const bool followsCamera
+) {
+  LayerOrder &order = mOrders[+layer];
+  if (!order.insert(id, reference, above)) return;
+
+  const auto [below, over] = order.neighbours(id);
+  const auto hidden = [&](const Option<u16> &neighbour) { return neighbour && !subLayer(layer, *neighbour).visible; };
+  const bool visible = !(hidden(below) && hidden(over));
+
+  SubLayer &sub = subLayer(layer, id);
+  sub.visible = visible;
+  if (layer == RenderLayer::World) sub.followsCamera = followsCamera;
+}
+
+void RenderLayerStack::forgetDefined() {
+  for (LayerOrder &order : mOrders) order.reset();
+  for (auto &subs : mLayers) {
+    if (subs.size() > LayerOrder::ENGINE_COUNT) subs.resize(LayerOrder::ENGINE_COUNT);
+  }
+}
+
+void RenderLayerStack::setVisible(const RenderLayer layer, const int low, const int high, const bool visible) {
+  for (const u16 id : order(layer).range(low, high)) subLayer(layer, id).visible = visible;
+}
+
 void RenderLayerStack::enqueue(RenderObject &obj) {
   if (!obj.visible) return;
 

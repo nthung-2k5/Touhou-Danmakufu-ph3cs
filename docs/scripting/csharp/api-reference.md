@@ -5489,7 +5489,7 @@ Objects on the same name are drawn in the order they were made, or by their [`Da
 public static void Define(string name, string? above = null, string? below = null, bool? camera = null)
 ```
 
-Makes the draw layer `name`, `above` or `below` an existing one (exactly one of the two), in that one's space. `camera` (frame only) says whether the 2D camera moves it; by default it does what the name it is put next to does. Defining a name again the same way does nothing (so every script that uses a name can define it); any other way is an error, as is no room left there.
+Makes the draw layer `name`, `above` or `below` an existing one (exactly one of the two), in that one's space. `camera` (frame only) says whether the 2D camera moves it; by default it does what the name it is put next to does. Defining a name again the same way does nothing (so every script that uses a name can define it); any other way is an error. The new layer is right next to the one given: of two put above the same one, the later is the lower.
 
 <a id="layers-describe"></a>
 

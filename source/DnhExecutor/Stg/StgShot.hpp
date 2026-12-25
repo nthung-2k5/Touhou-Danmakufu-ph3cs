@@ -87,6 +87,7 @@ public:
 
   void Render(u16 subLayer);
   void LoadRenderQueue();
+  size_t GetRenderQueueCount() const { return listRenderQueueEnemy_.size(); } // the sub-layers Render() knows
 
   // The bit of a blend's pass in StgShotObject::GetRenderBlendMask(); 0 for a blend no pass draws
   static u8 BlendPassBit(BlendMode blend);

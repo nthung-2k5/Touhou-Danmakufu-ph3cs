@@ -27,12 +27,9 @@ StgShotManager::StgShotManager(StgStageController *stageController) {
   filterMag_ = D3DTEXF_LINEAR;
 
   {
-    // Fixed cap indexed by sub-layer (was GetRenderBucketCapacity(), a concept that no longer
-    // exists - shots/items are always RenderLayer::World, indexed by their own subLayer_).
-    constexpr size_t MAX_SUBLAYER = 128;
-
-    listRenderQueuePlayer_.resize(MAX_SUBLAYER);
-    listRenderQueueEnemy_.resize(MAX_SUBLAYER);
+    // One for each sub-layer (shots are always RenderLayer::World); LoadRenderQueue() adds more for the layers scripts define
+    listRenderQueuePlayer_.resize(LayerOrder::ENGINE_COUNT);
+    listRenderQueueEnemy_.resize(LayerOrder::ENGINE_COUNT);
   }
 
   SetDeleteEventEnable(TypeDelete::Immediate, true);
@@ -94,6 +91,11 @@ void StgShotManager::LoadRenderQueue() {
 
   for (Rc<StgShotObject> &obj : listObj_) {
     if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
+
+    if (const size_t count = obj->GetRenderSubLayer() + size_t{1}; count > listRenderQueueEnemy_.size()) {
+      listRenderQueuePlayer_.resize(count);
+      listRenderQueueEnemy_.resize(count);
+    }
 
     const u8 mask = obj->GetRenderBlendMask();
     if (mask == 0) continue;

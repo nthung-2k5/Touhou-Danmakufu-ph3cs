@@ -1087,6 +1087,16 @@ static int l_Dnh_SpriteList2D_SetAutoClearVertexCount(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Layer_Define(lua_State *L) {
+  const int32_t layer = luau::checkInteger<int32_t>(L, 1);
+  const int32_t id = luau::checkInteger<int32_t>(L, 2);
+  const int32_t reference = luau::checkInteger<int32_t>(L, 3);
+  const int32_t above = luau::checkInteger<int32_t>(L, 4);
+  const int32_t followsCamera = luau::checkInteger<int32_t>(L, 5);
+  Dnh_Layer_Define(layer, id, reference, above, followsCamera);
+  return 0;
+}
+
 static int l_Dnh_RenderToTexture(lua_State *L) {
   const char *target = luau::checkCString(L, 1);
   const int32_t layer = luau::checkInteger<int32_t>(L, 2);
@@ -1116,13 +1126,6 @@ static int l_Dnh_SetRenderPriorityVisible(lua_State *L) {
 
 static int l_Dnh_ClearRenderPriorityVisibility(lua_State *L) {
   Dnh_ClearRenderPriorityVisibility();
-  return 0;
-}
-
-static int l_Dnh_SetRenderPriorityCamera(lua_State *L) {
-  const int32_t priority = luau::checkInteger<int32_t>(L, 1);
-  const int32_t follow = luau::checkInteger<int32_t>(L, 2);
-  Dnh_SetRenderPriorityCamera(priority, follow);
   return 0;
 }
 
@@ -4256,11 +4259,11 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_SpriteList2D_CloseVertex", l_Dnh_SpriteList2D_CloseVertex},
   {"Dnh_SpriteList2D_ClearVertexCount", l_Dnh_SpriteList2D_ClearVertexCount},
   {"Dnh_SpriteList2D_SetAutoClearVertexCount", l_Dnh_SpriteList2D_SetAutoClearVertexCount},
+  {"Dnh_Layer_Define", l_Dnh_Layer_Define},
   {"Dnh_RenderToTexture", l_Dnh_RenderToTexture},
   {"Dnh_RenderObjectToTexture", l_Dnh_RenderObjectToTexture},
   {"Dnh_SetRenderPriorityVisible", l_Dnh_SetRenderPriorityVisible},
   {"Dnh_ClearRenderPriorityVisibility", l_Dnh_ClearRenderPriorityVisibility},
-  {"Dnh_SetRenderPriorityCamera", l_Dnh_SetRenderPriorityCamera},
   {"Dnh_RenderTarget_Create", l_Dnh_RenderTarget_Create},
   {"Dnh_RenderTarget_Clear", l_Dnh_RenderTarget_Clear},
   {"Dnh_Image_Encode", l_Dnh_Image_Encode},

@@ -7,9 +7,9 @@
 
 namespace danmakufu {
 namespace {
-// Far above any sub-layer a script or the engine draws on (the stage layer is drawn last of all)
-constexpr u16 BACKDROP_SUBLAYER = 1000;
-constexpr u16 TEXT_SUBLAYER = 1001;
+// The top two of all (the stage layer is drawn last): scripts cannot put a draw layer above the engine's own
+constexpr u16 BACKDROP_SUBLAYER = LayerOrder::ENGINE_COUNT - 2;
+constexpr u16 TEXT_SUBLAYER = LayerOrder::ENGINE_COUNT - 1;
 
 constexpr float MARGIN = 8.f;
 constexpr float TEXT_SIZE = 13.f;
