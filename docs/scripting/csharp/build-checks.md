@@ -84,7 +84,19 @@ Shot.Fire(x, y, MyShots.Needle, Motion.Linear(3, angle));
 Shot.Fire(x, y, MyShots.Big_ball, Motion.Linear(2, angle));
 ```
 
-A sheet without names gets no class (its path is still in `Assets`). Two graphics given the same name are warning DMK1003.
+A sheet without names gets no class (its path is still in `Assets`). Hovering over a
+constant shows what the graphic is like: `Needle, id 1: 16 x 16, ALPHA, default hit circle of radius 2.33`.
+
+Every sheet among the assets is checked, with or without names:
+
+- a key the engine does not know, which it skips without a word: `colision = (3)` leaves the bullet with its default hit area (DMK1006,
+  once per key and sheet);
+- two graphics with the same `id` (DMK1007: the engine keeps the later one) or the same `name` (DMK1003);
+- a graphic with a `name` and no `id`, which the engine skips (DMK1008);
+- a `rect`, `out` or `animation_data` that goes outside the picture (DMK1009). The picture has to be a `.png` or `.bmp` among the assets,
+  given relative to the sheet (`./` or `../`).
+
+A sheet that keeps keys for another tool can do without the first warning: `<NoWarn>$(NoWarn);DMK1006</NoWarn>` in the project.
 
 `ClassName` on an asset renames its class. Declare the file in the project with it, and the SDK leaves it out of the folder's own
 list: `<DanmakufuAsset Include="assets/Boss.anim" ClassName="BossPoses" />` (with `AssetPath="bosses/Boss.anim"` for a file in a
@@ -155,6 +167,10 @@ to the maximum, `NextSingleInc` and `NextDoubleInc` with it.
 | DMK1003 | warning | assets | two graphics of a sheet have the same name |
 | DMK1004 | info | assets | a generated name was numbered to keep it unique |
 | DMK1005 | warning | assets | an `.anim` file is declared but cannot be read |
+| DMK1006 | warning | assets | a sheet has a key the engine does not know, and skips |
+| DMK1007 | warning | assets | two graphics of a sheet have the same id |
+| DMK1008 | warning | assets | a named graphic of a sheet has no id |
+| DMK1009 | warning | assets | a graphic of a sheet goes outside its picture |
 | DMK1101 | error | common data | a `[CommonDataArea]` class (or a class it is in) is not `partial`, or is generic |
 | DMK1102 | error | common data | a partial property of it is not `static` |
 | DMK1103 | error | common data | a property's type is not one common data holds |

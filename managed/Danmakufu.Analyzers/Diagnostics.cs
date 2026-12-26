@@ -44,6 +44,28 @@ internal static class Diagnostics
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Sprite animations and sheets are read when the script is built: the file is declared as an asset but missing or unreadable.");
 
+    public static readonly DiagnosticDescriptor SheetUnknownKey = new(
+        "DMK1006", "Unknown key in a sheet",
+        "{0}: {1} is not a key of {2}, so the engine skips it{3}",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "The engine skips the keys it does not know without a word, so a misspelt one leaves the graphic with the default.");
+
+    public static readonly DiagnosticDescriptor SheetRepeatedId = new(
+        "DMK1007", "Two graphics of a sheet have the same id",
+        "{0}: the id {1} is already that of the graphic at line {2}; the engine keeps only the later one",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor SheetMissingId = new(
+        "DMK1008", "A named graphic of a sheet has no id",
+        "{0}: {1} has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor SheetRectOutside = new(
+        "DMK1009", "A graphic of a sheet goes outside its picture",
+        "{0}: {1} of id {2} goes outside {3}, which is {4}",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Checked for a .png or .bmp picture among the script's assets, given relative to the sheet (./ or ../).");
+
     // ---- The common data generator
 
     public static readonly DiagnosticDescriptor CommonDataClassNotPartial = new(

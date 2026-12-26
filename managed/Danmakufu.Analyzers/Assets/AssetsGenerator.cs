@@ -38,6 +38,7 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         AssetKind Kind,
         AnimationFile? Animation,
         SheetFile? Sheet,
+        ImageSize? Size,
         bool Unreadable);
 
     private sealed record Settings(string? Namespace, string AssetsClass);
@@ -73,17 +74,17 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         if (extension.Equals(".anim", StringComparison.OrdinalIgnoreCase))
         {
             string? content = TryGetText(text, ct);
-            return new Asset(path, text.Path, className, AssetKind.Animation, content is null ? null : AnimationFile.Parse(content), null, content is null);
+            return new Asset(path, text.Path, className, AssetKind.Animation, content is null ? null : AnimationFile.Parse(content), null, null, content is null);
         }
 
         if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
         {
             string? content = TryGetText(text, ct);
             SheetFile? sheet = content is null ? null : SheetFile.Parse(content);
-            if (sheet is { IsSheet: true }) return new Asset(path, text.Path, className, AssetKind.Sheet, null, sheet, false);
+            if (sheet is { IsSheet: true }) return new Asset(path, text.Path, className, AssetKind.Sheet, null, sheet, null, false);
         }
 
-        return new Asset(path, text.Path, className, AssetKind.File, null, null, false);
+        return new Asset(path, text.Path, className, AssetKind.File, null, null, ImageSize.Of(text.Path), false);
     }
 
     private static string? TryGetText(AdditionalText text, CancellationToken ct)
@@ -185,6 +186,12 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         WriteFolder(spc, sb, root, assetsClass, prefix + assetsClass, "    ", accessors);
         sb.AppendLine("}");
 
+        var sizes = new Dictionary<string, ImageSize>(StringComparer.Ordinal); // asset path -> the picture's size, where it is known
+        foreach (Asset asset in unique)
+        {
+            if (asset.Size is { } size) sizes[asset.Path] = size;
+        }
+
         foreach (Asset asset in unique)
         {
             switch (asset.Kind)
@@ -193,6 +200,7 @@ public sealed class AssetsGenerator : IIncrementalGenerator
                     WriteAnimation(spc, sb, asset, accessors[asset.Path], types, paths);
                     break;
                 case AssetKind.Sheet:
+                    CheckSheet(spc, asset, sizes);
                     WriteSheet(spc, sb, asset, accessors[asset.Path], types);
                     break;
             }
@@ -318,6 +326,39 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         sb.AppendLine("    }");
     }
 
+    private static void CheckSheet(SourceProductionContext spc, Asset asset, Dictionary<string, ImageSize> sizes)
+    {
+        SheetFile sheet = asset.Sheet!;
+        foreach (SheetUnknownKey key in sheet.UnknownKeys)
+        {
+            string more = key.Count == 1 ? "" : " (" + key.Count + " times in this sheet)";
+            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetUnknownKey, LocationOf(asset, key.Line), asset.Path, key.Key, key.Block, more));
+        }
+        foreach (SheetRepeatedId id in sheet.RepeatedIds)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetRepeatedId, LocationOf(asset, id.Line), asset.Path, id.Id, id.FirstLine));
+        }
+        foreach (SheetMissingId graphic in sheet.MissingIds)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetMissingId, LocationOf(asset, graphic.Line), asset.Path, graphic.Name));
+        }
+
+        // A picture given from the game folder is not known here: only one beside the sheet is (PathProperty::ResolveFrom)
+        if (sheet.Image is not { } image || !IsBeside(image)) return;
+        string resolved = NormalizePath(asset.Path.Substring(0, asset.Path.LastIndexOf('/') + 1) + image);
+        if (!sizes.TryGetValue(resolved, out ImageSize size)) return;
+        foreach (SheetRect r in sheet.Rects)
+        {
+            if (Math.Min(r.Left, r.Right) >= 0 && Math.Min(r.Top, r.Bottom) >= 0
+                && Math.Max(r.Left, r.Right) <= size.Width && Math.Max(r.Top, r.Bottom) <= size.Height) continue;
+            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetRectOutside, LocationOf(asset, r.Line), asset.Path,
+                $"({r.Left}, {r.Top}, {r.Right}, {r.Bottom})", r.Id, image, $"{size.Width} x {size.Height}"));
+        }
+    }
+
+    private static bool IsBeside(string path) =>
+        path.StartsWith("./", StringComparison.Ordinal) || path.StartsWith("../", StringComparison.Ordinal);
+
     private static void WriteSheet(SourceProductionContext spc, StringBuilder sb, Asset asset, string accessor, NameScope types)
     {
         SheetFile sheet = asset.Sheet!;
@@ -355,7 +396,8 @@ public sealed class AssetsGenerator : IIncrementalGenerator
             string member = scope.Claim(wantedMember, out bool memberRenamed);
             if (memberRenamed) ReportRenamed(spc, entry.Name + " of " + asset.Path, wantedMember, cls, member);
             sb.AppendLine();
-            sb.Append("    /// <summary><c>").Append(Xml(entry.Name)).Append("</c>, id ").Append(entry.Id).AppendLine(".</summary>");
+            sb.Append("    /// <summary><c>").Append(Xml(entry.Name)).Append("</c>, id ").Append(entry.Id).Append(": ")
+              .Append(Xml(entry.Look)).AppendLine(".</summary>");
             sb.Append("    public const int ").Append(member).Append(" = ").Append(entry.Id).AppendLine(";");
         }
         sb.AppendLine("}");

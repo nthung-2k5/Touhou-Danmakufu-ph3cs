@@ -216,7 +216,9 @@ public class AssetsGeneratorTests
             """);
 
         Assert.Empty(run.Errors);
-        Assert.Empty(run.GeneratorDiagnostics);
+        Diagnostic diagnostic = Assert.Single(run.GeneratorDiagnostics); // the name inside the AnimationData
+        Assert.Equal("DMK1006", diagnostic.Id);
+        Assert.Contains("name is not a key of AnimationData", diagnostic.GetMessage());
         Assert.Contains("public const int Needle = 1;", run.Source);
         Assert.Contains("public const int Homing_amulet = 3;", run.Source);
         Assert.DoesNotContain("NotThisOne", run.Source); // a name inside a nested block is the nested block's
@@ -257,6 +259,144 @@ public class AssetsGeneratorTests
         Assert.Equal("DMK1003", diagnostic.Id);
         Assert.Contains("public const int A = 1;", run.Source);
     }
+
+    private static string[] Reported(Harness.GeneratorRun run) =>
+        [.. run.GeneratorDiagnostics.Select(d => $"{d.Id}@{d.Location.GetLineSpan().StartLinePosition.Line + 1} {d.GetMessage()}")];
+
+    [Fact]
+    public void KeysTheEngineSkipsAreReportedOnce()
+    {
+        var run = Harness.Generate([new("s.txt", """
+            #UserShotData
+            shot_imag = "./shots.png"
+            delay_id = 1
+            delay_color = (255, 128, 128)
+            ShotData {
+                id = 1
+                colision = (3)
+                collision = (2)
+                collision_capsule = (1, 0, -4, 0, 4)
+                collision_rect = (4, 8)
+                delay_id = 2 delay_color = (1, 2, 3) delay_render = ADD
+                render = ADD alpha = 128
+                angular_velocity = rand(-3, 3)
+                fixed_angle = true
+            }
+            ShotData {
+                id = 2
+                colision = 3
+                AnimationData { animation_data = (4, 0, 0, 8, 8) animation = (4, 0, 0, 8, 8) }
+            }
+            """)]);
+        Assert.Empty(run.Errors);
+        Assert.Equal(
+        [
+            "DMK1006@2 s.txt: shot_imag is not a key of the sheet, so the engine skips it",
+            "DMK1006@7 s.txt: colision is not a key of ShotData, so the engine skips it (2 times in this sheet)",
+            "DMK1006@19 s.txt: animation is not a key of AnimationData, so the engine skips it",
+        ], Reported(run));
+    }
+
+    [Fact]
+    public void AnItemSheetHasKeysOfItsOwn()
+    {
+        var run = Harness.Generate([new("i.txt", """
+            item_image = "./items.png"
+            ItemData { id = 1 name = A rect = (0, 0, 16, 16) out = (16, 0, 32, 16) render = ADD_ARGB alpha = 200 }
+            ItemData { id = 2 collision = (3) }
+            """)]);
+        Assert.Equal(["DMK1006@3 i.txt: collision is not a key of ItemData, so the engine skips it"], Reported(run));
+        Assert.Contains("<c>A</c>, id 1: 16 x 16, ADD_ARGB.", run.Source);
+    }
+
+    [Fact]
+    public void AnIdGivenTwiceAndANameWithoutAnIdAreReported()
+    {
+        var run = Harness.Generate([new("s.txt", """
+            ShotData { id = 1 }
+            ShotData {
+                id = 1
+            }
+            ShotData { name = Lost rect = (0, 0, 8, 8) }
+            ShotData { id = -1 name = Negative }
+            ShotData { rect = (0, 0, 8, 8) }
+            """)]);
+        Assert.Equal(
+        [
+            "DMK1007@3 s.txt: the id 1 is already that of the graphic at line 1; the engine keeps only the later one",
+            "DMK1008@5 s.txt: Lost has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
+            "DMK1008@6 s.txt: Negative has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
+        ], Reported(run));
+        Assert.DoesNotContain("Lost", run.Source);
+    }
+
+    // The start of a 64 x 32 picture: all that is read of one
+    private static readonly byte[] Png =
+        [0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R', 0, 0, 0, 64, 0, 0, 0, 32, 8, 6];
+    private static readonly byte[] Bmp =
+        [(byte)'B', (byte)'M', 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 40, 0, 0, 0, 64, 0, 0, 0, 0xE0, 0xFF, 0xFF, 0xFF]; // (height -32)
+
+    [Theory]
+    [InlineData("png")]
+    [InlineData("bmp")]
+    public void PartsOutsideThePictureAreReported(string extension)
+    {
+        string file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + "." + extension);
+        File.WriteAllBytes(file, extension == "png" ? Png : Bmp);
+        try
+        {
+            string sheet = $$"""
+                shot_image = "../img/shots.{{extension}}"
+                ShotData { id = 1 rect = (0, 0, 64, 32) }
+                ShotData { id = 2 rect = (64, 32, 48, 16) }
+                ShotData { id = 3 rect = (48, 0, 65, 16) }
+                ShotData { id = 4 rect = (-1, 0, 16, 16) }
+                ShotData { id = 5 AnimationData {
+                    animation_data = (4, 0, 0, 16, 16)
+                    animation_data = (4, 0, 17, 16, 33)
+                } }
+                """;
+            var run = Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.txt", sheet)]);
+            Assert.Equal(
+            [
+                $"DMK1009@4 data/s.txt: (48, 0, 65, 16) of id 3 goes outside ../img/shots.{extension}, which is 64 x 32",
+                $"DMK1009@5 data/s.txt: (-1, 0, 16, 16) of id 4 goes outside ../img/shots.{extension}, which is 64 x 32",
+                $"DMK1009@8 data/s.txt: (0, 17, 16, 33) of id 5 goes outside ../img/shots.{extension}, which is 64 x 32",
+            ], Reported(run));
+
+            // a picture from the game folder, or one that is not an asset, is not known: nothing is said
+            Assert.Empty(Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.txt", sheet.Replace("../img", "img"))]).GeneratorDiagnostics);
+            Assert.Empty(Harness.Generate([new("data/s.txt", sheet)]).GeneratorDiagnostics);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
+    [InlineData("rect = (0, 0, 16, 32) render = ADD collision = (3)", "16 x 32, ADD_RGB, hit circle of radius 3")]
+    [InlineData("rect = (0, 0, 30, 30)", "30 x 30, ALPHA, default hit circle of radius 7")]
+    [InlineData("rect = (0, 0, 16, 16) collision = (2, 0, -4) collision = 5", "16 x 16, ALPHA, hit circle of radius 2 at (0, -4), hit circle of radius 5")]
+    [InlineData("rect = (0, 0, 8, 40) collision_capsule = (2, 0, -16, 0, 16) collision_rect = (4, 30)",
+        "8 x 40, ALPHA, hit capsule of radius 2, hit rectangle of 4 x 30")]
+    [InlineData("AnimationData { animation_data = (4, 0, 0, 24, 24) animation_data = (4, 24, 0, 48, 24) } render = SUBTRACT",
+        "24 x 24, 2 frames, SUBTRACT, default hit circle of radius 5")]
+    public void AConstantSaysWhatTheGraphicIsLike(string keys, string look)
+    {
+        var run = Harness.Generate([new("s.txt", "ShotData { id = 4 name = A " + keys + " }")]);
+        Assert.Empty(run.GeneratorDiagnostics);
+        Assert.Contains($"<c>A</c>, id 4: {look}.", run.Source);
+    }
+
+    [Theory]
+    [InlineData("ShotData {")]
+    [InlineData("ShotData { id =")]
+    [InlineData("ShotData { id = }")]
+    [InlineData("ShotData { rect = (0, 0")]
+    [InlineData("ShotData { id = 1 AnimationData { animation_data = (1, 2 } }")]
+    [InlineData("ShotData { = = ( ) } shot_image =")]
+    public void AnUnfinishedSheetIsRead(string sheet) => Assert.Empty(Harness.Generate([new("s.txt", sheet)]).Errors);
 
     [Fact]
     public void TheEngineAcceptsTheBundledAnimations()

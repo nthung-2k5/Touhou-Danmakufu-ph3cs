@@ -14,8 +14,9 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace Danmakufu.Analyzers.Tests;
 
-/// <summary>An asset as build/Danmakufu.Host.targets hands it to the compiler: its served path and its contents (null: missing file).</summary>
-internal sealed record TestAsset(string Path, string? Content, string? ClassName = null);
+/// <summary>An asset as build/Danmakufu.Host.targets hands it to the compiler: its served path and its contents (null: missing file).
+/// <c>File</c> is where it is on the disk, for a picture.</summary>
+internal sealed record TestAsset(string Path, string? Content, string? ClassName = null, string? File = null);
 
 /// <summary>Compiles snippets in memory against the real Danmakufu.Host, with the generator, the analyzers or a code fix.</summary>
 internal static class Harness
@@ -62,7 +63,7 @@ internal static class Harness
         var options = new Dictionary<AdditionalText, Dictionary<string, string>>();
         foreach (TestAsset asset in assets)
         {
-            var text = new TestAdditionalText("C:/project/assets/" + asset.Path, asset.Content);
+            var text = new TestAdditionalText(asset.File ?? "C:/project/assets/" + asset.Path, asset.Content);
             texts.Add(text);
             var metadata = new Dictionary<string, string> { [AssetsGenerator.AssetPathMetadata] = asset.Path };
             if (asset.ClassName is not null) metadata[AssetsGenerator.ClassNameMetadata] = asset.ClassName;
