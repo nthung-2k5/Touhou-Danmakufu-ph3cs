@@ -101,7 +101,7 @@ TEST_CASE("image decode: many threads at once each get their own picture") {
         const Option<DecodedImage> image = decodeImage(stream, "one of many");
         if (!image || image->width != static_cast<u32>(width) || image->pixels.size() != static_cast<usize>(width) * 30 * 4) continue;
         // (a JPG is only about the colour it was made from)
-        const bool sameColour = std::abs(static_cast<int>(image->pixels.front()) - red) <= 3 &&
+        const bool sameColour = std::abs(static_cast<int>(image->pixels[0]) - red) <= 3 &&
                                 std::abs(static_cast<int>(image->pixels[image->pixels.size() - 4]) - red) <= 3;
         if (sameColour) ++right;
       }

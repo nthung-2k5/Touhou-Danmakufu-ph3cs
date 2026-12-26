@@ -4,6 +4,7 @@
 
 -- Run by tests/collision/RunCollisionTest.cmake (preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
+local Enums = require("@std/enums")
 local Flow = require("@std/flow")
 local Sound = require("@std/sound")
 local Texture = require("@std/texture")
@@ -61,6 +62,29 @@ return {
     check("a load let go of on its way did not succeed", dropped:succeeded(), false)
     check("asked for again, it loads", Flow.await(Texture.loadAsync(here .. "preload_b.png")), true)
     check("an outcome once seen stays", second:succeeded(), true)
+
+    -- A picture too large to be sent to the GPU in one frame (512 x 3072, in parts of 1024 rows): red and green say the row, blue the
+    -- column. Once by itself, and once needed while it is on its way.
+    local tall = here .. "preload_tall.png"
+    local function pixel(x, y)
+      local bmp = Texture.encode(tall, { left = x, top = y, right = x + 1, bottom = y + 1 }, Enums.ImageFormat.Bmp)
+      local b, g, r = string.byte(bmp, string.unpack("<I4", bmp, 11) + 1, -1)
+      return string.format("%d,%d,%d", r, g, b)
+    end
+    for _, wait in { true, false } do
+      local how = if wait then "in the background" else "at once"
+      local load = Texture.loadAsync(tall)
+      if wait then check("a large picture loads", Flow.await(load), true) end
+      local width, height = Texture.size(tall)
+      check("a large picture has its size, " .. how, string.format("%dx%d", width, height), "512x3072")
+      for _, y in { 0, 1023, 1024, 2047, 2048, 3071 } do
+        check(string.format("row %d, %s", y, how), pixel(511, y), string.format("%d,%d,255", y // 16, y % 16 * 16))
+      end
+      check("the first column, " .. how, pixel(0, 1500), "93,192,0")
+      Texture.unload(tall)
+      yield()
+      yield()
+    end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end

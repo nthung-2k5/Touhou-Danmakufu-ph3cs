@@ -95,9 +95,17 @@ private:
   Rc<Stream> mStream; // null: mImage was given
   bool mGenerateMipmap;
   DecodedImage mImage; // Only used during loading, released after finalization
+  u32 mUploadedRows{0};
+
+  // How much of a picture is sent to the GPU at a time: a fraction of the time a frame gives to it (AssetManager::kFinalizeBudget)
+  static constexpr usize UPLOAD_BYTES = 2 * 1024 * 1024;
+
+  void create(); // the texture, with nothing in it yet
 
 protected:
   bool loadInBackground() override;
+
+  bool finalizeStepOnMainThread() override; // sends the next rows of the picture
 
   bool finalizeOnMainThread() override;
 
@@ -199,6 +207,10 @@ public:
 
   // From a picture decoded beforehand (decodeImage), on a worker thread for instance
   Rc<Texture> createFromImage(const String &name, DecodedImage image, bool genMipmap);
+
+  // The same two, but uploaded by update() as those of createFromFileAsync() are
+  Rc<Texture> createFromStreamAsync(const String &name, const Rc<Stream> &stream, bool genMipmap);
+  Rc<Texture> createFromImageAsync(const String &name, DecodedImage image, bool genMipmap);
 
   Rc<AssetInfoPanel<Texture>> infoPanel() const { return mInfoPanel; }
 

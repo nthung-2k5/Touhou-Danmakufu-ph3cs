@@ -46,10 +46,10 @@ Option<DecodedImage> danmakufu::decodeImage(Stream &stream, const String &name) 
 
   // Repack to tightly-packed rows (the surface pitch may include padding).
   const size_t rowBytes = static_cast<size_t>(converted->w) * 4;
-  image.pixels.resize(rowBytes * static_cast<size_t>(converted->h));
+  image.pixels = PixelBuffer{rowBytes * static_cast<size_t>(converted->h)};
   for (int y = 0; y < converted->h; ++y) {
     const auto *src = static_cast<const byte *>(converted->pixels) + static_cast<size_t>(y) * converted->pitch;
-    std::copy_n(src, rowBytes, image.pixels.begin() + static_cast<ptrdiff_t>(static_cast<size_t>(y) * rowBytes));
+    std::copy_n(src, rowBytes, image.pixels.data() + static_cast<size_t>(y) * rowBytes);
   }
 
   return image;

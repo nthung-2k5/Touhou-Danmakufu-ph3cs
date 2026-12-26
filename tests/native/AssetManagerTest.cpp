@@ -66,6 +66,26 @@ private:
   int *mSteps;
 };
 
+// Needs another asset, which it does not wait for in update()
+class DependentLoader final : public AssetLoader<TestAsset> {
+public:
+  static constexpr bool kBackgroundSafe = true;
+
+  explicit DependentLoader(const Rc<TestAsset> &asset, const bool &ready) : AssetLoader{asset}, mReady{&ready} {}
+
+protected:
+  bool loadInBackground() override { return true; }
+
+  bool canFinalizeOnMainThread() override { return *mReady; }
+
+  bool finalizeOnMainThread() override { return true; }
+
+  void fallback() override {}
+
+private:
+  const bool *mReady;
+};
+
 class TestManager final : public AssetManager<TestAsset> {
 public:
   explicit TestManager(tf::Executor &executor) : AssetManager{"Test", executor} {}
@@ -79,6 +99,12 @@ public:
   Rc<TestAsset> createSteppedAsync(const String &key, int &steps) {
     return getOrCreateAsync<SteppedLoader>(key, std::ref(steps));
   }
+
+  Rc<TestAsset> createLater(const String &key) { return getOrCreateLater<TestLoader>(key); }
+
+  Rc<TestAsset> createSteppedLater(const String &key, int &steps) { return getOrCreateLater<SteppedLoader>(key, steps); }
+
+  Rc<TestAsset> createDependent(const String &key, const bool &ready) { return getOrCreateLater<DependentLoader>(key, ready); }
 };
 
 void drainUntilFinished(TestManager &mgr, const Rc<TestAsset> &asset) {
@@ -278,6 +304,48 @@ TEST_CASE("asset manager: a load with a lot of main-thread work does one step of
   int syncSteps = 0;
   CHECK(mgr.createStepped("now", syncSteps)->state() == AssetState::Ready); // on the calling thread all of it, at once
   CHECK(syncSteps == 3);
+}
+
+TEST_CASE("asset manager: a load that waits for another is left alone, and does not hold up those behind it") {
+  tf::Executor exec(1);
+  TestManager mgr{exec};
+
+  bool ready = false;
+  const Rc<TestAsset> dependent = mgr.createDependent("dependent", ready);
+  const Rc<TestAsset> behind = mgr.createLater("behind");
+  for (int frame = 0; frame < 3; ++frame) mgr.update();
+  CHECK_FALSE(dependent->isFinished());
+  CHECK(behind->state() == AssetState::Ready);
+
+  SUBCASE("until what it waits for is there") {
+    ready = true;
+    mgr.update();
+  }
+  SUBCASE("or it is needed at once") { mgr.finish(dependent); }
+  CHECK(dependent->state() == AssetState::Ready);
+  CHECK(mgr.find("dependent") == dependent);
+}
+
+TEST_CASE("asset manager: what is decoded already is finalized by update()") {
+  tf::Executor exec(1);
+  TestManager mgr{exec};
+
+  int steps = 0;
+  const Rc<TestAsset> later = mgr.createSteppedLater("later", steps);
+  CHECK(steps == 0);
+  CHECK(mgr.has("later"));
+  CHECK(mgr.createSteppedLater("later", steps) == later); // on its way: the same one
+  mgr.update();
+  CHECK(steps == 1);
+  mgr.finish(later);
+  CHECK(steps == 3);
+  CHECK(later->state() == AssetState::Ready);
+  mgr.finish(later); // nothing left to do
+  CHECK(mgr.createSteppedLater("later", steps) == later); // now from the cache
+
+  const Rc<TestAsset> failed = mgr.createLater("fail_later");
+  CHECK(failed->state() == AssetState::Error);
+  CHECK_FALSE(mgr.has("fail_later")); // may be asked for again
 }
 
 TEST_CASE("asset manager: asking again for an asset being preloaded gives the same one") {

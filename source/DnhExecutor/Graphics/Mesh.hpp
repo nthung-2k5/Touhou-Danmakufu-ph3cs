@@ -55,14 +55,14 @@ public:
   // On the main thread (it looks the managers up, which a worker must not)
   explicit Loader(const Rc<Mesh> &asset, const Rc<Stream> &stream);
 
-  // loadInBackground() reads the model and decodes its pictures, all CPU work on files FileManager opens for any thread; the textures
-  // are made in finalizeOnMainThread().
+  // loadInBackground() reads the model and decodes its pictures, all CPU work on files FileManager opens for any thread. The textures
+  // are the texture manager's to make: a background load leaves them to it and is finished once they are.
   static constexpr bool kBackgroundSafe = true;
 
 protected:
   bool loadInBackground() override;
 
-  bool finalizeStepOnMainThread() override; // makes the texture of one picture
+  bool canFinalizeOnMainThread() override;
 
   bool finalizeOnMainThread() override;
 
@@ -70,7 +70,7 @@ protected:
 
 private:
   // A picture of the model's materials. It is decoded in the background unless it is loaded already; then `image` is empty, and
-  // finalizeStepOnMainThread() asks for the texture by its name (and decodes `stream` or the file if it is gone by then).
+  // the texture is asked for by its name (and `stream` or the file decoded if it is gone by then).
   struct Picture {
     String name; // of the texture
     Option<DecodedImage> image;
@@ -82,7 +82,7 @@ private:
   const FileManager &mFiles;
   TextureManager &mTextures;
   Vec<Picture> mPictures;
-  Vec<Rc<Texture>> mPictureTextures; // of the first pictures of mPictures, as many as are made so far
+  Vec<Rc<Texture>> mPictureTextures; // of mPictures, once they are asked for; null: it cannot be loaded
   Vec<Option<usize>> mBucketPictures; // for each bucket its picture in mPictures, if it has one
 
   void processNode(const aiScene &scene, const aiNode &node, const mat4 &parentTransform, const String &baseDirectory);

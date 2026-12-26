@@ -286,6 +286,36 @@ protected:
     return asset;
   }
 
+  // For an asset whose background part is done already (a picture a worker has decoded): the rest is left to update(), as that of
+  // getOrCreateAsync() is. The loader's load() runs here.
+  template <class L, class... Args>
+    requires std::derived_from<L, AssetLoader<T>>
+  Rc<T> getOrCreateLater(String key, Args &&...args) {
+    Rc<T> asset;
+    {
+      Lock lock(mCacheMutex);
+      if (Rc<T> hit = lookupLocked(key)) return hit;
+      if (const auto it = mAsyncInFlight.find(key); it != mAsyncInFlight.end()) return it->second;
+      if (!mInFlight.insert(key).second) {
+        DNH_LOG_ERROR("Concurrent/recursive load of asset [{}]", key);
+        return nullptr;
+      }
+    }
+    InFlightGuard guard{*this, key}; // until the load is in the queue
+
+    asset = std::make_shared<T>(key);
+    Box<AssetLoader<T>> loader = std::make_unique<L>(asset, std::forward<Args>(args)...);
+    if (!loader->load()) return asset;
+    {
+      Lock lock(mCacheMutex);
+      guard.release();
+      mAsyncInFlight.emplace(MOVE(key), asset);
+    }
+    Lock lock(mQueueMutex);
+    mPendingFinalization.emplace_back(MOVE(loader));
+    return asset;
+  }
+
   // Reads the file synchronously on the calling thread (FileManager/archive access is
   // not guaranteed safe from a worker) and dispatches only the decode step async.
   template <class L, class... Args>
@@ -315,6 +345,9 @@ protected:
   }
 
 public:
+  // Main thread only: ends the background load of `asset` now, if it is under way, waiting for its worker if need be
+  void finish(const Rc<T> &asset) { waitForAsync(asset->name()); }
+
   Str typeName() const override { return mTypeName; }
 
   // Direct-lookup accessor for concrete managers' texture()/program()/mesh()/source().
@@ -394,9 +427,15 @@ public:
 
     const auto started = std::chrono::steady_clock::now();
     usize done = 0;
+    Vec<Box<AssetLoader<T>>> left; // for the next frame
     for (bool first = true; done < pending.size(); first = false) {
       if (!first && mode == DrainMode::Budgeted && std::chrono::steady_clock::now() - started >= kFinalizeBudget) break;
       Box<AssetLoader<T>> &loader = pending[done];
+      if (loader && !loader->canFinalize()) {
+        left.push_back(MOVE(loader)); // it waits for another load; those behind it need not
+        ++done;
+        continue;
+      }
       if (loader && loader->finalizeStep()) continue; // it has more to do, in this frame or the next
       ++done;
       if (!loader) continue;
@@ -410,12 +449,12 @@ public:
       if (ok) mCache.insert_or_assign(key, loader->asAsset());
     }
 
-    if (done < pending.size()) {
-      // out of budget: what is left goes back at the front of the queue, for the next frame
+    std::move(pending.begin() + static_cast<ptrdiff_t>(done), pending.end(), std::back_inserter(left)); // (out of budget)
+    if (!left.empty()) {
+      // back at the front of the queue
       Lock lock(mQueueMutex);
       mPendingFinalization.insert(
-        mPendingFinalization.begin(), std::make_move_iterator(pending.begin() + static_cast<ptrdiff_t>(done)),
-        std::make_move_iterator(pending.end())
+        mPendingFinalization.begin(), std::make_move_iterator(left.begin()), std::make_move_iterator(left.end())
       );
     }
 

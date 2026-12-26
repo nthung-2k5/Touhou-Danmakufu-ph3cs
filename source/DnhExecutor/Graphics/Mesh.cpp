@@ -282,12 +282,13 @@ Mesh::Loader::readEmbedded(const aiScene &scene, const Str reference, String pic
   }
 
   // Uncompressed texel array.
-  DecodedImage image{.width = embedded.mWidth, .height = embedded.mHeight, .pixels = {}};
-  image.pixels.reserve(static_cast<size_t>(embedded.mWidth) * embedded.mHeight * 4);
-  for (size_t i = 0; i < static_cast<size_t>(embedded.mWidth) * embedded.mHeight; ++i) {
+  const size_t texels = static_cast<size_t>(embedded.mWidth) * embedded.mHeight;
+  DecodedImage image{.width = embedded.mWidth, .height = embedded.mHeight, .pixels = PixelBuffer{texels * 4}};
+  byte *to = image.pixels.data();
+  for (size_t i = 0; i < texels; ++i) {
     const auto &[b, g, r, a] = embedded.pcData[i];
     for (const u8 channel : {r, g, b, a})
-      image.pixels.push_back(static_cast<byte>(channel));
+      *to++ = static_cast<byte>(channel);
   }
   picture.image = MOVE(image);
   picture.mipmap = false;
@@ -305,22 +306,43 @@ Option<Mesh::Loader::Picture> Mesh::Loader::readFile(const String &path) const {
   return picture;
 }
 
-bool Mesh::Loader::finalizeStepOnMainThread() {
-  if (mPictureTextures.size() == mPictures.size()) return false;
-
-  Picture &picture = mPictures[mPictureTextures.size()];
-  Rc<Texture> texture = picture.image    ? mTextures.createFromImage(picture.name, MOVE(*picture.image), picture.mipmap)
-                        : picture.stream ? mTextures.createFromStream(picture.name, picture.stream, true)
-                                         : mTextures.createFromFile(picture.name, true);
-  // A model is drawn without a picture that cannot be loaded
-  if (texture && texture->state() == AssetState::Error) texture = nullptr;
-  mPictureTextures.push_back(MOVE(texture));
-  return mPictureTextures.size() < mPictures.size();
+bool Mesh::Loader::canFinalizeOnMainThread() {
+  if (mPictureTextures.size() != mPictures.size()) {
+    for (Picture &picture : mPictures) {
+      mPictureTextures.push_back(
+        picture.image    ? mTextures.createFromImageAsync(picture.name, MOVE(*picture.image), picture.mipmap)
+        : picture.stream ? mTextures.createFromStreamAsync(picture.name, picture.stream, true)
+                         : mTextures.createFromFileAsync(picture.name, true)
+      );
+    }
+  }
+  return ranges::all_of(mPictureTextures, [](const Rc<Texture> &texture) {
+    return !texture || texture->state() == AssetState::Ready || texture->state() == AssetState::Error;
+  });
 }
 
 bool Mesh::Loader::finalizeOnMainThread() {
+  if (mPictureTextures.size() == mPictures.size()) {
+    // Asked for in the background; if the model is needed right now, they are not all there yet
+    for (const Rc<Texture> &texture : mPictureTextures) {
+      if (texture) mTextures.finish(texture);
+    }
+  } else {
+    for (Picture &picture : mPictures) {
+      mPictureTextures.push_back(
+        picture.image    ? mTextures.createFromImage(picture.name, MOVE(*picture.image), picture.mipmap)
+        : picture.stream ? mTextures.createFromStream(picture.name, picture.stream, true)
+                         : mTextures.createFromFile(picture.name, true)
+      );
+    }
+  }
+
   for (usize i = 0; i < asset().mBuckets.size(); ++i) {
-    if (const Option<usize> picture = mBucketPictures[i]) asset().mBuckets[i].texture = mPictureTextures[*picture];
+    const Option<usize> picture = mBucketPictures[i];
+    // A model is drawn without a picture that cannot be loaded
+    if (picture && mPictureTextures[*picture] && mPictureTextures[*picture]->state() == AssetState::Ready) {
+      asset().mBuckets[i].texture = mPictureTextures[*picture];
+    }
   }
   return true;
 }

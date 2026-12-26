@@ -39,7 +39,22 @@ bool Texture::Loader::loadInBackground() {
   return true;
 }
 
-bool Texture::Loader::finalizeOnMainThread() {
+bool Texture::Loader::finalizeStepOnMainThread() {
+  const u32 width = mImage.width, height = mImage.height;
+  if (mUploadedRows == 0) create();
+  if (mUploadedRows >= height) return false;
+
+  const usize rowBytes = static_cast<usize>(width) * 4;
+  const u32 rows = static_cast<u32>(std::clamp<usize>(UPLOAD_BYTES / rowBytes, 1, height - mUploadedRows));
+  glTextureSubImage2D(
+    asset().mTexture.get(), 0, 0, static_cast<GLint>(mUploadedRows), static_cast<GLsizei>(width), static_cast<GLsizei>(rows),
+    GL_RGBA, GL_UNSIGNED_BYTE, mImage.pixels.data() + mUploadedRows * rowBytes
+  );
+  mUploadedRows += rows;
+  return mUploadedRows < height;
+}
+
+void Texture::Loader::create() {
   const u32 width = mImage.width, height = mImage.height;
   asset().mType = TextureType::TEXTURE;
   asset().mWidth = width;
@@ -52,9 +67,10 @@ bool Texture::Loader::finalizeOnMainThread() {
 
   glObjectLabel(GL_TEXTURE, id, static_cast<GLsizei>(asset().name().size()), asset().name().c_str());
   glTextureStorage2D(id, static_cast<GLsizei>(asset().mMipLevels), GL_RGBA8, width, height);
-  glTextureSubImage2D(id, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, mImage.pixels.data());
+}
 
-  if (asset().mMipLevels > 1) glGenerateTextureMipmap(id);
+bool Texture::Loader::finalizeOnMainThread() {
+  if (asset().mMipLevels > 1) glGenerateTextureMipmap(asset().mTexture.get());
 
   mImage = {};
   return true;
@@ -251,6 +267,15 @@ Rc<Texture> TextureManager::createFromStream(const String &name, const Rc<Stream
 
 Rc<Texture> TextureManager::createFromImage(const String &name, DecodedImage image, const bool genMipmap) {
   return getOrCreate<Texture::Loader>(name, MOVE(image), genMipmap);
+}
+
+Rc<Texture>
+TextureManager::createFromStreamAsync(const String &name, const Rc<Stream> &stream, const bool genMipmap) {
+  return getOrCreateAsync<Texture::Loader>(name, stream, genMipmap);
+}
+
+Rc<Texture> TextureManager::createFromImageAsync(const String &name, DecodedImage image, const bool genMipmap) {
+  return getOrCreateLater<Texture::Loader>(name, MOVE(image), genMipmap);
 }
 
 String TextureManager::reservedRenderTargetName(int index) {
