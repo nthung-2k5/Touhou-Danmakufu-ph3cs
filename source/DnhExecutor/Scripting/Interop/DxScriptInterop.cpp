@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cmath>
 
+#include "../ScriptHost.hpp"
 #include "../ScriptWorld.hpp"
 
 #include "../../Graphics/Camera.hpp"
@@ -1328,6 +1329,14 @@ int32_t Dnh_Image_Encode(
   if (!bytes) return 0;
   encodedImage() = MOVE(*bytes);
   return static_cast<int32_t>(encodedImage().size());
+}
+
+int32_t Dnh_System_CopyGameName(uint8_t *out, const int32_t capacity) {
+  const String &name = engine().scriptHost().gameName();
+  if (!out || capacity <= 0) return 0;
+  const auto count = std::min<usize>(name.size(), static_cast<usize>(capacity));
+  std::memcpy(out, name.data(), count);
+  return static_cast<int32_t>(count);
 }
 
 int32_t Dnh_Image_CopyEncoded(uint8_t *out, const int32_t capacity) {

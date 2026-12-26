@@ -32,13 +32,42 @@ public static class CommonData
     public static CommonDataAreas Areas => default;
 
     /// <summary>
-    /// What <see cref="DefaultPath"/> calls the game: <c>data/{SaveName}_common_{area}.dat</c>. Set it once to your own name. (The classic
-    /// engine named the file after the main script; there is no single main script here, so it is a name you choose.)
+    /// The game's folder in <c>data/</c>, where <see cref="DefaultPath"/> puts its files. It is the name of the folder under
+    /// <c>script/</c> of the script that was started (a package's stages share the package's), until you set another.
     /// </summary>
-    public static string SaveName { get; set; } = "game";
+    public static string SaveName
+    {
+        get => s_saveName ?? GameName();
+        set => s_saveName = value;
+    }
 
-    /// <summary>The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for <paramref name="area"/>: <c>data/{SaveName}_common_{area}.dat</c>, relative to the engine folder.</summary>
-    public static string DefaultPath(string area) => $"data/{SaveName}_common_{area}.dat";
+    private static string? s_saveName; // what a script set, until the last script is gone
+
+    // The engine's name for the game, once there is an engine (HostEntry connects it)
+    internal static Func<string> GameName { get; set; } = () => "game";
+
+    internal static unsafe string EngineGameName()
+    {
+        var bytes = new byte[1024];
+        int count;
+        fixed (byte* p = bytes) count = Dnh_System_CopyGameName(p, bytes.Length);
+        return System.Text.Encoding.UTF8.GetString(bytes, 0, count);
+    }
+
+    // The next script may be another game: it must not save under this one's name
+    internal static void ForgetSaveName() => s_saveName = null;
+
+    /// <summary>The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for <paramref name="area"/>: <c>data/{SaveName}/{area}.dat</c>, relative to the engine folder.</summary>
+    public static string DefaultPath(string area) => $"data/{SaveName}/{area}.dat";
+
+    // The file to load: DefaultPath, or while there is none, the one an older version saved. That was data/<SaveName>_common_<area>.dat,
+    // with the name "game" for a script that did not set one.
+    internal static string DefaultLoadPath(string area)
+    {
+        string path = DefaultPath(area);
+        string old = $"data/{s_saveName ?? "game"}_common_{area}.dat";
+        return !File.Exists(path) && File.Exists(old) ? old : path;
+    }
 
     /// <summary>Forgets every area, the default one included.</summary>
     public static void ClearAll() => Store.Clear();
@@ -405,7 +434,7 @@ public readonly struct CommonDataArea
     }
 
     /// <summary>
-    /// LoadCommonDataAreaA1 (no path: <see cref="CommonData.DefaultPath"/>) / LoadCommonDataAreaA2 (<paramref name="path"/>): replaces the
+    /// LoadCommonDataAreaA1 (no path: <see cref="CommonData.DefaultPath"/>, or a file an older version saved while there is none) / LoadCommonDataAreaA2 (<paramref name="path"/>): replaces the
     /// area with the contents of a file; false (and the area untouched) if the file is missing or not valid.
     /// </summary>
     public bool Load(string? path = null)
@@ -413,7 +442,7 @@ public readonly struct CommonDataArea
         byte[] bytes;
         try
         {
-            bytes = File.ReadAllBytes(path ?? CommonData.DefaultPath(Name));
+            bytes = File.ReadAllBytes(path ?? CommonData.DefaultLoadPath(Name));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

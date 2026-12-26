@@ -720,6 +720,15 @@ static int l_Dnh_System_SetUnfocusedProcessing(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_System_CopyGameName(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 4096);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_System_CopyGameName(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
 static int l_Dnh_Input_GetKeyState(lua_State *L) {
   const int32_t scancode = luau::checkInteger<int32_t>(L, 1);
   const int32_t result = Dnh_Input_GetKeyState(scancode);
@@ -4214,6 +4223,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Graphics_GetMonitorSize", l_Dnh_Graphics_GetMonitorSize},
   {"Dnh_Window_SetTitle", l_Dnh_Window_SetTitle},
   {"Dnh_System_SetUnfocusedProcessing", l_Dnh_System_SetUnfocusedProcessing},
+  {"Dnh_System_CopyGameName", l_Dnh_System_CopyGameName},
   {"Dnh_Input_GetKeyState", l_Dnh_Input_GetKeyState},
   {"Dnh_Input_GetMouseState", l_Dnh_Input_GetMouseState},
   {"Dnh_Input_GetMouseX", l_Dnh_Input_GetMouseX},

@@ -321,12 +321,18 @@ fileAccess = "sandbox"   # or "game" or "full"
 
 | level | reads | writes |
 | --- | --- | --- |
-| `sandbox` (default, also used if the value is misspelled) | the game folder | only the engine's own saves in `save/` |
+| `sandbox` (default, also used if the value is misspelled) | the game folder | only common data, in `data/` |
 | `game` | the game folder | the game folder, except `th_dnh.def`, `config.dat`, executables, libraries and `script/stdlib` |
 | `full` | anywhere you can | anywhere you can (a warning is logged at start-up; only run scripts you trust) |
 
 Scripts use `fs.read/write/append/exists/stat/list/mkdir/remove/rename` and `io.open` (with `read`, `write`, `lines`,
 `seek`, `flush`, `close`). Failures come back as `nil, message`, not as errors.
+
+Scores and settings need no extra access: an area of `@std/commondata` saves itself with `area:save()` at every level. The file is
+`data/<game>/<area>.dat`, where `<game>` is the name of the folder under `script/` that holds the script you started (a package's stages
+save there too); set `CommonData.saveName` to use another name. `area:save(path)` takes a path of your own, which in the sandbox has to be
+in `data/`. Older versions saved `data/<saveName>_common_<area>.dat`; `area:load()` still reads such a file while there is no new one.
+Nothing can be written, common data included, while a replay plays.
 
 Paths are plain strings, relative to the game folder. `@std/path` joins, splits and tidies them (`Path.join`, `Path.directory`,
 `Path.name`, `Path.stem`, `Path.extension`, `Path.normalize`, `Path.relative`), makes one relative to the running script

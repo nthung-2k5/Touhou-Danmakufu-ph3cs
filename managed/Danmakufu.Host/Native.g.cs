@@ -649,6 +649,12 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_System_SetUnfocusedProcessing(enable);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, int, int> Fn_Dnh_System_CopyGameName;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_System_CopyGameName(byte* @out, int capacity)
+    {
+        return Fn_Dnh_System_CopyGameName(@out, capacity);
+    }
     private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_Input_GetKeyState;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Input_GetKeyState(int scancode)

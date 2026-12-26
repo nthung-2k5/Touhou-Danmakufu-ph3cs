@@ -270,6 +270,13 @@ int stageConfigWindowTitle(lua_State *L) {
   return 1;
 }
 
+// stage.gameName(): the name the game's saves go under, from the folder of the script that was started
+int stageGameName(lua_State *L) {
+  const String &name = engine().scriptHost().gameName();
+  lua_pushlstring(L, name.data(), name.size());
+  return 1;
+}
+
 // stage.encodeImage(name, left, top, right, bottom, useRect, format): texture `name` ("" for the screen) encoded as an image file, as a
 // string of bytes, or nil if there is no such texture (Dnh_Image_Encode). @std/texture writes it with fs, under the file rules.
 int stageEncodeImage(lua_State *L) {
@@ -478,6 +485,7 @@ const NativeEntry STAGE_NATIVES[] = {
   {"sceneDone", stageSceneDone},
   {"isReplay", stageIsReplay},
   {"configWindowTitle", stageConfigWindowTitle},
+  {"gameName", stageGameName},
   {"encodeImage", stageEncodeImage},
   {"setReplayCommonData", stageSetReplayCommonData},
   {"getReplayCommonData", stageGetReplayCommonData},

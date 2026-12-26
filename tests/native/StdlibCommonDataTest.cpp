@@ -26,6 +26,11 @@ int stageIsReplayFake(lua_State *L) {
   return 1;
 }
 
+int stageGameNameFake(lua_State *L) {
+  lua_pushliteral(L, "MyFolder");
+  return 1;
+}
+
 int stageSetReplayCommonData(lua_State *L) {
   size_t nameLength = 0, length = 0;
   const char *name = luaL_checklstring(L, 1, &nameLength);
@@ -71,7 +76,7 @@ int replaySetUserDataFake(lua_State *L) {
 }
 
 const NativeEntry STAGE_ENTRIES[] = {
-    {"isReplay", stageIsReplayFake}, {"setReplayCommonData", stageSetReplayCommonData}, {"getReplayCommonData", stageGetReplayCommonData}};
+    {"isReplay", stageIsReplayFake}, {"gameName", stageGameNameFake}, {"setReplayCommonData", stageSetReplayCommonData}, {"getReplayCommonData", stageGetReplayCommonData}};
 const NativeEntry REPLAY_ENTRIES[] = {{"newFile", replayNewFile}, {"userData", replayUserDataFake}, {"setUserData", replaySetUserDataFake}};
 const NativeLibrary LIBRARIES[] = {{"stage", STAGE_ENTRIES}, {"replay", REPLAY_ENTRIES}};
 
@@ -276,16 +281,57 @@ TEST_CASE("common data: an area goes to a file and back") {
     local bad, reason = b:load("data/junk.dat")
     print(bad, reason, b:get("name"))
 
-    -- without a path: data/<saveName>_common_<area>.dat
+    -- without a path: data/<saveName>/<area>.dat
+    print(CommonData.saveName)
     CommonData.saveName = "MyGame"
-    print(CommonData.savePath("a"), a:save(), (fs.exists("data/MyGame_common_a.dat")))
+    print(CommonData.savePath("a"), a:save(), (fs.exists("data/MyGame/a.dat")))
     local again = CommonData.area("again")
-    print(again:load("data/MyGame_common_a.dat"), again:get("name"))
+    print(again:load("data/MyGame/a.dat"), again:get("name"))
     CommonData.area("a"):clear()
     print(CommonData.area("a"):load(), CommonData.area("a"):get("name"))
   )lua");
   const Lines expected{"true", "true\tRumia\t3\tfalse", "false\ttrue\tRumia", "false\tnot a common data file\tRumia",
-                       "data/MyGame_common_a.dat\ttrue\ttrue", "true\tRumia", "true\tRumia"};
+                       "MyFolder", "data/MyGame/a.dat\ttrue\ttrue", "true\tRumia", "true\tRumia"};
+  CHECK_MESSAGE(h.log == expected, h.join());
+}
+
+TEST_CASE("common data: a file of an older version is loaded until there is a new one") {
+  Harness h;
+  h.run(R"lua(
+    local CommonData = require("@std/commondata")
+    local a = CommonData.area("a")
+    a:set("from", "old unnamed")
+    a:save("data/game_common_a.dat")
+    a:set("from", "old named")
+    a:save("data/MyGame_common_a.dat")
+
+    print(a:load(), a:get("from"))         -- no name set: the old files were called "game"
+    CommonData.saveName = "Other"
+    print((a:load()))                      -- a name of its own: another game's "game" file is not its
+    CommonData.saveName = "MyGame"
+    print(a:load(), a:get("from"))
+    a:set("from", "new")
+    print(a:save())
+    a:clear()
+    print(a:load(), a:get("from"), (fs.exists("data/MyGame_common_a.dat")))
+  )lua");
+  const Lines expected{"true\told unnamed", "false", "true\told named", "true", "true\tnew\ttrue"};
+  CHECK_MESSAGE(h.log == expected, h.join());
+}
+
+TEST_CASE("common data: a sandboxed script saves in data/ and nowhere else") {
+  Harness h{FileAccessLevel::SANDBOX};
+  h.run(R"lua(
+    local CommonData = require("@std/commondata")
+    local a = CommonData.area("a")
+    a:set("k", 7)
+    print(a:save())
+    a:clear()
+    print(a:load(), a:get("k"))
+    print((a:save("data/mine.dat")), (a:save("script/a.dat")), (a:save("data/a.bat")))
+    print((fs.write("data/x.txt", "x")), (fs.saveCommonData("data/x.dat", "any text")))
+  )lua");
+  const Lines expected{"true", "true\t7", "true\tfalse\tfalse", "nil\tnil"};
   CHECK_MESSAGE(h.log == expected, h.join());
 }
 

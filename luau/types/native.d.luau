@@ -111,6 +111,7 @@ declare native: {
   Dnh_Graphics_GetMonitorSize: () -> (number, number, number),
   Dnh_Window_SetTitle: (titleUtf8: string) -> (),
   Dnh_System_SetUnfocusedProcessing: (enable: number) -> (),
+  Dnh_System_CopyGameName: (capacity: number) -> {number},
   Dnh_Input_GetKeyState: (scancode: number) -> number,
   Dnh_Input_GetMouseState: (button: number) -> number,
   Dnh_Input_GetMouseX: () -> number,

@@ -331,7 +331,7 @@ see [Replays and the regression test](csharp/hosting.md#replays-and-the-regressi
 ## The game folder (`th_dnh.def`)
 
 The folder that holds `th_dnh_ph3sx.exe` is the game folder: `script/` holds the scripts (each in a folder of its own), `script/stdlib`
-the Luau library, `data/` the common data files and `replay/` the replays. The script-select screen is for trying scripts out:
+the Luau library, `data/` the common data files (a folder for each game) and `replay/` the replays. The script-select screen is for trying scripts out:
 it leaves out scripts marked hidden and folders with nothing to show. A finished game skips it: put a `th_dnh.def` next to the
 executable that names the package script to run.
 

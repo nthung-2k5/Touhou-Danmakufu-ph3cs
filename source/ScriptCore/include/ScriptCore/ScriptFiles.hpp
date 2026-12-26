@@ -9,16 +9,20 @@ namespace danmakufu {
 enum class FileAccess : u8 {
   Read,  // read, list, stat, test for existence
   Write, // create, overwrite, append, rename, remove
-  Save,  // the engine's own save files (common data ...): like Write, but a sandboxed script may use the save folder
+  Save,  // a common data file: like Write, but a sandboxed script may use the save folder
 };
 
 template <class T> using FileResult = std::expected<T, String>; // the error is a message for the script
+
+// The name a game's saves go under (data/<name>/...), from the path of the script that was started, relative to the game folder: its
+// folder under script/ ("script/MyGame/stages/One.lua" is "MyGame"), or the file's own name if it is in no folder of its own.
+String gameNameOf(const path_t &script);
 
 //****************************************************************************
 // FilePolicy
 //	Decides which files a script may touch. The level is granted by the game's th_dnh.def (scripting.fileAccess), never by a
 //	script:
-//	  SANDBOX  reads inside the game folder; writes nothing, except the engine's save files in <game>/save/
+//	  SANDBOX  reads inside the game folder; writes nothing, except common data files in <game>/data/
 //	  GAME     reads and writes inside the game folder - but not the files that would let a script widen its own access
 //	           (th_dnh.def, config.dat, executables and libraries, the script runtime's own folder)
 //	  FULL     reads and writes anywhere the user can; the user has trusted these scripts
@@ -28,7 +32,7 @@ template <class T> using FileResult = std::expected<T, String>; // the error is 
 //****************************************************************************
 class FilePolicy {
 public:
-  static constexpr Str SAVE_FOLDER = "save";
+  static constexpr Str SAVE_FOLDER = "data";
 
   FilePolicy(FileAccessLevel level, const path_t &gameRoot, Vec<path_t> protectedFolders = {});
 
@@ -38,8 +42,8 @@ public:
   // The real path `path` leads to, or why the script may not have it.
   [[nodiscard]] FileResult<path_t> resolve(Str path, FileAccess access) const;
 
-  // While a replay plays back, a script's own writes (FileAccess::Write) are refused whatever its level: playing a recording
-  // back must not change the disk (the engine's own saves are not a script's doing and stay open).
+  // While a replay plays back, a script's writes and saves are refused whatever its level: playing a recording back must not
+  // change the disk.
   void setWritesBlocked(const bool blocked) { mWritesBlocked = blocked; }
   [[nodiscard]] bool writesBlocked() const { return mWritesBlocked; }
 
@@ -83,7 +87,7 @@ public:
   [[nodiscard]] FileResult<String> read(Str path) const;
 
   // Replaces the file with `data` (the old one is only replaced once the new one is complete), creating its folder.
-  // `access` is Write for a script's own files; the engine uses Save for its save files.
+  // `access` is Write for a script's own files and Save for common data.
   [[nodiscard]] FileResult<void> write(Str path, Str data, FileAccess access = FileAccess::Write) const;
 
   // Adds `data` to the end of the file, creating it (and its folder) if need be.

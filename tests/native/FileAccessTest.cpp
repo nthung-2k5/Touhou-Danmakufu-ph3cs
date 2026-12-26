@@ -46,16 +46,17 @@ TEST_CASE("file policy: sandbox reads the game folder and writes nothing") {
   CHECK(write.error().find("scripting.fileAccess") != String::npos);
 }
 
-TEST_CASE("file policy: the engine's save files may go in the save folder, even in the sandbox") {
+TEST_CASE("file policy: common data may go in the data folder, even in the sandbox") {
   const Game game;
   const FilePolicy policy = game.policy(FileAccessLevel::SANDBOX);
 
-  CHECK(allowed(policy.resolve("save/slot1.dat", FileAccess::Save)));
-  CHECK(allowed(policy.resolve("save/deep/er/slot1.dat", FileAccess::Save)));
-  CHECK_FALSE(allowed(policy.resolve("data/slot1.dat", FileAccess::Save)));
-  CHECK_FALSE(allowed(policy.resolve("save/../data/slot1.dat", FileAccess::Save)));
-  CHECK_FALSE(allowed(policy.resolve("saved/slot1.dat", FileAccess::Save))); // a sibling that starts with the same letters
-  CHECK_FALSE(allowed(policy.resolve("save/slot1.dat", FileAccess::Write))); // a script's own write is not a save
+  CHECK(allowed(policy.resolve("data/slot1.dat", FileAccess::Save)));
+  CHECK(allowed(policy.resolve("data/deep/er/slot1.dat", FileAccess::Save)));
+  CHECK_FALSE(allowed(policy.resolve("script/slot1.dat", FileAccess::Save)));
+  CHECK_FALSE(allowed(policy.resolve("data/../script/slot1.dat", FileAccess::Save)));
+  CHECK_FALSE(allowed(policy.resolve("database/slot1.dat", FileAccess::Save))); // a sibling that starts with the same letters
+  CHECK_FALSE(allowed(policy.resolve("data/run.bat", FileAccess::Save)));       // nothing the system would run
+  CHECK_FALSE(allowed(policy.resolve("data/slot1.dat", FileAccess::Write)));    // a script's own write is not a save
 }
 
 TEST_CASE("file policy: nothing outside the game folder at sandbox or game level") {
@@ -277,9 +278,9 @@ TEST_CASE("script files: the policy is applied to every operation") {
   CHECK(*sandbox.read("data/readme.txt") == "hi"); // untouched
   CHECK_FALSE(*sandbox.exists("data/other.txt"));
 
-  // a save file is the one write a sandboxed engine may do
-  CHECK(sandbox.write("save/slot.dat", "s", FileAccess::Save).has_value());
-  CHECK_FALSE(sandbox.write("data/slot.dat", "s", FileAccess::Save).has_value());
+  // common data is the one write a sandboxed script may do
+  CHECK(sandbox.write("data/slot.dat", "s", FileAccess::Save).has_value());
+  CHECK_FALSE(sandbox.write("script/slot.dat", "s", FileAccess::Save).has_value());
 
   const ScriptFiles gameLevel = game.files(FileAccessLevel::GAME);
   CHECK_FALSE(gameLevel.rename("data/readme.txt", "../elsewhere/stolen.txt").has_value());
@@ -412,9 +413,22 @@ TEST_CASE("file policy: while a replay plays, a script cannot write at any level
   }
 }
 
-TEST_CASE("file policy: the engine's own saves are not blocked during a replay") {
+TEST_CASE("file policy: common data is not saved during a replay either") {
   const Game game;
   ScriptFiles files = game.files(FileAccessLevel::SANDBOX);
   files.setWritesBlocked(true);
-  CHECK(allowed(files.policy().resolve("save/common.dat", FileAccess::Save)));
+  CHECK_FALSE(allowed(files.policy().resolve("data/common.dat", FileAccess::Save)));
+}
+
+TEST_CASE("game name: the folder under script/ of the script that was started") {
+  CHECK(gameNameOf("script/MyGame/Main.lua") == "MyGame");
+  CHECK(gameNameOf("script/MyGame/stages/One.lua") == "MyGame");
+  CHECK(gameNameOf("./script/MyGame/../Other/Main.dll") == "Other");
+  CHECK(gameNameOf("script/Alone.lua") == "Alone"); // no folder of its own: the file's name
+  CHECK(gameNameOf("Alone.lua") == "Alone");
+  CHECK(gameNameOf("MyGame/Main.dll") == "MyGame"); // not under script/
+  CHECK(gameNameOf("../games/Main.lua") == "games");
+  CHECK(gameNameOf(path_t{u8"script/東方/Main.lua"}) == reinterpret_cast<const char *>(u8"東方"));
+  CHECK(gameNameOf(fs::absolute("some/where/MyGame/Main.lua")) == "MyGame");
+  CHECK(gameNameOf("") == "game");
 }

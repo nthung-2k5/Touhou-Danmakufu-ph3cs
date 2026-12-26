@@ -41,6 +41,15 @@ int fsWrite(lua_State *L) {
   return pushResult(L, files(L).write(path, data));
 }
 
+// fs.saveCommonData(path, bytes): fs.write for @std/commondata, which a sandboxed script may use in the save folder. It takes nothing
+// but an encoded area (commondata.lua's MAGIC), so it is no way round the sandbox for other files.
+int fsSaveCommonData(lua_State *L) {
+  const Str path = checkString(L, 1);
+  const Str data = checkString(L, 2);
+  if (!data.starts_with("DNCD")) return pushFailure(L, "not common data");
+  return pushResult(L, files(L).write(path, data, FileAccess::Save));
+}
+
 int fsAppend(lua_State *L) {
   const Str path = checkString(L, 1);
   const Str data = checkString(L, 2);
@@ -344,7 +353,8 @@ int ioLines(lua_State *L) {
 void luau::openFileLibrary(lua_State *L) {
   const luaL_Reg fs[] = {
     {"read", fsRead},     {"write", fsWrite},   {"append", fsAppend}, {"exists", fsExists}, {"stat", fsStat},
-    {"list", fsList},     {"mkdir", fsMkdir},   {"remove", fsRemove}, {"rename", fsRename}, {nullptr, nullptr},
+    {"list", fsList},     {"mkdir", fsMkdir},   {"remove", fsRemove}, {"rename", fsRename}, {"saveCommonData", fsSaveCommonData},
+    {nullptr, nullptr},
   };
   luaL_register(L, "fs", fs);
 

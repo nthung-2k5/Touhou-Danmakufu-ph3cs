@@ -224,6 +224,9 @@ DNH_INTEROP_API int32_t Dnh_Graphics_GetMonitorSize(int32_t *out);
 // has the focus.
 DNH_INTEROP_API void Dnh_Window_SetTitle(const char *titleUtf8);
 DNH_INTEROP_API void Dnh_System_SetUnfocusedProcessing(int32_t enable);
+// The name the game's saves go under (data/<name>/), from the folder of the script that was started: copies up to `capacity` bytes of
+// it (UTF-8, no zero at the end) into out; returns how many.
+DNH_INTEROP_API int32_t Dnh_System_CopyGameName(uint8_t *out, int32_t capacity);
 
 // ---- input ----
 // GetKeyState: the state (0 free, 1 push, 2 pull, 3 hold) of a keyboard key, by scancode (the USB HID usage: A is 4, Space 44, Left Ctrl

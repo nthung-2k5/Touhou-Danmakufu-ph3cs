@@ -336,7 +336,7 @@ does (it starts empty with every run).
 - `CommonData.areaNames(): { string }` - GetCommonDataAreaKeyList: the names of the areas, in order.
 - `CommonData.deleteArea(name: string)` - DeleteWholeAreaCommonData: the area and everything in it.
 - `CommonData.copyArea(destination: string, source: string)` - CopyCommonDataArea: `destination` becomes a copy of `source` (made if need be).
-- `CommonData.savePath(area: string): string` - The file an area is saved to when no path is given: data/<saveName>_common_<area>.dat.
+- `CommonData.savePath(area: string): string` - The file an area is saved to when no path is given: data/<saveName>/<area>.dat.
 - `CommonData.detached(bytes: string?): Area` - An area of its own, outside the run's data, with the contents `bytes` (what encode made; empty if nil or not that). A replay file keeps its user data like this.
 
 ### Type `CommonValue`

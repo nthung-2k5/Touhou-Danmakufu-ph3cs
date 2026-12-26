@@ -199,6 +199,7 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_GetShotDataCircles": {"out": ("list", "max", 3, 1 << 10)},
     "Stg_Enemy_GetHitPositions": {"out": ("list", "max", 2, 1 << 12)},
     "Dnh_Texture_GetSize": {"out": ("out", 2)},
+    "Dnh_System_CopyGameName": {"out": ("list", "capacity", 1, 1 << 12)},
     "Dnh_Image_CopyEncoded": {"out": ("list", "capacity", 1, 1 << 26)},
 }
 

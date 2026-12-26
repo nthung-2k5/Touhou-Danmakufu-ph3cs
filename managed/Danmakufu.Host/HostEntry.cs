@@ -8,11 +8,12 @@ public static class HostEntry
 {
     /// <summary>
     /// Called once the engine's functions are bound: from then on the host's messages and what scripts print go to the engine log,
-    /// and script errors show on screen (see <see cref="ScriptLog"/>). Always returns 1 (Coral wants a result to marshal).
+    /// script errors show on screen (see <see cref="ScriptLog"/>), and common data is saved under the game's name. Always returns 1 (Coral wants a result to marshal).
     /// </summary>
     public static int ConnectLog()
     {
         ScriptLog.ConnectToEngine();
+        CommonData.GameName = CommonData.EngineGameName;
         return 1;
     }
 
@@ -53,7 +54,11 @@ public static class HostEntry
     /// The last script was unloaded (or the only one failed to load): drops what scripts left in the host itself, which is never
     /// unloaded, so that the next run starts clean.
     /// </summary>
-    internal static void ForgetScripts() => Layers.ForgetScriptLayers();
+    internal static void ForgetScripts()
+    {
+        Layers.ForgetScriptLayers();
+        CommonData.ForgetSaveName();
+    }
 
     /// <summary>
     /// The replay regression test: opens the trace report and queues the first stage of <paramref name="replayPath"/>, which the

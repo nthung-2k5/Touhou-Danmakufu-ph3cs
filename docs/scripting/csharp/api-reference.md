@@ -1467,7 +1467,7 @@ The named areas: `CommonData.Areas["Score"]` is the area called Score (it need n
 public static string SaveName { get; set; }
 ```
 
-What [`DefaultPath`](#commondata-defaultpath) calls the game: `data/{SaveName}_common_{area}.dat`. Set it once to your own name. (The classic engine named the file after the main script; there is no single main script here, so it is a name you choose.)
+The game's folder in `data/`, where [`DefaultPath`](#commondata-defaultpath) puts its files. It is the name of the folder under `script/` of the script that was started (a package's stages share the package's), until you set another.
 
 ### Methods
 
@@ -1519,7 +1519,7 @@ GetCommonDataKeyList.
 public static string DefaultPath(string area)
 ```
 
-The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for `area`: `data/{SaveName}_common_{area}.dat`, relative to the engine folder.
+The file SaveCommonDataAreaA1 / LoadCommonDataAreaA1 use for `area`: `data/{SaveName}/{area}.dat`, relative to the engine folder.
 
 <a id="commondata-getdefault"></a>
 
@@ -1635,7 +1635,7 @@ GetAreaCommonData: the value of `key` as a `T`, or `fallback` if it is missing o
 public bool Load(string? path = null)
 ```
 
-LoadCommonDataAreaA1 (no path: [`CommonData.DefaultPath`](#commondata-defaultpath)) / LoadCommonDataAreaA2 (`path`): replaces the area with the contents of a file; false (and the area untouched) if the file is missing or not valid.
+LoadCommonDataAreaA1 (no path: [`CommonData.DefaultPath`](#commondata-defaultpath), or a file an older version saved while there is none) / LoadCommonDataAreaA2 (`path`): replaces the area with the contents of a file; false (and the area untouched) if the file is missing or not valid.
 
 <a id="commondataarea-loadfromreplay"></a>
 
@@ -4351,7 +4351,7 @@ Why the script DLL at `path` cannot run on this engine (it was built against an 
 public static int ConnectLog()
 ```
 
-Called once the engine's functions are bound: from then on the host's messages and what scripts print go to the engine log, and script errors show on screen (see `ScriptLog`). Always returns 1 (Coral wants a result to marshal).
+Called once the engine's functions are bound: from then on the host's messages and what scripts print go to the engine log, script errors show on screen (see `ScriptLog`), and common data is saved under the game's name. Always returns 1 (Coral wants a result to marshal).
 
 <a id="hostentry-enumeratescripts"></a>
 

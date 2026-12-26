@@ -36,6 +36,22 @@ Option<path_t> canonicalOrNone(const path_t &path) {
 }
 } // namespace
 
+String danmakufu::gameNameOf(const path_t &script) {
+  Vec<path_t> parts;
+  for (const path_t &part : script.lexically_normal().relative_path()) {
+    if (part != "..") parts.push_back(part);
+  }
+  if (parts.size() > 1 && parts.front() == "script") parts.erase(parts.begin());
+
+  // a script outside the game folder has no folder of its own under script/: the one it is in
+  if (script.is_absolute() && parts.size() > 1) parts.erase(parts.begin(), parts.end() - 2);
+
+  path_t name;
+  if (!parts.empty()) name = parts.size() > 1 ? parts.front() : parts.front().stem();
+  const std::u8string text = name.u8string();
+  return text.empty() ? String{"game"} : String{reinterpret_cast<const char *>(text.data()), text.size()};
+}
+
 FilePolicy::FilePolicy(const FileAccessLevel level, const path_t &gameRoot, Vec<path_t> protectedFolders)
     : mLevel{level}, mRoot{canonicalOrNone(fs::absolute(gameRoot)).value_or(fs::absolute(gameRoot))} {
   for (const path_t &folder : protectedFolders) {
@@ -52,7 +68,7 @@ FileResult<path_t> FilePolicy::resolve(const Str path, const FileAccess access) 
   if (path.empty()) return std::unexpected("empty path");
   if (path.find('\0') != Str::npos) return std::unexpected("path contains a null character");
 
-  if (access == FileAccess::Write && mWritesBlocked) {
+  if (access != FileAccess::Read && mWritesBlocked) {
     return std::unexpected(String{"permission denied: files cannot be changed while a replay is playing: "} + String{path});
   }
 
@@ -73,8 +89,8 @@ FileResult<path_t> FilePolicy::resolve(const Str path, const FileAccess access) 
   if (!wantsWrite) return target;
 
   if (mLevel == FileAccessLevel::SANDBOX) {
-    // Only the engine's own save files, and only in the save folder
-    if (access == FileAccess::Save && Path::isRelativeTo(target, mRoot / SAVE_FOLDER)) return target;
+    // Only common data files, and only in the save folder
+    if (access == FileAccess::Save && Path::isRelativeTo(target, mRoot / SAVE_FOLDER) && !isProtected(target)) return target;
     return std::unexpected(String{"permission denied: writing needs scripting.fileAccess = \"game\" or \"full\" in th_dnh.def: "} +
                            String{path});
   }

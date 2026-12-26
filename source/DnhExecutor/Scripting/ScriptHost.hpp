@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IScriptBackend.hpp"
+#include "ScriptCore/ScriptFiles.hpp"
 
 namespace danmakufu {
 class LuauBackend;
@@ -29,6 +30,11 @@ public:
 
   // True if the engine was built with the .NET backend and it came up (C# scripts can run).
   [[nodiscard]] bool dotNetAvailable() const { return mDotNet && mDotNet->isInitialized(); }
+
+  // The game being played, whose name its saves go under (data/<name>/): told by the scene that starts it, from the path of the
+  // script it starts (relative to the game folder). The end screen and the player are not a game of their own.
+  void setGame(const path_t &script) { mGameName = gameNameOf(script); }
+  [[nodiscard]] const String &gameName() const { return mGameName; }
 
   // Advances every available backend by one frame.
   void tick();
@@ -74,6 +80,7 @@ private:
   // The backend a handle came from and its own number for it; false for a handle that is not valid.
   [[nodiscard]] bool resolve(int32_t handle, IScriptBackend *&backend, int32_t &local) const;
 
+  String mGameName{"game"};
   Box<LuauBackend> mLuau;
   // Always declared, null unless built with DNH_WITH_DOTNET: that is defined for the engine library only, and every
   // translation unit that includes this header has to see the same class.

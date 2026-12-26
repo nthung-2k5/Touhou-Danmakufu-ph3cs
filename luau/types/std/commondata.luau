@@ -86,9 +86,9 @@ function CommonData.deleteArea(name: string): () end
 --- CopyCommonDataArea: `destination` becomes a copy of `source` (made if need be).
 function CommonData.copyArea(destination: string, source: string): () end
 
---- Where save and load go when no path is given: data/<saveName>_common_<area>.dat in the game folder. Set it to your own name once.
+--- The folder in data/ where save and load go when no path is given. It starts as the name of the started script's folder under script/; set it to use another.
 CommonData.saveName = "game" :: string
---- The file an area is saved to when no path is given: data/<saveName>_common_<area>.dat.
+--- The file an area is saved to when no path is given: data/<saveName>/<area>.dat.
 function CommonData.savePath(area: string): string return "" end
 
 --- An area of its own, outside the run's data, with the contents `bytes` (what encode made; empty if nil or not that). A replay file keeps its user data like this.

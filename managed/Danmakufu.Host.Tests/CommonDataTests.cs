@@ -348,14 +348,70 @@ public class CommonDataTests : IDisposable
     }
 
     [Fact]
+    public void The_save_name_is_the_games_until_a_script_sets_one_and_again_after_it()
+    {
+        var gameName = CommonData.GameName;
+        CommonData.GameName = () => "MyFolder";
+        try
+        {
+            Assert.Equal("data/MyFolder/Score.dat", CommonData.DefaultPath("Score"));
+            CommonData.SaveName = "Mine";
+            Assert.Equal("data/Mine/Score.dat", CommonData.DefaultPath("Score"));
+            HostEntry.ForgetScripts(); // the last script is gone: the next one may be another game
+            Assert.Equal("MyFolder", CommonData.SaveName);
+        }
+        finally
+        {
+            CommonData.GameName = gameName;
+            CommonData.ForgetSaveName();
+        }
+    }
+
+    [Fact]
+    public void A_file_of_an_older_version_is_loaded_until_there_is_a_new_one()
+    {
+        string area = $"area{Guid.NewGuid():N}", name = $"test{Guid.NewGuid():N}";
+        string unnamed = $"data/game_common_{area}.dat", named = $"data/{name}_common_{area}.dat";
+        var data = CommonData.Areas[area];
+        try
+        {
+            data.Set("from", "old unnamed");
+            data.Save(unnamed);
+            Assert.True(data.Load()); // no name set: the old files were called "game"
+
+            CommonData.SaveName = name;
+            Assert.False(data.Load()); // a name of its own: the "game" file is not its
+            data.Set("from", "old named");
+            data.Save(named);
+            data.Clear();
+            Assert.True(data.Load());
+            Assert.Equal("old named", data.Get("from", ""));
+
+            data.Set("from", "new");
+            data.Save();
+            data.Clear();
+            Assert.True(data.Load());
+            Assert.Equal("new", data.Get("from", ""));
+            Assert.True(File.Exists(named)); // the old one is left alone
+        }
+        finally
+        {
+            CommonData.ForgetSaveName();
+            File.Delete(unnamed);
+            File.Delete(named);
+            if (Directory.Exists($"data/{name}")) Directory.Delete($"data/{name}", true);
+            if (Directory.Exists("data") && !Directory.EnumerateFileSystemEntries("data").Any()) Directory.Delete("data");
+        }
+    }
+
+    [Fact]
     public void Without_a_path_the_file_is_the_default_path_of_the_area()
     {
-        string oldName = CommonData.SaveName;
         CommonData.SaveName = $"test{Guid.NewGuid():N}"; // a name no other file has
         string path = CommonData.DefaultPath("Score");
         try
         {
-            Assert.Equal($"data/{CommonData.SaveName}_common_Score.dat", path);
+            Assert.Equal($"data/{CommonData.SaveName}/Score.dat", path);
 
             CommonData.Areas["Score"].Set("High_Score", 123456.0);
             CommonData.Areas["Score"].Save(); // A1
@@ -368,8 +424,8 @@ public class CommonDataTests : IDisposable
         }
         finally
         {
-            CommonData.SaveName = oldName;
-            File.Delete(path);
+            Directory.Delete(Path.GetDirectoryName(path)!, true);
+            CommonData.ForgetSaveName();
             if (Directory.Exists("data") && !Directory.EnumerateFileSystemEntries("data").Any()) Directory.Delete("data");
         }
     }

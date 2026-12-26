@@ -7,8 +7,8 @@
 --   score:set("stage1", { 1200, 800 })
 --   print(CommonData.get("difficulty"), score:get("stage1")[1], score:get("missing", 0))
 --
---   score:save("data/Game_score.dat")                         -- areas go to a file and back (fs rules apply)
---   score:load("data/Game_score.dat")
+--   score:save()                                              -- areas go to a file and back: data/<game>/score.dat
+--   score:load()
 --
 -- A value is a number, a boolean, a string or a list of values (a table with the keys 1..n). What is stored is a copy: changing a table
 -- you got does not change the data. The data lives as long as a script of the run does (it starts empty with every run).
@@ -267,23 +267,34 @@ end
 
 -- ---- files ----
 
--- Where save and load go when no path is given (the original: <script folder>/data/<script name>_common_<area>.dat): the game folder's
--- data/ folder, named after the game. Set it to your own name once; any path can also be passed to save and load.
-CommonData.saveName = "game"
+-- Where save and load go when no path is given (the original: <script folder>/data/<script name>_common_<area>.dat): a folder of the
+-- game's own in the game folder's data/. It is called what the started script's folder under script/ is; set it to use another name.
+local gameName = stage and stage.gameName and stage.gameName() or "game"
+CommonData.saveName = gameName
 
-function CommonData.savePath(area) return "data/" .. CommonData.saveName .. "_common_" .. area .. ".dat" end
+function CommonData.savePath(area) return "data/" .. CommonData.saveName .. "/" .. area .. ".dat" end
 
--- SaveCommonDataAreaA1 / A2: writes the area to a file (the default path if none). Files are subject to the same rules as `fs`
--- (th_dnh.def's fileAccess); true, or false and why.
+-- The file to load: savePath, or while there is none, the one an older version saved. That was data/<saveName>_common_<area>.dat, with
+-- the name "game" for a script that did not set one.
+local function defaultLoadPath(area)
+  local path = CommonData.savePath(area)
+  if fs.exists(path) then return path end
+  local oldName = CommonData.saveName == gameName and "game" or CommonData.saveName
+  local old = "data/" .. oldName .. "_common_" .. area .. ".dat"
+  return fs.exists(old) and old or path
+end
+
+-- SaveCommonDataAreaA1 / A2: writes the area to a file (the default path if none). In the sandbox that is a file in data/; with
+-- th_dnh.def's fileAccess "game" or "full", wherever fs can write. True, or false and why.
 function Area:save(path)
-  local ok, reason = fs.write(path or CommonData.savePath(self.name), self:encode())
+  local ok, reason = fs.saveCommonData(path or CommonData.savePath(self.name), self:encode())
   if ok then return true end
   return false, reason
 end
 
 -- LoadCommonDataAreaA1 / A2: replaces the area with the contents of a file; true, or false and why (the area is untouched).
 function Area:load(path)
-  local bytes, reason = fs.read(path or CommonData.savePath(self.name))
+  local bytes, reason = fs.read(path or defaultLoadPath(self.name))
   if not bytes then return false, reason end
   if not self:decode(bytes) then return false, "not a common data file" end
   return true

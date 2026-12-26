@@ -233,13 +233,16 @@ array or list type asked for, `Get("stages", Array.Empty<int>())` or `Get("names
 and as the fallback if any item is not of that type. What is stored is a copy, and so is an array handed out: changing either changes
 nothing in the data. `Load` returns `false`, leaving the area as it was, for a
 missing or invalid file; `Save` throws an `IOException` if it cannot write. Without a path the file is `CommonData.DefaultPath(area)`,
-`data/<SaveName>_common_<area>.dat` in the engine folder: set `CommonData.SaveName` once to your game's name (the default is `game`). The
-file format is this engine's own: neither the classic engine's files nor the Luau backend's (also `data/<name>_common_<area>.dat`, but
-another format) can be read.
+`data/<SaveName>/<area>.dat` in the engine folder. `CommonData.SaveName` starts as the name of the folder under `script/` that holds the
+script you started, so `script/MyGame/MyGame.dll` saves in `data/MyGame/` (a package's stages save there too); set it to use another
+name. A name set by a script lasts until its last script ends. Older versions saved `data/<SaveName>_common_<area>.dat` (`game` when no
+name was set): `Load` still reads such a file while there is no new one, and `Save` writes the new one and leaves the old one alone. The
+file format is this engine's own: neither the classic engine's files nor the Luau backend's (the same place, but another format) can be
+read.
 
 ```csharp
 var score = CommonData.Areas["Score"];
-score.Load();                                                      // A1: data/<SaveName>_common_Score.dat; false if there is none yet
+score.Load();                                                      // A1: data/<SaveName>/Score.dat; false if there is none yet
 long best = score.Get("High_Score", 0L);
 score.Set("High_Score", Math.Max(best, points));
 score.Save();

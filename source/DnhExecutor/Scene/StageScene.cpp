@@ -27,6 +27,7 @@ StageScene::StageScene(ScriptEntry entry, ScriptEntry player) : mEntry{MOVE(entr
   ScriptRef playerScript;
   if (!mPlayer.path.empty()) playerScript = {mPlayer.path, mPlayer.entry};
 
+  engine().scriptHost().setGame(mEntry.path);
   mHandle = engine().scriptHost().loadScript(
     {(Path::getExecutableDirectory() / mEntry.path).generic_string(), mEntry.entry}, playerScript
   );

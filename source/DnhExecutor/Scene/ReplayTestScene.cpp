@@ -62,6 +62,7 @@ ReplayTestScene::ReplayTestScene(ReplayTestOptions options) : mOptions{MOVE(opti
   ScriptRef player;
   if (!mOptions.player.empty()) player = {mOptions.player, mOptions.playerType};
 
+  engine().scriptHost().setGame(mOptions.script);
   mHandle = engine().scriptHost().loadReplayTest(
     {(Path::getExecutableDirectory() / mOptions.script).generic_string(), mOptions.type}, player, mOptions.replay,
     mOptions.report, mOptions.maxFrames
