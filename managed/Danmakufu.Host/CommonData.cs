@@ -2,8 +2,8 @@ namespace Danmakufu.Host;
 
 /// <summary>
 /// Named values that outlive a script - the old <c>SetCommonData</c> / <c>SetAreaCommonData</c> family. Values live in areas and are
-/// a number, a bool, a string or an array of those; every script in the process sees the same data, so a package script can hand
-/// things to its stages. An area can be saved to and loaded from a file.
+/// a number, a bool, a string or an array of those; every script of a game sees the same data, so a package script can hand
+/// things to its stages. It stays when the game is played again, and goes when another game starts. An area can be saved to and loaded from a file.
 /// <para>
 /// A named area is reached through the indexer of <see cref="Areas"/>: <c>CommonData.Areas["Score"].Set("High_Score", 100)</c>
 /// (the old <c>SetAreaCommonData("Score", "High_Score", 100)</c>). The default area, which the old <c>SetCommonData(key, value)</c> family
@@ -52,6 +52,16 @@ public static class CommonData
         int count;
         fixed (byte* p = bytes) count = Dnh_System_CopyGameName(p, bytes.Length);
         return System.Text.Encoding.UTF8.GetString(bytes, 0, count);
+    }
+
+    private static string? s_storeGame; // whose data the store holds
+
+    // A script is about to be loaded: the data of another game goes, that of the same one (played again, its next stage) stays
+    internal static void EnterGame()
+    {
+        string game = GameName();
+        if (s_storeGame is not null && s_storeGame != game) ClearAll();
+        s_storeGame = game;
     }
 
     // The next script may be another game: it must not save under this one's name

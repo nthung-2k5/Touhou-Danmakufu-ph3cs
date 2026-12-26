@@ -1429,7 +1429,7 @@ public static class CommonData
 
 **Static class**
 
-Named values that outlive a script - the old `SetCommonData` / `SetAreaCommonData` family. Values live in areas and are a number, a bool, a string or an array of those; every script in the process sees the same data, so a package script can hand things to its stages. An area can be saved to and loaded from a file.
+Named values that outlive a script - the old `SetCommonData` / `SetAreaCommonData` family. Values live in areas and are a number, a bool, a string or an array of those; every script of a game sees the same data, so a package script can hand things to its stages. It stays when the game is played again, and goes when another game starts. An area can be saved to and loaded from a file.
 
 A named area is reached through the indexer of [`Areas`](#commondata-areas): `CommonData.Areas["Score"].Set("High_Score", 100)` (the old `SetAreaCommonData("Score", "High_Score", 100)`). The default area, which the old `SetCommonData(key, value)` family used, has its own functions without it: `CommonData.SetDefault("High_Score", 100)`.
 
@@ -4381,7 +4381,7 @@ The replay regression test: opens the trace report and queues the first stage of
 public static int RememberContext(string contextName, string directory)
 ```
 
-Tells the host the folder of the script DLL about to be loaded into the context called `contextName`, before any of its code runs (see [`Scheduler.DirectoryOf`](#scheduler-directoryof)). Always returns 1 (Coral wants a result to marshal).
+Tells the host the folder of the script DLL about to be loaded into the context called `contextName`, before any of its code runs (see [`Scheduler.DirectoryOf`](#scheduler-directoryof)), and drops the common data of another game. Always returns 1 (Coral wants a result to marshal).
 
 <a id="icemountainbackground"></a>
 

@@ -3,6 +3,7 @@ using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
+[Collection("CommonData")] // RememberContext may clear the common data
 public class ScriptLoadContextTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("dnh-alc-").FullName;

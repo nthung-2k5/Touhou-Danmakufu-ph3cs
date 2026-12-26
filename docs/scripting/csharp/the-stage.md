@@ -204,10 +204,11 @@ A player script is configured from parts rather than written as one state machin
 
 ## Common data
 
-`CommonData` keeps named values every script of the process sees, in areas (the old `SetAreaCommonData` and friends); a value is a
+`CommonData` keeps named values every script of a game sees, in areas (the old `SetAreaCommonData` and friends); a value is a
 number, enum (kept as its number), bool or string, or an array or list of those: `int[]`, `List<string>`, an `object[]` that mixes kinds, arrays of arrays. A named area is reached through the **indexer** `CommonData.Areas["Score"]` (C# has no
 static indexer, so it hangs off `Areas`); the area-less `SetCommonData` family are separate `...Default` functions on `CommonData`
-itself, for the area called `"default"`, with no indexer:
+itself, for the area called `"default"`, with no indexer. The data stays while you play the same game again, and is cleared when a script
+of another game (another folder under `script/`) starts:
 
 | Old function | C# |
 | --- | --- |

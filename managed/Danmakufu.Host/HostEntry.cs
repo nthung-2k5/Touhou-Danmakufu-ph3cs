@@ -42,11 +42,12 @@ public static class HostEntry
 
     /// <summary>
     /// Tells the host the folder of the script DLL about to be loaded into the context called <paramref name="contextName"/>, before
-    /// any of its code runs (see <see cref="Scheduler.DirectoryOf"/>). Always returns 1 (Coral wants a result to marshal).
+    /// any of its code runs (see <see cref="Scheduler.DirectoryOf"/>), and drops the common data of another game. Always returns 1 (Coral wants a result to marshal).
     /// </summary>
     public static int RememberContext(string contextName, string directory)
     {
         Scheduler.RememberContext(contextName, directory);
+        CommonData.EnterGame();
         return 1;
     }
 

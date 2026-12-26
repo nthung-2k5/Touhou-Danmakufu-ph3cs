@@ -368,6 +368,37 @@ public class CommonDataTests : IDisposable
     }
 
     [Fact]
+    public void The_data_goes_when_another_game_starts_and_stays_when_the_same_one_does()
+    {
+        var gameName = CommonData.GameName;
+        void Load(string game)
+        {
+            CommonData.GameName = () => game;
+            HostEntry.RememberContext("script-test-common-data", "script/x/");
+        }
+        try
+        {
+            Load("First");
+            CommonData.Areas["Score"].Set("k", 1);
+            CommonData.SetDefault("k", 2);
+
+            HostEntry.ForgetScripts();
+            Load("First"); // played again
+            Assert.Equal(1, CommonData.Areas["Score"].Get("k", 0));
+
+            HostEntry.ForgetScripts();
+            Load("Second");
+            Assert.False(CommonData.Areas["Score"].Exists);
+            Assert.False(CommonData.ContainsDefault("k"));
+        }
+        finally
+        {
+            CommonData.GameName = gameName;
+            CommonData.EnterGame();
+        }
+    }
+
+    [Fact]
     public void A_file_of_an_older_version_is_loaded_until_there_is_a_new_one()
     {
         string area = $"area{Guid.NewGuid():N}", name = $"test{Guid.NewGuid():N}";
