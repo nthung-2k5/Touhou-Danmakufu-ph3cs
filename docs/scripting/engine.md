@@ -337,6 +337,39 @@ When a package starts the next stage with `holdWhenOver` + `transition`/`transit
 2. Starting the next stage calls `Transition.Hold()` **before** closing the previous stage, locking that frame at full opacity across teardown and loading.
 3. The engine tears down only `ResourceScope::Stage`, initializes the new stage, and ticks it twice (letting framework setup tasks create the HUD, background, and initial stage objects) before calling `Transition.Release(fadeFrames)` to fade smoothly into the live stage with **zero black frames**.
 
+### Loading a stage's files behind the transition
+
+The held picture is released after the new stage's second tick, whether or not its files are loaded. If a stage needs heavy files, load them in the **package, before the stage starts**, with the picture already held:
+
+```lua
+local Flow = require("@std/flow")
+local Sound = require("@std/sound")
+local Stages = require("@std/stages")
+local Texture = require("@std/texture")
+local Transition = require("@std/transition")
+
+local here = script.directory()
+Transition.hold()                               -- the last frame stays on screen from here on
+Flow.all(
+  Texture.loadAsync(here .. "stage2/boss.png"),
+  Sound.preloadAsync(here .. "stage2/theme.ogg")
+)
+local run = Stages.start("script/mypackage/Stage2.lua", { holdWhenOver = true, transition = { fade = 16 } })
+```
+
+```csharp
+// in an async DanmakuTask of the package
+Transition.Hold();                              // the last frame stays on screen from here on
+await AssetLoad.All(
+    Texture.PreloadAsync(ScriptDirectory + "stage2/boss.png"),
+    Sound.PreloadAsync(ScriptDirectory + "stage2/theme.ogg"));
+StageRun run = StartStage(new Stage2(), holdWhenOver: true, transitionFade: 16);
+```
+
+Starting the stage keeps the picture that is already held and fades it out once the stage has something to show. A file that could not be loaded counts as done, so the wait always ends. The loaded files stay in memory when stages end; let go of them with `Texture.unload` / `Sound.unload` (`Texture.Unload` / `Sound.Unload`) when no later stage needs them.
+
+**Don't wait for a load inside the stage.** Its frames go on behind the picture, where the player can already move and be hit, and a load takes a different number of frames each time, so a replay of the stage can drift from its recorded keys. In the package no frame of the stage has passed yet, so its replay is not affected.
+
 ## Determinism and replays
 
 A replay stores the seed and the keys pressed, nothing else, so a stage must play out the same every time it is given the same keys:
