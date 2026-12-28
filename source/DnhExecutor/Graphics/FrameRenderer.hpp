@@ -58,6 +58,12 @@ class FrameRenderer final {
   bool mCaptureRequested{false};
   bool mTransitionRequested{false};
   bool mUseBackdrop{false};
+
+  enum class TransitionPhase : u8 { Idle, Held, Fading };
+  TransitionPhase mTransitionPhase{TransitionPhase::Idle};
+  float mTransitionAlpha{0.f};
+  float mTransitionStep{0.f};
+
   Rc<Texture> mBackdrop; // created on first capture
   Rc<Texture> mTransition; // likewise
   Rc<Texture> mLastFrame;  // the picture of the frame before, always (what captureTransition keeps)
@@ -79,6 +85,7 @@ class FrameRenderer final {
 
   void drawLayer(RenderLayer layer, const Rc<Texture> &accumulator);
   void compositeLayer(RenderLayer layer, const Rc<Texture> &accumulator);
+  void drawTransitionOverlay(const Rc<Texture> &accumulator);
   void drawDisplay(uvec2 windowSize);
   void drawOverlay(uvec2 windowSize);
 
@@ -105,6 +112,17 @@ public:
   // Keeps what is on screen when the next frame starts (the last frame drawn) in the transition render target, for a script to
   // fade out over the scene that follows (the old RenderSceneToTransitionTexture).
   void captureTransition() { mTransitionRequested = true; }
+
+  // Captures the last drawn frame into mTransition and holds it fullscreen at full opacity until
+  // releaseTransition() is called. Survives stage teardowns and guarantees zero black frames while
+  // the next stage loads or primes its first frame.
+  void holdTransition();
+
+  // Begins fading a held transition out over `fadeFrames` frames (<= 0 clears immediately).
+  void releaseTransition(int fadeFrames);
+
+  // Immediately clears any held or fading engine transition overlay.
+  void clearTransition();
 
   // What scripts call the texture that holds it (a sprite takes it like any texture name).
   static constexpr const char *TRANSITION_TARGET = "__SCENE_TRANSITION__";

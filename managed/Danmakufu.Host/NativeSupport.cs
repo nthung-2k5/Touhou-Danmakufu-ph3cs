@@ -12,4 +12,7 @@ internal static unsafe partial class Native
         Encoding.UTF8.GetBytes(text, bytes);
         return bytes;
     }
+
+    /// <summary>Sets the active resource scope (0 = Package, 1 = Stage) when native interop is bound; no-op in pure unit tests.</summary>
+    internal static int TrySetWorldScope(int scope) => Fn_Dnh_World_SetScope != null ? Fn_Dnh_World_SetScope(scope) : 0;
 }

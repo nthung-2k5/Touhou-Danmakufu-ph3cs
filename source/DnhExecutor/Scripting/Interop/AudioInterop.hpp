@@ -19,7 +19,12 @@ class SoundRegistry final {
   friend class ScriptWorld; // the one owner: ScriptWorld::sounds()
   SoundRegistry() = default;
 
-  HashMap<int32_t, Rc<AudioPlayer>> mPlayers;
+  struct PlayerEntry {
+    Rc<AudioPlayer> player;
+    ResourceScope scope{ResourceScope::Package};
+  };
+
+  HashMap<int32_t, PlayerEntry> mPlayers;
   HashMap<String, Rc<AudioSource>> mPreloaded;
   PreloadList<AudioSource> mBackground; // the ones asked for with preloadAsync
   int32_t mNextHandle = 1;
@@ -33,6 +38,9 @@ public:
   bool preloadAsync(const String &path);
   [[nodiscard]] PreloadState preloadState(const String &path) const;
   void unload(const String &path);
+
+  // Stops and removes only sound players owned by `scope`.
+  void clearScope(ResourceScope scope);
 
   // Every sound object goes; the preloaded files stay
   void clearPlayers() { mPlayers.clear(); }

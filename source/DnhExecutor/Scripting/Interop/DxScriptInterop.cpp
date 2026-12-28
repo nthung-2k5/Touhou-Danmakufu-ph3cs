@@ -50,28 +50,44 @@ void Dnh_Script_ShowError(const char *textUtf8) {
 int32_t ScriptObjectRegistry::add(Rc<DxScriptRenderObject> obj) {
   const int32_t handle = mNextHandle++;
   mDrawSequence.add(*obj);
-  mObjects.emplace(handle, MOVE(obj));
+  const ResourceScope scope = engine().scriptWorld().activeScope();
+  mObjects.emplace(handle, Entry{.object = MOVE(obj), .scope = scope});
   mOrder.push_back(handle);
   return handle;
 }
 
 void ScriptObjectRegistry::remove(const int32_t handle) { mObjects.erase(handle); }
 
+void ScriptObjectRegistry::clearScope(const ResourceScope scope) {
+  for (auto it = mObjects.begin(); it != mObjects.end();) {
+    if (it->second.scope == scope) {
+      it = mObjects.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  size_t kept = 0;
+  for (size_t i = 0; i < mOrder.size(); ++i) {
+    if (mObjects.contains(mOrder[i])) mOrder[kept++] = mOrder[i];
+  }
+  mOrder.resize(kept);
+}
+
 DxScriptRenderObject *ScriptObjectRegistry::get(const int32_t handle) {
   const auto itr = mObjects.find(handle);
-  return itr != mObjects.end() ? itr->second.get() : nullptr;
+  return itr != mObjects.end() ? itr->second.object.get() : nullptr;
 }
 
 Weak<DxScriptRenderObject> ScriptObjectRegistry::getWeak(const int32_t handle) {
   const auto itr = mObjects.find(handle);
-  return itr != mObjects.end() ? Weak<DxScriptRenderObject>(itr->second) : Weak<DxScriptRenderObject>();
+  return itr != mObjects.end() ? Weak<DxScriptRenderObject>(itr->second.object) : Weak<DxScriptRenderObject>();
 }
 
 Vec<DxScriptObjectBase *> ScriptObjectRegistry::living() const {
   Vec<DxScriptObjectBase *> objects;
   objects.reserve(mObjects.size());
   for (const int32_t handle : mOrder)
-    if (const auto itr = mObjects.find(handle); itr != mObjects.end()) objects.push_back(itr->second.get());
+    if (const auto itr = mObjects.find(handle); itr != mObjects.end()) objects.push_back(itr->second.object.get());
   return objects;
 }
 
@@ -112,10 +128,10 @@ void ScriptObjectRegistry::renderAll() {
     const auto itr = mObjects.find(handle);
     if (itr == mObjects.end()) continue;
     mOrder[kept++] = handle;
-    if (itr->second) {
-      itr->second->Work();
-      itr->second->AdvanceExistFrame();
-      itr->second->Render();
+    if (itr->second.object) {
+      itr->second.object->Work();
+      itr->second.object->AdvanceExistFrame();
+      itr->second.object->Render();
     }
   }
   mOrder.resize(kept);
@@ -512,6 +528,19 @@ void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
 }
 
 void Dnh_Graphics_CaptureTransition() { engine().frameRenderer().captureTransition(); }
+
+void Dnh_Graphics_HoldTransition() { engine().frameRenderer().holdTransition(); }
+
+void Dnh_Graphics_ReleaseTransition(const int32_t fadeFrames) { engine().frameRenderer().releaseTransition(fadeFrames); }
+
+void Dnh_Graphics_ClearTransition() { engine().frameRenderer().clearTransition(); }
+
+int32_t Dnh_World_SetScope(const int32_t scope) {
+  ScriptWorld &world = engine().scriptWorld();
+  const int32_t previous = static_cast<int32_t>(world.activeScope());
+  world.setActiveScope(scope != 0 ? ResourceScope::Stage : ResourceScope::Package);
+  return previous;
+}
 
 int32_t Dnh_Graphics_GetRenderWidth() { return static_cast<int32_t>(engine().graphics().renderWidth()); }
 

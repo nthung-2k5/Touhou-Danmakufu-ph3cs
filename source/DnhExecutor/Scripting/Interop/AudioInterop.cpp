@@ -12,7 +12,8 @@ using namespace danmakufu;
 //****************************************************************************
 int32_t SoundRegistry::add(Rc<AudioPlayer> player) {
   const int32_t handle = mNextHandle++;
-  mPlayers.emplace(handle, MOVE(player));
+  const ResourceScope scope = engine().scriptWorld().activeScope();
+  mPlayers.emplace(handle, PlayerEntry{.player = MOVE(player), .scope = scope});
   return handle;
 }
 
@@ -20,7 +21,18 @@ void SoundRegistry::remove(const int32_t handle) { mPlayers.erase(handle); }
 
 AudioPlayer *SoundRegistry::get(const int32_t handle) {
   const auto it = mPlayers.find(handle);
-  return it != mPlayers.end() ? it->second.get() : nullptr;
+  return it != mPlayers.end() ? it->second.player.get() : nullptr;
+}
+
+void SoundRegistry::clearScope(const ResourceScope scope) {
+  for (auto it = mPlayers.begin(); it != mPlayers.end();) {
+    if (it->second.scope == scope) {
+      if (it->second.player) it->second.player->stop(0);
+      it = mPlayers.erase(it);
+    } else {
+      ++it;
+    }
+  }
 }
 
 bool SoundRegistry::preload(const String &path) {

@@ -335,9 +335,9 @@ ahead, and `Sound.PreloadAsync(path)` does it in the background (see [Textures](
 `LengthSeconds` ... It is `IDisposable`. `Sound.SetDivisionVolume(division, volume)` sets the volume of the BGM, sound-effect or voice
 division.
 
-When a stage that a package started ends, every sound stops and every sound object is gone, the package's own included: make those again
-for the next stage. Preloaded files stay in memory, so a package can load the sounds of all its stages once. They are let go of by
-`Sound.Unload`, or when the package itself closes. A WAV file is kept uncompressed, so unload long ones that are done with.
+When a stage that a package started ends, only **stage-scoped** sound objects and drawn objects are torn down; package-owned sound
+objects (such as menu/package BGM) and package-owned UI survive across stages. Preloaded files stay in memory until `Sound.Unload`,
+or when the package itself closes. A WAV file is kept uncompressed, so unload long ones that are done with.
 
 ## Degrees
 

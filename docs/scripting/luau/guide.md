@@ -252,8 +252,9 @@ A load is not a task: a race that drops it does not stop it. How many frames it 
 starts (in the package), or let nothing in the game depend on when it is done; otherwise a replay will not play back the same.
 
 Preloaded files stay in memory when a stage that a package started ends, so a package can load what all its stages need once. Sounds are
-let go of by `Sound.unload`, or when the package itself closes; textures and models only by their `unload`. Everything else goes with the
-stage: every sound stops, and all sound objects and drawn objects are gone, the package's own included.
+let go of by `Sound.unload`, or when the package itself closes; textures and models only by their `unload`. Stage-scoped drawn objects,
+stage-scoped sound objects, and stage entities go when the stage resets; package-owned UI (such as a `REPLAY` badge) and package-owned
+sound players survive across stages.
 
 Custom fonts shipped with a script (`.ttf`, `.otf`, `.ttc`, including inside archives) can be loaded with
 `Objects.Text.loadFont(path, alias)` and selected on any `Objects.Text` via `fontFamily` or `text:trySetFontFamily(name)` (by alias,
@@ -428,9 +429,14 @@ run:close()                       -- now its objects go; starting the next stage
 `Stage.setGameOverDelay(frames)`, called by the stage, keeps it running that long after the player goes out, before it ends or
 is held.
 
-`transition` fades the previous scene's picture out over the next one: call
-`Transition.fade()` (or `Transition.fade(step)`, alpha lost per frame, default 16) in the same frame the next scene is started.
-`Transition.capture()` only keeps the picture, and a sprite can show it with `sprite:setTexture(Transition.TEXTURE)`.
+`transition` provides two ways to transition smoothly between scenes and stages:
+
+- **Engine-owned freeze-until-ready transitions (recommended for stage swaps)**: `Transition.hold()` captures the last drawn frame
+  and holds it fullscreen at full opacity above all layers (surviving stage teardown) until `Transition.release(fadeFrames)` fades it
+  out over `fadeFrames` frames (`Transition.clear()` cancels immediately). Pass `transition = { fade = 16 }` (or `transition = true`)
+  along with `holdWhenOver = true` to `Stages.start(path, options)` to automate this with zero black frames between stages.
+- **Sprite-based transitions**: `Transition.fade(step)` (alpha lost per frame, default 16) captures and fades via a sprite on the
+  `transition` layer, or `Transition.capture()` keeps the picture under `Transition.TEXTURE` for a custom sprite/shader effect.
 
 ## Samples and the starter template
 

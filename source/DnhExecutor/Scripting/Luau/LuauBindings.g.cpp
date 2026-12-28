@@ -651,6 +651,29 @@ static int l_Dnh_Graphics_CaptureTransition(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Graphics_HoldTransition(lua_State *L) {
+  Dnh_Graphics_HoldTransition();
+  return 0;
+}
+
+static int l_Dnh_Graphics_ReleaseTransition(lua_State *L) {
+  const int32_t fadeFrames = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Graphics_ReleaseTransition(fadeFrames);
+  return 0;
+}
+
+static int l_Dnh_Graphics_ClearTransition(lua_State *L) {
+  Dnh_Graphics_ClearTransition();
+  return 0;
+}
+
+static int l_Dnh_World_SetScope(lua_State *L) {
+  const int32_t scope = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_World_SetScope(scope);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Graphics_GetRenderWidth(lua_State *L) {
   const int32_t result = Dnh_Graphics_GetRenderWidth();
   lua_pushnumber(L, static_cast<double>(result));
@@ -4220,6 +4243,10 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Texture_Unload", l_Dnh_Texture_Unload},
   {"Dnh_Texture_GetSize", l_Dnh_Texture_GetSize},
   {"Dnh_Graphics_CaptureTransition", l_Dnh_Graphics_CaptureTransition},
+  {"Dnh_Graphics_HoldTransition", l_Dnh_Graphics_HoldTransition},
+  {"Dnh_Graphics_ReleaseTransition", l_Dnh_Graphics_ReleaseTransition},
+  {"Dnh_Graphics_ClearTransition", l_Dnh_Graphics_ClearTransition},
+  {"Dnh_World_SetScope", l_Dnh_World_SetScope},
   {"Dnh_Graphics_GetRenderWidth", l_Dnh_Graphics_GetRenderWidth},
   {"Dnh_Graphics_GetRenderHeight", l_Dnh_Graphics_GetRenderHeight},
   {"Dnh_Graphics_GetWindowWidth", l_Dnh_Graphics_GetWindowWidth},

@@ -110,6 +110,7 @@ public sealed class StageRun
     {
         _replay = replay;
         Active = this;
+        int previousScope = TrySetWorldScope(1);
         try
         {
             if (replay is not null) StartReplay(replay, $"stage {script.GetType().Name}");
@@ -137,6 +138,10 @@ public sealed class StageRun
             Release(resetStage: false);
             throw;
         }
+        finally
+        {
+            TrySetWorldScope(previousScope);
+        }
     }
 
     /// <summary>
@@ -160,8 +165,16 @@ public sealed class StageRun
     {
         if (IsFinished) return;
 
-        if (!_held && !SkipSlowFrame()) TickFrame();
-        if (!IsFinished) _pause?.Tick(); // not part of the stage's frames: it runs while the stage is held
+        int previousScope = TrySetWorldScope(1);
+        try
+        {
+            if (!_held && !SkipSlowFrame()) TickFrame();
+            if (!IsFinished) _pause?.Tick(); // not part of the stage's frames: it runs while the stage is held
+        }
+        finally
+        {
+            TrySetWorldScope(previousScope);
+        }
     }
 
     // StartSlow: on a skipped frame neither the native stage nor any script of the stage runs. (The engine still reads the keys.)

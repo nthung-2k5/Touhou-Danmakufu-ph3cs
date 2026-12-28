@@ -2334,12 +2334,14 @@ The old `LoadScript` + `StartScript`: runs `child` as a script of its own (own t
 #### StartStage
 
 ```csharp
-protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false)
+protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false, int transitionFade = 0)
 ```
 
 Plays `main` as a stage with the default player and HUD around it (the old `InitializeStageScene` + `SetStageMainScript` + `StartStageScene`). For package scripts: poll [`StageRun.IsFinished`](#stagerun-isfinished) / [`StageRun.Result`](#stagerun-result) to follow it. The stage is cleaned up when it ends; only one can run at a time. `player` picks the player script (default: the original's Rumia). With a `replay` the stage's keys are recorded into it (empty), or played back from it (recorded).
 
 With `holdWhenOver` an ended stage is not cleaned up: it stays on screen, frozen, until [`StageRun.Close`](#stagerun-close), so the package can show its game over (with [`StageRun.Continue`](#stagerun-continue)), retry or stage clear screen over it. A stage whose player goes out is held at once; a cleared one after its [`StageRun.EndDelayFrames`](#stagerun-enddelayframes). Starting the next stage closes a held one.
+
+With `transitionFade` &gt; 0, the engine captures and holds the previous screen before closing any held stage, and fades it out over `transitionFade` frames once the new stage has rendered its initial frames, avoiding black flashes between stages.
 
 <a id="danmakutask"></a>
 
@@ -14866,6 +14868,16 @@ public static void Capture()
 
 Keeps the picture on screen: the last one drawn. What is made before the next one is drawn is not in it.
 
+<a id="transition-clear"></a>
+
+#### Clear
+
+```csharp
+public static void Clear()
+```
+
+Immediately clears any held or fading engine transition overlay.
+
 <a id="transition-fadeout"></a>
 
 #### FadeOut
@@ -14875,6 +14887,26 @@ public static IEnumerable<Yield> FadeOut(int alphaStep = 16)
 ```
 
 Captures now, and returns a routine that fades the picture out over whatever replaces it, taking `alphaStep` from its alpha every frame (16: a quarter of a second). Call it as the next scene starts, in the same frame: `AddTask(Transition.FadeOut());`. The picture is only removed by running the routine.
+
+<a id="transition-hold"></a>
+
+#### Hold
+
+```csharp
+public static void Hold()
+```
+
+Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until [`Release`](#transition-release) is called. Survives stage teardowns so loading or priming the next stage never flashes black.
+
+<a id="transition-release"></a>
+
+#### Release
+
+```csharp
+public static void Release(int fadeFrames = 16)
+```
+
+Begins fading a held transition out over `fadeFrames` frames (&lt;= 0 clears immediately).
 
 <a id="tween"></a>
 

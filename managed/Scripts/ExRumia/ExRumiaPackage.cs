@@ -84,13 +84,15 @@ public sealed class ExRumiaPackage : DanmakufuScript
 
         Text? marker = playback is null ? null : TextMenu.MakeText("REPLAY", 432, 14, 16);
 
+        StageRun? lastRun = null;
         for (int stage = 1; stage <= StageCount; stage++)
         {
             // (the original used the same stage script for both - "for the time being")
             StageReplay? replay = playback is null ? new StageReplay() : playback.Stages.ElementAtOrDefault(stage - 1);
             if (replay is null) break; // the replayed run ended before this stage
 
-            StageRun run = StartStage(new ExRumiaStage(), replay);
+            StageRun run = StartStage(new ExRumiaStage(), replay, holdWhenOver: true, transitionFade: 16);
+            lastRun = run;
             if (playback is not null) await CancelOnKey(run); // Cancel stops a replay
             StageResult result = await run;
 
@@ -98,7 +100,13 @@ public sealed class ExRumiaPackage : DanmakufuScript
             if (result != StageResult.Cleared) break;
 
             cleared = stage == StageCount;
-            await Wait.Frames(30);
+        }
+
+        if (lastRun is { IsHeld: true })
+        {
+            Transition.Hold();
+            lastRun.Close();
+            Transition.Release(16);
         }
 
         marker?.Delete();

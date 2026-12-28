@@ -45,6 +45,9 @@ export type StartOptions = {
   --- Hold the stage when it ends: it stays on screen, frozen, until run:close(), for a game over, continue or stage clear screen
   --- over it. (A stage whose player goes out is held at once; a cleared one after its 300 frames.)
   holdWhenOver: boolean?,
+  --- Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of
+  --- fade frames, or `{ fade = frames }`. Holds the previous frame across stage teardown and startup so there are no black frames.
+  transition: (boolean | number | { fade: number? })?,
 }
 
 local Stages = {}

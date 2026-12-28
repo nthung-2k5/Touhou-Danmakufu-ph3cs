@@ -20,10 +20,27 @@ class ScriptWorld final {
   StgHarness mHarness;
   ScriptObjectRegistry mObjects;
   SoundRegistry mSounds;
+  ResourceScope mActiveScope{ResourceScope::Package};
 
   ScriptWorld() = default;
 
 public:
+  // RAII guard for setting the active ownership scope while initializing or ticking a stage.
+  class ScopedOwner final {
+    ScriptWorld &mWorld;
+    ResourceScope mPrevious;
+
+  public:
+    ScopedOwner(ScriptWorld &world, const ResourceScope scope) : mWorld{world}, mPrevious{world.mActiveScope} {
+      mWorld.mActiveScope = scope;
+    }
+    ~ScopedOwner() { mWorld.mActiveScope = mPrevious; }
+    ScopedOwner(const ScopedOwner &) = delete;
+    ScopedOwner &operator=(const ScopedOwner &) = delete;
+  };
+
+  [[nodiscard]] ResourceScope activeScope() const { return mActiveScope; }
+  void setActiveScope(const ResourceScope scope) { mActiveScope = scope; }
   // Lets go of everything, the stage included. Engine destroys this object while the GL context is still alive (the
   // objects own GPU buffers) and before the asset managers (the sound players hold the audio manager's tracks).
   ~ScriptWorld();

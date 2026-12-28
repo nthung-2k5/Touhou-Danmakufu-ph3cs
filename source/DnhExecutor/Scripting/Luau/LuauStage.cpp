@@ -16,6 +16,7 @@
 #include <lualib.h>
 #include "Engine.hpp"
 #include "Scripting/ScriptHost.hpp"
+#include "Scripting/ScriptWorld.hpp"
 
 using namespace danmakufu;
 
@@ -103,18 +104,23 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
     return nullptr;
   };
 
-  // The framework first, so the stage script finds the player and the event dispatch already there
-  stage->mFramework = runtime.load(FRAMEWORK_SCRIPT);
-  if (!stage->mFramework) return fail();
+  // All objects and sound players created while loading the framework and stage script belong to the Stage scope.
+  {
+    ScriptWorld::ScopedOwner stageScope(engine().scriptWorld(), ResourceScope::Stage);
 
-  if (stage->mParams.pauseMenu && !(stage->mReplay && stage->mReplay->playing)) {
-    stage->mPauseMenu = runtime.load(PAUSE_CONTROLLER_SCRIPT);
-    if (!stage->mPauseMenu) return fail();
-  }
+    // The framework first, so the stage script finds the player and the event dispatch already there
+    stage->mFramework = runtime.load(FRAMEWORK_SCRIPT);
+    if (!stage->mFramework) return fail();
 
-  if (!stage->isBossStep()) {
-    stage->mStageScript = runtime.load(stage->mParams.scriptPath);
-    if (!stage->mStageScript) return fail();
+    if (stage->mParams.pauseMenu && !(stage->mReplay && stage->mReplay->playing)) {
+      stage->mPauseMenu = runtime.load(PAUSE_CONTROLLER_SCRIPT);
+      if (!stage->mPauseMenu) return fail();
+    }
+
+    if (!stage->isBossStep()) {
+      stage->mStageScript = runtime.load(stage->mParams.scriptPath);
+      if (!stage->mStageScript) return fail();
+    }
   }
 
   TaskScheduler &script = stage->mStageScript ? stage->mStageScript->tasks() : stage->mNoScript;
@@ -127,6 +133,12 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
 
 LuauStage::~LuauStage() {
   if (sCurrent == this) sCurrent = nullptr;
+}
+
+void LuauStage::tick() {
+  ScriptWorld::ScopedOwner stageScope(engine().scriptWorld(), ResourceScope::Stage);
+  mRunner->tick();
+  if (mPauseMenu) mPauseMenu->tick(); // not part of the stage's frames: it runs while the stage is held
 }
 
 void LuauStage::release(const bool resetStage) {

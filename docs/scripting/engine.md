@@ -313,6 +313,30 @@ Text is rendered through a shared **dynamic glyph atlas** (`GlyphAtlas`, 1024×1
 - **Bundled / archived custom fonts**: Load `.ttf`, `.otf`, or `.ttc` files (including from archives) via `Text.LoadFont(path, alias)` (C#) or `Objects.Text.loadFont(path, alias)` (Luau). Loaded fonts are kept in memory, work at any size, and are registered under their sanitized path, all OpenType family names inside the file, and the optional `alias`.
 - **OS fonts, real styles, and fallback**: `FontFamily` / `fontFamily` checks loaded custom fonts first, then OS-installed fonts (preferring real Bold/Italic font files over synthetic styles when installed). Non-default fonts automatically attach the engine's default font as a fallback (`TTF_AddFallbackFont`) so missing CJK/symbol glyphs render instead of tofu.
 
+## Package and stage lifecycle, resource scopes, and transitions
+
+Every script-created render object and handle-owned sound player belongs to a **`ResourceScope`** (`Package` or `Stage`), tracked automatically by the engine (`ScriptWorld::activeScope()`):
+
+- Objects and sound players created while a **package** script ticks belong to `ResourceScope::Package`.
+- Objects and sound players created while a **stage** (`LuauStage` / `StageRun`) initializes or ticks belong to `ResourceScope::Stage`.
+- When a stage ends and resets (`Stg_ResetStage` / `ScriptWorld::resetStage()`), **only `Stage`-scoped objects, `Stage`-scoped sound players, and Frame-space (`RenderLayer::World`) visibility/camera/fog are cleared**. Package UI (such as a `REPLAY` badge or menus), package-owned BGM, and `Background`/`Screen` layers survive across stages. Only a full `ScriptWorld::reset()` (leaving the package/scene) clears everything.
+
+### Zero-black-frame stage transitions
+
+`FrameRenderer` owns a fullscreen **freeze-until-ready transition overlay** above all three render layers, independent of `ScriptWorld` objects so stage teardowns cannot delete it:
+
+| | C# | Luau |
+| --- | --- | --- |
+| Freeze the last rendered frame fullscreen | `Transition.Hold()` | `Transition.hold()` |
+| Fade the held frame out over `N` frames | `Transition.Release(fadeFrames)` | `Transition.release(fadeFrames)` |
+| Cancel any held/fading overlay immediately | `Transition.Clear()` | `Transition.clear()` |
+| Atomic stage transition | `StartStage(stage, replay, holdWhenOver: true, transitionFade: 16)` | `Stages.start(path, { replay = r, holdWhenOver = true, transition = { fade = 16 } })` |
+
+When a package starts the next stage with `holdWhenOver` + `transition`/`transitionFade`:
+1. The previous stage stays frozen on screen when it ends (`holdWhenOver = true`), so `mLastFrame` is always the stage's real final frame.
+2. Starting the next stage calls `Transition.Hold()` **before** closing the previous stage, locking that frame at full opacity across teardown and loading.
+3. The engine tears down only `ResourceScope::Stage`, initializes the new stage, and ticks it twice (letting framework setup tasks create the HUD, background, and initial stage objects) before calling `Transition.Release(fadeFrames)` to fade smoothly into the live stage with **zero black frames**.
+
 ## Determinism and replays
 
 A replay stores the seed and the keys pressed, nothing else, so a stage must play out the same every time it is given the same keys:

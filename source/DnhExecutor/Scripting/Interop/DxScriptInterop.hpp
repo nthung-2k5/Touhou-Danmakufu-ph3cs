@@ -25,7 +25,12 @@ class ScriptObjectRegistry final {
 
   // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<DxScriptRenderObject>
   // to another object, which requires shared ownership here.
-  HashMap<int32_t, Rc<DxScriptRenderObject>> mObjects;
+  struct Entry {
+    Rc<DxScriptRenderObject> object;
+    ResourceScope scope{ResourceScope::Package};
+  };
+
+  HashMap<int32_t, Entry> mObjects;
   int32_t mNextHandle = 1;
 
   // The handles in the order the objects were made. Objects of one layer and render priority are drawn in the order they
@@ -55,6 +60,9 @@ public:
   bool sendToBack(int32_t handle);
   bool bringInFrontOf(int32_t handle, int32_t target);
   bool sendBehind(int32_t handle, int32_t target);
+
+  // Removes only objects owned by `scope` (e.g. ResourceScope::Stage on stage teardown).
+  void clearScope(ResourceScope scope);
 
   // Must run while the GL context is alive - a script-created object (e.g. DxScriptSpriteObject2D)
   // owns a danmakufu::RenderObject which in turn owns GPU buffers (GraphicsBuffer).
@@ -204,6 +212,15 @@ DNH_INTEROP_API int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out);
 // "__SCENE_TRANSITION__" (FrameRenderer::TRANSITION_TARGET), to be faded out over the next scene. Objects made before the next frame is
 // drawn are not part of it.
 DNH_INTEROP_API void Dnh_Graphics_CaptureTransition();
+// Engine-owned freeze-until-ready transition overlay (survives stage teardown):
+// HoldTransition freezes the last rendered frame fullscreen at full opacity until ReleaseTransition fades it out over
+// `fadeFrames` frames (<= 0 clears immediately). ClearTransition cancels any active hold/fade immediately.
+DNH_INTEROP_API void Dnh_Graphics_HoldTransition();
+DNH_INTEROP_API void Dnh_Graphics_ReleaseTransition(int32_t fadeFrames);
+DNH_INTEROP_API void Dnh_Graphics_ClearTransition();
+// Sets the active resource ownership scope for newly created render objects and sound players (0 = Package, 1 = Stage).
+// Returns the previous scope so callers can restore it.
+DNH_INTEROP_API int32_t Dnh_World_SetScope(int32_t scope);
 
 // GetScreenWidth / GetScreenHeight: the size of the picture the game draws (its render area). GetWindowedWidth / GetWindowedHeight:
 // the size of the window. IsFullscreenMode, IsWindowFocused.

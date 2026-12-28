@@ -79,6 +79,7 @@ struct FakeStage {
 std::map<int, Box<FakeStage>> gStages;
 int gNextStage = 1;
 Lines gReleased; // "<id>" per releaseStage
+Lines gEvents;   // ordered timeline of transition + close events across stages
 
 FakeStage &stageArg(lua_State *L, const int index) {
   const auto found = gStages.find(static_cast<int>(luaL_checkinteger(L, index)));
@@ -139,7 +140,24 @@ int stageHeld(lua_State *L) {
 }
 
 int closeStage(lua_State *L) {
+  const int id = static_cast<int>(luaL_checkinteger(L, 1));
+  gEvents.push_back("close:" + std::to_string(id));
   stageArg(L, 1).runner->close();
+  return 0;
+}
+
+int holdTransition(lua_State *) {
+  gEvents.push_back("hold");
+  return 0;
+}
+
+int releaseTransition(lua_State *L) {
+  gEvents.push_back("release:" + std::to_string(static_cast<int>(luaL_checkinteger(L, 1))));
+  return 0;
+}
+
+int clearTransition(lua_State *) {
+  gEvents.push_back("clear");
   return 0;
 }
 
@@ -170,7 +188,12 @@ const NativeEntry STAGE_ENTRIES[] = {
   {"stageHeld", stageHeld},           {"closeStage", closeStage},       {"continueStage", continueStage},
   {"stageContinues", stageContinues}, {"releaseStage", releaseStage},
 };
-const NativeLibrary LIBRARIES[] = {{"stage", STAGE_ENTRIES}};
+const NativeEntry NATIVE_ENTRIES[] = {
+  {"Dnh_Graphics_HoldTransition", holdTransition},
+  {"Dnh_Graphics_ReleaseTransition", releaseTransition},
+  {"Dnh_Graphics_ClearTransition", clearTransition},
+};
+const NativeLibrary LIBRARIES[] = {{"stage", STAGE_ENTRIES}, {"native", NATIVE_ENTRIES}};
 
 // A package: `body` runs as its main loop, with Stages, Enums and Flow in scope
 struct Package {
@@ -183,6 +206,7 @@ struct Package {
     gStages.clear();
     gNextStage = 1;
     gReleased.clear();
+    gEvents.clear();
     runtime.setPrintHandler([this](bool, const String &text) { log.push_back(text); });
     const String source = String{R"lua(
       local Stages = require("@std/stages")
@@ -320,4 +344,34 @@ TEST_CASE("stages: terminating a held stage closes it, and a held stage cannot b
   CHECK(p.printed("still held\ttrue"));
   CHECK(p.printed("terminated\t2\tfalse")); // it keeps its own result
   CHECK(gReleased == Lines{"1"});
+}
+
+TEST_CASE("stages: transition holds before closing a held stage and releases after 2 ticks of the next stage") {
+  Package p(R"lua(
+    local first = Stages.start("a.lua", { holdWhenOver = true, transition = { fade = 12 } })
+    Flow.await(first)
+    local second = Stages.start("b.lua", { holdWhenOver = true, transition = { fade = 20 } })
+    while true do yield() end
+  )lua");
+
+  // Frame 1: first stage started (hold called, 0 ticks yet)
+  p.tick(1);
+  CHECK(gEvents == Lines{"hold"});
+
+  // Frame 2: first stage ticks once (still held)
+  p.tick(1);
+  CHECK(gEvents == Lines{"hold"});
+
+  // Frame 3: first stage ticks twice -> release(12) fires
+  p.tick(1);
+  CHECK(gEvents == Lines{"hold", "release:12"});
+
+  // End first stage (held) -> package starts second stage -> hold MUST happen BEFORE close:1!
+  p.stage(1).host.out = true;
+  p.tick(2);
+  CHECK(gEvents == Lines{"hold", "release:12", "hold", "close:1"});
+
+  // Tick second stage twice -> release(20) fires on its 2nd tick
+  p.tick(2);
+  CHECK(gEvents == Lines{"hold", "release:12", "hold", "close:1", "release:20"});
 }

@@ -111,35 +111,61 @@ public abstract class DanmakufuScript
     /// screen over it. A stage whose player goes out is held at once; a cleared one after its <see cref="StageRun.EndDelayFrames"/>.
     /// Starting the next stage closes a held one.
     /// </para>
+    /// <para>
+    /// With <paramref name="transitionFade"/> &gt; 0, the engine captures and holds the previous screen before closing any
+    /// held stage, and fades it out over <paramref name="transitionFade"/> frames once the new stage has rendered its initial
+    /// frames, avoiding black flashes between stages.
+    /// </para>
     /// </summary>
     protected StageRun StartStage(
-        DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false)
+        DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false,
+        int transitionFade = 0)
     {
+        if (transitionFade > 0) Transition.Hold();
+
         if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
 
         var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
-        var run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
+        StageRun run;
+        try
         {
-            ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
-            HoldWhenOver = holdWhenOver,
-        };
-        AttachedTasks.AddNextFrame(PumpStage(run)); // (a started stage runs from the next frame, as a started script)
+            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
+            {
+                ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
+                HoldWhenOver = holdWhenOver,
+            };
+        }
+        catch
+        {
+            if (transitionFade > 0) Transition.Clear();
+            throw;
+        }
+        AttachedTasks.AddNextFrame(PumpStage(run, transitionFade)); // (a started stage runs from the next frame, as a started script)
         return run;
     }
 
-    private static IEnumerable<Yield> PumpStage(StageRun run)
+    private static IEnumerable<Yield> PumpStage(StageRun run, int transitionFade)
     {
+        int ticks = 0;
+        bool releasePending = transitionFade > 0;
         try
         {
             // (a held stage waits here, frozen, until it is closed or continued)
             while (!run.IsFinished || run.IsHeld)
             {
                 run.Tick();
+                ticks++;
+                if (releasePending && ticks == 2)
+                {
+                    Transition.Release(transitionFade);
+                    releasePending = false;
+                }
                 yield return Wait.Frame;
             }
         }
         finally
         {
+            if (releasePending) Transition.Release(transitionFade);
             // the package was stopped while its stage was still going, or still held
             if (!run.IsFinished || run.IsHeld) run.Release(resetStage: true);
         }

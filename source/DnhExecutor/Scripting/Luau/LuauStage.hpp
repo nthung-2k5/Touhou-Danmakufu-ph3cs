@@ -66,10 +66,7 @@ public:
   // The stage that is running, for the `stage` table.
   [[nodiscard]] static LuauStage *current() { return sCurrent; }
 
-  void tick() {
-    mRunner->tick();
-    if (mPauseMenu) mPauseMenu->tick(); // not part of the stage's frames: it runs while the stage is held
-  }
+  void tick();
   [[nodiscard]] bool isFinished() const { return mRunner->isFinished(); }
   [[nodiscard]] StageRunner &runner() { return *mRunner; }
   [[nodiscard]] bool hasRunner() const { return mRunner != nullptr; }

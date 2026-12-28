@@ -89,6 +89,7 @@ local function playStages(playback)
 
   local marker = playback and TextMenu.makeText("REPLAY", 432, 14, 16) or nil
 
+  local lastRun = nil
   for stageNumber = 1, STAGE_COUNT do
     -- (the original used the same stage script for both - "for the time being")
     local stageReplay
@@ -99,9 +100,12 @@ local function playStages(playback)
     end
     if stageReplay == nil then break end -- the replayed run ended before this stage
 
-    Transition.capture()
-    local run = Stages.start(script.directory() .. "ExRumiaStage.lua", { replay = stageReplay })
-    Transition.fade()
+    local run = Stages.start(script.directory() .. "ExRumiaStage.lua", {
+      replay = stageReplay,
+      holdWhenOver = true,
+      transition = { fade = 16 },
+    })
+    lastRun = run
     while not run:isFinished() do
       if playback then
         -- Cancel stops a replay
@@ -127,7 +131,12 @@ local function playStages(playback)
     if leftBy or run:result() ~= StageResult.Cleared then break end
 
     cleared = stageNumber == STAGE_COUNT
-    task.wait(30)
+  end
+
+  if lastRun and lastRun:isHeld() then
+    Transition.hold()
+    lastRun:close()
+    Transition.release(16)
   end
 
   if marker then marker:delete() end

@@ -24,18 +24,39 @@ local open = setmetatable({}, { __mode = "k" })
 local StageRun = {}
 StageRun.__index = StageRun
 
+local function resolveTransitionFade(opt)
+  if opt == nil or opt == false then return nil end
+  if opt == true then return 16 end
+  if type(opt) == "number" then return opt end
+  if type(opt) == "table" then return opt.fade or 16 end
+  return nil
+end
+
 -- Runs the stage a frame at a time as a task of the starting script, like the original's stage scene driven from a package.
 -- A held stage (holdWhenOver) waits here, frozen, until it is closed or continued.
 local function pump(run)
   yield() -- a started stage runs from the next frame, as a started script (a spawned task runs at once)
+  local ticks = 0
   while not run._released do
     stage.tickStage(run.id)
+    ticks = ticks + 1
+
+    -- Release a held transition only after the new stage has ticked twice (frame 1 runs framework spawnNextFrame yields;
+    -- frame 2 creates the HUD, background, and initial stage objects), guaranteeing zero black frames.
+    if run._transitionFade ~= nil and ticks == 2 then
+      native.Dnh_Graphics_ReleaseTransition(run._transitionFade)
+      run._transitionFade = nil
+    end
 
     if stage.stageFinished(run.id) and not stage.stageHeld(run.id) then
       run:_finish()
       break
     end
     yield()
+  end
+  if run._transitionFade ~= nil then
+    native.Dnh_Graphics_ReleaseTransition(run._transitionFade)
+    run._transitionFade = nil
   end
 end
 
@@ -54,15 +75,24 @@ end
 -- holdWhenOver = true: an ended stage is held on screen, frozen, until run:close() (see the top of this file).
 function Stages.start(scriptPath, options)
   options = options or {}
+  local fadeFrames = resolveTransitionFade(options.transition)
+  if fadeFrames ~= nil then
+    -- Capture and hold the current screen BEFORE closing any previously held stage, so teardown never flashes black.
+    native.Dnh_Graphics_HoldTransition()
+  end
+
   for other in pairs(open) do
     if other:isHeld() then other:close() end -- (a held stage is still there until it is closed)
   end
 
   local id, err = stage.startStage(scriptPath, options.player or "", options.replay and options.replay.id or 0,
     options.holdWhenOver == true)
-  if not id then error("cannot start the stage: " .. tostring(err), 2) end
+  if not id then
+    if fadeFrames ~= nil then native.Dnh_Graphics_ClearTransition() end
+    error("cannot start the stage: " .. tostring(err), 2)
+  end
 
-  local run = setmetatable({ id = id, _released = false, _result = nil }, StageRun)
+  local run = setmetatable({ id = id, _released = false, _result = nil, _transitionFade = fadeFrames }, StageRun)
   run._playerName = stage.stagePlayerName(id)
   open[run] = true
   task.spawn(pump, run)

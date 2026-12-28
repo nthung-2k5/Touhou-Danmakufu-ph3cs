@@ -13,6 +13,18 @@ public static class Transition
     public static void Capture() => Dnh_Graphics_CaptureTransition();
 
     /// <summary>
+    /// Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until
+    /// <see cref="Release"/> is called. Survives stage teardowns so loading or priming the next stage never flashes black.
+    /// </summary>
+    public static void Hold() => Dnh_Graphics_HoldTransition();
+
+    /// <summary>Begins fading a held transition out over <paramref name="fadeFrames"/> frames (&lt;= 0 clears immediately).</summary>
+    public static void Release(int fadeFrames = 16) => Dnh_Graphics_ReleaseTransition(fadeFrames);
+
+    /// <summary>Immediately clears any held or fading engine transition overlay.</summary>
+    public static void Clear() => Dnh_Graphics_ClearTransition();
+
+    /// <summary>
     /// Captures now, and returns a routine that fades the picture out over whatever replaces it, taking <paramref name="alphaStep"/>
     /// from its alpha every frame (16: a quarter of a second). Call it as the next scene starts, in the same frame:
     /// <c>AddTask(Transition.FadeOut());</c>. The picture is only removed by running the routine.

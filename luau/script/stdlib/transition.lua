@@ -14,6 +14,16 @@ Transition.TEXTURE = "__SCENE_TRANSITION__"
 -- Keeps the picture that is on screen now. It is the last frame drawn: whatever is made before the next frame is not in it.
 function Transition.capture() native.Dnh_Graphics_CaptureTransition() end
 
+-- Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until
+-- Transition.release(fadeFrames) is called. Survives stage teardowns so loading/priming the next stage never flashes black.
+function Transition.hold() native.Dnh_Graphics_HoldTransition() end
+
+-- Begins fading a held transition out over `fadeFrames` frames (default 16; <= 0 clears immediately).
+function Transition.release(fadeFrames) native.Dnh_Graphics_ReleaseTransition(fadeFrames == nil and 16 or fadeFrames) end
+
+-- Immediately clears any held or fading engine transition overlay.
+function Transition.clear() native.Dnh_Graphics_ClearTransition() end
+
 -- Draws a picture that is a copy of what was on screen over the next scenes, reducing its alpha by `step` per frame (default 16: a
 -- quarter of a second). Returns at once; the fade runs as a task of the calling script.
 function Transition.fade(step)

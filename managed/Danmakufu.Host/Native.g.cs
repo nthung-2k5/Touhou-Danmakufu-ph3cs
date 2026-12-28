@@ -582,6 +582,30 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Graphics_CaptureTransition();
     }
+    private static delegate* unmanaged[Cdecl]<void> Fn_Dnh_Graphics_HoldTransition;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Graphics_HoldTransition()
+    {
+        Fn_Dnh_Graphics_HoldTransition();
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Graphics_ReleaseTransition;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Graphics_ReleaseTransition(int fadeFrames)
+    {
+        Fn_Dnh_Graphics_ReleaseTransition(fadeFrames);
+    }
+    private static delegate* unmanaged[Cdecl]<void> Fn_Dnh_Graphics_ClearTransition;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_Graphics_ClearTransition()
+    {
+        Fn_Dnh_Graphics_ClearTransition();
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_World_SetScope;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_World_SetScope(int scope)
+    {
+        return Fn_Dnh_World_SetScope(scope);
+    }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_Graphics_GetRenderWidth;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Graphics_GetRenderWidth()

@@ -317,6 +317,60 @@ void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &a
   drawFullscreen(*effect, *target, objectData);
 }
 
+void FrameRenderer::holdTransition() {
+  if (mTransitionPhase != TransitionPhase::Held) {
+    mTransitionRequested = true;
+  }
+  mTransitionPhase = TransitionPhase::Held;
+  mTransitionAlpha = 1.f;
+  mTransitionStep = 0.f;
+}
+
+void FrameRenderer::releaseTransition(const int fadeFrames) {
+  if (mTransitionPhase == TransitionPhase::Idle) return;
+  if (fadeFrames <= 0) {
+    clearTransition();
+    return;
+  }
+  mTransitionPhase = TransitionPhase::Fading;
+  mTransitionStep = 1.f / static_cast<float>(fadeFrames);
+}
+
+void FrameRenderer::clearTransition() {
+  mTransitionPhase = TransitionPhase::Idle;
+  mTransitionAlpha = 0.f;
+  mTransitionStep = 0.f;
+}
+
+void FrameRenderer::drawTransitionOverlay(const Rc<Texture> &accumulator) {
+  if (mTransitionPhase == TransitionPhase::Idle) return;
+  if (!mTransition || mTransition->state() != AssetState::Ready || !accumulator || accumulator->framebuffer() == 0) return;
+
+  const Rc<Program> shader = ShaderManager::instance().builtin("composite");
+  if (!shader || shader->state() != AssetState::Ready) return;
+
+  GLState &state = engine().graphics().glState();
+  state.bindFramebuffer(accumulator->framebuffer());
+  state.clipOriginUpperLeft(true);
+  state.apply(BlendMode::ALPHA, CullMode::NONE, false, false, false);
+  glViewport(0, 0, static_cast<GLsizei>(accumulator->width()), static_cast<GLsizei>(accumulator->height()));
+
+  const ObjectData objectData{
+    .modelMatrix = mat4{1.f},
+    .color = vec4{1.f, 1.f, 1.f, std::clamp(mTransitionAlpha, 0.f, 1.f)},
+    .time = mTime,
+    .flags = 0,
+  };
+  drawFullscreen(*shader, *mTransition, objectData);
+
+  if (mTransitionPhase == TransitionPhase::Fading) {
+    mTransitionAlpha -= mTransitionStep;
+    if (mTransitionAlpha <= 0.f) {
+      clearTransition();
+    }
+  }
+}
+
 void FrameRenderer::drawDisplay(const uvec2 windowSize) {
   Graphics &graphics = engine().graphics();
   const Texture &primary = graphics.defaultBackBufferRenderTarget();
@@ -418,6 +472,9 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
     drawLayer(layer, accumulator);
     compositeLayer(layer, accumulator);
   }
+
+  // Engine-owned hold/fade transition overlay sits above all layers and survives stage teardown.
+  drawTransitionOverlay(accumulator);
 
   // Kept for the next frame, which may ask for it as its transition picture
   if (mLastFrame && mLastFrame->state() == AssetState::Ready) blit(*accumulator, *mLastFrame);
