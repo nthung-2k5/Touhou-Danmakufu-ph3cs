@@ -292,6 +292,10 @@ export type ParticleList3D = ParticleList & DepthSettings & Placed3D
 export type Text = DanmakufuObject & Placed2D & {
   --- The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). Default "".
   content: string,
+  --- The font family name, custom font alias, or loaded font path (ObjText_SetFontType). Empty = engine default.
+  fontFamily: string,
+  --- Switches fontFamily; returns false (leaving the font unchanged) if no loaded or installed font matches.
+  trySetFontFamily: (self: Text, family: string) -> boolean,
   --- The height of the letters, in pixels. Default 20.
   fontSize: number,
   --- Default false.
@@ -318,7 +322,7 @@ export type Text = DanmakufuObject & Placed2D & {
   linePitch: number,
   --- Extra space between letters, in pixels. Default 0.
   sidePitch: number,
-  --- Kept for old scripts; the layout does not use it. Default 0.
+  --- Fixed horizontal advance per glyph, in pixels (0 = use each glyph's natural advance). Default 0.
   fixedWidth: number,
   --- An Enums.TextAlignment (Left, Right or Center), within maxWidth. Default Left.
   horizontalAlignment: number,
@@ -363,7 +367,11 @@ local Objects = {
   Trajectory3D = {} :: { new: (options: ObjectOptions?) -> Trajectory3D },
   ParticleList2D = {} :: { new: (options: ObjectOptions?) -> ParticleList2D },
   ParticleList3D = {} :: { new: (options: ObjectOptions?) -> ParticleList3D },
-  Text = {} :: { new: (options: ObjectOptions?) -> Text },
+  Text = {} :: {
+    new: (options: ObjectOptions?) -> Text,
+    --- Loads a .ttf/.otf/.ttc font file (including from archives) and registers it under its path, its OpenType family names, and optional alias. Returns true if it loaded.
+    loadFont: (path: string, alias: string?) -> boolean,
+  },
 }
 
 return Objects

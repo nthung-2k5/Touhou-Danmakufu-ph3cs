@@ -627,7 +627,7 @@ protected:
   float supersample_{1.f}; // small text is built this many times larger and drawn scaled down
   Rc<TextRenderObject> scaledRenderer_; // built together with the info while the settings are scaled
 
-  void _BuildInfo();
+  void _BuildInfo(bool buildRenderer);
   void _UpdateRenderer();
 
 public:

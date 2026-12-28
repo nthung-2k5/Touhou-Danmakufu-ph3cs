@@ -1483,6 +1483,14 @@ static int l_Dnh_Trajectory3D_SetComplementCount(lua_State *L) {
   return 0;
 }
 
+static int l_Dnh_Font_Load(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *aliasUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Dnh_Font_Load(pathUtf8, aliasUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Text_Create(lua_State *L) {
   const int32_t result = Dnh_Text_Create();
   lua_pushnumber(L, static_cast<double>(result));
@@ -4310,6 +4318,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Trajectory3D_SetAlphaVariation", l_Dnh_Trajectory3D_SetAlphaVariation},
   {"Dnh_Trajectory3D_GetPointCount", l_Dnh_Trajectory3D_GetPointCount},
   {"Dnh_Trajectory3D_SetComplementCount", l_Dnh_Trajectory3D_SetComplementCount},
+  {"Dnh_Font_Load", l_Dnh_Font_Load},
   {"Dnh_Text_Create", l_Dnh_Text_Create},
   {"Dnh_Text_SetText", l_Dnh_Text_SetText},
   {"Dnh_Text_SetFontSize", l_Dnh_Text_SetFontSize},

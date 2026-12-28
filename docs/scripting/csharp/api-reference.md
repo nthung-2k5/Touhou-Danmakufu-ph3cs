@@ -14129,7 +14129,7 @@ ObjText_SetText: the text shown. (It is not called `Text`, the name of the class
 public float FixedWidth { get; set; }
 ```
 
-ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width). 0 at first.
+ObjText_SetFixedWidth: fixed horizontal advance per glyph in pixels (0 uses each glyph's natural advance). 0 at first.
 
 <a id="text-fontbold"></a>
 
@@ -14199,7 +14199,7 @@ ObjText_SetFontColorTop: the colour at the top of each letter; it shades into [`
 public string FontFamily { get; set; }
 ```
 
-The font family by name (the old `ObjText_SetFontType`): `text.FontFamily = "Yu Mincho";`. It is looked up among the fonts installed on the machine (the family's regular face; [`FontBold`](#text-fontbold) and [`FontItalic`](#text-fontitalic) style it). A name that no installed font has changes nothing and the getter keeps returning the previous name: use [`TrySetFontFamily`](#text-trysetfontfamily) to find out. Empty until you set one, meaning the engine's own choice (MS Gothic where installed, otherwise a common Japanese or system font). Set it before [`Content`](#text-content) or after, either way the text is laid out again. Fonts of other machines are not there, so a script that depends on a font should check, or name a few in turn.
+The font family by name, custom font alias, or loaded font path (the old `ObjText_SetFontType`): `text.FontFamily = "Yu Mincho";`. Checked against custom fonts loaded with [`LoadFont`](#text-loadfont) first, then fonts installed on the machine (real bold/italic faces are used when installed; otherwise [`FontBold`](#text-fontbold) and [`FontItalic`](#text-fontitalic) style the regular face). A name that matches nothing changes nothing and the getter keeps returning the previous name: use [`TrySetFontFamily`](#text-trysetfontfamily) to find out. Empty until set, meaning the engine's default font.
 
 <a id="text-fontitalic"></a>
 
@@ -14383,6 +14383,16 @@ public int GetLineLength(int line)
 
 ObjText_GetTextLengthCUL: how many glyphs line `line` (from 0) has.
 
+<a id="text-loadfont"></a>
+
+#### LoadFont
+
+```csharp
+public static bool LoadFont(string path, string? alias = null)
+```
+
+Loads a `.ttf`/`.otf`/`.ttc` font file (including from archives) and registers it under its path, all OpenType family names inside the file, and optional `alias`. Once loaded, pass the family name, alias, or path to [`FontFamily`](#text-fontfamily) or [`TrySetFontFamily`](#text-trysetfontfamily). Returns `true` if the font loaded.
+
 <a id="text-trysetfontfamily"></a>
 
 #### TrySetFontFamily
@@ -14391,7 +14401,7 @@ ObjText_GetTextLengthCUL: how many glyphs line `line` (from 0) has.
 public bool TrySetFontFamily(string family)
 ```
 
-Sets [`FontFamily`](#text-fontfamily); false (the font is unchanged) if no installed font has that name.
+Sets [`FontFamily`](#text-fontfamily); false (the font is unchanged) if no loaded or installed font matches.
 
 <a id="text-tweenfontcolorbottom"></a>
 
@@ -14461,7 +14471,7 @@ The outline drawn around the letters of a [`Text`](#text) (the old `BORDER_*`).
 | --- | ---: | --- |
 | <a id="textbordertype-none"></a>`None` | `0` | No outline (`BORDER_NONE`). |
 | <a id="textbordertype-full"></a>`Full` | `1` | An outline all around (`BORDER_FULL`). |
-| <a id="textbordertype-shadow"></a>`Shadow` | `2` | The old drop shadow (`BORDER_SHADOW`); this engine draws it as [`Full`](#textbordertype-full). |
+| <a id="textbordertype-shadow"></a>`Shadow` | `2` | A drop shadow offset by [`Text.FontBorderWidth`](#text-fontborderwidth) pixels (`BORDER_SHADOW`). |
 
 <a id="textmenu"></a>
 

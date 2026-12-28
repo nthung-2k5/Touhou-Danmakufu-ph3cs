@@ -671,6 +671,22 @@ Objects.Text = Text
 function Text.new(options) return make(Text, native.Dnh_Text_Create(), options) end
 placed2D(Text)
 
+-- Loads a .ttf/.otf/.ttc font file (including from archives) and registers it under its path, its OpenType family names,
+-- and optional `alias`. Once loaded, pass the family name, alias, or path to `fontFamily` / `trySetFontFamily`.
+function Text.loadFont(path, alias) return native.Dnh_Font_Load(path, alias or "") ~= 0 end
+
+-- ObjText_SetFontType: switches to a loaded custom font (by alias, family name, or path) or an installed system font.
+-- Returns false (leaving the font unchanged) if not found.
+function Text:trySetFontFamily(family)
+  if native.Dnh_Text_SetFontFamily(self.handle, family) == 0 then return false end
+  rawset(self, "_fontFamily", family)
+  return true
+end
+
+property(Text, "fontFamily",
+  function(self) return rawget(self, "_fontFamily") or "" end,
+  function(self, family) self:trySetFontFamily(family) end)
+
 local function colorSetter(push)
   return function(handle, v) push(handle, v.r, v.g, v.b) end
 end

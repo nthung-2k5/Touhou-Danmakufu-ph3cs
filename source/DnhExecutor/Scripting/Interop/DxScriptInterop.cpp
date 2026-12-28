@@ -1116,6 +1116,11 @@ void Dnh_Trajectory3D_SetComplementCount(const int32_t handle, const int32_t cou
 //****************************************************************************
 // Tier 3: Text
 //****************************************************************************
+int32_t Dnh_Font_Load(const char *pathUtf8, const char *aliasUtf8) {
+  if (!pathUtf8 || !*pathUtf8) return 0;
+  return engine().graphics().textRenderer().addFontFromFile(pathUtf8, aliasUtf8 ? aliasUtf8 : "") ? 1 : 0;
+}
+
 int32_t Dnh_Text_Create() {
   auto obj = std::make_shared<DxScriptTextObject>();
   return engine().scriptWorld().objects().add(MOVE(obj));

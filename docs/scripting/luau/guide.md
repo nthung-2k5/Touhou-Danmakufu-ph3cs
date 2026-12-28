@@ -255,6 +255,10 @@ Preloaded files stay in memory when a stage that a package started ends, so a pa
 let go of by `Sound.unload`, or when the package itself closes; textures and models only by their `unload`. Everything else goes with the
 stage: every sound stops, and all sound objects and drawn objects are gone, the package's own included.
 
+Custom fonts shipped with a script (`.ttf`, `.otf`, `.ttc`, including inside archives) can be loaded with
+`Objects.Text.loadFont(path, alias)` and selected on any `Objects.Text` via `fontFamily` or `text:trySetFontFamily(name)` (by alias,
+OpenType family name, or path). Non-default faces automatically fall back to the engine's default font for missing glyphs.
+
 ### Tweens
 
 A tween changes a value from where it is to a target over a number of frames, along an easing curve. `@std/tween` runs it as a task,

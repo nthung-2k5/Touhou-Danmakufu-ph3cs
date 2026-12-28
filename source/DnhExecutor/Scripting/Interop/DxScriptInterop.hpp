@@ -436,6 +436,9 @@ DNH_INTEROP_API int32_t Dnh_Trajectory3D_GetPointCount(int32_t handle);
 DNH_INTEROP_API void Dnh_Trajectory3D_SetComplementCount(int32_t handle, int32_t count);
 
 // --- Tier 3: Text (ObjText) ---
+// Loads a .ttf/.otf/.ttc font file (including from archives) and registers it under its path,
+// its OpenType family names, and optional alias (empty string = none). Returns 1 on success, 0 on failure.
+DNH_INTEROP_API int32_t Dnh_Font_Load(const char *pathUtf8, const char *aliasUtf8);
 DNH_INTEROP_API int32_t Dnh_Text_Create();
 DNH_INTEROP_API void Dnh_Text_SetText(int32_t handle, const char *textUtf8);
 DNH_INTEROP_API void Dnh_Text_SetFontSize(int32_t handle, int32_t size);

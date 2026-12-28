@@ -304,6 +304,15 @@ or a boss step connects to the ones it cares about, and a task can wait for the 
   [Scenes](luau/guide.md#scenes) for Luau.
 - Signals of your own replace `NotifyEvent` and `EV_USER`: `new Signal<T>()` in C#, `Signal.new()` from `@std/signal` in Luau.
 
+## Fonts and text rendering
+
+Text is rendered through a shared **dynamic glyph atlas** (`GlyphAtlas`, 1024×1024 RGBA8 pages with 1 px padding) and batched into `QuadBatch2D` draw calls (typically one draw call per `Text` object, rather than one texture and draw call per glyph):
+
+- **Monochrome masks + GPU vertex colors**: The atlas caches white+alpha fill and outline masks; top/bottom gradients, border colors, and drop shadows (`TextBorderType.Shadow`) are applied per vertex so changing colors does not duplicate atlas entries. `fixedWidth` / `FixedWidth` overrides horizontal glyph advance when `> 0`.
+- **Immutable font pool**: Open `SDL::Font` instances are keyed by `(source, size, style, outline)` so SDL_ttf's internal glyph cache is never flushed by mutating a shared handle.
+- **Bundled / archived custom fonts**: Load `.ttf`, `.otf`, or `.ttc` files (including from archives) via `Text.LoadFont(path, alias)` (C#) or `Objects.Text.loadFont(path, alias)` (Luau). Loaded fonts are kept in memory, work at any size, and are registered under their sanitized path, all OpenType family names inside the file, and the optional `alias`.
+- **OS fonts, real styles, and fallback**: `FontFamily` / `fontFamily` checks loaded custom fonts first, then OS-installed fonts (preferring real Bold/Italic font files over synthetic styles when installed). Non-default fonts automatically attach the engine's default font as a fallback (`TTF_AddFallbackFont`) so missing CJK/symbol glyphs render instead of tofu.
+
 ## Determinism and replays
 
 A replay stores the seed and the keys pressed, nothing else, so a stage must play out the same every time it is given the same keys:

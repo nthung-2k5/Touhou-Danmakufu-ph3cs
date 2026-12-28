@@ -198,6 +198,7 @@ declare native: {
   Dnh_Trajectory3D_SetAlphaVariation: (handle: number, variation: number) -> (),
   Dnh_Trajectory3D_GetPointCount: (handle: number) -> number,
   Dnh_Trajectory3D_SetComplementCount: (handle: number, count: number) -> (),
+  Dnh_Font_Load: (pathUtf8: string, aliasUtf8: string) -> number,
   Dnh_Text_Create: () -> number,
   Dnh_Text_SetText: (handle: number, textUtf8: string) -> (),
   Dnh_Text_SetFontSize: (handle: number, size: number) -> (),

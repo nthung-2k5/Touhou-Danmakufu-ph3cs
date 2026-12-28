@@ -19,6 +19,9 @@ public:
     return stdch::duration_cast<stdch::milliseconds>(cpuTime().time_since_epoch()).count();
   }
 
-  // Get a font filepath from name and style in C++/Windows
-  static Result<path_t, String> getSystemFontFilePath(const String &faceName);
+  // Get a font filepath from family name and optional bold/italic style preference.
+  static Result<path_t, String> getSystemFontFilePath(const String &faceName, bool bold = false, bool italic = false);
+
+  // Extracts all OpenType/TrueType family names (IDs 1 and 16) from an in-memory font file (.ttf/.otf/.ttc).
+  static Vec<String> readFontFamilyNames(Span<const u8> data);
 };

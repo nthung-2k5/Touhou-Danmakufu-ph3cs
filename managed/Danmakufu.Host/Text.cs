@@ -9,7 +9,7 @@ public enum TextBorderType
     None = 0,
     /// <summary>An outline all around (<c>BORDER_FULL</c>).</summary>
     Full = 1,
-    /// <summary>The old drop shadow (<c>BORDER_SHADOW</c>); this engine draws it as <see cref="Full"/>.</summary>
+    /// <summary>A drop shadow offset by <see cref="Text.FontBorderWidth"/> pixels (<c>BORDER_SHADOW</c>).</summary>
     Shadow = 2,
 }
 
@@ -42,6 +42,13 @@ public sealed partial class Text : DanmakufuObject
     /// <summary>ObjText_Create: makes an empty text.</summary>
     public Text() : base(Dnh_Text_Create()) { }
 
+    /// <summary>
+    /// Loads a <c>.ttf</c>/<c>.otf</c>/<c>.ttc</c> font file (including from archives) and registers it under its path, all
+    /// OpenType family names inside the file, and optional <paramref name="alias"/>. Once loaded, pass the family name, alias,
+    /// or path to <see cref="FontFamily"/> or <see cref="TrySetFontFamily"/>. Returns <c>true</c> if the font loaded.
+    /// </summary>
+    public static bool LoadFont(string path, string? alias = null) => Dnh_Font_Load(path, alias ?? string.Empty) != 0;
+
     /// <summary>ObjText_SetText: the text shown. (It is not called <c>Text</c>, the name of the class.) Empty at first.</summary>
     public string Content
     {
@@ -56,12 +63,12 @@ public sealed partial class Text : DanmakufuObject
     private string _fontFamily = "";
 
     /// <summary>
-    /// The font family by name (the old <c>ObjText_SetFontType</c>): <c>text.FontFamily = "Yu Mincho";</c>. It is looked up among the fonts
-    /// installed on the machine (the family's regular face; <see cref="FontBold"/> and <see cref="FontItalic"/> style it). A name that no
-    /// installed font has changes nothing and the getter keeps returning the previous name: use <see cref="TrySetFontFamily"/> to find out.
-    /// Empty until you set one, meaning the engine's own choice (MS Gothic where installed, otherwise a common Japanese or system font).
-    /// Set it before <see cref="Content"/> or after, either way the text is laid out again. Fonts of other machines are not there, so a
-    /// script that depends on a font should check, or name a few in turn.
+    /// The font family by name, custom font alias, or loaded font path (the old <c>ObjText_SetFontType</c>):
+    /// <c>text.FontFamily = "Yu Mincho";</c>. Checked against custom fonts loaded with <see cref="LoadFont"/> first, then
+    /// fonts installed on the machine (real bold/italic faces are used when installed; otherwise <see cref="FontBold"/> and
+    /// <see cref="FontItalic"/> style the regular face). A name that matches nothing changes nothing and the getter keeps
+    /// returning the previous name: use <see cref="TrySetFontFamily"/> to find out. Empty until set, meaning the engine's
+    /// default font.
     /// </summary>
     public string FontFamily
     {
@@ -69,7 +76,7 @@ public sealed partial class Text : DanmakufuObject
         set => TrySetFontFamily(value);
     }
 
-    /// <summary>Sets <see cref="FontFamily"/>; false (the font is unchanged) if no installed font has that name.</summary>
+    /// <summary>Sets <see cref="FontFamily"/>; false (the font is unchanged) if no loaded or installed font matches.</summary>
     public bool TrySetFontFamily(string family)
     {
         if (Dnh_Text_SetFontFamily(Handle, family) == 0) return false;
@@ -220,7 +227,7 @@ public sealed partial class Text : DanmakufuObject
         }
     }
 
-    /// <summary>ObjText_SetFixedWidth: kept for old scripts; the layout does not use it yet (each letter has its own width). 0 at first.</summary>
+    /// <summary>ObjText_SetFixedWidth: fixed horizontal advance per glyph in pixels (0 uses each glyph's natural advance). 0 at first.</summary>
     public float FixedWidth
     {
         get;

@@ -932,7 +932,7 @@ constexpr float MIN_OUTLINE_SIZE = 24.f;
 constexpr float BORDER_FEEL = 0.75f;
 }
 
-void DxScriptTextObject::_BuildInfo() {
+void DxScriptTextObject::_BuildInfo(const bool buildRenderer) {
   const float size = static_cast<float>(text_.fontSize());
   // (a whole factor: scaling down by exactly 1/2 averages whole pixels, any other ratio blurs the outline thicker)
   supersample_ = size > 0.f && size < MIN_OUTLINE_SIZE ? std::ceil(MIN_OUTLINE_SIZE / size) : 1.f;
@@ -962,7 +962,7 @@ void DxScriptTextObject::_BuildInfo() {
   text_.markupScale(f); // (markup sizes and offsets too)
 
   textInfo_ = text_.createTextInfo();
-  scaledRenderer_ = text_.createRenderObject(textInfo_);
+  if (buildRenderer) scaledRenderer_ = text_.createRenderObject(textInfo_);
 
   text_.markupScale(1.f);
   text_.fontSize(size);
@@ -978,7 +978,7 @@ void DxScriptTextObject::_UpdateRenderer() {
   if (change_ == 0) return;
 
   scaledRenderer_.reset();
-  _BuildInfo(); // (a renderer built from stale-scale info would be the wrong size, so both are always rebuilt)
+  _BuildInfo(true); // (a renderer built from stale-scale info would be the wrong size, so both are always rebuilt)
   objRender_ = scaledRenderer_ ? MOVE(scaledRenderer_) : text_.createRenderObject(textInfo_);
   change_ = 0;
 }
@@ -1020,7 +1020,7 @@ void DxScriptTextObject::SetColor(int r, int g, int b) {
 
 int32_t DxScriptTextObject::GetTotalWidth() {
   if (change_ & CHANGE_INFO) {
-    _BuildInfo();
+    _BuildInfo(false);
     change_ &= (~CHANGE_INFO);
   }
   return static_cast<int32_t>(textInfo_.GetTotalWidth() / supersample_);
@@ -1028,7 +1028,7 @@ int32_t DxScriptTextObject::GetTotalWidth() {
 
 int32_t DxScriptTextObject::GetTotalHeight() {
   if (change_ & CHANGE_INFO) {
-    _BuildInfo();
+    _BuildInfo(false);
     change_ &= (~CHANGE_INFO);
   }
   return static_cast<int32_t>(textInfo_.GetTotalHeight() / supersample_);

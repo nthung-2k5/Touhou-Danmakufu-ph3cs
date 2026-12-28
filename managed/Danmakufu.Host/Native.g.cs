@@ -1177,6 +1177,14 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Trajectory3D_SetComplementCount(handle, count);
     }
+    private static delegate* unmanaged[Cdecl]<byte*, byte*, int> Fn_Dnh_Font_Load;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_Font_Load(string pathUtf8, string aliasUtf8)
+    {
+        fixed (byte* p_pathUtf8 = Utf8Z(pathUtf8))
+            fixed (byte* p_aliasUtf8 = Utf8Z(aliasUtf8))
+                return Fn_Dnh_Font_Load(p_pathUtf8, p_aliasUtf8);
+    }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_Text_Create;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Text_Create()

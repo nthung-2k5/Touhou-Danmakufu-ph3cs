@@ -312,12 +312,19 @@ target to a file or to bytes.
 
 ## Fonts
 
-`text.FontFamily = "Arial";` picks the font of a `Text` by family name among the fonts installed on the machine (the old
-`ObjText_SetFontType`; the family's regular face, which `FontBold` and `FontItalic` style). A name nothing has leaves the font as it was,
-so the getter still shows the previous name; `text.TrySetFontFamily("Yu Mincho")` returns `false` in that case, which lets a script try a
-few names in turn. Until you set one, the font is the engine's own choice (MS Gothic where installed). There is no fallback per
-character: a Latin font such as Arial draws Japanese text as empty boxes, so keep a CJK family for text that has kanji or kana. Fonts are
-the player's, not the game's: a font file shipped with the script is not loadable yet.
+`text.FontFamily = "Arial";` picks the font of a `Text` by custom alias, loaded font path, or installed OS family name (the old
+`ObjText_SetFontType`). Custom fonts shipped with a game (including inside archives) can be loaded once with
+`Text.LoadFont(path, alias)` and then selected by alias, OpenType family name, or path at any size:
+
+```csharp
+Text.LoadFont(ScriptDirectory + "MyFont.ttf", alias: "ui");
+var label = new Text { Content = "Spell Card", FontFamily = "ui", FontSize = 24 };
+```
+
+If no loaded or installed font matches, the font is unchanged and the getter keeps returning the previous name;
+`text.TrySetFontFamily("Yu Mincho")` returns `false` in that case, letting a script try a few names in turn. Real Bold/Italic OS
+faces are used when installed (otherwise `FontBold` and `FontItalic` style the regular face). Non-default fonts automatically fall
+back to the engine's default font for missing glyphs (such as CJK characters inside a Latin font).
 
 ## Sound
 

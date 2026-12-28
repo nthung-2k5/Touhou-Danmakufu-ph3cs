@@ -71,7 +71,9 @@ Option<System::CpuSignature> System::getCpuSignature() {
 namespace {
 struct FontFace {
   path_t path;
-  bool regular; // the family's upright, normal-weight face
+  bool regular{false};
+  bool bold{false};
+  bool italic{false};
 };
 
 using FontIndex = HashMap<String, Vec<FontFace>>;
@@ -159,12 +161,70 @@ void indexFont(std::ifstream &file, const uint64_t offset, const path_t &path, F
   }
 
   const String &style = typoSubfamily.empty() ? subfamily : typoSubfamily;
-  const bool regular = style == "regular" || style == "normal";
+  const bool bold = style.find("bold") != String::npos;
+  const bool italic = style.find("italic") != String::npos || style.find("oblique") != String::npos;
+  const bool regular = !bold && !italic && (style.empty() || style == "regular" || style == "normal");
   for (const String &family : families) {
     auto &faces = index[asciiLower(family)];
-    // collections list the same family under several name IDs/languages: keep one entry per file
-    if (ranges::none_of(faces, [&](const FontFace &f) { return f.path == path && f.regular == regular; })) {
-      faces.push_back({path, regular});
+    // collections list the same family under several name IDs/languages: keep one entry per file+style
+    if (ranges::none_of(faces, [&](const FontFace &f) {
+          return f.path == path && f.regular == regular && f.bold == bold && f.italic == italic;
+        })) {
+      faces.push_back({path, regular, bold, italic});
+    }
+  }
+}
+
+void readFamiliesFromMemory(Span<const u8> data, const uint64_t offset, Vec<String> &out) {
+  if (offset + 12 > data.size()) return;
+  const uint8_t *header = data.data() + offset;
+
+  const uint32_t version = be32(header);
+  if (version != 0x00010000 && version != 0x4F54544F /*OTTO*/ && version != 0x74727565 /*true*/) return;
+
+  const uint16_t tableCount = be16(header + 4);
+  if (offset + 12 + static_cast<uint64_t>(tableCount) * 16 > data.size()) return;
+
+  uint32_t nameOffset = 0;
+  uint32_t nameLength = 0;
+  for (size_t i = 0; i < tableCount; ++i) {
+    const uint8_t *record = header + 12 + i * 16;
+    if (be32(record) == 0x6E616D65 /*name*/) {
+      nameOffset = be32(record + 8);
+      nameLength = be32(record + 12);
+      break;
+    }
+  }
+  if (nameLength < 6 || nameLength > (1u << 22) || static_cast<uint64_t>(nameOffset) + nameLength > data.size()) return;
+
+  const uint8_t *table = data.data() + nameOffset;
+  const uint16_t recordCount = be16(table + 2);
+  const uint32_t stringBase = be16(table + 4);
+  if (6 + static_cast<size_t>(recordCount) * 12 > nameLength) return;
+
+  for (size_t i = 0; i < recordCount; ++i) {
+    const uint8_t *record = table + 6 + i * 12;
+    const uint16_t platform = be16(record);
+    const uint16_t nameId = be16(record + 6);
+    const uint32_t length = be16(record + 8);
+    const uint32_t start = stringBase + be16(record + 10);
+    if (nameId != 1 && nameId != 16) continue;
+    if (start + length > nameLength) continue;
+
+    const uint8_t *strData = table + start;
+    String text;
+    if (platform == 3 || platform == 0) {
+      std::u16string wide(length / 2, u'\0');
+      for (size_t k = 0; k < wide.size(); ++k) wide[k] = static_cast<char16_t>(be16(strData + k * 2));
+      text = Unicode::toUtf8(wide);
+    } else if (platform == 1) {
+      text.assign(reinterpret_cast<const char *>(strData), length);
+      if (ranges::any_of(text, [](const unsigned char c) { return c >= 0x80; })) continue;
+    } else {
+      continue;
+    }
+    if (!text.empty() && ranges::none_of(out, [&](const String &existing) { return existing == text; })) {
+      out.push_back(MOVE(text));
     }
   }
 }
@@ -256,15 +316,37 @@ const FontIndex &systemFontIndex() {
 }
 } // namespace
 
-Result<path_t, String> System::getSystemFontFilePath(const String &faceName) {
+Result<path_t, String> System::getSystemFontFilePath(const String &faceName, const bool bold, const bool italic) {
   if (faceName.empty()) return std::unexpected("Face name cannot be empty.");
 
   const FontIndex &index = systemFontIndex();
   const auto it = index.find(asciiLower(faceName));
   if (it == index.end() || it->second.empty()) return std::unexpected("Font family not found.");
 
-  // Prefer the family's regular face; otherwise any face of it.
   const auto &faces = it->second;
+  if (bold || italic) {
+    if (const auto exact = ranges::find_if(faces, [&](const FontFace &f) { return f.bold == bold && f.italic == italic; });
+        exact != faces.end()) {
+      return exact->path;
+    }
+  }
+  // Prefer the family's regular face; otherwise any face of it.
   const auto regular = ranges::find_if(faces, [](const FontFace &f) { return f.regular; });
   return (regular != faces.end() ? *regular : faces.front()).path;
+}
+
+Vec<String> System::readFontFamilyNames(const Span<const u8> data) {
+  Vec<String> out;
+  if (data.size() < 12) return out;
+
+  if (be32(data.data()) == 0x74746366 /*ttcf*/) {
+    const uint32_t count = std::min<uint32_t>(be32(data.data() + 8), 64);
+    if (12 + static_cast<size_t>(count) * 4 > data.size()) return out;
+    for (size_t i = 0; i < count; ++i) {
+      readFamiliesFromMemory(data, be32(data.data() + 12 + i * 4), out);
+    }
+  } else {
+    readFamiliesFromMemory(data, 0, out);
+  }
+  return out;
 }

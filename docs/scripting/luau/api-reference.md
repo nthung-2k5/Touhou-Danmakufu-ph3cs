@@ -918,6 +918,7 @@ sprite.position = Types.vec2(x, y)
 - `Objects.ParticleList2D.new(options: ObjectOptions?): ParticleList2D`
 - `Objects.ParticleList3D.new(options: ObjectOptions?): ParticleList3D`
 - `Objects.Text.new(options: ObjectOptions?): Text`
+- `Objects.Text.loadFont(path: string, alias: string?): boolean` - Loads a .ttf/.otf/.ttc font file (including from archives) and registers it under its path, its OpenType family names, and optional alias. Returns true if it loaded.
 
 ### Type `DanmakufuObject`
 
@@ -1167,6 +1168,8 @@ Laid-out text (one sprite per glyph, so it has no setTexture).
 | field | type | |
 | --- | --- | --- |
 | `content` | `string` | The string shown (markup of the engine's text syntax is read unless syntacticAnalysis is off). Default "". |
+| `fontFamily` | `string` | The font family name, custom font alias, or loaded font path (ObjText_SetFontType). Empty = engine default. |
+| `trySetFontFamily` | `(self: Text, family: string) -> boolean` | Switches fontFamily; returns false (leaving the font unchanged) if no loaded or installed font matches. |
 | `fontSize` | `number` | The height of the letters, in pixels. Default 20. |
 | `fontBold` | `boolean` | Default false. |
 | `fontItalic` | `boolean` | Default false. |
@@ -1180,7 +1183,7 @@ Laid-out text (one sprite per glyph, so it has no setTexture).
 | `maxHeight` | `number` | The height, in pixels, past which lines are not drawn. Default 0: no limit. |
 | `linePitch` | `number` | Extra space between lines, in pixels. Default 4. |
 | `sidePitch` | `number` | Extra space between letters, in pixels. Default 0. |
-| `fixedWidth` | `number` | Kept for old scripts; the layout does not use it. Default 0. |
+| `fixedWidth` | `number` | Fixed horizontal advance per glyph, in pixels (0 = use each glyph's natural advance). Default 0. |
 | `horizontalAlignment` | `number` | An Enums.TextAlignment (Left, Right or Center), within maxWidth. Default Left. |
 | `verticalAlignment` | `number` | An Enums.TextAlignment (Top, Bottom or Center), within maxHeight. Default Top. |
 | `syntacticAnalysis` | `boolean` | Whether the markup in the text is read; false shows it as written. Default true. |

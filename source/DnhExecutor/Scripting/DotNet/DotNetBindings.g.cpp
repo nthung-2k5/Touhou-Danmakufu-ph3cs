@@ -199,6 +199,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Trajectory3D_SetAlphaVariation", reinterpret_cast<void *>(&Dnh_Trajectory3D_SetAlphaVariation));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Trajectory3D_GetPointCount", reinterpret_cast<void *>(&Dnh_Trajectory3D_GetPointCount));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Trajectory3D_SetComplementCount", reinterpret_cast<void *>(&Dnh_Trajectory3D_SetComplementCount));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Font_Load", reinterpret_cast<void *>(&Dnh_Font_Load));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_Create", reinterpret_cast<void *>(&Dnh_Text_Create));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetText", reinterpret_cast<void *>(&Dnh_Text_SetText));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Text_SetFontSize", reinterpret_cast<void *>(&Dnh_Text_SetFontSize));

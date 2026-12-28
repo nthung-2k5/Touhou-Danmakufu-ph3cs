@@ -27,6 +27,15 @@ usize Texture::resourceSize() const {
   return totalPixels * 4;
 }
 
+void Texture::updateRegion(const u32 x, const u32 y, const u32 width, const u32 height, const u8 *rgbaPixels) const {
+  if (!mTexture || !rgbaPixels || width == 0 || height == 0) return;
+  if (x + width > mWidth || y + height > mHeight) return;
+  glTextureSubImage2D(
+    mTexture.get(), 0, static_cast<GLint>(x), static_cast<GLint>(y), static_cast<GLsizei>(width),
+    static_cast<GLsizei>(height), GL_RGBA, GL_UNSIGNED_BYTE, rgbaPixels
+  );
+}
+
 //****************************************************************************
 // Texture
 //****************************************************************************
@@ -257,6 +266,11 @@ TextureManager::createAnonymousFromPixels(String debugName, const u32 width, con
     DNH_LOG_ERROR("Failed to create anonymous texture from pixels [{}]", asset->name());
   }
   return asset;
+}
+
+Rc<Texture> TextureManager::createAnonymousEmpty(String debugName, const u32 width, const u32 height) {
+  Vec<u8> pixels(static_cast<usize>(width) * height * 4, 0);
+  return createAnonymousFromPixels(MOVE(debugName), width, height, MOVE(pixels));
 }
 
 Rc<Texture> TextureManager::createFromStream(const String &name, const Rc<Stream> &stream, const bool genMipmap) {

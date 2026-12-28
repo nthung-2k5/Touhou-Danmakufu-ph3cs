@@ -61,6 +61,9 @@ public:
 
   [[nodiscard]] usize resourceSize() const;
 
+  // Uploads a tightly-packed RGBA8 sub-rectangle into this texture (for dynamic glyph atlases).
+  void updateRegion(u32 x, u32 y, u32 width, u32 height, const u8 *rgbaPixels) const;
+
 private:
   TextureType mType{TextureType::TEXTURE};
 
@@ -196,9 +199,10 @@ public:
   Rc<Texture> createFromPixels(const String &name, u32 width, u32 height, Vec<u8> pixels);
 
   // Not cached under a shared name: the caller owns the only reference. Use for one-shot
-  // or high-cardinality surfaces (e.g. per-glyph atlases, see Graphics/DxText.cpp) that
+  // or high-cardinality surfaces (e.g. dynamic glyph atlases, see Graphics/DxText.cpp) that
   // would otherwise grow the name->asset cache without bound, one dead entry per call.
   Rc<Texture> createAnonymousFromPixels(String debugName, u32 width, u32 height, Vec<u8> pixels);
+  Rc<Texture> createAnonymousEmpty(String debugName, u32 width, u32 height);
 
   // Loads an encoded image (PNG/JPG/...) from an arbitrary in-memory stream instead of a
   // FileManager-resolved path - used for embedded textures pulled out of a model file by
