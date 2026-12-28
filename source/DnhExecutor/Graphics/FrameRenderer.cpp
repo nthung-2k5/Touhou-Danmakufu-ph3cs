@@ -159,7 +159,7 @@ void FrameRenderer::drawSublayers(
   for (const u16 i : subLayers) {
     if (i >= subs.size()) continue; // (nothing was ever drawn on it)
     SubLayer &sub = subs[i];
-    if ((!sub.visible && !ignoreVisibility) || sub.queue.empty()) continue;
+    if ((!sub.isVisible() && !ignoreVisibility) || sub.queue.empty()) continue;
     sub.sort();
     ++mScreenEpoch; // each render priority sees the screen as it is when its first screen-reading object is drawn
 
@@ -462,6 +462,11 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
     mTransitionRequested = false;
     if (mTransition && mTransition->state() == AssetState::Ready && mLastFrame && mLastFrame->state() == AssetState::Ready) {
       blit(*mLastFrame, *mTransition);
+      // A frame's alpha is 0 where nothing was drawn, but the window showed black there: the kept picture is opaque
+      constexpr Array<GLfloat, 4> opaque{0.f, 0.f, 0.f, 1.f};
+      glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+      glClearNamedFramebufferfv(mTransition->framebuffer(), GL_COLOR, 0, opaque.data());
+      glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     }
   }
 

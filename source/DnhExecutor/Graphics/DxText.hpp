@@ -5,6 +5,7 @@
 
 #include "RenderObject.hpp"
 #include "Texture.hpp"
+#include "Utility/System.hpp"
 #include "Utility/Utility.hpp"
 
 namespace danmakufu {
@@ -53,6 +54,12 @@ protected:
 struct GlyphKey {
   const SDL::Font *font{nullptr};
   u32 code{0};
+  // Only for a glyph combined with its border (GlyphAtlas::getOrCreateBordered): what the border is drawn with, and the colours
+  const SDL::Font *borderFont{nullptr};
+  int borderOffset{0};
+  u32 topColor{0};
+  u32 bottomColor{0};
+  u32 borderColor{0};
 
   bool operator==(const GlyphKey &) const = default;
 };
@@ -60,8 +67,17 @@ struct GlyphKey {
 struct GlyphKeyHash {
   size_t operator()(const GlyphKey &k) const noexcept {
     const size_t h1 = std::hash<const void *>{}(k.font);
-    const size_t h2 = std::hash<u32>{}(k.code);
-    return h1 ^ (h2 + 0x9e3779b97f4a7c15ULL + (h1 << 6) + (h1 >> 2));
+    size_t h = h1;
+    const auto mix = [&](const size_t v) { h ^= v + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2); };
+    mix(k.code);
+    if (k.borderFont) {
+      mix(std::hash<const void *>{}(k.borderFont));
+      mix(static_cast<size_t>(k.borderOffset));
+      mix(k.topColor);
+      mix(k.bottomColor);
+      mix(k.borderColor);
+    }
+    return h;
   }
 };
 
@@ -70,6 +86,21 @@ struct AtlasGlyph {
   rect uv{};       // normalized [0, 1] UVs within texture
   uvec2 size{};    // rasterized bitmap size in pixels
   ivec2 bearing{}; // offset from pen top-left (e.g. {-outline, -outline} for outline glyphs)
+  // The fonts of its key, kept open so that no other font can come to have the same address
+  Rc<SDL::Font> font;
+  Rc<SDL::Font> borderFont;
+};
+
+// A glyph with a border as a text shows it: enough to draw both in one picture later.
+struct BorderedGlyph {
+  Rc<SDL::Font> font;
+  Rc<SDL::Font> borderFont; // the outline font, or `font` itself for a shadow
+  int borderOffset{0};      // of the border's picture from the glyph's, in both directions
+  u32 code{0};
+  vec2 position{0.f};
+  u8color4 topColor;
+  u8color4 bottomColor;
+  u8color4 borderColor;
 };
 
 class GlyphAtlas {
@@ -82,7 +113,11 @@ public:
   [[nodiscard]] size_t count() const { return mGlyphs.size(); }
   [[nodiscard]] size_t pageCount() const { return mPages.size(); }
 
-  const AtlasGlyph *getOrCreate(const SDL::Font *font, u32 code, int outlineWidth);
+  // By value: making one glyph can empty the atlas, and with it every glyph handed out before.
+  Option<AtlasGlyph> getOrCreate(const Rc<SDL::Font> &font, u32 code, int outlineWidth);
+
+  // The glyph drawn over its border, in their colours, as one picture: what a text needs that is see-through or blended.
+  Option<AtlasGlyph> getOrCreateBordered(const BorderedGlyph &glyph);
 
 private:
   struct Page {
@@ -94,6 +129,9 @@ private:
 
   bool allocateInPage(Page &page, u32 w, u32 h, u32 &outX, u32 &outY);
   Page &addPage();
+
+  // Puts the picture in a page (or a texture of its own if it is too big) and remembers it under `key`.
+  Option<AtlasGlyph> store(const GlyphKey &key, AtlasGlyph glyph, Vec<u8> pixels);
 
   Vec<Page> mPages;
   std::unordered_map<GlyphKey, AtlasGlyph, GlyphKeyHash> mGlyphs;
@@ -390,16 +428,25 @@ protected:
   BlendMode mBlendMode{BlendMode::ALPHA};
 
   Vec<Rc<QuadBatch2D>> mBatches;
+  // A text with borders draws all of them behind all glyphs. That only looks right while it is opaque: faded or blended, the border
+  // would show through the glyph on top of it. Such a text is drawn with mCombined, made when first needed: one picture per glyph.
+  Vec<BorderedGlyph> mBordered;
+  Vec<Rc<QuadBatch2D>> mCombined;
   Rc<mat4> mGroupMatrix;
+
+  static void addQuad(Vec<Rc<QuadBatch2D>> &batches, const Rc<Texture> &texture, const Array<Vertex2D, 4> &corners);
 
 public:
   TextRenderObject() = default;
   virtual ~TextRenderObject() = default;
 
-  void addQuad(const Rc<Texture> &texture, const Array<Vertex2D, 4> &corners);
+  void addQuad(const Rc<Texture> &texture, const Array<Vertex2D, 4> &corners) { addQuad(mBatches, texture, corners); }
+  void addBorderedGlyph(BorderedGlyph glyph) { mBordered.push_back(MOVE(glyph)); }
 
   void addRenderObject(const Rc<TextRenderObject> &obj) {
     mBatches.insert(mBatches.end(), obj->mBatches.begin(), obj->mBatches.end());
+    mBordered.insert(mBordered.end(), obj->mBordered.begin(), obj->mBordered.end());
+    mCombined.clear();
   }
 
   void enqueue(RenderLayer layer, u16 subLayer, const DrawKey &drawKey = {});
@@ -443,10 +490,20 @@ protected:
     }
   };
 
-  struct FontEntry {
-    Rc<SDL::Font> font;
-    Rc<Vec<u8>> memoryBacking; // keeps SDL_IOFromConstMem buffer alive for bundled/archived fonts
-    Rc<SDL::Font> fallback;    // keeps fallback SDL::Font alive while primary uses it
+  // An open font with what it reads from, for as long as anything uses the font (members go in reverse order: the font first)
+  struct FontHolder {
+    Rc<Vec<u8>> memoryBacking; // the SDL_IOFromConstMem buffer of bundled/archived fonts
+    Rc<SDL::Font> fallback;
+    SDL::Font font{nullptr};
+  };
+
+  // One font of a loaded font file. `source` is its own for every file loaded, so a name given to another file later never finds
+  // the fonts opened from the one before.
+  struct CustomFace : System::FontStyle {
+    String source;
+    Rc<Vec<u8>> bytes;
+    int index{0};  // in the file (a .ttc holds several)
+    String family; // the first family name, lowercase
   };
 
   GlyphAtlas mAtlas;
@@ -455,8 +512,10 @@ protected:
   // Immutable open fonts keyed by (source, size, style, outline) so SDL_ttf's internal glyph
   // cache is never flushed by mutating size/style/outline on a shared handle.
   Mutex mFontsLock;
-  std::unordered_map<FontInstanceKey, FontEntry, FontInstanceKeyHash> mFonts;
-  HashMap<String, Rc<Vec<u8>>> mMemoryFonts; // lowercase key (path / alias / family) -> font file bytes
+  std::unordered_map<FontInstanceKey, Rc<SDL::Font>, FontInstanceKeyHash> mFonts;
+  HashMap<String, CustomFace> mCustomSources;    // by source
+  HashMap<String, Vec<CustomFace>> mCustomNames; // lowercase path / alias / family -> its faces, by style
+  u64 mNextCustomFont{0};
   Option<String> mDefaultFontPath;
   bool mDefaultFontResolved{false};
 
@@ -476,6 +535,12 @@ public:
   Mutex &lock() { return mLock; }
 
   void clearCache();
+
+  // Forgets the fonts loaded with addFontFromFile: they belong to the game that loaded them.
+  void forgetCustomFonts();
+
+  // The batches of a faded or blended text with borders (TextRenderObject::enqueue).
+  Option<AtlasGlyph> borderedGlyph(const BorderedGlyph &glyph);
 
   TextInfo createTextInfo(Text *text);
   Rc<TextRenderObject> createRenderObject(Text *text, const TextInfo &textInfo);
@@ -503,7 +568,8 @@ public:
   String defaultFontPath();
 
   // Loads a .ttf/.otf/.ttc font through FileManager (supports archives) and registers it under
-  // its sanitized path, all OpenType family names inside the file, and optional `alias`.
+  // its sanitized path, all OpenType family names inside the file, and optional `alias`. The regular, bold and italic files of
+  // one family add up, under an alias too; an alias given to a font of another family means only that one from then on.
   bool addFontFromFile(Str path, Str alias = {});
 };
 

@@ -33,7 +33,7 @@ public:
 
   // The game being played, whose name its saves go under (data/<name>/): told by the scene that starts it, from the path of the
   // script it starts (relative to the game folder). The end screen and the player are not a game of their own.
-  void setGame(const path_t &script) { mGameName = gameNameOf(script); }
+  void setGame(const path_t &script);
   [[nodiscard]] const String &gameName() const { return mGameName; }
 
   // Advances every available backend by one frame.

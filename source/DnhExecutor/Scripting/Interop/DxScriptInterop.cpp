@@ -1303,7 +1303,8 @@ void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, c
 
 void Dnh_SetRenderPriorityVisible(const int32_t layer, const int32_t priorityMin, const int32_t priorityMax, const int32_t visible) {
   engine().frameRenderer().layers().setVisible(
-    static_cast<RenderLayer>(std::clamp(layer, 0, 2)), std::max(0, priorityMin), priorityMax, visible != 0
+    static_cast<RenderLayer>(std::clamp(layer, 0, 2)), std::max(0, priorityMin), priorityMax, visible != 0,
+    engine().scriptWorld().activeScope() == ResourceScope::Stage
   );
 }
 
@@ -1385,8 +1386,9 @@ int32_t Dnh_Image_CopyEncoded(uint8_t *out, const int32_t capacity) {
 
 void Dnh_ClearRenderPriorityVisibility() {
   RenderLayerStack &layers = engine().frameRenderer().layers();
+  const bool byStage = engine().scriptWorld().activeScope() == ResourceScope::Stage;
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
-    for (SubLayer &sub : layers.sublayers(layer)) sub.visible = true;
+    for (SubLayer &sub : layers.sublayers(layer)) sub.setVisible(true, byStage);
   }
 }
 

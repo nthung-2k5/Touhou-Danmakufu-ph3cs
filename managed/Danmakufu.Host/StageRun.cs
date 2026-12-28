@@ -93,6 +93,32 @@ public sealed class StageRun
     /// <summary>The stage running now (one runs at a time), for what its scripts keep in its replay.</summary>
     internal static StageRun? Active { get; private set; }
 
+    // The run whose start holds the transition picture on screen, until that stage has something to show. Only it may release the
+    // picture: a stage that ends early must not take away the one held for the stage after it.
+    private static StageRun? _transitionOwner;
+    private int _transitionFade;
+
+    /// <summary>Holds the picture on screen for the stage about to start (<see cref="OwnTransition"/>), whoever held it before.</summary>
+    internal static void HoldTransition()
+    {
+        Transition.Hold();
+        _transitionOwner = null;
+    }
+
+    internal void OwnTransition(int fadeFrames)
+    {
+        _transitionFade = fadeFrames;
+        _transitionOwner = this;
+    }
+
+    /// <summary>Fades out the picture held for this stage; nothing if it was released already, or is held for another one.</summary>
+    internal void ReleaseTransition()
+    {
+        if (_transitionOwner != this) return;
+        _transitionOwner = null;
+        Transition.Release(_transitionFade);
+    }
+
     /// <summary>What the stage records into, or plays back.</summary>
     internal StageReplay? Replay => _replay;
 
@@ -407,6 +433,7 @@ public sealed class StageRun
 
     private void TearDown()
     {
+        ReleaseTransition(); // (it ended before it had anything to show)
         if (Active == this) Active = null;
         _tasks.Clear();
         _framework.Clear();

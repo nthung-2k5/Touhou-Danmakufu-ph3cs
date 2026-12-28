@@ -119,31 +119,103 @@ GlyphAtlas::Page &GlyphAtlas::addPage() {
   return mPages.back();
 }
 
-const AtlasGlyph *GlyphAtlas::getOrCreate(const SDL::Font *font, const u32 code, const int outlineWidth) {
-  if (!font) return nullptr;
+namespace {
+// The white picture of a glyph, its shape in the alpha
+bool rasterizeGlyph(const SDL::Font &font, const u32 code, Vec<u8> &pixels, u32 &w, u32 &h) {
+  SDL_Surface *surf = TTF_RenderGlyph_Blended(const_cast<TTF_Font *>(font.get()), code, SDL_Color{255, 255, 255, 255});
+  if (!surf) return false;
+  const bool ok = extractRgbaPixels(surf, pixels, w, h);
+  SDL_DestroySurface(surf);
+  return ok && w > 0 && h > 0 && w < 8192 && h < 8192;
+}
 
-  const GlyphKey key{font, code};
-  if (const auto it = mGlyphs.find(key); it != mGlyphs.end()) return &it->second;
+u32 packColor(const u8color4 c) {
+  return static_cast<u32>(c.r()) | static_cast<u32>(c.g()) << 8 | static_cast<u32>(c.b()) << 16 | static_cast<u32>(c.a()) << 24;
+}
+} // namespace
 
-  SDL_Surface *surf = TTF_RenderGlyph_Blended(const_cast<TTF_Font *>(font->get()), code, SDL_Color{255, 255, 255, 255});
-  if (!surf) return nullptr;
+Option<AtlasGlyph> GlyphAtlas::getOrCreate(const Rc<SDL::Font> &font, const u32 code, const int outlineWidth) {
+  if (!font) return None;
+
+  const GlyphKey key{.font = font.get(), .code = code};
+  if (const auto it = mGlyphs.find(key); it != mGlyphs.end()) return it->second;
 
   Vec<u8> pixels;
   u32 w = 0, h = 0;
-  const bool ok = extractRgbaPixels(surf, pixels, w, h);
-  SDL_DestroySurface(surf);
-  if (!ok || w == 0 || h == 0 || w >= 8192 || h >= 8192) return nullptr;
+  if (!rasterizeGlyph(*font, code, pixels, w, h)) return None;
 
-  AtlasGlyph glyph;
-  glyph.size = uvec2{w, h};
-  glyph.bearing = ivec2{-outlineWidth, -outlineWidth};
+  return store(key, AtlasGlyph{.size = uvec2{w, h}, .bearing = ivec2{-outlineWidth}, .font = font}, MOVE(pixels));
+}
+
+Option<AtlasGlyph> GlyphAtlas::getOrCreateBordered(const BorderedGlyph &glyph) {
+  if (!glyph.font || !glyph.borderFont) return None;
+
+  const GlyphKey key{
+    .font = glyph.font.get(),
+    .code = glyph.code,
+    .borderFont = glyph.borderFont.get(),
+    .borderOffset = glyph.borderOffset,
+    .topColor = packColor(glyph.topColor),
+    .bottomColor = packColor(glyph.bottomColor),
+    .borderColor = packColor(glyph.borderColor),
+  };
+  if (const auto it = mGlyphs.find(key); it != mGlyphs.end()) return it->second;
+
+  Vec<u8> fill, border;
+  u32 fillW = 0, fillH = 0, borderW = 0, borderH = 0;
+  if (!rasterizeGlyph(*glyph.font, glyph.code, fill, fillW, fillH)) return None;
+  if (!rasterizeGlyph(*glyph.borderFont, glyph.code, border, borderW, borderH)) borderW = borderH = 0;
+
+  // Both pictures in one that holds them, its top-left corner at `origin` from the glyph's
+  const int origin = std::min(0, glyph.borderOffset);
+  const int width = std::max(static_cast<int>(fillW), static_cast<int>(borderW) + glyph.borderOffset) - origin;
+  const int height = std::max(static_cast<int>(fillH), static_cast<int>(borderH) + glyph.borderOffset) - origin;
+
+  const auto alphaAt = [](const Vec<u8> &pixels, const u32 w, const u32 h, const int x, const int y) {
+    if (x < 0 || y < 0 || x >= static_cast<int>(w) || y >= static_cast<int>(h)) return 0.f;
+    return static_cast<float>(pixels[(static_cast<usize>(y) * w + static_cast<usize>(x)) * 4 + 3]) / 255.f;
+  };
+  const auto toByte = [](const float v) { return static_cast<u8>(std::clamp(v + 0.5f, 0.f, 255.f)); };
+
+  const u8color4 &top = glyph.topColor, &bottom = glyph.bottomColor, &edge = glyph.borderColor;
+  Vec<u8> pixels(static_cast<usize>(width) * static_cast<usize>(height) * 4, 0);
+  for (int y = 0; y < height; ++y) {
+    const int fillY = y + origin;
+    const float t = std::clamp((static_cast<float>(fillY) + 0.5f) / static_cast<float>(fillH), 0.f, 1.f);
+    const auto shade = [&](const u8 from, const u8 to) { return std::lerp(static_cast<float>(from), static_cast<float>(to), t); };
+    const float r = shade(top.r(), bottom.r()), g = shade(top.g(), bottom.g()), b = shade(top.b(), bottom.b());
+    const float fillAlpha = shade(top.a(), bottom.a()) / 255.f;
+
+    for (int x = 0; x < width; ++x) {
+      const int fillX = x + origin;
+      const float over = alphaAt(fill, fillW, fillH, fillX, fillY) * fillAlpha;
+      const float under = alphaAt(border, borderW, borderH, fillX - glyph.borderOffset, fillY - glyph.borderOffset) *
+                          static_cast<float>(edge.a()) / 255.f * (1.f - over);
+      const float alpha = over + under;
+      if (alpha <= 0.f) continue;
+
+      u8 *out = pixels.data() + (static_cast<usize>(y) * static_cast<usize>(width) + static_cast<usize>(x)) * 4;
+      out[0] = toByte((r * over + static_cast<float>(edge.r()) * under) / alpha);
+      out[1] = toByte((g * over + static_cast<float>(edge.g()) * under) / alpha);
+      out[2] = toByte((b * over + static_cast<float>(edge.b()) * under) / alpha);
+      out[3] = toByte(alpha * 255.f);
+    }
+  }
+
+  AtlasGlyph res{.size = uvec2{width, height}, .bearing = ivec2{origin}, .font = glyph.font, .borderFont = glyph.borderFont};
+  return store(key, MOVE(res), MOVE(pixels));
+}
+
+Option<AtlasGlyph> GlyphAtlas::store(const GlyphKey &key, AtlasGlyph glyph, Vec<u8> pixels) {
+  const u32 w = glyph.size.x;
+  const u32 h = glyph.size.y;
 
   // Oversized glyph fallback: allocate a dedicated anonymous texture if it cannot fit in a page.
   if (w + PADDING * 2 > PAGE_SIZE || h + PADDING * 2 > PAGE_SIZE) {
     static std::atomic<u64> nextOversizedId{0};
-    const String name = std::format("__glyph_oversized_{}_{}", code, nextOversizedId++);
+    const String name = std::format("__glyph_oversized_{}_{}", key.code, nextOversizedId++);
     glyph.texture = TextureManager::instance().createAnonymousFromPixels(name, w, h, MOVE(pixels));
-    if (!glyph.texture || glyph.texture->state() == AssetState::Error) return nullptr;
+    if (!glyph.texture || glyph.texture->state() == AssetState::Error) return None;
     glyph.uv = rect{0.f, 0.f, 1.f, 1.f};
   } else {
     u32 x = 0, y = 0;
@@ -156,8 +228,8 @@ const AtlasGlyph *GlyphAtlas::getOrCreate(const SDL::Font *font, const u32 code,
         clear();
       }
       Page &newPage = addPage();
-      if (!newPage.texture || newPage.texture->state() == AssetState::Error) return nullptr;
-      if (!allocateInPage(newPage, w, h, x, y)) return nullptr;
+      if (!newPage.texture || newPage.texture->state() == AssetState::Error) return None;
+      if (!allocateInPage(newPage, w, h, x, y)) return None;
       targetPage = &newPage;
     }
 
@@ -172,8 +244,8 @@ const AtlasGlyph *GlyphAtlas::getOrCreate(const SDL::Font *font, const u32 code,
     };
   }
 
-  const auto [it, inserted] = mGlyphs.emplace(key, MOVE(glyph));
-  return &it->second;
+  mGlyphs.insert_or_assign(key, glyph);
+  return glyph;
 }
 
 namespace {
@@ -309,15 +381,17 @@ TextFont resolveFontColors(const TextFont &base, const TextStyle &style) {
 //*******************************************************************
 // TextRenderObject
 //*******************************************************************
-void TextRenderObject::addQuad(const Rc<Texture> &texture, const Array<Vertex2D, 4> &corners) {
+void TextRenderObject::addQuad(
+  Vec<Rc<QuadBatch2D>> &batches, const Rc<Texture> &texture, const Array<Vertex2D, 4> &corners
+) {
   if (!texture) return;
 
-  if (mBatches.empty() || mBatches.back()->material.texture != texture || mBatches.back()->full()) {
+  if (batches.empty() || batches.back()->material.texture != texture || batches.back()->full()) {
     auto batch = std::make_shared<QuadBatch2D>();
     batch->material.texture = texture;
-    mBatches.push_back(MOVE(batch));
+    batches.push_back(MOVE(batch));
   }
-  mBatches.back()->addQuad(corners);
+  batches.back()->addQuad(corners);
 }
 
 void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer, const DrawKey &drawKey) {
@@ -334,7 +408,18 @@ void TextRenderObject::enqueue(const RenderLayer layer, const u16 subLayer, cons
   mat = glm::translate(mat, vec3(-pivot, 0.f));
   *mGroupMatrix = mat;
 
-  for (auto &batch : mBatches) {
+  const bool combined = !mBordered.empty() && (mColor.a() < 255 || mBlendMode != BlendMode::ALPHA);
+  if (combined && mCombined.empty()) {
+    TextRenderer &renderer = engine().graphics().textRenderer();
+    constexpr u8color4 white{255, 255, 255, 255}; // (the colours are in the picture)
+    for (const BorderedGlyph &glyph : mBordered) {
+      if (const auto picture = renderer.borderedGlyph(glyph)) {
+        addQuad(mCombined, picture->texture, makeGlyphQuad(*picture, glyph.position, white, white));
+      }
+    }
+  }
+
+  for (auto &batch : combined ? mCombined : mBatches) {
     batch->color = mColor;
     batch->blendMode = mBlendMode;
     batch->material.shader = mShader;
@@ -359,12 +444,29 @@ TextRenderer::TextRenderer() {
 TextRenderer::~TextRenderer() {
   mAtlas.clear();
   mFonts.clear();
-  mMemoryFonts.clear();
+  mCustomNames.clear();
+  mCustomSources.clear();
 }
 
 void TextRenderer::clearCache() {
   Lock lock(mLock);
   mAtlas.clear();
+}
+
+void TextRenderer::forgetCustomFonts() {
+  Lock lock(mLock);
+  Lock fontsLock(mFontsLock);
+  if (mCustomSources.empty()) return;
+
+  std::erase_if(mFonts, [&](const auto &entry) { return mCustomSources.contains(entry.first.source); });
+  mCustomNames.clear();
+  mCustomSources.clear();
+  mAtlas.clear();
+}
+
+Option<AtlasGlyph> TextRenderer::borderedGlyph(const BorderedGlyph &glyph) {
+  Lock lock(mLock);
+  return mAtlas.getOrCreateBordered(glyph);
 }
 
 Rc<SDL::Font> TextRenderer::_ResolveSpanFont(const Text *dxText, const TextStyle &style, const int outline) {
@@ -602,27 +704,31 @@ Rc<TextRenderObject> TextRenderer::createRenderObject(Text *text, const TextInfo
     const Rc<SDL::Font> fillFont = _ResolveSpanFont(text, style, 0);
     if (!fillFont) return;
 
-    const AtlasGlyph *fillGlyph = mAtlas.getOrCreate(fillFont.get(), code, 0);
+    const Option<AtlasGlyph> fillGlyph = mAtlas.getOrCreate(fillFont, code, 0);
     if (!fillGlyph) return;
 
     const int borderW = glyphFont.borderType != TextBorderType::None ? std::max(glyphFont.borderWidth, 0) : 0;
     if (borderW > 0) {
-      if (glyphFont.borderType == TextBorderType::Full) {
-        if (const Rc<SDL::Font> outlineFont = _ResolveSpanFont(text, style, borderW)) {
-          if (const AtlasGlyph *outlineGlyph = mAtlas.getOrCreate(outlineFont.get(), code, borderW)) {
-            borderQuads.push_back(QueuedQuad{
-              .texture = outlineGlyph->texture,
-              .corners = makeGlyphQuad(*outlineGlyph, drawPos, glyphFont.borderColor, glyphFont.borderColor),
-            });
-          }
-        }
-      } else if (glyphFont.borderType == TextBorderType::Shadow) {
-        const vec2 shadowPos = drawPos + vec2(static_cast<float>(borderW), static_cast<float>(borderW));
+      const bool shadow = glyphFont.borderType == TextBorderType::Shadow;
+      const Rc<SDL::Font> borderFont = shadow ? fillFont : _ResolveSpanFont(text, style, borderW);
+      const Option<AtlasGlyph> borderGlyph = shadow ? fillGlyph : mAtlas.getOrCreate(borderFont, code, borderW);
+      if (borderGlyph) {
+        const vec2 borderPos = shadow ? drawPos + vec2(static_cast<float>(borderW)) : drawPos;
         borderQuads.push_back(QueuedQuad{
-          .texture = fillGlyph->texture,
-          .corners = makeGlyphQuad(*fillGlyph, shadowPos, glyphFont.borderColor, glyphFont.borderColor),
+          .texture = borderGlyph->texture,
+          .corners = makeGlyphQuad(*borderGlyph, borderPos, glyphFont.borderColor, glyphFont.borderColor),
         });
       }
+      render->addBorderedGlyph(BorderedGlyph{
+        .font = fillFont,
+        .borderFont = borderFont ? borderFont : fillFont,
+        .borderOffset = !borderFont ? 0 : shadow ? borderW : -borderW,
+        .code = code,
+        .position = drawPos,
+        .topColor = glyphFont.color.first,
+        .bottomColor = glyphFont.color.second,
+        .borderColor = glyphFont.borderColor,
+      });
     }
 
     fillQuads.push_back(QueuedQuad{
@@ -704,43 +810,60 @@ Rc<TextRenderObject> TextRenderer::createRenderObject(Text *text, const TextInfo
   return render;
 }
 
+namespace {
+// Font number `index` of a font file that is (and stays) in memory; null if it cannot be opened
+TTF_Font *openFontInMemory(const Vec<u8> &bytes, const int index, const float size) {
+  SDL_IOStream *io = SDL_IOFromConstMem(bytes.data(), bytes.size());
+  if (!io) return nullptr;
+
+  const SDL_PropertiesID props = SDL_CreateProperties();
+  if (!props) {
+    SDL_CloseIO(io);
+    return nullptr;
+  }
+  SDL_SetPointerProperty(props, TTF_PROP_FONT_CREATE_IOSTREAM_POINTER, io);
+  SDL_SetBooleanProperty(props, TTF_PROP_FONT_CREATE_IOSTREAM_AUTOCLOSE_BOOLEAN, true);
+  SDL_SetFloatProperty(props, TTF_PROP_FONT_CREATE_SIZE_FLOAT, size);
+  SDL_SetNumberProperty(props, TTF_PROP_FONT_CREATE_FACE_NUMBER, index);
+  TTF_Font *font = TTF_OpenFontWithProperties(props);
+  SDL_DestroyProperties(props);
+  return font;
+}
+} // namespace
+
 Rc<SDL::Font> TextRenderer::_OpenFont(
   const String &source, const float size, const SDL::FontStyleFlags style, const int outline
 ) {
   const FontInstanceKey key{source, toQuarterPx(size), style, std::max(outline, 0)};
-  if (const auto it = mFonts.find(key); it != mFonts.end()) return it->second.font;
+  if (const auto it = mFonts.find(key); it != mFonts.end()) return it->second;
 
-  FontEntry entry;
+  auto holder = std::make_shared<FontHolder>();
   try {
-    if (const auto memIt = mMemoryFonts.find(source); memIt != mMemoryFonts.end()) {
-      entry.memoryBacking = memIt->second;
-      SDL_IOStream *io = SDL_IOFromConstMem(entry.memoryBacking->data(), entry.memoryBacking->size());
-      if (!io) return nullptr;
-      TTF_Font *raw = TTF_OpenFontIO(io, true, size);
+    if (const auto custom = mCustomSources.find(source); custom != mCustomSources.end()) {
+      holder->memoryBacking = custom->second.bytes;
+      TTF_Font *raw = openFontInMemory(*holder->memoryBacking, custom->second.index, size);
       if (!raw) return nullptr;
-      entry.font = std::make_shared<SDL::Font>(raw);
+      holder->font = SDL::Font(raw);
     } else {
-      entry.font = std::make_shared<SDL::Font>(source, size);
+      holder->font = SDL::Font(source, size);
     }
   } catch (...) {
     return nullptr;
   }
 
-  if (style != SDL::STYLE_NORMAL) entry.font->SetStyle(style);
-  if (outline > 0) entry.font->SetOutline(outline);
+  if (style != SDL::STYLE_NORMAL) holder->font.SetStyle(style);
+  if (outline > 0) holder->font.SetOutline(outline);
 
   // Attach the engine's default font as a fallback when opening any other face, so missing
   // CJK/symbol glyphs render cleanly instead of tofu.
   if (mDefaultFontPath && source != *mDefaultFontPath) {
     if (Rc<SDL::Font> fb = _OpenFont(*mDefaultFontPath, size, style, outline)) {
-      if (TTF_AddFallbackFont(entry.font->get(), fb->get())) {
-        entry.fallback = MOVE(fb);
-      }
+      if (TTF_AddFallbackFont(holder->font.get(), fb->get())) holder->fallback = MOVE(fb);
     }
   }
 
-  Rc<SDL::Font> result = entry.font;
-  mFonts.emplace(key, MOVE(entry));
+  Rc<SDL::Font> result{holder, &holder->font};
+  mFonts.emplace(key, result);
   return result;
 }
 
@@ -762,15 +885,13 @@ Option<TextRenderer::ResolvedFace> TextRenderer::resolveFace(const String &faceN
   // 1. Check loaded custom/bundled fonts first (by alias, family name, or sanitized path).
   {
     Lock lock(mFontsLock);
-    const String lower = asciiLower(faceName);
-    if (mMemoryFonts.contains(lower)) {
-      return ResolvedFace{.source = lower, .hasRealBold = false, .hasRealItalic = false};
+    auto found = mCustomNames.find(asciiLower(faceName));
+    if (found == mCustomNames.end()) {
+      if (const auto sanitized = Path::sanitize(faceName)) found = mCustomNames.find(asciiLower(*sanitized));
     }
-    if (const auto sanitized = Path::sanitize(faceName)) {
-      const String lowerPath = asciiLower(*sanitized);
-      if (mMemoryFonts.contains(lowerPath)) {
-        return ResolvedFace{.source = lowerPath, .hasRealBold = false, .hasRealItalic = false};
-      }
+    if (found != mCustomNames.end()) {
+      const CustomFace &face = System::pickFace(found->second, bold, italic);
+      return ResolvedFace{.source = face.source, .hasRealBold = face.bold, .hasRealItalic = face.italic};
     }
   }
 
@@ -837,8 +958,7 @@ bool TextRenderer::addFontFromFile(const Str path, const Str alias) {
   }
 
   // Validate that SDL_ttf can actually open this font before registering it.
-  SDL_IOStream *io = SDL_IOFromConstMem(bytes->data(), bytes->size());
-  TTF_Font *probe = io ? TTF_OpenFontIO(io, true, 20.0f) : nullptr;
+  TTF_Font *probe = openFontInMemory(*bytes, 0, 20.0f);
   if (!probe) {
     DNH_LOG_ERROR("addFontFromFile: Invalid font file. [{}] ({})", path, SDL_GetError());
     return false;
@@ -846,20 +966,51 @@ bool TextRenderer::addFontFromFile(const Str path, const Str alias) {
   TTF_CloseFont(probe);
 
   const String canonicalPath = Path::sanitize(path).value_or(String(path));
-  const Vec<String> families = System::readFontFamilyNames(*bytes);
+  const String pathName = asciiLower(canonicalPath);
+  Vec<System::FontFileFace> fileFaces = System::readFontFaces(*bytes);
+  if (fileFaces.empty()) fileFaces.push_back({.style = {.regular = true, .plain = true}}); // (no usable names: by path and alias only)
 
+  size_t familyNames = 0;
   {
     Lock lock(mFontsLock);
-    mMemoryFonts.insert_or_assign(asciiLower(canonicalPath), bytes);
+
+    // Loading the same file again keeps the fonts already open from it
+    const auto known = mCustomNames.find(pathName);
+    const bool same = known != mCustomNames.end() && *known->second.front().bytes == *bytes;
+    if (same) bytes = known->second.front().bytes;
+    const String base = same ? known->second.front().source.substr(0, known->second.front().source.rfind('#'))
+                             : std::format("custom-font:{}", mNextCustomFont++);
+
+    // Adds a face to a name, in place of the one with the same style
+    const auto addFace = [](Vec<CustomFace> &faces, const CustomFace &face) {
+      if (const auto it = ranges::find_if(faces, [&](const CustomFace &f) { return f.sameStyle(face); }); it != faces.end()) {
+        *it = face;
+      } else {
+        faces.push_back(face);
+      }
+    };
+
+    Vec<CustomFace> named; // what the path and the alias stand for: the first font of the file, with its family's others in there
+    for (const System::FontFileFace &fileFace : fileFaces) {
+      const CustomFace face{
+        fileFace.style, std::format("{}#{}", base, fileFace.index), bytes, fileFace.index,
+        fileFace.families.empty() ? String{} : fileFace.families.front()
+      };
+      mCustomSources.insert_or_assign(face.source, face);
+      for (const String &family : fileFace.families) addFace(mCustomNames[family], face);
+      familyNames += fileFace.families.size();
+      if (named.empty() || (!face.family.empty() && face.family == named.front().family)) addFace(named, face);
+    }
+
     if (!alias.empty()) {
-      mMemoryFonts.insert_or_assign(asciiLower(String(alias)), bytes);
+      Vec<CustomFace> &faces = mCustomNames[asciiLower(String(alias))];
+      if (!faces.empty() && (faces.front().family.empty() || faces.front().family != named.front().family)) faces.clear();
+      for (const CustomFace &face : named) addFace(faces, face);
     }
-    for (const String &family : families) {
-      mMemoryFonts.insert_or_assign(asciiLower(family), bytes);
-    }
+    mCustomNames.insert_or_assign(pathName, MOVE(named));
   }
 
-  DNH_LOG_INFO("addFontFromFile: Font loaded. [{}] ({} family names)", canonicalPath, families.size());
+  DNH_LOG_INFO("addFontFromFile: Font loaded. [{}] ({} family names)", canonicalPath, familyNames);
   return true;
 }
 

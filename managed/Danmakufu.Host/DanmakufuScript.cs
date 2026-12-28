@@ -121,14 +121,16 @@ public abstract class DanmakufuScript
         DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false,
         int transitionFade = 0)
     {
-        if (transitionFade > 0) Transition.Hold();
+        ArgumentNullException.ThrowIfNull(main);
+        TaskManager tasks = AttachedTasks;
+        if (transitionFade > 0) StageRun.HoldTransition();
 
-        if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
-
-        var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
         StageRun run;
         try
         {
+            if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
+
+            var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
             run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
             {
                 ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
@@ -140,14 +142,14 @@ public abstract class DanmakufuScript
             if (transitionFade > 0) Transition.Clear();
             throw;
         }
-        AttachedTasks.AddNextFrame(PumpStage(run, transitionFade)); // (a started stage runs from the next frame, as a started script)
+        if (transitionFade > 0) run.OwnTransition(transitionFade);
+        tasks.AddNextFrame(PumpStage(run)); // (a started stage runs from the next frame, as a started script)
         return run;
     }
 
-    private static IEnumerable<Yield> PumpStage(StageRun run, int transitionFade)
+    private static IEnumerable<Yield> PumpStage(StageRun run)
     {
         int ticks = 0;
-        bool releasePending = transitionFade > 0;
         try
         {
             // (a held stage waits here, frozen, until it is closed or continued)
@@ -155,17 +157,13 @@ public abstract class DanmakufuScript
             {
                 run.Tick();
                 ticks++;
-                if (releasePending && ticks == 2)
-                {
-                    Transition.Release(transitionFade);
-                    releasePending = false;
-                }
+                if (ticks == 2) run.ReleaseTransition(); // (its first pictures are there now)
                 yield return Wait.Frame;
             }
         }
         finally
         {
-            if (releasePending) Transition.Release(transitionFade);
+            run.ReleaseTransition();
             // the package was stopped while its stage was still going, or still held
             if (!run.IsFinished || run.IsHeld) run.Release(resetStage: true);
         }

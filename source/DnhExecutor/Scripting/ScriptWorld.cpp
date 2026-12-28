@@ -11,9 +11,13 @@ void ScriptWorld::resetStage() {
   mObjects.clearScope(ResourceScope::Stage);
   mSounds.clearScope(ResourceScope::Stage);
 
-  // Restore Frame-space (World) layer visibility, camera, and fog; leave Background/Screen layers alone.
+  // Every layer of the stage frame (World) shows again; in the Background and Screen spaces only what the stage itself hid or
+  // showed goes back, so a package's own choice stays.
   RenderLayerStack &layers = engine().frameRenderer().layers();
-  for (SubLayer &sub : layers.sublayers(RenderLayer::World)) sub.visible = true;
+  for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::Stage}) {
+    for (SubLayer &sub : layers.sublayers(layer)) sub.stageVisible.reset();
+  }
+  for (SubLayer &sub : layers.sublayers(RenderLayer::World)) sub.setVisible(true, false);
   Dnh_ResetCameraAndFog();
 
   mHarness.shutdown();

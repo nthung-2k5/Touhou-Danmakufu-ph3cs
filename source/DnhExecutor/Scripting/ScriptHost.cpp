@@ -2,7 +2,9 @@
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"
+#include "Graphics/DxText.hpp"
 #include "Graphics/FrameRenderer.hpp"
+#include "Graphics/Graphics.hpp"
 #include "Luau/LuauBackend.hpp"
 #ifdef DNH_WITH_DOTNET
   #include "DotNet/DotNetBackend.hpp"
@@ -35,6 +37,14 @@ bool ScriptHost::initialize() {
     }
   }
   return any;
+}
+
+void ScriptHost::setGame(const path_t &script) {
+  String name = gameNameOf(script);
+  if (name == mGameName) return;
+
+  mGameName = MOVE(name);
+  engine().graphics().textRenderer().forgetCustomFonts(); // the game before loaded them
 }
 
 void ScriptHost::tick() {

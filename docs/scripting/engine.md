@@ -308,18 +308,18 @@ or a boss step connects to the ones it cares about, and a task can wait for the 
 
 Text is rendered through a shared **dynamic glyph atlas** (`GlyphAtlas`, 1024×1024 RGBA8 pages with 1 px padding) and batched into `QuadBatch2D` draw calls (typically one draw call per `Text` object, rather than one texture and draw call per glyph):
 
-- **Monochrome masks + GPU vertex colors**: The atlas caches white+alpha fill and outline masks; top/bottom gradients, border colors, and drop shadows (`TextBorderType.Shadow`) are applied per vertex so changing colors does not duplicate atlas entries. `fixedWidth` / `FixedWidth` overrides horizontal glyph advance when `> 0`.
+- **Monochrome masks + GPU vertex colors**: The atlas caches white+alpha fill and outline masks; top/bottom gradients, border colors, and drop shadows (`TextBorderType.Shadow`) are applied per vertex so changing colors does not duplicate atlas entries. (A text with a border that is faded or not alpha-blended is the exception: each glyph is combined with its border in its colors, so the border does not show through.) `fixedWidth` / `FixedWidth` overrides horizontal glyph advance when `> 0`.
 - **Immutable font pool**: Open `SDL::Font` instances are keyed by `(source, size, style, outline)` so SDL_ttf's internal glyph cache is never flushed by mutating a shared handle.
-- **Bundled / archived custom fonts**: Load `.ttf`, `.otf`, or `.ttc` files (including from archives) via `Text.LoadFont(path, alias)` (C#) or `Objects.Text.loadFont(path, alias)` (Luau). Loaded fonts are kept in memory, work at any size, and are registered under their sanitized path, all OpenType family names inside the file, and the optional `alias`.
+- **Bundled / archived custom fonts**: Load `.ttf`, `.otf`, or `.ttc` files (including from archives) via `Text.LoadFont(path, alias)` (C#) or `Objects.Text.loadFont(path, alias)` (Luau). Loaded fonts are kept in memory, work at any size, and are registered under their sanitized path, all OpenType family names inside the file (every font of a `.ttc`), and the optional `alias`. The regular, bold and italic files of one family add up, so bold text uses the real bold file; giving an alias to a font of another family replaces it. They are forgotten when another game starts.
 - **OS fonts, real styles, and fallback**: `FontFamily` / `fontFamily` checks loaded custom fonts first, then OS-installed fonts (preferring real Bold/Italic font files over synthetic styles when installed). Non-default fonts automatically attach the engine's default font as a fallback (`TTF_AddFallbackFont`) so missing CJK/symbol glyphs render instead of tofu.
 
 ## Package and stage lifecycle, resource scopes, and transitions
 
-Every script-created render object and handle-owned sound player belongs to a **`ResourceScope`** (`Package` or `Stage`), tracked automatically by the engine (`ScriptWorld::activeScope()`):
+Every script-created render object and sound (sound players, `PlayBgm` / `PlaySe`) belongs to a **`ResourceScope`** (`Package` or `Stage`), tracked automatically by the engine (`ScriptWorld::activeScope()`):
 
 - Objects and sound players created while a **package** script ticks belong to `ResourceScope::Package`.
 - Objects and sound players created while a **stage** (`LuauStage` / `StageRun`) initializes or ticks belong to `ResourceScope::Stage`.
-- When a stage ends and resets (`Stg_ResetStage` / `ScriptWorld::resetStage()`), **only `Stage`-scoped objects, `Stage`-scoped sound players, and Frame-space (`RenderLayer::World`) visibility/camera/fog are cleared**. Package UI (such as a `REPLAY` badge or menus), package-owned BGM, and `Background`/`Screen` layers survive across stages. Only a full `ScriptWorld::reset()` (leaving the package/scene) clears everything.
+- When a stage ends and resets (`Stg_ResetStage` / `ScriptWorld::resetStage()`), **only `Stage`-scoped objects, `Stage`-scoped sounds, Frame-space (`RenderLayer::World`) visibility/camera/fog, and the `Background`/`Screen` layers the stage itself hid or showed are reset**. Package UI (such as a `REPLAY` badge or menus), package-owned BGM, and the package's own `Background`/`Screen` layer visibility survive across stages. Only a full `ScriptWorld::reset()` (leaving the package/scene) clears everything.
 
 ### Zero-black-frame stage transitions
 

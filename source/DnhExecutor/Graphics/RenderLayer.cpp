@@ -36,10 +36,13 @@ void RenderLayerStack::define(
 
   const auto [below, over] = order.neighbours(id);
   const auto hidden = [&](const Option<u16> &neighbour) { return neighbour && !subLayer(layer, *neighbour).visible; };
+  const auto hiddenNow = [&](const Option<u16> &neighbour) { return neighbour && !subLayer(layer, *neighbour).isVisible(); };
   const bool visible = !(hidden(below) && hidden(over));
+  const bool visibleNow = !(hiddenNow(below) && hiddenNow(over));
 
   SubLayer &sub = subLayer(layer, id);
-  sub.visible = visible;
+  sub.setVisible(visible, false);
+  if (visibleNow != visible) sub.setVisible(visibleNow, true);
   if (layer == RenderLayer::World) sub.followsCamera = followsCamera;
 }
 
@@ -50,8 +53,8 @@ void RenderLayerStack::forgetDefined() {
   }
 }
 
-void RenderLayerStack::setVisible(const RenderLayer layer, const int low, const int high, const bool visible) {
-  for (const u16 id : order(layer).range(low, high)) subLayer(layer, id).visible = visible;
+void RenderLayerStack::setVisible(const RenderLayer layer, const int low, const int high, const bool visible, const bool byStage) {
+  for (const u16 id : order(layer).range(low, high)) subLayer(layer, id).setVisible(visible, byStage);
 }
 
 void RenderLayerStack::enqueue(RenderObject &obj) {

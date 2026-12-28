@@ -25,6 +25,7 @@ class SoundRegistry final {
   };
 
   HashMap<int32_t, PlayerEntry> mPlayers;
+  Vec<Weak<AudioPlayer>> mStageOneShots; // what the running stage played without a handle
   HashMap<String, Rc<AudioSource>> mPreloaded;
   PreloadList<AudioSource> mBackground; // the ones asked for with preloadAsync
   int32_t mNextHandle = 1;
@@ -41,6 +42,9 @@ public:
 
   // Stops and removes only sound players owned by `scope`.
   void clearScope(ResourceScope scope);
+
+  // Remembers a fire-and-forget player (the audio manager owns it) if a stage started it, so that it stops with the stage.
+  void trackOneShot(const Rc<AudioPlayer> &player);
 
   // Every sound object goes; the preloaded files stay
   void clearPlayers() { mPlayers.clear(); }

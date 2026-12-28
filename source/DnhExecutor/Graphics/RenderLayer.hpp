@@ -54,10 +54,23 @@ struct SubLayer {
   // binding (DxScriptObjectManager::SetShader(shader, min, max)). Null = no override.
   Rc<Program> shaderOverride;
   bool visible{true};
+  // What the running stage set instead, dropped when the stage ends: a package's own choice then counts again.
+  Option<bool> stageVisible;
   // World only: whether the script's 2D camera moves what is drawn here. Unset: the original's rule, up to the camera-focus-permit
   // sub-layer (FrameRenderer::CAMERA_FOCUS_PERMIT_SUBLAYER). A named draw layer sets it for its own sub-layer.
   Option<bool> followsCamera;
   bool unsorted{false}; // something was queued behind what came before it
+
+  [[nodiscard]] bool isVisible() const { return stageVisible.value_or(visible); }
+
+  void setVisible(const bool shown, const bool byStage) {
+    if (byStage) {
+      stageVisible = shown;
+    } else {
+      visible = shown;
+      stageVisible.reset();
+    }
+  }
 
   void add(RenderObject &obj);
 
@@ -107,8 +120,8 @@ public:
   // Drops the sub-layers define() made. Only while no script runs: theirs are the names.
   void forgetDefined();
 
-  // Shows or hides the sub-layers from `low` to `high` on screen (see LayerOrder::range)
-  void setVisible(RenderLayer layer, int low, int high, bool visible);
+  // Shows or hides the sub-layers from `low` to `high` on screen (see LayerOrder::range); `byStage`: only until the stage ends
+  void setVisible(RenderLayer layer, int low, int high, bool visible, bool byStage);
 
   // Queues `obj` into its declared (layer, subLayer). No-op if obj.visible is false.
   void enqueue(RenderObject &obj);

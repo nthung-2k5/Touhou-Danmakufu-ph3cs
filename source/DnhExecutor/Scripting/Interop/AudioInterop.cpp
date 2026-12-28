@@ -24,7 +24,20 @@ AudioPlayer *SoundRegistry::get(const int32_t handle) {
   return it != mPlayers.end() ? it->second.player.get() : nullptr;
 }
 
+void SoundRegistry::trackOneShot(const Rc<AudioPlayer> &player) {
+  if (!player || engine().scriptWorld().activeScope() != ResourceScope::Stage) return;
+  std::erase_if(mStageOneShots, [](const Weak<AudioPlayer> &weak) { return weak.expired(); });
+  mStageOneShots.push_back(player);
+}
+
 void SoundRegistry::clearScope(const ResourceScope scope) {
+  if (scope == ResourceScope::Stage) {
+    for (const auto &weak : mStageOneShots) {
+      if (const Rc<AudioPlayer> player = weak.lock()) player->stop(0);
+    }
+    mStageOneShots.clear();
+  }
+
   for (auto it = mPlayers.begin(); it != mPlayers.end();) {
     if (it->second.scope == scope) {
       if (it->second.player) it->second.player->stop(0);
@@ -240,15 +253,21 @@ DNH_INTEROP_API float Dnh_Sound_GetLengthSeconds(const int32_t handle) {
 
 // --- fire-and-forget + global controls ---
 
+static int32_t playTracked(const char *path, const AudioDivision division, const bool loop, const float loopStart, const float loopEnd) {
+  const Rc<AudioSource> source = loadSource(path);
+  if (!source) return 0;
+  const Rc<AudioPlayer> player = AudioManager::instance().playOneShot(source, division, loop, loopStart, loopEnd);
+  engine().scriptWorld().sounds().trackOneShot(player);
+  return player ? 1 : 0;
+}
+
 // Plays `path` looping in the BGM division. loopEnd <= 0 loops at the end of the file.
 DNH_INTEROP_API int32_t Dnh_Sound_PlayBGM(const char *path, const float loopStart, const float loopEnd) {
-  const Rc<AudioSource> source = loadSource(path);
-  return source && AudioManager::instance().playOneShot(source, AudioDivision::BGM, true, loopStart, loopEnd) ? 1 : 0;
+  return playTracked(path, AudioDivision::BGM, true, loopStart, loopEnd);
 }
 
 DNH_INTEROP_API int32_t Dnh_Sound_PlaySE(const char *path) {
-  const Rc<AudioSource> source = loadSource(path);
-  return source && AudioManager::instance().playOneShot(source, AudioDivision::SE) ? 1 : 0;
+  return playTracked(path, AudioDivision::SE, false, 0.f, 0.f);
 }
 
 // Stops every player (fire-and-forget or handle-owned) currently playing `path`.

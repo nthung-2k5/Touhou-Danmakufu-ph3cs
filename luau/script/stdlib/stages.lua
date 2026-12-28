@@ -21,8 +21,18 @@ local Stages = {}
 -- The runs that have not gone away yet, so that a new stage closes a held one first (only one stage at a time)
 local open = setmetatable({}, { __mode = "k" })
 
+-- The run whose start holds the transition picture on screen, until that stage has something to show. Only it may release the picture:
+-- a stage that ends early must not take away the one held for the stage after it.
+local transitionOwner = nil
+
 local StageRun = {}
 StageRun.__index = StageRun
+
+function StageRun:_releaseTransition()
+  if transitionOwner ~= self then return end
+  transitionOwner = nil
+  native.Dnh_Graphics_ReleaseTransition(self._transitionFade)
+end
 
 local function resolveTransitionFade(opt)
   if opt == nil or opt == false then return nil end
@@ -43,20 +53,13 @@ local function pump(run)
 
     -- Release a held transition only after the new stage has ticked twice (frame 1 runs framework spawnNextFrame yields;
     -- frame 2 creates the HUD, background, and initial stage objects), guaranteeing zero black frames.
-    if run._transitionFade ~= nil and ticks == 2 then
-      native.Dnh_Graphics_ReleaseTransition(run._transitionFade)
-      run._transitionFade = nil
-    end
+    if ticks == 2 then run:_releaseTransition() end
 
     if stage.stageFinished(run.id) and not stage.stageHeld(run.id) then
       run:_finish()
       break
     end
     yield()
-  end
-  if run._transitionFade ~= nil then
-    native.Dnh_Graphics_ReleaseTransition(run._transitionFade)
-    run._transitionFade = nil
   end
 end
 
@@ -68,6 +71,7 @@ function StageRun:_finish()
   self._released = true
   open[self] = nil
   stage.releaseStage(self.id)
+  self:_releaseTransition() -- (it ended before it had anything to show)
 end
 
 -- Starts the stage script at `scriptPath` (relative to the game folder). `options`: player = the player script's path (default: the
@@ -76,17 +80,23 @@ end
 function Stages.start(scriptPath, options)
   options = options or {}
   local fadeFrames = resolveTransitionFade(options.transition)
+  local player = options.player or ""
+  local replay = options.replay and options.replay.id or 0
   if fadeFrames ~= nil then
+    assert(type(fadeFrames) == "number", "the transition's fade must be a number of frames")
     -- Capture and hold the current screen BEFORE closing any previously held stage, so teardown never flashes black.
     native.Dnh_Graphics_HoldTransition()
+    transitionOwner = nil -- (the stage before may still be waiting to release its own)
   end
 
-  for other in pairs(open) do
-    if other:isHeld() then other:close() end -- (a held stage is still there until it is closed)
-  end
-
-  local id, err = stage.startStage(scriptPath, options.player or "", options.replay and options.replay.id or 0,
-    options.holdWhenOver == true)
+  -- (startStage raises for a replay that was released: the screen must not stay frozen then)
+  local ok, id, err = pcall(function()
+    for other in pairs(open) do
+      if other:isHeld() then other:close() end -- (a held stage is still there until it is closed)
+    end
+    return stage.startStage(scriptPath, player, replay, options.holdWhenOver == true)
+  end)
+  if not ok then id, err = nil, id end
   if not id then
     if fadeFrames ~= nil then native.Dnh_Graphics_ClearTransition() end
     error("cannot start the stage: " .. tostring(err), 2)
@@ -95,6 +105,7 @@ function Stages.start(scriptPath, options)
   local run = setmetatable({ id = id, _released = false, _result = nil, _transitionFade = fadeFrames }, StageRun)
   run._playerName = stage.stagePlayerName(id)
   open[run] = true
+  if fadeFrames ~= nil then transitionOwner = run end
   task.spawn(pump, run)
   return run
 end
