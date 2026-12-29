@@ -18,5 +18,5 @@ The script list finds it by its header (no build step), and editing the file whi
 lines of a script are the header: `--@kind`, `--@title`, `--@text`, and optionally `--@image`, `--@background`, `--@players`.
 
 For completion and type checking, open the game folder in VS Code with the *Luau Language Server* extension: the folder ships
-`types/` and `.vscode/settings.json` for it. See `docs/scripting/luau/guide.md` and `docs/scripting/luau/api-reference.md` for the whole API, and `script/sample/` for more
+`types/` and `.vscode/settings.json` for it. See `docs/scripting/luau/guide.md` and `docs/scripting/luau/api/README.md` for the whole API, and `script/sample/` for more
 examples (ring and fan attacks, pattern shots, render-to-texture effects).

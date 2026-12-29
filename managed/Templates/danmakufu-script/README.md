@@ -64,4 +64,4 @@ debugger when asked); breakpoints in your script bind through the `.pdb`.
 
 Tasks are iterator methods returning `IEnumerable<Yield>`: `yield return Wait.Frame;`, `Wait.Frames(60)`, `Wait.Until(() => ...)`,
 or another routine. See the engine's `docs/scripting/csharp/` (start with `getting-started.md`), and
-`docs/scripting/csharp/api-reference.md` for every type and member.
+`docs/scripting/csharp/api/README.md` for every type and member.

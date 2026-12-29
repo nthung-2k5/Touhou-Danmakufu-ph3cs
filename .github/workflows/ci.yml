@@ -1,8 +1,8 @@
 name: CI
 
 # Changes that cannot affect a build or a test start no run: documentation, the license, and editor and formatter settings.
-# The two generated API references are the exceptions: tools/gen_bindings.py writes docs/scripting/luau/api-reference.md, and the
-# interop_bindings test fails when it is stale; managed/Danmakufu.ApiReference writes docs/scripting/csharp/api-reference.md, and
+# The two generated API references are the exceptions: tools/gen_bindings.py writes docs/scripting/luau/api, and the
+# interop_bindings test fails when it is stale; managed/Danmakufu.ApiReference writes docs/scripting/csharp/api, and
 # Danmakufu.Host.Tests fails when it is stale. Later patterns win, so they are put back after the ones that leave them out. A run can still be started by hand.
 on:
   push:
@@ -10,8 +10,8 @@ on:
       - "**"
       - "!**.md"
       - "!docs/**"
-      - "docs/scripting/luau/api-reference.md"
-      - "docs/scripting/csharp/api-reference.md"
+      - "docs/scripting/luau/api/**"
+      - "docs/scripting/csharp/api/**"
       - "!.clang-format"
       - "!.clang-tidy"
       - "!.gitignore"

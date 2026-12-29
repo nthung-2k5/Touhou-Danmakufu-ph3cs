@@ -1,0 +1,39 @@
+# @std/enemy
+
+<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
+
+[Luau API reference](README.md)
+
+`require("@std/enemy")`
+
+An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and
+what happens when it dies are up to the script. An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life
+starts at 0 - set it after create().
+
+## Functions
+
+- `Enemy.fromHandle(handle: number): Enemy` - The enemy behind an object handle (one an event or a native call gave you).
+- `Enemy.all(): { Enemy }` - GetAllEnemyID: every enemy on the stage.
+- `Enemy.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an enemy may go before it is deleted.
+- `Enemy.create(isBoss: boolean?): Enemy` - `isBoss` only affects the object's type bookkeeping (ObjEnemyBoss vs ObjEnemy): it moves, collides and draws the same.
+- `Enemy.allHitPositions(x: number?, y: number?): { { x: number, y: number } }` - GetAllEnemyIntersectionPosition: the centres of every enemy's hit areas (see hitPositions).
+
+## Type `Enemy` (also everything in `StgSpriteObject.StgSpriteObject`)
+
+| field | type | |
+| --- | --- | --- |
+| `life` | `number` |  |
+| `lifeDelta` | `number` | ObjEnemy_GetInfo(INFO_DAMAGE_PREVIOUS_FRAME): the life the enemy lost in the previous frame (positive after damage, negative after healing; read-only). |
+| `addLife` | `(self: Enemy, delta: number) -> ()` |  |
+| `setDamageRate` | `(self: Enemy, shot: number, spell: number) -> ()` | Multipliers for the damage of player shots and of spells. (1, the default, is full damage, 0.1 a tenth; ph3 counted to 100) |
+| `setAutoDelete` | `(self: Enemy, enabled: boolean) -> ()` |  |
+| `deleteFrame` | `number` | ObjEnemy_SetDeleteFrame: the enemy is deleted after this many frames (write-only). |
+| `maximumDamage` | `number` | ObjEnemy_SetMaximumDamage: the most life a frame can take from the enemy, whatever hits it (write-only). |
+| `addLifeEx` | `(self: Enemy, delta: number) -> ()` | ObjEnemy_AddLifeEx: addLife, but a loss is held to maximumDamage for the frame. |
+| `setDamageRateByShot` | `(self: Enemy, shotDataId: number, rate: number) -> ()` | ObjEnemy_SetDamageRateByShotDataID: the damage rate for the shots drawn with this shot-data id. |
+| `positionFetching` | `boolean` | ObjEnemy_SetEnableIntersectionPositionFetching: whether the enemy's hit areas are found by Stage.nearestEnemyPosition (write-only). |
+| `getDamageRate` | `(self: Enemy) -> (number, number)` | ObjEnemy_GetInfo(INFO_DAMAGE_RATE): the damage rates set with setDamageRate - the rate for shots, then for spells. |
+| `shotHitCount` | `number` | ObjEnemy_GetInfo(INFO_SHOT_HIT_COUNT): how many player shots hit the enemy this frame (read-only). |
+| `hitPositions` | `(self: Enemy, x: number?, y: number?) -> { { x: number, y: number } }` | GetEnemyIntersectionPositionByIdA1 / A2: the centres of this enemy's hit areas. Given a point, nearest to it first; without one, in the order they were set. Empty when positionFetching is false. |
+| `collider` | `(self: Enemy, spec: Collider.EnemySpec) -> ()` | The enemy's hit shapes, attached once: they follow the enemy and replace every shape added before. `hurtbox`: where the player's shots hurt it; `body`: where touching it hurts the player; `both`: both. Each is a shape or a list of shapes. boss:collider{ hurtbox = Collider.circle(32), body = Collider.circle(24) } |
+| `defeated` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the life is down to 0, or the enemy is deleted (read-only). |

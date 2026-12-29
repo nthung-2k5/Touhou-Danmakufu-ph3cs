@@ -27,11 +27,11 @@ quick experiments and for scripts that must run sandboxed.
 | [The stage](csharp/the-stage.md) | you are writing a stage, a boss or a player: stage objects, firing bullets, events, boss events, pausing, common data, textures, fonts, sound |
 | [Assets and build checks](csharp/build-checks.md) | you want the generated `Assets` class, or to know what a `DMK` warning or error from the build means |
 | [Hosting](csharp/hosting.md) | you work on the engine's own C# side: how .NET is hosted, the repository's projects, the replay tests |
-| [API reference (C#)](csharp/api-reference.md) | you know what you want to do and need the C# member for it (generated from the documentation the editor shows) |
+| [API reference (C#)](csharp/api/README.md) | you know what you want to do and need the C# member for it (generated from the documentation the editor shows) |
 | **Luau** | |
 | [Getting started with Luau](luau/getting-started.md) | you want a Luau script running: where it goes, how it is listed, the samples, hot reload |
 | [Scripting in Luau](luau/guide.md) | you want to understand how a Luau script runs: the file contract, kinds of script, events, tasks, modules, files, limits, scenes, packages, editor support |
-| [API reference (Luau)](luau/api-reference.md) | you know what you want to do and need the Luau function for it (generated from the typed stubs the editor uses) |
+| [API reference (Luau)](luau/api/README.md) | you know what you want to do and need the Luau function for it (generated from the typed stubs the editor uses) |
 | **Both** | |
 | [The engine](engine.md) | coordinates, draw layers, `.anim` sprite files, hit areas, shot and item sheets, the stage events, determinism and replays, the game folder (`th_dnh.def`), the command line, script errors |
 | [Bullet programs](bullet-programs.md) | you want thousands of bullets with logic of their own (homing, splitting, waving) without a task per bullet: the `.bullet` language |
@@ -80,7 +80,7 @@ public sealed class RingAttack : BossStep
 Make the project with `dotnet new danmakufu-script -n Ring --kind single --engine <engine folder>` (install the template once from
 `<engine>/template/csharp`, see [Getting started with C#](csharp/getting-started.md#your-own-script-the-project-template)), put this in its source file and run
 `dotnet run`: it builds the DLL into the project's `bin/Debug/` and starts the engine on it. Every type and member is in the
-[API reference (C#)](csharp/api-reference.md); the editor shows the same documentation.
+[API reference (C#)](csharp/api/README.md); the editor shows the same documentation.
 
 The same attack in Luau:
 
@@ -125,4 +125,4 @@ return Ring
 ```
 
 Save it under `script/Ring/Ring.lua`, start the engine and pick it from the list. The Luau library (`@std/...`) is documented in the
-[API reference (Luau)](luau/api-reference.md); the same declarations give an editor completion and type checking.
+[API reference (Luau)](luau/api/README.md); the same declarations give an editor completion and type checking.

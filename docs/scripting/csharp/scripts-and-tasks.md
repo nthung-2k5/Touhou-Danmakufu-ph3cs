@@ -1,7 +1,7 @@
 # Scripts and tasks (C#)
 
 How a C# script is declared, and how it does things over time. The objects it works with are in [The stage](the-stage.md); every
-member is in the [API reference](api-reference.md).
+member is in the [API reference](api/README.md).
 
 ## A script
 

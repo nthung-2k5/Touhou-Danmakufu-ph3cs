@@ -9,11 +9,12 @@ writes
   managed/Danmakufu.Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
   luau/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
   luau/types/std/ds.luau                                          the shot-graphic constants of luau/script/stdlib/ds.lua, as a typed stub
-  docs/scripting/luau/api-reference.md                            the reference of the standard library, from the typed stubs in luau/types/std
+  docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in luau/types/std:
+                                                                  an index (README.md) and one page per module
 so a signature exists in one place only and cannot drift.
 
-    gen_bindings.py            rewrite the generated files
-    gen_bindings.py --check    fail if a generated file is out of date, if an export is defined without a declaration, or if a
+    gen_bindings.py            rewrite the generated files, and delete the reference pages of modules that are gone
+    gen_bindings.py --check    fail if a generated file is out of date or left over, if an export is defined without a declaration, or if a
                                library function in luau/types/std has no --- comment
                                (used by the `interop_bindings` test)
 
@@ -26,6 +27,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,7 +39,7 @@ LUAU_TYPES_OUTPUT = ROOT / "luau" / "types" / "native.d.luau"
 DS_SOURCE = ROOT / "luau" / "script" / "stdlib" / "ds.lua"
 DS_TYPES_OUTPUT = ROOT / "luau" / "types" / "std" / "ds.luau"
 STUBS = ROOT / "luau" / "types" / "std"
-API_DOC_OUTPUT = ROOT / "docs" / "scripting" / "luau" / "api-reference.md"
+API_DOC_FOLDER = ROOT / "docs" / "scripting" / "luau" / "api"
 
 # C type -> (the type name it was mapped from, is a UTF-8 string)
 SCALARS = {
@@ -455,9 +457,39 @@ def _call_signatures(kind: str) -> list[tuple[str, str]]:
     return signatures
 
 
+def _comment_blocks(comments: list[str]) -> list[tuple[bool, list[str]]]:
+    """A comment (its lines without the dashes) as blocks: (is it code, its lines). A line indented by three spaces or more is code;
+    blank lines end a paragraph, and stay inside an example that goes on after them."""
+    blocks: list[tuple[bool, list[str]]] = []
+    blanks = 0
+    for line in comments:
+        if not line.strip():
+            blanks += 1
+            continue
+        code = line.startswith("   ")
+        if blocks and blocks[-1][0] == code and (code or not blanks):
+            blocks[-1][1].extend([""] * blanks + [line.rstrip()])
+        else:
+            blocks.append((code, [line.rstrip()]))
+        blanks = 0
+    return [(code, textwrap.dedent("\n".join(lines)).split("\n") if code else [line.strip() for line in lines]) for code, lines in blocks]
+
+
+def _escape_prose(text: str) -> str:
+    """What markdown would take for a tag or an escape, shown as it is; code between backticks is left alone."""
+    parts = re.split(r"(`[^`]*`)", text)
+    return "".join(part if part.startswith("`") else part.replace("\\", "\\\\").replace("<", "&lt;") for part in parts)
+
+
+def _render_blocks(blocks: list[tuple[bool, list[str]]]) -> str:
+    return "\n\n".join("\n".join(["```lua", *lines, "```"]) if code else _escape_prose("\n".join(lines)) for code, lines in blocks)
+
+
 def _member_doc(comments: list[str]) -> str:
-    """The text of `---` lines (without the dashes); lines indented like code are shown as code."""
-    return " ".join(f"`{line.strip()}`" if line.startswith("     ") else line.strip() for line in comments if line.strip())
+    """The text of a function's `---` lines (without the dashes), as it follows the function in a list: the prose on one line, an
+    example as a code block of the list item."""
+    blocks = [(code, lines if code else [" ".join(lines)]) for code, lines in _comment_blocks(comments)]
+    return "\n".join("    " + line if i and line else line for i, line in enumerate(_render_blocks(blocks).split("\n")))
 
 
 def class_table_functions(lines: list[str]) -> list[tuple[int, str, str, list[tuple[str, str]], str]]:
@@ -496,31 +528,54 @@ def class_table_functions(lines: list[str]) -> list[tuple[int, str, str, list[tu
     return found
 
 
-def render_module_doc(path: Path) -> str:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    name = path.stem
-    out = [f"## {name}", "", f"`require(\"@std/{name}\")`", ""]
-
-    # the comment at the top says what the module is
+def module_intro(lines: list[str]) -> list[tuple[bool, list[str]]]:
+    """The comment at the top of a stub, which says what the module is, as blocks (_comment_blocks)."""
     intro = []
     for line in lines[1:]:
         if not line.startswith("--") or line.startswith("---"):
             break
-        intro.append(line[2:].strip())
+        intro.append(line[2:])
+    return _comment_blocks(intro)
+
+
+def first_sentence(intro: list[tuple[bool, list[str]]]) -> str:
+    """The first paragraph of a module's comment up to its first full stop that is not inside code or brackets."""
+    text = " ".join(next((lines for code, lines in intro if not code), []))
+    code, depth = False, 0
+    for i, c in enumerate(text):
+        if c == "`":
+            code = not code
+        elif code:
+            continue
+        elif c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif c == "." and depth <= 0 and text[i + 1:i + 2] in ("", " "):
+            return _escape_prose(text[:i + 1])
+    return _escape_prose(text)
+
+
+def render_module_doc(path: Path) -> str:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    name = path.stem
+    out = [f"# @std/{name}", "", API_DOC_MARKER, "", "[Luau API reference](README.md)", "", f"`require(\"@std/{name}\")`", ""]
+
+    intro = module_intro(lines)
     if intro:
-        out += [" ".join(part for part in intro if part) if not any(p == "" for p in intro) else "\n".join(intro), ""]
+        out += [_render_blocks(intro), ""]
 
     functions, types, docs = [], [], []
     i = 0
     while i < len(lines):
         line = lines[i]
         if line.startswith("---"):
-            docs.append(line[3:].strip())
+            docs.append(line[3:])
         elif line.startswith("function "):
             m = re.match(r"function ([A-Za-z0-9_]+)([.:])([A-Za-z0-9_]+)(\(.*)", line)
             if m:
                 params, ret = _split_signature(m.group(4))
-                functions.append((m.group(1), m.group(2), m.group(3), params, ret, " ".join(docs)))
+                functions.append((m.group(1), m.group(2), m.group(3), params, ret, _member_doc(docs)))
             docs = []
         elif line.startswith("export type "):
             end = _balanced_end(lines, i)
@@ -533,9 +588,9 @@ def render_module_doc(path: Path) -> str:
                     continue
                 m = re.match(r"([A-Za-z0-9_]+\??|\[string\]): (.*?),?$", stripped)
                 if m:
-                    members.append((m.group(1), m.group(2), " ".join(member_docs)))
+                    members.append((m.group(1), m.group(2), _escape_prose(" ".join(member_docs))))
                 member_docs = []
-            summary = " ".join(docs)
+            summary = _render_blocks(_comment_blocks(docs))
             base = re.match(r"\s*([A-Za-z0-9_.]+) &", head[1]) if len(head) > 1 else None
             types.append((head[0].strip(), base.group(1) if base else "", summary, members))
             i = end
@@ -553,15 +608,19 @@ def render_module_doc(path: Path) -> str:
 
     class_functions = class_table_functions(lines)
     if functions or class_functions:
-        out += ["### Functions", ""]
+        out += ["## Functions", ""]
         for module, sep, fn, params, ret, doc in functions:
             out.append(f"- `{module}{sep}{fn}({params}){': ' + ret if ret and ret != '()' else ''}`" + (f" - {doc}" if doc else ""))
+            if "\n" in doc:
+                out.append("")  # (an example ends the item: the next one needs a blank line before it)
         for _, table, fn, signatures, doc in class_functions:
             calls = " or ".join(f"`{table}.{fn}({params}){': ' + ret if ret != '()' else ''}`" for params, ret in signatures)
             out.append(f"- {calls}" + (f" - {doc}" if doc else ""))
+            if "\n" in doc:
+                out.append("")
         out.append("")
     for type_name, base, summary, members in types:
-        out += [f"### Type `{type_name}`" + (f" (also everything in `{base}`)" if base else ""), ""]
+        out += [f"## Type `{type_name}`" + (f" (also everything in `{base}`)" if base else ""), ""]
         if summary:
             out += [summary, ""]
         if members:
@@ -569,10 +628,11 @@ def render_module_doc(path: Path) -> str:
             for member, kind, doc in members:
                 out.append(f"| `{member}` | `{kind.replace('|', chr(92) + '|')}` | {doc} |")
             out.append("")
-    return "\n".join(out)
+    return "\n".join(out).rstrip("\n") + "\n"
 
 
 API_HIDDEN = {"ds", "framework_state", "class"}
+API_DOC_MARKER = "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->"
 
 
 def undocumented_functions() -> list[str]:
@@ -592,24 +652,34 @@ def undocumented_functions() -> list[str]:
     return problems
 
 
-def render_api_docs() -> str:
-    out = [
-        "# API reference (Luau)",
+def render_api_docs() -> list[tuple[Path, str]]:
+    """The pages of the reference: the index, then one per module."""
+    index = [
+        "# Luau API reference",
         "",
-        "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->",
+        API_DOC_MARKER,
         "",
-        "The standard library, `require(\"@std/<module>\")`, as the editor sees it. The engine's own globals (`task`, `script`, `fs`, `io`,",
-        "`yield`, ...) are in [the Luau guide](guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of `Default_ShotConst.txt` without",
-        "the prefix.",
+        "The standard library, `require(\"@std/<module>\")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,",
+        "`fs`, `io`, `yield`, ...) are in [the Luau guide](../guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of",
+        "`Default_ShotConst.txt` without the prefix.",
         "",
-        "Contents: " + ", ".join(f"[{p.stem}](#{p.stem})" for p in sorted(STUBS.glob("*.luau")) if p.stem not in API_HIDDEN),
-        "",
+        "| Module | What it is |",
+        "| --- | --- |",
     ]
+    pages = []
     for path in sorted(STUBS.glob("*.luau")):
-        if path.stem not in API_HIDDEN:
-            out += [render_module_doc(path)]
-    return "\n".join(out).rstrip("\n") + "\n"
+        if path.stem in API_HIDDEN:
+            continue
+        summary = first_sentence(module_intro(path.read_text(encoding="utf-8").splitlines())).replace("|", "\\|")
+        index.append(f"| [{path.stem}]({path.stem}.md) | {summary} |")
+        pages.append((API_DOC_FOLDER / f"{path.stem}.md", render_module_doc(path)))
+    return [(API_DOC_FOLDER / "README.md", "\n".join(index) + "\n"), *pages]
 
+
+def leftover_api_docs(pages: set[Path]) -> list[Path]:
+    """The pages this script wrote for modules that are gone."""
+    return [path for path in sorted(API_DOC_FOLDER.glob("*.md"))
+            if path not in pages and API_DOC_MARKER in path.read_text(encoding="utf-8")]
 
 
 # ---- .NET ----
@@ -747,8 +817,9 @@ def main() -> int:
         (DOTNET_CS_OUTPUT, render_dotnet_cs(functions)),
         (LUAU_TYPES_OUTPUT, render_luau_types(functions)),
         (DS_TYPES_OUTPUT, render_ds_types()),
-        (API_DOC_OUTPUT, render_api_docs()),
+        *render_api_docs(),
     ]
+    leftovers = leftover_api_docs({path for path, _ in outputs})
 
     if args.check:
         problems = undeclared_definitions({fn.name for fn in functions}) + undocumented_functions()
@@ -756,6 +827,7 @@ def main() -> int:
             current = path.read_text(encoding="utf-8") if path.exists() else ""
             if current.replace("\r\n", "\n") != text:
                 problems.append(f"{path.relative_to(ROOT).as_posix()} is out of date: run tools/gen_bindings.py")
+        problems += [f"{path.relative_to(ROOT).as_posix()} is of a module that is gone: run tools/gen_bindings.py" for path in leftovers]
         for problem in problems:
             print(problem, file=sys.stderr)
         return 1 if problems else 0
@@ -764,6 +836,9 @@ def main() -> int:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
+    for path in leftovers:
+        path.unlink()
+        print(f"deleted {path.relative_to(ROOT).as_posix()}")
     return 0
 
 

@@ -5,7 +5,7 @@ How the engine runs .NET, and what to know when working on the engine's own C# s
 
 ## How it runs
 
-[Coral](../../../external/Coral) (a C++ wrapper over hostfxr, vendored with a few patches, see its `FORK_PATCHES.md`) starts the
+[Coral](https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/tree/develop/external/Coral) (a C++ wrapper over hostfxr, vendored with a few patches, see its `FORK_PATCHES.md`) starts the
 runtime inside the executable. `Danmakufu.Host.dll` is loaded once. Every script DLL goes into a collectible load context of its
 own, read from memory so that nothing stays locked: rebuilding a DLL while the game runs, then restarting the stage, loads the new
 code ([Hot reload](getting-started.md#hot-reload)). The engine's functions reach managed code as function pointers (`Native.g.cs`,
@@ -39,8 +39,8 @@ A change to the public API needs a new `DanmakufuApiVersion` in `managed/Danmaku
 checks they agree): NuGet keeps a package version it has seen once in its cache, so a project would go on building against the old API
 under the same number.
 
-The XML documentation of `Danmakufu.Host` is what the editor shows, and the [API reference](api-reference.md) is generated from it: after
-changing it, regenerate the page with
+The XML documentation of `Danmakufu.Host` is what the editor shows, and the [API reference](api/README.md) is generated from it: after
+changing it, regenerate the pages (an index and one per type) with
 
 ```
 dotnet run --project managed/Danmakufu.ApiReference

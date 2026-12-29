@@ -1,8 +1,8 @@
 # Porting scripts from Danmakufu (.dnh)
 
 The old script language and its VM are gone. A script written in it does not run here and there is no converter; you rewrite it in
-C# against `Danmakufu.Host` ([Getting started with C#](csharp/getting-started.md), [API reference (C#)](csharp/api-reference.md)) or
-in Luau against the library in `script/stdlib` (`require("@std/...")`, [API reference (Luau)](luau/api-reference.md)). This page is
+C# against `Danmakufu.Host` ([Getting started with C#](csharp/getting-started.md), [API reference (C#)](csharp/api/README.md)) or
+in Luau against the library in `script/stdlib` (`require("@std/...")`, [API reference (Luau)](luau/api/README.md)). This page is
 the guide for doing that, in either language. In C#, the tooltip of each member names the old function it replaces, so the editor's
 search finds most of them.
 

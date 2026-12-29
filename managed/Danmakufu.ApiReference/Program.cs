@@ -1,6 +1,6 @@
 using Danmakufu.ApiReference;
 
-// Writes docs/scripting/csharp/api-reference.md; with --check, only says whether the committed page is up to date (exit 1 if not).
+// Writes the pages in docs/scripting/csharp/api; with --check, only says whether the committed pages are up to date (exit 1 if not).
 var check = args.Contains("--check");
 var root = ApiReferenceGenerator.FindRepoRoot(Environment.CurrentDirectory) ?? ApiReferenceGenerator.FindRepoRoot(AppContext.BaseDirectory);
 if (root == null)
@@ -17,11 +17,12 @@ if (check)
         Console.Error.WriteLine(problem);
         return 1;
     }
-    Console.WriteLine($"{ApiReferenceGenerator.OutputPath} is up to date.");
+    Console.WriteLine($"{ApiReferenceGenerator.OutputFolder} is up to date.");
     return 0;
 }
 
-Console.WriteLine(ApiReferenceGenerator.Write(root)
-    ? $"Wrote {ApiReferenceGenerator.OutputPath}."
-    : $"{ApiReferenceGenerator.OutputPath} was already up to date.");
+var changed = ApiReferenceGenerator.Write(root);
+Console.WriteLine(changed > 0
+    ? $"{ApiReferenceGenerator.OutputFolder}: {changed} files changed."
+    : $"{ApiReferenceGenerator.OutputFolder} was already up to date.");
 return 0;

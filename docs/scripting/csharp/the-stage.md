@@ -1,7 +1,7 @@
 # The stage (C#)
 
 The objects of a stage, the bullets and the events, from C#. What C# and Luau share (coordinates, draw layers, `.anim` files, hit
-areas, the table of stage events, replays) is in [The engine](../engine.md); every member is in the [API reference](api-reference.md).
+areas, the table of stage events, replays) is in [The engine](../engine.md); every member is in the [API reference](api/README.md).
 
 ## Stage objects
 

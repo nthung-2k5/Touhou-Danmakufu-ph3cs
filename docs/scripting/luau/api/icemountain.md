@@ -1,0 +1,9 @@
+# @std/icemountain
+
+<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
+
+[Luau API reference](README.md)
+
+`require("@std/icemountain")`
+
+The default ice-mountain background of the stage framework. Scripts only need the draw layers it uses.

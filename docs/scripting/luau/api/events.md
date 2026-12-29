@@ -1,0 +1,15 @@
+# @std/events
+
+<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
+
+[Luau API reference](README.md)
+
+`require("@std/events")`
+
+The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a
+boss step (the old language's @Event). Listeners are called in the order they connected; one that fails is reported.
+Every connection is dropped when a stage starts, so listeners never outlive their stage.
+
+## Functions
+
+- `Events.reset()` - Called by the stage framework when a stage starts: drops every connection.

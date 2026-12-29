@@ -3,7 +3,7 @@
 Luau scripts are plain `.lua` (or `.luau`) files that the engine loads from source: no SDK, no build step. Edit a file while the
 game runs and the stage restarts by itself (the script, the modules it `require`s, and the bundled library are all watched).
 Luau is the engine's second scripting language, beside C# ([Getting started with C#](../csharp/getting-started.md)), and the one
-that needs no SDK. [Getting started with Luau](getting-started.md) gets a first script running, the [API reference](api-reference.md)
+that needs no SDK. [Getting started with Luau](getting-started.md) gets a first script running, the [API reference](api/README.md)
 lists the standard library, and [porting from .dnh](../porting-from-dnh.md) is the guide for bringing over a script written in the
 original Danmakufu language. What Luau and C# share (coordinates, draw layers, `.anim` files, hit areas, the stage events, replays,
 `th_dnh.def`) is in [The engine](../engine.md); shaders are in [Shaders](../shaders.md).

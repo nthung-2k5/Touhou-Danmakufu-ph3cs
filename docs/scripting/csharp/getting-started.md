@@ -13,7 +13,7 @@ The rest of the C# documentation:
 | [The stage](the-stage.md) | stage objects, firing bullets and emitters, events, boss events, pausing, players, common data, textures, fonts, sound, degrees |
 | [Assets and build checks](build-checks.md) | the generated `Assets` class (and the classes of `.anim` files and named sheets), and what the build reports: frame-task and replay mistakes |
 | [Hosting](hosting.md) | how the engine runs .NET, working on the engine's own C# side, the replay tests, limits |
-| [API reference (C#)](api-reference.md) | every public type and member of `Danmakufu.Host` (the same documentation the editor shows) |
+| [API reference (C#)](api/README.md) | every public type and member of `Danmakufu.Host` (the same documentation the editor shows) |
 | [The engine](../engine.md) | what C# and Luau share: coordinates, draw layers, `.anim` files, hit areas, the stage events, replays, `th_dnh.def`, script errors |
 | [Shaders](../shaders.md) | shaders and materials, and the engine's shader language |
 
@@ -87,19 +87,20 @@ Then tell NuGet about the folder, in one of three ways:
   `<engine>/packages` beside your other sources. Nothing else to do.
 - **For one project** made without `--engine` (or one of your own): add a `nuget.config` next to it.
 
-  ```
-  dotnet new nugetconfig
-  dotnet nuget add source <engine>/packages --name ph3cs-engine --configfile nuget.config
-  ```
+    ```
+    dotnet new nugetconfig
+    dotnet nuget add source <engine>/packages --name ph3cs-engine --configfile nuget.config
+    ```
 
-  `dotnet new nugetconfig` writes a file that starts with `<clear />` and lists nuget.org only, so the project sees nuget.org and the
-  engine's folder and none of your machine's other sources; delete the `<clear />` line to keep them.
+    `dotnet new nugetconfig` writes a file that starts with `<clear />` and lists nuget.org only, so the project sees nuget.org and the
+    engine's folder and none of your machine's other sources; delete the `<clear />` line to keep them.
+
 - **For every project on the machine**: add the folder to your user NuGet configuration (`%APPDATA%\NuGet\NuGet.Config` on Windows,
   `~/.nuget/NuGet/NuGet.Config` elsewhere).
 
-  ```
-  dotnet nuget add source <engine>/packages --name ph3cs-engine
-  ```
+    ```
+    dotnet nuget add source <engine>/packages --name ph3cs-engine
+    ```
 
 Use an absolute path, or one relative to the `nuget.config` it is written in. `dotnet nuget list source` shows the sources a folder
 sees, and `dotnet restore` then finds `Danmakufu.Sdk` (an error that the SDK `Danmakufu.Sdk/1.0.0` could not be resolved means no
@@ -189,7 +190,7 @@ The copy rule is in `Danmakufu.Sdk` (an `Include` of `assets/**` whose `Link` is
 
 The project comes with a `MyAttack.slnx` solution file, for Rider and the VS Code C# Dev Kit; `dotnet build` works on either. The
 documentation in the `Danmakufu.Host` package shows in both editors as tooltips and in completion; the same text is in the
-[API reference](api-reference.md).
+[API reference](api/README.md).
 
 The `.pdb` is loaded along with the DLL, so a debugger can bind breakpoints in your script and stack traces carry line numbers
 (`at MyAttack.MyAttack.MainLoop()+MoveNext() in Single.cs:line 21`). Use the Debug build, the default.

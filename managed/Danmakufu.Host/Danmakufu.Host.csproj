@@ -21,7 +21,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <!-- Danmakufu.Host.xml lands beside the DLL: IDEs show its text as tooltips for script authors who reference the DLL. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- Every public type and member is documented (the tooltips and docs/scripting/csharp/api-reference.md come from it): a
+    <!-- Every public type and member is documented (the tooltips and docs/scripting/csharp/api come from it): a
          missing comment (CS1591) or a broken cref (CS1574) fails the build. -->
     <!-- A switch over a union that forgets a case is only this warning, and only for switch expressions: make it an error,
          so adding a case to Yield (or any union) breaks every place that has to handle it. -->
