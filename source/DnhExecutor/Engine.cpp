@@ -10,6 +10,7 @@
 #include "Scripting/ScriptWorld.hpp"
 #include "Utility/FpsController.hpp"
 
+#include "Configuration/DnhConfiguration.hpp"
 #include "Core/Exception.hpp"
 
 using namespace danmakufu;
@@ -28,6 +29,8 @@ Engine::Engine(const MainWindow &window, const GraphicsConfig &graphicsConfig, c
   // Relative resource paths ("resource/img/...", "script/...") resolve against the executable's folder.
   mFiles.reset(new FileManager());
   mFiles->reset();
+  // Before anything loads a file. One that cannot be read is logged, and the game goes on with the files there are.
+  for (const String &archive : config.packageArchives) mFiles->addArchiveFile(archive);
 
   mFps.reset(new FpsController());
   mFps->initialize(config);

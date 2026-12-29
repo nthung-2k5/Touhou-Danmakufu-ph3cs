@@ -431,6 +431,7 @@ default used.
 | --- | --- | --- |
 | `package.scriptPath` | none | the package script to start, relative to the executable: a C# `.dll` or a Luau file with `--@kind package` |
 | `package.typeName` | the first script class | for a C# DLL that holds more than one script: the full name (`Namespace.Class`) of the one to start |
+| `package.archives` | none | the `.dat` archives to load, as a list of paths relative to the executable: `["game.dat"]` ([Archives](#archives)) |
 | `window.title` | the engine's | the title bar's text (Luau scripts read it back with `System.configWindowTitle`) |
 | `window.width`, `window.height` | 640, 480 | the size of the picture the game draws, 150-3840 by 150-2160; the stage frame is laid out inside it |
 | `window.sizeList` | the size x1, x1.25, x1.5, x2 | the window sizes the configuration tool offers, as strings: `["640x480", "1280x960"]` |
@@ -451,6 +452,26 @@ package script closes. A C# package has to be deployed into the game folder firs
 The `[scripting]` keys `fileAccess`, `memoryLimitMB` and `instructionBudget` are for Luau scripts, which run in a sandbox
 ([Files](luau/guide.md#files), [Limits](luau/guide.md#limits)). A C# script is ordinary .NET code: it reads and writes files with
 `System.IO` like any program, and is not limited.
+
+### Archives
+
+A game's pictures, sounds, fonts, models, shaders, shot sheets, animations and bullet programs can be packed into `.dat` archives with
+`FileArchiver`, which is next to the engine. Name the archives in `th_dnh.def`, and scripts load the files by the same paths as before:
+
+```toml
+[package]
+archives = ["game.dat", "patch.dat"]
+```
+
+- **Paths** in an archive start from the folder the archive is in. For an archive next to the executable, open the game folder itself in
+  `FileArchiver` and tick the files to pack, so that they keep paths such as `script/MyGame/img/boss.png`.
+- **Scripts stay loose files**: C# `.dll` files, Luau files (and the modules they `require`) and `th_dnh.def` are not read from archives.
+  Neither are files a script reads itself, with Luau's `fs` and `io` or .NET's `System.IO`.
+- **Which file wins**: a loose file over a packed one, and an archive later in the list over an earlier one. So a fixed file can be shipped
+  beside the archive or in a second archive.
+- **File names** can be in any language, loose or packed, whatever the language of the system (on Windows, from Windows 10 version 1903 on).
+- An archive that is missing or damaged is logged, and the game starts without its files.
+- The archives are encrypted, but the key is part of the engine: packing keeps players from opening the files by accident, not on purpose.
 
 Neither the engine nor its libraries have a stable version number yet: a script is only known to work with the build it was written
 against. C# scripts are checked against the version of the scripting API they were built with ([API versions](csharp/getting-started.md#api-versions)).

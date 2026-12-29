@@ -53,6 +53,10 @@ public:
   bool showFps = true;      // th_dnh.def: window.showFps - false hides the engine's "60.00fps" text (a game with its own counter)
   String packageTypeName;   // th_dnh.def: package.typeName - which script class when the DLL has several packages
 
+  // th_dnh.def: package.archives - .dat archives (made with FileArchiver) whose files the game can open, relative to the
+  // executable. A later one wins over an earlier one.
+  Vec<String> packageArchives;
+
   // th_dnh.def: scripting.fileAccess = "sandbox" | "game" | "full". The game's author (or the user, who owns that file)
   // decides how much of the disk the scripts reach; a script cannot raise it. Anything else reads as "sandbox".
   FileAccessLevel scriptFileAccess{FileAccessLevel::SANDBOX};

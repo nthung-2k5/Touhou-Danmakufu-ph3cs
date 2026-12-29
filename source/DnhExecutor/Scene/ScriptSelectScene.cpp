@@ -6,6 +6,7 @@
 #include "PlayerSelectScene.hpp"
 #include "StageScene.hpp"
 #include "Engine.hpp"
+#include "File/FileManager.hpp"
 
 using namespace danmakufu;
 
@@ -125,8 +126,7 @@ void ScriptSelectScene::updatePreview(const ScriptEntry *entry) {
   mPreview.reset();
   if (path.empty()) return;
 
-  std::error_code ec;
-  if (!fs::is_regular_file(Path::getExecutableDirectory() / path, ec)) return;
+  if (!engine().files().fileExists(path)) return;
 
   mPreview = TextureManager::instance().createFromFile(path, false);
   if (mPreview && mPreview->state() == AssetState::Error) mPreview.reset();

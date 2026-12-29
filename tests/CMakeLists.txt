@@ -26,6 +26,7 @@ add_executable(DnhTests
     native/DisplayScalingTest.cpp
     native/DrawOrderTest.cpp
     native/FileAccessTest.cpp
+    native/FileManagerTest.cpp
     native/ImageDecodeTest.cpp
     native/LayerOrderTest.cpp
     native/LuauRuntimeTest.cpp

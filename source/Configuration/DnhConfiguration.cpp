@@ -180,6 +180,19 @@ bool DnhConfiguration::loadDefinitionText(const Str text) {
 
   packageTypeName = table.at_path("package.typeName").value_or("");
 
+  packageArchives.clear();
+  if (const auto archives = table.at_path("package.archives")) {
+    const auto *list = archives.as_array();
+    if (!list) DNH_LOG_WARNING("th_dnh.def: package.archives is not a list of file names; no archive is loaded");
+    for (size_t i = 0; list && i < list->size(); ++i) {
+      if (const auto name = (*list)[i].value<String>()) {
+        packageArchives.push_back(*name);
+      } else {
+        DNH_LOG_WARNING("th_dnh.def: package.archives: item {} is not a file name", i + 1);
+      }
+    }
+  }
+
   windowTitle = table.at_path("window.title").value_or("");
   showFps = table.at_path("window.showFps").value_or(true);
   renderWidth = table.at_path("window.width")

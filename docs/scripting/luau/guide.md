@@ -340,7 +340,8 @@ fileAccess = "sandbox"   # or "game" or "full"
 | `full` | anywhere you can | anywhere you can (a warning is logged at start-up; only run scripts you trust) |
 
 Scripts use `fs.read/write/append/exists/stat/list/mkdir/remove/rename` and `io.open` (with `read`, `write`, `lines`,
-`seek`, `flush`, `close`). Failures come back as `nil, message`, not as errors.
+`seek`, `flush`, `close`). Failures come back as `nil, message`, not as errors. They see loose files only, not those packed in an
+[archive](../engine.md#archives).
 
 Scores and settings need no extra access: an area of `@std/commondata` saves itself with `area:save()` at every level. The file is
 `data/<game>/<area>.dat`, where `<game>` is the name of the folder under `script/` that holds the script you started (a package's stages

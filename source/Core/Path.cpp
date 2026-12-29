@@ -36,8 +36,10 @@ path_t Path::getExecutablePathImpl() {
 }
 
 namespace {
-String asciiLower(String s) {
-  ranges::transform(s, s.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+// Of a name as the system spells it (UTF-16 on Windows): converting one to a narrow string throws if the code page lacks a letter
+path_t::string_type asciiLower(path_t::string_type s) {
+  for (auto &c : s)
+    if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
   return s;
 }
 } // namespace
@@ -45,9 +47,8 @@ String asciiLower(String s) {
 Option<path_t> Path::findIgnoringCase(const path_t &path) {
   path_t resolved = path.root_path();
   for (const path_t &part : path.relative_path()) {
-    const String name = part.generic_string();
-    if (name.empty() || name == ".") continue;
-    if (name == "..") {
+    if (part.empty() || part == ".") continue;
+    if (part == "..") {
       resolved /= part;
       continue;
     }
@@ -59,11 +60,11 @@ Option<path_t> Path::findIgnoringCase(const path_t &path) {
       continue;
     }
 
-    const String wanted = asciiLower(name);
-    Option<String> match;
+    const path_t::string_type wanted = asciiLower(part.native());
+    Option<path_t::string_type> match;
     for (fs::directory_iterator it(resolved.empty() ? path_t(".") : resolved, ec), end; !ec && it != end;
          it.increment(ec)) {
-      String real = it->path().filename().generic_string();
+      path_t::string_type real = it->path().filename().native();
       if (asciiLower(real) != wanted) continue;
       if (!match || real < *match) match = MOVE(real);
     }

@@ -7,6 +7,7 @@
 #include "ScriptSelectScene.hpp"
 #include "StageScene.hpp"
 #include "Engine.hpp"
+#include "File/FileManager.hpp"
 
 using namespace danmakufu;
 
@@ -65,8 +66,7 @@ void PlayerSelectScene::rebuildInfo() {
     mImagePath = imagePath;
     mImage.reset();
 
-    std::error_code ec;
-    if (!imagePath.empty() && fs::is_regular_file(Path::getExecutableDirectory() / imagePath, ec)) {
+    if (!imagePath.empty() && engine().files().fileExists(imagePath)) {
       mImage = TextureManager::instance().createFromFile(imagePath, false);
       if (mImage && mImage->state() == AssetState::Error) mImage.reset();
       mImageSprite->material.texture = mImage;

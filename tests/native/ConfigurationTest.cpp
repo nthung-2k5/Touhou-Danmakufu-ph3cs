@@ -201,3 +201,17 @@ TEST_CASE("configuration: mouse control names and th_dnh.def default") {
   REQUIRE(cfg.loadDefinitionText("[input]\nmouseControl = \"always\"\n"));
   CHECK(cfg.mouseControl == MouseControl::ON); // an unknown name keeps what was there
 }
+
+TEST_CASE("configuration: th_dnh.def names the archives to load, in order") {
+  const ConfigSandbox sandbox;
+  auto &cfg = DnhConfiguration::instance();
+
+  REQUIRE(cfg.loadDefinitionText("[package]\narchives = [\"game.dat\", 3, \"patch.dat\"]\n"));
+  CHECK(cfg.packageArchives == Vec<String>{"game.dat", "patch.dat"}); // what is not a name is left out
+
+  REQUIRE(cfg.loadDefinitionText("[package]\narchives = \"game.dat\"\n")); // not a list
+  CHECK(cfg.packageArchives.empty());
+
+  REQUIRE(cfg.loadDefinitionText("[package]\n"));
+  CHECK(cfg.packageArchives.empty());
+}
