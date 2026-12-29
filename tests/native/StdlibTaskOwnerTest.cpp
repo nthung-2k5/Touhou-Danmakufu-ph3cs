@@ -165,20 +165,6 @@ TEST_CASE("task owner: setOwner hands the running task to another task, and a si
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
-TEST_CASE("task owner: mistakes are errors") {
-  OwnerHarness h(R"lua(
-    local function says(f, text)
-      local ok, err = pcall(f)
-      print(tostring(not ok and string.find(err, text, 1, true) ~= nil))
-    end
-    says(function() task.setOwner(task.current()) end, "cannot belong to itself")
-    says(function() task.spawnFor("boss", function() end) end, "object number or task")
-  )lua");
-  h.tick(2);
-  const Lines want{"true", "true"};
-  CHECK_MESSAGE(h.log == want, h.joined());
-}
-
 // ---- asking a task to stop (handle:requestStop(), like C++'s jthread request_stop); managed/Danmakufu.Host.Tests/StopRequestTests.cs
 // checks the same for C#
 

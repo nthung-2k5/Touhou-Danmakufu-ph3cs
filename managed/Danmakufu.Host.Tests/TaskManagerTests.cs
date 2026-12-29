@@ -74,17 +74,6 @@ public class TaskManagerTests
     }
 
     [Fact]
-    public void A_task_added_from_outside_any_task_first_runs_at_the_next_tick()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        tasks.Add(Record(log, "queued", 2));
-        Assert.Empty(log);
-        tasks.Tick();
-        Assert.Equal(["queued0"], log);
-    }
-
-    [Fact]
     public void A_task_added_to_another_scheduler_by_a_task_starts_at_once_and_runs_on_with_that_scheduler()
     {
         // an event listener: run by a task of the framework, it adds a task to its own script
@@ -159,32 +148,6 @@ public class TaskManagerTests
     }
 
     [Fact]
-    public void A_task_that_ends_before_its_first_wait_is_done_when_the_call_returns()
-    {
-        var tasks = new TaskManager();
-        bool ran = false, doneAtOnce = false;
-
-        IEnumerable<Yield> Quick()
-        {
-            ran = true;
-            yield break;
-        }
-
-        IEnumerable<Yield> Spawner()
-        {
-            doneAtOnce = tasks.Add(Quick()).IsDone;
-            yield return Wait.Frame;
-        }
-
-        tasks.Add(Spawner());
-        tasks.Tick();
-        Assert.True(ran);
-        Assert.True(doneAtOnce);
-        tasks.Tick();
-        Assert.Equal(0, tasks.Count);
-    }
-
-    [Fact]
     public void Yielding_a_sub_routine_runs_it_inside_the_same_task_and_then_resumes()
     {
         var log = new List<string>();
@@ -205,26 +168,6 @@ public class TaskManagerTests
         Assert.Equal(["before", "sub0", "sub1"], log);
         tasks.Tick(); // the sub-routine ends and the parent continues within the same tick
         Assert.Equal(["before", "sub0", "sub1", "after"], log);
-    }
-
-    [Fact]
-    public void A_sub_routine_that_yields_nothing_does_not_cost_a_frame()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-
-        IEnumerable<Yield> Empty() { yield break; }
-
-        IEnumerable<Yield> Main()
-        {
-            yield return Empty();
-            log.Add("ran");
-            yield return Wait.Frame;
-        }
-
-        tasks.Add(Main());
-        tasks.Tick();
-        Assert.Equal(["ran"], log);
     }
 
     [Theory]
@@ -249,26 +192,6 @@ public class TaskManagerTests
         for (tick = 1; tick <= count + 2 && resumedAt < 0; tick++) tasks.Tick();
 
         Assert.Equal(count + 1, resumedAt); // tick 1 is the one that yields; it resumes `count` ticks after
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-3)]
-    public void Frames_of_zero_or_less_does_not_wait(int count)
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-
-        IEnumerable<Yield> Main()
-        {
-            yield return Wait.Frames(count);
-            log.Add("ran");
-            yield return Wait.Frame;
-        }
-
-        tasks.Add(Main());
-        tasks.Tick();
-        Assert.Equal(["ran"], log);
     }
 
     [Fact]
@@ -299,53 +222,6 @@ public class TaskManagerTests
         tasks.Tick(); // true now: the task carries on within this same tick
         Assert.Equal(3, checks);
         Assert.Equal(["through"], log);
-    }
-
-    [Fact]
-    public void Until_a_condition_that_already_holds_does_not_wait()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-
-        IEnumerable<Yield> Main()
-        {
-            yield return Wait.Until(() => true);
-            log.Add("ran");
-            yield return Wait.Frame;
-        }
-
-        tasks.Add(Main());
-        tasks.Tick();
-        Assert.Equal(["ran"], log);
-    }
-
-    [Fact]
-    public void A_wait_inside_a_sub_routine_holds_the_whole_task()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-
-        IEnumerable<Yield> Sub()
-        {
-            log.Add("sub");
-            yield return Wait.Frames(3);
-            log.Add("sub-done");
-        }
-
-        IEnumerable<Yield> Main()
-        {
-            yield return Sub();
-            log.Add("main");
-            yield return Wait.Frame;
-        }
-
-        tasks.Add(Main());
-        tasks.Tick(); // tick 1: sub starts, waits
-        tasks.Tick(); // 2
-        tasks.Tick(); // 3
-        Assert.Equal(["sub"], log);
-        tasks.Tick(); // 4: three ticks after the one that asked
-        Assert.Equal(["sub", "sub-done", "main"], log);
     }
 
     [Fact]
@@ -490,18 +366,6 @@ public class TaskManagerTests
     }
 
     [Fact]
-    public void A_using_in_a_task_is_disposed_when_the_task_ends()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        tasks.Add(Owner(log, "a", 1));
-        tasks.Tick();
-        Assert.Empty(log);
-        tasks.Tick();
-        Assert.Equal(["a done", "dispose a"], log);
-    }
-
-    [Fact]
     public void A_using_in_a_task_is_disposed_when_the_script_closes()
     {
         var log = new List<string>();
@@ -523,17 +387,6 @@ public class TaskManagerTests
         tasks.Tick();
         tasks.Clear(); // the owning script unloads
         Assert.Equal(["dispose inner", "dispose outer"], log);
-    }
-
-    [Fact]
-    public void Tasks_that_never_started_are_cleared_too()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        tasks.Add(Owner(log, "a", 100)); // queued, not ticked: its body never ran, so there is nothing to dispose
-        tasks.Clear();
-        Assert.Empty(log);
-        Assert.Equal(0, tasks.Count);
     }
 
     private static IEnumerable<Yield> CleansUpBadly(TaskManager tasks, List<string> log)

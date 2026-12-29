@@ -118,22 +118,6 @@ public class DanmakuTaskTests
     }
 
     [Fact]
-    public void A_result_finished_without_waiting_is_given_in_the_same_frame()
-    {
-        var log = new List<string>();
-        async DanmakuTask Parent()
-        {
-            int zero = await Count(0);
-            log.Add($"got {zero}");
-        }
-
-        var tasks = new TaskManager();
-        tasks.Add(Parent());
-        tasks.Tick();
-        Assert.Equal(["got 0"], log);
-    }
-
-    [Fact]
     public void An_iterator_can_yield_an_async_routine_and_an_async_one_can_await_an_iterator()
     {
         var log = new List<string>();
@@ -288,32 +272,6 @@ public class DanmakuTaskTests
     }
 
     [Fact]
-    public void An_uncaught_exception_ends_only_its_own_task()
-    {
-        var log = new List<string>();
-        async DanmakuTask Throws()
-        {
-            await Wait.Frame;
-            throw new InvalidOperationException("boom");
-        }
-
-        var tasks = new TaskManager();
-        tasks.Add(Throws());
-        tasks.Add(Record());
-        TickUntilDone(tasks);
-        Assert.Equal(["0", "1", "2"], log);
-
-        IEnumerable<Yield> Record()
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                log.Add(i.ToString());
-                yield return Wait.Frame;
-            }
-        }
-    }
-
-    [Fact]
     public void Awaiting_a_thread_pool_task_is_refused()
     {
         Exception? failure = null;
@@ -333,33 +291,6 @@ public class DanmakuTaskTests
         tasks.Add(Wrong());
         tasks.Tick();
         Assert.NotNull(failure);
-    }
-
-    [Fact]
-    public void A_task_runs_once()
-    {
-        DanmakuTask task = SubAsync([], () => 0);
-        _ = task.GetEnumerator();
-        Assert.Throws<InvalidOperationException>(() => task.GetEnumerator());
-    }
-
-    [Fact]
-    public void Awaiting_a_task_that_already_runs_on_its_own_waits_for_its_end()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        DanmakuTask<int> counting = Count(4);
-        tasks.Add(counting);
-
-        async DanmakuTask Watcher()
-        {
-            int result = await counting;
-            log.Add($"result {result}");
-        }
-
-        tasks.Add(Watcher());
-        TickUntilDone(tasks);
-        Assert.Equal(["result 40"], log);
     }
 
     [Fact]

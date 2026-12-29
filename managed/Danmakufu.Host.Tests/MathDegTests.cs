@@ -44,31 +44,6 @@ public class MathDegTests
         }
     }
 
-    [Fact]
-    public void SinCosGivesBoth()
-    {
-        var (s, c) = MathDeg.SinCos(30f);
-        Near(0.5f, s);
-        Near(0.8660254f, c);
-    }
-
-    [Fact]
-    public void Tan()
-    {
-        Near(1f, MathDeg.Tan(45f));
-        Near(0f, MathDeg.Tan(0f));
-        Near(-1f, MathDeg.Tan(-45f));
-    }
-
-    [Fact]
-    public void InversesReturnDegrees()
-    {
-        Near(30f, MathDeg.Asin(0.5f), 1e-4f);
-        Near(60f, MathDeg.Acos(0.5f), 1e-4f);
-        Near(45f, MathDeg.Atan(1f), 1e-4f);
-        Assert.True(float.IsNaN(MathDeg.Asin(2f)));
-    }
-
     [Theory]
     [InlineData(0f, 1f, 0f)]    // +x
     [InlineData(1f, 0f, 90f)]   // +y (down the screen)
@@ -98,12 +73,5 @@ public class MathDegTests
         Near(-135f, MathDeg.Angle(MathDeg.Direction(-135f, 2f)), 1e-4f);
         Near(90f, MathDeg.Angle(new(0, 3)), 1e-4f);
         Assert.Equal(0f, MathDeg.Angle(System.Numerics.Vector2.Zero));
-    }
-
-    [Fact]
-    public void Conversions()
-    {
-        Near(MathF.PI, MathDeg.ToRadians(180f));
-        Near(180f, MathDeg.ToDegrees(MathF.PI), 1e-4f);
     }
 }

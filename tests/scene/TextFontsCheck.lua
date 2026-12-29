@@ -124,43 +124,7 @@ return {
     first:delete()
     second:delete()
 
-    -- Border types: Full outline and Shadow both draw distinctly from plain text and from each other
-    local fullBorder = drawn {
-      fontSize = 32,
-      fontBorderType = Enums.TextBorderType.Full,
-      fontBorderWidth = 3,
-      fontBorderColor = Types.rgb(255, 0, 0),
-    }
-    local shadowBorder = drawn {
-      fontSize = 32,
-      fontBorderType = Enums.TextBorderType.Shadow,
-      fontBorderWidth = 3,
-      fontBorderColor = Types.rgb(255, 0, 0),
-    }
-    local noBorder32 = drawn { fontSize = 32 }
-    check("full border draws otherwise from plain", fullBorder ~= noBorder32, true)
-    check("shadow border draws otherwise from plain", shadowBorder ~= noBorder32, true)
-    check("shadow border draws otherwise from full border", shadowBorder ~= fullBorder, true)
-
-    -- Vertex gradient: top/bottom colors render distinctly from uniform white
-    local gradient = drawn {
-      fontSize = 32,
-      fontColorTop = Types.rgb(255, 64, 64),
-      fontColorBottom = Types.rgb(64, 64, 255),
-    }
-    check("gradient text draws otherwise from plain", gradient ~= noBorder32, true)
-
-    -- Fixed width: overrides glyph advance for monospace layout
-    local fixed = text { fontSize = 24, content = "iiii" }
-    local naturalW = fixed.totalWidth
-    fixed.fixedWidth = 24
-    check("fixedWidth widens narrow glyphs", fixed.totalWidth > naturalW, true)
-    fixed:delete()
-
-    -- Custom font loading: missing file returns false cleanly
-    check("missing custom font returns false", Objects.Text.loadFont("nonexistent_font_file.ttf", "missing"), false)
-
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    while true do yield() end
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

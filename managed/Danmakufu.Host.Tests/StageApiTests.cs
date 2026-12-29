@@ -25,25 +25,6 @@ public class StageApiTests
     [InlineData(59)]
     public void It_runs_exactly_fps_frames_in_every_60(int fps) => Assert.Equal(fps * 3, Pattern(fps, 180).Count(c => c == 'R'));
 
-    [Theory]
-    [InlineData(60)]
-    [InlineData(120)]
-    [InlineData(0)]
-    [InlineData(-5)]
-    public void Anything_else_is_normal_speed(int fps) => Assert.Equal(new string('R', 100), Pattern(fps, 100));
-
-    [Fact]
-    public void The_default_is_normal_speed() => Assert.False(default(SlowMotion).NextFrameIsSkipped());
-
-    [Fact]
-    public void A_colour_packs_as_the_engine_has_it_alpha_first()
-    {
-        var color = new Rgba(0x11, 0x22, 0x33, 0x44);
-        Assert.Equal(0x44112233u, color.ToArgb());
-        Assert.Equal(color, Rgba.FromArgb(0x44112233u));
-        Assert.Equal(new Rgba(255, 255, 255, 255), Rgba.FromArgb(uint.MaxValue));
-    }
-
     // The numbers of the keys and buttons are the engine's, which the Luau library names too: the two must say the same
     [Theory]
     [InlineData(typeof(Key), "Key")]

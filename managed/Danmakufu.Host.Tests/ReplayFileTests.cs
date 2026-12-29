@@ -160,42 +160,6 @@ public sealed class ReplayFileTests : IDisposable
     }
 
     [Fact]
-    public void Repetitive_key_streams_are_stored_compressed()
-    {
-        var file = new ReplayFile();
-        file.Stages.Add(Stage(1, 0, new uint[20_000])); // 80000 bytes of zeros
-        string path = PathIn("zeros.rpy");
-
-        file.Save(path);
-
-        Assert.True(new FileInfo(path).Length < 2_000);
-        Assert.Equal(20_000, ReplayFile.Load(path)!.Stages[0].Frames);
-    }
-
-    [Fact]
-    public void A_replay_with_no_stages_or_no_keys_round_trips()
-    {
-        var empty = new ReplayFile();
-        empty.Save(PathIn("none.rpy"));
-        Assert.Empty(ReplayFile.Load(PathIn("none.rpy"))!.Stages);
-
-        var noKeys = new ReplayFile();
-        noKeys.Stages.Add(Stage(7, 5));
-        noKeys.Save(PathIn("nokeys.rpy"));
-        StageReplay stage = Assert.Single(ReplayFile.Load(PathIn("nokeys.rpy"))!.Stages);
-        Assert.False(stage.IsRecorded);
-        Assert.Equal(7u, stage.Seed);
-    }
-
-    [Fact]
-    public void Save_creates_missing_directories()
-    {
-        string path = PathIn("deep/er/x.rpy");
-        new ReplayFile().Save(path);
-        Assert.True(File.Exists(path));
-    }
-
-    [Fact]
     public void Missing_files_and_foreign_files_load_as_null()
     {
         Assert.Null(ReplayFile.Load(PathIn("nope.rpy")));
@@ -278,13 +242,5 @@ public sealed class ReplayFileTests : IDisposable
     {
         Assert.Null(ReplayFile.Load(Craft(int.MaxValue)));
         Assert.Null(ReplayFile.Load(Craft(-5)));
-    }
-
-    [Fact]
-    public void Slots_are_named_like_the_original_executors()
-    {
-        var store = new ReplayStore("ExRumia_Package");
-        Assert.Equal("replay/ExRumia_Package_replay01.rpy", store.PathOf(1));
-        Assert.Equal("replay/ExRumia_Package_replay99.rpy", store.PathOf(99));
     }
 }

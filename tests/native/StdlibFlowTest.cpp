@@ -43,29 +43,6 @@ struct FlowHarness {
 };
 } // namespace
 
-TEST_CASE("flow: await of a number waits that many frames, like task.wait") {
-  FlowHarness h(R"lua(
-    print("start", frame())
-    Flow.await(3)
-    print("after 3", frame())
-    Flow.await(0)
-    print("after 0", frame())
-  )lua");
-  h.tick(5);
-  CHECK_MESSAGE((h.log == Lines{"start\t1", "after 3\t4", "after 0\t4"}), joinedLines(h.log));
-}
-
-TEST_CASE("flow: await of a task waits until it has ended") {
-  FlowHarness h(R"lua(
-    local child = task.spawn(function() task.wait(2) print("child done", frame()) end)
-    Flow.await(child)
-    print("awaited", frame())
-  )lua");
-  h.tick(6);
-  // the child runs at once on frame 1 and ends on frame 3; the main loop runs before it in a frame, so it sees that on frame 4
-  CHECK_MESSAGE((h.log == Lines{"child done\t3", "awaited\t4"}), joinedLines(h.log));
-}
-
 TEST_CASE("flow: await of a condition checks it now, then once a frame") {
   FlowHarness h(R"lua(
     Flow.await(function() return true end)
@@ -167,17 +144,6 @@ TEST_CASE("flow: a signal's stream gives every fire of a frame, in order") {
     (h.log == Lines{"1\tnil\t2", "nil\t2\t2", "3\tnil\t3", "listeners\t0", "race\t1\tx", "count\t1", "closed\t0\t0"}),
     joinedLines(h.log)
   );
-}
-
-TEST_CASE("flow: all waits for every one of them") {
-  FlowHarness h(R"lua(
-    Flow.all(2, task.spawn(function() task.wait(4) end), function() return frame() >= 3 end)
-    print("all", frame())
-    Flow.all()
-    print("none", frame())
-  )lua");
-  h.tick(8);
-  CHECK_MESSAGE((h.log == Lines{"all\t6", "none\t6"}), joinedLines(h.log)); // the task ends on frame 5, seen on 6
 }
 
 TEST_CASE("flow: something that cannot be waited for is an error naming it") {

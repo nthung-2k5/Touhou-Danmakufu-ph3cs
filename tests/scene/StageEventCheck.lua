@@ -1,6 +1,6 @@
 --@kind stage
 --@title Stage event check
---@text Test stage of stage_event_check: the listeners of the stage's events are given objects, not handles
+--@text Test stage of stage_event_check: the listeners of the stage's events are given objects, not handles; and a script can call the bomb
 
 -- Run by tests/collision/RunCollisionTest.cmake (stage_event_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
@@ -11,6 +11,7 @@ local Enemy = require("@std/enemy")
 local Item = require("@std/item")
 local Collider = require("@std/collider")
 local DS = require("@std/ds")
+local Enums = require("@std/enums")
 local Motion = require("@std/motion")
 
 local failed, passed = 0, 0
@@ -73,7 +74,36 @@ return {
     check("a Shot, with its members", by ~= nil and type(by.isDeleted), "boolean")
     if grazed then check("graze gives a shot, with its members", type(grazed.isDeleted), "boolean") end
 
+    -- The player's bomb called by a script, as the bomb key does. All within one frame, so the replay's own keys cannot bomb in between;
+    -- once the hit above is over, since a player who is down cannot bomb.
+    for _ = 1, 300 do
+      if player.state == Enums.PlayerState.Normal and not player.isSpellActive then break end
+      yield()
+    end
+    -- No bomb in stock: nothing happens
+    player.spell = 0
+    check("no bomb left: not called", player:callBomb(), false)
+    check("no bomb left: stock stays", player.spell, 0)
+    check("no bomb left: no spell", player.isSpellActive, false)
+
+    -- Bombing forbidden: not called, stock kept
+    player.spell = 3
+    player.forbidSpell = true
+    check("forbidden: not called", player:callBomb(), false)
+    check("forbidden: stock kept", player.spell, 3)
+    check("forbidden: no spell", player.isSpellActive, false)
+
+    -- Allowed: one bomb used and the spell starts
+    player.forbidSpell = false
+    check("allowed: called", player:callBomb(), true)
+    check("allowed: one bomb used", player.spell, 2)
+    check("allowed: the spell is active", player.isSpellActive, true)
+
+    -- A spell is going on: a second call does nothing
+    check("active: not called again", player:callBomb(), false)
+    check("active: stock kept", player.spell, 2)
+
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    while true do yield() end
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

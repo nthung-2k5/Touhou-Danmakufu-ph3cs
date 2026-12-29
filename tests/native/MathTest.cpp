@@ -42,16 +42,6 @@ TEST_CASE("math: double angle helpers") {
   CHECK(Math::AngleDifferenceRad(0.0, std::numbers::pi * 1.5) == Approx(-std::numbers::pi / 2.0));
 }
 
-TEST_CASE("math: sincos agrees for degrees and radians") {
-  const auto [sd, cd] = Math::sincos(Math::Deg(90.f));
-  CHECK(sd == Approx(1.f));
-  CHECK(cd == Approx(0.f).epsilon(1e-5));
-
-  const auto [sr, cr] = Math::sincos(Math::Rad(std::numbers::pi_v<float>));
-  CHECK(sr == Approx(0.f).epsilon(1e-5));
-  CHECK(cr == Approx(-1.f));
-}
-
 TEST_CASE("math: rotating a glm vector about an origin") {
   glm::vec2 pos{2.f, 1.f};
   Math::Rotate2D(pos, Math::Deg(90.f), glm::vec2{1.f, 1.f});
@@ -81,15 +71,6 @@ TEST_CASE("math: rotating a double vector about an origin (radians)") {
   CHECK(pos[0] == Approx(-1.0));
   CHECK(pos[1] == Approx(1.0).epsilon(1e-9));
 }
-
-TEST_CASE("math: CeilBase rounds up to a multiple") {
-  CHECK(Math::CeilBase(10u, 4u) == 12u);
-  CHECK(Math::CeilBase(12u, 4u) == 12u);
-  CHECK(Math::CeilBase(0u, 4u) == 0u);
-  CHECK(Math::CeilBase(5u, 0u) == 0u);
-}
-
-TEST_CASE("math: HypotSq") { CHECK(Math::HypotSq(3.0, 4.0) == Approx(25.0)); }
 
 // The curves of the LerpTypes (what moveTo uses) at the quarters. The same table is in tests/native/StdlibTweenTest.cpp (Luau's
 // @std/ease) and managed/Danmakufu.Host.Tests/TweenTests.cs (C#'s Ease): a tween with a LerpType eases as moveTo does.

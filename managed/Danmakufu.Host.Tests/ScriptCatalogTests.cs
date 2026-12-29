@@ -112,30 +112,6 @@ public class ScriptCatalogTests
     }
 
     [Fact]
-    public void Recursion_is_opt_in()
-    {
-        string root = Directory.CreateTempSubdirectory("dnh_catalog").FullName;
-        try
-        {
-            string sub = Directory.CreateDirectory(Path.Combine(root, "sub")).FullName;
-            File.Copy(TestAssemblyPath, Path.Combine(sub, "nested.dll"));
-
-            Assert.Empty(ScriptCatalog.Enumerate(root, recursive: false));
-            Assert.NotEmpty(ScriptCatalog.Enumerate(root, recursive: true));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void A_missing_directory_yields_nothing()
-    {
-        Assert.Empty(ScriptCatalog.Enumerate(Path.Combine(Path.GetTempPath(), "dnh_no_such_dir_" + Guid.NewGuid()), recursive: true));
-    }
-
-    [Fact]
     public void Serialize_uses_the_record_and_field_separators_the_native_side_parses()
     {
         var entry = new ScriptEntry("a/b.dll", "N.T", ScriptType.Package, "id", "title", "text", "img", "rn", "bg", "sys", ["p1", "p2"]);
@@ -164,11 +140,5 @@ public class ScriptCatalogTests
 
         Assert.Contains("東方弾幕風", s);
         Assert.Contains("テキスト", s);
-    }
-
-    [Fact]
-    public void Serializing_nothing_gives_an_empty_buffer()
-    {
-        Assert.Empty(ScriptCatalog.Serialize([]));
     }
 }

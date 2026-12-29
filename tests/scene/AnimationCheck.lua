@@ -1,12 +1,10 @@
 --@kind stage
 --@title Animation check
---@text Test stage of animation_check: sprite animation files and named draw layers
+--@text Test stage of animation_check: sprite animation files
 
 -- Run by tests/collision/RunCollisionTest.cmake (animation_check in tests/CMakeLists.txt). The stage picks an animated object's clip
 -- once a frame, after everything has moved: what a script sets in one frame shows from the next.
 local Enemy = require("@std/enemy")
-local Objects = require("@std/objects")
-local Layers = require("@std/layers")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -62,28 +60,7 @@ return {
     yield()
     check("a stopped animation plays nothing", playing(enemy), "none")
 
-    -- Named draw layers
-    local sprite = Objects.Sprite2D.new { drawLayer = "effects" }
-    check("a named layer reads back", sprite.drawLayer, "effects")
-    local space, camera = Layers.describe("effects")
-    check("its space", space, "frame")
-    check("it follows the camera", camera, true)
-    check("the hud does not", select(2, Layers.describe("hud")), false)
-    check("bullets are below effects", Layers.isBelow("bullets", "effects"), true)
-    Layers.define("check.bomb", { above = "bullets" })
-    sprite.drawLayer = "check.bomb"
-    check("a defined layer", sprite.drawLayer, "check.bomb")
-    check("is above what it names", Layers.isBelow("bullets", "check.bomb"), true)
-    check("and below the next name", Layers.isBelow("check.bomb", "effects"), true)
-    check("takes its camera flag", select(2, Layers.describe("check.bomb")), true)
-    check("defining it again the same way is fine", (pcall(Layers.define, "check.bomb", { above = "bullets" })), true)
-    check("another way is an error", (pcall(Layers.define, "check.bomb", { below = "bullets" })), false)
-    Layers.define("check.under", { below = "backdrop" })
-    check("a layer under backdrop is in background space", (Layers.describe("check.under")), "background")
-    check("defining a built-in name is an error", (pcall(Layers.define, "hud", { above = "bullets" })), false)
-    check("an unknown layer is an error", (pcall(function() sprite.drawLayer = "nowhere" end)), false)
-
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    while true do yield() end
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

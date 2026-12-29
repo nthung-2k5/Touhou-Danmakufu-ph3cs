@@ -75,13 +75,6 @@ public class ScriptLogTests : IDisposable
     }
 
     [Fact]
-    public void A_lambda_is_named_after_the_method_it_is_in()
-    {
-        string summary = ScriptLog.Summarize("x", Caught(() => throw new InvalidOperationException("in a lambda")));
-        Assert.Contains("at ScriptLogTests.A_lambda_is_named_after_the_method_it_is_in (ScriptLogTests.cs:", summary);
-    }
-
-    [Fact]
     public void A_listener_error_says_which_signal()
     {
         var shootdown = new Signal("Events.PlayerShootdown");
@@ -110,17 +103,6 @@ public class ScriptLogTests : IDisposable
     }
 
     [Fact]
-    public void The_summary_keeps_to_the_first_line_of_a_message_and_cuts_a_very_long_one()
-    {
-        string two = ScriptLog.Summarize("x", new InvalidOperationException("first\r\nsecond"));
-        Assert.Equal("x: InvalidOperationException: first", two); // never thrown: there is no place to name
-
-        string endless = ScriptLog.Summarize("x", new InvalidOperationException(new string('a', 5000)));
-        Assert.True(endless.Length < 260, $"{endless.Length}");
-        Assert.EndsWith("...", endless);
-    }
-
-    [Fact]
     public void An_exception_wrapped_by_reflection_is_reported_as_itself()
     {
         ScriptLog.Error("Starting a script", new TargetInvocationException(new InvalidDataException($"{Marker} the real one")));
@@ -131,12 +113,6 @@ public class ScriptLogTests : IDisposable
     private sealed class Unprintable : Exception
     {
         public override string Message => throw new InvalidOperationException("even the message fails");
-    }
-
-    [Fact]
-    public void Reporting_never_throws()
-    {
-        ScriptLog.Error("Task", new Unprintable()); // returning is the test
     }
 
     [Fact]

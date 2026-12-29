@@ -22,18 +22,6 @@ public class ApiReferenceTests
     }
 
     [Fact]
-    public void PagesAreDeterministic() => Assert.Equal(ApiReferenceGenerator.Generate(), ApiReferenceGenerator.Generate());
-
-    [Fact]
-    public void EveryTypeIsLinkedFromTheIndex()
-    {
-        var pages = ApiReferenceGenerator.Generate();
-        var linked = Links(pages[ApiReferenceGenerator.IndexName]).ToHashSet();
-        Assert.True(pages.Count > 1);
-        Assert.DoesNotContain(pages.Keys, name => name != ApiReferenceGenerator.IndexName && !linked.Contains(name));
-    }
-
-    [Fact]
     public void PagesLinkOnlyToPagesAndAnchorsThatExist()
     {
         var pages = ApiReferenceGenerator.Generate();

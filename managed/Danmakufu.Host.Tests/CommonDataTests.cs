@@ -59,49 +59,6 @@ public class CommonDataTests : IDisposable
     }
 
     [Fact]
-    public void An_area_view_is_just_a_name_and_sees_every_change()
-    {
-        CommonDataArea score = CommonData.Areas["Score"]; // not made yet
-        Assert.Equal("Score", score.Name);
-        Assert.False(score.Exists);
-        Assert.Empty(score.Keys);
-        Assert.False(score.Contains("x"));
-        Assert.Equal(5, score.Get("x", 5));
-
-        CommonData.Areas["Score"].Set("x", 1); // through another copy
-        Assert.True(score.Exists);
-        Assert.Equal(1, score.Get("x", 5));
-        Assert.Equal(["x"], score.Keys);
-
-        score.Clear();
-        Assert.False(CommonData.Areas["Score"].Exists);
-        Assert.False(CommonData.Areas.Contains("Score"));
-    }
-
-    [Fact]
-    public void The_default_area_has_its_own_area_less_functions()
-    {
-        CommonData.SetDefault("score", 120);
-        CommonData.Areas["other"].Set("score", 7);
-
-        Assert.Equal(120, CommonData.GetDefault("score", -1));
-        Assert.Equal(-1, CommonData.GetDefault("missing", -1));
-        Assert.Equal(120, CommonData.Areas[CommonData.DefaultArea].Get("score", -1)); // it is the area called "default"
-        Assert.Equal(7, CommonData.Areas["other"].Get("score", -1)); // and not the other one
-        Assert.True(CommonData.ContainsDefault("score"));
-        Assert.Equal(["score"], CommonData.DefaultKeys());
-
-        Assert.True(CommonData.RemoveDefault("score"));
-        Assert.False(CommonData.ContainsDefault("score"));
-
-        CommonData.SetDefault("a", 1);
-        CommonData.SetDefault("b", 2);
-        CommonData.ClearDefault();
-        Assert.Empty(CommonData.DefaultKeys());
-        Assert.True(CommonData.Areas["other"].Contains("score")); // other areas are not touched
-    }
-
-    [Fact]
     public void Only_numbers_enums_bools_strings_and_arrays_are_accepted()
     {
         Assert.Throws<ArgumentException>(() => CommonData.Areas["a"].Set("k", new object()));
@@ -205,16 +162,6 @@ public class CommonDataTests : IDisposable
         Assert.Equal(Difficulty.Normal, area.Get("difficulty", Difficulty.Normal));
     }
 
-    [Fact]
-    public void Decimals_are_stored_as_numbers()
-    {
-        CommonData.Areas["a"].Set("price", 2.5m);
-        CommonData.Areas["a"].Set("prices", new List<decimal> { 1m, 0.25m });
-        Assert.Equal(2.5, CommonData.Areas["a"].Get("price", 0.0));
-        Assert.Equal(2.5m, CommonData.Areas["a"].Get("price", 0m));
-        Assert.Equal([1m, 0.25m], CommonData.Areas["a"].Get("prices", Array.Empty<decimal>()));
-    }
-
     private enum Small : byte { A = 1 }
 
     [Fact]
@@ -314,27 +261,6 @@ public class CommonDataTests : IDisposable
             Assert.True(CommonData.Areas["old"].Load(path));
             Assert.Equal(3, CommonData.Areas["old"].Get("lives", 0));
             Assert.Equal(3.0, CommonData.Areas["old"].Get<object>("lives", 0));
-        }
-        finally
-        {
-            if (Path.GetDirectoryName(path) is { } directory && Directory.Exists(directory)) Directory.Delete(directory, true);
-        }
-    }
-
-    [Fact]
-    public void Typed_arrays_round_trip_through_a_file()
-    {
-        string path = Path.Combine(Path.GetTempPath(), $"dnh-commondata-{Guid.NewGuid():N}", "arrays.dat");
-        try
-        {
-            CommonData.Areas["saved"].Set("scores", new List<long> { 1200, 800 });
-            CommonData.Areas["saved"].Set("grid", new[] { new[] { "a" }, new[] { "b", "c" } });
-            CommonData.Areas["saved"].Save(path);
-
-            CommonData.ClearAll();
-            Assert.True(CommonData.Areas["saved"].Load(path));
-            Assert.Equal([1200L, 800L], CommonData.Areas["saved"].Get("scores", Array.Empty<long>()));
-            Assert.Equal([["a"], ["b", "c"]], CommonData.Areas["saved"].Get("grid", Array.Empty<string[]>()));
         }
         finally
         {

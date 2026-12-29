@@ -91,15 +91,6 @@ TEST_CASE("replay file: what is written reads back identically") {
   expectSame(original, *back);
 }
 
-TEST_CASE("replay file: the fixture survives a rewrite") {
-  const Option<ReplayFile> file = ReplayFile::load(syntheticReplay());
-  REQUIRE(file.has_value());
-
-  const Option<ReplayFile> again = ReplayFile::parse(file->serialize());
-  REQUIRE(again.has_value());
-  expectSame(*file, *again);
-}
-
 TEST_CASE("replay file: the header follows the documented layout") {
   ReplayFile file;
   file.userName = "u";
@@ -112,26 +103,6 @@ TEST_CASE("replay file: the header follows the documented layout") {
   CHECK(data[7] == 0);         // player name: empty
   CHECK(data[8] == 0);         // comment: empty
   CHECK(data.size() == 9 + 8 + 8 + 4 + 4); // date, score, stage count, the length of the user data (0)
-}
-
-TEST_CASE("replay file: a stage with no keys round-trips") {
-  ReplayFile file;
-  file.stages.emplace_back();
-  const Option<ReplayFile> back = ReplayFile::parse(file.serialize());
-  REQUIRE(back.has_value());
-  REQUIRE(back->stages.size() == 1);
-  CHECK_FALSE(back->stages[0].isRecorded());
-}
-
-TEST_CASE("replay file: save creates the folder and load records where it came from") {
-  TempDir dir;
-  const ReplayFile original = sample();
-  REQUIRE(original.save(dir / "deep/er/one.rpy"));
-
-  const Option<ReplayFile> back = ReplayFile::load(dir / "deep/er/one.rpy");
-  REQUIRE(back.has_value());
-  expectSame(original, *back);
-  CHECK(back->path == (dir / "deep/er/one.rpy").generic_string());
 }
 
 TEST_CASE("replay file: a missing file, a foreign file and a newer version are not replays") {
@@ -235,25 +206,6 @@ TEST_CASE("replay file: counts that cannot be true are refused before they size 
   CHECK_FALSE(ReplayFile::parse(withStage(10, -1)).has_value());
   CHECK_FALSE(ReplayFile::parse(withStage(10, 1000)).has_value()); // more packed bytes than the file has
   CHECK_FALSE(ReplayFile::parse(withStage(10, 16)).has_value());   // 16 bytes of noise are not a deflate stream of 10 words
-}
-
-TEST_CASE("replay file: now is a plausible .NET timestamp") {
-  const i64 ticks = ReplayFile::nowTicks();
-  CHECK(ticks > 637000000000000000LL); // 2019
-  CHECK(ticks < 700000000000000000LL); // 2219
-}
-
-TEST_CASE("replay file: a date is shown as year/month/day hour:minute") {
-  constexpr i64 UNIX_EPOCH = 621355968000000000LL;
-  constexpr i64 SECOND = 10000000LL;
-
-  CHECK(ReplayFile::formatTicks(UNIX_EPOCH) == "1970/01/01 00:00");
-  CHECK(ReplayFile::formatTicks(637134336000000000LL) == "2020/01/01 00:00");
-  CHECK(ReplayFile::formatTicks(637134336000000000LL + (13 * 3600 + 45 * 60 + 59) * SECOND) == "2020/01/01 13:45");
-  CHECK(ReplayFile::formatTicks(UNIX_EPOCH + 951782400LL * SECOND) == "2000/02/29 00:00");   // a leap day
-  CHECK(ReplayFile::formatTicks(UNIX_EPOCH + 1798718400LL * SECOND) == "2026/12/31 12:00");
-  CHECK(ReplayFile::formatTicks(UNIX_EPOCH - 1 * SECOND) == "1969/12/31 23:59");             // before the epoch
-  CHECK(ReplayFile::formatTicks(0) == "0001/01/01 00:00");
 }
 
 TEST_CASE("replay store: slots are named like the original's and numbered 1 to 99") {

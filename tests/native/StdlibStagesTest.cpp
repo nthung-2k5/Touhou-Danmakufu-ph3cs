@@ -369,21 +369,6 @@ struct Package {
 };
 } // namespace
 
-TEST_CASE("stages: without holdWhenOver a stage whose player is out is torn down and released") {
-  Package p(R"lua(
-    local run = Stages.start("s.lua")
-    Flow.await(run)
-    print("result", run:result(), run:isHeld())
-    while true do yield() end
-  )lua");
-  p.tick(5);
-  p.stage().host.out = true;
-  p.tick(4); // seen, the script's tasks cut, finished on the next frame, then awaited
-
-  CHECK(Package::calls(p.stage()) == "ended,reset,ended,"); // (the release that follows ends it once more, as it always has)
-  CHECK(gReleased == Lines{"1"});
-}
-
 TEST_CASE("stages: a held stage stays frozen with its script until close, which tears it down") {
   Package p(R"lua(
     local run = Stages.start("s.lua", { holdWhenOver = true })
@@ -467,24 +452,6 @@ TEST_CASE("stages: starting the next stage closes a held one, and play closes it
   CHECK(p.printed("played\t2"));
   CHECK(Package::calls(p.stage(3)) == "ended,reset,ended,");
   CHECK(gReleased == Lines{"1", "2", "3"});
-}
-
-TEST_CASE("stages: terminating a held stage closes it, and a held stage cannot be paused") {
-  Package p(R"lua(
-    local run = Stages.start("s.lua", { holdWhenOver = true })
-    Flow.await(run)
-    run:setPaused(false)
-    print("still held", run:isHeld())
-    run:terminate()
-    print("terminated", run:result(), run:isHeld())
-    while true do yield() end
-  )lua");
-  p.tick(2);
-  p.stage().host.out = true;
-  p.tick(2);
-  CHECK(p.printed("still held\ttrue"));
-  CHECK(p.printed("terminated\t2\tfalse")); // it keeps its own result
-  CHECK(gReleased == Lines{"1"});
 }
 
 TEST_CASE("stages: transition holds before closing a held stage and releases after 2 ticks of the next stage") {

@@ -133,6 +133,6 @@ return {
     check("a deleted primitive's vertex", tube.positions[1], nil)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    while true do yield() end
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

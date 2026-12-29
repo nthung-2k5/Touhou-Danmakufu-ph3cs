@@ -87,6 +87,6 @@ return {
     end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    while true do yield() end
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

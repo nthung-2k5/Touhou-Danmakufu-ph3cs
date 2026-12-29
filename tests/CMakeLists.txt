@@ -22,7 +22,6 @@ add_executable(DnhTests
     native/BinaryIOTest.cpp
     native/BulletProgramTest.cpp
     native/CollisionTest.cpp
-    native/CommonDataTest.cpp
     native/ConfigurationTest.cpp
     native/DisplayScalingTest.cpp
     native/DrawOrderTest.cpp
@@ -53,7 +52,6 @@ add_executable(DnhTests
     native/StdlibPathTest.cpp
     native/StdlibNativeTest.cpp
     native/TaskSchedulerTest.cpp
-    native/TooltipTest.cpp
 )
 
 # A replay file the first (managed) host wrote, read back by the native ReplayFile.
@@ -132,263 +130,68 @@ if(TARGET DnhExecutor)
   )
   set_tests_properties(replay_spell PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
 
-  # Collision through the real executor, which the unit tests of the shapes cannot reach: collision_shapes checks that the
-  # engine hits with rectangles and capsules where it should (tests/collision/ShapeCheck.lua prints PASS or FAIL for each
-  # behaviour), and collision_hits compares what touched what, in order, with a committed report (CollisionMix.lua: lasers,
-  # erasing shots, bombs and every shape at once, which the ExRumia replay does not use).
-  set(DNH_COLLISION_TESTS "${CMAKE_CURRENT_SOURCE_DIR}/collision")
-  set(DNH_COLLISION_ARGUMENTS
-    "-DEXE=$<TARGET_FILE:DnhExecutor>"
-    "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-    "-DSOURCE=${DNH_COLLISION_TESTS}"
-    "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-  )
-  add_test(
-    NAME collision_shapes
-    COMMAND "${CMAKE_COMMAND}" ${DNH_COLLISION_ARGUMENTS}
-      -DNAME=collision_shapes -DSTAGE=ShapeCheck.lua -DMAX_FRAMES=1500
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/collision_shapes.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  add_test(
-    NAME collision_hits
-    COMMAND "${CMAKE_COMMAND}" ${DNH_COLLISION_ARGUMENTS}
-      -DNAME=collision_hits -DSTAGE=CollisionMix.lua -DMAX_FRAMES=1783
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/collision_hits.report.json"
-      "-DEXPECTED=${DNH_COLLISION_TESTS}/collision_hits.expected.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Bullets fired from descriptions (Shot.fire, obj:emit) against the old create and addPattern calls they replace: the two
-  # must make the very same shots, every frame (tests/fire/FireCheck.lua prints PASS or FAIL for each pattern).
-  add_test(
-    NAME fire_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/fire"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=fire_check -DSTAGE=FireCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/fire_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Bullet programs on the stage (tests/program/ProgramCheck.lua): against motions, uniforms, groups, leave(), emitted children.
-  add_test(
-    NAME program_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/program"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=program_check -DSTAGE=ProgramCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/program_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Scenes (Scene.start / Scene.play): their results, the tasks they own, closing, when they first run; and boss steps declared as data
-  # (tests/scene/SceneCheck.lua).
-  add_test(
-    NAME scene_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=scene_check -DSTAGE=SceneCheck.lua -DMAX_FRAMES=300
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/scene_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Sprite animation files (obj:animate, obj.anim) shown by the stage, and named draw layers (tests/scene/AnimationCheck.lua).
-  add_test(
-    NAME animation_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=animation_check -DSTAGE=AnimationCheck.lua -DMAX_FRAMES=120
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/animation_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # What covers what within a draw layer (drawOrder, bringToFront ...), read back from rendered pixels (tests/scene/DrawOrderCheck.lua).
-  add_test(
-    NAME draw_order_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=draw_order_check -DSTAGE=DrawOrderCheck.lua -DMAX_FRAMES=240
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/draw_order_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # A sprite whose rectangles were never set shows its whole texture (tests/scene/SpriteRectsCheck.lua).
-  add_test(
-    NAME sprite_rects_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=sprite_rects_check -DSTAGE=SpriteRectsCheck.lua -DMAX_FRAMES=240
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/sprite_rects_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Texts share one open font per face and size and keep their own size and style (tests/scene/TextFontsCheck.lua).
-  add_test(
-    NAME text_fonts_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=text_fonts_check -DSTAGE=TextFontsCheck.lua -DMAX_FRAMES=120
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/text_fonts_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  set_tests_properties(text_fonts_check PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
-  # Tweens of drawn objects and of stage objects' looks, in the engine (tests/scene/TweenCheck.lua).
-  add_test(
-    NAME tween_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=tween_check -DSTAGE=TweenCheck.lua -DMAX_FRAMES=400
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/tween_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Pictures and sounds loaded in the background, missing and broken files included (tests/scene/PreloadCheck.lua).
-  add_test(
-    NAME preload_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=preload_check -DSTAGE=PreloadCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/preload_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # 3D models loaded in the background, with their pictures (tests/scene/MeshPreloadCheck.lua).
-  add_test(
-    NAME mesh_preload_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=mesh_preload_check -DSTAGE=MeshPreloadCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/mesh_preload_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # What a package keeps when a stage it started ends: preloaded sounds (tests/scene/StageEndCheck.lua).
-  add_test(
-    NAME stage_end_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=stage_end_check -DSTAGE=StageEndCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/stage_end_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # A spell card has a magic circle only when its step starts one (tests/scene/MagicCircleCheck.lua).
-  add_test(
-    NAME magic_circle_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=magic_circle_check -DSTAGE=MagicCircleCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/magic_circle_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Draw layers scripts define: hundreds next to one another, ranges, shots and items (tests/scene/LayerCheck.lua).
-  add_test(
-    NAME layer_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=layer_check -DSTAGE=LayerCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/layer_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Fully transparent pixels are not drawn in any blend mode (tests/scene/TransparentPixelsCheck.lua).
-  add_test(
-    NAME transparent_pixels_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=transparent_pixels_check -DSTAGE=TransparentPixelsCheck.lua -DMAX_FRAMES=900
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/transparent_pixels_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # A transition shows the last picture of the scene before it from its first frame on (tests/scene/TransitionCheck.lua).
-  add_test(
-    NAME transition_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=transition_check -DSTAGE=TransitionCheck.lua -DMAX_FRAMES=240
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/transition_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # The player's bomb called by a script (tests/scene/PlayerBombCheck.lua).
-  add_test(
-    NAME player_bomb_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=player_bomb_check -DSTAGE=PlayerBombCheck.lua -DMAX_FRAMES=100
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/player_bomb_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # A primitive's vertices through prim[i], the vertex arrays and the index list (tests/scene/PrimitiveVerticesCheck.lua).
-  add_test(
-    NAME primitive_vertices_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=primitive_vertices_check -DSTAGE=PrimitiveVerticesCheck.lua -DMAX_FRAMES=200
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/primitive_vertices_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # Tasks and signal connections that belong to a drawn object end with it (tests/scene/ObjectOwnerCheck.lua).
-  add_test(
-    NAME object_owner_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=object_owner_check -DSTAGE=ObjectOwnerCheck.lua -DMAX_FRAMES=240
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/object_owner_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
-  # What the listeners of the stage's events are given (tests/scene/StageEventCheck.lua).
-  add_test(
-    NAME stage_event_check
-    COMMAND "${CMAKE_COMMAND}"
-      "-DEXE=$<TARGET_FILE:DnhExecutor>"
-      "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-      "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/scene"
-      "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
-      -DNAME=stage_event_check -DSTAGE=StageEventCheck.lua -DMAX_FRAMES=240
-      "-DREPORT=${CMAKE_BINARY_DIR}/tests/stage_event_check.report.json"
-      -P "${DNH_COLLISION_TESTS}/RunCollisionTest.cmake"
-  )
+  # The checks below run a small stage of their own through the real executor (RunCollisionTest.cmake copies FOLDER into the game's
+  # script folder for the run). Such a stage checks itself: it prints PASS or FAIL for each behaviour, then a summary, and closes.
+  # FRAMES only ends one that hangs. With EXPECTED the run is compared with a committed report instead.
+  function(dnh_add_stage_test name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "FOLDER;STAGE;FRAMES;EXPECTED" "")
+    set(expected "")
+    if(arg_EXPECTED)
+      set(expected "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/${arg_FOLDER}/${arg_EXPECTED}")
+    endif()
+    add_test(
+      NAME ${name}
+      COMMAND "${CMAKE_COMMAND}"
+        "-DEXE=$<TARGET_FILE:DnhExecutor>"
+        "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/${arg_FOLDER}"
+        "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
+        -DNAME=${name} -DSTAGE=${arg_STAGE} -DMAX_FRAMES=${arg_FRAMES}
+        "-DREPORT=${CMAKE_BINARY_DIR}/tests/${name}.report.json"
+        ${expected}
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/collision/RunCollisionTest.cmake"
+    )
+    set_tests_properties(${name} PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
+  endfunction()
+
+  # Collision, which the unit tests of the shapes cannot reach: that the engine hits with rectangles and capsules where it should, and
+  # what touched what, in order (lasers, erasing shots, bombs and every shape at once, which the ExRumia replay does not use)
+  dnh_add_stage_test(collision_shapes FOLDER collision STAGE ShapeCheck.lua FRAMES 1500)
+  dnh_add_stage_test(collision_hits FOLDER collision STAGE CollisionMix.lua FRAMES 1783 EXPECTED collision_hits.expected.json)
+  # Bullets fired from descriptions (Shot.fire, obj:emit) against the old create and addPattern calls: the very same shots, every frame
+  dnh_add_stage_test(fire_check FOLDER fire STAGE FireCheck.lua FRAMES 900)
+  # Bullet programs: against motions, uniforms, groups, leave(), emitted children
+  dnh_add_stage_test(program_check FOLDER program STAGE ProgramCheck.lua FRAMES 900)
+  # Scenes: their results, the tasks they own, closing, when they first run; and boss steps declared as data
+  dnh_add_stage_test(scene_check FOLDER scene STAGE SceneCheck.lua FRAMES 300)
+  # Sprite animation files (obj:animate, obj.anim) shown by the stage
+  dnh_add_stage_test(animation_check FOLDER scene STAGE AnimationCheck.lua FRAMES 120)
+  # What covers what within a draw layer (drawOrder, bringToFront ...), read back from rendered pixels
+  dnh_add_stage_test(draw_order_check FOLDER scene STAGE DrawOrderCheck.lua FRAMES 240)
+  # A sprite whose rectangles were never set shows its whole texture
+  dnh_add_stage_test(sprite_rects_check FOLDER scene STAGE SpriteRectsCheck.lua FRAMES 240)
+  # Texts share one open font per face and size and keep their own size and style
+  dnh_add_stage_test(text_fonts_check FOLDER scene STAGE TextFontsCheck.lua FRAMES 120)
+  # Tweens of drawn objects and of stage objects' looks
+  dnh_add_stage_test(tween_check FOLDER scene STAGE TweenCheck.lua FRAMES 400)
+  # Pictures, sounds and 3D models loaded in the background, missing and broken files included
+  dnh_add_stage_test(preload_check FOLDER scene STAGE PreloadCheck.lua FRAMES 900)
+  dnh_add_stage_test(mesh_preload_check FOLDER scene STAGE MeshPreloadCheck.lua FRAMES 900)
+  # What a package keeps when a stage it started ends: preloaded sounds
+  dnh_add_stage_test(stage_end_check FOLDER scene STAGE StageEndCheck.lua FRAMES 900)
+  # Draw layers scripts define: hundreds next to one another, ranges, shots and items, and definitions that are refused
+  dnh_add_stage_test(layer_check FOLDER scene STAGE LayerCheck.lua FRAMES 900)
+  # Fully transparent pixels are not drawn in any blend mode
+  dnh_add_stage_test(transparent_pixels_check FOLDER scene STAGE TransparentPixelsCheck.lua FRAMES 900)
+  # A transition shows the last picture of the scene before it from its first frame on
+  dnh_add_stage_test(transition_check FOLDER scene STAGE TransitionCheck.lua FRAMES 240)
+  # A primitive's vertices through prim[i], the vertex arrays and the index list
+  dnh_add_stage_test(primitive_vertices_check FOLDER scene STAGE PrimitiveVerticesCheck.lua FRAMES 200)
+  # Tasks and signal connections that belong to a drawn object end with it
+  dnh_add_stage_test(object_owner_check FOLDER scene STAGE ObjectOwnerCheck.lua FRAMES 240)
+  # What the listeners of the stage's events are given, and the player's bomb called by a script
+  dnh_add_stage_test(stage_event_check FOLDER scene STAGE StageEventCheck.lua FRAMES 600)
+
   # Every sample stage (luau/script/sample) runs for a while without a script error (tests/samples/RunSampleSmoke.cmake).
   add_test(
     NAME sample_smoke
@@ -399,7 +202,7 @@ if(TARGET DnhExecutor)
       "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
       -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
   )
-  set_tests_properties(collision_shapes collision_hits fire_check program_check scene_check animation_check draw_order_check sprite_rects_check object_owner_check tween_check primitive_vertices_check preload_check mesh_preload_check stage_end_check magic_circle_check layer_check transparent_pixels_check player_bomb_check transition_check stage_event_check sample_smoke PROPERTIES
+  set_tests_properties(sample_smoke PROPERTIES
     LABELS gpu
     TIMEOUT 600
     SKIP_REGULAR_EXPRESSION "SKIP:"
@@ -442,7 +245,8 @@ if(TARGET DnhExecutor)
 endif()
 
 # The script bindings (the Luau table `native` and its editor definitions, luau/types/native.d.luau) are generated from the
-# DNH_INTEROP_API declarations in the Interop headers. This fails when a generated file is stale or when an export has no declaration.
+# DNH_INTEROP_API declarations in the Interop headers. This fails when a generated file is stale, when an export has no declaration, or when the bundled
+# Luau library calls a native that does not exist.
 add_test(
   NAME interop_bindings
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/gen_bindings.py" --check

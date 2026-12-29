@@ -44,5 +44,6 @@ return {
     check("... and is read again when asked for", Sound.preloadAsync(background):isDone(), false)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
+    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

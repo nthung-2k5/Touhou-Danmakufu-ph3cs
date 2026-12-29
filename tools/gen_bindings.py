@@ -14,8 +14,9 @@ writes
 so a signature exists in one place only and cannot drift.
 
     gen_bindings.py            rewrite the generated files, and delete the reference pages of modules that are gone
-    gen_bindings.py --check    fail if a generated file is out of date or left over, if an export is defined without a declaration, or if a
-                               library function in luau/types/std has no --- comment
+    gen_bindings.py --check    fail if a generated file is out of date or left over, if an export is defined without a declaration, if
+                               luau/script/stdlib calls a native that does not exist, or if a library function in luau/types/std has
+                               no --- comment
                                (used by the `interop_bindings` test)
 
 Every declaration has to fit on its own: `DNH_INTEROP_API <type> <Name>(<params>);`, with a comment before it rather than
@@ -805,6 +806,17 @@ def undeclared_definitions(declared: set[str]) -> list[str]:
     return found
 
 
+def unknown_natives(declared: set[str]) -> list[str]:
+    """Natives the bundled Luau library calls that no header declares: a wrapper with a misspelt one fails only when a script uses it."""
+    found = []
+    for path in sorted(DS_SOURCE.parent.rglob("*.lua")):
+        for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+            for name in re.findall(r"\bnative\.(\w+)", line):
+                if name not in declared:
+                    found.append(f"{path.relative_to(ROOT).as_posix()}:{number}: native.{name} does not exist")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="verify instead of writing")
@@ -822,7 +834,8 @@ def main() -> int:
     leftovers = leftover_api_docs({path for path, _ in outputs})
 
     if args.check:
-        problems = undeclared_definitions({fn.name for fn in functions}) + undocumented_functions()
+        declared = {fn.name for fn in functions}
+        problems = undeclared_definitions(declared) + unknown_natives(declared) + undocumented_functions()
         for path, text in outputs:
             current = path.read_text(encoding="utf-8") if path.exists() else ""
             if current.replace("\r\n", "\n") != text:

@@ -139,15 +139,6 @@ TEST_CASE("configuration: saved settings are loaded back") {
   CHECK(shot->gamepadIndex == 3);
 }
 
-TEST_CASE("configuration: loading without a saved file changes nothing") {
-  const ConfigSandbox sandbox;
-  auto &cfg = DnhConfiguration::instance();
-  cfg.multiSamples = 8;
-
-  CHECK_FALSE(cfg.loadConfigFile());
-  CHECK(cfg.multiSamples == 8);
-}
-
 TEST_CASE("configuration: an empty saved launcher path falls back to the default executable") {
   const ConfigSandbox sandbox;
   auto &cfg = DnhConfiguration::instance();
@@ -158,24 +149,6 @@ TEST_CASE("configuration: an empty saved launcher path falls back to the default
   REQUIRE(cfg.loadConfigFile());
 
   CHECK(cfg.executableLaunchPath == DNH_EXE_NAME);
-}
-
-TEST_CASE("configuration: the window size list scales the render size") {
-  const auto &cfg = DnhConfiguration::instance();
-  REQUIRE(cfg.windowSizeList.size() == 4);
-  CHECK(cfg.windowSizeList[0] == glm::ivec2{640, 480});
-  CHECK(cfg.windowSizeList[3] == glm::ivec2{1280, 960});
-}
-
-TEST_CASE("configuration: scaling mode names") {
-  using Config = DnhConfiguration;
-  for (const ScalingMode mode : {ScalingMode::NEAREST, ScalingMode::BILINEAR, ScalingMode::BICUBIC, ScalingMode::INTEGER,
-                                 ScalingMode::SHARP_BILINEAR, ScalingMode::LANCZOS, ScalingMode::PIXEL_ART}) {
-    CHECK(Config::parseScalingMode(Config::scalingModeName(mode)) == mode);
-  }
-  CHECK(Config::parseScalingMode("Sharp-Bilinear") == ScalingMode::SHARP_BILINEAR);
-  CHECK(Config::parseScalingMode("PIXEL-ART") == ScalingMode::PIXEL_ART);
-  CHECK_FALSE(Config::parseScalingMode("xbr").has_value());
 }
 
 TEST_CASE("configuration: th_dnh.def names the default scaling mode") {

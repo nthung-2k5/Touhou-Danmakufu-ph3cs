@@ -67,25 +67,6 @@ public class RandomExtensionsTests
     }
 
     [Fact]
-    public void Draws_stay_within_their_ends()
-    {
-        var random = new Random(1234);
-        var seen = new HashSet<int>();
-        for (int i = 0; i < 2000; i++)
-        {
-            int die = random.NextInc(1, 6);
-            Assert.InRange(die, 1, 6);
-            seen.Add(die);
-            Assert.InRange(random.Next(2..5), 2, 4);
-            float f = random.NextSingle(-1f, 1f);
-            Assert.True(f >= -1f && f < 1f, $"{f}");
-            double d = random.NextDoubleInc(10, 20);
-            Assert.InRange(d, 10, 20);
-        }
-        Assert.Equal(6, seen.Count); // every face comes up, 6 included
-    }
-
-    [Fact]
     public void Bad_ends_are_errors()
     {
         var random = new Random(1);

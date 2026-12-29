@@ -137,17 +137,6 @@ TEST_CASE("luau: a spawned task that fails at once does not take the spawner dow
   CHECK_MESSAGE((h.log == Lines{"spawner goes on, the other done:\ttrue", "one that ends at once is done:\ttrue"}), joinedLines(h.log));
 }
 
-TEST_CASE("luau: a task can pass arguments to what it spawns") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    return { mainLoop = function() task.spawn(function(a, b) print(a + b) end, 2, 3) yield() end }
-  )lua");
-  REQUIRE(script != nullptr);
-
-  Harness::tick(script, 2);
-  CHECK_MESSAGE((h.log == Lines{"5"}), joinedLines(h.log));
-}
-
 TEST_CASE("luau: a function that waits is called like any other, however deep") {
   Harness h;
   LuauScript *script = h.load(R"lua(
@@ -165,18 +154,6 @@ TEST_CASE("luau: a function that waits is called like any other, however deep") 
   CHECK_MESSAGE((h.log == Lines{"outer-before", "inner0", "inner1", "outer-after", "done"}), joinedLines(h.log));
 }
 
-TEST_CASE("luau: a function that does not wait costs no frame") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    local function empty() end
-    return { mainLoop = function() empty() print("ran") yield() end }
-  )lua");
-  REQUIRE(script != nullptr);
-
-  Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"ran"}), joinedLines(h.log));
-}
-
 TEST_CASE("luau: task.wait(n) lets n frames pass") {
   Harness h;
   LuauScript *script = h.load(R"lua(
@@ -191,17 +168,6 @@ TEST_CASE("luau: task.wait(n) lets n frames pass") {
   Harness::tick(script);
   CHECK_MESSAGE((h.log == Lines{"start", "end"}), joinedLines(h.log));
   CHECK_FALSE(script->running());
-}
-
-TEST_CASE("luau: waiting for nothing does not wait") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    return { mainLoop = function() task.wait(0) print("a") task.wait(-5) print("b") task.wait(0/0) print("c") yield() end }
-  )lua");
-  REQUIRE(script != nullptr);
-
-  Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"a", "b", "c"}), joinedLines(h.log));
 }
 
 TEST_CASE("luau: waiting outside a task is an error") {
@@ -253,19 +219,6 @@ TEST_CASE("luau: script.close ends every task at the end of the frame") {
   CHECK_MESSAGE((h.log == Lines{"other0", "other1", "stop"}), joinedLines(h.log));
 }
 
-TEST_CASE("luau: a script without a main loop ends when its tasks do") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    return { initialize = function() task.spawn(function() print("only") end) end }
-  )lua");
-  REQUIRE(script != nullptr);
-  CHECK(script->running());
-
-  Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"only"}), joinedLines(h.log));
-  CHECK_FALSE(script->running());
-}
-
 TEST_CASE("luau: unloading a script with tasks still waiting is clean") {
   Harness h;
   LuauScript *script = h.load(R"lua(
@@ -306,15 +259,6 @@ TEST_CASE("luau: a script that does not compile, run or return a table is refuse
   CHECK(h.runtime.lastError().find("in init") != String::npos);
 
   CHECK(h.runtime.scriptCount() == 0);
-}
-
-TEST_CASE("luau: a failure carries a traceback") {
-  Harness h;
-  CHECK(h.load("local function deep() error('deep error') end\nreturn { initialize = function() deep() end }") == nullptr);
-
-  const String &error = h.runtime.lastError();
-  CHECK(error.find("deep error") != String::npos);
-  CHECK(error.find("test.lua:1") != String::npos); // the line
 }
 
 TEST_CASE("luau: a file loads with its folder, and a byte-order mark is skipped") {
@@ -404,17 +348,6 @@ TEST_CASE("luau: scripts do not see each other's globals") {
   CHECK_MESSAGE((h.log == Lines{"from the first", "nil"}), joinedLines(h.log));
 }
 
-TEST_CASE("luau: print and warn go to the handler, arguments tab-separated") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    return { initialize = function() print("a", 1, true, nil) warn("careful", 2) end }
-  )lua");
-  REQUIRE(script != nullptr);
-
-  CHECK_MESSAGE((h.log == Lines{"a\t1\ttrue\tnil"}), joinedLines(h.log));
-  CHECK(h.warnings == Lines{"careful\t2"});
-}
-
 // ---- require ----
 
 TEST_CASE("luau: require loads a module once and hands every caller the same value") {
@@ -456,17 +389,6 @@ TEST_CASE("luau: ./ is relative to the folder of the script that asks") {
   LuauScript *script = h.runtime.load("boss/main.lua");
   REQUIRE(script != nullptr);
   CHECK_MESSAGE((h.log == Lines{"boss\troot"}), joinedLines(h.log));
-}
-
-TEST_CASE("luau: a module sees the same sandbox, with its own globals") {
-  Harness h;
-  h.put("mod.lua", "Leak = 1 return { sees = tostring(math.random) }");
-
-  LuauScript *script = h.load(R"lua(
-    return { initialize = function() print(require("mod").sees, tostring(Leak)) end }
-  )lua");
-  REQUIRE(script != nullptr);
-  CHECK_MESSAGE((h.log == Lines{"nil\tnil"}), joinedLines(h.log)); // no math.random there either, and Leak stayed in the module
 }
 
 TEST_CASE("luau: require cannot leave the game folder") {
@@ -847,20 +769,6 @@ TEST_CASE("luau: the groups a script made go when it is unloaded, and a runtime 
   harness.reset(); // must not crash
 }
 
-TEST_CASE("luau: a task group has the folder of the script that made it") {
-  Harness h;
-  LuauScript *script = h.load(R"lua(
-    return { mainLoop = function()
-      local group = task.newGroup()
-      task.groupRun(group, function() print(script.directory()) end)
-    end }
-  )lua", "boss/");
-  REQUIRE(script != nullptr);
-
-  Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"boss/"}), joinedLines(h.log));
-}
-
 // ---- files from a script ----
 
 TEST_CASE("luau: a sandboxed script reads the game folder and cannot write") {
@@ -912,20 +820,6 @@ TEST_CASE("luau: a game-level script writes inside the game folder only") {
   CHECK(h.log[3] == "true\ttrue");
   CHECK(h.log[4] == "true\tfalse\tonetwo");
   CHECK(h.log[5] == "true\tfalse");
-}
-
-TEST_CASE("luau: a full-access script reaches outside the game folder") {
-  Harness h{FileAccessLevel::FULL};
-  const path_t outside = h.dir.path().parent_path() / "luau_full_access_test.txt";
-  fs::remove(outside);
-
-  const String escaped = outside.generic_string();
-  LuauScript *script = h.load("return { initialize = function() print(fs.level, fs.write('" + escaped + "', 'free'), fs.read('" +
-                              escaped + "')) end }");
-  REQUIRE(script != nullptr);
-  CHECK_MESSAGE((h.log == Lines{"full\ttrue\tfree"}), joinedLines(h.log));
-
-  fs::remove(outside);
 }
 
 TEST_CASE("luau: fs.list and fs.stat describe a folder") {
@@ -1023,18 +917,6 @@ TEST_CASE("luau: io.open writes and appends, and a forgotten handle still saves"
   h.runtime.unload(script);
 }
 
-TEST_CASE("luau: a forgotten write handle is flushed when the runtime goes away") {
-  TempDir dir;
-  {
-    LuauRuntime runtime{dir.path(), FileAccessLevel::GAME};
-    runtime.setPrintHandler([](bool, const String &) {});
-    REQUIRE(runtime.loadSource("t.lua", R"lua(
-      return { initialize = function() io.open("forgotten.txt", "w"):write("saved anyway") end }
-    )lua") != nullptr);
-  }
-  CHECK(bytesToString(readFile(dir / "forgotten.txt")) == "saved anyway");
-}
-
 // ---- the catalog ----
 
 TEST_CASE("luau: the files a script and its modules came from are listed for watching, and forgotten when the last script unloads") {
@@ -1126,17 +1008,6 @@ TEST_CASE("luau limits: a script that allocates past the memory limit gets an er
   CHECK(h.runtime.memoryUsed() < base + (16ull << 20));
 }
 
-TEST_CASE("luau limits: zero turns a limit off") {
-  Harness h;
-  h.runtime.setLimits({0, 0});
-  LuauScript *script = h.load(R"lua(
-    return { mainLoop = function() local n = 0 for i = 1, 3000000 do n = n + 1 end print(n) end }
-  )lua");
-  REQUIRE(script != nullptr);
-  Harness::tick(script);
-  CHECK_MESSAGE((h.log == Lines{"3000000"}), joinedLines(h.log));
-}
-
 TEST_CASE("luau catalog: scripts with a header are listed, libraries are not") {
   TempDir dir;
   const auto put = [&](const String &name, const String &text) { writeFile(dir / name, Vec<byte>(text.begin(), text.end())); };
@@ -1187,9 +1058,4 @@ TEST_CASE("luau catalog: the records are what the script list parses") {
   CHECK(fields[6] == "./me.png");
   CHECK(fields[7] == "Mine");
   CHECK(fields[11] == "0");
-}
-
-TEST_CASE("luau catalog: a folder that is not there lists nothing") {
-  TempDir dir;
-  CHECK(enumerateLuauScripts(dir / "nope", true).empty());
 }

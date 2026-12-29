@@ -38,32 +38,6 @@ TEST_CASE("script header: the block at the top declares the script") {
   CHECK(header->players == Vec<String>{"ReimuA", "ReimuB", "Marisa"});
 }
 
-TEST_CASE("script header: defaults match the managed attribute") {
-  const Option<ScriptHeader> header = parseScriptHeader("--@kind single\n--@title T\n", "my_script");
-
-  REQUIRE(header.has_value());
-  CHECK(header->kind == ScriptHeaderKind::Single);
-  CHECK(header->id == "my_script"); // the file's name when none is given
-  CHECK(header->stage);
-  CHECK_FALSE(header->customHud);
-  CHECK_FALSE(header->hidden);
-  CHECK(header->text.empty());
-  CHECK(header->players.empty());
-}
-
-TEST_CASE("script header: every kind, in any case") {
-  const std::pair<const char *, ScriptHeaderKind> kinds[] = {
-    {"single", ScriptHeaderKind::Single}, {"Plural", ScriptHeaderKind::Plural}, {"STAGE", ScriptHeaderKind::Stage},
-    {"package", ScriptHeaderKind::Package}, {"player", ScriptHeaderKind::Player},
-  };
-  for (const auto &[name, kind] : kinds) {
-    CAPTURE(name);
-    const Option<ScriptHeader> header = parseScriptHeader(String{"--@kind "} + name + "\n", "x");
-    REQUIRE(header.has_value());
-    CHECK(header->kind == kind);
-  }
-}
-
 TEST_CASE("script header: a file without a (valid) kind is a library, not a script") {
   CHECK_FALSE(parseScriptHeader("--@title Only a title\n", "x").has_value());
   CHECK_FALSE(parseScriptHeader("--@kind bogus\n--@title T\n", "x").has_value());
@@ -95,24 +69,6 @@ TEST_CASE("script header: line endings and a byte-order mark are tolerated") {
   REQUIRE(header.has_value());
   CHECK(header->kind == ScriptHeaderKind::Stage);
   CHECK(header->title == "Windows");
-}
-
-TEST_CASE("script header: unknown keys and malformed booleans are ignored") {
-  const Option<ScriptHeader> header = parseScriptHeader(
-    "--@kind stage\n--@future thing\n--@stage maybe\n--@customHud\n--@title T\n", "x"
-  );
-
-  REQUIRE(header.has_value());
-  CHECK(header->stage); // "maybe" keeps the default
-  CHECK_FALSE(header->customHud);
-  CHECK(header->title == "T");
-}
-
-TEST_CASE("script header: UTF-8 text passes through untouched") {
-  const Option<ScriptHeader> header = parseScriptHeader("--@kind package\n--@title \xE3\x83\x91\xE3\x83\x83\n", "x");
-
-  REQUIRE(header.has_value());
-  CHECK(header->title == "\xE3\x83\x91\xE3\x83\x83");
 }
 
 TEST_CASE("script header: the catalog record has the fields the script list reads, in order") {

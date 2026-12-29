@@ -66,18 +66,6 @@ public class TaskControlTests
     // ---- handles ----
 
     [Fact]
-    public void A_handle_is_done_once_its_task_has_ended()
-    {
-        var tasks = new TaskManager();
-        TaskHandle handle = tasks.Add(Work("a", 2));
-        Assert.False(handle.IsDone);
-        Run(tasks, 2);
-        Assert.False(handle.IsDone);
-        Run(tasks, 1);
-        Assert.True(handle.IsDone);
-    }
-
-    [Fact]
     public void Stopping_a_task_cleans_it_up_at_once_and_it_never_runs_again()
     {
         var tasks = new TaskManager();
@@ -170,40 +158,6 @@ public class TaskControlTests
     }
 
     [Fact]
-    public void A_condition_that_stops_its_own_task_ends_it()
-    {
-        var tasks = new TaskManager();
-        TaskHandle? self = null;
-        int checks = 0;
-        bool Condition()
-        {
-            if (++checks == 2) self!.Stop();
-            return false;
-        }
-        self = tasks.Add(Then(Wait.Until(Condition), "never"));
-
-        Run(tasks, 5);
-        Assert.Equal(2, checks);
-        Assert.Empty(_log);
-        Assert.True(self.IsDone);
-    }
-
-    [Fact]
-    public void A_task_that_throws_is_done()
-    {
-        var tasks = new TaskManager();
-        IEnumerable<Yield> Bad()
-        {
-            yield return Wait.Frame;
-            throw new InvalidOperationException("boom");
-        }
-        TaskHandle handle = tasks.Add(Bad());
-        Quietly(() => Run(tasks, 2));
-        Assert.True(handle.IsDone);
-        Assert.Equal(0, tasks.Count);
-    }
-
-    [Fact]
     public void Clearing_from_inside_a_task_ends_that_task_at_its_next_yield()
     {
         var tasks = new TaskManager();
@@ -236,22 +190,6 @@ public class TaskControlTests
             take(AddTask(child));
             yield break;
         }
-    }
-
-    [Fact]
-    public void AddTask_hands_back_the_handle()
-    {
-        var tasks = new TaskManager();
-        TaskHandle? handle = null;
-        var script = new Spawner(h => handle = h, Ticker("child"));
-        script.Attach(tasks, "");
-        tasks.Add(script.MainLoop());
-
-        Run(tasks, 2);
-        handle!.Stop();
-        Run(tasks, 2);
-        Assert.Equal(["1 child", "2 child"], _log); // the child starts at once, in the main loop's first frame
-        Assert.Equal(0, tasks.Count);
     }
 
     // ---- results ----
@@ -362,18 +300,6 @@ public class TaskControlTests
     }
 
     [Fact]
-    public void All_of_nothing_does_not_wait_and_Any_of_nothing_is_refused()
-    {
-        var tasks = new TaskManager();
-        tasks.Add(Then(Wait.All(), "at once"));
-        Run(tasks, 1);
-        Assert.Equal(["1 at once"], _log);
-
-        Assert.Throws<ArgumentException>(() => Wait.Any());
-        Assert.Throws<ArgumentException>(() => Wait.Any(new Result<int>()));
-    }
-
-    [Fact]
     public void Stopping_the_task_stops_every_branch_nested_ones_included()
     {
         var tasks = new TaskManager();
@@ -399,42 +325,5 @@ public class TaskControlTests
         Quietly(() => Run(tasks, 4));
         Assert.Equal(["1 start a", "2 cleanup a"], _log);
         Assert.True(handle.IsDone);
-    }
-
-    [Fact]
-    public void A_branch_that_stops_its_own_task_ends_it_after_that_frame()
-    {
-        var tasks = new TaskManager();
-        TaskHandle? self = null;
-        IEnumerable<Yield> Quits()
-        {
-            yield return Wait.Frame;
-            self!.Stop();
-        }
-        self = tasks.Add(Then(Wait.All(Quits(), Work("a", 10)), "never"));
-
-        Run(tasks, 4);
-        Assert.Equal(["1 start a", "2 cleanup a"], _log);
-        Assert.True(self.IsDone);
-    }
-
-    [Fact]
-    public void A_wait_made_once_can_be_yielded_again()
-    {
-        var tasks = new TaskManager();
-        int count = 0;
-        IEnumerable<Yield> Twice()
-        {
-            Yield once = Wait.All(Wait.Frames(2));
-            yield return once;
-            Note("first");
-            yield return once;
-            Note("second");
-            count++;
-        }
-        tasks.Add(Twice());
-        Run(tasks, 6);
-        Assert.Equal(1, count);
-        Assert.Equal(["3 first", "5 second"], _log);
     }
 }

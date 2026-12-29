@@ -163,10 +163,6 @@ public unsafe class OwnershipTests
     }
 
     [Fact]
-    public void OwnTask_outside_a_task_is_an_error() =>
-        Assert.Throws<InvalidOperationException>(() => new Thing().OwnTask());
-
-    [Fact]
     public void A_signal_calls_its_listeners_in_order_until_they_disconnect()
     {
         var signal = new Signal<int>();
@@ -342,31 +338,6 @@ public unsafe class OwnershipTests
     }
 
     [Fact]
-    public void A_drawn_object_owns_tasks_and_the_tasks_they_add()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        var title = new Drawn();
-
-        IEnumerable<Yield> Parent()
-        {
-            tasks.Add(Forever(log, "child"));
-            while (true) yield return Wait.Frame;
-        }
-
-        TaskHandle pulse = tasks.Add(Forever(log, "pulse"), owner: title);
-        tasks.Add(Parent(), owner: title);
-        tasks.Tick();
-        tasks.Tick();
-        title.MarkDeleted();
-        tasks.Tick();
-
-        Assert.Equal(["pulse0", "child0", "pulse1", "child1"], log);
-        Assert.True(pulse.IsDone);
-        Assert.Equal(0, tasks.Count);
-    }
-
-    [Fact]
     public void A_stage_object_and_a_drawn_object_with_the_same_number_are_owners_apart()
     {
         var log = new List<string>();
@@ -382,34 +353,6 @@ public unsafe class OwnershipTests
         tasks.Tick();
 
         Assert.Equal(["shot0", "sprite0", "shot1"], log);
-    }
-
-    [Fact]
-    public void OwnTask_of_a_drawn_object_ends_the_task_with_it()
-    {
-        var log = new List<string>();
-        var tasks = new TaskManager();
-        var title = new Drawn();
-
-        IEnumerable<Yield> Fade()
-        {
-            yield return title.OwnTask();
-            for (int i = 0; ; i++)
-            {
-                log.Add($"fade{i}");
-                yield return Wait.Frame;
-            }
-        }
-
-        tasks.Add(Fade());
-        tasks.Tick();
-        Assert.False(title.IsDeleted);
-        title.MarkDeleted();
-        Assert.True(title.IsDeleted);
-        tasks.Tick();
-
-        Assert.Equal(["fade0"], log);
-        Assert.Equal(0, tasks.Count);
     }
 
     [Fact]

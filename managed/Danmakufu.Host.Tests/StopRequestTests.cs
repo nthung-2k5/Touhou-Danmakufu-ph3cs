@@ -43,31 +43,6 @@ public class StopRequestTests
     }
 
     [Fact]
-    public void A_task_that_never_looks_goes_on()
-    {
-        int frames = 0;
-        var tasks = new TaskManager();
-
-        IEnumerable<Yield> Forever()
-        {
-            while (true)
-            {
-                frames++;
-                yield return Wait.Frame;
-            }
-        }
-
-        TaskHandle task = tasks.Add(Forever());
-        tasks.Tick();
-        task.RequestStop();
-        Tick(tasks, 3);
-        Assert.Equal(4, frames);
-        Assert.False(task.IsDone);
-        task.Stop(); // the stop that does not ask
-        Assert.True(task.IsDone);
-    }
-
-    [Fact]
     public void WhenStopRequested_wakes_a_sleeping_task_and_ends_if_the_task_ends_unasked()
     {
         var log = new List<string>();

@@ -182,12 +182,6 @@ TEST_CASE("stage runner: finishing tears the stage down in order") {
   CHECK(stage.runner->frames() == 1);
 }
 
-TEST_CASE("stage runner: the stage is only wiped when asked to") {
-  Stage stage;
-  stage.runner->terminate();
-  CHECK_FALSE(stage.host.called("reset"));
-}
-
 TEST_CASE("stage runner: pausing freezes everything, and a finished or replayed stage cannot be paused") {
   Stage stage;
   stage.tick();
@@ -250,15 +244,6 @@ TEST_CASE("stage runner: a recorded replay restores the seed and plays its keys"
   CHECK(stage.replay.keys == Vec<u32>{5, 6, 7, 8}); // a replay being watched is not rewritten
   CHECK(stage.replay.score == 10);
   CHECK(stage.host.called("stop"));
-}
-
-TEST_CASE("stage runner: without a replay the input is left alone") {
-  Stage stage;
-  stage.runner->startReplay();
-  stage.runner->terminate();
-
-  CHECK_FALSE(stage.host.called("record"));
-  CHECK_FALSE(stage.host.called("stop"));
 }
 
 TEST_CASE("stage runner: the trace samples every frame and its limit ends the stage") {

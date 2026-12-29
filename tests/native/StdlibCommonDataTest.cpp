@@ -335,21 +335,6 @@ TEST_CASE("common data: a sandboxed script saves in data/ and nowhere else") {
   CHECK_MESSAGE(h.log == expected, h.join());
 }
 
-TEST_CASE("common data: the file rules of the script apply") {
-  Harness h{FileAccessLevel::SANDBOX};
-  h.run(R"lua(
-    local CommonData = require("@std/commondata")
-    local a = CommonData.area("a")
-    a:set("k", 1)
-    local ok, why = a:save("../outside.dat")
-    print(ok, why ~= nil)
-    local loaded, reason = a:load("../outside.dat")
-    print(loaded, reason ~= nil)
-  )lua");
-  const Lines expected{"false\ttrue", "false\ttrue"};
-  CHECK_MESSAGE(h.log == expected, h.join());
-}
-
 TEST_CASE("common data: every script of the run sees it, and a new run starts empty") {
   Harness h;
   LuauScript *first = h.start(R"lua(

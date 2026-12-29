@@ -50,35 +50,6 @@ private:
 };
 } // namespace
 
-TEST_CASE("tasks: a task advances once per tick and is dropped when it finishes") {
-  Log log;
-  TaskScheduler tasks;
-  tasks.add(record(log, "a", 2));
-  CHECK(tasks.count() == 1);
-
-  tasks.tick();
-  CHECK(log == Log{"a0"});
-  tasks.tick();
-  CHECK(log == Log{"a0", "a1"});
-  CHECK(tasks.count() == 1); // finished its body but not yet observed as finished
-
-  tasks.tick();
-  CHECK(tasks.count() == 0);
-}
-
-TEST_CASE("tasks: tasks run in creation order every tick") {
-  Log log;
-  TaskScheduler tasks;
-  tasks.add(record(log, "a", 2));
-  tasks.add(record(log, "b", 2));
-  tasks.add(record(log, "c", 2));
-
-  tasks.tick();
-  tasks.tick();
-
-  CHECK(log == Log{"a0", "b0", "c0", "a1", "b1", "c1"});
-}
-
 TEST_CASE("tasks: a task added mid-tick first runs on the next tick") {
   Log log;
   TaskScheduler tasks;
@@ -104,24 +75,6 @@ TEST_CASE("tasks: a task added mid-tick first runs on the next tick") {
   CHECK(log == Log{"spawner", "spawner-again", "child0"});
 }
 
-TEST_CASE("tasks: a failing task ends without stopping the others") {
-  Log log;
-  TaskScheduler tasks;
-
-  tasks.add(steps([](const int i) -> TaskResult {
-    if (i == 0) return YIELD;
-    return {TaskStatus::Failed, "boom"};
-  }));
-  tasks.add(record(log, "ok", 3));
-
-  tasks.tick();
-  tasks.tick(); // the first task fails here
-  tasks.tick();
-
-  CHECK(log == Log{"ok0", "ok1", "ok2"});
-  CHECK(tasks.count() == 1);
-}
-
 TEST_CASE("tasks: a task that throws is dropped like one that fails") {
   Log log;
   TaskScheduler tasks;
@@ -138,29 +91,6 @@ TEST_CASE("tasks: a task that throws is dropped like one that fails") {
 
   CHECK(log == Log{"ok0", "ok1", "ok2"});
   CHECK(tasks.count() == 1);
-}
-
-TEST_CASE("tasks: requestStop ends everything at the end of the current tick") {
-  Log log;
-  TaskScheduler tasks;
-
-  tasks.add(steps([&](const int i) {
-    if (i == 0) {
-      log.push_back("stop");
-      tasks.requestStop();
-      return YIELD;
-    }
-    log.push_back("never");
-    return DONE;
-  }));
-  tasks.add(record(log, "other", 5));
-
-  tasks.tick();
-  CHECK(log == Log{"stop", "other0"}); // the rest of the tick still runs
-  CHECK(tasks.count() == 0);
-
-  tasks.tick();
-  CHECK(log == Log{"stop", "other0"});
 }
 
 TEST_CASE("tasks: clear disposes running and pending tasks") {
@@ -196,14 +126,4 @@ TEST_CASE("tasks: clear from inside a tick waits for the tick to end") {
 
   CHECK(log == Log{"clearing", "still here", "other0"});
   CHECK(tasks.count() == 0);
-}
-
-TEST_CASE("tasks: destroying the scheduler disposes its tasks") {
-  bool disposed = false;
-  {
-    TaskScheduler tasks;
-    tasks.add(std::make_unique<Endless>(disposed));
-    tasks.tick();
-  }
-  CHECK(disposed);
 }

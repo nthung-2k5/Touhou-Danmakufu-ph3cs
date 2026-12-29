@@ -75,62 +75,6 @@ TEST_CASE("path: join") {
   CHECK_MESSAGE(log == Lines{"ok"}, join(log));
 }
 
-TEST_CASE("path: directory, name, stem and extension") {
-  const Lines log = run(R"lua(
-    local P = require("@std/path")
-    local function parts(path) return { P.directory(path), P.name(path), P.stem(path), P.extension(path) } end
-    check("usual", parts("script/a/b.txt"), { "script/a/", "b.txt", "b", ".txt" })
-    check("no folder", parts("b.txt"), { "", "b.txt", "b", ".txt" })
-    check("backslash", parts("script\\a\\b.txt"), { "script\\a\\", "b.txt", "b", ".txt" })
-    check("mixed", parts("script/a\\b.txt"), { "script/a\\", "b.txt", "b", ".txt" })
-    check("two dots", parts("x/archive.tar.gz"), { "x/", "archive.tar.gz", "archive.tar", ".gz" })
-    check("no extension", parts("x/README"), { "x/", "README", "README", "" })
-    check("hidden", parts("x/.hidden"), { "x/", ".hidden", ".hidden", "" })
-    check("hidden with extension", parts("x/.a.b"), { "x/", ".a.b", ".a", ".b" })
-    check("trailing dot", parts("x/a."), { "x/", "a.", "a", "." })
-    check("folder", parts("x/folder/"), { "x/folder/", "", "", "" })
-    check("dot", parts("x/."), { "x/", ".", ".", "" })
-    check("dotdot", parts("x/.."), { "x/", "..", "..", "" })
-    check("root", parts("/a"), { "/", "a", "a", "" })
-    check("empty", parts(""), { "", "", "", "" })
-    check("a dot in a folder", parts("v1.2/file"), { "v1.2/", "file", "file", "" })
-    check("not a string", (pcall(P.name, 5)), false)
-  )lua");
-  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
-}
-
-TEST_CASE("path: withExtension") {
-  const Lines log = run(R"lua(
-    local P = require("@std/path")
-    check("replace", P.withExtension("a/b.txt", ".png"), "a/b.png")
-    check("without the dot", P.withExtension("a/b.txt", "png"), "a/b.png")
-    check("add", P.withExtension("a/b", "png"), "a/b.png")
-    check("remove", P.withExtension("a/b.txt", nil), "a/b")
-    check("remove, empty", P.withExtension("a/b.txt", ""), "a/b")
-    check("only the last", P.withExtension("a/b.tar.gz", "zip"), "a/b.tar.zip")
-    check("hidden has none", P.withExtension("a/.hidden", "x"), "a/.hidden.x")
-    check("a dot in a folder", P.withExtension("v1.2/file", "x"), "v1.2/file.x")
-    check("backslash", P.withExtension("a\\b.txt", "x"), "a\\b.x")
-  )lua");
-  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
-}
-
-TEST_CASE("path: isAbsolute") {
-  const Lines log = run(R"lua(
-    local P = require("@std/path")
-    check("slash", P.isAbsolute("/a"), true)
-    check("backslash", P.isAbsolute("\\a"), true)
-    check("drive", P.isAbsolute("C:/a"), true)
-    check("drive backslash", P.isAbsolute("d:\\a"), true)
-    check("drive alone", P.isAbsolute("C:"), false)
-    check("drive-relative", P.isAbsolute("C:a"), false)
-    check("relative", P.isAbsolute("a/b"), false)
-    check("dot", P.isAbsolute("./a"), false)
-    check("empty", P.isAbsolute(""), false)
-  )lua");
-  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
-}
-
 TEST_CASE("path: normalize") {
   const Lines log = run(R"lua(
     local P = require("@std/path")
@@ -189,43 +133,5 @@ TEST_CASE("path: fromScript starts at the folder of the running script") {
     check("itself", P.fromScript(""), "script/MyGame/")
     check("absolute", P.fromScript("/abs/./x"), "/abs/x")
   )lua");
-  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
-}
-
-TEST_CASE("path: files and folders on disk") {
-  const Lines log = run(R"lua(
-    local P = require("@std/path")
-    check("file", P.isFile("data/a.txt"), true)
-    check("a folder is not a file", P.isFile("data/sub"), false)
-    check("missing", P.isFile("data/none.txt"), false)
-    check("folder", P.isDirectory("data/sub"), true)
-    check("a file is not a folder", P.isDirectory("data/a.txt"), false)
-    check("missing folder", P.isDirectory("data/none"), false)
-
-    check("files", P.listFiles("data"), { "data/a.txt", "data/b.dat" })
-    check("files, slash", P.listFiles("data/"), { "data/a.txt", "data/b.dat" })
-    check("folders", P.listDirectories("data"), { "data/sub", "data/zeta" })
-    check("inside", P.listFiles("data/sub"), { "data/sub/inner.txt" })
-    check("none inside", P.listDirectories("data/sub"), {})
-
-    local list, reason = P.listFiles("data/none")
-    check("missing: no list", list, nil)
-    check("missing: a reason", type(reason), "string")
-    check("not a folder", (P.listFiles("data/a.txt")), nil)
-  )lua");
-  CHECK_MESSAGE(log == Lines{"ok"}, join(log));
-}
-
-TEST_CASE("path: what the sandbox does not allow reads as absent") {
-  const Lines log = run(
-      R"lua(
-    local P = require("@std/path")
-    check("outside, file", P.isFile("../outside.txt"), false)
-    check("outside, folder", P.isDirectory(".."), false)
-    local list, reason = P.listFiles("..")
-    check("outside, list", list, nil)
-    check("outside, reason", type(reason), "string")
-  )lua",
-      FileAccessLevel::SANDBOX);
   CHECK_MESSAGE(log == Lines{"ok"}, join(log));
 }

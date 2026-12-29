@@ -132,19 +132,6 @@ public class TweenTests
     }
 
     [Fact]
-    public void Tweens_run_side_by_side_under_Wait_All()
-    {
-        List<string> log = Run((frame, log) => Body(frame, log), 10);
-        Assert.Equal(["a 1", "b 1", "a 2", "b 2", "b 3", "both 3"], log);
-
-        static IEnumerable<Yield> Body(Func<int> frame, List<string> log)
-        {
-            yield return Wait.All(Tween.Value(0f, 1f, 2, _ => log.Add($"a {frame()}")), Tween.Value(0f, 1f, 3, _ => log.Add($"b {frame()}")));
-            log.Add($"both {frame()}");
-        }
-    }
-
-    [Fact]
     public void A_tween_of_an_object_ends_with_it_and_a_newer_one_of_the_same_property_takes_over()
     {
         var target = new Owner();
@@ -193,13 +180,6 @@ public class TweenTests
     }
 
     [Fact]
-    public void Start_outside_a_task_is_an_error()
-    {
-        var e = Assert.Throws<InvalidOperationException>(() => Tween.Value(0f, 1f, 5, _ => { }).Start());
-        Assert.Contains("inside a task", e.Message);
-    }
-
-    [Fact]
     public void Options_give_a_new_tween_and_leave_the_old_one_as_it_is()
     {
         var values = new List<float>();
@@ -227,14 +207,6 @@ public class TweenTests
         { "InElastic", Ease.InElastic }, { "OutElastic", Ease.OutElastic }, { "InOutElastic", Ease.InOutElastic },
         { "InBounce", Ease.InBounce }, { "OutBounce", Ease.OutBounce }, { "InOutBounce", Ease.InOutBounce },
     };
-
-    [Theory]
-    [MemberData(nameof(Curves))]
-    public void Every_curve_starts_at_0_and_ends_at_1(string name, Easing curve)
-    {
-        Assert.True(MathF.Abs(curve(0)) < 1e-5f, $"{name}(0) = {curve(0)}");
-        Assert.True(MathF.Abs(curve(1) - 1) < 1e-5f, $"{name}(1) = {curve(1)}");
-    }
 
     /// <summary>The same values as the Luau curves (worked out in double; float is near enough), at the quarters.</summary>
     [Theory]

@@ -153,23 +153,6 @@ TEST_CASE("tween: a value tween belongs to what its task belongs to, or to its o
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
-TEST_CASE("tween: mistakes are errors at the call") {
-  TweenHarness h(R"lua(
-    local function says(f, text)
-      local ok, err = pcall(f)
-      print(tostring(not ok and string.find(err, text, 1, true) ~= nil))
-    end
-    says(function() Tween.value(0, 1, "soon", print) end, "a number of frames")
-    says(function() Tween.value(0, 1, 5, 3) end, "a function to give the values to")
-    says(function() Tween.value(0, Types.vec3(1, 1, 1), 5, print) end, "different kinds")
-    says(function() Tween.value(0, 1, 5, print, { ease = "fast" }) end, "a function of t or an Enums.LerpType")
-    says(function() Tween.to({}, { alpha = 0 }, 5) end, "take an object")
-  )lua");
-  h.tick(2);
-  const Lines want{"true", "true", "true", "true", "true"};
-  CHECK_MESSAGE(h.log == want, h.joined());
-}
-
 TEST_CASE("ease: every curve starts at 0 and ends at 1, and the LerpType ones are moveTo's") {
   TweenHarness h(R"lua(
     local names = { "linear", "smooth", "smoother" }

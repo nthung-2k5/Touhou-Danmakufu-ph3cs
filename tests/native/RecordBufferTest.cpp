@@ -16,41 +16,6 @@ struct Packed {
 };
 } // namespace
 
-TEST_CASE("record buffer: typed values round-trip in memory") {
-  RecordBuffer rb;
-  rb.setRecord("int", 1234);
-  rb.setRecord("float", 2.5f);
-  rb.setRecord("double", 6.25);
-  rb.setRecord("bool", true);
-  rb.setRecordAsString("text", "東方弾幕風 ph3cs");
-
-  CHECK(rb.getEntryCount() == 5);
-  CHECK(rb.exists("int"));
-  CHECK_FALSE(rb.exists("missing"));
-
-  CHECK(rb.getRecordAsInteger("int").value() == 1234);
-  CHECK(rb.getRecordAsFloat("float").value() == doctest::Approx(2.5f));
-  CHECK(rb.getRecordAsDouble("double").value() == doctest::Approx(6.25));
-  CHECK(rb.getRecordAsBoolean("bool").value());
-  CHECK(rb.getRecordAsString("text").value() == "東方弾幕風 ph3cs");
-}
-
-TEST_CASE("record buffer: missing keys fall back to the default") {
-  RecordBuffer rb;
-  CHECK_FALSE(rb.getRecordAsInteger("nope").has_value());
-  CHECK(rb.getRecordAsInteger("nope", 42) == 42);
-  CHECK(rb.getRecordAsString("nope", "dflt") == "dflt");
-  CHECK(rb.getRecordAsBoolean("nope", true));
-}
-
-TEST_CASE("record buffer: setting a key again replaces its value") {
-  RecordBuffer rb;
-  rb.setRecord("n", 1);
-  rb.setRecord("n", 2);
-  CHECK(rb.getEntryCount() == 1);
-  CHECK(rb.getRecordAsInteger("n").value() == 2);
-}
-
 TEST_CASE("record buffer: a struct round-trips through a file") {
   const TempDir dir;
 

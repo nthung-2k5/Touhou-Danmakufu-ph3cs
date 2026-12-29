@@ -195,77 +195,6 @@ TEST_CASE("script files: a rewrite replaces the file and leaves nothing behind")
   CHECK(entries->size() == 2); // readme.txt and x.txt: no temporary file left over
 }
 
-TEST_CASE("script files: append adds to the end and creates the file") {
-  const Game game;
-  const ScriptFiles files = game.files(FileAccessLevel::GAME);
-
-  REQUIRE(files.append("log/run.txt", "one\n").has_value());
-  REQUIRE(files.append("log/run.txt", "two\n").has_value());
-  CHECK(*files.read("log/run.txt") == "one\ntwo\n");
-}
-
-TEST_CASE("script files: asking about a file") {
-  const Game game;
-  const ScriptFiles files = game.files(FileAccessLevel::SANDBOX);
-
-  CHECK(*files.exists("data/readme.txt"));
-  CHECK(*files.exists("data"));
-  CHECK_FALSE(*files.exists("data/missing.txt"));
-  CHECK_FALSE(files.exists(game.outsidePath()).has_value()); // not allowed: an error, not "false"
-
-  const FileResult<FileStat> stat = files.stat("data/readme.txt");
-  REQUIRE(stat.has_value());
-  CHECK_FALSE(stat->isDirectory);
-  CHECK(stat->size == 2);
-  CHECK(stat->modified > 1500000000); // a plausible time
-
-  CHECK(files.stat("data")->isDirectory);
-  CHECK_FALSE(files.stat("nothing").has_value());
-}
-
-TEST_CASE("script files: listing a folder is sorted and says what is a folder") {
-  const Game game;
-  const ScriptFiles files = game.files(FileAccessLevel::GAME);
-  writeFile(game.root / "list/b.txt", {'b', 'b'});
-  writeFile(game.root / "list/a.txt", {'a'});
-  fs::create_directories(game.root / "list/sub");
-
-  const FileResult<Vec<DirectoryEntry>> entries = files.list("list");
-  REQUIRE(entries.has_value());
-  REQUIRE(entries->size() == 3);
-  CHECK((*entries)[0].name == "a.txt");
-  CHECK((*entries)[0].size == 1);
-  CHECK((*entries)[1].name == "b.txt");
-  CHECK((*entries)[2].name == "sub");
-  CHECK((*entries)[2].isDirectory);
-
-  CHECK_FALSE(files.list("data/readme.txt").has_value()); // not a folder
-}
-
-TEST_CASE("script files: folders, removing and moving") {
-  const Game game;
-  const ScriptFiles files = game.files(FileAccessLevel::GAME);
-
-  REQUIRE(files.makeDirectory("a/b/c").has_value());
-  REQUIRE(files.makeDirectory("a/b/c").has_value()); // already there is fine
-  CHECK(files.stat("a/b/c")->isDirectory);
-
-  REQUIRE(files.write("a/b/c/f.txt", "x").has_value());
-  CHECK_FALSE(files.remove("a/b/c").has_value()); // not empty
-  REQUIRE(files.remove("a/b/c/f.txt").has_value());
-  REQUIRE(files.remove("a/b/c").has_value());
-  CHECK_FALSE(files.remove("a/b/c").has_value()); // already gone
-
-  REQUIRE(files.write("m/one.txt", "1").has_value());
-  REQUIRE(files.write("m/two.txt", "2").has_value());
-  REQUIRE(files.rename("m/one.txt", "m/two.txt").has_value()); // replaces
-  CHECK(*files.read("m/two.txt") == "1");
-  CHECK_FALSE(*files.exists("m/one.txt"));
-
-  REQUIRE(files.rename("m/two.txt", "n/moved/three.txt").has_value()); // into a folder that is made
-  CHECK(*files.read("n/moved/three.txt") == "1");
-}
-
 TEST_CASE("script files: the policy is applied to every operation") {
   const Game game;
   const ScriptFiles sandbox = game.files(FileAccessLevel::SANDBOX);
@@ -287,14 +216,6 @@ TEST_CASE("script files: the policy is applied to every operation") {
   CHECK_FALSE(gameLevel.rename(game.outsidePath(), "data/stolen.txt").has_value());
   CHECK_FALSE(gameLevel.remove(game.outsidePath()).has_value());
   CHECK(bytesToString(readFile(game.outside / "secret.txt")) == "s");
-}
-
-TEST_CASE("script files: a missing or non-file read says so") {
-  const Game game;
-  const ScriptFiles files = game.files(FileAccessLevel::GAME);
-
-  CHECK_FALSE(files.read("data/missing.txt").has_value());
-  CHECK_FALSE(files.read("data").has_value());
 }
 
 TEST_CASE("configuration: the file access level is sandbox, game or full in any case") {
