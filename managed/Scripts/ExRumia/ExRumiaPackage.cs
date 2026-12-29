@@ -26,6 +26,9 @@ public sealed class ExRumiaPackage : DanmakufuScript
 
     private readonly ReplayStore _store = new("ExRumia_Package_Main");
 
+    // One HUD for the whole run: it stays on screen from the first stage to the second
+    public ExRumiaPackage() => Hud = new DefaultHud();
+
     // The package is the root of one tree: each screen and each run of stages is awaited for what it ends with.
     public override async DanmakuTask MainLoop()
     {

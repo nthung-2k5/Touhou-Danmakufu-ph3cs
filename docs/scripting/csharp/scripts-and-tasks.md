@@ -36,7 +36,8 @@ public sealed class Hello : DanmakufuScript
 key recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
 `CustomHud = true` (Luau's `--@customHud true`) leaves the HUD to the stage: the frame artwork, the counters, the boss life bar, timer
 and spell-bonus text and the magic circle under the boss are not drawn. `Stage.Score`, `Stage.Graze`, `Player.Current` and
-`BossScene.Current` give what to show, and `Stage.Frame` moves the playfield.
+`BossScene.Current` give what to show, and `Stage.Frame` moves the playfield. A package can have
+[one HUD for all its stages](#one-hud-for-every-stage) instead.
 
 A script derives from `DanmakufuScript` (`Initialize`, then `MainLoop`, a task after the ones `Initialize` started), or from one of
 the classes the stage framework builds on it: `BossStep` for one attack or spell card, `Scene<T>` for a part of the game with a
@@ -350,6 +351,45 @@ StageRun run = StartStage(new Stage1(), replay, carryAreas: ["run"]);
 
 A recording keeps the named areas as they are when its stage starts, and playing it back puts them back first (it knows which; they stay
 like that afterwards). It is separate from `SaveToReplay`, which a stage calls itself.
+
+### One HUD for every stage
+
+A stage gets the default HUD and loses it when it ends. To keep one on screen from stage to stage, give the package its own:
+
+```csharp
+[Script(ScriptType.Package, Stage = false)]
+public sealed class MyPackage : DanmakufuScript
+{
+    public MyPackage() => Hud = new MyHud();
+    ...
+}
+
+public sealed class MyHud : DefaultHud                        // the default HUD with a panel of its own
+{
+    private Text _text = null!;
+
+    protected override void CreatePanel() =>                  // once
+        _text = new Text { DrawLayer = "panel.text", Position = new(428, 48) };
+
+    protected override void UpdatePanel(HudState state) =>    // every frame, after the stage
+        _text.Content = $"Score {state.Score}";
+}
+```
+
+`Hud = new DefaultHud()` keeps the default one. A class derived from `DefaultHud` replaces parts of it: the panel (`CreatePanel`,
+`UpdatePanel`) or the boss's life bar, timer and bonus text (`CreateBoss`, `UpdateBoss`, `OnSpellGained`). One derived from `Hud` starts
+from nothing, with `Create` and `Update`.
+
+- `HudState` has `Score`, `Graze`, `Point`, `Life`, `Spell`, `Power`, `Boss` (the running `BossScene`, or null), `IsHeld` and `IsPaused`.
+- The HUD shows while a stage plays or is held, and hides otherwise. `Visible = false` hides it too, and so does a stage with
+  `CustomHud = true`. The magic circle under the boss stays with the stage.
+- Make objects in `Create` or `CreatePanel`, not in a constructor or a field initializer: only then do they belong to the HUD.
+- `AddTask` starts a task that goes on from stage to stage. Listeners of `Events` go with their stage: connect them in `OnStageStarted`.
+- A HUD only shows. Changing the stage from it, or using the stage's random numbers, makes replays drift.
+- `Hud` is for packages. Setting it in a stage throws.
+
+While this HUD is on screen, the picture of a `transitionFade` covers only the playfield, so the HUD stays live. `transitionArea:
+TransitionArea.Screen` covers everything, and `TransitionArea.Frame` always covers only the playfield.
 
 ## Cleaning up objects
 

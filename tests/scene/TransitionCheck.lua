@@ -23,17 +23,21 @@ local function scene(r, g, b)
   return screen
 end
 
--- The red, green and blue in the middle of the screen as last drawn
-local function middle()
+-- The red, green and blue at a point of the screen as last drawn
+local function pixel(x, y)
   local bmp = Texture.encode("", nil, Enums.ImageFormat.Bmp)
   local offset = string.unpack("<I4", bmp, 11)
   local width, height, _, bits = string.unpack("<i4i4I2I2", bmp, 19)
   local bytes = bits // 8
   local stride = (width * bytes + 3) // 4 * 4 -- rows are padded to 4 bytes
-  local at = offset + math.abs(height) // 2 * stride + width // 2 * bytes + 1
+  local row = if height > 0 then height - 1 - y else y -- (rows run from the bottom unless the height is negative)
+  local at = offset + row * stride + x * bytes + 1
   local b, g, r = string.byte(bmp, at, at + 2)
   return r, g, b
 end
+
+local function middle() return pixel(320, 240) end -- in the stage frame
+local function side() return pixel(600, 240) end -- beside it
 
 local function text(r, g, b) return string.format("%d,%d,%d", r, g, b) end
 
@@ -98,6 +102,42 @@ return {
     check("package-scoped object survives Stg_ResetStage", native.Dnh_Object_IsDeleted(pkgObj.handle), 0)
     check("stage-scoped object is cleared by Stg_ResetStage", native.Dnh_Object_IsDeleted(stgObj.handle), 1)
     pkgObj:delete()
+
+    -- A picture held over the stage frame only: what is beside it stays live, until the whole screen is asked for
+    local old = scene(200, 0, 0)
+    yield()
+    Transition.hold("frame")
+    old:delete()
+    local new = scene(0, 0, 200)
+    yield()
+    check("hold(frame) covers the frame", text(middle()), text(200, 0, 0))
+    check("... and nothing beside it", text(side()), text(0, 0, 200))
+    check("... up to its left edge", text(pixel(31, 240)) .. "|" .. text(pixel(33, 240)), "0,0,200|200,0,0")
+    check("... and its top edge", text(pixel(320, 15)) .. "|" .. text(pixel(320, 17)), "0,0,200|200,0,0")
+    Transition.hold()
+    yield()
+    check("holding the screen widens it", text(middle()) .. "|" .. text(side()), "200,0,0|200,0,0")
+    Transition.clear()
+    yield()
+    check("nothing is left of it", text(middle()) .. "|" .. text(side()), text(0, 0, 200) .. "|" .. text(0, 0, 200))
+    new:delete()
+
+    -- What the package's HUD made survives the stage's end, and is shown, hidden and cleared as one
+    native.Dnh_World_SetScope(2)
+    local hudObject = scene(0, 90, 0)
+    native.Dnh_World_SetScope(1)
+    native.Stg_ResetStage()
+    yield()
+    check("a HUD's object survives Stg_ResetStage", text(side()), text(0, 90, 0))
+    native.Dnh_World_SetHudVisible(0)
+    yield()
+    check("a hidden HUD is not drawn", text(side()) ~= text(0, 90, 0), true)
+    check("... but is still there", hudObject.visible, true)
+    native.Dnh_World_SetHudVisible(1)
+    yield()
+    check("shown again", text(side()), text(0, 90, 0))
+    native.Dnh_World_ClearHud()
+    check("clearing the HUD deletes its objects", native.Dnh_Object_IsDeleted(hudObject.handle), 1)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
     while true do yield() end

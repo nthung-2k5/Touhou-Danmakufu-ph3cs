@@ -105,6 +105,8 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_ReleaseTransition", reinterpret_cast<void *>(&Dnh_Graphics_ReleaseTransition));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_ClearTransition", reinterpret_cast<void *>(&Dnh_Graphics_ClearTransition));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_World_SetScope", reinterpret_cast<void *>(&Dnh_World_SetScope));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_World_SetHudVisible", reinterpret_cast<void *>(&Dnh_World_SetHudVisible));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_World_ClearHud", reinterpret_cast<void *>(&Dnh_World_ClearHud));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_GetRenderWidth", reinterpret_cast<void *>(&Dnh_Graphics_GetRenderWidth));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_GetRenderHeight", reinterpret_cast<void *>(&Dnh_Graphics_GetRenderHeight));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Graphics_GetWindowWidth", reinterpret_cast<void *>(&Dnh_Graphics_GetWindowWidth));

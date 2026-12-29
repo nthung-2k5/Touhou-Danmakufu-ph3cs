@@ -61,10 +61,10 @@ Captures now, and returns a routine that fades the picture out over whatever rep
 ### Hold
 
 ```csharp
-public static void Hold()
+public static void Hold(TransitionArea area = TransitionArea.Screen)
 ```
 
-Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until [`Release`](#transition-release) is called. Survives stage teardowns so loading or priming the next stage never flashes black.
+Captures the last drawn frame and holds it at full opacity in the engine's transition overlay until [`Release`](#transition-release) is called. Survives stage teardowns so loading or priming the next stage never flashes black. A picture already held is kept: [`TransitionArea.Screen`](transitionarea.md#transitionarea-screen) then widens it, [`TransitionArea.Frame`](transitionarea.md#transitionarea-frame) does not narrow it.
 
 <a id="transition-release"></a>
 

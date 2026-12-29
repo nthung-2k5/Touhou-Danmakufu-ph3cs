@@ -24,6 +24,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it: a page 
 | [events](events.md) | The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a boss step (the old language's @Event). |
 | [flow](flow.md) | Waiting for things, inside a task: a number of frames, another task, a signal, a condition, or the first or all of several. |
 | [geometry](geometry.md) | Do two shapes overlap? The tests of the old language's IsIntersected_&lt;shape>_&lt;shape> functions, with the same arguments in the same order: a point is x, y; a circle x, y, radius; an ellipse x, y, radiusX, radiusY; a line x1, y1, x2, y2, width (a width of 1 or less is a plain segment); a regular polygon x, y, radius, sides, angle (degrees: where the first corner is); a polygon is a list of corners, each {x, y} or {x = x, y = y}. |
+| [hud](hud.md) | The heads-up display of a package: one HUD that stays on screen while the package swaps stages. |
 | [icemountain](icemountain.md) | The default ice-mountain background of the stage framework. |
 | [input](input.md) | The keyboard, the mouse and the virtual keys behind them (GetKeyState, GetMouseX ..., AddVirtualKey, SetSkipModeKey). |
 | [item](item.md) | Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. |

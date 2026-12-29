@@ -108,9 +108,9 @@ public sealed class StageRun
     private int _transitionFade;
 
     /// <summary>Holds the picture on screen for the stage about to start (<see cref="OwnTransition"/>), whoever held it before.</summary>
-    internal static void HoldTransition()
+    internal static void HoldTransition(TransitionArea area)
     {
-        Transition.Hold();
+        Transition.Hold(area);
         _transitionOwner = null;
     }
 
@@ -141,7 +141,7 @@ public sealed class StageRun
 
     internal StageRun(
         DanmakufuScript script, string scriptDirectory, ScriptAttribute? info, StageReplay? replay = null,
-        PlayerChoice? player = null, StageState? carry = null, IEnumerable<string>? carryAreas = null)
+        PlayerChoice? player = null, StageState? carry = null, IEnumerable<string>? carryAreas = null, bool packageHud = false)
     {
         _replay = replay;
         Active = this;
@@ -152,7 +152,7 @@ public sealed class StageRun
             StageState? start = StageState.ForStart(replay, carry);
             StageState.StartAreas(replay, carryAreas);
             _framework.AddNextFrame(DispatchEvents()); // first, so the others see this frame's events handled
-            StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default), start);
+            StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default), start, packageHud);
 
             if (script is BossStep step)
             {

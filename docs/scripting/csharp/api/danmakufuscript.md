@@ -24,6 +24,18 @@ protected DanmakufuScript()
 
 ## Properties
 
+<a id="danmakufuscript-hud"></a>
+
+### Hud
+
+```csharp
+protected Hud? Hud { get; set; }
+```
+
+The package's HUD, on screen from stage to stage: `public MyPackage() => Hud = new MyHud();`. It takes the place of the one the stages this script starts ([`StartStage`](#danmakufuscript-startstage)) would get, and is shown while one of them plays or is held. A stage with [`ScriptAttribute.CustomHud`](scriptattribute.md#scriptattribute-customhud) hides it. Another one can take its place at any time; one set in the middle of a stage that started without any is shown from the next stage on. Null (the default): every stage has a HUD of its own.
+
+For scripts that are no stage (`[Script(..., Stage = false)]`); setting it in a stage throws.
+
 <a id="danmakufuscript-scriptdirectory"></a>
 
 ### ScriptDirectory
@@ -177,14 +189,14 @@ The old `LoadScript` + `StartScript`: runs `child` as a script of its own (own t
 ### StartStage
 
 ```csharp
-protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false, int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null)
+protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false, int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null, TransitionArea? transitionArea = null)
 ```
 
 Plays `main` as a stage with the default player and HUD around it (the old `InitializeStageScene` + `SetStageMainScript` + `StartStageScene`). For package scripts: poll [`StageRun.IsFinished`](stagerun.md#stagerun-isfinished) / [`StageRun.Result`](stagerun.md#stagerun-result) to follow it. The stage is cleaned up when it ends; only one can run at a time. `player` picks the player script (default: the original's Rumia). With a `replay` the stage's keys are recorded into it (empty), or played back from it (recorded).
 
 With `holdWhenOver` an ended stage is not cleaned up: it stays on screen, frozen, until [`StageRun.Close`](stagerun.md#stagerun-close), so the package can show its game over (with [`StageRun.Continue`](stagerun.md#stagerun-continue)), retry or stage clear screen over it. A stage whose player goes out is held at once; a cleared one after its [`StageRun.EndDelayFrames`](stagerun.md#stagerun-enddelayframes). Starting the next stage closes a held one.
 
-With `transitionFade` &gt; 0, the engine captures and holds the previous screen before closing any held stage, and fades it out over `transitionFade` frames once the new stage has rendered its initial frames, avoiding black flashes between stages.
+With `transitionFade` &gt; 0, the engine captures and holds the previous screen before closing any held stage, and fades it out over `transitionFade` frames once the new stage has rendered its initial frames, avoiding black flashes between stages. `transitionArea` is what that picture covers; left out, it is the whole screen, unless this package's [`Hud`](#danmakufuscript-hud) is on screen and stays: then only the stage frame, so the HUD goes on live.
 
 A stage starts afresh, unless `carry` says what it goes on from: score, graze, points, lives, bombs, power and the place of the player, usually the [`StageRun.EndState`](stagerun.md#stagerun-endstate) of the stage before. It goes over what the player script gives its player. A recording keeps it ([`StageReplay.Start`](stagereplay.md#stagereplay-start)), and a stage that plays a replay back starts with what the recorded one did instead.
 

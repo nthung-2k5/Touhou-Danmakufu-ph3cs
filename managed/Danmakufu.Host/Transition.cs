@@ -1,5 +1,15 @@
 namespace Danmakufu.Host;
 
+/// <summary>What a held transition picture covers (<see cref="Transition.Hold"/>).</summary>
+public enum TransitionArea
+{
+    /// <summary>The whole screen.</summary>
+    Screen,
+
+    /// <summary>Only the stage frame, where it is when the picture is taken: what is around it, a package's <see cref="Hud"/> say, stays live.</summary>
+    Frame,
+}
+
 /// <summary>
 /// Scene transitions (the old <c>RenderSceneToTransitionTexture</c>): the picture on screen is kept, to be drawn over what comes next
 /// and faded away.
@@ -13,10 +23,11 @@ public static class Transition
     public static void Capture() => Dnh_Graphics_CaptureTransition();
 
     /// <summary>
-    /// Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until
+    /// Captures the last drawn frame and holds it at full opacity in the engine's transition overlay until
     /// <see cref="Release"/> is called. Survives stage teardowns so loading or priming the next stage never flashes black.
+    /// A picture already held is kept: <see cref="TransitionArea.Screen"/> then widens it, <see cref="TransitionArea.Frame"/> does not narrow it.
     /// </summary>
-    public static void Hold() => Dnh_Graphics_HoldTransition();
+    public static void Hold(TransitionArea area = TransitionArea.Screen) => Dnh_Graphics_HoldTransition((int)area);
 
     /// <summary>Begins fading a held transition out over <paramref name="fadeFrames"/> frames (&lt;= 0 clears immediately).</summary>
     public static void Release(int fadeFrames = 16) => Dnh_Graphics_ReleaseTransition(fadeFrames);

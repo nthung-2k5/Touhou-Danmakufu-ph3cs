@@ -14,9 +14,14 @@ Transition.TEXTURE = "__SCENE_TRANSITION__"
 -- Keeps the picture that is on screen now. It is the last frame drawn: whatever is made before the next frame is not in it.
 function Transition.capture() native.Dnh_Graphics_CaptureTransition() end
 
--- Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until
+-- Captures the last drawn frame and holds it at full opacity in the engine's transition overlay until
 -- Transition.release(fadeFrames) is called. Survives stage teardowns so loading/priming the next stage never flashes black.
-function Transition.hold() native.Dnh_Graphics_HoldTransition() end
+-- `area` is what it covers: "screen" (the default), or "frame", only the stage frame, so a HUD around it stays live. A picture already
+-- held is kept: "screen" then widens it, "frame" does not narrow it.
+function Transition.hold(area)
+  if area ~= nil and area ~= "screen" and area ~= "frame" then error("a transition covers \"screen\" or \"frame\", not " .. tostring(area), 2) end
+  native.Dnh_Graphics_HoldTransition(if area == "frame" then 1 else 0)
+end
 
 -- Begins fading a held transition out over `fadeFrames` frames (default 16; <= 0 clears immediately).
 function Transition.release(fadeFrames) native.Dnh_Graphics_ReleaseTransition(fadeFrames == nil and 16 or fadeFrames) end

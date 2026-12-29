@@ -582,11 +582,11 @@ internal static unsafe partial class Native
     {
         Fn_Dnh_Graphics_CaptureTransition();
     }
-    private static delegate* unmanaged[Cdecl]<void> Fn_Dnh_Graphics_HoldTransition;
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Graphics_HoldTransition;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void Dnh_Graphics_HoldTransition()
+    internal static void Dnh_Graphics_HoldTransition(int area)
     {
-        Fn_Dnh_Graphics_HoldTransition();
+        Fn_Dnh_Graphics_HoldTransition(area);
     }
     private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_Graphics_ReleaseTransition;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -605,6 +605,18 @@ internal static unsafe partial class Native
     internal static int Dnh_World_SetScope(int scope)
     {
         return Fn_Dnh_World_SetScope(scope);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Dnh_World_SetHudVisible;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_World_SetHudVisible(int visible)
+    {
+        Fn_Dnh_World_SetHudVisible(visible);
+    }
+    private static delegate* unmanaged[Cdecl]<void> Fn_Dnh_World_ClearHud;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Dnh_World_ClearHud()
+    {
+        Fn_Dnh_World_ClearHud();
     }
     private static delegate* unmanaged[Cdecl]<int> Fn_Dnh_Graphics_GetRenderWidth;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

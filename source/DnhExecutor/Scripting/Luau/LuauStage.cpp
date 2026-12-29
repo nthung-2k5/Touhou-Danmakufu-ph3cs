@@ -61,6 +61,16 @@ String lowerAscii(String text) {
   ranges::transform(text, text.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return text;
 }
+
+// Whether the script's file returned a table with a `hud` (or its initialize set one)
+bool hasHud(const LuauRuntime &runtime, const LuauScript &script) {
+  lua_State *L = runtime.state();
+  script.pushTable(L);
+  const int table = lua_gettop(L);
+  const bool found = lua_istable(L, table) && lua_rawgetfield(L, table, "hud") != LUA_TNIL;
+  lua_settop(L, table - 1);
+  return found;
+}
 } // namespace
 
 LuauStage::LuauStage(LuauRuntime &runtime, LuauStageParams params) : mRuntime{runtime}, mParams{MOVE(params)} {
@@ -121,6 +131,10 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
     if (!stage->isBossStep()) {
       stage->mStageScript = runtime.load(stage->mParams.scriptPath);
       if (!stage->mStageScript) return fail();
+      if (hasHud(runtime, *stage->mStageScript)) {
+        DNH_LOG_ERROR("LuauStage: [{}] sets hud, which is for package scripts; a stage draws its own with --@customHud true", stage->mScriptRelative);
+        return fail();
+      }
     }
   }
 
@@ -278,13 +292,15 @@ int stageInfo(lua_State *L) {
   const LuauStage &stage = currentStage(L);
   const LuauStageParams &params = stage.params();
 
-  lua_createtable(L, 0, 6);
+  lua_createtable(L, 0, 7);
   setString(L, "kind", kindName(params.header.kind));
   setString(L, "scriptPath", stage.scriptPath());
   setString(L, "playerPath", params.playerPath);
   setString(L, "background", params.header.background);
   lua_pushboolean(L, params.header.customHud ? 1 : 0);
   lua_setfield(L, -2, "customHud");
+  lua_pushboolean(L, params.packageHud ? 1 : 0);
+  lua_setfield(L, -2, "packageHud");
   lua_pushboolean(L, stage.isReplay() ? 1 : 0);
   lua_setfield(L, -2, "isReplay");
   return 1;
@@ -458,9 +474,22 @@ void pushState(lua_State *L, const StageState &state) {
   if (state.y) set("y", *state.y);
 }
 
-// stage.startStage(scriptPath, playerPath, stageReplay, holdWhenOver, carry): a new stage running the script, with the player script (empty =
+// stage.packageHud(): the `hud` of the table the running script's file returned (the package's, from any task of it), or nil
+int stagePackageHud(lua_State *L) {
+  const LuauScript *script = engine().scriptHost().luau().scriptOf(LuauRuntime::currentGroup(L));
+  if (!script) {
+    lua_pushnil(L);
+    return 1;
+  }
+  script->pushTable(L);
+  if (lua_istable(L, -1)) lua_getfield(L, -1, "hud");
+  return 1;
+}
+
+// stage.startStage(scriptPath, playerPath, stageReplay, holdWhenOver, carry, packageHud): a new stage running the script, with the player script (empty =
 // the default player), recording into / playing back the stage replay (0 = neither); held when it ends, until closeStage, with
-// holdWhenOver; going on from the state `carry` (nil = afresh). Returns its number, or nil and why.
+// holdWhenOver; going on from the state `carry` (nil = afresh); without a HUD of its own with packageHud. Returns its number and whether
+// it draws its interface itself (--@customHud), or nil and why.
 int stageStartStage(lua_State *L) {
   const String path{luaL_checkstring(L, 1)};
   const String player = lua_isnoneornil(L, 2) ? String{} : String{luaL_checkstring(L, 2)};
@@ -483,6 +512,7 @@ int stageStartStage(lua_State *L) {
   params.resetStageOnFinish = true; // the stage's objects, shots and player go away with it
   params.holdWhenOver = holdWhenOver;
   if (!lua_isnoneornil(L, 5)) params.carry = checkState(L, 5);
+  params.packageHud = lua_toboolean(L, 6) != 0;
   if (replayId != 0) {
     params.externalReplay = findStageReplay(replayId);
     if (!params.externalReplay) luaL_error(L, "bad argument #3 (no such stage replay)");
@@ -495,7 +525,8 @@ int stageStartStage(lua_State *L) {
     return 2;
   }
   lua_pushinteger(L, id);
-  return 1;
+  lua_pushboolean(L, header->customHud ? 1 : 0);
+  return 2;
 }
 
 // stage.tickStage(stage): one frame of it
@@ -601,6 +632,7 @@ const NativeEntry STAGE_NATIVES[] = {
   {"setSlow", stageSetSlow},
   {"setGameOverDelay", stageSetGameOverDelay},
   {"paused", stagePaused},
+  {"packageHud", stagePackageHud},
   {"startStage", stageStartStage},
   {"tickStage", stageTickStage},
   {"stageFinished", stageStageFinished},

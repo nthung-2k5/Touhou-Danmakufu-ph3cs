@@ -52,12 +52,23 @@ public static class StageFramework
     }
 
     /// <summary>
-    /// Whether the stage framework draws its own HUD and the magic circle for a stage: not when it asks for a
+    /// Whether a stage gets a HUD and the magic circle: not when it asks for a
     /// <see cref="ScriptAttribute.CustomHud"/>.
     /// </summary>
     internal static bool DrawsSystemHud(ScriptAttribute? info) => info is not { CustomHud: true };
 
-    internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player, StageState? start = null)
+    // The default HUD of one stage: it comes and goes with it
+    private static IEnumerable<Yield> RunHud()
+    {
+        var hud = new DefaultHud();
+        while (true)
+        {
+            hud.Tick(HudState.Current(null), hud, Hud.StageScope);
+            yield return Wait.Frame;
+        }
+    }
+
+    internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player, StageState? start = null, bool packageHud = false)
     {
         Events.Reset(); // no listener outlives its stage
 
@@ -75,7 +86,7 @@ public static class StageFramework
 
         if (DrawsSystemHud(info))
         {
-            framework.AddNextFrame(new SystemHud().Run());
+            if (!packageHud) framework.AddNextFrame(RunHud()); // (a package with a HUD of its own runs that one)
             framework.AddNextFrame(MagicCircle.Watch(framework));
         }
 

@@ -22,6 +22,7 @@ local Pause = require("@std/pause")
 local Transition = require("@std/transition")
 local TextMenu = require("@std/textmenu").TextMenu
 local Scene = require("@std/scene")
+local Hud = require("@std/hud")
 
 local STAGE_COUNT = 2
 local PLAYER_NAME = "Rumia"
@@ -156,6 +157,8 @@ local function releaseAll(recorded)
 end
 
 return {
+  hud = Hud.Default.new(), -- one HUD for the whole run: it stays on screen from the first stage to the second
+
   mainLoop = function()
     while true do
       local title = Scene.play(titleScene)

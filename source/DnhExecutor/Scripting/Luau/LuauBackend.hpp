@@ -67,6 +67,9 @@ public:
 
   [[nodiscard]] LuauStage *packageStage(int32_t id);
 
+  // The script file whose task group (or a group made by it) `group` is; null if there is none.
+  [[nodiscard]] const LuauScript *scriptOf(TaskGroup *group) const { return mRuntime ? mRuntime->rootScript(group) : nullptr; }
+
   // Stops the stage if it is still going, and forgets it.
   void releasePackageStage(int32_t id);
 

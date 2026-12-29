@@ -320,19 +320,21 @@ Text is rendered through a shared **dynamic glyph atlas** (`GlyphAtlas`, 1024×1
 
 ## Package and stage lifecycle, resource scopes, and transitions
 
-Every script-created render object and sound (sound players, `PlayBgm` / `PlaySe`) belongs to a **`ResourceScope`** (`Package` or `Stage`), tracked automatically by the engine (`ScriptWorld::activeScope()`):
+Every script-created render object and sound (sound players, `PlayBgm` / `PlaySe`) belongs to a **`ResourceScope`** (`Package`, `Stage` or `Hud`), tracked automatically by the engine (`ScriptWorld::activeScope()`):
 
 - Objects and sound players created while a **package** script ticks belong to `ResourceScope::Package`.
 - Objects and sound players created while a **stage** (`LuauStage` / `StageRun`) initializes or ticks belong to `ResourceScope::Stage`.
+- What a package's own HUD makes ([C#](csharp/scripts-and-tasks.md#one-hud-for-every-stage), [Luau](luau/guide.md#one-hud-for-every-stage)) belongs to `ResourceScope::Hud`. It outlasts stages like the package's, and the engine shows, hides and clears it as one.
 - When a stage ends and resets (`Stg_ResetStage` / `ScriptWorld::resetStage()`), **only `Stage`-scoped objects, `Stage`-scoped sounds, Frame-space (`RenderLayer::World`) visibility/camera/fog, and the `Background`/`Screen` layers the stage itself hid or showed are reset**. Package UI (such as a `REPLAY` badge or menus), package-owned BGM, and the package's own `Background`/`Screen` layer visibility survive across stages. Only a full `ScriptWorld::reset()` (leaving the package/scene) clears everything.
 
 ### Zero-black-frame stage transitions
 
-`FrameRenderer` owns a fullscreen **freeze-until-ready transition overlay** above all three render layers, independent of `ScriptWorld` objects so stage teardowns cannot delete it:
+`FrameRenderer` owns a **freeze-until-ready transition overlay** above all three render layers, independent of `ScriptWorld` objects so stage teardowns cannot delete it:
 
 | | C# | Luau |
 | --- | --- | --- |
 | Freeze the last rendered frame fullscreen | `Transition.Hold()` | `Transition.hold()` |
+| Freeze only the playfield, and leave what is around it live | `Transition.Hold(TransitionArea.Frame)` | `Transition.hold("frame")` |
 | Fade the held frame out over `N` frames | `Transition.Release(fadeFrames)` | `Transition.release(fadeFrames)` |
 | Cancel any held/fading overlay immediately | `Transition.Clear()` | `Transition.clear()` |
 | Atomic stage transition | `StartStage(stage, replay, holdWhenOver: true, transitionFade: 16)` | `Stages.start(path, { replay = r, holdWhenOver = true, transition = { fade = 16 } })` |
@@ -340,7 +342,7 @@ Every script-created render object and sound (sound players, `PlayBgm` / `PlaySe
 When a package starts the next stage with `holdWhenOver` + `transition`/`transitionFade`:
 
 1. The previous stage stays frozen on screen when it ends (`holdWhenOver = true`), so `mLastFrame` is always the stage's real final frame.
-2. Starting the next stage calls `Transition.Hold()` **before** closing the previous stage, locking that frame at full opacity across teardown and loading.
+2. Starting the next stage calls `Transition.Hold()` **before** closing the previous stage, locking that frame at full opacity across teardown and loading. It covers the whole screen, or only the playfield while the package's own HUD is on screen (`transitionArea` / `transition.area` choose).
 3. The engine tears down only `ResourceScope::Stage`, initializes the new stage, and ticks it twice (letting framework setup tasks create the HUD, background, and initial stage objects) before calling `Transition.Release(fadeFrames)` to fade smoothly into the live stage with **zero black frames**.
 
 ### Loading a stage's files behind the transition

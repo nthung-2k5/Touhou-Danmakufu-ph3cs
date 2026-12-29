@@ -8,9 +8,11 @@ Transition.TEXTURE = "__SCENE_TRANSITION__"
 --- Keeps the picture that is on screen now (the last frame drawn: whatever is made before the next frame is not in it).
 function Transition.capture(): () end
 
---- Captures the last drawn frame and holds it fullscreen at full opacity in the engine's transition overlay until release() is called.
---- Survives stage teardowns so loading or priming the next stage never flashes black.
-function Transition.hold(): () end
+--- Captures the last drawn frame and holds it at full opacity in the engine's transition overlay until release() is called.
+--- Survives stage teardowns so loading or priming the next stage never flashes black. `area` is what it covers: "screen" (the
+--- default), or "frame", only the stage frame, so a HUD around it stays live. A picture already held is kept: "screen" then widens it,
+--- "frame" does not narrow it.
+function Transition.hold(area: string?): () end
 
 --- Begins fading a held transition out over `fadeFrames` frames (default 16; <= 0 clears immediately).
 function Transition.release(fadeFrames: number?): () end

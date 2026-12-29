@@ -470,11 +470,47 @@ is held.
 `transition` provides two ways to transition smoothly between scenes and stages:
 
 - **Engine-owned freeze-until-ready transitions (recommended for stage swaps)**: `Transition.hold()` captures the last drawn frame
-  and holds it fullscreen at full opacity above all layers (surviving stage teardown) until `Transition.release(fadeFrames)` fades it
+  and holds it at full opacity above all layers, over the whole screen or, with `Transition.hold("frame")`, the playfield only (surviving stage teardown), until `Transition.release(fadeFrames)` fades it
   out over `fadeFrames` frames (`Transition.clear()` cancels immediately). Pass `transition = { fade = 16 }` (or `transition = true`)
   along with `holdWhenOver = true` to `Stages.start(path, options)` to automate this with zero black frames between stages.
 - **Sprite-based transitions**: `Transition.fade(step)` (alpha lost per frame, default 16) captures and fades via a sprite on the
   `transition` layer, or `Transition.capture()` keeps the picture under `Transition.TEXTURE` for a custom sprite/shader effect.
+
+### One HUD for every stage
+
+A stage gets the default HUD and loses it when it ends. To keep one on screen from stage to stage, give the package its own: `hud` of
+the table its file returns.
+
+```lua
+local Hud = require("@std/hud")
+local MyHud = Hud.define(Hud.Default)         -- the default HUD with a panel of its own
+
+function MyHud:createPanel()                  -- once
+  self.text = Objects.Text.new { drawLayer = "panel.text", position = Types.vec3(428, 48, 0) }
+end
+
+function MyHud:updatePanel(state)             -- every frame, after the stage
+  self.text.content = "Score " .. state.score
+end
+
+return { hud = MyHud.new(), mainLoop = function() ... end }
+```
+
+`hud = Hud.Default.new()` keeps the default one. `Hud.define(Hud.Default)` replaces parts of it: the panel (`createPanel`, `updatePanel`)
+or the boss's life bar, timer and bonus text (`createBoss`, `updateBoss`, `spellGained`). `Hud.define()` starts from nothing, with
+`create` and `update`.
+
+- `state` has `score`, `graze`, `point`, `life`, `spell`, `power`, `boss` (the running boss scene, or nil), `isHeld` and `isPaused`.
+- The HUD shows while a stage plays or is held, and hides otherwise. `hud.visible = false` hides it too, and so does a stage with
+  `--@customHud true`. The magic circle under the boss stays with the stage.
+- Make objects in `create` or `createPanel`, not in `new()`: only then do they belong to the HUD.
+- `self:spawn(f, ...)` starts a task that goes on from stage to stage. Listeners of `@std/events` go with their stage: connect them in
+  `stageStarted`.
+- A HUD only shows. Changing the stage from it, or using the stage's random numbers, makes replays drift.
+- `hud` is for packages. A stage script that sets it does not start.
+
+While this HUD is on screen, the picture of a `transition` covers only the playfield, so the HUD stays live. `transition = { fade = 16,
+area = "screen" }` covers everything, and `area = "frame"` always covers only the playfield.
 
 ## Samples and the starter template
 

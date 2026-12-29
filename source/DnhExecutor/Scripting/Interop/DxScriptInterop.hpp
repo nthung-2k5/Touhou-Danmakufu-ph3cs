@@ -42,6 +42,7 @@ class ScriptObjectRegistry final {
   Vec<int32_t> mOrder;
 
   DrawSequence mDrawSequence;
+  bool mHudVisible{true}; // whether the objects of ResourceScope::Hud are drawn
 
   [[nodiscard]] Vec<DxScriptObjectBase *> living() const;
 
@@ -54,6 +55,9 @@ public:
   // ObjRender_SetRelativeObject did for an object that no longer existed).
   Weak<DxScriptRenderObject> getWeak(int32_t handle);
   void renderAll();
+
+  // Shows or hides everything the package's HUD made (ResourceScope::Hud); each object keeps its own visibility.
+  void setHudVisible(const bool visible) { mHudVisible = visible; }
 
   // DrawSequence's moves, by handle. False if an object is gone, or is its own target.
   bool bringToFront(int32_t handle);
@@ -71,6 +75,7 @@ public:
     mObjects.clear();
     mOrder.clear();
     mDrawSequence = {};
+    mHudVisible = true;
   }
 };
 } // namespace danmakufu
@@ -213,14 +218,20 @@ DNH_INTEROP_API int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out);
 // drawn are not part of it.
 DNH_INTEROP_API void Dnh_Graphics_CaptureTransition();
 // Engine-owned freeze-until-ready transition overlay (survives stage teardown):
-// HoldTransition freezes the last rendered frame fullscreen at full opacity until ReleaseTransition fades it out over
+// HoldTransition freezes the last rendered frame at full opacity until ReleaseTransition fades it out over
 // `fadeFrames` frames (<= 0 clears immediately). ClearTransition cancels any active hold/fade immediately.
-DNH_INTEROP_API void Dnh_Graphics_HoldTransition();
+// `area` is what the picture covers: 0 = the whole screen, 1 = only the stage frame as it is now. A picture already held is kept; asking for
+// the whole screen then widens it, asking for the frame does not narrow it.
+DNH_INTEROP_API void Dnh_Graphics_HoldTransition(int32_t area);
 DNH_INTEROP_API void Dnh_Graphics_ReleaseTransition(int32_t fadeFrames);
 DNH_INTEROP_API void Dnh_Graphics_ClearTransition();
-// Sets the active resource ownership scope for newly created render objects and sound players (0 = Package, 1 = Stage).
+// Sets the active resource ownership scope for newly created render objects and sound players (0 = Package, 1 = Stage,
+// 2 = Hud).
 // Returns the previous scope so callers can restore it.
 DNH_INTEROP_API int32_t Dnh_World_SetScope(int32_t scope);
+// The package's HUD, everything made in scope 2: shown or hidden as a whole, and removed (its objects and sounds).
+DNH_INTEROP_API void Dnh_World_SetHudVisible(int32_t visible);
+DNH_INTEROP_API void Dnh_World_ClearHud();
 
 // GetScreenWidth / GetScreenHeight: the size of the picture the game draws (its render area). GetWindowedWidth / GetWindowedHeight:
 // the size of the window. IsFullscreenMode, IsWindowFocused.

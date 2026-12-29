@@ -27,6 +27,26 @@ public abstract class DanmakufuScript
     /// </summary>
     protected string ScriptDirectory => _scriptDirectory;
 
+    private Hud? _hud;
+
+    /// <summary>
+    /// The package's HUD, on screen from stage to stage: <c>public MyPackage() => Hud = new MyHud();</c>. It takes the place of the one the
+    /// stages this script starts (<see cref="StartStage"/>) would get, and is shown while one of them plays or is held. A stage with
+    /// <see cref="ScriptAttribute.CustomHud"/> hides it. Another one can take its place at any time; one set in the middle of a stage that
+    /// started without any is shown from the next stage on. Null (the default): every stage has a HUD of its own.
+    /// <para>For scripts that are no stage (<c>[Script(..., Stage = false)]</c>); setting it in a stage throws.</para>
+    /// </summary>
+    protected Hud? Hud
+    {
+        get => _hud;
+        set
+        {
+            if (value is not null && (GetType().GetCustomAttribute<ScriptAttribute>()?.Stage ?? true))
+                throw new InvalidOperationException($"{GetType().Name} is a stage, and Hud is for package scripts ([Script(ScriptType.Package, Stage = false)]). A stage draws its own HUD with CustomHud = true.");
+            _hud = value;
+        }
+    }
+
     /// <summary>Called once, synchronously, before <see cref="MainLoop"/>'s first frame.</summary>
     public virtual void Initialize() { }
 
@@ -114,7 +134,8 @@ public abstract class DanmakufuScript
     /// <para>
     /// With <paramref name="transitionFade"/> &gt; 0, the engine captures and holds the previous screen before closing any
     /// held stage, and fades it out over <paramref name="transitionFade"/> frames once the new stage has rendered its initial
-    /// frames, avoiding black flashes between stages.
+    /// frames, avoiding black flashes between stages. <paramref name="transitionArea"/> is what that picture covers; left out, it is the whole
+    /// screen, unless this package's <see cref="Hud"/> is on screen and stays: then only the stage frame, so the HUD goes on live.
     /// </para>
     /// <para>
     /// A stage starts afresh, unless <paramref name="carry"/> says what it goes on from: score, graze, points, lives, bombs, power
@@ -129,19 +150,21 @@ public abstract class DanmakufuScript
     /// </summary>
     protected StageRun StartStage(
         DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false,
-        int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null)
+        int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null, TransitionArea? transitionArea = null)
     {
         ArgumentNullException.ThrowIfNull(main);
         TaskManager tasks = AttachedTasks;
-        if (transitionFade > 0) StageRun.HoldTransition();
+        var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
+        bool showsHud = Hud is not null && StageFramework.DrawsSystemHud(info);
+        if (transitionFade > 0)
+            StageRun.HoldTransition(transitionArea ?? (showsHud && PackageHud.IsShown ? TransitionArea.Frame : TransitionArea.Screen));
 
         StageRun run;
         try
         {
             if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
 
-            var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
-            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas)
+            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas, packageHud: Hud is not null)
             {
                 ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
                 HoldWhenOver = holdWhenOver,
@@ -153,13 +176,15 @@ public abstract class DanmakufuScript
             throw;
         }
         if (transitionFade > 0) run.OwnTransition(transitionFade);
-        tasks.AddNextFrame(PumpStage(run)); // (a started stage runs from the next frame, as a started script)
+        if (!showsHud) PackageHud.Hide(); // (the stage draws its own)
+        tasks.AddNextFrame(PumpStage(run, showsHud)); // (a started stage runs from the next frame, as a started script)
         return run;
     }
 
-    private static IEnumerable<Yield> PumpStage(StageRun run)
+    private IEnumerable<Yield> PumpStage(StageRun run, bool showsHud)
     {
         int ticks = 0;
+        bool held = false, ended = false;
         try
         {
             // (a held stage waits here, frozen, until it is closed or continued)
@@ -168,14 +193,22 @@ public abstract class DanmakufuScript
                 run.Tick();
                 ticks++;
                 if (ticks == 2) run.ReleaseTransition(); // (its first pictures are there now)
+                held = run.IsHeld;
+                ended = run.IsFinished && !held;
+                if (showsHud) PackageHud.Tick(Hud, ended ? null : run); // after the stage, and also while it is held or paused
                 yield return Wait.Frame;
             }
+
+            // One the package terminated just now: it has until the next frame to start the next stage, so the HUD does not blink. (One that
+            // ended by itself has had that; one the package closed is over at once.)
+            if (showsHud && !held && !ended) yield return Wait.Frame;
         }
         finally
         {
             run.ReleaseTransition();
             // the package was stopped while its stage was still going, or still held
             if (!run.IsFinished || run.IsHeld) run.Release(resetStage: true);
+            if (StageRun.Active is null) PackageHud.Hide(); // no other stage has taken over
         }
     }
 
@@ -257,6 +290,7 @@ public abstract class DanmakufuScript
     {
         _stage?.Release(resetStage: false);
         _tasks?.Clear();
+        PackageHud.Drop();
     }
 
     /// <summary>Waits <paramref name="count"/> frames - use as <c>yield return Frames(60);</c> (the old <c>loop(60){yield;}</c> / <c>wait(60)</c>).</summary>

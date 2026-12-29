@@ -46,7 +46,7 @@ Optional background / system script paths (#Background, #System) - only metadata
 public bool CustomHud { get; init; }
 ```
 
-The stage draws its own interface (Luau's `--@customHud true`): the stage framework then draws none of its own - no frame artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the boss. Everything such a HUD shows can be read: [`Stage.Score`](stage.md#stage-score), [`Stage.Graze`](stage.md#stage-graze), [`Player.Current`](player.md#player-current) (lives, bombs), [`BossScene.Current`](bossscene.md#bossscene-current) (life, steps, timer, [`BossScene.SpellGained`](bossscene.md#bossscene-spellgained)), and [`Stage.Frame`](stage.md#stage-frame) moves the playfield.
+The stage draws its own interface (Luau's `--@customHud true`): the stage framework then draws none of its own - no frame artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the boss. Everything such a HUD shows can be read: [`Stage.Score`](stage.md#stage-score), [`Stage.Graze`](stage.md#stage-graze), [`Player.Current`](player.md#player-current) (lives, bombs), [`BossScene.Current`](bossscene.md#bossscene-current) (life, steps, timer, [`BossScene.SpellGained`](bossscene.md#bossscene-spellgained)), and [`Stage.Frame`](stage.md#stage-frame) moves the playfield. A package's [`Hud`](hud.md) is hidden during such a stage.
 
 <a id="scriptattribute-hidden"></a>
 

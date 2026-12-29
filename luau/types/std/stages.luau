@@ -82,13 +82,15 @@ export type StartOptions = {
   --- What the stage goes on from: the score, graze, points, lives, bombs, power and place of the player, usually the endState() of the stage before. It goes
   --- over what the player script gives its player. Without it the stage starts afresh. A recording keeps it, and a stage that plays a
   --- replay back starts with what the recorded one did instead.
-  carry: Carry?,
+  carry: (Carry | StageState)?,
   --- The names of the common data areas that go from stage to stage (a gauge, collected items ...). They are there for every stage
   --- anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back.
   carryAreas: { string }?,
   --- Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of
-  --- fade frames, or `{ fade = frames }`. Holds the previous frame across stage teardown and startup so there are no black frames.
-  transition: (boolean | number | { fade: number? })?,
+  --- fade frames, or `{ fade = frames, area = "screen" | "frame" }`. Holds the previous frame across stage teardown and startup so there
+  --- are no black frames. `area` is what the picture covers: the whole screen, or only the stage frame. Left out it is the whole screen,
+  --- unless the package has a HUD of its own (@std/hud) that is on screen and stays: then only the stage frame, so the HUD goes on live.
+  transition: (boolean | number | { fade: number?, area: string? })?,
 }
 
 local Stages = {}

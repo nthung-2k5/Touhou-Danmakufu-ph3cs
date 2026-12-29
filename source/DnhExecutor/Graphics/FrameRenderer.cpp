@@ -317,9 +317,13 @@ void FrameRenderer::compositeLayer(const RenderLayer layer, const Rc<Texture> &a
   drawFullscreen(*effect, *target, objectData);
 }
 
-void FrameRenderer::holdTransition() {
+void FrameRenderer::holdTransition(const bool frameOnly) {
   if (mTransitionPhase != TransitionPhase::Held) {
     mTransitionRequested = true;
+    mTransitionRect.reset();
+    if (frameOnly) mTransitionRect = engine().graphics().worldViewportRect();
+  } else if (!frameOnly) {
+    mTransitionRect.reset();
   }
   mTransitionPhase = TransitionPhase::Held;
   mTransitionAlpha = 1.f;
@@ -340,6 +344,7 @@ void FrameRenderer::clearTransition() {
   mTransitionPhase = TransitionPhase::Idle;
   mTransitionAlpha = 0.f;
   mTransitionStep = 0.f;
+  mTransitionRect.reset();
 }
 
 void FrameRenderer::drawTransitionOverlay(const Rc<Texture> &accumulator) {
@@ -361,7 +366,13 @@ void FrameRenderer::drawTransitionOverlay(const Rc<Texture> &accumulator) {
     .time = mTime,
     .flags = 0,
   };
+  if (mTransitionRect) {
+    // (rows of a render target run from its top, as in runTexturePasses)
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(mTransitionRect->left(), mTransitionRect->top(), std::max(mTransitionRect->size.x, 0), std::max(mTransitionRect->size.y, 0));
+  }
   drawFullscreen(*shader, *mTransition, objectData);
+  if (mTransitionRect) glDisable(GL_SCISSOR_TEST);
 
   if (mTransitionPhase == TransitionPhase::Fading) {
     mTransitionAlpha -= mTransitionStep;

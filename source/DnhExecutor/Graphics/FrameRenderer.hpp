@@ -63,6 +63,7 @@ class FrameRenderer final {
   TransitionPhase mTransitionPhase{TransitionPhase::Idle};
   float mTransitionAlpha{0.f};
   float mTransitionStep{0.f};
+  Option<irect> mTransitionRect; // the part of the screen the held picture covers (nothing: all of it)
 
   Rc<Texture> mBackdrop; // created on first capture
   Rc<Texture> mTransition; // likewise
@@ -113,10 +114,12 @@ public:
   // fade out over the scene that follows (the old RenderSceneToTransitionTexture).
   void captureTransition() { mTransitionRequested = true; }
 
-  // Captures the last drawn frame into mTransition and holds it fullscreen at full opacity until
+  // Captures the last drawn frame into mTransition and holds it at full opacity until
   // releaseTransition() is called. Survives stage teardowns and guarantees zero black frames while
   // the next stage loads or primes its first frame.
-  void holdTransition();
+  // With `frameOnly` it covers only the stage frame, where that is now, so what is drawn around it (a package's HUD) stays live. A
+  // picture already held is kept; holding the whole screen then widens it.
+  void holdTransition(bool frameOnly = false);
 
   // Begins fading a held transition out over `fadeFrames` frames (<= 0 clears immediately).
   void releaseTransition(int fadeFrames);

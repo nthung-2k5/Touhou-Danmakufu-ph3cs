@@ -110,8 +110,9 @@ return {
     stage.applyCarry() -- what the package carried over from the stage before: it goes over the player's own starting values
     player:run()    -- the player's tasks start here, in the framework's, at once (as those of its @Initialize)
 
-    -- The heads-up display, and the magic circle under the boss (a script with its own interface draws its own)
-    spawnNextFrame(Hud.run, info.customHud)
+    -- The heads-up display (a package with a HUD of its own runs that one instead), and the magic circle under the boss; a script with
+    -- its own interface draws its own
+    if not info.customHud and not info.packageHud then spawnNextFrame(Hud.runForStage) end
     if not info.customHud then spawnNextFrame(MagicCircle.watch) end
 
     -- The IceMountain background
@@ -128,6 +129,7 @@ return {
       local module = task.groupRun(loader, function() return require(info.scriptPath) end)
       task.groupDestroy(loader)
       local step = type(module.new) == "function" and module.new() or module
+      if rawget(step, "hud") ~= nil then error(info.scriptPath .. " sets hud, which is for package scripts") end
       step.scriptDirectory = string.match(info.scriptPath, "^(.*/)") or "" -- the step's own folder, not the framework's
 
       local scene = BossScene.new()

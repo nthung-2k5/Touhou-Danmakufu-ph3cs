@@ -60,7 +60,8 @@ public sealed class ScriptAttribute(ScriptType type) : Attribute
     /// artwork, no Score / Graze / Player / Spell counters, no boss life bar, timer or spell-bonus text, no magic circle under the
     /// boss. Everything such a HUD shows can be read: <see cref="Stage.Score"/>, <see cref="Stage.Graze"/>,
     /// <see cref="Player.Current"/> (lives, bombs), <see cref="BossScene.Current"/> (life, steps, timer,
-    /// <see cref="BossScene.SpellGained"/>), and <see cref="Stage.Frame"/> moves the playfield.
+    /// <see cref="BossScene.SpellGained"/>), and <see cref="Stage.Frame"/> moves the playfield. A package's <see cref="Hud"/> is hidden
+    /// during such a stage.
     /// </summary>
     public bool CustomHud { get; init; }
 

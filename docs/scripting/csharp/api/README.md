@@ -25,6 +25,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [DanmakuTask](danmakutask.md) | A routine written as an `async` method: `await` in place of `yield return`, and a real return value with [`DanmakuTask<T>`](danmakutask-1.md). |
 | [DanmakuTask&lt;T&gt;](danmakutask-1.md) | A [`DanmakuTask`](danmakutask.md) with a result: `int hits = await CountHits();`. |
 | [DefaultEffects](defaulteffects.md) | Port of script/default_system/Default_Effect.txt - the effects stage scripts commonly use. |
+| [DefaultHud](defaulthud.md) | The engine's own HUD, a port of script/default_system/Default_System.txt. |
 | [Deg](deg.md) | The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their math. |
 | [DirectionPad](directionpad.md) | The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held. |
 | [DS](ds.md) | The default shot graphics of script/default_system/Default_ShotData.txt - a straight port of the 250 `DS_*` constants from Default_ShotConst.txt (names without the DS_ prefix: `DS.BALL_S_RED`). |
@@ -36,6 +37,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [Fog](fog.md) | Linear fog for 3D objects: the colour fades in between `start` and `end` (the old `SetFogParam`). |
 | [GameSystem](gamesystem.md) | The machine the game runs on: the window and the picture, how fast the game is going, and the clock. |
 | [HostEntry](hostentry.md) | The engine's way into the C# host. |
+| [Hud](hud.md) | The heads-up display of a package: one HUD that stays on screen while the package swaps stages. |
 | [IceMountainBackground](icemountainbackground.md) | The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain range scrolling towards the camera through fog, seen from a 3D camera. |
 | [Input](input.md) | The keyboard, the mouse and the virtual keys behind them (the old `GetKeyState`, `GetMouseX`, `AddVirtualKey` ...). |
 | [InputAction](inputaction.md) | An input action: something the player does (shoot, bomb, focus, move), by name instead of by key. |
@@ -121,6 +123,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [DanmakuTaskAwaiter&lt;T&gt;](danmakutaskawaiter-1.md) | Awaits a [`DanmakuTask<T>`](danmakutask-1.md) for its result. |
 | [DanmakuTaskBuilder](danmakutaskbuilder.md) | The async method builder of [`DanmakuTask`](danmakutask.md) (used by the compiler, not by scripts). |
 | [DanmakuTaskBuilder&lt;T&gt;](danmakutaskbuilder-1.md) | The async method builder of [`DanmakuTask<T>`](danmakutask-1.md) (used by the compiler, not by scripts). |
+| [HudState](hudstate.md) | What there is to show on a [`Hud`](hud.md), as it is now. |
 | [LaserNode](lasernode.md) | One node of a curve laser: a point of the trail, the heading the laser had there (degrees), how wide it is there (1 = as drawn) and its colour. |
 | [LayerRange](layerrange.md) | A run of draw layers in one space, for [`RenderTexture`](rendertexture.md): one name (`"background"`), from one name to another ([`LayerRange.Between`](layerrange.md#layerrange-between); either end may be left out for the bottom or the top of the space) or all of a space ([`LayerRange.All`](layerrange.md#layerrange-all)). |
 | [Num](num.md) | A number in a bullet description: a constant (a plain `float` converts to one) or a range each bullet draws its own number from when it is fired ([`Rng.Range`](rng.md#rng-range)), from the stage's random generator, so replays stay the same. |
@@ -179,6 +182,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [TextBorderType](textbordertype.md) | The outline drawn around the letters of a [`Text`](text.md) (the old `BORDER_*`). |
 | [TextureFilter](texturefilter.md) | How a picture is sampled (ObjRender_SetTextureFilter). |
 | [TransformType](transformtype.md) | The changes a pattern's shots go through after they are fired (the old `TRANSFORM_*`), added with [`PatternShot.AddTransform`](patternshot.md#patternshot-addtransform). |
+| [TransitionArea](transitionarea.md) | What a held transition picture covers ([`Transition.Hold`](transition.md#transition-hold)). |
 | [VirtualKey](virtualkey.md) | The buttons of the game (the old `VK_*`), each bound to a keyboard key and a gamepad button. |
 
 ## Interfaces

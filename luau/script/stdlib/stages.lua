@@ -23,6 +23,8 @@
 --
 -- Values of the game's own that go from stage to stage live in common data, which outlasts every stage. Name those areas in carryAreas
 -- and a replay keeps them as they were when its stage started, and puts them back when it plays: { carryAreas = { "run" } }.
+--
+-- A package can have a HUD of its own that stays on screen from stage to stage: `hud` of the table its file returns (see @std/hud).
 local Enums = require("@std/enums")
 
 local Stages = {}
@@ -41,6 +43,18 @@ function StageRun:_releaseTransition()
   if transitionOwner ~= self then return end
   transitionOwner = nil
   native.Dnh_Graphics_ReleaseTransition(self._transitionFade)
+end
+
+-- @std/hud, once a package has a HUD (it needs more of the engine than this module does)
+local function hudLibrary() return require("@std/hud") end
+
+-- What the transition picture covers, when the options say; nil leaves it to the start.
+local function transitionArea(opt)
+  local area = type(opt) == "table" and opt.area or nil
+  if area ~= nil and area ~= "screen" and area ~= "frame" then
+    error("transition.area is \"screen\" or \"frame\", not " .. tostring(area), 3)
+  end
+  return area
 end
 
 local function resolveTransitionFade(opt)
@@ -98,6 +112,7 @@ end
 -- Runs the stage a frame at a time as a task of the starting script, like the original's stage scene driven from a package.
 -- A held stage (holdWhenOver) waits here, frozen, until it is closed or continued.
 local function pump(run)
+  local held, ended = false, false
   yield() -- a started stage runs from the next frame, as a started script (a spawned task runs at once)
   local ticks = 0
   while not run._released do
@@ -108,11 +123,30 @@ local function pump(run)
     -- frame 2 creates the HUD, background, and initial stage objects), guaranteeing zero black frames.
     if ticks == 2 then run:_releaseTransition() end
 
-    if stage.stageFinished(run.id) and not stage.stageHeld(run.id) then
-      run:_finish()
-      break
-    end
+    ended = stage.stageFinished(run.id) and not stage.stageHeld(run.id)
+    held = not ended and stage.stageHeld(run.id)
+    if ended then run:_finish() end
+    run:_tickHud(ended)
+    if ended then break end
     yield()
+  end
+
+  -- The package's HUD goes when no other stage has taken over. One that ended just now leaves the package this frame and the next to start
+  -- the next stage, so the HUD does not blink; one the package closed itself is over at once.
+  if not run._hasHud then return end
+  if ended or not held then yield() end
+  if next(open) == nil then hudLibrary()._hidePackage() end
+end
+
+-- One frame of the package's HUD, after the stage's: it goes on while the stage is held or paused. A stage with an interface of its own
+-- (--@customHud) hides it.
+function StageRun:_tickHud(ended)
+  if not self._hasHud then return end
+  local Hud = hudLibrary()
+  if self._customHud then
+    Hud._hidePackage()
+  else
+    Hud._tickPackage(stage.packageHud(), if ended then nil else self)
   end
 end
 
@@ -141,21 +175,26 @@ function Stages.start(scriptPath, options)
   local replayId = options.replay and options.replay.id or 0
   local carry = resolveCarry(options.carry)
   local areas = checkAreas(options.carryAreas)
+  local area = transitionArea(options.transition)
+  local hud = stage.packageHud()
+  if hud ~= nil then hudLibrary()._check(hud) end
+  local besideHud = area == nil and hud ~= nil and hudLibrary()._isShown() -- the HUD on screen stays live: only the playfield is held
   if fadeFrames ~= nil then
     assert(type(fadeFrames) == "number", "the transition's fade must be a number of frames")
     -- Capture and hold the current screen BEFORE closing any previously held stage, so teardown never flashes black.
-    native.Dnh_Graphics_HoldTransition()
+    native.Dnh_Graphics_HoldTransition(if area == "frame" or besideHud then 1 else 0)
     transitionOwner = nil -- (the stage before may still be waiting to release its own)
   end
 
   -- (startStage raises for a replay that was released: the screen must not stay frozen then)
-  local ok, id, err = pcall(function()
+  local ok, id, customHud = pcall(function()
     for other in pairs(open) do
       if other:isHeld() then other:close() end -- (a held stage is still there until it is closed)
     end
     startAreas(options.replay, areas)
-    return stage.startStage(scriptPath, player, replayId, options.holdWhenOver == true, carry)
+    return stage.startStage(scriptPath, player, replayId, options.holdWhenOver == true, carry, hud ~= nil)
   end)
+  local err = customHud -- (startStage gives nil and why)
   if not ok then id, err = nil, id end
   if not id then
     if fadeFrames ~= nil then native.Dnh_Graphics_ClearTransition() end
@@ -163,6 +202,10 @@ function Stages.start(scriptPath, options)
   end
 
   local run = setmetatable({ id = id, _released = false, _result = nil, _transitionFade = fadeFrames }, StageRun)
+  run._hasHud, run._customHud = hud ~= nil, customHud == true
+  -- (a stage with an interface of its own takes the HUD's place, so the picture covers that too)
+  if fadeFrames ~= nil and besideHud and run._customHud then native.Dnh_Graphics_HoldTransition(0) end
+  if run._hasHud and run._customHud then hudLibrary()._hidePackage() end
   run._playerName = stage.stagePlayerName(id)
   open[run] = true
   if fadeFrames ~= nil then transitionOwner = run end

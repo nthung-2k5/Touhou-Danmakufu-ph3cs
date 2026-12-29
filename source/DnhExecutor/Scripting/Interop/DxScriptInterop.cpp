@@ -131,7 +131,7 @@ void ScriptObjectRegistry::renderAll() {
     if (itr->second.object) {
       itr->second.object->Work();
       itr->second.object->AdvanceExistFrame();
-      itr->second.object->Render();
+      if (mHudVisible || itr->second.scope != ResourceScope::Hud) itr->second.object->Render();
     }
   }
   mOrder.resize(kept);
@@ -529,7 +529,7 @@ void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
 
 void Dnh_Graphics_CaptureTransition() { engine().frameRenderer().captureTransition(); }
 
-void Dnh_Graphics_HoldTransition() { engine().frameRenderer().holdTransition(); }
+void Dnh_Graphics_HoldTransition(const int32_t area) { engine().frameRenderer().holdTransition(area == 1); }
 
 void Dnh_Graphics_ReleaseTransition(const int32_t fadeFrames) { engine().frameRenderer().releaseTransition(fadeFrames); }
 
@@ -538,8 +538,15 @@ void Dnh_Graphics_ClearTransition() { engine().frameRenderer().clearTransition()
 int32_t Dnh_World_SetScope(const int32_t scope) {
   ScriptWorld &world = engine().scriptWorld();
   const int32_t previous = static_cast<int32_t>(world.activeScope());
-  world.setActiveScope(scope != 0 ? ResourceScope::Stage : ResourceScope::Package);
+  world.setActiveScope(scope == 2 ? ResourceScope::Hud : scope != 0 ? ResourceScope::Stage : ResourceScope::Package);
   return previous;
+}
+
+void Dnh_World_SetHudVisible(const int32_t visible) { engine().scriptWorld().objects().setHudVisible(visible != 0); }
+
+void Dnh_World_ClearHud() {
+  engine().scriptWorld().objects().clearScope(ResourceScope::Hud);
+  engine().scriptWorld().sounds().clearScope(ResourceScope::Hud);
 }
 
 int32_t Dnh_Graphics_GetRenderWidth() { return static_cast<int32_t>(engine().graphics().renderWidth()); }
