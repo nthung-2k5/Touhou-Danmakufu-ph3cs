@@ -66,6 +66,7 @@ include(cmake/CPM.cmake)
 include(cmake/Dependencies.cmake)
 include(cmake/Optimization.cmake)
 include(cmake/PrecompiledHeaders.cmake)
+include(cmake/Utf8CodePage.cmake)
 include(cmake/Glad.cmake)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
 

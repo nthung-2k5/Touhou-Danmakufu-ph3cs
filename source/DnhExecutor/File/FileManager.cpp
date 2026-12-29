@@ -108,8 +108,10 @@ Rc<Stream> FileManager::getFileStream(const Str requested) const {
   ranges::replace(path, '\\', '/');
 
   // Find physical file first
-  if (std::error_code ec; fs::is_regular_file(path, ec)) {
-    return std::make_shared<FileInputStream>(path);
+  try {
+    if (std::error_code ec; fs::is_regular_file(path, ec)) return std::make_shared<FileInputStream>(path);
+  } catch (const std::system_error &) {
+    // not UTF-8, which Windows cannot make a path of: sanitize() refuses it below
   }
 
   const Option<String> normalizedPath = Path::sanitize(path);

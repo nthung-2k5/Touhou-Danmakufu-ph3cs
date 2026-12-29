@@ -51,6 +51,14 @@ TEST_CASE("path: sanitize accepts absolute paths under an allowed root (--script
   CHECK(Path::sanitize("script/a.txt") == String{"script/a.txt"});
 }
 
+TEST_CASE("path: narrow strings are UTF-8, whatever the system's code page") {
+  const path_t path{u8"\u661F\u7B26/\u0416 \u05D0.txt"};
+  const String text = "\u661F\u7B26/\u0416 \u05D0.txt";
+  CHECK(path.generic_string() == text);
+  CHECK(path_t{text} == path);
+  CHECK(Path::sanitize(text) == text);
+}
+
 TEST_CASE("path: the executable's own location") {
   const path_t exe = Path::getExecutablePath();
   CHECK(exe.is_absolute());

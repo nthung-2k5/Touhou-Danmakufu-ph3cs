@@ -47,11 +47,34 @@ void BaseImGuiWindow::initializeSystemFonts() {
 #endif
   };
 
-  for (const char *candidate : candidates) {
-    std::error_code ec;
-    if (!fs::exists(candidate, ec)) continue;
-    if (mIo->Fonts->AddFontFromFileTTF(candidate) != nullptr) return;
-  }
+  // The first of these that exists fills in the letters the UI font lacks: file names are often Japanese.
+  static constexpr const char *japanese[] = {
+#ifdef _WIN32
+    "C:/Windows/Fonts/YuGothM.ttc",
+    "C:/Windows/Fonts/meiryo.ttc",
+    "C:/Windows/Fonts/msgothic.ttc",
+#elifdef __APPLE__
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+#else
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",    // Debian, Ubuntu
+    "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc", // Fedora
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",         // Arch
+#endif
+  };
+
+  const auto addFirst = [&](const Span<const char *const> files, const ImFontConfig &config) {
+    for (const char *file : files) {
+      std::error_code ec;
+      if (fs::exists(file, ec) && mIo->Fonts->AddFontFromFileTTF(file, 0.0f, &config) != nullptr) return true;
+    }
+    return false;
+  };
+
+  if (!addFirst(candidates, {})) return;
+  ImFontConfig fallback;
+  fallback.MergeMode = true;
+  addFirst(japanese, fallback);
 }
 
 void BaseImGuiWindow::setImGuiStyle(const ImGuiStyle &style) {

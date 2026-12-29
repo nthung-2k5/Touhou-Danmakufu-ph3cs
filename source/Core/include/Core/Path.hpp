@@ -73,7 +73,8 @@ public:
   /**
    * Sanitizes a path by ensuring it's relative, doesn't contain parent directory references, and is in a portable
    * (forward slashes separator) format. Returns None if the path is invalid or unsafe. A path under a folder given to
-   * allowRoot() is the exception: it comes back absolute (normalized, forward slashes).
+   * allowRoot() is the exception: it comes back absolute (normalized, forward slashes). Text that is not UTF-8 is an invalid
+   * path on Windows.
    */
   static Option<String> sanitize(const Str path) {
     try {
@@ -82,7 +83,7 @@ public:
       if (!fsPath.is_absolute() && !genericPath.starts_with("../") && genericPath != "..") return genericPath;
 
       return underAllowedRoot(path);
-    } catch (const fs::filesystem_error &) {
+    } catch (const std::system_error &) { // fs::filesystem_error, or what MSVC throws for a path that is not UTF-8
       return None;
     }
   }

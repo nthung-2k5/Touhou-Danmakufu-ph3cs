@@ -59,6 +59,7 @@ target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURREN
 # The bundled Luau library, for the tests of its pure-Luau modules.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/luau/script/stdlib")
 dnh_precompiled_headers(DnhTests OWN)
+dnh_utf8_code_page(DnhTests)
 
 target_include_directories(DnhTests PRIVATE native)
 

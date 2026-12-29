@@ -16,3 +16,4 @@ target_link_libraries(DnhConfig PRIVATE
 
 target_optimize_binary(DnhConfig)
 dnh_precompiled_headers(DnhConfig)
+dnh_utf8_code_page(DnhConfig)
