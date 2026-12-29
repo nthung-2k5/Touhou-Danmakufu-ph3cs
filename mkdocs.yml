@@ -1,0 +1,70 @@
+# The documentation site: the Markdown under docs/scripting with a search and a sidebar. Built by Zensical, which reads this file:
+#   python -m venv build/docs-venv
+#   build/docs-venv/Scripts/python -m pip install -r docs/requirements.txt      (bin/python outside Windows)
+#   build/docs-venv/Scripts/zensical serve                                      (http://localhost:8137, rebuilt on save)
+#   build/docs-venv/Scripts/zensical build --clean --strict                     (into build/docs-site; fails on a broken link)
+# The pages are read on GitHub too, so keep them to plain Markdown.
+site_name: Danmakufu ph3cs
+site_description: Writing danmaku scripts in C# and Luau
+docs_dir: docs/scripting
+site_dir: build/docs-site
+dev_addr: localhost:8137
+
+theme:
+  name: material
+  font: false # the reader's own fonts, nothing fetched from outside
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.prune
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: lucide/sun
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: lucide/moon
+        name: Light mode
+
+nav:
+  - Overview: README.md
+  - C#:
+      - Getting started: csharp/getting-started.md
+      - Scripts and tasks: csharp/scripts-and-tasks.md
+      - The stage: csharp/the-stage.md
+      - Assets and build checks: csharp/build-checks.md
+      - Hosting: csharp/hosting.md
+      - API reference: csharp/api/ # a page per type, listed from the folder
+  - Luau:
+      - Getting started: luau/getting-started.md
+      - Guide: luau/guide.md
+      - API reference: luau/api/ # a page per module, likewise
+  - Both languages:
+      - The engine: engine.md
+      - Bullet programs: bullet-programs.md
+      - Shaders: shaders.md
+      - Porting from .dnh: porting-from-dnh.md
+
+plugins:
+  - search
+  - literate-nav
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+      # The anchors GitHub makes, so that a link works in both places
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.superfences

@@ -338,6 +338,7 @@ Every script-created render object and sound (sound players, `PlayBgm` / `PlaySe
 | Atomic stage transition | `StartStage(stage, replay, holdWhenOver: true, transitionFade: 16)` | `Stages.start(path, { replay = r, holdWhenOver = true, transition = { fade = 16 } })` |
 
 When a package starts the next stage with `holdWhenOver` + `transition`/`transitionFade`:
+
 1. The previous stage stays frozen on screen when it ends (`holdWhenOver = true`), so `mLastFrame` is always the stage's real final frame.
 2. Starting the next stage calls `Transition.Hold()` **before** closing the previous stage, locking that frame at full opacity across teardown and loading.
 3. The engine tears down only `ResourceScope::Stage`, initializes the new stage, and ticks it twice (letting framework setup tasks create the HUD, background, and initial stage objects) before calling `Transition.Release(fadeFrames)` to fade smoothly into the live stage with **zero black frames**.

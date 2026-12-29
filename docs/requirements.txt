@@ -1,0 +1,2 @@
+# The documentation site builder; mkdocs.yml in the repository root says how to run it
+zensical==0.1.8

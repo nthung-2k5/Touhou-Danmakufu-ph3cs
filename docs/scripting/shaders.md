@@ -124,20 +124,21 @@ void fragment() {
 - Reading the screen (distortion, heat haze, a lens): declare `uniform sampler2D screen_tex : hint_screen_texture;` (Godot 4) or use
   `SCREEN_TEXTURE` (Godot 3), and sample it at `SCREEN_UV`:
 
-  ```glsl
-  shader_type canvas_item;
-  uniform sampler2D screen_tex : hint_screen_texture;
-  void fragment() {
-      vec2 wobble = vec2(sin(SCREEN_UV.y * 40.0 + TIME * 6.0), 0.0) * SCREEN_PIXEL_SIZE * 3.0;
-      COLOR = vec4(texture(screen_tex, SCREEN_UV + wobble).rgb, 1.0);
-  }
-  ```
+    ```glsl
+    shader_type canvas_item;
+    uniform sampler2D screen_tex : hint_screen_texture;
+    void fragment() {
+        vec2 wobble = vec2(sin(SCREEN_UV.y * 40.0 + TIME * 6.0), 0.0) * SCREEN_PIXEL_SIZE * 3.0;
+        COLOR = vec4(texture(screen_tex, SCREEN_UV + wobble).rgb, 1.0);
+    }
+    ```
 
-  The picture is what has been drawn so far, copied at the first object of each draw layer whose shader reads it: everything in lower
-  layers is in it, and objects of the same layer share one copy, so they do not see each other. Inside a `RenderTexture.Render` pass it
-  is that texture's picture so far. Each copy costs one full-screen copy, so give a screen-reading shader to a few large objects rather
-  than to many bullets on different layers. A plain GLSL shader gets the same picture by declaring `uniform sampler2D g_ScreenTexture;`
-  (and `g_TargetSize` in `ObjectData` is the screen's size in pixels).
+    The picture is what has been drawn so far, copied at the first object of each draw layer whose shader reads it: everything in lower
+    layers is in it, and objects of the same layer share one copy, so they do not see each other. Inside a `RenderTexture.Render` pass it
+    is that texture's picture so far. Each copy costs one full-screen copy, so give a screen-reading shader to a few large objects rather
+    than to many bullets on different layers. A plain GLSL shader gets the same picture by declaring `uniform sampler2D g_ScreenTexture;`
+    (and `g_TargetSize` in `ObjectData` is the screen's size in pixels).
+
 - `render_mode`: `blend_mix`, `blend_add`, `blend_sub`, `blend_mul`, `blend_disabled` (in place of the object's blend mode), `unshaded`;
   for `spatial` also `fog_disabled`, `cull_back`, `cull_front`, `cull_disabled`, `depth_draw_opaque`, `depth_draw_always`,
   `depth_draw_never`, `depth_test_disabled`.
