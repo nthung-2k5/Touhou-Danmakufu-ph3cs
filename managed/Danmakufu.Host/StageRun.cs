@@ -46,6 +46,15 @@ public sealed class StageRun
     /// <summary>Whether the stage has ended.</summary>
     public bool IsFinished => Result != StageResult.Running;
 
+    private StageState? _endState;
+
+    /// <summary>
+    /// What the stage ended with (score, lives, bombs, power ...), to carry into the next one: <c>StartStage(next, carry: run.EndState)</c>.
+    /// It stays after the stage is torn down. Throws an <see cref="InvalidOperationException"/> while the stage still goes on.
+    /// </summary>
+    public StageState EndState =>
+        _endState ?? throw new InvalidOperationException("The stage has not ended yet: it has no end state.");
+
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the stage's end: <c>StageResult result = await StartStage(...);</c>.</summary>
     public ResultAwaiter<StageResult> GetAwaiter() => new(Wait.Until(() => IsFinished), () => Result);
 
@@ -132,7 +141,7 @@ public sealed class StageRun
 
     internal StageRun(
         DanmakufuScript script, string scriptDirectory, ScriptAttribute? info, StageReplay? replay = null,
-        PlayerChoice? player = null)
+        PlayerChoice? player = null, StageState? carry = null, IEnumerable<string>? carryAreas = null)
     {
         _replay = replay;
         Active = this;
@@ -140,8 +149,10 @@ public sealed class StageRun
         try
         {
             if (replay is not null) StartReplay(replay, $"stage {script.GetType().Name}");
+            StageState? start = StageState.ForStart(replay, carry);
+            StageState.StartAreas(replay, carryAreas);
             _framework.AddNextFrame(DispatchEvents()); // first, so the others see this frame's events handled
-            StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default));
+            StageFramework.Begin(_framework, info, LoadPlayer(player ?? PlayerChoice.Default), start);
 
             if (script is BossStep step)
             {
@@ -395,6 +406,7 @@ public sealed class StageRun
         ScriptLog.Info($"[StageRun] continued at frame {_frames} with {lives} lives");
         _heldOver = false;
         Result = StageResult.Running;
+        _endState = null;
         _endFrames = -1;
         _outFrames = 0;
         Continues++;
@@ -408,6 +420,7 @@ public sealed class StageRun
     private void Finish(StageResult result, bool hold)
     {
         Result = result;
+        _endState = StageState.Current(); // before the stage is torn down
         StageTrace.Active?.Complete(result); // before the stage state is torn down
         ScriptLog.Info($"[StageRun] finished: {result}, frame {_frames}, score {Stage.Score}, graze {Stage.Graze}{(IsReplay ? " (replay)" : "")}");
         if (_replay is not null && !_replay.IsContinued) // (a continued one stopped recording at its first game over)
@@ -452,6 +465,7 @@ public sealed class StageRun
             Stg_SetPaused(0);
             resetStage = resetStage || ResetStageOnFinish;
         }
+        if (!IsFinished) _endState = StageState.Current();
         if (Active == this) Active = null;
         ReleasePause();
         _tasks.Clear();

@@ -402,7 +402,7 @@ while not run:isFinished() do yield() end
 if run:result() == Enums.StageResult.Cleared then ... end
 ```
 
-`Stages.start(path, {player=, replay=})` returns a run with `isFinished()`, `result()`, `terminate()`, `setPaused()`, `isPaused()`,
+`Stages.start(path, {player=, replay=, carry=, carryAreas=})` returns a run with `isFinished()`, `result()`, `terminate()`, `setPaused()`, `isPaused()`,
 `isReplay()` and `playerReplayName()`. One stage runs at a time. `replayfiles` makes, saves, lists and loads replay files
 (`Replay.newFile`, `file:addStage`, `file:save(store, slot, name)`, `Replay.list(store)`, `file:stage(n)`), and `replayscenes`
 has ready-made screens: `ReplayScenes.save(store, background, file)` (slot, then name) and `ReplayScenes.select(store, background)`.
@@ -435,6 +435,35 @@ run:close()                       -- now its objects go; starting the next stage
 `run:continue(lives)` returns false for a stage played back from a replay, or one that did not end with the player out.
 `run:isHeld()` and `run:continues()` say where it is. A continue is not recorded: the stage's replay is marked continued, and
 `file:save` refuses a file holding it (`file:canSave()` says so first; `ReplayScenes.save` returns false at once).
+Every stage starts afresh: score 0, and the lives, bombs and place the player script gives. To go on from the stage before, carry its end over:
+
+```lua
+local first = Stages.start(path1, { replay = recording1 })
+Flow.await(first)
+local second = Stages.start(path2, { replay = recording2, carry = first:endState() })
+```
+
+`run:endState()` is a table with `score`, `graze`, `point`, `life`, `spell`, `power`,
+`deathbombFrames` and the player's `x` and `y`, as they were when the stage
+ended (an error before that). It stays available once the run is closed, so a retry of the second stage carries the same one again. It is
+a copy: change it, or write one yourself for a practice mode (`carry = { power = 4 }`; what you leave out is 0, 2 lives, 3 bombs, power 1,
+15 frames, and the player script's own starting place). A stage the player lost ends with `life` below 0: set it before carrying that on.
+
+A recording keeps what its stage started with, so it plays back the same, even alone; `carry` is not used then. `recording:score()` goes
+on from the score carried in, and `file:addStage` adds only what the stage made to the file's total. Set `x` and `y` to nil
+before carrying a state on to start the player in its usual place.
+
+Values of your own that go from stage to stage (a gauge, collected items) live in `@std/commondata`, which outlasts every stage. Name
+their areas in `carryAreas`, or a replay would start with whatever they hold when it is played:
+
+```lua
+CommonData.area("run"):set("gauge", 0)            -- a new game
+local run = Stages.start(path, { replay = recording, carryAreas = { "run" } })
+```
+
+A recording keeps the named areas as they are when its stage starts, and playing it back puts them back first (it knows which; they stay
+like that afterwards). It is separate from `area:saveToReplay()`, which a stage calls itself.
+
 `Stage.setGameOverDelay(frames)`, called by the stage, keeps it running that long after the player goes out, before it ends or
 is held.
 

@@ -390,6 +390,8 @@ DNH_INTEROP_API void Stg_Player_ClearIntersection(int32_t handle);
 
 // SetPlayerRebirthFrame: how many frames the deathbomb window lasts after a hit.
 DNH_INTEROP_API void Stg_Player_SetRebirthFrame(int32_t handle, int32_t frame);
+// GetPlayerRebirthFrame: the length of the window now.
+DNH_INTEROP_API int32_t Stg_Player_GetRebirthFrame(int32_t handle);
 
 // SetPlayerAutoItemCollectY: items fly to the player while it is at or above this height (a very low value switches it off).
 DNH_INTEROP_API void Stg_Player_SetItemCollectY(int32_t handle, int32_t y);

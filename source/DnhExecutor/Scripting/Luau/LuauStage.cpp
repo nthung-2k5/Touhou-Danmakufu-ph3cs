@@ -96,6 +96,7 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
   }
   StageRunner::startReplay(*stage, replay);
   stage->mReplayStarted = replay != nullptr;
+  stage->mStart = StageRunner::startState(replay, stage->mParams.carry);
 
   const auto fail = [&]() -> Box<LuauStage> {
     // what the managed StageRun does when its script fails to load: stop everything, report the stage as broken off
@@ -174,6 +175,37 @@ bool LuauStage::scriptDone() const {
 
 i64 LuauStage::score() const { return static_cast<i64>(Stg_Info_GetScore()); }
 i64 LuauStage::graze() const { return static_cast<i64>(Stg_Info_GetGraze()); }
+
+StageState LuauStage::state() const {
+  StageState result;
+  result.score = Stg_Info_GetScore();
+  result.graze = Stg_Info_GetGraze();
+  result.point = Stg_Info_GetPoint();
+  if (const int32_t player = Stg_GetPlayerObjectID(); player >= 0) {
+    result.life = Stg_Player_GetLife(player);
+    result.spell = Stg_Player_GetSpell(player);
+    result.power = Stg_Player_GetPower(player);
+    result.deathbombFrames = Stg_Player_GetRebirthFrame(player);
+    result.x = Stg_Object_GetX(player);
+    result.y = Stg_Object_GetY(player);
+  }
+  return result;
+}
+
+void LuauStage::applyCarry() {
+  if (!mStart) return;
+  Stg_Info_SetScore(mStart->score);
+  Stg_Info_SetGraze(mStart->graze);
+  Stg_Info_SetPoint(mStart->point);
+  if (const int32_t player = Stg_GetPlayerObjectID(); player >= 0) {
+    Stg_Player_SetLife(player, mStart->life);
+    Stg_Player_SetSpell(player, mStart->spell);
+    Stg_Player_SetPower(player, mStart->power);
+    Stg_Player_SetRebirthFrame(player, mStart->deathbombFrames);
+    if (mStart->x) Stg_Object_SetX(player, static_cast<float>(*mStart->x));
+    if (mStart->y) Stg_Object_SetY(player, static_cast<float>(*mStart->y));
+  }
+}
 
 StageTrace::Frame LuauStage::traceFrame(const i32 frame) const {
   StageTrace::Frame result;
@@ -256,6 +288,12 @@ int stageInfo(lua_State *L) {
   lua_pushboolean(L, stage.isReplay() ? 1 : 0);
   lua_setfield(L, -2, "isReplay");
   return 1;
+}
+
+// stage.applyCarry(): the stage and its player get what was carried over from the stage before, if anything
+int stageApplyCarry(lua_State *L) {
+  currentStage(L).applyCarry();
+  return 0;
 }
 
 // stage.close(): the stage ends at once (the old CloseStgScene)
@@ -374,9 +412,55 @@ LuauStage &packageStageArg(lua_State *L, const int index) {
   return *stage;
 }
 
-// stage.startStage(scriptPath, playerPath, stageReplay, holdWhenOver): a new stage running the script, with the player script (empty =
+double stateField(lua_State *L, const int index, const char *key) {
+  if (lua_rawgetfield(L, index, key) != LUA_TNUMBER) luaL_error(L, "bad argument #%d (%s is not a number)", index, key);
+  const double value = lua_tonumber(L, -1);
+  lua_pop(L, 1);
+  return value;
+}
+
+// What a stage goes on from: a table with every field of pushState's (@std/stages fills in the missing ones, but for x and y)
+StageState checkState(lua_State *L, const int index) {
+  luaL_checktype(L, index, LUA_TTABLE);
+  StageState state;
+  state.score = static_cast<i64>(stateField(L, index, "score"));
+  state.graze = static_cast<i64>(stateField(L, index, "graze"));
+  state.point = static_cast<i64>(stateField(L, index, "point"));
+  state.life = stateField(L, index, "life");
+  state.spell = stateField(L, index, "spell");
+  state.power = stateField(L, index, "power");
+  state.deathbombFrames = static_cast<i32>(stateField(L, index, "deathbombFrames"));
+  const auto optional = [&](const char *key) -> Option<double> {
+    const bool given = lua_rawgetfield(L, index, key) != LUA_TNIL;
+    lua_pop(L, 1);
+    if (!given) return {};
+    return stateField(L, index, key);
+  };
+  state.x = optional("x");
+  state.y = optional("y");
+  return state;
+}
+
+void pushState(lua_State *L, const StageState &state) {
+  const auto set = [L](const char *key, const double value) {
+    lua_pushnumber(L, value);
+    lua_setfield(L, -2, key);
+  };
+  lua_createtable(L, 0, 9);
+  set("score", static_cast<double>(state.score));
+  set("graze", static_cast<double>(state.graze));
+  set("point", static_cast<double>(state.point));
+  set("life", state.life);
+  set("spell", state.spell);
+  set("power", state.power);
+  set("deathbombFrames", state.deathbombFrames);
+  if (state.x) set("x", *state.x);
+  if (state.y) set("y", *state.y);
+}
+
+// stage.startStage(scriptPath, playerPath, stageReplay, holdWhenOver, carry): a new stage running the script, with the player script (empty =
 // the default player), recording into / playing back the stage replay (0 = neither); held when it ends, until closeStage, with
-// holdWhenOver. Returns its number, or nil and why.
+// holdWhenOver; going on from the state `carry` (nil = afresh). Returns its number, or nil and why.
 int stageStartStage(lua_State *L) {
   const String path{luaL_checkstring(L, 1)};
   const String player = lua_isnoneornil(L, 2) ? String{} : String{luaL_checkstring(L, 2)};
@@ -398,6 +482,7 @@ int stageStartStage(lua_State *L) {
   params.recordLastRun = false;
   params.resetStageOnFinish = true; // the stage's objects, shots and player go away with it
   params.holdWhenOver = holdWhenOver;
+  if (!lua_isnoneornil(L, 5)) params.carry = checkState(L, 5);
   if (replayId != 0) {
     params.externalReplay = findStageReplay(replayId);
     if (!params.externalReplay) luaL_error(L, "bad argument #3 (no such stage replay)");
@@ -427,6 +512,16 @@ int stageStageFinished(lua_State *L) {
 // stage.stageResult(stage): 0 still going, 1 cleared, 2 the player went down, 3 broken off (Enums.StageResult)
 int stageStageResult(lua_State *L) {
   lua_pushinteger(L, static_cast<int>(packageStageArg(L, 1).runner().result()));
+  return 1;
+}
+
+// stage.stageEndState(stage): what it ended with, as startStage's `carry` takes it, or nil while it goes
+int stageStageEndState(lua_State *L) {
+  if (const Option<StageState> &state = packageStageArg(L, 1).runner().endState()) {
+    pushState(L, *state);
+  } else {
+    lua_pushnil(L);
+  }
   return 1;
 }
 
@@ -493,6 +588,7 @@ int stageReleaseStage(lua_State *L) {
 
 const NativeEntry STAGE_NATIVES[] = {
   {"info", stageInfo},
+  {"applyCarry", stageApplyCarry},
   {"close", stageClose},
   {"sceneDone", stageSceneDone},
   {"isReplay", stageIsReplay},
@@ -509,6 +605,7 @@ const NativeEntry STAGE_NATIVES[] = {
   {"tickStage", stageTickStage},
   {"stageFinished", stageStageFinished},
   {"stageResult", stageStageResult},
+  {"stageEndState", stageStageEndState},
   {"terminateStage", stageTerminateStage},
   {"pauseStage", stagePauseStage},
   {"stagePaused", stageStagePaused},

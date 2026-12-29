@@ -14,6 +14,15 @@
 --   Flow.await(run)
 --   if run:result() == Enums.StageResult.PlayerDown and GameOver.run() == "continue" and run:continue(3) then ... (it goes on)
 --   run:close()
+--
+-- Every stage starts afresh. To go on with the score, lives, bombs and power of the one before, carry its end over:
+--
+--   local first = Stages.start(path1)
+--   Flow.await(first)
+--   local second = Stages.start(path2, { carry = first:endState() })
+--
+-- Values of the game's own that go from stage to stage live in common data, which outlasts every stage. Name those areas in carryAreas
+-- and a replay keeps them as they were when its stage started, and puts them back when it plays: { carryAreas = { "run" } }.
 local Enums = require("@std/enums")
 
 local Stages = {}
@@ -42,6 +51,50 @@ local function resolveTransitionFade(opt)
   return nil
 end
 
+-- What a stage starts with when nothing is carried over
+local FRESH_STATE = { score = 0, graze = 0, point = 0, life = 2, spell = 3, power = 1, deathbombFrames = 15 }
+-- ... and what is left to the player script then
+local OPTIONAL_STATE = { x = true, y = true }
+
+-- The whole state of a `carry` table, the fields it leaves out as in FRESH_STATE; an error for one that is not a state's.
+local function resolveCarry(carry)
+  if carry == nil then return nil end
+  if type(carry) ~= "table" then error("carry is a stage's end state, a table, not a " .. type(carry), 3) end
+  local state = table.clone(FRESH_STATE)
+  for key, value in pairs(carry) do
+    if FRESH_STATE[key] == nil and not OPTIONAL_STATE[key] then error("carry has no field '" .. tostring(key) .. "'", 3) end
+    if type(value) ~= "number" then error("carry." .. key .. " is a number, not a " .. type(value), 3) end
+    state[key] = value
+  end
+  return state
+end
+
+local function checkAreas(names)
+  if names == nil then return {} end
+  if type(names) ~= "table" then error("carryAreas is a list of area names, not a " .. type(names), 3) end
+  for key, name in pairs(names) do
+    if type(key) ~= "number" or type(name) ~= "string" then error("carryAreas is a list of area names", 3) end
+  end
+  return names
+end
+
+-- The common data areas a stage starts with: a recording keeps those named, as they are now; a stage played back gets the ones its
+-- recording kept, whatever is named.
+local function startAreas(stageReplay, names)
+  if not stageReplay then return end -- (nothing to do: they are there for the stage as they are)
+  local CommonData = require("@std/commondata")
+  local kept = replay.startAreas(stageReplay.id)
+  if kept then
+    for name, bytes in pairs(kept) do
+      if not CommonData.area(name):decode(bytes) then error("the replay's common data area '" .. name .. "' cannot be read") end
+    end
+    return
+  end
+  local areas = {}
+  for _, name in pairs(names) do areas[name] = CommonData.area(name):encode() end
+  replay.setStartAreas(stageReplay.id, areas)
+end
+
 -- Runs the stage a frame at a time as a task of the starting script, like the original's stage scene driven from a package.
 -- A held stage (holdWhenOver) waits here, frozen, until it is closed or continued.
 local function pump(run)
@@ -68,6 +121,7 @@ function StageRun:_finish()
   if self._released then return end
   self._result = stage.stageResult(self.id)
   self._continues = stage.stageContinues(self.id)
+  self._endState = stage.stageEndState(self.id)
   self._released = true
   open[self] = nil
   stage.releaseStage(self.id)
@@ -77,11 +131,16 @@ end
 -- Starts the stage script at `scriptPath` (relative to the game folder). `options`: player = the player script's path (default: the
 -- default player); replay = a stage replay (see replayfiles.lua): an empty one is recorded into, a recorded one is played back.
 -- holdWhenOver = true: an ended stage is held on screen, frozen, until run:close() (see the top of this file).
+-- carry = the state to go on from (score, lives ...): another run's endState(), or a table with some of its fields. A stage that plays a
+-- replay back starts with what the recorded one did instead. carryAreas = the names of the common data areas that go from stage to stage:
+-- a recording keeps them as they are at the start, and playing it back puts them back.
 function Stages.start(scriptPath, options)
   options = options or {}
   local fadeFrames = resolveTransitionFade(options.transition)
   local player = options.player or ""
-  local replay = options.replay and options.replay.id or 0
+  local replayId = options.replay and options.replay.id or 0
+  local carry = resolveCarry(options.carry)
+  local areas = checkAreas(options.carryAreas)
   if fadeFrames ~= nil then
     assert(type(fadeFrames) == "number", "the transition's fade must be a number of frames")
     -- Capture and hold the current screen BEFORE closing any previously held stage, so teardown never flashes black.
@@ -94,7 +153,8 @@ function Stages.start(scriptPath, options)
     for other in pairs(open) do
       if other:isHeld() then other:close() end -- (a held stage is still there until it is closed)
     end
-    return stage.startStage(scriptPath, player, replay, options.holdWhenOver == true)
+    startAreas(options.replay, areas)
+    return stage.startStage(scriptPath, player, replayId, options.holdWhenOver == true, carry)
   end)
   if not ok then id, err = nil, id end
   if not id then
@@ -129,6 +189,15 @@ end
 function StageRun:result()
   if self._released then return self._result end
   return stage.stageResult(self.id)
+end
+
+-- What the stage ended with: { score, graze, point, life, spell, power, deathbombFrames, x, y }, for the `carry` of the next one. A copy, yours
+-- to change. An error while the stage still goes on.
+function StageRun:endState()
+  local state = self._endState
+  if not self._released then state = stage.stageEndState(self.id) end
+  if state == nil then error("the stage has not ended yet: it has no end state", 2) end
+  return table.clone(state)
 end
 
 -- True while the stage has ended but is held, frozen on screen (started with holdWhenOver), until close() or a continue.

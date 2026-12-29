@@ -388,6 +388,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_AddIntersectionCircle", reinterpret_cast<void *>(&Stg_Player_AddIntersectionCircle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_ClearIntersection", reinterpret_cast<void *>(&Stg_Player_ClearIntersection));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_SetRebirthFrame", reinterpret_cast<void *>(&Stg_Player_SetRebirthFrame));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_GetRebirthFrame", reinterpret_cast<void *>(&Stg_Player_GetRebirthFrame));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Player_SetItemCollectY", reinterpret_cast<void *>(&Stg_Player_SetItemCollectY));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetSlowSkip", reinterpret_cast<void *>(&Stg_SetSlowSkip));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_GetCurrentFps", reinterpret_cast<void *>(&Stg_GetCurrentFps));

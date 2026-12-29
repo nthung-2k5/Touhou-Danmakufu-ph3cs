@@ -33,6 +33,32 @@ public class CommonDataTests : IDisposable
     }
 
     [Fact]
+    public void A_recording_keeps_the_carried_areas_and_playing_it_back_puts_them_back()
+    {
+        CommonDataArea run = CommonData.Areas["run"], other = CommonData.Areas["other"], fresh = CommonData.Areas["new"];
+        run.Set("gauge", 40);
+        other.Set("best", 1);
+        var replay = new StageReplay();
+        StageState.StartAreas(replay, ["run", "new"]);
+
+        run.Set("gauge", 99);
+        run.Set("later", true);
+        other.Set("best", 2);
+        fresh.Set("x", 1);
+        replay.Playing = true;
+        StageState.StartAreas(replay, null); // nothing named: the recording knows
+
+        Assert.Equal(40, run.Get("gauge", 0));
+        Assert.False(run.Contains("later"));
+        Assert.False(fresh.Contains("x"));
+        Assert.Equal(2, other.Get("best", 0)); // not carried: left alone
+
+        run.Set("gauge", 5);
+        StageState.StartAreas(null, ["run"]); // without a replay they are just there
+        Assert.Equal(5, run.Get("gauge", 0));
+    }
+
+    [Fact]
     public void An_area_view_is_just_a_name_and_sees_every_change()
     {
         CommonDataArea score = CommonData.Areas["Score"]; // not made yet

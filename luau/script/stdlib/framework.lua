@@ -107,6 +107,7 @@ return {
     local player = playerModule.new()
     State.player = player
     player:create() -- before the stage script's initialize, so scripts can fetch the player there
+    stage.applyCarry() -- what the package carried over from the stage before: it goes over the player's own starting values
     player:run()    -- the player's tasks start here, in the framework's, at once (as those of its @Initialize)
 
     -- The heads-up display, and the magic circle under the boss (a script with its own interface draws its own)

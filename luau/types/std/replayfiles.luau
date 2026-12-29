@@ -27,7 +27,7 @@ export type ReplayFile = {
   checkPrograms: (self: ReplayFile) -> string?,
   --- A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage.
   stage: (self: ReplayFile, n: number) -> StageReplay?,
-  --- A copy of a stage replay joins the file's stages, and its score the file's total.
+  --- A copy of a stage replay joins the file's stages, and the score made in it (without what was carried in) the file's total.
   addStage: (self: ReplayFile, stage: StageReplay) -> (),
   --- Files the replay in a slot as played by `userName`. true, or nil and why (a file holding a continued stage is refused).
   save: (self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?),

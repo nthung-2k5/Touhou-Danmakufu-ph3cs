@@ -322,6 +322,35 @@ run.Close();                                         // now its objects go; the 
 a file holding it (`CanSave` says so first; `ReplayScenes.Save` shows nothing). `Stage.GameOverDelay`, set by the stage, keeps it
 running that many frames after the player goes out, before it ends or is held.
 
+Every stage starts afresh: score 0, and the lives, bombs and place the player script gives. To go on from the stage before, carry its end over:
+
+```csharp
+StageRun first = StartStage(new Stage1(), replay1);
+await first;
+StageRun second = StartStage(new Stage2(), replay2, carry: first.EndState);
+```
+
+`EndState` is a `StageState`: `Score`, `Graze`, `Point`, `Life`, `Spell`, `Power`, `DeathbombFrames` and the player's `X`
+and `Y`, as they were when the stage ended
+(it throws before that). It stays available once the run is closed, so a retry of the second stage carries the same one again. Change some
+of it with `first.EndState with { Life = 3 }`, or make one for a practice mode (`new StageState { Power = 4 }`; what you leave out is 0,
+2 lives, 3 bombs, power 1, 15 frames, and the player script's own starting place). A stage the player lost ends with `Life` below 0: set it before carrying that on.
+
+A recording keeps what its stage started with (`StageReplay.Start`), so it plays back the same, even alone; `carry` is not used then.
+`StageReplay.Score` goes on from the score carried in: add up `EarnedScore` for a run's total. Set `X` and `Y` to null
+before carrying a state on to start the player in its usual place.
+
+Values of your own that go from stage to stage (a gauge, collected items) live in `CommonData`, which outlasts every stage. Name their
+areas in `carryAreas`, or a replay would start with whatever they hold when it is played:
+
+```csharp
+CommonData.Areas["run"].Set("gauge", 0);          // a new game
+StageRun run = StartStage(new Stage1(), replay, carryAreas: ["run"]);
+```
+
+A recording keeps the named areas as they are when its stage starts, and playing it back puts them back first (it knows which; they stay
+like that afterwards). It is separate from `SaveToReplay`, which a stage calls itself.
+
 ## Cleaning up objects
 
 Everything a script creates stays until it is deleted or the stage ends (then the engine removes it all, the objects of the package that

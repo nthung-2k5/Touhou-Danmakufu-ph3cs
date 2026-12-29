@@ -389,6 +389,7 @@ declare native: {
   Stg_Player_AddIntersectionCircle: (handle: number, offsetX: number, offsetY: number, hitRadius: number, grazeRadius: number) -> (),
   Stg_Player_ClearIntersection: (handle: number) -> (),
   Stg_Player_SetRebirthFrame: (handle: number, frame: number) -> (),
+  Stg_Player_GetRebirthFrame: (handle: number) -> number,
   Stg_Player_SetItemCollectY: (handle: number, y: number) -> (),
   Stg_SetSlowSkip: (skip: number) -> (),
   Stg_GetCurrentFps: () -> number,

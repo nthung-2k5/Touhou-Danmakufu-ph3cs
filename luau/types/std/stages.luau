@@ -5,12 +5,46 @@
 -- stays on screen, frozen, until run:close(); run:continue(lives) brings back a player who went out.
 local Replay = require("@std/replayfiles")
 
+--- What a stage hands on to the next one: the stage's numbers and its player's.
+export type StageState = {
+  score: number,
+  graze: number,
+  point: number,
+  --- Lives left.
+  life: number,
+  --- Bombs left.
+  spell: number,
+  power: number,
+  --- The length of the deathbomb window after a hit, in frames.
+  deathbombFrames: number,
+  --- Where the player was, in playfield coordinates (nil when the stage had no player). Set both to nil for the player script's own start.
+  x: number?,
+  y: number?,
+}
+
+--- A state to start a stage with: a run's endState(), or only some fields (the others are 0, 2 lives, 3 bombs, power 1, 15 frames, and
+--- the place where the player script puts its player).
+export type Carry = {
+  score: number?,
+  graze: number?,
+  point: number?,
+  life: number?,
+  spell: number?,
+  power: number?,
+  deathbombFrames: number?,
+  x: number?,
+  y: number?,
+}
+
 export type StageRun = {
   id: number,
   --- True once the stage has ended.
   isFinished: (self: StageRun) -> boolean,
   --- An Enums.StageResult: Running while it goes.
   result: (self: StageRun) -> number,
+  --- What the stage ended with, to carry into the next one (`carry`). It is a copy, and stays available after the stage is closed. An
+  --- error while the stage still goes on.
+  endState: (self: StageRun) -> StageState,
   --- Ends the stage right now, held or not.
   terminate: (self: StageRun) -> (),
   --- True while the stage has ended but is held, frozen on screen (started with holdWhenOver), until close() or a continue.
@@ -45,6 +79,13 @@ export type StartOptions = {
   --- Hold the stage when it ends: it stays on screen, frozen, until run:close(), for a game over, continue or stage clear screen
   --- over it. (A stage whose player goes out is held at once; a cleared one after its 300 frames.)
   holdWhenOver: boolean?,
+  --- What the stage goes on from: the score, graze, points, lives, bombs, power and place of the player, usually the endState() of the stage before. It goes
+  --- over what the player script gives its player. Without it the stage starts afresh. A recording keeps it, and a stage that plays a
+  --- replay back starts with what the recorded one did instead.
+  carry: Carry?,
+  --- The names of the common data areas that go from stage to stage (a gauge, collected items ...). They are there for every stage
+  --- anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back.
+  carryAreas: { string }?,
   --- Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of
   --- fade frames, or `{ fade = frames }`. Holds the previous frame across stage teardown and startup so there are no black frames.
   transition: (boolean | number | { fade: number? })?,

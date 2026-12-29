@@ -21,6 +21,8 @@ struct LuauStageParams {
   // The stage is held when it ends, until the package closes it (StageRunner::setHoldWhenOver): its game over or clear screen runs
   // over it.
   bool holdWhenOver{false};
+  // What the stage goes on from (what the one before ended with): its score, lives ... Not used by a stage that plays a replay back.
+  Option<StageState> carry;
 
   // A stage run from the script list has the engine's pause menu (the pause key); a stage a package starts leaves pausing to the package.
   bool pauseMenu{false};
@@ -80,6 +82,10 @@ public:
   // The #ReplayName of the player script (what a saved replay shows as the player).
   [[nodiscard]] const String &playerName() const { return mPlayerName; }
 
+  // Gives the stage and the player just made what was carried over, if anything. The framework calls it (stage.applyCarry) when the
+  // player script has made its player, and before anything else runs.
+  void applyCarry();
+
   // Stops the stage without a result (the script being dropped mid-stage) and takes its scripts down.
   void release(bool resetStage);
 
@@ -98,6 +104,7 @@ public:
   [[nodiscard]] bool scriptDone() const override;
   [[nodiscard]] i64 score() const override;
   [[nodiscard]] i64 graze() const override;
+  [[nodiscard]] StageState state() const override;
   [[nodiscard]] StageTrace::Frame traceFrame(i32 frame) const override;
   void setFrozen(bool frozen) override;
   void setSlowSkip(bool skip) override;
@@ -129,6 +136,7 @@ private:
   TaskScheduler mNoScript; // stands in for the script's tasks of a boss-step stage
   Box<StageRunner> mRunner;
   StageReplay *mReplay{nullptr}; // the params' own, or the package's
+  Option<StageState> mStart; // what was carried in (the recorded one for a stage played back)
   String mScriptName;
   String mPlayerName;
   bool mClosed{false};

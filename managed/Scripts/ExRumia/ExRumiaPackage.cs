@@ -91,7 +91,8 @@ public sealed class ExRumiaPackage : DanmakufuScript
             StageReplay? replay = playback is null ? new StageReplay() : playback.Stages.ElementAtOrDefault(stage - 1);
             if (replay is null) break; // the replayed run ended before this stage
 
-            StageRun run = StartStage(new ExRumiaStage(), replay, holdWhenOver: true, transitionFade: 16);
+            // score, lives, bombs and power go on from the stage before
+            StageRun run = StartStage(new ExRumiaStage(), replay, holdWhenOver: true, transitionFade: 16, carry: lastRun?.EndState);
             lastRun = run;
             if (playback is not null) await CancelOnKey(run); // Cancel stops a replay
             StageResult result = await run;
@@ -157,7 +158,7 @@ public sealed class ExRumiaPackage : DanmakufuScript
         foreach (StageReplay stage in recorded)
         {
             file.Stages.Add(stage);
-            file.TotalScore += stage.Score;
+            file.TotalScore += stage.EarnedScore; // (its Score goes on from the stage before)
         }
         return file;
     }

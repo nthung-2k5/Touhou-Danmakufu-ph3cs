@@ -2332,6 +2332,12 @@ internal static unsafe partial class Native
     {
         Fn_Stg_Player_SetRebirthFrame(handle, frame);
     }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Player_GetRebirthFrame;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Player_GetRebirthFrame(int handle)
+    {
+        return Fn_Stg_Player_GetRebirthFrame(handle);
+    }
     private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Player_SetItemCollectY;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Player_SetItemCollectY(int handle, int y)

@@ -1517,7 +1517,7 @@ One stage's seed, keys and score. Empty (from newStage) it records when a stage 
 | `info` | `(self: ReplayFile) -> ReplayInfo` |  |
 | `checkPrograms` | `(self: ReplayFile) -> string?` | nil if the replay can be played back, else why not: a bullet program file it was recorded with has changed since (it would drift). A stage started with it checks this too. |
 | `stage` | `(self: ReplayFile, n: number) -> StageReplay?` | A copy of the file's n-th stage (from 1) to play back, or nil if it has no such stage. |
-| `addStage` | `(self: ReplayFile, stage: StageReplay) -> ()` | A copy of a stage replay joins the file's stages, and its score the file's total. |
+| `addStage` | `(self: ReplayFile, stage: StageReplay) -> ()` | A copy of a stage replay joins the file's stages, and the score made in it (without what was carried in) the file's total. |
 | `save` | `(self: ReplayFile, store: string, slot: number, userName: string) -> (boolean?, string?)` | Files the replay in a slot as played by `userName`. true, or nil and why (a file holding a continued stage is refused). |
 | `canSave` | `(self: ReplayFile) -> boolean` | False when a stage of it was continued (StageRun:continue): its keys stop at the game over, so it would not play back, and save refuses it. |
 | `setUserData` | `(self: ReplayFile, key: string, value: number \| boolean \| string \| { any }) -> ()` | SetReplayUserData: keeps a value with the file (saved with it; numbers, booleans, strings and lists of those). Set them before save. |
@@ -1966,6 +1966,38 @@ Starting stages from a package script: a package is not a stage itself, it plays
 - `Stages.start(scriptPath: string, options: StartOptions?): StageRun` - Starts the stage script at `scriptPath` (relative to the game folder).
 - `Stages.play(scriptPath: string, options: StartOptions?): number` - Plays the stage at `scriptPath` to its end (see Stages.start for `options`) and returns its Enums.StageResult. A held stage is closed before this returns: hold one with Stages.start.
 
+### Type `StageState`
+
+What a stage hands on to the next one: the stage's numbers and its player's.
+
+| field | type | |
+| --- | --- | --- |
+| `score` | `number` |  |
+| `graze` | `number` |  |
+| `point` | `number` |  |
+| `life` | `number` | Lives left. |
+| `spell` | `number` | Bombs left. |
+| `power` | `number` |  |
+| `deathbombFrames` | `number` | The length of the deathbomb window after a hit, in frames. |
+| `x` | `number?` | Where the player was, in playfield coordinates (nil when the stage had no player). Set both to nil for the player script's own start. |
+| `y` | `number?` |  |
+
+### Type `Carry`
+
+A state to start a stage with: a run's endState(), or only some fields (the others are 0, 2 lives, 3 bombs, power 1, 15 frames, and the place where the player script puts its player).
+
+| field | type | |
+| --- | --- | --- |
+| `score` | `number?` |  |
+| `graze` | `number?` |  |
+| `point` | `number?` |  |
+| `life` | `number?` |  |
+| `spell` | `number?` |  |
+| `power` | `number?` |  |
+| `deathbombFrames` | `number?` |  |
+| `x` | `number?` |  |
+| `y` | `number?` |  |
+
 ### Type `StageRun`
 
 | field | type | |
@@ -1973,6 +2005,7 @@ Starting stages from a package script: a package is not a stage itself, it plays
 | `id` | `number` |  |
 | `isFinished` | `(self: StageRun) -> boolean` | True once the stage has ended. |
 | `result` | `(self: StageRun) -> number` | An Enums.StageResult: Running while it goes. |
+| `endState` | `(self: StageRun) -> StageState` | What the stage ended with, to carry into the next one (`carry`). It is a copy, and stays available after the stage is closed. An error while the stage still goes on. |
 | `terminate` | `(self: StageRun) -> ()` | Ends the stage right now, held or not. |
 | `isHeld` | `(self: StageRun) -> boolean` | True while the stage has ended but is held, frozen on screen (started with holdWhenOver), until close() or a continue. |
 | `close` | `(self: StageRun) -> ()` | Tears a held stage down: its scripts stop, and its objects, shots and player go. Nothing for a stage that is not held. |
@@ -1992,6 +2025,8 @@ Starting stages from a package script: a package is not a stage itself, it plays
 | `player` | `string?` | The player script's path (default: the default player). |
 | `replay` | `Replay.StageReplay?` | A stage replay: an empty one is recorded into, a recorded one is played back. |
 | `holdWhenOver` | `boolean?` | Hold the stage when it ends: it stays on screen, frozen, until run:close(), for a game over, continue or stage clear screen over it. (A stage whose player goes out is held at once; a cleared one after its 300 frames.) |
+| `carry` | `Carry?` | What the stage goes on from: the score, graze, points, lives, bombs, power and place of the player, usually the endState() of the stage before. It goes over what the player script gives its player. Without it the stage starts afresh. A recording keeps it, and a stage that plays a replay back starts with what the recorded one did instead. |
+| `carryAreas` | `{ string }?` | The names of the common data areas that go from stage to stage (a gauge, collected items ...). They are there for every stage anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back. |
 | `transition` | `(boolean \| number \| { fade: number? })?` | Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of fade frames, or `{ fade = frames }`. Holds the previous frame across stage teardown and startup so there are no black frames. |
 
 ## stgobject

@@ -22,6 +22,8 @@ using Lines = Vec<String>;
 class Host final : public IStageHost {
 public:
   bool out{false};
+  StageState current; // what the stage has now
+  Lines carried;      // the fields startStage was given, "key=value"
   bool frozen{false};
   double lives{0};
   Lines calls;
@@ -31,6 +33,7 @@ public:
   bool scriptDone() const override { return false; } // the stage script never ends by itself here
   i64 score() const override { return 0; }
   i64 graze() const override { return 0; }
+  StageState state() const override { return current; }
   StageTrace::Frame traceFrame(const i32 frame) const override { return {.frame = frame}; }
   void setFrozen(const bool value) override { frozen = value; }
   void resetStage() override { calls.push_back("reset"); }
@@ -90,8 +93,58 @@ FakeStage &stageArg(lua_State *L, const int index) {
 int startStage(lua_State *L) {
   const int id = gNextStage++;
   gStages[id] = std::make_unique<FakeStage>(lua_toboolean(L, 4) != 0);
+  if (lua_istable(L, 5)) {
+    for (const char *key : {"score", "graze", "point", "life", "spell", "power", "deathbombFrames"}) {
+      lua_rawgetfield(L, 5, key);
+      gStages[id]->host.carried.push_back(String{key} + "=" + std::to_string(static_cast<int>(luaL_checknumber(L, -1))));
+      lua_pop(L, 1);
+    }
+    for (const char *key : {"x", "y"}) {
+      if (lua_rawgetfield(L, 5, key) == LUA_TNUMBER) gStages[id]->host.carried.push_back(String{key} + "=" + std::to_string(static_cast<int>(lua_tonumber(L, -1))));
+      lua_pop(L, 1);
+    }
+  }
   lua_pushinteger(L, id);
   return 1;
+}
+
+// The stage replays: what replay.startAreas / setStartAreas keep, and which are recorded (played back)
+struct FakeReplay {
+  bool recorded{false};
+  std::map<String, String> areas;
+};
+std::map<int, FakeReplay> gReplays;
+
+int setStartAreas(lua_State *L) {
+  std::map<String, String> &areas = gReplays[static_cast<int>(luaL_checkinteger(L, 1))].areas;
+  areas.clear();
+  lua_pushnil(L);
+  while (lua_next(L, 2) != 0) {
+    size_t length = 0;
+    const char *bytes = luaL_checklstring(L, -1, &length);
+    areas[luaL_checkstring(L, -2)] = String{bytes, length};
+    lua_pop(L, 1);
+  }
+  return 0;
+}
+
+int startAreas(lua_State *L) {
+  const FakeReplay &replay = gReplays[static_cast<int>(luaL_checkinteger(L, 1))];
+  if (!replay.recorded) {
+    lua_pushnil(L);
+    return 1;
+  }
+  lua_newtable(L);
+  for (const auto &[name, bytes] : replay.areas) {
+    lua_pushlstring(L, bytes.data(), bytes.size());
+    lua_setfield(L, -2, name.c_str());
+  }
+  return 1;
+}
+
+int markRecorded(lua_State *L) {
+  gReplays[static_cast<int>(luaL_checkinteger(L, 1))].recorded = true;
+  return 0;
 }
 
 int tickStage(lua_State *L) {
@@ -106,6 +159,29 @@ int stageFinished(lua_State *L) {
 
 int stageResult(lua_State *L) {
   lua_pushinteger(L, static_cast<int>(stageArg(L, 1).runner->result()));
+  return 1;
+}
+
+int stageEndState(lua_State *L) {
+  const Option<StageState> &state = stageArg(L, 1).runner->endState();
+  if (!state) {
+    lua_pushnil(L);
+    return 1;
+  }
+  lua_createtable(L, 0, 7);
+  const auto set = [L](const char *key, const double value) {
+    lua_pushnumber(L, value);
+    lua_setfield(L, -2, key);
+  };
+  set("score", static_cast<double>(state->score));
+  set("graze", static_cast<double>(state->graze));
+  set("point", static_cast<double>(state->point));
+  set("life", state->life);
+  set("spell", state->spell);
+  set("power", state->power);
+  set("deathbombFrames", state->deathbombFrames);
+  if (state->x) set("x", *state->x);
+  if (state->y) set("y", *state->y);
   return 1;
 }
 
@@ -187,13 +263,15 @@ const NativeEntry STAGE_ENTRIES[] = {
   {"stagePaused", stagePaused},       {"stageIsReplay", stageIsReplay}, {"stagePlayerName", stagePlayerName},
   {"stageHeld", stageHeld},           {"closeStage", closeStage},       {"continueStage", continueStage},
   {"stageContinues", stageContinues}, {"releaseStage", releaseStage},
+  {"stageEndState", stageEndState},
 };
 const NativeEntry NATIVE_ENTRIES[] = {
   {"Dnh_Graphics_HoldTransition", holdTransition},
   {"Dnh_Graphics_ReleaseTransition", releaseTransition},
   {"Dnh_Graphics_ClearTransition", clearTransition},
 };
-const NativeLibrary LIBRARIES[] = {{"stage", STAGE_ENTRIES}, {"native", NATIVE_ENTRIES}};
+const NativeEntry REPLAY_ENTRIES[] = {{"startAreas", startAreas}, {"setStartAreas", setStartAreas}, {"markRecorded", markRecorded}};
+const NativeLibrary LIBRARIES[] = {{"stage", STAGE_ENTRIES}, {"native", NATIVE_ENTRIES}, {"replay", REPLAY_ENTRIES}};
 
 // A package: `body` runs as its main loop, with Stages, Enums and Flow in scope
 struct Package {
@@ -207,6 +285,7 @@ struct Package {
     gNextStage = 1;
     gReleased.clear();
     gEvents.clear();
+    gReplays.clear();
     runtime.setPrintHandler([this](bool, const String &text) { log.push_back(text); });
     const String source = String{R"lua(
       local Stages = require("@std/stages")
@@ -374,4 +453,80 @@ TEST_CASE("stages: transition holds before closing a held stage and releases aft
   // Tick second stage twice -> release(20) fires on its 2nd tick
   p.tick(2);
   CHECK(gEvents == Lines{"hold", "release:12", "hold", "close:1", "release:20"});
+}
+
+TEST_CASE("stages: carry hands the end of one stage to the next, and again to a retry of it") {
+  Package p(R"lua(
+    local first = Stages.start("a.lua")
+    print("early", (pcall(first.endState, first)))
+    yield() yield()
+    first:terminate()
+    local state = first:endState()
+    state.life = 5 -- a copy: the run's own stays
+    print("kept", first:endState().life)
+    local second = Stages.start("b.lua", { carry = first:endState() })
+    second:terminate()
+    Stages.start("b.lua", { carry = first:endState() }):terminate()
+    Stages.start("c.lua", { carry = { power = 4 } }):terminate()
+    Stages.start("d.lua")
+    while true do yield() end
+  )lua");
+  p.tick(2);
+  p.stage(1).host.current = {.score = 700, .graze = 8, .point = 9, .life = 1, .spell = 2, .power = 3, .deathbombFrames = 11, .x = 120, .y = 300};
+  p.tick(2);
+
+  CHECK(p.printed("early\tfalse"));
+  CHECK(p.printed("kept\t1"));
+  const Lines carried{"score=700", "graze=8", "point=9", "life=1", "spell=2", "power=3", "deathbombFrames=11", "x=120", "y=300"};
+  CHECK(p.stage(2).host.carried == carried);
+  CHECK(p.stage(3).host.carried == carried);
+  CHECK(p.stage(4).host.carried == Lines{"score=0", "graze=0", "point=0", "life=2", "spell=3", "power=4", "deathbombFrames=15"});
+  CHECK(p.stage(5).host.carried.empty());
+}
+
+TEST_CASE("stages: a carry that is no stage state is refused before anything starts") {
+  Package p(R"lua(
+    print("typo", (pcall(Stages.start, "a.lua", { carry = { lives = 3 } })))
+    print("text", (pcall(Stages.start, "a.lua", { carry = { life = "3" } })))
+    print("areas", (pcall(Stages.start, "a.lua", { carryAreas = { 3 } })))
+    print("one area", (pcall(Stages.start, "a.lua", { carryAreas = "run" })))
+    print("number", (pcall(Stages.start, "a.lua", { carry = 3 })))
+    while true do yield() end
+  )lua");
+  p.tick();
+  CHECK(p.printed("typo\tfalse"));
+  CHECK(p.printed("text\tfalse"));
+  CHECK(p.printed("number\tfalse"));
+  CHECK(p.printed("areas\tfalse"));
+  CHECK(p.printed("one area\tfalse"));
+  CHECK(gStages.empty());
+  CHECK(gEvents.empty());
+}
+
+TEST_CASE("stages: a recording keeps the named areas as they are at the start, and playing it back puts them back") {
+  Package p(R"lua(
+    local CommonData = require("@std/commondata")
+    local run, other = CommonData.area("run"), CommonData.area("other")
+    local recording = { id = 7 }
+    run:set("gauge", 40)
+    other:set("best", 1)
+    Stages.start("a.lua", { replay = recording, carryAreas = { "run", "new" } }):terminate()
+
+    replay.markRecorded(recording.id)
+    run:set("gauge", 99)
+    run:set("later", true)
+    other:set("best", 2)
+    CommonData.area("new"):set("x", 1)
+    Stages.start("a.lua", { replay = recording }):terminate() -- (nothing named: the recording knows)
+    print("back", run:get("gauge"), run:has("later"), other:get("best"), CommonData.area("new"):has("x"))
+
+    run:set("gauge", 5)
+    Stages.start("a.lua", { carryAreas = { "run" } }):terminate() -- without a replay they are just there
+    print("as it is", run:get("gauge"))
+    while true do yield() end
+  )lua");
+  p.tick();
+  CHECK(p.printed("back\t40\tfalse\t2\tfalse"));
+  CHECK(p.printed("as it is\t5"));
+  CHECK(gReplays.at(7).areas.size() == 2);
 }

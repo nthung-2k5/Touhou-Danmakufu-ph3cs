@@ -3,6 +3,23 @@
 #include <map>
 
 namespace danmakufu {
+// What a stage can hand on to the next one: the numbers of the stage and of its player. The defaults are what a stage starts with
+// when nothing is carried over.
+struct StageState {
+  i64 score{0};
+  i64 graze{0};
+  i64 point{0};
+  double life{2};
+  double spell{3};
+  double power{1};
+  i32 deathbombFrames{15}; // the deathbomb window, which may shrink with every bomb used in it
+  // Where the player is, in playfield coordinates. Without one, the player starts where its script puts it.
+  Option<double> x;
+  Option<double> y;
+
+  bool operator==(const StageState &) const = default;
+};
+
 // What it takes to replay one stage: the random seed it started with and the keys (arrows, shot, bomb, slow move, user 1/2)
 // held on every one of its frames. A stage is deterministic given those two, so playing them back reproduces it exactly.
 struct StageReplay {
@@ -22,6 +39,17 @@ struct StageReplay {
   // changed program would make it drift. Nothing for a replay older than programs.
   Option<String> programs;
 
+  // What the stage started with, when it was carried over from another (StageState): played back with the same, whatever the package
+  // carries then. Nothing for a stage that started afresh, and for a replay older than this.
+  Option<StageState> start;
+
+  // The common data areas the package named for the stage (carryAreas), by name, as they were when it started: put back before it plays
+  // back. Apart from `commonData`, which the stage's own scripts fill and read.
+  std::map<String, String> startAreas;
+
+  // The score made in this stage alone: `score` goes on from the score carried in.
+  [[nodiscard]] i64 earnedScore() const { return score - (start ? start->score : 0); }
+
   [[nodiscard]] usize frames() const { return keys.size(); }
   [[nodiscard]] bool isRecorded() const { return !keys.empty(); }
 };
@@ -31,8 +59,10 @@ struct StageReplay {
 // The file is this engine's own: magic "DNHR", a version, the three strings, the date as .NET ticks, the total score, then per
 // stage the seed, score, frame count and the key words deflated (version 2 goes on with the stage's common data areas) and, in
 // version 2, the user data of the file after the stages, then each stage's bullet program record (i32 length, -1 for none, and
-// the text; a version 2 file written before programs ends before them). Strings and numbers are in .NET BinaryWriter's format. Files of version 1
-// (without those) still read.
+// the text; a version 2 file written before programs ends before them). Version 3 ends with what each stage started with (a bool, and
+// if true score, graze and point as i64, life, spell and power as f64, the deathbomb frames as i32, then x and y, each a bool and if true an f64), followed by its starting areas, written like
+// the common data areas. Strings and numbers are in .NET BinaryWriter's format. Files of versions 1
+// and 2 (without those) still read.
 struct ReplayFile {
   // Sanity limits for what a file may claim (a package has a handful of stages; 2^24 frames is 77 hours at 60 fps).
   static constexpr i32 MAX_STAGES = 256;

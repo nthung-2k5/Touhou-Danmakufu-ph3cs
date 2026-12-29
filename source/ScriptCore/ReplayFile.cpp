@@ -12,7 +12,7 @@ using namespace danmakufu;
 
 namespace {
 constexpr Str MAGIC = "DNHR";
-constexpr u8 VERSION = 2; // 1 had no common data and no user data
+constexpr u8 VERSION = 3; // 1 had no common data and no user data, 2 no starting states
 
 // .NET ticks (100 ns) of 1970-01-01 00:00:00
 constexpr i64 UNIX_EPOCH_TICKS = 621355968000000000LL;
@@ -50,6 +50,39 @@ std::tm localTime(const std::time_t time) {
   localtime_r(&time, &out);
 #endif
   return out;
+}
+// Common data areas: how many, then each one's name, length and bytes
+void putAreas(ByteWriter &out, const std::map<String, String> &areas) {
+  out.putI32(static_cast<i32>(areas.size()));
+  for (const auto &[name, blob] : areas) {
+    out.putString(name);
+    out.putI32(static_cast<i32>(blob.size()));
+    out.putRaw({reinterpret_cast<const byte *>(blob.data()), blob.size()});
+  }
+}
+
+// False if what the file claims cannot be true
+[[nodiscard]] bool getAreas(ByteReader &in, std::map<String, String> &areas) {
+  const i32 count = in.getI32();
+  if (count < 0 || count > ReplayFile::MAX_AREAS_PER_STAGE) return false;
+  for (i32 i = 0; i < count; ++i) {
+    String name = in.getString();
+    const i32 length = in.getI32();
+    if (length < 0 || length > ReplayFile::MAX_BLOB_BYTES || static_cast<usize>(length) > in.remaining()) return false;
+    const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
+    areas[MOVE(name)] = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
+  }
+  return true;
+}
+
+void putOptional(ByteWriter &out, const Option<double> &value) {
+  out.putBool(value.has_value());
+  if (value) out.putF64(*value);
+}
+
+Option<double> getOptional(ByteReader &in) {
+  if (!in.getBool()) return {};
+  return in.getF64();
 }
 } // namespace
 
@@ -101,12 +134,7 @@ Vec<byte> ReplayFile::serialize() const {
     out.putI32(static_cast<i32>(packed.size()));
     out.putRaw(packed);
 
-    out.putI32(static_cast<i32>(stage.commonData.size()));
-    for (const auto &[name, blob] : stage.commonData) {
-      out.putString(name);
-      out.putI32(static_cast<i32>(blob.size()));
-      out.putRaw({reinterpret_cast<const byte *>(blob.data()), blob.size()});
-    }
+    putAreas(out, stage.commonData);
   }
 
   out.putI32(static_cast<i32>(userData.size()));
@@ -116,6 +144,23 @@ Vec<byte> ReplayFile::serialize() const {
   for (const StageReplay &stage : stages) {
     out.putI32(stage.programs ? static_cast<i32>(stage.programs->size()) : -1); // -1: none (recorded without programs)
     if (stage.programs) out.putRaw({reinterpret_cast<const byte *>(stage.programs->data()), stage.programs->size()});
+  }
+
+  // What each stage started with: the state carried over, if any, and the common data areas
+  for (const StageReplay &stage : stages) {
+    out.putBool(stage.start.has_value());
+    if (stage.start) {
+      out.putI64(stage.start->score);
+      out.putI64(stage.start->graze);
+      out.putI64(stage.start->point);
+      out.putF64(stage.start->life);
+      out.putF64(stage.start->spell);
+      out.putF64(stage.start->power);
+      out.putI32(stage.start->deathbombFrames);
+      putOptional(out, stage.start->x);
+      putOptional(out, stage.start->y);
+    }
+    putAreas(out, stage.startAreas);
   }
   return out.bytes();
 }
@@ -162,17 +207,7 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
       stage.keys.reserve(static_cast<usize>(keyCount));
       for (i32 k = 0; k < keyCount; ++k) stage.keys.push_back(wordReader.getU32());
 
-      if (version >= 2) {
-        const i32 areaCount = in.getI32();
-        if (areaCount < 0 || areaCount > MAX_AREAS_PER_STAGE) return {};
-        for (i32 a = 0; a < areaCount; ++a) {
-          String name = in.getString();
-          const i32 length = in.getI32();
-          if (length < 0 || length > MAX_BLOB_BYTES || static_cast<usize>(length) > in.remaining()) return {};
-          const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
-          stage.commonData[MOVE(name)] = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
-        }
-      }
+      if (version >= 2 && !getAreas(in, stage.commonData)) return {};
 
       file.stages.push_back(MOVE(stage));
     }
@@ -183,8 +218,8 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
       const ReadOnlySpan<byte> blob = in.getRaw(static_cast<usize>(length));
       file.userData.assign(reinterpret_cast<const char *>(blob.data()), blob.size());
 
-      // Bullet program records, when the file has them (it was written since they exist)
-      if (in.remaining() > 0) {
+      // Bullet program records, when the file has them (it was written since they exist; from version 3 on it always has)
+      if (version >= 3 || in.remaining() > 0) {
         for (StageReplay &stage : file.stages) {
           const i32 length = in.getI32();
           if (length < -1 || length > MAX_BLOB_BYTES || (length > 0 && static_cast<usize>(length) > in.remaining())) return {};
@@ -193,6 +228,25 @@ Option<ReplayFile> ReplayFile::parse(const ReadOnlySpan<byte> data) {
             stage.programs = String{reinterpret_cast<const char *>(blob.data()), blob.size()};
           }
         }
+      }
+    }
+
+    if (version >= 3) {
+      for (StageReplay &stage : file.stages) {
+        if (in.getBool()) {
+          StageState start;
+          start.score = in.getI64();
+          start.graze = in.getI64();
+          start.point = in.getI64();
+          start.life = in.getF64();
+          start.spell = in.getF64();
+          start.power = in.getF64();
+          start.deathbombFrames = in.getI32();
+          start.x = getOptional(in);
+          start.y = getOptional(in);
+          stage.start = start;
+        }
+        if (!getAreas(in, stage.startAreas)) return {};
       }
     }
     return file;

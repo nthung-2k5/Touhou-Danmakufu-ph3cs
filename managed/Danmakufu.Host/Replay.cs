@@ -40,6 +40,20 @@ public sealed class StageReplay
     /// </summary>
     internal byte[]? Programs { get; set; }
 
+    /// <summary>
+    /// What the stage started with, when it was carried over from another stage (<see cref="DanmakufuScript.StartStage"/>): it plays
+    /// back with the same. Null for a stage that started afresh, and for a replay older than this.
+    /// </summary>
+    public StageState? Start { get; internal set; }
+
+    /// <summary>The common data areas named for the stage (<c>carryAreas</c>), by name, as they were when it started: put back before it
+    /// plays back. Apart from <see cref="CommonData"/>, which the stage's own scripts fill and read.</summary>
+    internal Dictionary<string, byte[]> StartAreas { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The score made in this stage alone: <see cref="Score"/> goes on from the score carried in. The total score of a run is
+    /// the sum of these.</summary>
+    public long EarnedScore => Score - (Start?.Score ?? 0);
+
     /// <summary>The common data areas the stage kept (<see cref="CommonDataArea.SaveToReplay"/>), by name, as bytes.</summary>
     internal Dictionary<string, byte[]> CommonData { get; } = new(StringComparer.Ordinal);
 }
@@ -48,7 +62,7 @@ public sealed class StageReplay
 public sealed class ReplayFile
 {
     private const string Magic = "DNHR";
-    private const byte Version = 2; // 1 had no common data and no user data
+    private const byte Version = 3; // 1 had no common data and no user data, 2 no starting states
 
     // What a stage may keep of common data, and how big one area or the user data may be
     internal const int MaxAreasPerStage = 256;
@@ -135,13 +149,7 @@ public sealed class ReplayFile
             writer.Write((int)packed.Length);
             writer.Write(packed.GetBuffer(), 0, (int)packed.Length);
 
-            writer.Write(stage.CommonData.Count);
-            foreach (var (name, bytes) in stage.CommonData.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-            {
-                writer.Write(name);
-                writer.Write(bytes.Length);
-                writer.Write(bytes);
-            }
+            WriteAreas(writer, stage.CommonData);
         }
         writer.Write(UserData.Length);
         writer.Write(UserData);
@@ -152,7 +160,56 @@ public sealed class ReplayFile
             writer.Write(stage.Programs?.Length ?? -1); // -1: none (recorded without programs)
             if (stage.Programs is not null) writer.Write(stage.Programs);
         }
+
+        // What each stage started with: the state carried over, if any, and the common data areas
+        foreach (StageReplay stage in Stages)
+        {
+            writer.Write(stage.Start is not null);
+            if (stage.Start is { } start)
+            {
+                writer.Write(start.Score);
+                writer.Write(start.Graze);
+                writer.Write(start.Point);
+                writer.Write(start.Life);
+                writer.Write(start.Spell);
+                writer.Write(start.Power);
+                writer.Write(start.DeathbombFrames);
+                WriteOptional(writer, start.X);
+                WriteOptional(writer, start.Y);
+            }
+            WriteAreas(writer, stage.StartAreas);
+        }
     }
+
+    private static void WriteAreas(BinaryWriter writer, Dictionary<string, byte[]> areas)
+    {
+        writer.Write(areas.Count);
+        foreach (var (name, bytes) in areas.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            writer.Write(name);
+            writer.Write(bytes.Length);
+            writer.Write(bytes);
+        }
+    }
+
+    private static void ReadAreas(BinaryReader reader, Dictionary<string, byte[]> areas)
+    {
+        int count = reader.ReadInt32();
+        if (count is < 0 or > MaxAreasPerStage) throw new InvalidDataException();
+        for (int i = 0; i < count; i++)
+        {
+            string name = reader.ReadString();
+            areas[name] = ReadBlob(reader, MaxBlobBytes) ?? throw new InvalidDataException();
+        }
+    }
+
+    private static void WriteOptional(BinaryWriter writer, float? value)
+    {
+        writer.Write(value.HasValue);
+        if (value is { } number) writer.Write((double)number);
+    }
+
+    private static float? ReadOptional(BinaryReader reader) => reader.ReadBoolean() ? (float)reader.ReadDouble() : null;
 
     // An i32 length and that many bytes; null if the length cannot be true
     private static byte[]? ReadBlob(BinaryReader reader, int max)
@@ -202,16 +259,7 @@ public sealed class ReplayFile
                 inflate.ReadExactly(MemoryMarshal.AsBytes(keys.AsSpan()));
 
                 stage.Keys = keys;
-                if (version >= 2)
-                {
-                    int areas = reader.ReadInt32();
-                    if (areas is < 0 or > MaxAreasPerStage) return null;
-                    for (int a = 0; a < areas; a++)
-                    {
-                        string name = reader.ReadString();
-                        stage.CommonData[name] = ReadBlob(reader, MaxBlobBytes) ?? throw new InvalidDataException();
-                    }
-                }
+                if (version >= 2) ReadAreas(reader, stage.CommonData);
                 file.Stages.Add(stage);
             }
 
@@ -219,8 +267,8 @@ public sealed class ReplayFile
             {
                 file.UserData = ReadBlob(reader, MaxBlobBytes) ?? throw new InvalidDataException();
 
-                // Bullet program records, when the file has them (it was written since they exist)
-                if (reader.BaseStream.Position < reader.BaseStream.Length)
+                // Bullet program records, when the file has them (it was written since they exist; from version 3 on it always has)
+                if (version >= 3 || reader.BaseStream.Position < reader.BaseStream.Length)
                 {
                     foreach (StageReplay stage in file.Stages)
                     {
@@ -229,6 +277,29 @@ public sealed class ReplayFile
                         if (length < -1 || length > MaxBlobBytes || length > remaining) return null;
                         if (length >= 0) stage.Programs = reader.ReadBytes(length);
                     }
+                }
+            }
+
+            if (version >= 3)
+            {
+                foreach (StageReplay stage in file.Stages)
+                {
+                    if (reader.ReadBoolean())
+                    {
+                        stage.Start = new StageState // (read in this order)
+                        {
+                            Score = reader.ReadInt64(),
+                            Graze = reader.ReadInt64(),
+                            Point = reader.ReadInt64(),
+                            Life = reader.ReadDouble(),
+                            Spell = reader.ReadDouble(),
+                            Power = reader.ReadDouble(),
+                            DeathbombFrames = reader.ReadInt32(),
+                            X = ReadOptional(reader),
+                            Y = ReadOptional(reader),
+                        };
+                    }
+                    ReadAreas(reader, stage.StartAreas);
                 }
             }
             return file;

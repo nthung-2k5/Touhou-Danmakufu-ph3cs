@@ -60,7 +60,7 @@ function File:stage(n)
   return id and setmetatable({ id = id }, StageReplay) or nil
 end
 
--- A copy of a stage replay joins the file's stages, and its score the file's total.
+-- A copy of a stage replay joins the file's stages, and the score made in it (without what was carried in) the file's total.
 function File:addStage(stage) replay.addStage(self.id, stage.id) end
 
 -- Files the replay in a slot as played by `userName`. true, or nil and why.

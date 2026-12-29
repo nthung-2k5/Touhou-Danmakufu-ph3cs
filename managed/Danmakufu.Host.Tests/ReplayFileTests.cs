@@ -84,12 +84,66 @@ public sealed class ReplayFileTests : IDisposable
         original.SetUserData("difficulty", 3);
         original.Save(PathIn("new.rpy"));
         byte[] bytes = File.ReadAllBytes(PathIn("new.rpy"));
-        File.WriteAllBytes(PathIn("old.rpy"), bytes[..^4]); // without the one stage's record (-1)
+        bytes[4] = 2;
+        File.WriteAllBytes(PathIn("old.rpy"), bytes[..^9]); // without the one stage's record (-1), starting state (none) and areas (0)
 
         ReplayFile? loaded = ReplayFile.Load(PathIn("old.rpy"));
         Assert.NotNull(loaded);
         Assert.Null(loaded.Stages[0].Programs);
         Assert.Equal(3, loaded.GetUserData("difficulty", 0));
+    }
+
+    [Fact]
+    public void What_a_stage_started_with_round_trips()
+    {
+        var start = new StageState { Score = 1000, Graze = 12, Point = 34, Life = 1.5, Spell = 0, Power = 3.25, DeathbombFrames = 9, Y = 401.25f };
+        var original = new ReplayFile();
+        original.Stages.Add(Stage(1, 1000, 1));
+        original.Stages.Add(Stage(2, 1500, 2));
+        original.Stages[1].Start = start;
+        original.Stages[1].CommonData["run"] = [1];
+        original.Stages[1].StartAreas["run"] = [2, 3]; // (apart from the one the stage kept)
+        original.Save(PathIn("carried.rpy"));
+
+        ReplayFile? loaded = ReplayFile.Load(PathIn("carried.rpy"));
+        Assert.NotNull(loaded);
+        Assert.Null(loaded.Stages[0].Start);
+        Assert.Equal(start, loaded.Stages[1].Start);
+        Assert.Empty(loaded.Stages[0].StartAreas);
+        Assert.Equal(new byte[] { 1 }, loaded.Stages[1].CommonData["run"]);
+        Assert.Equal(new byte[] { 2, 3 }, loaded.Stages[1].StartAreas["run"]);
+        Assert.Equal(1000, loaded.Stages[0].EarnedScore);
+        Assert.Equal(500, loaded.Stages[1].EarnedScore); // the score carried in is not made again
+    }
+
+    [Fact]
+    public void A_version_2_file_reads_with_no_starting_state()
+    {
+        var original = new ReplayFile();
+        original.Stages.Add(Stage(1, 10, 1, 2, 3));
+        original.Save(PathIn("v3.rpy"));
+        byte[] bytes = File.ReadAllBytes(PathIn("v3.rpy"));
+        bytes[4] = 2;
+        File.WriteAllBytes(PathIn("v2.rpy"), bytes[..^5]); // without the state (none) and the areas (0)
+
+        ReplayFile? loaded = ReplayFile.Load(PathIn("v2.rpy"));
+        Assert.NotNull(loaded);
+        Assert.Null(Assert.Single(loaded.Stages).Start);
+    }
+
+    [Fact]
+    public void A_stage_starts_with_the_carry_and_a_replay_with_what_it_recorded()
+    {
+        var carry = new StageState { Score = 900, Life = 4 };
+        Assert.Equal(carry, StageState.ForStart(null, carry));
+
+        var recording = new StageReplay();
+        Assert.Equal(carry, StageState.ForStart(recording, carry));
+        Assert.Equal(carry, recording.Start);
+
+        recording.Playing = true;
+        Assert.Equal(carry, StageState.ForStart(recording, new StageState()));
+        Assert.Null(StageState.ForStart(new StageReplay { Playing = true }, carry)); // recorded without one
     }
 
     [Fact]
@@ -173,10 +227,8 @@ public sealed class ReplayFileTests : IDisposable
         file.Save(PathIn("full.rpy"));
         byte[] full = File.ReadAllBytes(PathIn("full.rpy"));
 
-        int withoutPrograms = full.Length - 4; // where a file from before bullet programs ends (one stage, no record: -1)
         for (int length = 0; length < full.Length; length++)
         {
-            if (length == withoutPrograms) continue;
             string path = PathIn($"cut{length}.rpy");
             File.WriteAllBytes(path, full[..length]);
             Assert.Null(ReplayFile.Load(path));

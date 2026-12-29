@@ -244,12 +244,12 @@ int replayCanSave(lua_State *L) {
   return 1;
 }
 
-// replay.addStage(file, stage): a copy of the stage replay joins the file's stages, and its score the total
+// replay.addStage(file, stage): a copy of the stage replay joins the file's stages, and the score made in it the total
 int replayAddStage(lua_State *L) {
   ReplayFile &file = checkFile(L, 1);
   const StageReplay &stage = checkStage(L, 2);
   file.stages.push_back(stage);
-  file.totalScore += stage.score;
+  file.totalScore += stage.earnedScore(); // (its score goes on from what was carried in)
   return 0;
 }
 
@@ -295,6 +295,44 @@ int replayStageScore(lua_State *L) {
   return 1;
 }
 
+// replay.setStartAreas(stage, areas): keeps the common data areas (name -> bytes) a stage about to be recorded starts with
+int replaySetStartAreas(lua_State *L) {
+  StageReplay &stage = checkStage(L, 1);
+  luaL_checktype(L, 2, LUA_TTABLE);
+
+  std::map<String, String> areas;
+  lua_pushnil(L);
+  while (lua_next(L, 2) != 0) {
+    if (lua_type(L, -2) != LUA_TSTRING || lua_type(L, -1) != LUA_TSTRING) luaL_error(L, "bad argument #2 (area names and their bytes)");
+    size_t nameLength = 0;
+    size_t length = 0;
+    const char *name = lua_tolstring(L, -2, &nameLength);
+    const char *bytes = lua_tolstring(L, -1, &length);
+    if (length > static_cast<size_t>(ReplayFile::MAX_BLOB_BYTES)) luaL_error(L, "the common data area '%s' is too big for a replay", name);
+    areas[String{name, nameLength}] = String{bytes, length};
+    lua_pop(L, 1);
+  }
+  if (areas.size() > static_cast<size_t>(ReplayFile::MAX_AREAS_PER_STAGE)) luaL_error(L, "too many common data areas for a replay");
+  stage.startAreas = MOVE(areas);
+  return 0;
+}
+
+// replay.startAreas(stage): the areas (name -> bytes) a recorded stage started with, or nil for a stage replay with no recording yet
+int replayStartAreas(lua_State *L) {
+  const StageReplay &stage = checkStage(L, 1);
+  if (!stage.isRecorded()) {
+    lua_pushnil(L);
+    return 1;
+  }
+  lua_createtable(L, 0, static_cast<int>(stage.startAreas.size()));
+  for (const auto &[name, bytes] : stage.startAreas) {
+    lua_pushlstring(L, name.data(), name.size());
+    lua_pushlstring(L, bytes.data(), bytes.size());
+    lua_rawset(L, -3);
+  }
+  return 1;
+}
+
 // replay.release(id): forgets a replay file or a stage replay
 int replayRelease(lua_State *L) {
   const int id = static_cast<int>(luaL_checkinteger(L, 1));
@@ -310,6 +348,7 @@ const NativeEntry REPLAY_NATIVES[] = {
   {"userData", replayUserData}, {"setUserData", replaySetUserData}, {"checkPrograms", replayCheckPrograms},
   {"stage", replayStage},       {"newStage", replayNewStage},       {"stageScore", replayStageScore},
   {"release", replayRelease},   {"canSave", replayCanSave},
+  {"startAreas", replayStartAreas}, {"setStartAreas", replaySetStartAreas},
 };
 } // namespace
 

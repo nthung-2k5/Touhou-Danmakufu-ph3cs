@@ -8,7 +8,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 **Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [AssetLoad](#assetload), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [SignalStream&lt;T&gt;](#signalstream-1), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
-**Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
+**Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StageState](#stagestate), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
 **Enums:** [BlendMode](#blendmode), [CameraMode](#cameramode), [CullMode](#cullmode), [DelayStyle](#delaystyle), [GamepadButton](#gamepadbutton), [HitRoute](#hitroute), [ImageFormat](#imageformat), [ItemAutoCollect](#itemautocollect), [ItemMoveType](#itemmovetype), [ItemType](#itemtype), [Key](#key), [KeyState](#keystate), [LayerSpace](#layerspace), [LerpType](#lerptype), [MouseButton](#mousebutton), [PatternShotKind](#patternshotkind), [PatternType](#patterntype), [PauseChoice](#pausechoice), [PlayerState](#playerstate), [PrimitiveType](#primitivetype), [ScriptType](#scripttype), [ShotDeleteEffect](#shotdeleteeffect), [ShotDeleteType](#shotdeletetype), [ShotKind](#shotkind), [ShotOwner](#shotowner), [SoundDivision](#sounddivision), [SoundFormat](#soundformat), [StageEventKind](#stageeventkind), [StageResult](#stageresult), [TextAlignment](#textalignment), [TextBorderType](#textbordertype), [TextureFilter](#texturefilter), [TransformType](#transformtype), [VirtualKey](#virtualkey)
 
@@ -2334,7 +2334,7 @@ The old `LoadScript` + `StartScript`: runs `child` as a script of its own (own t
 #### StartStage
 
 ```csharp
-protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false, int transitionFade = 0)
+protected StageRun StartStage(DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false, int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null)
 ```
 
 Plays `main` as a stage with the default player and HUD around it (the old `InitializeStageScene` + `SetStageMainScript` + `StartStageScene`). For package scripts: poll [`StageRun.IsFinished`](#stagerun-isfinished) / [`StageRun.Result`](#stagerun-result) to follow it. The stage is cleaned up when it ends; only one can run at a time. `player` picks the player script (default: the original's Rumia). With a `replay` the stage's keys are recorded into it (empty), or played back from it (recorded).
@@ -2342,6 +2342,10 @@ Plays `main` as a stage with the default player and HUD around it (the old `Init
 With `holdWhenOver` an ended stage is not cleaned up: it stays on screen, frozen, until [`StageRun.Close`](#stagerun-close), so the package can show its game over (with [`StageRun.Continue`](#stagerun-continue)), retry or stage clear screen over it. A stage whose player goes out is held at once; a cleared one after its [`StageRun.EndDelayFrames`](#stagerun-enddelayframes). Starting the next stage closes a held one.
 
 With `transitionFade` &gt; 0, the engine captures and holds the previous screen before closing any held stage, and fades it out over `transitionFade` frames once the new stage has rendered its initial frames, avoiding black flashes between stages.
+
+A stage starts afresh, unless `carry` says what it goes on from: score, graze, points, lives, bombs, power and the place of the player, usually the [`StageRun.EndState`](#stagerun-endstate) of the stage before. It goes over what the player script gives its player. A recording keeps it ([`StageReplay.Start`](#stagereplay-start)), and a stage that plays a replay back starts with what the recorded one did instead.
+
+`carryAreas` names the [`CommonData`](#commondata) areas that go from stage to stage (a gauge, collected items ...). They are there for every stage anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back.
 
 <a id="danmakutask"></a>
 
@@ -12944,6 +12948,16 @@ public StageReplay()
 
 ### Properties
 
+<a id="stagereplay-earnedscore"></a>
+
+#### EarnedScore
+
+```csharp
+public long EarnedScore { get; }
+```
+
+The score made in this stage alone: [`Score`](#stagereplay-score) goes on from the score carried in. The total score of a run is the sum of these.
+
 <a id="stagereplay-frames"></a>
 
 #### Frames
@@ -13004,6 +13018,16 @@ public uint Seed { get; }
 
 The seed of the stage's random generator at the start.
 
+<a id="stagereplay-start"></a>
+
+#### Start
+
+```csharp
+public StageState? Start { get; }
+```
+
+What the stage started with, when it was carried over from another stage ([`DanmakufuScript.StartStage`](#danmakufuscript-startstage)): it plays back with the same. Null for a stage that started afresh, and for a replay older than this.
+
 <a id="stageresult"></a>
 
 ## StageResult
@@ -13060,6 +13084,16 @@ public int Continues { get; }
 ```
 
 How many times the stage was continued.
+
+<a id="stagerun-endstate"></a>
+
+#### EndState
+
+```csharp
+public StageState EndState { get; }
+```
+
+What the stage ended with (score, lives, bombs, power ...), to carry into the next one: `StartStage(next, carry: run.EndState)`. It stays after the stage is torn down. Throws an `InvalidOperationException` while the stage still goes on.
 
 <a id="stagerun-isfinished"></a>
 
@@ -13162,6 +13196,120 @@ public void Terminate()
 ```
 
 Ends the stage right now (the old `TerminateStageScene`), and tears it down, held or not.
+
+<a id="stagestate"></a>
+
+## StageState
+
+```csharp
+public sealed record StageState : IEquatable<StageState>
+```
+
+**Record** · implements `IEquatable<StageState>`
+
+What a stage hands on to the next one: the stage's numbers and its player's. A package gets it from [`StageRun.EndState`](#stagerun-endstate) and gives it to [`DanmakufuScript.StartStage`](#danmakufuscript-startstage) as `carry`. Change some of it with `with` (`run.EndState with { Life = 3 }`), or make one from nothing, for a practice mode: what is not set is what a stage starts with when nothing is carried over.
+
+### Constructors
+
+<a id="stagestate-stagestate"></a>
+
+#### StageState
+
+```csharp
+public StageState()
+```
+
+### Properties
+
+<a id="stagestate-deathbombframes"></a>
+
+#### DeathbombFrames
+
+```csharp
+public int DeathbombFrames { get; init; }
+```
+
+The length of the deathbomb window after a hit, in frames ([`Player.SetDeathbombFrames`](#player-setdeathbombframes)).
+
+<a id="stagestate-graze"></a>
+
+#### Graze
+
+```csharp
+public long Graze { get; init; }
+```
+
+The graze count ([`Stage.Graze`](#stage-graze)).
+
+<a id="stagestate-life"></a>
+
+#### Life
+
+```csharp
+public double Life { get; init; }
+```
+
+Lives left ([`Player.Life`](#player-life)).
+
+<a id="stagestate-point"></a>
+
+#### Point
+
+```csharp
+public long Point { get; init; }
+```
+
+The point items ([`Stage.Point`](#stage-point)).
+
+<a id="stagestate-power"></a>
+
+#### Power
+
+```csharp
+public double Power { get; init; }
+```
+
+The player's power ([`Player.Power`](#player-power)).
+
+<a id="stagestate-score"></a>
+
+#### Score
+
+```csharp
+public long Score { get; init; }
+```
+
+The score ([`Stage.Score`](#stage-score)).
+
+<a id="stagestate-spell"></a>
+
+#### Spell
+
+```csharp
+public double Spell { get; init; }
+```
+
+Bombs left ([`Player.Spell`](#player-spell)).
+
+<a id="stagestate-x"></a>
+
+#### X
+
+```csharp
+public float? X { get; init; }
+```
+
+Where the player is across the playfield; null leaves it where the player script puts its player.
+
+<a id="stagestate-y"></a>
+
+#### Y
+
+```csharp
+public float? Y { get; init; }
+```
+
+Where the player is down the playfield; null leaves it where the player script puts its player.
 
 <a id="stepresult"></a>
 

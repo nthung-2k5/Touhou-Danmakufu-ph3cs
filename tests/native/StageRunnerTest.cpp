@@ -15,6 +15,7 @@ public:
   bool out{false};
   i64 scoreValue{0};
   i64 grazeValue{0};
+  double lives{2};
   u32 seed{1234};
   Vec<u32> recorded{7, 8, 9};
   Lines calls;
@@ -27,6 +28,8 @@ public:
   bool scriptDone() const override { return script && script->count() == 0; }
   i64 score() const override { return scoreValue; }
   i64 graze() const override { return grazeValue; }
+
+  StageState state() const override { return {.score = scoreValue, .graze = grazeValue, .life = lives}; }
 
   StageTrace::Frame traceFrame(const i32 frame) const override {
     return {.frame = frame, .score = scoreValue, .graze = grazeValue, .shots = 3};
@@ -463,4 +466,55 @@ TEST_CASE("stage runner: with a game over delay the stage goes on first, then it
   CHECK(stage.runner->isHeld());
   CHECK(stage.runner->result() == StageResult::PlayerDown);
   CHECK(stage.script.count() == 1);
+}
+
+TEST_CASE("stage runner: the end state is what the stage had before it was torn down, and stays") {
+  Stage stage;
+  stage.runner->setResetStageOnFinish(true);
+  stage.tick(2);
+  CHECK_FALSE(stage.runner->endState().has_value()); // it still goes on
+
+  stage.host.scoreValue = 5000;
+  stage.host.lives = 1;
+  stage.host.closed = true;
+  stage.tick();
+  stage.host.scoreValue = 0; // the native stage was wiped
+  stage.runner->release(false);
+
+  REQUIRE(stage.runner->endState().has_value());
+  CHECK(stage.runner->endState()->score == 5000);
+  CHECK(stage.runner->endState()->life == 1);
+}
+
+TEST_CASE("stage runner: a continued stage has no end state until it ends again, and a dropped one has") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.host.out = true;
+  stage.tick();
+  CHECK(stage.runner->endState().has_value());
+  REQUIRE(stage.runner->continueStage(2));
+  CHECK_FALSE(stage.runner->endState().has_value());
+
+  stage.host.scoreValue = 70;
+  stage.runner->release(true);
+  REQUIRE(stage.runner->endState().has_value());
+  CHECK(stage.runner->endState()->score == 70);
+}
+
+TEST_CASE("stage runner: a stage starts with what is carried in, and a replay with what it was recorded with") {
+  const Option<StageState> carry = StageState{.score = 900, .life = 4};
+  CHECK(StageRunner::startState(nullptr, carry) == carry);
+  CHECK_FALSE(StageRunner::startState(nullptr, {}).has_value());
+
+  StageReplay recording;
+  CHECK(StageRunner::startState(&recording, carry) == carry);
+  CHECK(recording.start == carry);
+
+  recording.playing = true;
+  CHECK(StageRunner::startState(&recording, StageState{.score = 1}) == carry); // whatever the package carries now
+  CHECK(recording.start == carry);
+
+  StageReplay fresh; // recorded without a carry: it plays back without one
+  fresh.playing = true;
+  CHECK_FALSE(StageRunner::startState(&fresh, carry).has_value());
 }

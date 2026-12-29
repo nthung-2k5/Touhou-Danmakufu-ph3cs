@@ -1281,6 +1281,11 @@ void Stg_Player_ClearIntersection(const int32_t handle) {
   if (StgPlayerObject *player = getStgPlayer(handle)) player->ClearIntersectionRelativeTarget();
 }
 
+int32_t Stg_Player_GetRebirthFrame(const int32_t handle) {
+  StgPlayerObject *player = getStgPlayer(handle);
+  return player ? player->GetRebirthFrame() : 0;
+}
+
 void Stg_Player_SetRebirthFrame(const int32_t handle, const int32_t frame) {
   if (StgPlayerObject *player = getStgPlayer(handle)) player->SetRebirthFrame(frame);
 }

@@ -104,6 +104,7 @@ local function playStages(playback)
       replay = stageReplay,
       holdWhenOver = true,
       transition = { fade = 16 },
+      carry = lastRun and lastRun:endState() or nil, -- score, lives, bombs and power go on from the stage before
     })
     lastRun = run
     while not run:isFinished() do

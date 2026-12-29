@@ -25,6 +25,12 @@ void StageRunner::startReplay(IStageHost &host, StageReplay *replay) {
   }
 }
 
+Option<StageState> StageRunner::startState(StageReplay *replay, const Option<StageState> &carry) {
+  if (!replay) return carry;
+  if (!replay->playing) replay->start = carry;
+  return replay->start;
+}
+
 void StageRunner::setPaused(const bool paused) {
   if (mHeld) return; // a held stage stays frozen until it is closed or continued
   if (paused && (isFinished() || isReplay())) return;
@@ -140,6 +146,7 @@ bool StageRunner::continueStage(const double lives) {
   DNH_LOG_INFO("[StageRun] continued at frame {} with {} lives", mFrames, lives);
   mHeld = false;
   mResult = StageResult::Running;
+  mEndState.reset();
   mEndFrames = -1;
   mOutFrames = 0;
   ++mContinues;
@@ -157,6 +164,7 @@ void StageRunner::tearDown(const bool resetStage) {
 
 void StageRunner::finish(const StageResult result) {
   mResult = result;
+  mEndState = mHost.state(); // before the stage is torn down
   if (mTrace) (void)mTrace->complete(result, mHost.score(), mHost.graze()); // before the stage state is torn down
   DNH_LOG_INFO(
     "[StageRun] finished: {}, frame {}, score {}, graze {}{}", stageResultName(result), mFrames, mHost.score(), mHost.graze(),
@@ -189,6 +197,7 @@ void StageRunner::release(bool resetStage) {
     mHeld = false;
     resetStage = resetStage || mResetStageOnFinish;
   }
+  if (!isFinished()) mEndState = mHost.state();
   clearSlow();
   setPaused(false);
   mScript.clear();

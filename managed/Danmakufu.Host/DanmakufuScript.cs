@@ -116,10 +116,20 @@ public abstract class DanmakufuScript
     /// held stage, and fades it out over <paramref name="transitionFade"/> frames once the new stage has rendered its initial
     /// frames, avoiding black flashes between stages.
     /// </para>
+    /// <para>
+    /// A stage starts afresh, unless <paramref name="carry"/> says what it goes on from: score, graze, points, lives, bombs, power
+    /// and the place of the player, usually the <see cref="StageRun.EndState"/> of the stage before. It goes over what the player script gives its player. A recording
+    /// keeps it (<see cref="StageReplay.Start"/>), and a stage that plays a replay back starts with what the recorded one did instead.
+    /// </para>
+    /// <para>
+    /// <paramref name="carryAreas"/> names the <see cref="CommonData"/> areas that go from stage to stage (a gauge, collected items ...).
+    /// They are there for every stage anyway; naming them makes a recording keep them as they are when the stage starts, and playing it
+    /// back put them back.
+    /// </para>
     /// </summary>
     protected StageRun StartStage(
         DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false,
-        int transitionFade = 0)
+        int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null)
     {
         ArgumentNullException.ThrowIfNull(main);
         TaskManager tasks = AttachedTasks;
@@ -131,7 +141,7 @@ public abstract class DanmakufuScript
             if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
 
             var info = main.GetType().GetCustomAttribute<ScriptAttribute>();
-            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player)
+            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas)
             {
                 ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
                 HoldWhenOver = holdWhenOver,

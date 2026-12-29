@@ -2925,6 +2925,13 @@ static int l_Stg_Player_SetRebirthFrame(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_Player_GetRebirthFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_GetRebirthFrame(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Player_SetItemCollectY(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t y = luau::checkInteger<int32_t>(L, 2);
@@ -4530,6 +4537,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Player_AddIntersectionCircle", l_Stg_Player_AddIntersectionCircle},
   {"Stg_Player_ClearIntersection", l_Stg_Player_ClearIntersection},
   {"Stg_Player_SetRebirthFrame", l_Stg_Player_SetRebirthFrame},
+  {"Stg_Player_GetRebirthFrame", l_Stg_Player_GetRebirthFrame},
   {"Stg_Player_SetItemCollectY", l_Stg_Player_SetItemCollectY},
   {"Stg_SetSlowSkip", l_Stg_SetSlowSkip},
   {"Stg_GetCurrentFps", l_Stg_GetCurrentFps},

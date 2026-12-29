@@ -31,6 +31,9 @@ ReplayFile sample() {
   second.commonData["score"] = String{"a\0b\xFF", 4}; // (the engine does not look inside: any bytes)
   second.commonData["empty"] = "";
   second.programs = "0123456789abcdef shots/split.bullet\n"; // (the first stage has none: recorded before programs)
+  second.start = StageState{.score = -5, .graze = 12, .point = 34, .life = 1.5, .spell = 0, .power = 3.25, .deathbombFrames = 9, .y = 401.25};
+  second.startAreas["run"] = String{"g\0", 2};
+  second.startAreas["score"] = "at the start"; // (apart from the one the stage kept under that name)
   file.stages.push_back(second);
   file.userData = "user data of the file";
   return file;
@@ -49,6 +52,8 @@ void expectSame(const ReplayFile &a, const ReplayFile &b) {
     CHECK(a.stages[i].keys == b.stages[i].keys);
     CHECK(a.stages[i].commonData == b.stages[i].commonData);
     CHECK(a.stages[i].programs == b.stages[i].programs);
+    CHECK(a.stages[i].start == b.stages[i].start);
+    CHECK(a.stages[i].startAreas == b.stages[i].startAreas);
   }
   CHECK(a.userData == b.userData);
 }
@@ -101,7 +106,7 @@ TEST_CASE("replay file: the header follows the documented layout") {
   const Vec<byte> data = file.serialize();
 
   CHECK(String{reinterpret_cast<const char *>(data.data()), 4} == "DNHR");
-  CHECK(data[4] == 2);         // version
+  CHECK(data[4] == 3);         // version
   CHECK(data[5] == 1);         // "u": length 1
   CHECK(data[6] == 'u');
   CHECK(data[7] == 0);         // player name: empty
@@ -137,7 +142,7 @@ TEST_CASE("replay file: a missing file, a foreign file and a newer version are n
   CHECK_FALSE(ReplayFile::load(dir / "text.rpy").has_value());
 
   Vec<byte> newer = sample().serialize();
-  newer[4] = 3;
+  newer[4] = 4;
   CHECK_FALSE(ReplayFile::parse(newer).has_value());
 
   Vec<byte> wrongMagic = sample().serialize();
@@ -145,7 +150,20 @@ TEST_CASE("replay file: a missing file, a foreign file and a newer version are n
   CHECK_FALSE(ReplayFile::parse(wrongMagic).has_value());
 }
 
-// The bullet program records end the file: one i32 a stage, and the text of those that have one
+// The file as version 2 wrote it: without the starting states that end it and areas (see ReplayFile.hpp for the layout)
+static Vec<byte> asVersion2(const ReplayFile &file) {
+  Vec<byte> data = file.serialize();
+  for (const StageReplay &stage : file.stages) {
+    usize bytes = 1 + 4; // has a state, area count
+    if (stage.start) bytes += 6 * 8 + 4 + 2 + (stage.start->x ? 8 : 0) + (stage.start->y ? 8 : 0);
+    for (const auto &[name, blob] : stage.startAreas) bytes += 1 + name.size() + 4 + blob.size();
+    data.resize(data.size() - bytes);
+  }
+  data[4] = 2;
+  return data;
+}
+
+// The bullet program records end a version 2 file: one i32 a stage, and the text of those that have one
 static usize programRecordBytes(const ReplayFile &file) {
   usize bytes = 0;
   for (const StageReplay &stage : file.stages) bytes += 4 + (stage.programs ? stage.programs->size() : 0);
@@ -155,18 +173,24 @@ static usize programRecordBytes(const ReplayFile &file) {
 TEST_CASE("replay file: a truncated file is refused at every length") {
   const ReplayFile original = sample();
   const Vec<byte> data = original.serialize();
-  const usize withoutPrograms = data.size() - programRecordBytes(original); // where a file from before programs ends
   for (usize length = 0; length < data.size(); ++length) {
-    if (length == withoutPrograms) continue;
     CAPTURE(length);
     CHECK_FALSE(ReplayFile::parse(ReadOnlySpan<byte>{data.data(), length}).has_value());
   }
   CHECK(ReplayFile::parse(data).has_value());
+
+  const Vec<byte> old = asVersion2(original);
+  const usize withoutPrograms = old.size() - programRecordBytes(original); // where a file from before programs ends
+  for (usize length = 0; length < old.size(); ++length) {
+    if (length == withoutPrograms) continue;
+    CAPTURE(length);
+    CHECK_FALSE(ReplayFile::parse(ReadOnlySpan<byte>{old.data(), length}).has_value());
+  }
 }
 
 TEST_CASE("replay file: a version 2 file from before bullet programs reads, with no records") {
   const ReplayFile original = sample();
-  const Vec<byte> data = original.serialize();
+  const Vec<byte> data = asVersion2(original);
   const Option<ReplayFile> back = ReplayFile::parse(ReadOnlySpan<byte>{data.data(), data.size() - programRecordBytes(original)});
   REQUIRE(back.has_value());
   REQUIRE(back->stages.size() == 2);
@@ -339,4 +363,22 @@ TEST_CASE("replay file: a claim of too many areas or too many bytes is refused")
   ByteWriter shortUserData = noStages;
   shortUserData.putI32(50);
   CHECK_FALSE(ReplayFile::parse(shortUserData.bytes()).has_value());
+}
+
+TEST_CASE("replay file: a version 2 file reads with no starting states") {
+  const ReplayFile original = sample();
+  const Option<ReplayFile> back = ReplayFile::parse(asVersion2(original));
+  REQUIRE(back.has_value());
+  CHECK_FALSE(back->stages[1].start.has_value());
+  CHECK(back->stages[1].startAreas.empty());
+  CHECK(back->stages[1].commonData == original.stages[1].commonData);
+  CHECK(back->stages[1].programs == original.stages[1].programs);
+}
+
+TEST_CASE("replay file: the score earned in a stage leaves out what was carried in") {
+  StageReplay stage;
+  stage.score = 1500;
+  CHECK(stage.earnedScore() == 1500);
+  stage.start = StageState{.score = 1000};
+  CHECK(stage.earnedScore() == 500);
 }

@@ -57,7 +57,7 @@ public static class StageFramework
     /// </summary>
     internal static bool DrawsSystemHud(ScriptAttribute? info) => info is not { CustomHud: true };
 
-    internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player)
+    internal static void Begin(TaskManager framework, ScriptAttribute? info, PlayerScript player, StageState? start = null)
     {
         Events.Reset(); // no listener outlives its stage
 
@@ -69,6 +69,7 @@ public static class StageFramework
         TaskManager.RunScriptCode(() =>
         {
             Player.Create();
+            start?.Apply(); // what was carried over goes over the player's own starting values
             Player.Run(framework); // the player's tasks start at once, as those its @Initialize started
         });
 

@@ -27,6 +27,9 @@ public:
   [[nodiscard]] virtual i64 score() const = 0;
   [[nodiscard]] virtual i64 graze() const = 0;
 
+  // What the stage could hand on to the next one, as it is now.
+  [[nodiscard]] virtual StageState state() const = 0;
+
   // What the stage looks like at the end of frame `frame`, for the trace.
   [[nodiscard]] virtual StageTrace::Frame traceFrame(i32 frame) const = 0;
 
@@ -88,6 +91,10 @@ public:
   // The same without a runner, for a caller that has to start the replay before it can create the schedulers a runner needs.
   static void startReplay(IStageHost &host, StageReplay *replay);
 
+  // What the stage has to start with, if anything is carried into it: `carry` for a stage that is played (and `replay`, if it records
+  // one, keeps it), or what the recorded stage started with for one played back. Call after startReplay.
+  [[nodiscard]] static Option<StageState> startState(StageReplay *replay, const Option<StageState> &carry);
+
   // One frame. Does nothing once finished or while paused.
   void tick();
 
@@ -134,6 +141,10 @@ public:
   // How many times the stage has been continued.
   [[nodiscard]] i32 continues() const { return mContinues; }
 
+  // What the stage ended with, to carry into the next one; it stays after the stage is torn down. Nothing while the stage goes on
+  // (after a continue too).
+  [[nodiscard]] const Option<StageState> &endState() const { return mEndState; }
+
   // Ends the stage right now (the old TerminateStageScene), and tears it down, held or not.
   void terminate();
 
@@ -152,6 +163,7 @@ private:
   StageTrace *mTrace;
 
   StageResult mResult{StageResult::Running};
+  Option<StageState> mEndState;
   bool mPaused{false};
   i32 mSlowFps{60};
   i32 mSlowAccum{0};
