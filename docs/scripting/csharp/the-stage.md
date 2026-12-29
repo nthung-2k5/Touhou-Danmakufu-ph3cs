@@ -110,6 +110,17 @@ yield return Events.PlayerHit.Next(by);                               // the nex
 var (shot, x, y) = await Events.Graze;                                // in an async routine
 ```
 
+`await Events.Graze` in a loop gives only the first graze of a frame. A stream keeps every one until it is read:
+
+```csharp
+using var grazes = Events.Graze.Stream();
+while (true)
+{
+    var (shot, x, y) = await grazes;                                  // in an iterator: yield return grazes.Next(result);
+    ...
+}
+```
+
 A listener cannot yield: start a task for anything that takes time. One that throws is logged (as `Events.Graze listener`), and the
 others still run. Every connection is dropped when a stage starts, so connect in `Initialize` (a player, in `Create`). The engine fires
 the events at the start of the next frame, before any script task runs; a task started by a listener runs at once, up to its first

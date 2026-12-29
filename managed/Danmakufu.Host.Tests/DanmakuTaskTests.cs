@@ -381,4 +381,40 @@ public class DanmakuTaskTests
         tasks.Tick();
         Assert.Equal(7, got);
     }
+
+    [Fact]
+    public void Awaiting_a_stream_gives_every_fire_and_stopping_the_task_ends_it()
+    {
+        var signal = new Signal<int>();
+        var got = new List<int>();
+        async DanmakuTask Listen()
+        {
+            using var fires = signal.Stream();
+            while (true) got.Add(await fires);
+        }
+
+        var tasks = new TaskManager();
+        TaskHandle loop = tasks.Add(Listen());
+        tasks.Tick();
+        signal.Fire(1);
+        signal.Fire(2);
+        tasks.Tick();
+        Assert.Equal([1, 2], got);
+        loop.Stop();
+        Assert.Equal(0, signal.ListenerCount);
+    }
+
+    [Fact]
+    public void Stopping_a_task_that_awaits_a_signal_ends_its_listener()
+    {
+        var signal = new Signal<int>();
+        async DanmakuTask Listen() => await signal;
+
+        var tasks = new TaskManager();
+        TaskHandle waiting = tasks.Add(Listen());
+        tasks.Tick();
+        Assert.Equal(1, signal.ListenerCount);
+        waiting.Stop();
+        Assert.Equal(0, signal.ListenerCount);
+    }
 }

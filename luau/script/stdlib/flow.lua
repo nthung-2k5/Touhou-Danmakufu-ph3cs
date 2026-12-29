@@ -10,7 +10,7 @@
 -- What can be waited for (a "waitable"):
 --   a number                 that many frames (as task.wait)
 --   a task handle            until the task has ended (task.spawn returns one)
---   a Signal                 its next fire
+--   a Signal                 its next fire (a loop that must see every fire awaits signal:stream() instead)
 --   a function               until it returns a true value (checked now, then once a frame)
 --   a table with poll()      until poll() returns true (and then the values it returns after it); an optional cancel() is called
 --                            when a race drops it
@@ -40,7 +40,7 @@ local function poller(waitable)
     end, nil
   elseif kind == "table" then
     if type(waitable.waiter) == "function" then
-      local w = waitable:waiter()
+      local w = waitable:waiter(task.current()) -- it stops listening if this task is cancelled in its wait
       return w.poll, w.cancel
     elseif type(waitable.poll) == "function" then
       return function() return waitable:poll() end, waitable.cancel and function() waitable:cancel() end or nil

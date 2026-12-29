@@ -5,7 +5,7 @@
 --   Flow.await(Events.playerHit)                 -- the next fire of a signal; returns its values
 --   local which = Flow.race(task.spawn(attack), boss.defeated, 600)  -- the first to end; spawned losers are cancelled
 --
--- What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a function (until it returns a
+-- What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a signal's stream (each fire in turn), a function (until it returns a
 -- true value) or a table with poll() (Types.Waitable). Each check happens once a frame, when the waiting task runs.
 
 local Flow = {}

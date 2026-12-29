@@ -86,17 +86,73 @@ public sealed class Signal<T>(string? name = null)
     /// </summary>
     public Yield Next(Result<T>? value = null)
     {
-        bool fired = false;
-        Connection connection = null!;
-        connection = Connect(v =>
-        {
-            if (fired) return;
-            fired = true;
-            value?.Set(v);
-            connection.Disconnect();
-        });
-        return Wait.Until(() => fired);
+        IEnumerable<Yield> wait = new NextFire(this, value);
+        return wait;
     }
+
+    // The wait of Next. It listens from the start, and stops when the wait is given up (it lost a Wait.Any, or its task was stopped); one
+    // that is yielded again after that listens again.
+    private sealed class NextFire : IEnumerable<Yield>, IDroppableWait
+    {
+        private readonly Signal<T> _signal;
+        private readonly Result<T>? _value;
+        private Connection? _connection;
+        private bool _fired;
+        private int _waiting; // how many tasks are in it
+
+        public NextFire(Signal<T> signal, Result<T>? value)
+        {
+            _signal = signal;
+            _value = value;
+            Listen();
+        }
+
+        private void Listen()
+        {
+            if (_fired || _connection is { IsConnected: true }) return;
+            _connection = _signal.Connect(v =>
+            {
+                _fired = true;
+                _value?.Set(v);
+                _connection!.Disconnect();
+            });
+        }
+
+        public void Drop()
+        {
+            if (_waiting == 0) _connection!.Disconnect();
+        }
+
+        public IEnumerator<Yield> GetEnumerator()
+        {
+            Listen();
+            _waiting++;
+            try
+            {
+                while (!_fired) yield return Wait.Frame;
+            }
+            finally
+            {
+                _waiting--;
+                Drop();
+            }
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    /// <summary>
+    /// Every fire from now on, kept until it is read, for a loop: waiting for the signal itself again and again gives only the first of
+    /// several fires in one frame. Dispose it when done (<c>using</c>), or give an <paramref name="owner"/> that ends it.
+    /// <code>
+    /// using var grazes = Events.Graze.Stream();
+    /// while (true)
+    /// {
+    ///     var (shot, x, y) = await grazes; // or: yield return grazes.Next(result);
+    /// }
+    /// </code>
+    /// </summary>
+    public SignalStream<T> Stream(ITaskOwner? owner = null) => new(this, owner);
 
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the next fire and take its value: <c>var (shot, x, y) = await Events.Graze;</c>.</summary>
     public SignalAwaiter<T> GetAwaiter()
@@ -112,6 +168,50 @@ public sealed class Signal<T>(string? name = null)
     public void DisconnectAll()
     {
         foreach (Connection connection in _connections.ToArray()) connection.Disconnect();
+    }
+}
+
+/// <summary>
+/// The fires of a signal since the stream was made (<see cref="Signal{T}.Stream"/>), kept until they are read, oldest first. A wait for
+/// it ends at once while there is one, so a loop handles all of a frame's fires in that frame. (A loop that fires the signal it reads
+/// never gets to the next frame.)
+/// </summary>
+public sealed class SignalStream<T> : IDisposable
+{
+    private readonly Queue<T> _fires = new();
+    private readonly Signal<T>.Connection _connection;
+
+    internal SignalStream(Signal<T> signal, ITaskOwner? owner) => _connection = signal.Connect(_fires.Enqueue, owner);
+
+    /// <summary>How many fires have not been read yet.</summary>
+    public int Count => _fires.Count;
+
+    /// <summary>Takes the oldest fire not read yet, without waiting; false if there is none.</summary>
+    public bool TryTake(out T value) => _fires.TryDequeue(out value!);
+
+    /// <summary>
+    /// Something to wait for: takes the oldest fire not read yet, or waits for the next one; its value goes into
+    /// <paramref name="value"/> if one is given.
+    /// </summary>
+    public Yield Next(Result<T>? value = null) => Wait.Until(() =>
+    {
+        if (!TryTake(out T fire)) return false;
+        value?.Set(fire);
+        return true;
+    });
+
+    /// <summary>Lets an <c>async DanmakuTask</c> take the next fire: <c>var (shot, x, y) = await grazes;</c>.</summary>
+    public SignalAwaiter<T> GetAwaiter()
+    {
+        var value = new Result<T>();
+        return new SignalAwaiter<T>(Next(value), value);
+    }
+
+    /// <summary>Stops listening and forgets what was not read: a wait for it then never ends.</summary>
+    public void Dispose()
+    {
+        _connection.Disconnect();
+        _fires.Clear();
     }
 }
 
@@ -135,6 +235,9 @@ public sealed class Signal(string? name = null)
 
     /// <summary>Something to wait for: done at the next fire after this call. <c>yield return Events.PlayerSpell.Next();</c></summary>
     public Yield Next() => _inner.Next();
+
+    /// <summary>See <see cref="Signal{T}.Stream"/>: every fire from now on, for a loop that must miss none.</summary>
+    public SignalStream<Unit> Stream(ITaskOwner? owner = null) => _inner.Stream(owner);
 
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the next fire: <c>await Events.PlayerSpell;</c>.</summary>
     public YieldAwaiter GetAwaiter() => new(Next());

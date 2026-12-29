@@ -148,7 +148,7 @@ def parse_header(path: Path) -> list[Function]:
 #   ("out", N)                  a result of N values: returned after the function's own return value
 #   ("list", size, per, cap)    a result buffer of `per` elements for each of up to `size` (a parameter, clamped to `cap`);
 #                               the return value says how many `size` units were filled. Returned as one table.
-#   ("events", size, per, cap)  the same, the elements being StgEvent records (tables with kind, objectId, a, b, x, y, value)
+#   ("events", size, per, cap)  the same, the elements being StgEvent records (tables with kind, hitType, objectId, a, b, x, y, value)
 #   ("array", count, cap)       an array from a Luau table (nil = none); `count` is derived from it, so it is not a parameter
 BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_GetEnemyIntersectionPosition": {"out2": ("out", 2)},
@@ -370,7 +370,7 @@ def render_luau_types(functions: list[Function]) -> str:
         "-- </auto-generated>",
         "",
         "-- What Stg_DrainEvents returns, one table per event",
-        "export type StgEvent = { kind: number, objectId: number, a: number, b: number, x: number, y: number, value: number }",
+        "export type StgEvent = { kind: number, hitType: number, objectId: number, a: number, b: number, x: number, y: number, value: number }",
         "",
         "declare native: {",
     ]

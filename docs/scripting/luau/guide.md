@@ -71,8 +71,17 @@ local Events = require("@std/events")
 local Flow = require("@std/flow")
 
 Events.graze:connect(function(shot, x, y) grazes += 1 end, boss) -- ends by itself once the boss is deleted
-local by = Flow.await(Events.playerHit)                            -- the next hit, and what hit
+local by = Flow.await(Events.playerHit)                            -- the next hit, and what hit (a Shot or an Enemy, or nil)
+
+local grazes = Events.graze:stream()                               -- a loop that must see every graze, several a frame included
+while true do
+  local shot, x, y = Flow.await(grazes)
+end
 ```
+
+The objects are ordinary `Shot`, `Enemy` and `Item` objects: `==` tells whether one is yours, and `shot.handle` is what to use as a
+table key (each event makes a new table). Awaiting the signal itself in a loop gives only the first fire of a frame; a stream keeps each
+until it is read, and ends with the task that made it (or at `stream:close()`).
 
 `@std/signal` makes signals of your own (`Signal.new()`, `:connect(fn, owner)`, `:once`, `:fire(...)`, `connection:disconnect()`).
 The `owner` may be any object, or any table with `isDeleted`.

@@ -7,11 +7,11 @@ local Signal = require("@std/signal")
 local Events = {}
 --- (effect, shotDataId, x, y): an enemy shot was deleted; effect is an Enums.ShotDeleteEffect.
 Events.shotDeleted = Signal.new()
---- (shot, shotDataId, hitObject, x, y)
+--- (shot: Shot, shotDataId, hitObject: Enemy | Shot | nil, x, y)
 Events.playerShotDeleted = Signal.new()
---- (shot, x, y)
+--- (shot: Shot, x, y)
 Events.graze = Signal.new()
---- (hitObject): the player was hit (a bomb may still save them).
+--- (hitObject: Shot | Enemy | nil): the player was hit (a bomb may still save them).
 Events.playerHit = Signal.new()
 --- (): the hit was not saved, a miss.
 Events.playerShootdown = Signal.new()
@@ -19,11 +19,11 @@ Events.playerShootdown = Signal.new()
 Events.playerRebirth = Signal.new()
 --- (): a bomb was used.
 Events.playerSpell = Signal.new()
---- (item, type, x, y)
+--- (item: Item, type, x, y)
 Events.itemGet = Signal.new()
---- (item, type, collectType, parameter)
+--- (item: Item, type, collectType, parameter)
 Events.itemCollect = Signal.new()
---- (item, type, cancelType)
+--- (item: Item, type, cancelType)
 Events.itemCancel = Signal.new()
 --- Called by the stage framework when a stage starts: drops every connection.
 function Events.reset(): () end

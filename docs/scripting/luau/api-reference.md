@@ -582,7 +582,7 @@ Flow.await(boss:moveTo(cx, 60, 60))         -- a move is a number of frames
 Flow.await(Events.playerHit)                 -- the next fire of a signal; returns its values
 local which = Flow.race(task.spawn(attack), boss.defeated, 600)  -- the first to end; spawned losers are cancelled
 
-What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a function (until it returns a
+What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a signal's stream (each fire in turn), a function (until it returns a
 true value) or a table with poll() (Types.Waitable). Each check happens once a frame, when the waiting task runs.
 
 ### Functions
@@ -1818,6 +1818,16 @@ next fire.
 | `disconnect` | `(self: Connection) -> ()` | Ends the connection (safe to call twice). |
 | `connected` | `boolean` | True until disconnected (read-only). |
 
+### Type `Stream`
+
+Every fire since it was made, kept until read: Flow.await(stream) returns the values of the oldest one not read yet, or waits.
+
+| field | type | |
+| --- | --- | --- |
+| `count` | `(self: Stream) -> number` | How many fires have not been read yet. |
+| `poll` | `(self: Stream) -> ...any` | What Flow.await uses: takes the oldest fire: true and its values, or false. |
+| `close` | `(self: Stream) -> ()` | Stops listening and forgets what was not read. |
+
 ### Type `Signal`
 
 | field | type | |
@@ -1825,9 +1835,10 @@ next fire.
 | `connect` | `(self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } \| Types.Task)?) -> Connection` | Calls fn with the values of every fire from now on. With an `owner` (a stage or drawn object, a task such as task.current(), or any table with isDeleted) the connection ends by itself once the owner is deleted (a task: once it has ended). |
 | `once` | `(self: Signal, fn: (...any) -> (), owner: ({ isDeleted: boolean } \| Types.Task)?) -> Connection` | connect, for the next fire only. |
 | `fire` | `(self: Signal, ...any) -> ()` | Calls every listener with these values, in the order they connected. |
+| `stream` | `(self: Signal, owner: ({ isDeleted: boolean } \| Types.Task)?) -> Stream` | Every fire from now on, for a loop that must miss none: awaiting the signal itself again and again gives only the first of several fires in one frame. Ends with `owner` (the running task, unless given) or at close(). |
 | `disconnectAll` | `(self: Signal) -> ()` |  |
 | `listenerCount` | `(self: Signal) -> number` |  |
-| `waiter` | `(self: Signal) -> { poll: () -> ...any, cancel: () -> () }` | What Flow.await uses: a poll that is done at the next fire after this call, returning true and the fire's values. |
+| `waiter` | `(self: Signal, owner: ({ isDeleted: boolean } \| Types.Task)?) -> { poll: () -> ...any, cancel: () -> () }` | What Flow.await uses: a poll that is done at the next fire after this call, returning true and the fire's values. |
 
 ## sound
 

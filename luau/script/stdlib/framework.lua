@@ -6,6 +6,8 @@
 -- frame, before the stage script's tasks, in the order it is started here. Do not load it yourself.
 local Enums = require("@std/enums")
 local Shot = require("@std/shot")
+local Enemy = require("@std/enemy")
+local Item = require("@std/item")
 local State = require("@std/framework_state")
 local BossScene = require("@std/bossscene").BossScene
 local Hud = require("@std/hud")
@@ -18,6 +20,23 @@ local ShotDeleteEffect = Enums.ShotDeleteEffect
 
 local DEFAULT_SYSTEM = "script/default_system/"
 
+-- The class an object an event names is wrapped in, by its kind; scripts have no wrapper for the others (a bomb, say)
+local HIT_CLASSES = {
+  [Enums.ObjectType.Shot] = Shot,
+  [Enums.ObjectType.LooseLaser] = Shot,
+  [Enums.ObjectType.StraightLaser] = Shot,
+  [Enums.ObjectType.CurveLaser] = Shot,
+  [Enums.ObjectType.Enemy] = Enemy,
+  [Enums.ObjectType.EnemyBoss] = Enemy,
+}
+
+-- What the event says was hit, or did the hitting: a Shot or an Enemy; nil for nothing, or an object scripts have no wrapper for.
+local function hitObject(e)
+  local class = HIT_CLASSES[e.hitType]
+  if class == nil or e.b < 0 then return nil end
+  return class.fromHandle(e.b)
+end
+
 -- The signal of @std/events each kind of event fires, and the values it fires with: shotDeleted(effect, shotDataId, x, y),
 -- playerShotDeleted(shot, shotDataId, hitObject, x, y), graze(shot, x, y), playerHit(hitObject), playerShootdown(), playerRebirth(),
 -- playerSpell(), itemGet(item, type, x, y), itemCollect(item, type, collectType, parameter), itemCancel(item, type, cancelType).
@@ -25,15 +44,15 @@ local SIGNALS = {
   [EVENT.ShotDeleteImmediate] = { "shotDeleted", function(e) return ShotDeleteEffect.Immediate, e.a, e.x, e.y end },
   [EVENT.ShotDeleteFade] = { "shotDeleted", function(e) return ShotDeleteEffect.Fade, e.a, e.x, e.y end },
   [EVENT.ShotDeleteToItem] = { "shotDeleted", function(e) return ShotDeleteEffect.ConvertToItem, e.a, e.x, e.y end },
-  [EVENT.PlayerShotDeleted] = { "playerShotDeleted", function(e) return e.objectId, e.a, e.b, e.x, e.y end },
-  [EVENT.Graze] = { "graze", function(e) return e.objectId, e.x, e.y end },
-  [EVENT.PlayerHit] = { "playerHit", function(e) return e.b end },
+  [EVENT.PlayerShotDeleted] = { "playerShotDeleted", function(e) return Shot.fromHandle(e.objectId), e.a, hitObject(e), e.x, e.y end },
+  [EVENT.Graze] = { "graze", function(e) return Shot.fromHandle(e.objectId), e.x, e.y end },
+  [EVENT.PlayerHit] = { "playerHit", hitObject },
   [EVENT.PlayerShootdown] = { "playerShootdown", function() end },
   [EVENT.PlayerRebirth] = { "playerRebirth", function() end },
   [EVENT.PlayerSpell] = { "playerSpell", function() end },
-  [EVENT.ItemGet] = { "itemGet", function(e) return e.objectId, e.a, e.x, e.y end },
-  [EVENT.ItemCollect] = { "itemCollect", function(e) return e.objectId, e.a, e.b, e.value end },
-  [EVENT.ItemCancel] = { "itemCancel", function(e) return e.objectId, e.a, e.b end },
+  [EVENT.ItemGet] = { "itemGet", function(e) return Item.fromHandle(e.objectId), e.a, e.x, e.y end },
+  [EVENT.ItemCollect] = { "itemCollect", function(e) return Item.fromHandle(e.objectId), e.a, e.b, e.value end },
+  [EVENT.ItemCancel] = { "itemCancel", function(e) return Item.fromHandle(e.objectId), e.a, e.b end },
 }
 
 -- Fires the signal of the event, if anyone listens (listeners that fail are reported by the signal).
@@ -41,7 +60,7 @@ local function fireSignal(event)
   local entry = SIGNALS[event.kind]
   if entry == nil then return end
   local signal = Events[entry[1]]
-  if signal:listenerCount() > 0 then signal:fire(entry[2](event)) end
+  if signal:hasConnections() then signal:fire(entry[2](event)) end
 end
 
 -- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so a task a listener spawns

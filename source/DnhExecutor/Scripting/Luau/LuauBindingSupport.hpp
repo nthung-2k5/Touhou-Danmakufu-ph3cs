@@ -57,18 +57,19 @@ template <class T> void pushNumbers(lua_State *L, const std::vector<T> &values, 
   }
 }
 
-// Each event as a table { kind, objectId, a, b, x, y, value } (the fields of StgEvent).
+// Each event as a table { kind, hitType, objectId, a, b, x, y, value } (the fields of StgEvent).
 inline void pushEvents(lua_State *L, const std::vector<StgEvent> &events, const usize count) {
   const usize n = std::min(count, events.size());
   lua_createtable(L, static_cast<int>(n), 0);
   for (usize i = 0; i < n; ++i) {
     const StgEvent &e = events[i];
-    lua_createtable(L, 0, 7);
+    lua_createtable(L, 0, 8);
     const auto field = [&](const char *name, const double value) {
       lua_pushnumber(L, value);
       lua_setfield(L, -2, name);
     };
     field("kind", static_cast<double>(e.type));
+    field("hitType", e.hitType);
     field("objectId", e.objectId);
     field("a", e.a);
     field("b", e.b);

@@ -41,6 +41,13 @@ public sealed class WaitUntil(Func<bool> condition)
 /// </summary>
 public union Yield(NextFrame, WaitFrames, WaitUntil, IEnumerable<Yield>);
 
+/// <summary>A wait that holds on to something from the moment it is made, not only while a task is in it.</summary>
+internal interface IDroppableWait
+{
+    /// <summary>Nobody will wait for it (now): lets go of what it holds, unless a task is still in it.</summary>
+    void Drop();
+}
+
 /// <summary>The common waits, as ready-made <see cref="Yield"/> values.</summary>
 public static class Wait
 {

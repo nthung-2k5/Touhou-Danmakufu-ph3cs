@@ -115,6 +115,60 @@ TEST_CASE("flow: race returns the first to end, the earlier listed on a tie, and
   CHECK_MESSAGE((h.log == Lines{"winner\t2\t4", "slow cancelled\ttrue", "tie\t1", "signal\t2\tx\t0"}), joinedLines(h.log)); // fast ends on frame 3
 }
 
+TEST_CASE("flow: a task cancelled while it waits for a signal leaves no listener behind") {
+  FlowHarness h(R"lua(
+    local never = Signal.new()
+    for _ = 1, 100 do
+      local waiting = task.spawn(function() Flow.await(never) end)
+      waiting:cancel()
+      yield()
+    end
+    print("few kept", #never._connections <= 17)
+    yield()
+    print("listeners", never:listenerCount())
+    task.spawn(function() Flow.await(never) end)
+    print("one waiting", never:listenerCount())
+  )lua");
+  h.tick(105);
+  CHECK_MESSAGE((h.log == Lines{"few kept\ttrue", "listeners\t0", "one waiting\t1"}), joinedLines(h.log));
+}
+
+TEST_CASE("flow: a signal's stream gives every fire of a frame, in order") {
+  FlowHarness h(R"lua(
+    local s = Signal.new()
+    local reader = task.spawn(function()
+      local fires = s:stream()
+      while true do
+        local a, b = Flow.await(fires)
+        print(a, b, frame())
+      end
+    end)
+    s:fire(1, nil)
+    s:fire(nil, 2)
+    yield()
+    yield()
+    s:fire(3)
+    yield()
+    reader:cancel()
+    yield()
+    yield()
+    print("listeners", s:listenerCount())
+
+    local kept = s:stream()
+    s:fire("x")
+    print("race", Flow.race(kept, 5))
+    s:fire("y")
+    print("count", kept:count())
+    kept:close()
+    print("closed", kept:count(), s:listenerCount())
+  )lua");
+  h.tick(10);
+  CHECK_MESSAGE(
+    (h.log == Lines{"1\tnil\t2", "nil\t2\t2", "3\tnil\t3", "listeners\t0", "race\t1\tx", "count\t1", "closed\t0\t0"}),
+    joinedLines(h.log)
+  );
+}
+
 TEST_CASE("flow: all waits for every one of them") {
   FlowHarness h(R"lua(
     Flow.all(2, task.spawn(function() task.wait(4) end), function() return frame() >= 3 end)

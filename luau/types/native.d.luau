@@ -5,7 +5,7 @@
 -- </auto-generated>
 
 -- What Stg_DrainEvents returns, one table per event
-export type StgEvent = { kind: number, objectId: number, a: number, b: number, x: number, y: number, value: number }
+export type StgEvent = { kind: number, hitType: number, objectId: number, a: number, b: number, x: number, y: number, value: number }
 
 declare native: {
   -- ---- AudioInterop.hpp

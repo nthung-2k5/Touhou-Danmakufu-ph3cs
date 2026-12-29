@@ -6,7 +6,7 @@ Every public type and member of `Danmakufu.Host`, the assembly C# scripts compil
 
 ## Contents
 
-**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [AssetLoad](#assetload), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
+**Classes:** [Actions](#actions), [AnimationValues](#animationvalues), [AssetLoad](#assetload), [BossScene](#bossscene), [BossStep](#bossstep), [BulletProgram](#bulletprogram), [BurstFire](#burstfire), [Camera](#camera), [Camera2D](#camera2d), [ChildScript](#childscript), [CommonData](#commondata), [DanmakuAwaitExtensions](#danmakuawaitextensions), [DanmakufuObject](#danmakufuobject), [DanmakufuScript](#danmakufuscript), [DanmakuTask](#danmakutask), [DanmakuTask&lt;T&gt;](#danmakutask-1), [DefaultEffects](#defaulteffects), [Deg](#deg), [DirectionPad](#directionpad), [DS](#ds), [Ease](#ease), [Emitter](#emitter), [EndScene](#endscene), [Enemy](#enemy), [Events](#events), [Fog](#fog), [GameSystem](#gamesystem), [HostEntry](#hostentry), [IceMountainBackground](#icemountainbackground), [Input](#input), [InputAction](#inputaction), [Item](#item), [Layers](#layers), [Layers.Default](#layers-default), [Material](#material), [MathDeg](#mathdeg), [Mesh](#mesh), [Motion](#motion), [NextFrame](#nextframe), [ParticleList2D](#particlelist2d), [ParticleList3D](#particlelist3d), [ParticleListBase](#particlelistbase), [PatternShot](#patternshot), [PauseScreen](#pausescreen), [PlacementTweens](#placementtweens), [Player](#player), [PlayerScript](#playerscript), [Primitive2D](#primitive2d), [Primitive3D](#primitive3d), [PrimitiveBase](#primitivebase), [PrimitiveIndices](#primitiveindices), [ProgramGroup](#programgroup), [ProgramUniforms](#programuniforms), [QuadObject](#quadobject), [RandomExtensions](#randomextensions), [RenderTexture](#rendertexture), [ReplayFile](#replayfile), [ReplayScenes](#replayscenes), [ReplayStore](#replaystore), [Result&lt;T&gt;](#result-1), [Rng](#rng), [Scene&lt;T&gt;](#scene-1), [SceneRun&lt;T&gt;](#scenerun-1), [Scheduler](#scheduler), [ScriptAttribute](#scriptattribute), [ScriptCatalog](#scriptcatalog), [ScriptLoadContext](#scriptloadcontext), [Shader](#shader), [Shot](#shot), [Signal](#signal), [Signal&lt;T&gt;](#signal-1), [Signal&lt;T&gt;.Connection](#signal-1-connection), [SignalStream&lt;T&gt;](#signalstream-1), [Sound](#sound), [SpellArea](#spellarea), [Sprite2D](#sprite2d), [Sprite3D](#sprite3d), [SpriteList2D](#spritelist2d), [Stage](#stage), [StageFramework](#stageframework), [StageReplay](#stagereplay), [StageRun](#stagerun), [StgObject](#stgobject), [StgSpriteObject](#stgspriteobject), [TaskHandle](#taskhandle), [TaskManager](#taskmanager), [TaskOwner](#taskowner), [TaskStoppedException](#taskstoppedexception), [Text](#text), [TextMenu](#textmenu), [Texture](#texture), [TexturedObject](#texturedobject), [Trajectory3D](#trajectory3d), [Transition](#transition), [Tween](#tween), [Tween&lt;T&gt;](#tween-1), [VertexArray&lt;T&gt;](#vertexarray-1), [Wait](#wait), [WaitFrames](#waitframes), [WaitUntil](#waituntil)
 
 **Records and structs:** [BulletStyle](#bulletstyle), [Collider](#collider), [CommonDataArea](#commondataarea), [CommonDataAreas](#commondataareas), [DanmakuTaskAwaiter](#danmakutaskawaiter), [DanmakuTaskAwaiter&lt;T&gt;](#danmakutaskawaiter-1), [DanmakuTaskBuilder](#danmakutaskbuilder), [DanmakuTaskBuilder&lt;T&gt;](#danmakutaskbuilder-1), [LaserNode](#lasernode), [LayerRange](#layerrange), [Num](#num), [PlayerChoice](#playerchoice), [PrimitiveVertex](#primitivevertex), [RectF](#rectf), [ResultAwaiter&lt;T&gt;](#resultawaiter-1), [Rgb](#rgb), [Rgba](#rgba), [Scheduler.LastRunInfo](#scheduler-lastruninfo), [ScriptEntry](#scriptentry), [Shape](#shape), [ShotDataInfo](#shotdatainfo), [Signal.Unit](#signal-unit), [SignalAwaiter&lt;T&gt;](#signalawaiter-1), [StepResult](#stepresult), [VolleyShot](#volleyshot), [Yield](#yield), [YieldAwaiter](#yieldawaiter)
 
@@ -11588,6 +11588,16 @@ public Yield Next()
 
 Something to wait for: done at the next fire after this call. `yield return Events.PlayerSpell.Next();`
 
+<a id="signal-stream"></a>
+
+#### Stream
+
+```csharp
+public SignalStream<Signal.Unit> Stream(ITaskOwner? owner = null)
+```
+
+See [`Signal<T>.Stream`](#signal-1-stream): every fire from now on, for a loop that must miss none.
+
 <a id="signal-unit"></a>
 
 ## Signal.Unit
@@ -11704,6 +11714,24 @@ public Yield Next(Result<T?>? value = null)
 
 Something to wait for: done at the next fire after this call; that fire's value goes into `value` if one is given. `yield return signal.Next();`
 
+<a id="signal-1-stream"></a>
+
+#### Stream
+
+```csharp
+public SignalStream<T?> Stream(ITaskOwner? owner = null)
+```
+
+Every fire from now on, kept until it is read, for a loop: waiting for the signal itself again and again gives only the first of several fires in one frame. Dispose it when done (`using`), or give an `owner` that ends it.
+
+```csharp
+using var grazes = Events.Graze.Stream();
+while (true)
+{
+    var (shot, x, y) = await grazes; // or: yield return grazes.Next(result);
+}
+```
+
 <a id="signal-1-connection"></a>
 
 ## Signal&lt;T&gt;.Connection
@@ -11805,6 +11833,72 @@ public void UnsafeOnCompleted(Action continuation)
 ```
 
 Throws: this can only be awaited inside an `async DanmakuTask` method, which hands the wait to the scheduler instead.
+
+<a id="signalstream-1"></a>
+
+## SignalStream&lt;T&gt;
+
+```csharp
+public sealed class SignalStream<T> : IDisposable
+```
+
+**Class** · implements `IDisposable`
+
+The fires of a signal since the stream was made ([`Signal<T>.Stream`](#signal-1-stream)), kept until they are read, oldest first. A wait for it ends at once while there is one, so a loop handles all of a frame's fires in that frame. (A loop that fires the signal it reads never gets to the next frame.)
+
+### Properties
+
+<a id="signalstream-1-count"></a>
+
+#### Count
+
+```csharp
+public int Count { get; }
+```
+
+How many fires have not been read yet.
+
+### Methods
+
+<a id="signalstream-1-dispose"></a>
+
+#### Dispose
+
+```csharp
+public void Dispose()
+```
+
+Stops listening and forgets what was not read: a wait for it then never ends.
+
+<a id="signalstream-1-getawaiter"></a>
+
+#### GetAwaiter
+
+```csharp
+public SignalAwaiter<T?> GetAwaiter()
+```
+
+Lets an `async DanmakuTask` take the next fire: `var (shot, x, y) = await grazes;`.
+
+<a id="signalstream-1-next"></a>
+
+#### Next
+
+```csharp
+public Yield Next(Result<T?>? value = null)
+```
+
+Something to wait for: takes the oldest fire not read yet, or waits for the next one; its value goes into `value` if one is given.
+
+<a id="signalstream-1-trytake"></a>
+
+#### TryTake
+
+```csharp
+public bool TryTake(out T? value)
+```
+
+Takes the oldest fire not read yet, without waiting; false if there is none.
 
 <a id="sound"></a>
 

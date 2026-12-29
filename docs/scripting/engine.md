@@ -297,6 +297,11 @@ or a boss step connects to the ones it cares about, and a task can wait for the 
 - The engine queues these as things happen, and they are fired at the start of the next frame, before any script task runs. A task
   started by a listener runs at once, up to its first wait, as one any script code starts. So **an object an event names may already
   be deleted**: a shot that hit the player usually is. Check `IsDeleted` / `isDeleted` before relying on one.
+- The objects are ordinary `Shot`, `Enemy` and `Item` objects in both languages, and compare equal (`==`) to your own of the same
+  object. In Luau each is a new table, so as a table key use `shot.handle`.
+- Several events of a kind can come in one frame, and waiting for a signal again and again gives only the first of them. A loop that must
+  see them all reads a **stream**: `using var grazes = Events.Graze.Stream();` and `await grazes` (or `yield return
+  grazes.Next(result)`) in C#, `local grazes = Events.graze:stream()` and `Flow.await(grazes)` in Luau.
 - Every connection is dropped when a stage starts, so connect in `Initialize` / `initialize` (a player, in `Create` / `create()`).
 - A listener that throws (errors) is logged, and the others still run.
 - The boss events (`EV_START_BOSS_SPELL`, `EV_TIMEOUT`, `EV_GAIN_SPELL`, `EV_END_BOSS_STEP`, the `EV_REQUEST_*` answers) belong to

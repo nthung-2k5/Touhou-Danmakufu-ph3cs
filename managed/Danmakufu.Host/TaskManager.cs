@@ -138,7 +138,11 @@ public sealed class TaskManager
                     _stack.Pop();
                     continue;
                 }
-                if (_stopPending) break; // what it asked to wait for no longer matters
+                if (_stopPending)
+                {
+                    (top.Current.Value as IDroppableWait)?.Drop(); // what it asked to wait for no longer matters
+                    break;
+                }
 
                 // A switch EXPRESSION: forgetting a case of the union is then a compile error (CS8509, see the csproj).
                 Step step = top.Current switch
@@ -234,6 +238,7 @@ public sealed class TaskManager
         finally
         {
             foreach (Routine routine in routines) routine.Stop();
+            foreach (Yield branch in branches) (branch.Value as IDroppableWait)?.Drop(); // one that never started has no finally to run
         }
     }
 

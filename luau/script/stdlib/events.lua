@@ -1,15 +1,16 @@
 -- The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a
 -- boss step (the old language's @Event). Listeners are called in the order they connected; one that fails is reported and the others
 -- still run. The stage drains the native event queue once a frame, before the scripts' tasks, so an object an event names may already
--- be deleted.
+-- be deleted: check isDeleted. The objects are the usual Shot, Enemy and Item objects, and == tells whether one is yours.
 --
 --   Events.playerHit:connect(function(by) ... end, boss)   -- until the boss is deleted
 --   Flow.await(Events.playerSpell)
+--   local grazes = Events.graze:stream()                   -- for a loop that must see every one, several a frame included
 --
 --   shotDeleted(effect, shotDataId, x, y)              an enemy shot was deleted; effect is an Enums.ShotDeleteEffect
---   playerShotDeleted(shot, shotDataId, hitObject, x, y)
+--   playerShotDeleted(shot, shotDataId, hitObject, x, y)   hitObject is the Enemy or Shot it hit, or nil
 --   graze(shot, x, y)
---   playerHit(hitObject)                               the player was hit (a bomb may still save them)
+--   playerHit(hitObject)                               the player was hit (a bomb may still save them) by this Shot or Enemy, or nil
 --   playerShootdown()                                  the hit was not saved: a miss
 --   playerRebirth()                                    back in play after a miss
 --   playerSpell()                                      a bomb was used

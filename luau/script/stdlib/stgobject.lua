@@ -20,6 +20,10 @@ function StgObject.wrap(class, handle)
   return setmetatable({ handle = handle }, class)
 end
 
+-- Two wrappers of one object are equal (an event or a query makes a new wrapper). As a table key each wrapper is its own: use
+-- obj.handle there.
+StgObject.__eq = function(a, b) return a.handle == b.handle end
+
 -- True once the object was deleted (by the script, by leaving the screen, by being shot down ...).
 property(StgObject, "isDeleted", function(self) return native.Stg_Object_IsDeleted(self.handle) ~= 0 end)
 

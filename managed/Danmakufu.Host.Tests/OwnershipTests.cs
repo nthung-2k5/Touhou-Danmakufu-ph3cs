@@ -250,6 +250,98 @@ public unsafe class OwnershipTests
     }
 
     [Fact]
+    public void A_wait_for_a_signal_that_is_given_up_stops_listening()
+    {
+        var signal = new Signal();
+        var tasks = new TaskManager();
+        int passes = 0;
+
+        IEnumerable<Yield> Loop()
+        {
+            while (true)
+            {
+                yield return Wait.Any(signal.Next(), Wait.Frames(2)); // loses while running
+                yield return Wait.Any(Wait.Frames(0), signal.Next()); // never starts
+                passes++;
+            }
+        }
+
+        TaskHandle loop = tasks.Add(Loop());
+        for (int i = 0; i < 20; i++) tasks.Tick();
+        Assert.True(passes > 5);
+        Assert.Equal(1, signal.ListenerCount);
+        loop.Stop();
+        Assert.Equal(0, signal.ListenerCount);
+
+        IEnumerable<Yield> StopsItself()
+        {
+            TaskHandle.Current!.Stop();
+            yield return signal.Next();
+        }
+
+        tasks.Add(StopsItself());
+        tasks.Tick();
+        Assert.Equal(0, signal.ListenerCount);
+    }
+
+    [Fact]
+    public void One_wait_for_a_signal_can_be_raced_again_and_again()
+    {
+        var signal = new Signal<int>();
+        var tasks = new TaskManager();
+        var by = new Result<int>();
+        var winner = new Result<int>();
+
+        IEnumerable<Yield> Loop()
+        {
+            Yield hit = signal.Next(by);
+            do yield return Wait.Any(winner, hit, Wait.Frames(2));
+            while (winner.Value != 0);
+        }
+
+        TaskHandle loop = tasks.Add(Loop());
+        for (int i = 0; i < 7; i++) tasks.Tick();
+        signal.Fire(5);
+        tasks.Tick();
+        Assert.True(loop.IsDone);
+        Assert.Equal(5, by.Value);
+        Assert.Equal(0, signal.ListenerCount);
+    }
+
+    [Fact]
+    public void A_stream_gives_every_fire_of_a_frame_in_order()
+    {
+        var signal = new Signal<int>();
+        var tasks = new TaskManager();
+        var log = new List<string>();
+        int frame = 0;
+
+        IEnumerable<Yield> Iterator()
+        {
+            using var fires = signal.Stream();
+            var value = new Result<int>();
+            while (true)
+            {
+                yield return fires.Next(value);
+                log.Add($"i{value.Value}@{frame}");
+            }
+        }
+
+        TaskHandle loop = tasks.Add(Iterator());
+        tasks.Tick();
+        for (frame = 1; frame <= 2; frame++)
+        {
+            signal.Fire(frame * 10);
+            signal.Fire(frame * 10 + 1);
+            tasks.Tick();
+        }
+
+        Assert.Equal(["i10@1", "i11@1", "i20@2", "i21@2"], log);
+        loop.Stop();
+        Assert.Equal(0, signal.ListenerCount);
+    }
+
+    [Fact]
     public void A_drawn_object_owns_tasks_and_the_tasks_they_add()
     {
         var log = new List<string>();

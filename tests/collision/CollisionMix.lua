@@ -24,8 +24,8 @@ end
 return {
   initialize = function()
     -- (the player's grazes and hits arrive one by one, in the order the collision pass answered them)
-    Events.graze:connect(function(shot) mix(shot) end)
-    Events.playerHit:connect(function(other) mix(other + 500000) end)
+    Events.graze:connect(function(shot) mix(shot.handle) end)
+    Events.playerHit:connect(function(other) mix((if other then other.handle else -1) + 500000) end)
   end,
 
   mainLoop = function()
