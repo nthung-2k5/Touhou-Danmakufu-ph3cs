@@ -7,6 +7,7 @@
 -- ExRumiaSpell01: "Star Sign - Midnight Reverie", Rumia's first spell card. Played on its own it is a boss step of the stage (the
 -- engine runs it in a boss scene); ExRumiaPlural plays it after ExRumia01.
 local ExRumiaStep = require("./ExRumiaStep")
+local MagicCircle = require("./MagicCircle")
 local BossStep = require("@std/bossscene").BossStep
 local DS = require("@std/ds")
 local Stage = require("@std/stage")
@@ -27,6 +28,7 @@ function ExRumiaSpell01:initialize()
   self.boss:setDamageRate(0.1, 0.1) -- takes only 10% damage
   ExRumiaStep.initialize(self)
   self.boss.anim.spell = true -- standing still she poses calm, unless concentrating
+  self.circle = task.spawn(MagicCircle.run, self.scene)
   self:attachColliders() -- (the original registered the hit circles in @MainLoop, from the first frame)
 end
 

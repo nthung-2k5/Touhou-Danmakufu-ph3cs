@@ -3,7 +3,7 @@ using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
-// [Script(CustomHud = true)] turns off the stage framework's own HUD and magic circle (StageFramework.Begin), as Luau's
+// [Script(CustomHud = true)] turns off the stage framework's own HUD (StageFramework.Begin), as Luau's
 // --@customHud true does. Starting a stage needs the engine, so this checks the switch Begin asks; the HUD itself was checked in the
 // engine by hand.
 public class CustomHudTests

@@ -35,7 +35,7 @@ public sealed class Hello : DanmakufuScript
 `Stage` defaults to `true`: the engine then runs the script as a stage, with the default player, the HUD and a
 key recording around it (which is what the end screen saves a replay from). `Stage = false` is for packages and scripts that only draw.
 `CustomHud = true` (Luau's `--@customHud true`) leaves the HUD to the stage: the frame artwork, the counters, the boss life bar, timer
-and spell-bonus text and the magic circle under the boss are not drawn. `Stage.Score`, `Stage.Graze`, `Player.Current` and
+and spell-bonus text are not drawn. `Stage.Score`, `Stage.Graze`, `Player.Current` and
 `BossScene.Current` give what to show, and `Stage.Frame` moves the playfield. A package can have
 [one HUD for all its stages](#one-hud-for-every-stage) instead.
 
@@ -294,6 +294,11 @@ them all at once. Like `StartScript` (and unlike `AddTask`), it first runs next 
 `StepResult(Step, Spell, Captured, Bonus)` per step. The ExRumia package awaits its screens for their choices instead of leaving them
 in fields.
 
+The engine draws no magic circle under a spell card's boss: that is the script's. The `plural` template and the ExRumia scripts have the
+original's in a file of their own, `MagicCircle.cs`, to copy, change or leave out. A step starts it in `Initialize` with
+`AddTask(MagicCircle.Run(Scene))` and waits until that task is done before `CloseScript()`, so that its animation is not cut off. For
+other effects there are the step's `OnSpellStarted`, `OnSpellGained` and `OnStepEnded`, and the events of the same names on the scene.
+
 A package plays stages with `StartStage(script, replay, player)`, which returns a `StageRun` (`IsFinished`, `Result`, `IsReplay`,
 `Terminate()`; awaitable for its `StageResult`). One stage runs at a time.
 
@@ -382,7 +387,7 @@ from nothing, with `Create` and `Update`.
 
 - `HudState` has `Score`, `Graze`, `Point`, `Life`, `Spell`, `Power`, `Boss` (the running `BossScene`, or null), `IsHeld` and `IsPaused`.
 - The HUD shows while a stage plays or is held, and hides otherwise. `Visible = false` hides it too, and so does a stage with
-  `CustomHud = true`. The magic circle under the boss stays with the stage.
+  `CustomHud = true`.
 - Make objects in `Create` or `CreatePanel`, not in a constructor or a field initializer: only then do they belong to the HUD.
 - `AddTask` starts a task that goes on from stage to stage. Listeners of `Events` go with their stage: connect them in `OnStageStarted`.
 - A HUD only shows. Changing the stage from it, or using the stage's random numbers, makes replays drift.

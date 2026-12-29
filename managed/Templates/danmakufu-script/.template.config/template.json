@@ -103,7 +103,8 @@
         {
           "condition": "(!isPlural)",
           "exclude": [
-            "Plural.cs"
+            "Plural.cs",
+            "MagicCircle.cs"
           ]
         },
         {

@@ -68,6 +68,13 @@ public sealed class SpellCard : BossStep
     public override double TimerSeconds => 40;
     public override long SpellScore => 100000;
 
+    private TaskHandle _circle = null!;
+
+    public override void Initialize()
+    {
+        _circle = AddTask(MagicCircle.Run(Scene)); // MagicCircle.cs: yours to change, or to leave out
+    }
+
     public override IEnumerable<Yield> MainLoop()
     {
         // The boss can be hurt by the player's shots (a circle of 32) and hurts the player on contact (24): shapes attached once
@@ -91,6 +98,7 @@ public sealed class SpellCard : BossStep
         }
 
         Boss.Delete();
+        yield return Wait.Until(() => _circle.IsDone); // closing the script would cut its animation off
         CloseScript();
     }
 }

@@ -1,13 +1,19 @@
--- The spell card's magic circle (script/default_system/Default_System_MagicCircle.txt): a rotating ring of runes around the boss that
--- shrinks with the timer; on a capture it drifts to the player and fades out. The stage framework starts `watch` as a task, and it
--- gives every spell card a boss scene begins its circle.
+-- A spell card's magic circle: a rotating ring of runes around the boss that shrinks with the timer; on a capture it drifts to the player
+-- and fades out. (A port of the original's script/default_system/Default_System_MagicCircle.txt, whose picture and sounds it uses.)
+--
+-- The engine draws none itself: this file belongs to the script, to change or to leave out. A boss step starts it in its initialize,
+-- and waits for it before it closes, or the end of the animation would be cut off:
+--
+--     self.circle = task.spawn(MagicCircle.run, self.scene)
+--     ...
+--     Flow.await(self.circle)
+--     script.close()
 local Types = require("@std/types")
 local Enums = require("@std/enums")
 local Deg = require("@std/deg")
 local Objects = require("@std/objects")
 local Player = require("@std/player")
 local Sound = require("@std/sound")
-local BossScene = require("@std/bossscene").BossScene
 
 local MagicCircle = {}
 
@@ -20,8 +26,9 @@ local SUCCESS = 2
 
 local vec3, rgb, truncate = Types.vec3, Types.rgb, Types.truncate
 
--- MagicCircle task
-local function circle(scene)
+-- The circle of the step `scene` is playing: waits until it is a spell card, and ends with the animation (or with the step, if it never
+-- was one).
+function MagicCircle.run(scene)
   local typeEnd = 0
   local function onGained() typeEnd = SUCCESS end
   local function onStepEnded()
@@ -29,6 +36,16 @@ local function circle(scene)
   end
   scene:connect("spellGained", onGained)
   scene:connect("stepEnded", onStepEnded)
+  local function disconnect()
+    scene:disconnect("spellGained", onGained)
+    scene:disconnect("stepEnded", onStepEnded)
+  end
+
+  while typeEnd == 0 and not scene:isSpell() do yield() end
+  if typeEnd ~= 0 then
+    disconnect()
+    return
+  end
 
   local radius = {}
   for i = 1, VERTEX_COUNT do radius[i] = 0 end
@@ -110,8 +127,7 @@ local function circle(scene)
     yield()
   end
 
-  scene:disconnect("spellGained", onGained)
-  scene:disconnect("stepEnded", onStepEnded)
+  disconnect()
 
   if typeEnd == FAILED then
     obj:delete()
@@ -162,27 +178,6 @@ local function circle(scene)
   end
 
   obj:delete()
-end
-
--- Waits for spell cards to begin and gives each one its circle. Run it as a task of the stage framework.
-function MagicCircle.watch()
-  local subscribed = nil
-  local pending = false
-
-  while true do
-    local scene = BossScene.current
-    if scene ~= subscribed then
-      subscribed = scene
-      if scene then scene:connect("spellStarted", function() pending = true end) end
-    end
-
-    if pending and scene then
-      pending = false
-      task.spawn(circle, scene)
-    end
-
-    yield()
-  end
 end
 
 return MagicCircle

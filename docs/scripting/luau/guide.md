@@ -387,6 +387,11 @@ local results = Flow.await(fight)               -- one { step, spell, captured, 
 - `BossScene.fight(steps)` plays a boss fight in the running task and returns how each step ended. `BossStep.define(base, data)`
   declares a step as data: `title`, `life` (or `lives`), `timer` (seconds), `bonus`, `spell`, `lastSpell`, `durable`,
   `requireAllDown`, `directory`; an unknown name is an error.
+- The engine draws no magic circle under a spell card's boss: that is the script's. `template/` and `script/ExRumia/` have the original's
+  in a file of their own, `MagicCircle.lua`, to copy, change or leave out. A step starts it in `initialize` with
+  `self.circle = task.spawn(MagicCircle.run, self.scene)` and waits for it (`Flow.await(self.circle)`) before `script.close()`, so that
+  its animation is not cut off. For other effects, connect to `spellStarted`, `spellGained` and `stepEnded` of the scene
+  (`self.scene:connect("spellStarted", f)`).
 
 ## Playing stages from a package
 
@@ -502,7 +507,7 @@ or the boss's life bar, timer and bonus text (`createBoss`, `updateBoss`, `spell
 
 - `state` has `score`, `graze`, `point`, `life`, `spell`, `power`, `boss` (the running boss scene, or nil), `isHeld` and `isPaused`.
 - The HUD shows while a stage plays or is held, and hides otherwise. `hud.visible = false` hides it too, and so does a stage with
-  `--@customHud true`. The magic circle under the boss stays with the stage.
+  `--@customHud true`.
 - Make objects in `create` or `createPanel`, not in `new()`: only then do they belong to the HUD.
 - `self:spawn(f, ...)` starts a task that goes on from stage to stage. Listeners of `@std/events` go with their stage: connect them in
   `stageStarted`.
@@ -517,7 +522,8 @@ area = "screen" }` covers everything, and `area = "frame"` always covers only th
 `script/sample/` holds the ported ph3sx samples (`SampleA01`-`A03` basic shots, `SampleB01`-`B04` pattern shots with transforms and
 lasers, `SampleE01`-`E02` render-to-texture effects: a motion blur and a wavering distortion, `SampleRB01`-`RB03` sprites and sprite lists, `SampleRC01`-`RC03` particle lists, the second with a shader of its own: `SampleRC02.glsl`, `SamplePS01`-`PS03` pixel shaders and `SampleVS01`-`VS03` vertex shaders: the `.glsl` files beside them), and `script/hello/HelloSprite.lua` is
 the smallest script that draws something. They are written one file per script, with the shared boss in `sample/SampleBoss.lua`.
-`template/` has two starter scripts (`MyAttack.lua`, a boss attack, and `MyStage.lua`, a stage): copy one under `script/` and edit it.
+`template/` has three starter scripts (`MyAttack.lua`, a boss attack, `MySpell.lua`, a spell card, which needs `MagicCircle.lua` beside
+it, and `MyStage.lua`, a stage): copy one under `script/` and edit it.
 
 `patternshot` (the old ObjPatternShot) and `rendertexture` (render-to-texture, hiding render priorities) are in the library:
 

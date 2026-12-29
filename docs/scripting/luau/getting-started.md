@@ -10,7 +10,8 @@ holds `th_dnh_ph3sx.exe`) and a text editor; VS Code with the *Luau Language Ser
 ## Your first script
 
 1. Make a folder for it under `script/`, for example `script/MyScript/`.
-2. Copy `template/MyAttack.lua` (a boss attack) or `template/MyStage.lua` (a stage) from the game folder into it.
+2. Copy `template/MyAttack.lua` (a boss attack) or `template/MyStage.lua` (a stage) from the game folder into it. For a spell card, copy
+   `template/MySpell.lua` and `template/MagicCircle.lua` together.
 3. Start the engine, pick a script category from the title menu, find your script by its `--@title`, choose Play, then a player.
 
 ```lua

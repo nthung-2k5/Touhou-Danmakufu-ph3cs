@@ -142,7 +142,7 @@ The active step's full timer, in frames (INFO_ORGTIMERF).
 public Enemy? PrimaryBoss { get; }
 ```
 
-The first boss of the active step (what the magic circle follows), if it still exists.
+The first boss of the active step (what a magic circle follows, say), if it still exists.
 
 <a id="bossscene-remainingsteps"></a>
 

@@ -1,10 +1,12 @@
 # Luau script template
 
-Two starter scripts for the engine, the Luau counterpart of the C# `danmakufu-script` template:
+Three starter scripts for the engine, the Luau counterpart of the C# `danmakufu-script` template:
 
 | file | what it is |
 | --- | --- |
 | `MyAttack.lua` | a boss attack (`--@kind single`): the boss flies to the top and fires a ring of shots every 40 frames |
+| `MySpell.lua` | a spell card (`--@kind single`): a timer, a bonus and a magic circle. Copy `MagicCircle.lua` with it |
+| `MagicCircle.lua` | the magic circle `MySpell.lua` draws under the boss; a library, yours to change or to leave out |
 | `MyStage.lua` | a stage (`--@kind stage`): a falling line of shots every half second, then it ends itself |
 
 To use one: make a folder for your script under the game's `script/` folder, copy the file in, and rename the file and its

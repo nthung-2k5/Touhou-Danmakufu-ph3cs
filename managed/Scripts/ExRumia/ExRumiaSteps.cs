@@ -26,6 +26,9 @@ public abstract class ExRumiaStep : BossStep
         while (true) await Wait.Frame;
     }
 
+    /// <summary>The magic circle of a spell card: the step stays until its animation is over.</summary>
+    protected TaskHandle? Circle { get; set; }
+
     /// <summary>The boss's behaviour.</summary>
     protected abstract DanmakuTask Work();
 
@@ -41,6 +44,7 @@ public abstract class ExRumiaStep : BossStep
         Boss.Delete();
 
         await Wait.Frames(30);
+        if (Circle is { } circle) await Wait.Until(() => circle.IsDone);
 
         CloseScript();
     }
@@ -109,6 +113,7 @@ public sealed class ExRumiaSpell01 : ExRumiaStep
         Boss.SetDamageRate(0.1, 0.1); // takes only 10% damage
         base.Initialize();
         Boss.Anim.Set(ExRumiaAnim.Values.Spell, true); // standing still she poses calm, unless concentrating
+        Circle = AddTask(MagicCircle.Run(Scene));
         AttachColliders(); // (the original registered the hit circles in @MainLoop, from the first frame)
     }
 

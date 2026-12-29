@@ -43,6 +43,7 @@ function ExRumiaStep:finish()
   boss:delete()
 
   task.wait(30)
+  if self.circle then Flow.await(self.circle) end -- a spell card stays until its magic circle is gone
 
   script.close()
 end

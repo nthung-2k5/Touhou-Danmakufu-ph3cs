@@ -1,48 +1,36 @@
 using System.Numerics;
+using Danmakufu.Host;
 
-namespace Danmakufu.Host;
+namespace MyScript;
 
 /// <summary>
-/// The spell card's magic circle (script/default_system/Default_System_MagicCircle.txt): a rotating ring of runes around
-/// the boss that shrinks with the timer; on a capture it drifts to the player and fades out. Started by
-/// <see cref="StageFramework"/> whenever a boss scene begins a spell card.
+/// A spell card's magic circle: a rotating ring of runes around the boss that shrinks with the timer; on a capture it drifts to the
+/// player and fades out. (A port of the original's script/default_system/Default_System_MagicCircle.txt, whose picture and sounds it
+/// uses.) The engine draws none itself: this file belongs to the script, to change or to leave out.
 /// </summary>
-internal static class MagicCircle
+/// <remarks>
+/// A boss step starts it in its <c>Initialize</c>, and waits for it before it closes, or the end of the animation would be cut off:
+/// <code>
+/// _circle = AddTask(MagicCircle.Run(Scene));
+/// ...
+/// yield return Wait.Until(() => _circle.IsDone);
+/// CloseScript();
+/// </code>
+/// </remarks>
+public static class MagicCircle
 {
-    private const string Dir = StageFramework.DefaultSystemDirectory;
+    private const string Dir = "script/default_system/";
     private const int VertexCount = 64; // odd vertices: the outer edge, even: the inner edge
     private const float MaxRadius = 256 * 1.2f;
 
     private const int Failed = 1;
     private const int Success = 2;
 
-    /// <summary>Waits for spell cards to begin and gives each one its circle.</summary>
-    public static IEnumerable<Yield> Watch(TaskManager framework)
-    {
-        BossScene? subscribed = null;
-        bool pending = false;
-
-        while (true)
-        {
-            BossScene? scene = BossScene.Current;
-            if (scene != subscribed)
-            {
-                subscribed = scene;
-                if (scene is not null) scene.SpellStarted += () => pending = true;
-            }
-
-            if (pending && scene is not null)
-            {
-                pending = false;
-                framework.Add(Circle(scene));
-            }
-
-            yield return Wait.Frame;
-        }
-    }
-
-    // MagicCircle task
-    private static IEnumerable<Yield> Circle(BossScene scene)
+    /// <summary>
+    /// The circle of the step <paramref name="scene"/> is playing: waits until it is a spell card, and ends with the animation (or with
+    /// the step, if it never was one).
+    /// </summary>
+    public static IEnumerable<Yield> Run(BossScene scene)
     {
         int typeEnd = 0;
         void OnGained(long score) => typeEnd = Success;
@@ -52,6 +40,18 @@ internal static class MagicCircle
         }
         scene.SpellGained += OnGained;
         scene.StepEnded += OnStepEnded;
+        void Disconnect()
+        {
+            scene.SpellGained -= OnGained;
+            scene.StepEnded -= OnStepEnded;
+        }
+
+        while (typeEnd == 0 && !scene.IsSpell) yield return Wait.Frame;
+        if (typeEnd != 0)
+        {
+            Disconnect();
+            yield break;
+        }
 
         var radius = new float[VertexCount];
 
@@ -139,8 +139,7 @@ internal static class MagicCircle
             yield return Wait.Frame;
         }
 
-        scene.SpellGained -= OnGained;
-        scene.StepEnded -= OnStepEnded;
+        Disconnect();
 
         if (typeEnd == Failed)
         {

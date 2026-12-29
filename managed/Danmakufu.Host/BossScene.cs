@@ -155,7 +155,7 @@ public sealed class BossScene
     public bool IsLastSpell => _active?.Step.IsLastSpell ?? false;
     /// <summary>Whether the step being played is a durable spell (INFO_IS_DURABLE_SPELL).</summary>
     public bool IsDurable => _active?.Step.IsDurable ?? false;
-    /// <summary>The first boss of the active step (what the magic circle follows), if it still exists.</summary>
+    /// <summary>The first boss of the active step (what a magic circle follows, say), if it still exists.</summary>
     public Enemy? PrimaryBoss => _active is { Bosses: [var boss, ..] } && !boss.IsDeleted ? boss : null;
 
     /// <summary>How often the player was hit / used a bomb during the active step (INFO_PLAYER_SHOOTDOWN_COUNT / SPELL_COUNT).</summary>

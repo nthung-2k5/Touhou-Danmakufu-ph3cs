@@ -11,7 +11,6 @@ local Item = require("@std/item")
 local State = require("@std/framework_state")
 local BossScene = require("@std/bossscene").BossScene
 local Hud = require("@std/hud")
-local MagicCircle = require("@std/magiccircle")
 local IceMountain = require("@std/icemountain")
 local Events = require("@std/events")
 
@@ -110,10 +109,8 @@ return {
     stage.applyCarry() -- what the package carried over from the stage before: it goes over the player's own starting values
     player:run()    -- the player's tasks start here, in the framework's, at once (as those of its @Initialize)
 
-    -- The heads-up display (a package with a HUD of its own runs that one instead), and the magic circle under the boss; a script with
-    -- its own interface draws its own
+    -- The heads-up display (a package with a HUD of its own runs that one instead; a script with its own interface draws its own)
     if not info.customHud and not info.packageHud then spawnNextFrame(Hud.runForStage) end
-    if not info.customHud then spawnNextFrame(MagicCircle.watch) end
 
     -- The IceMountain background
     if string.find(string.lower(info.background), "icemountain", 1, true) then

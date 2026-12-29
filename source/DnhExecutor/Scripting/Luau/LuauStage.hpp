@@ -24,7 +24,7 @@ struct LuauStageParams {
   // What the stage goes on from (what the one before ended with): its score, lives ... Not used by a stage that plays a replay back.
   Option<StageState> carry;
 
-  // The package has a HUD of its own, which it runs over its stages: the framework makes none (but keeps the magic circle).
+  // The package has a HUD of its own, which it runs over its stages: the framework makes none.
   bool packageHud{false};
 
   // A stage run from the script list has the engine's pause menu (the pause key); a stage a package starts leaves pausing to the package.

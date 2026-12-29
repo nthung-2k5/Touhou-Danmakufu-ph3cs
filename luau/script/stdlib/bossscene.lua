@@ -159,7 +159,7 @@ function BossScene:isSpell() return self._active ~= nil and self._active.spell e
 function BossScene:isLastSpell() return self._active ~= nil and self._active.step.isLastSpell end
 function BossScene:isDurable() return self._active ~= nil and self._active.step.isDurable end
 
--- The first boss of the active step (what the magic circle follows), if it still exists.
+-- The first boss of the active step (what a magic circle follows, say), if it still exists.
 function BossScene:primaryBoss()
   local active = self._active
   if active and active.bosses[1] and not active.bosses[1].isDeleted then return active.bosses[1] end

@@ -36,7 +36,7 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] Luau scripting (secondary backend): scripts are plain `.lua` files with a header, listed without being run, each in a sandbox with a per-frame instruction budget and a memory limit; three levels of file access granted only by `th_dnh.def`.
 - [x] Title, script select and player select screens, in the style of the original executor.
 - [x] Script-free STG gameplay core (shots, enemies, items, player, intersections) driven from the scripts.
-- [x] Stage framework, in C# (`Danmakufu.Host`) and as a Luau library (`script/stdlib`): default player and HUD, boss scenes, magic circle, end scene, pause, transitions, replay screens, pattern shots, render-to-texture. The determinism-critical parts (task scheduler, stage runner, replay and common-data formats, trace) are C++.
+- [x] Stage framework, in C# (`Danmakufu.Host`) and as a Luau library (`script/stdlib`): default player and HUD, boss scenes, end scene, pause, transitions, replay screens, pattern shots, render-to-texture. The determinism-critical parts (task scheduler, stage runner, replay and common-data formats, trace) are C++.
 - [x] Frame-exact replays for package scripts.
 - [x] The ph3sx sample scripts, ExRumia (a stage and a whole package) and the default player, ported to Luau.
 - [x] Builds on every platform: Windows with LLVM-MinGW (clang) and with MSVC, Linux (GCC 14+) and macOS (Apple silicon, Homebrew LLVM). The game has been played on Windows and on Fedora 43 (WSL2/WSLg, software OpenGL); on Linux with a real GPU and on macOS it builds and passes the tests but has not been played yet. See [Building](#building).
