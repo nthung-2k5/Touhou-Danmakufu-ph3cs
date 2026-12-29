@@ -164,9 +164,10 @@ public abstract class DanmakufuScript
         {
             if (StageRun.Active is { IsHeld: true } held) held.Close(); // (a held stage is still there until it is closed)
 
-            run = new StageRun(main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas, packageHud: Hud is not null)
+            run = new StageRun(
+                main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas, packageHud: Hud is not null,
+                resetStageOnFinish: true) // the stage's objects, shots and player go away with it
             {
-                ResetStageOnFinish = true, // the stage's objects, shots and player go away with it
                 HoldWhenOver = holdWhenOver,
             };
         }

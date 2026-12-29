@@ -58,8 +58,8 @@ public sealed class StageRun
     /// <summary>Lets an <c>async DanmakuTask</c> wait for the stage's end: <c>StageResult result = await StartStage(...);</c>.</summary>
     public ResultAwaiter<StageResult> GetAwaiter() => new(Wait.Until(() => IsFinished), () => Result);
 
-    /// <summary>Wipe the native stage (every object, shot, the player ...) the moment the run ends - what a package script needs between stages.</summary>
-    internal bool ResetStageOnFinish { get; init; }
+    /// <summary>Wipe the native stage (every object, shot, the player ...) the moment the run ends, or fails to start - what a package script needs between stages.</summary>
+    internal bool ResetStageOnFinish { get; }
 
     /// <summary>
     /// Hold the stage when it ends instead of tearing it down: it has its <see cref="Result"/>, but it stays frozen on screen (objects,
@@ -141,9 +141,11 @@ public sealed class StageRun
 
     internal StageRun(
         DanmakufuScript script, string scriptDirectory, ScriptAttribute? info, StageReplay? replay = null,
-        PlayerChoice? player = null, StageState? carry = null, IEnumerable<string>? carryAreas = null, bool packageHud = false)
+        PlayerChoice? player = null, StageState? carry = null, IEnumerable<string>? carryAreas = null, bool packageHud = false,
+        bool resetStageOnFinish = false)
     {
         _replay = replay;
+        ResetStageOnFinish = resetStageOnFinish;
         Active = this;
         int previousScope = TrySetWorldScope(1);
         try
@@ -172,7 +174,7 @@ public sealed class StageRun
         }
         catch
         {
-            Release(resetStage: false);
+            Release(ResetStageOnFinish); // what it made so far goes with it
             throw;
         }
         finally

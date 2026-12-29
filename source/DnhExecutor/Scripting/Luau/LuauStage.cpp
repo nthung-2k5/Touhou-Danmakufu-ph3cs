@@ -109,9 +109,10 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
   stage->mStart = StageRunner::startState(replay, stage->mParams.carry);
 
   const auto fail = [&]() -> Box<LuauStage> {
-    // what the managed StageRun does when its script fails to load: stop everything, report the stage as broken off
+    // what the managed StageRun does when its script fails to load: stop everything, report the stage as broken off. What it made so far
+    // goes too when a package started it, which carries on without it.
     if (stage->mParams.trace) (void)stage->mParams.trace->complete(StageResult::BrokenOff, stage->score(), stage->graze());
-    stage->release(false);
+    stage->release(stage->mParams.resetStageOnFinish);
     return nullptr;
   };
 
