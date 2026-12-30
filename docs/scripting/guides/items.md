@@ -48,8 +48,7 @@ Item.create(Enums.ItemType.OneUp, enemy.x, enemy.y, 0)
 - For a number that floats up and fades, use `Item.CreateScore(1000, x, y)` / `Item.createScoreText(1000, x, y)`.
 - A single item can be scaled, turned, coloured and given a shader like any other object. To change how every item of a kind looks and what it
   is worth, [write its block in a sheet of your own](../reference/shot-item-sheets.md#built-in-items).
-- Shots cleared "into items" leave the engine's own bonus items, which are worth score. To make your own, call `Stage.SetDefaultBonusItems(false)` /
-  `Stage.setDefaultBonusItems(false)` and drop them from `Events.ShotDeleted`.
+- Shots cleared "into items" leave bonus items, which are worth score. See [Choose what cleared shots leave](#choose-what-cleared-shots-leave).
 
 ## Make a custom item
 
@@ -74,6 +73,37 @@ Item.createUser(1, enemy.x, enemy.y, 500, enemy.x + 40, enemy.y - 60)
 ```
 
 An item is a stage object: it can also be moved with `Move` / `move`, own tasks, and be deleted.
+
+## Choose what cleared shots leave
+
+1. Describe the item in your sheet. `bonus_score` is its worth: here 500, and 2 more for each graze so far.
+
+```text
+ItemData {
+    id = 5
+    rect = (32, 0, 48, 16)
+    start_move = TO_PLAYER        // flies to the player at once
+    on_player_down = award        // not lost when the player is hit
+    get_event = false             // no ItemGet: a bomb can leave thousands
+    bonus_score = (500, 2)
+}
+```
+
+2. Load the sheet and name the item, in `Initialize` / `initialize`:
+
+```csharp
+Item.LoadItemData(ScriptDirectory + "items.txt");
+Stage.SetBonusItem(5);
+```
+
+```lua
+Item.loadData(script.directory() .. "items.txt")
+Stage.setBonusItem(5)
+```
+
+- It lasts until the stage ends. `Stage.SetBonusItem(ItemType.Bonus)` / `Stage.setBonusItem(Enums.ItemType.Bonus)` goes back to the engine's own.
+- For no items at all, call `Stage.SetDefaultBonusItems(false)` / `Stage.setDefaultBonusItems(false)`.
+- An id that no loaded sheet has is an error.
 
 ## Collect items automatically
 
@@ -137,8 +167,8 @@ end)
 
 Connect in the player script if every stage should treat items the same way, or in the stage if only that stage does. If both do, the player gets it twice.
 
-`ItemCollect` comes when an item starts to fly, `ItemCancel` when it stops flying. The bonus items of cleared shots raise no `ItemGet`; their score is
-added all the same.
+`ItemCollect` comes when an item starts to fly, `ItemCancel` when it stops flying. The engine's own bonus items raise no `ItemGet`; their
+score is added all the same.
 
 ## Load an item sheet
 

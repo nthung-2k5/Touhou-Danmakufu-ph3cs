@@ -148,10 +148,35 @@ public static partial class Stage
         Stg_SetShotAutoDeleteClip(left, top, right, bottom);
 
     /// <summary>
-    /// SetDefaultBonusItemEnable: whether a shot cleared into an item makes the engine's own bonus item. Off, make your own in
-    /// <see cref="Events.ShotDeleted"/>.
+    /// SetDefaultBonusItemEnable: whether a shot cleared into an item leaves a bonus item (<see cref="SetBonusItem(int)"/> says which).
     /// </summary>
     public static void SetDefaultBonusItems(bool enable) => Stg_SetDefaultBonusItemEnable(enable ? 1 : 0);
+
+    /// <summary>
+    /// Which item shots cleared from now on leave, in this stage: an item of a sheet that is loaded
+    /// (<see cref="Item.LoadItemData"/>). What it is worth is the sheet's <c>bonus_score</c>.
+    /// </summary>
+    /// <param name="imageId">The item's id in the sheet.</param>
+    /// <exception cref="ArgumentException">No sheet that is loaded in this stage has the id.</exception>
+    /// <example>
+    /// <code>
+    /// Item.LoadItemData(ScriptDirectory + "items.txt");
+    /// Stage.SetBonusItem(5);
+    /// </code>
+    /// </example>
+    public static void SetBonusItem(int imageId)
+    {
+        if (Stg_SetBonusItem(imageId) == 0)
+            throw new ArgumentException($"No item sheet that is loaded in this stage has an item {imageId}.", nameof(imageId));
+    }
+
+    /// <summary>The same with a built-in item (<see cref="ItemType.Bonus"/> at first).</summary>
+    /// <exception cref="ArgumentException">There is no built-in item of this type: <see cref="ItemType.ScoreText"/>, for one.</exception>
+    public static void SetBonusItem(ItemType type)
+    {
+        if (type == ItemType.User || Stg_SetBonusItem((int)type) == 0)
+            throw new ArgumentException($"{type} is not a built-in item.", nameof(type));
+    }
 
     /// <summary>How many player shots touched an enemy since the last call; the count starts again.</summary>
     public static int TakePlayerShotHits() => Stg_TakePlayerShotHits();

@@ -2476,6 +2476,13 @@ static int l_Stg_SetDefaultBonusItemEnable(lua_State *L) {
   return 0;
 }
 
+static int l_Stg_SetBonusItem(lua_State *L) {
+  const int32_t id = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_SetBonusItem(id);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Stg_Item_SetScale(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const float scale = static_cast<float>(luaL_checknumber(L, 2));
@@ -4505,6 +4512,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_CreateItemU2", l_Stg_CreateItemU2},
   {"Stg_Item_SetRenderScoreEnable", l_Stg_Item_SetRenderScoreEnable},
   {"Stg_SetDefaultBonusItemEnable", l_Stg_SetDefaultBonusItemEnable},
+  {"Stg_SetBonusItem", l_Stg_SetBonusItem},
   {"Stg_Item_SetScale", l_Stg_Item_SetScale},
   {"Stg_Item_SetAngleZ", l_Stg_Item_SetAngleZ},
   {"Stg_Item_MoveToPlayer", l_Stg_Item_MoveToPlayer},

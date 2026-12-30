@@ -258,6 +258,10 @@ DNH_INTEROP_API void Stg_Item_SetRenderScoreEnable(int32_t handle, int32_t enabl
 // makes its own on the shot-deleted event).
 DNH_INTEROP_API void Stg_SetDefaultBonusItemEnable(int32_t enable);
 
+// Which item a shot that is cleared into an item leaves from now on: a block of a loaded item sheet, or a built-in ItemType (Bonus at
+// first). 1 if there is such an item, 0 (and no change) if not or if no stage is active.
+DNH_INTEROP_API int32_t Stg_SetBonusItem(int32_t id);
+
 // An item's drawing: uniform scale, spin (degrees, around its own centre), and ITEM_MOVE_TOPLAYER.
 DNH_INTEROP_API void Stg_Item_SetScale(int32_t handle, float scale);
 DNH_INTEROP_API void Stg_Item_SetAngleZ(int32_t handle, float degrees);

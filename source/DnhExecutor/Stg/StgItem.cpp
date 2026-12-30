@@ -230,10 +230,25 @@ Rc<StgItemObject> StgItemManager::CreateItem(ItemType type) {
   return res;
 }
 
+Rc<StgItemObject> StgItemManager::CreateSheetItem(const int id) {
+  if (isBuiltInItem(id)) return CreateItem(static_cast<ItemType>(id));
+
+  Rc<StgItemObject> res = CreateItem(ItemType::User);
+  res->SetImageID(id);
+  res->SetMoveType(res->GetKind().startMove);
+  return res;
+}
+
+bool StgItemManager::SetBonusItem(const int id) {
+  if (listItemData_->GetData(id) == nullptr) return false;
+  bonusItem_ = id;
+  return true;
+}
+
 void StgItemManager::DropBonusItem(const double x, const double y) {
   if (!useDefaultBonusItem || GetItemCount() >= ITEM_MAX) return;
 
-  Rc<StgItemObject> obj = CreateItem(ItemType::Bonus);
+  Rc<StgItemObject> obj = CreateSheetItem(bonusItem_);
   if (stageController_->GetMainObjectManager()->AddObject(obj) == ID_INVALID) return;
   AddItem(obj);
 

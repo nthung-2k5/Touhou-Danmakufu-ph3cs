@@ -1965,6 +1965,12 @@ internal static unsafe partial class Native
     {
         Fn_Stg_SetDefaultBonusItemEnable(enable);
     }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_SetBonusItem;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_SetBonusItem(int id)
+    {
+        return Fn_Stg_SetBonusItem(id);
+    }
     private static delegate* unmanaged[Cdecl]<int, float, void> Fn_Stg_Item_SetScale;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Stg_Item_SetScale(int handle, float scale)

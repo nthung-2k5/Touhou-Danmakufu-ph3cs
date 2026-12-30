@@ -83,6 +83,11 @@ protected:
 
 public:
   bool useDefaultBonusItem;
+
+private:
+  int bonusItem_{static_cast<int>(ItemType::Bonus)}; // the id, in the item sheets, of what a cleared shot leaves
+
+public:
   double defaultItemSpeedMultiplier;
 
 public:
@@ -107,6 +112,12 @@ public:
   bool LoadItemData(const String &path, bool bReload = false);
 
   Rc<StgItemObject> CreateItem(ItemType type);
+
+  // An item of block `id` of the item sheets: a built-in one, or a custom one with that picture
+  Rc<StgItemObject> CreateSheetItem(int id);
+
+  // Which item cleared shots leave from now on. False, and no change, if no sheet has the id.
+  bool SetBonusItem(int id);
 
   // What a shot cleared into an item leaves at (x, y)
   void DropBonusItem(double x, double y);

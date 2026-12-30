@@ -92,6 +92,7 @@ return {
     Item.cancelCollect()
     Item.collectAll()
     Item.setDeleteClip(32, 32, 32, 32)
+    Stage.setBonusItem(Enums.ItemType.PointSmall)
     Enemy.setDeleteClip(48, 48, 48, 48)
 
     report("system", System.renderSize())

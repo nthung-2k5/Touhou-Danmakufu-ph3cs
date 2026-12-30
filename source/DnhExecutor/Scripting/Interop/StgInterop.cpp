@@ -1347,6 +1347,11 @@ void Stg_SetDefaultBonusItemEnable(const int32_t enable) {
   if (StgStageController *stage = currentStage()) stage->GetItemManager()->useDefaultBonusItem = enable != 0;
 }
 
+int32_t Stg_SetBonusItem(const int32_t id) {
+  StgStageController *stage = currentStage();
+  return stage && stage->GetItemManager()->SetBonusItem(id) ? 1 : 0;
+}
+
 static StgItemObject *getStgItem(const int32_t handle) {
   StgStageController *stage = currentStage();
   if (!stage) return nullptr;
@@ -1380,7 +1385,7 @@ int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, co
   StgItemManager *itemManager = stage->GetItemManager();
   if (itemManager->GetItemCount() >= StgItemManager::ITEM_MAX) return -1;
 
-  Rc<StgItemObject> obj = itemManager->CreateItem(ItemType::User);
+  Rc<StgItemObject> obj = itemManager->CreateSheetItem(imageId);
   const int id = stage->GetMainObjectManager()->AddObject(obj);
   if (id < 0) return -1;
 
@@ -1390,8 +1395,6 @@ int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, co
   obj->SetY(y);
   obj->score = score;
   obj->SetToPosition(Math::DVec2{static_cast<double>(x), static_cast<double>(y) - 128});
-  obj->SetImageID(imageId);
-  obj->SetMoveType(obj->GetKind().startMove);
 
   return id;
 }

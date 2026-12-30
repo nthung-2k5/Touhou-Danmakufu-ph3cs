@@ -429,6 +429,31 @@ local function checkBonus(player)
     clear()
   end
 
+  -- Bonus items of the script's own: a custom one, then a built-in one, then the engine's again
+  check("an item no sheet has is refused", (pcall(Stage.setBonusItem, 999)), false)
+  check("so is a score number", (pcall(Stage.setBonusItem, Type.ScoreText)), false)
+  Stage.setGraze(10)
+  for _, case in {
+    { id = 11, move = MoveType.ToPosition, score = 70, event = "get:0 get:0" },
+    { id = Type.Point, move = MoveType.ToPosition, score = 0, event = `get:{Type.Point} get:{Type.Point}` },
+    { id = Type.Bonus, move = MoveType.ToPlayer, score = 302, event = "" },
+  } do
+    Stage.setBonusItem(case.id)
+    bullets(2)
+    toItems()
+    yield()
+    check("setBonusItem " .. case.id .. ": left by each shot", countOf(case.id), 2)
+    local first = Item.all()[1]
+    check("setBonusItem " .. case.id .. ": moves as its sheet says", first and first.moveType, case.move)
+    take()
+    local score = Stage.getScore()
+    for _, item in Item.all() do item:collect() end
+    yield()
+    check("setBonusItem " .. case.id .. ": worth", Stage.getScore() - score, 2 * case.score)
+    check("setBonusItem " .. case.id .. ": events", take(), case.event)
+    clear()
+  end
+
   Stage.setDefaultBonusItems(false)
   bullets(2)
   toItems()

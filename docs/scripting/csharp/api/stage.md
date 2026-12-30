@@ -197,6 +197,45 @@ public static int RandInt(int min, int max)
 
 An integer in [min, max] (inclusive) from the stage's random generator.
 
+<a id="stage-setbonusitem-2"></a>
+
+### SetBonusItem
+
+```csharp
+public static void SetBonusItem(ItemType type)
+```
+
+The same with a built-in item ([`ItemType.Bonus`](itemtype.md#itemtype-bonus) at first).
+
+**Throws:**
+
+- `ArgumentException`: There is no built-in item of this type: [`ItemType.ScoreText`](itemtype.md#itemtype-scoretext), for one.
+
+<a id="stage-setbonusitem"></a>
+
+### SetBonusItem
+
+```csharp
+public static void SetBonusItem(int imageId)
+```
+
+Which item shots cleared from now on leave, in this stage: an item of a sheet that is loaded ([`Item.LoadItemData`](item.md#item-loaditemdata)). What it is worth is the sheet's `bonus_score`.
+
+**Parameters:**
+
+- `imageId`: The item's id in the sheet.
+
+**Throws:**
+
+- `ArgumentException`: No sheet that is loaded in this stage has the id.
+
+**Example:**
+
+```csharp
+Item.LoadItemData(ScriptDirectory + "items.txt");
+Stage.SetBonusItem(5);
+```
+
 <a id="stage-setdefaultbonusitems"></a>
 
 ### SetDefaultBonusItems
@@ -205,7 +244,7 @@ An integer in [min, max] (inclusive) from the stage's random generator.
 public static void SetDefaultBonusItems(bool enable)
 ```
 
-SetDefaultBonusItemEnable: whether a shot cleared into an item makes the engine's own bonus item. Off, make your own in [`Events.ShotDeleted`](events.md#events-shotdeleted).
+SetDefaultBonusItemEnable: whether a shot cleared into an item leaves a bonus item ([`SetBonusItem`](#stage-setbonusitem) says which).
 
 <a id="stage-setshotautodeleteclip"></a>
 

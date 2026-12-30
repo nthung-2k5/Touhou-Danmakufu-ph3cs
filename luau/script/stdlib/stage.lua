@@ -97,8 +97,14 @@ end
 -- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 function Stage.setShotAutoDeleteClip(left, top, right, bottom) native.Stg_SetShotAutoDeleteClip(left, top, right, bottom) end
 
--- SetDefaultBonusItemEnable: whether a shot cleared into an item makes the engine's own bonus item.
+-- SetDefaultBonusItemEnable: whether a shot cleared into an item leaves a bonus item (setBonusItem says which).
 function Stage.setDefaultBonusItems(enabled) native.Stg_SetDefaultBonusItemEnable(enabled and 1 or 0) end
+
+-- Which item shots cleared from now on leave, in this stage: the id of an item in a sheet that is loaded (Item.loadData), or an
+-- Enums.ItemType (Bonus at first). What it is worth is the sheet's bonus_score. An error if there is no such item.
+function Stage.setBonusItem(id)
+  if native.Stg_SetBonusItem(id) == 0 then error("no item sheet that is loaded in this stage has an item " .. tostring(id), 2) end
+end
 
 -- The number of player shots that touched an enemy since the last call (it starts the count again).
 function Stage.takePlayerShotHits() return native.Stg_TakePlayerShotHits() end

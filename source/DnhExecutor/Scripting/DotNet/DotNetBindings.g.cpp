@@ -327,6 +327,7 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_CreateItemU2", reinterpret_cast<void *>(&Stg_CreateItemU2));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetRenderScoreEnable", reinterpret_cast<void *>(&Stg_Item_SetRenderScoreEnable));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetDefaultBonusItemEnable", reinterpret_cast<void *>(&Stg_SetDefaultBonusItemEnable));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_SetBonusItem", reinterpret_cast<void *>(&Stg_SetBonusItem));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetScale", reinterpret_cast<void *>(&Stg_Item_SetScale));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_SetAngleZ", reinterpret_cast<void *>(&Stg_Item_SetAngleZ));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Item_MoveToPlayer", reinterpret_cast<void *>(&Stg_Item_MoveToPlayer));

@@ -328,6 +328,7 @@ declare native: {
   Stg_CreateItemU2: (imageId: number, x: number, y: number, destX: number, destY: number, score: number) -> number,
   Stg_Item_SetRenderScoreEnable: (handle: number, enable: number) -> (),
   Stg_SetDefaultBonusItemEnable: (enable: number) -> (),
+  Stg_SetBonusItem: (id: number) -> number,
   Stg_Item_SetScale: (handle: number, scale: number) -> (),
   Stg_Item_SetAngleZ: (handle: number, degrees: number) -> (),
   Stg_Item_MoveToPlayer: (handle: number) -> (),

@@ -45,7 +45,8 @@ Stage.stopSlow()
 - `Stage.isHitboxDisplayEnabled(): boolean` - Whether the hit areas are drawn (setHitboxDisplay, the --show-hitboxes flag).
 - `Stage.setShotDrawLayers(shots: string, items: string)` - The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
 - `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)` - SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
-- `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item makes the engine's own bonus item.
+- `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item leaves a bonus item (setBonusItem says which).
+- `Stage.setBonusItem(id: number)` - Which item shots cleared from now on leave, in this stage: the id of an item in a sheet that is loaded (Item.loadData), or an Enums.ItemType (Bonus at first). What it is worth is the sheet's `bonus_score`. An error if there is no such item.
 - `Stage.takePlayerShotHits(): number` - The number of player shots that touched an enemy since the last call (it starts the count again).
 - `Stage.closeStage()` - Ends the whole stage right now, with no end delay (the old CloseStgScene()), and the script that asked.
 - `Stage.currentFps(): number` - GetCurrentFps: the frames the engine is managing per second right now (60 when it keeps up).

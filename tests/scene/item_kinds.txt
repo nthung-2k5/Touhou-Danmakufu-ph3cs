@@ -13,3 +13,4 @@ ItemData { id = 7 rect = (0, 0, 8, 8) add_score = false }
 ItemData { id = 8 rect = (0, 0, 8, 8) score_text = false }
 ItemData { id = 9 rect = (0, 0, 8, 8) get_event = false }
 ItemData { id = 10 rect = (0, 0, 8, 8) on_player_down = award }
+ItemData { id = 11 rect = (0, 0, 8, 8) bonus_score = (50, 2) }

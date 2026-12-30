@@ -67,8 +67,10 @@ function Stage.setShotDrawLayers(shots: string, items: string): () end
 
 --- SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 function Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number): () end
---- Whether a shot cleared into an item makes the engine's own bonus item.
+--- Whether a shot cleared into an item leaves a bonus item (setBonusItem says which).
 function Stage.setDefaultBonusItems(enabled: boolean): () end
+--- Which item shots cleared from now on leave, in this stage: the id of an item in a sheet that is loaded (Item.loadData), or an Enums.ItemType (Bonus at first). What it is worth is the sheet's `bonus_score`. An error if there is no such item.
+function Stage.setBonusItem(id: number): () end
 --- The number of player shots that touched an enemy since the last call (it starts the count again).
 function Stage.takePlayerShotHits(): number return 0 end
 --- Ends the whole stage right now, with no end delay (the old CloseStgScene()), and the script that asked.

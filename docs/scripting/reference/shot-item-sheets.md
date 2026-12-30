@@ -110,7 +110,7 @@ ShotData {
 | `score_text` | `false`: the score does not float up | `true` |
 | `get_event` | `false`: picking the item up raises no `ItemGet` | `true` |
 | `on_player_down` | `award`: the player gets the item on the spot when hit; `keep`: nothing happens | `keep` |
-| `bonus_score = (base, per graze)` | what the item is worth when a cleared shot leaves it: `base`, and `per graze` more for each graze so far | 0 |
+| `bonus_score = (base, per graze)` | what the item is worth when a cleared shot leaves it ([`SetBonusItem`](../guides/items.md#choose-what-cleared-shots-leave)): `base`, and `per graze` more for each graze so far | 0 |
 
 The keys from `scale` on are this engine's own (`out` is ph3's). The type of a custom item (power, point) is not in the sheet: tell them apart
 by `id`.
