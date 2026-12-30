@@ -43,4 +43,4 @@ Writing scripts
 
 
 This is a derivative of Touhou Danmakufu ph3sx, which is a derivative of Touhou
-Danmakufu ph3. See license.txt.
+Danmakufu ph3. See THIRD-PARTY-NOTICES.txt.

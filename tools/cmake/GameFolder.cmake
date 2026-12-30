@@ -5,7 +5,7 @@
 #    and default player pictures), from DNH_GAME_ASSETS_DIR when that folder exists (configure again after creating it)
 #  - data/game/, laid out as it is shipped: the system pictures the engine itself loads (resource/), the Luau standard library
 #    (script/stdlib) and the bundled scripts (ExRumia, the default player, the samples), what an editor with luau-lsp needs for
-#    completion and type checking (types/, .vscode/), starter scripts to copy under script/ (template/), the license and the readme
+#    completion and type checking (types/, .vscode/), starter scripts to copy under script/ (template/), the third-party notices and the readme
 # in that order, so the repository's files win over stale local copies.
 set(DNH_GAME_ASSETS_DIR "${CMAKE_SOURCE_DIR}/game-assets" CACHE PATH
     "Local game files that are not in the repository, copied into the game folder on every build when the folder exists")

@@ -27,7 +27,7 @@ MyGame/
 ├── config.exe                  the settings tool, for the player
 ├── th_dnh.def                  you write this
 ├── game.dat                    packed files; optional
-├── readme.txt, license.txt
+├── readme.txt, THIRD-PARTY-NOTICES.txt
 ├── nethost.dll                 ┐ only for a C# game
 ├── managed/                    ┘
 ├── resource/                   pictures and shaders of the engine itself
