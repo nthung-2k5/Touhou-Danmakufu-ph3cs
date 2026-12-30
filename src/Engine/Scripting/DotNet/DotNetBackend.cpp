@@ -5,7 +5,7 @@
 #include "Core/Path.hpp"
 #include "Scripting/DotNet/DotNetBindings.hpp"
 #include "DebugUi/ScriptErrorOverlay.hpp"
-#include "Stg/StgEvents.hpp"
+#include "Stage/Events.hpp"
 
 #include <Coral/GC.hpp>
 
@@ -180,7 +180,7 @@ void DotNetBackend::tick() {
   }
 }
 
-double DotNetBackend::decidePlayer(const PlayerDecision &decision) {
+double DotNetBackend::decidePlayer(const stage::PlayerDecision &decision) {
   if (!mReady || mScripts.empty()) return decision.cost;
 
   const std::scoped_lock lock{mManaged};

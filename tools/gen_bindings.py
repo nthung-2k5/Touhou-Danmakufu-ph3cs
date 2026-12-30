@@ -59,7 +59,7 @@ POINTEES = {
     "uint8_t": "byte",
     "float": "float",
     "double": "double",
-    "StgEvent": "StgEvent",
+    "danmakufu::stage::Event": "StgEvent",
 }
 
 DECLARATION = re.compile(r"DNH_INTEROP_API\s+([^;{()]*?)\s*\(([^)]*)\)\s*;", re.S)
@@ -71,7 +71,7 @@ class Param:
         self.name = name
         self.is_string = is_string
         self.is_pointer = is_pointer
-        self.c_base = c_base  # the C type without const / pointer: 'int32_t', 'float', 'StgEvent' ...
+        self.c_base = c_base  # the C type without const / pointer: 'int32_t', 'float', 'danmakufu::stage::Event' ...
 
 
 class Function:

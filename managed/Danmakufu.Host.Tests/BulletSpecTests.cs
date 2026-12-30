@@ -3,7 +3,7 @@ using Danmakufu.Host;
 namespace Danmakufu.Host.Tests;
 
 /// <summary>
-/// The flat description C# sends the engine for Shot.Fire and Emit. Its layout is the one FireSpec::parse reads (Stg/StgFire.hpp) and
+/// The flat description C# sends the engine for Shot.Fire and Emit. Its layout is the one FireSpec::parse reads (Stage/Fire.hpp) and
 /// the Luau library writes: version, graphic, delay, owner, the shape's seven numbers, then 18 numbers per motion (kind, frame, aim,
 /// and mode, a, b for speed, angle, acceleration, max speed and angular velocity).
 /// </summary>

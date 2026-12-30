@@ -34,7 +34,7 @@ public:
   static D3DCOLOR MultiplyColor(D3DCOLOR a, D3DCOLOR b);
 
   // The stg-frame + shot/item/enemy "auto-delete when this far outside the frame" clip rect,
-  // rebuilt identically at every StgShotObject/StgItemObject/StgEnemyObject::_DeleteInAutoClip
+  // rebuilt identically at every stage::ShotObject/stage::ItemObject/stage::EnemyObject::_DeleteInAutoClip
   // call site in the old code: irect::fromLTRB(clipBase.left(), clipBase.top(),
   // stgFrame.width()+clipBase.right(), stgFrame.height()+clipBase.bottom()).
   static irect ComputeAutoDeleteClip(const irect &stgFrame, const irect &clipBase);

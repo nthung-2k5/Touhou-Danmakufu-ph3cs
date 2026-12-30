@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Stg/StgHarness.hpp"
+#include "Stage/StageWorld.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 
 //****************************************************************************
-// C-ABI shim for STG gameplay objects - the shot/enemy/item/player family driven by StgHarness
-// (Stg/StgHarness.hpp), NOT ScriptObjectRegistry (Scripting/Interop/DxScriptInterop.hpp) - a
-// completely separate handle space, since these objects live in the stage's own StgObjectManager
-// and StgShotManager, not the generic render-object registry. Same three-tier shape and
+// C-ABI shim for STG gameplay objects - the shot/enemy/item/player family driven by stage::StageWorld
+// (Stage/StageWorld.hpp), NOT ScriptObjectRegistry (Scripting/Interop/DxScriptInterop.hpp) - a
+// completely separate handle space, since these objects live in the stage's own stage::ObjectManager
+// and stage::ShotManager, not the generic render-object registry. Same three-tier shape and
 // DNH_INTEROP_API export convention as DxScriptInterop.hpp.
 //
 // Covers shots and lasers, the one player object, built-in and custom-graphic items, enemies
@@ -23,12 +23,12 @@
 // A handle is a number and owns nothing: the stage deletes its objects, whatever a script still holds.
 //****************************************************************************
 
-// Loads a shot-data sheet (a .toml file, read by Stg/StgSheet.hpp) - must be called at least once before Stg_Fire so idShot
+// Loads a shot-data sheet (a .toml file, read by Stage/SheetReader.hpp) - must be called at least once before Stg_Fire so idShot
 // resolves to a real texture/hitbox. Returns 1 on success, 0 on failure (bad path or a mistake in the sheet, which is logged).
 DNH_INTEROP_API int32_t Stg_LoadEnemyShotData(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_LoadPlayerShotData(const char *pathUtf8);
 
-// --- Bullets as data (Stg/StgFire.hpp): a style, a shape and a motion in one flat description, fired in one call ---
+// --- Bullets as data (Stage/Fire.hpp): a style, a shape and a motion in one flat description, fired in one call ---
 // Fires the description `spec` (see FireSpec::parse for its layout) from (x, y). Returns how many shots it made, up to `capacity`,
 // and their handles in idsOut; 0 for a malformed description (logged) or no stage. Shots past the shot cap are not made.
 DNH_INTEROP_API int32_t Stg_Fire(const double *spec, int32_t count, float x, float y, int32_t *idsOut, int32_t capacity);
@@ -36,7 +36,7 @@ DNH_INTEROP_API int32_t Stg_Fire(const double *spec, int32_t count, float x, flo
 // object exists. Its first fire is in this frame. Returns its id (> 0), or 0 for a malformed description, no stage or no object.
 DNH_INTEROP_API int32_t Stg_Emitter_Create(const double *spec, int32_t count, int32_t sourceHandle, int32_t every, int32_t times);
 DNH_INTEROP_API void Stg_Emitter_Stop(int32_t id);
-// Sprite animation assets (Stg/StgAnimation.hpp): attach one to a sprite object (enemy, player, 2D sprite), then set the values its
+// Sprite animation assets (Stage/Animation.hpp): attach one to a sprite object (enemy, player, 2D sprite), then set the values its
 // rules read. Attach returns 0 if the file is missing or malformed (logged) or the object is not a 2D sprite.
 DNH_INTEROP_API int32_t Stg_Animation_Attach(int32_t handle, const char *pathUtf8);
 DNH_INTEROP_API void Stg_Animation_Detach(int32_t handle);
@@ -47,7 +47,7 @@ DNH_INTEROP_API int32_t Stg_Animation_IsPlaying(int32_t handle, const char *name
 // 1 while the emitter has fires left and its object exists
 DNH_INTEROP_API int32_t Stg_Emitter_IsActive(int32_t id);
 
-// --- Bullet programs (Stg/StgProgram.hpp): loaded once, given to fired bullets through the program section of a description ---
+// --- Bullet programs (Stage/ProgramRunner.hpp): loaded once, given to fired bullets through the program section of a description ---
 // Loads a program file (with the programs it names), or compiles program text: its id (>= 0), or -1 if it does not compile (the
 // errors are logged). Loading the same file again gives the same id. Programs outlive stages.
 DNH_INTEROP_API int32_t Stg_Program_Load(const char *pathUtf8);
@@ -87,16 +87,16 @@ DNH_INTEROP_API int32_t Stg_ProgramGroup_Get(int32_t group, const char *name, do
 DNH_INTEROP_API int32_t Stg_ProgramGroup_DeleteBullets(int32_t group, int32_t effect);
 DNH_INTEROP_API int32_t Stg_ProgramGroup_Count(int32_t group);
 
-// --- Lasers (StgLaserObject family - genuinely different native classes from StgNormalShotObject,
+// --- Lasers (stage::LaserObject family - genuinely different native classes from stage::NormalShotObject,
 // not just argument variations) ---
-// StgLooseLaserObject: grows from a fixed origin point as it travels, tail lagging behind the
+// stage::LooseLaserObject: grows from a fixed origin point as it travels, tail lagging behind the
 // head (the classic "conveyor belt" laser). CreateLooseLaserA1.
 DNH_INTEROP_API int32_t Stg_CreateLooseLaserA1(
   float x, float y, float speed, float angle, int32_t length, int32_t width, int32_t idShot, int32_t delay,
   int32_t ownerType
 );
 
-// StgStraightLaserObject: a fixed-direction ray from (x, y) that appears after `delay` frames and
+// stage::StraightLaserObject: a fixed-direction ray from (x, y) that appears after `delay` frames and
 // auto-deletes after deleteFrame frames (0 = never) - the classic "telegraphed beam" laser.
 // CreateStraightLaserA1.
 DNH_INTEROP_API int32_t Stg_CreateStraightLaserA1(
@@ -104,7 +104,7 @@ DNH_INTEROP_API int32_t Stg_CreateStraightLaserA1(
   int32_t ownerType
 );
 
-// StgCurveLaserObject: a trail of connected nodes following the object's own path as it moves
+// stage::CurveLaserObject: a trail of connected nodes following the object's own path as it moves
 // (the classic "snake" laser). CreateCurveLaserA1.
 DNH_INTEROP_API int32_t Stg_CreateCurveLaserA1(
   float x, float y, float speed, float angle, int32_t length, int32_t width, int32_t idShot, int32_t delay,
@@ -114,18 +114,18 @@ DNH_INTEROP_API int32_t Stg_CreateCurveLaserA1(
 DNH_INTEROP_API void Stg_Object_Delete(int32_t handle);
 DNH_INTEROP_API float Stg_Object_GetX(int32_t handle);
 DNH_INTEROP_API float Stg_Object_GetY(int32_t handle);
-// Repositions an already-created object (teleport, homing correction, etc.) - every StgMoveObject
+// Repositions an already-created object (teleport, homing correction, etc.) - every stage::MoveObject
 // subclass's SetX/SetY override keeps its own movement-space position field in sync with this.
 DNH_INTEROP_API void Stg_Object_SetX(int32_t handle, float x);
 DNH_INTEROP_API void Stg_Object_SetY(int32_t handle, float y);
 
 // Total live shots across both owner types - lets a script self-limit spawn rate against
-// StgShotManager::SHOT_MAX without needing its own bookkeeping.
+// stage::ShotManager::SHOT_MAX without needing its own bookkeeping.
 DNH_INTEROP_API int32_t Stg_GetShotCountAll();
 
-// Bomb/bullet-cancel effect - mirrors StgShotManager::DeleteInCircle (Stg/StgShot.hpp)
+// Bomb/bullet-cancel effect - mirrors stage::ShotManager::DeleteInCircle (Stage/Shot.hpp)
 // exactly. typeDelete: 0=All,1=Shot(-only, keeps lasers),2=Child. typeTo: 0=Immediate,
-// 1=Fade,2=ConvertToItem. ownerType: 0=Player,1=Enemy,2=(both - StgShotObject::OWNER_NULL).
+// 1=Fade,2=ConvertToItem. ownerType: 0=Player,1=Enemy,2=(both - stage::ShotObject::OWNER_NULL).
 // hasRadius=0 clears the whole delete-clip region (radius/cx/cy ignored), matching the native
 // Option<int> radius parameter's "not provided" case.
 DNH_INTEROP_API void Stg_DeleteShotInCircle(
@@ -133,7 +133,7 @@ DNH_INTEROP_API void Stg_DeleteShotInCircle(
 );
 
 // Generic (any stage object handle) - same as DxScriptInterop.hpp's Dnh_Object_SetTexture
-// (dynamic_cast to script::PrimitiveObject), just resolved through the stage's StgObjectManager
+// (dynamic_cast to script::PrimitiveObject), just resolved through the stage's stage::ObjectManager
 // instead of ScriptObjectRegistry.
 DNH_INTEROP_API void Stg_Object_SetTexture(int32_t handle, const char *pathUtf8);
 // How a stage object is drawn, the counterparts of Dnh_Object_SetAlpha/SetColor/SetVisible/SetBlendMode for the objects of the
@@ -156,11 +156,11 @@ DNH_INTEROP_API void Stg_Laser_SetSourceEnable(int32_t handle, int32_t enable);
 DNH_INTEROP_API void Stg_Object_SetBlendMode(int32_t handle, int32_t mode); // danmakufu::BlendMode
 
 // --- Player (ObjPlayer) ---
-// Creates the stage's one player object (StgObjectManager::CreatePlayerObject()) -
-// StgPlayerObject is a script::SpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/
+// Creates the stage's one player object (stage::ObjectManager::CreatePlayerObject()) -
+// stage::PlayerObject is a script::SpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/
 // Stg_Sprite_SetDestRect below all work on its handle too, same as any other sprite-backed
-// object. Movement (arrow keys + slow-move) happens automatically every StgHarness::tick() via
-// StgStageController::Work() - Input::instance()'s key state, no interop call needed.
+// object. Movement (arrow keys + slow-move) happens automatically every stage::StageWorld::tick() via
+// stage::StageController::Work() - Input::instance()'s key state, no interop call needed.
 DNH_INTEROP_API int32_t Stg_CreatePlayer();
 DNH_INTEROP_API void Stg_Sprite_SetSourceRect(int32_t handle, float x, float y, float w, float h);
 DNH_INTEROP_API void Stg_Sprite_SetDestRect(int32_t handle, float x, float y, float w, float h);
@@ -217,7 +217,7 @@ DNH_INTEROP_API void Stg_SetShotAutoDeleteClip(int32_t left, int32_t top, int32_
 DNH_INTEROP_API int32_t Stg_TakePlayerShotHits();
 DNH_INTEROP_API void Stg_SetPaused(int32_t paused);
 DNH_INTEROP_API int32_t Stg_GetPaused();
-DNH_INTEROP_API int32_t Stg_Player_GetState(int32_t handle); // StgPlayerObject::STATE_NORMAL/HIT/DOWN/END
+DNH_INTEROP_API int32_t Stg_Player_GetState(int32_t handle); // stage::PlayerObject::STATE_NORMAL/HIT/DOWN/END
 // A continue: the player gets `life` lives and, if it was out, comes back as after any lost life (with the PlayerRebirth event).
 // 0 when there is no such player.
 DNH_INTEROP_API int32_t Stg_Player_Continue(int32_t handle, double life);
@@ -234,10 +234,10 @@ DNH_INTEROP_API int32_t Stg_Input_GetVirtualKeyState(int32_t key);
 // built-in types itself.
 DNH_INTEROP_API int32_t Stg_LoadItemData(const char *pathUtf8);
 
-// itemType matches danmakufu::ItemType's own encoding (Stg/StgItem.hpp) - not a small,
+// itemType matches danmakufu::stage::ItemType's own encoding (Stage/Item.hpp) - not a small,
 // contiguous enum (e.g. OneUp = -256*256), so the managed side mirrors the exact native values
 // rather than remapping them. How each looks, moves and scores is in game/resource/stg/DefaultItems.toml.
-// ItemType::ScoreText makes an item without a picture, as in the original (Stg_CreateItemScore makes the number).
+// stage::ItemType::ScoreText makes an item without a picture, as in the original (Stg_CreateItemScore makes the number).
 DNH_INTEROP_API int32_t Stg_CreateItemA1(int32_t itemType, float x, float y, int64_t score);
 
 // Custom-graphic item - imageId indexes the sheet loaded via
@@ -257,7 +257,7 @@ DNH_INTEROP_API void Stg_Item_SetRenderScoreEnable(int32_t handle, int32_t enabl
 // makes its own on the shot-deleted event).
 DNH_INTEROP_API void Stg_SetDefaultBonusItemEnable(int32_t enable);
 
-// Which item a shot that is cleared into an item leaves from now on: a block of a loaded item sheet, or a built-in ItemType (Bonus at
+// Which item a shot that is cleared into an item leaves from now on: a block of a loaded item sheet, or a built-in stage::ItemType (Bonus at
 // first). 1 if there is such an item, 0 (and no change) if not or if no stage is active.
 DNH_INTEROP_API int32_t Stg_SetBonusItem(int32_t id);
 
@@ -266,12 +266,12 @@ DNH_INTEROP_API void Stg_Item_SetScale(int32_t handle, float scale);
 DNH_INTEROP_API void Stg_Item_SetAngleZ(int32_t handle, float degrees);
 DNH_INTEROP_API void Stg_Item_MoveToPlayer(int32_t handle);
 
-// A floating score popup (StgItemObject_ScoreText) - not collectible, fades and deletes itself
-// after 30 frames (matches StgItemObject_ScoreText::Work(), Stg/StgItem.cpp).
+// A floating score popup (stage::ScoreTextItem) - not collectible, fades and deletes itself
+// after 30 frames (matches stage::ScoreTextItem::Work(), Stage/Item.cpp).
 DNH_INTEROP_API int32_t Stg_CreateItemScore(int64_t score, float x, float y);
 
-// --- Generic movement (any StgMoveObject handle - shots/items/enemies; Player drives its own
-// movement from keyboard input instead, see StgHarness::tick()) ---
+// --- Generic movement (any stage::MoveObject handle - shots/items/enemies; Player drives its own
+// movement from keyboard input instead, see stage::StageWorld::tick()) ---
 // angleDegrees matches the old script API's own convention (0 = +X, increasing clockwise).
 // Obj_GetType (a TypeObject: see Enums.ObjectType) and Obj_GetExistFrame (the frames the object has lived) of a stage object.
 DNH_INTEROP_API int32_t Stg_Object_GetType(int32_t handle);
@@ -281,8 +281,8 @@ DNH_INTEROP_API void Stg_Object_SetDirectionAngle(int32_t handle, double angleDe
 DNH_INTEROP_API double Stg_Object_GetSpeed(int32_t handle);
 
 // --- Enemy (ObjEnemy) ---
-// isBoss selects StgEnemyBossObject vs plain StgEnemyObject (only affects typeObject_/cloning
-// semantics - both use identical Work()/Intersect()/rendering). StgEnemyObject is a
+// isBoss selects stage::EnemyBossObject vs plain stage::EnemyObject (only affects typeObject_/cloning
+// semantics - both use identical Work()/Intersect()/rendering). stage::EnemyObject is a
 // script::SpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/SetDestRect all work
 // on its handle too. life_ defaults to 0 (matches the native ctor) - call Stg_Enemy_SetLife
 // right after creation. An enemy has no hitbox at all until a Stg_Enemy_AddCollider* call
@@ -609,7 +609,7 @@ DNH_INTEROP_API void Stg_PatternShot_SetShootRadius(int32_t handle, float radius
 DNH_INTEROP_API void Stg_PatternShot_SetDelay(int32_t handle, int32_t delay);
 DNH_INTEROP_API void Stg_PatternShot_SetGraphic(int32_t handle, int32_t shotDataId);
 DNH_INTEROP_API void Stg_PatternShot_SetLaserParameter(int32_t handle, int32_t width, int32_t length);
-// Transforms: `type` is StgShotPatternTransform::TRANSFORM_*, params up to 8 doubles.
+// Transforms: `type` is stage::ShotPatternTransform::TRANSFORM_*, params up to 8 doubles.
 DNH_INTEROP_API void Stg_PatternShot_AddTransform(int32_t handle, int32_t type, const double *params, int32_t count);
 DNH_INTEROP_API void Stg_PatternShot_SetTransform(
   int32_t handle, int32_t slot, int32_t type, const double *params, int32_t count
@@ -661,10 +661,10 @@ DNH_INTEROP_API int32_t Stg_Enemy_GetShotHitCount(int32_t handle);
 
 // --- Item objects (ObjItem_*) ---
 // ObjItem_SetItemID: the picture of the item data sheet a User item shows. ObjItem_GetInfo(INFO_ITEM_TYPE): that picture for a User
-// item, the Enums.ItemType for a built-in one.
+// item, the Enums.stage::ItemType for a built-in one.
 DNH_INTEROP_API void Stg_Item_SetImageId(int32_t handle, int32_t imageId);
 DNH_INTEROP_API int32_t Stg_Item_GetImageId(int32_t handle);
-// ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, StgMovePattern_Item::ItemMoveType (0 none,
+// ObjItem_SetDefinedMovePatternA1 / GetInfo(INFO_ITEM_MOVE_TYPE): how the item moves, stage::ItemPattern::ItemMoveType (0 none,
 // 1 to a point, 2 down, 3 to the player, 4 as score text).
 DNH_INTEROP_API void Stg_Item_SetMoveType(int32_t handle, int32_t moveType);
 DNH_INTEROP_API int32_t Stg_Item_GetMoveType(int32_t handle);
@@ -706,7 +706,7 @@ DNH_INTEROP_API double Stg_GetLastFrameUpdateMs();
 DNH_INTEROP_API double Stg_GetLastFrameRenderMs();
 
 //****************************************************************************
-// Stage events (StgEvents.hpp)
+// Stage events (Events.hpp)
 //****************************************************************************
 // Moves up to `capacity` pending events (oldest first) into `buffer`; returns how many. Call once per frame.
-DNH_INTEROP_API int32_t Stg_DrainEvents(StgEvent *buffer, int32_t capacity);
+DNH_INTEROP_API int32_t Stg_DrainEvents(danmakufu::stage::Event *buffer, int32_t capacity);

@@ -40,7 +40,7 @@ public:
   void tick();
 
   // See IScriptBackend::decidePlayer. A backend without a stage leaves the cost as it is.
-  [[nodiscard]] double decidePlayer(PlayerDecision decision);
+  [[nodiscard]] double decidePlayer(stage::PlayerDecision decision);
 
   [[nodiscard]] int32_t loadScript(const ScriptRef &script, const ScriptRef &player = {});
 

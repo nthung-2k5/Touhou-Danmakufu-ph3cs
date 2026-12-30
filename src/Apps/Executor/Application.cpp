@@ -19,7 +19,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Scene/PackageLaunchScene.hpp"
-#include "Stg/StgCollisionDebug.hpp"
+#include "Stage/CollisionDebug.hpp"
 #include "Scene/ReplayTestScene.hpp"
 #include "Scene/Scene.hpp"
 #include "Scene/ScriptCatalog.hpp"
@@ -149,8 +149,8 @@ bool Application::initialize() {
 
   // --replay-test: a headless regression run (no log window, no vsync wait, as fast as the machine allows)
   const auto replayTest = parseReplayTestOptions(args());
-  CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
-  danmakufu::stg::ProgramCatalog::parseOptions(args()); // --replay-ignore-program-hash
+  stage::CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
+  danmakufu::stage::ProgramCatalog::parseOptions(args()); // --replay-ignore-program-hash
   const Vec<String> missingScriptDirectories = parseScriptDirectories(args()); // --script-dir (logged once the log is up)
 
   auto &config = DnhConfiguration::instance();

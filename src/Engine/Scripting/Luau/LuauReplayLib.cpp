@@ -1,7 +1,7 @@
 #include "Scripting/Luau/LuauStage.hpp"
 
 #include "ScriptCore/ReplayFile.hpp"
-#include "Stg/StgProgram.hpp"
+#include "Stage/ProgramRunner.hpp"
 
 #include <format>
 
@@ -271,7 +271,7 @@ int replayCheckPrograms(lua_State *L) {
   const ReplayFile &file = checkFile(L, 1);
   for (usize i = 0; i < file.stages.size(); ++i) {
     const String why =
-      danmakufu::stg::programCatalog().checkReplay(file.stages[i].programs, std::format("stage {}", i + 1), false);
+      danmakufu::stage::programCatalog().checkReplay(file.stages[i].programs, std::format("stage {}", i + 1), false);
     if (!why.empty()) {
       lua_pushlstring(L, why.data(), why.size());
       return 1;

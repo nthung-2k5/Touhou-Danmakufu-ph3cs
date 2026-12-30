@@ -11,7 +11,7 @@
 #include "Core/Path.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
-#include "Stg/MouseSteering.hpp"
+#include "Stage/MouseSteering.hpp"
 #include "Scripting/ScriptHost.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Scene/PackageLaunchScene.hpp"

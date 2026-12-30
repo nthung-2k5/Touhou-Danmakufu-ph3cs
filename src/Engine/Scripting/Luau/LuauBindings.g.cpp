@@ -4190,7 +4190,7 @@ static int l_Stg_GetLastFrameRenderMs(lua_State *L) {
 static int l_Stg_DrainEvents(lua_State *L) {
   const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
   const usize capacityUnits = luau::clampBuffer(capacity, 65536);
-  std::vector<StgEvent> buffer(capacityUnits * 1);
+  std::vector<danmakufu::stage::Event> buffer(capacityUnits * 1);
   const int32_t result = Stg_DrainEvents(buffer.data(), static_cast<int32_t>(capacityUnits));
   luau::pushEvents(L, buffer, static_cast<usize>(result) * 1);
   return 1;

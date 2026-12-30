@@ -6,7 +6,7 @@
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Scripting/ScriptHost.hpp"
-#include "Stg/StgStageController.hpp"
+#include "Stage/StageController.hpp"
 
 #include <charconv>
 #include <iostream>
@@ -90,9 +90,9 @@ void ReplayTestScene::finish() {
 // Before the stage's frame, so no hit of this frame counts. (Scripts see the player as invincible too: a player script that
 // draws something while it is, draws it all along.)
 void ReplayTestScene::keepPlayerInvincible() {
-  StgStageController *stage = engine().scriptWorld().stage();
+  stage::StageController *stage = engine().scriptWorld().stage();
   if (!stage) return;
-  if (Rc<StgPlayerObject> player = stage->GetPlayerObject()) {
+  if (Rc<stage::PlayerObject> player = stage->GetPlayerObject()) {
     if (player->GetInvincibilityFrame() < 2) player->SetInvincibilityFrame(2);
   }
 }

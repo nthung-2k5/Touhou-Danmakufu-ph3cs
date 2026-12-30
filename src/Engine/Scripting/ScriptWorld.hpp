@@ -2,8 +2,8 @@
 
 #include "Scripting/Interop/AudioInterop.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
-#include "Stg/StgHarness.hpp"
-#include "Stg/StgProgram.hpp"
+#include "Stage/StageWorld.hpp"
+#include "Stage/ProgramRunner.hpp"
 
 namespace danmakufu {
 //****************************************************************************
@@ -16,8 +16,8 @@ namespace danmakufu {
 class ScriptWorld final {
   friend class Engine; // the one owner: engine().scriptWorld()
 
-  stg::ProgramCatalog mPrograms; // before the stage: its shots point into the compiled programs
-  StgHarness mHarness;
+  stage::ProgramCatalog mPrograms; // before the stage: its shots point into the compiled programs
+  stage::StageWorld mHarness;
   ScriptObjectRegistry mObjects;
   SoundRegistry mSounds;
   ResourceScope mActiveScope{ResourceScope::Package};
@@ -45,17 +45,17 @@ public:
   // objects own GPU buffers) and before the asset managers (the sound players hold the audio manager's tracks).
   ~ScriptWorld();
 
-  StgHarness &harness() { return mHarness; }
+  stage::StageWorld &harness() { return mHarness; }
 
   // The running stage, or null before initialize().
-  StgStageController *stage() { return mHarness.stage(); }
+  stage::StageController *stage() { return mHarness.stage(); }
 
   ScriptObjectRegistry &objects() { return mObjects; }
 
   SoundRegistry &sounds() { return mSounds; }
 
   // The bullet programs the scripts loaded and the style names they use; kept across stages
-  stg::ProgramCatalog &programs() { return mPrograms; }
+  stage::ProgramCatalog &programs() { return mPrograms; }
 
   // Makes the stage. Idempotent.
   void initialize() { mHarness.initialize(); }

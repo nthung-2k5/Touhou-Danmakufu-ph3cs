@@ -4,7 +4,9 @@
 #include "ScriptCore/StageRunner.hpp"
 #include "ScriptLuau/LuauRuntime.hpp"
 
-struct PlayerDecision; // Stg/StgEvents.hpp
+namespace danmakufu::stage {
+struct PlayerDecision; // Stage/Events.hpp
+}
 
 namespace danmakufu {
 // What starts a stage.
@@ -92,7 +94,7 @@ public:
   void applyCarry();
 
   // Asks the framework (its decidePlayer), which asks the listeners of @std/events; see IScriptBackend::decidePlayer.
-  [[nodiscard]] double decidePlayer(const PlayerDecision &decision);
+  [[nodiscard]] double decidePlayer(const stage::PlayerDecision &decision);
 
   // True while listeners are being asked: the engine is in the middle of the stage's frame, so the stage cannot be torn down.
   [[nodiscard]] static bool isDeciding() { return sDeciding > 0; }

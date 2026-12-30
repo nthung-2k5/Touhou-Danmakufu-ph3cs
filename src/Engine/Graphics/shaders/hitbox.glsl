@@ -1,4 +1,4 @@
-// hitbox.glsl - built-in shader for the hitbox debug display (StgIntersectionManager). One instanced quad per hit area, each a
+// hitbox.glsl - built-in shader for the hitbox debug display (IntersectionManager). One instanced quad per hit area, each a
 // box with half extents, turned to an axis, plus a corner radius: a circle (no box), a rectangle (no radius), and a capsule or
 // rounded rectangle in between. See sprite2d.glsl for the binding/location contract.
 //

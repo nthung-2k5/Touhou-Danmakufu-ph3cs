@@ -324,7 +324,7 @@ public class AssetsGeneratorTests
         Assert.DoesNotContain("int Lost", run.Source);
     }
 
-    // tests/sheets: the same files go through the engine's reader (tests/native/StgSheetTest.cpp)
+    // tests/sheets: the same files go through the engine's reader (tests/native/SheetTest.cpp)
     private static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
 
     [Fact]

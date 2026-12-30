@@ -3,7 +3,7 @@
 #include "File/FileManager.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
-#include "Stg/MouseSteering.hpp"
+#include "Stage/MouseSteering.hpp"
 #include "Scene/Scene.hpp"
 #include "DebugUi/ScriptErrorOverlay.hpp"
 #include "Scripting/ScriptHost.hpp"

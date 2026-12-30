@@ -205,7 +205,7 @@ public:
 
   GETTER(viewportRect, mViewportRect)
 
-  // The STG frame on screen (set by StgStageInformation::SetStgFrameRect); defaults to the whole render area.
+  // The STG frame on screen (set by stage::StageInfo::SetStgFrameRect); defaults to the whole render area.
   void worldViewport(int x, int y, int width, int height);
   const mat4 &worldViewportMatrix() const { return mWorldViewportMatrix; }
   // Content inside the stage frame is drawn shifted by this many pixels (screen shake); the frame itself stays put.

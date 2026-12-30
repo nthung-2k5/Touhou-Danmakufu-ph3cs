@@ -49,7 +49,7 @@ internal enum StageObjectKind : ushort
     Item,
 }
 
-/// <summary>One record of the native event queue. Mirrors StgEvent (Stg/StgEvents.hpp) field for field.</summary>
+/// <summary>One record of the native event queue. Mirrors StgEvent (Stage/Events.hpp) field for field.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct StgEvent
 {
@@ -79,7 +79,7 @@ internal static class ScriptCall
     }
 }
 
-/// <summary>The native stage's event queue (Stg/StgEvents.hpp).</summary>
+/// <summary>The native stage's event queue (Stage/Events.hpp).</summary>
 internal static partial class StageEvents
 {
     /// <summary>Moves up to <paramref name="buffer"/>.Length pending events (oldest first) into it; returns how many.</summary>

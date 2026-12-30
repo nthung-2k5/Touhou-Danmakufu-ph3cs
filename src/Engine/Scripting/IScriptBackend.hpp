@@ -1,6 +1,8 @@
 #pragma once
 
-struct PlayerDecision; // Stg/StgEvents.hpp
+namespace danmakufu::stage {
+struct PlayerDecision; // Stage/Events.hpp
+}
 
 namespace danmakufu {
 // Names one script: the file that holds it and, inside that file, which script to run. For the Luau backend that is a .lua file and an
@@ -46,8 +48,8 @@ public:
   virtual void tick() = 0;
 
   // Asks the scripts of the running stage about something that is about to happen to the player, and waits for the answer: what
-  // it costs, or PlayerDecision::CANCELLED. Called in the middle of the stage's frame, or inside a script's own call.
-  [[nodiscard]] virtual double decidePlayer(const PlayerDecision &decision) = 0;
+  // it costs, or stage::PlayerDecision::CANCELLED. Called in the middle of the stage's frame, or inside a script's own call.
+  [[nodiscard]] virtual double decidePlayer(const stage::PlayerDecision &decision) = 0;
 
   // Loads `script` and starts it. Stage scripts get `player` as their player script (empty = the default player).
   // Returns a handle > 0, or 0 on failure.

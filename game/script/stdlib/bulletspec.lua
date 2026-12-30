@@ -1,6 +1,6 @@
 -- (internal) Turns a bullet description { style, delay?, shape?, motion, owner?, program?, uniforms?, group? } into the flat array
 -- the engine reads
--- (Stg/StgFire.hpp). Used by Shot.fire and obj:emit.
+-- (Stage/Fire.hpp). Used by Shot.fire and obj:emit.
 local Motion = require("@std/motion")
 local Shape = require("@std/shape")
 local Style = require("@std/style")

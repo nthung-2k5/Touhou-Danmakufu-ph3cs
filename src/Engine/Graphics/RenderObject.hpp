@@ -369,7 +369,7 @@ protected:
 //****************************************************************************
 // QuadBatch2D
 //	Many placed quads drawn with one draw call, filled by the engine rather than
-//	by a script (StgShotManager: one quad per bullet). Each quad is a Sprite2D
+//	by a script (stage::ShotManager: one quad per bullet). Each quad is a Sprite2D
 //	with its transform and colour already applied to the vertices, so the
 //	batch's own transform stays the identity and its colour white. Indices are
 //	16-bit, so a batch holds at most MAX_QUADS quads.

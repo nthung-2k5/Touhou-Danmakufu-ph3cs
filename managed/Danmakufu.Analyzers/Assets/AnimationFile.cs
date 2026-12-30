@@ -6,7 +6,7 @@ namespace Danmakufu.Analyzers.Assets;
 
 /// <summary>
 /// What a sprite animation file (.anim) gives a script: its clip names and the names of the values its rules read that the
-/// script sets. Parsed by the rules of AnimationAsset::parse (src/Engine/Stg/StgAnimation.cpp), so a file the engine
+/// script sets. Parsed by the rules of AnimationAsset::parse (src/Engine/Stage/Animation.cpp), so a file the engine
 /// refuses is reported here with the same line and reason.
 /// </summary>
 internal sealed record AnimationFile(
@@ -17,7 +17,7 @@ internal sealed record AnimationFile(
     string? Error,
     int ErrorLine)
 {
-    // The values the stage gives every object itself (StgAnimation.cpp, the rule evaluation)
+    // The values the stage gives every object itself (Animation.cpp, the rule evaluation)
     private static readonly HashSet<string> Builtin = new(StringComparer.Ordinal) { "speed", "angle", "vx", "vy" };
 
     private static readonly HashSet<string> Keys = new(StringComparer.Ordinal)

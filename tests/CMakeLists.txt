@@ -43,10 +43,10 @@ add_executable(DnhTests
     native/StageTraceTest.cpp
     native/StdlibCommonDataTest.cpp
     native/StdlibFlowTest.cpp
-    native/StgAnimationTest.cpp
-    native/StgFireTest.cpp
-    native/StgProgramReplayTest.cpp
-    native/StgSheetTest.cpp
+    native/AnimationTest.cpp
+    native/FireTest.cpp
+    native/ProgramReplayTest.cpp
+    native/SheetTest.cpp
     native/StdlibMathTest.cpp
     native/StdlibStagesTest.cpp
     native/StdlibTweenTest.cpp

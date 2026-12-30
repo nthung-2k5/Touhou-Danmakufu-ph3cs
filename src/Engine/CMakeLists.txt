@@ -151,39 +151,39 @@ add_library(DnhEngine STATIC
     Scripting/Luau/LuauStage.cpp
     Scripting/Luau/LuauStage.hpp
 
-    Stg/MouseSteering.cpp
-    Stg/MouseSteering.hpp
-    Stg/StgAnimation.cpp
-    Stg/StgAnimation.hpp
-    Stg/StgCollisionDebug.cpp
-    Stg/StgCollisionDebug.hpp
-    Stg/StgCommon.cpp
-    Stg/StgCommon.hpp
-    Stg/StgEnemy.cpp
-    Stg/StgEnemy.hpp
-    Stg/StgEvents.hpp
-    Stg/StgFire.cpp
-    Stg/StgFire.hpp
-    Stg/StgHarness.cpp
-    Stg/StgHarness.hpp
-    Stg/StgIntersection.cpp
-    Stg/StgIntersection.hpp
-    Stg/StgItem.cpp
-    Stg/StgItem.hpp
-    Stg/StgItemKind.hpp
-    Stg/StgObjectBase.hpp
-    Stg/StgObjectManager.cpp
-    Stg/StgObjectManager.hpp
-    Stg/StgPlayer.cpp
-    Stg/StgPlayer.hpp
-    Stg/StgProgram.cpp
-    Stg/StgProgram.hpp
-    Stg/StgSheet.cpp
-    Stg/StgSheet.hpp
-    Stg/StgShot.cpp
-    Stg/StgShot.hpp
-    Stg/StgStageController.cpp
-    Stg/StgStageController.hpp
+    Stage/Animation.cpp
+    Stage/Animation.hpp
+    Stage/CollisionDebug.cpp
+    Stage/CollisionDebug.hpp
+    Stage/Enemy.cpp
+    Stage/Enemy.hpp
+    Stage/Events.hpp
+    Stage/Fire.cpp
+    Stage/Fire.hpp
+    Stage/Intersection.cpp
+    Stage/Intersection.hpp
+    Stage/Item.cpp
+    Stage/Item.hpp
+    Stage/ItemKind.hpp
+    Stage/MouseSteering.cpp
+    Stage/MouseSteering.hpp
+    Stage/Movement.cpp
+    Stage/Movement.hpp
+    Stage/ObjectManager.cpp
+    Stage/ObjectManager.hpp
+    Stage/Player.cpp
+    Stage/Player.hpp
+    Stage/ProgramRunner.cpp
+    Stage/ProgramRunner.hpp
+    Stage/SheetReader.cpp
+    Stage/SheetReader.hpp
+    Stage/Shot.cpp
+    Stage/Shot.hpp
+    Stage/StageController.cpp
+    Stage/StageController.hpp
+    Stage/StageObject.hpp
+    Stage/StageWorld.cpp
+    Stage/StageWorld.hpp
 
     Text/MarkupParser.hpp
     Text/Text.cpp
@@ -234,7 +234,7 @@ target_link_libraries(DnhEngine PUBLIC
     ctre::ctre
     assimp::assimp
   PRIVATE
-    tomlplusplus::tomlplusplus # the shot and item sheets (Stg/StgSheet.cpp)
+    tomlplusplus::tomlplusplus # the shot and item sheets (Stage/SheetReader.cpp)
 )
 
 target_optimize_binary(DnhEngine)

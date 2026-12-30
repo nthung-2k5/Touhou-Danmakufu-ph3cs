@@ -9,8 +9,8 @@
 #include "ScriptLuau/LuauCatalog.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Scripting/Interop/StgInterop.hpp"
-#include "Stg/StgEvents.hpp"
-#include "Stg/StgProgram.hpp"
+#include "Stage/Events.hpp"
+#include "Stage/ProgramRunner.hpp"
 
 #include <format>
 
@@ -23,7 +23,7 @@
 using namespace danmakufu;
 
 namespace {
-constexpr int32_t PLAYER_STATE_END = 3; // StgPlayerObject::STATE_END
+constexpr int32_t PLAYER_STATE_END = 3; // stage::PlayerObject::STATE_END
 constexpr int32_t REPLAY_OFF = 0;
 constexpr int32_t REPLAY_RECORD = 1;
 constexpr int32_t REPLAY_PLAY = 2;
@@ -102,7 +102,7 @@ Box<LuauStage> LuauStage::start(LuauRuntime &runtime, LuauStageParams params) {
   StageReplay *replay = stage->mReplay;
   // A replay whose bullet programs changed would drift: refused before anything starts
   if (replay && replay->isRecorded()) {
-    if (!danmakufu::stg::programCatalog().checkReplay(replay->programs, std::format("stage {}", stage->mScriptName), true).empty()) {
+    if (!danmakufu::stage::programCatalog().checkReplay(replay->programs, std::format("stage {}", stage->mScriptName), true).empty()) {
       return nullptr;
     }
   }
@@ -159,7 +159,7 @@ void LuauStage::tick() {
   if (mPauseMenu) mPauseMenu->tick(); // not part of the stage's frames: it runs while the stage is held
 }
 
-double LuauStage::decidePlayer(const PlayerDecision &decision) {
+double LuauStage::decidePlayer(const stage::PlayerDecision &decision) {
   if (!mFramework) return decision.cost; // still loading: nothing listens yet
 
   const double arguments[] = {
@@ -270,7 +270,7 @@ void LuauStage::replayStop() {
   Stg_Replay_Start(REPLAY_OFF, nullptr, 0);
 }
 
-Option<String> LuauStage::replayPrograms() const { return danmakufu::stg::programCatalog().replayRecord(); }
+Option<String> LuauStage::replayPrograms() const { return danmakufu::stage::programCatalog().replayRecord(); }
 
 Vec<u32> LuauStage::replayRecorded() const {
   Vec<u32> keys(static_cast<usize>(std::max(Stg_Replay_GetFrameCount(), 0)));

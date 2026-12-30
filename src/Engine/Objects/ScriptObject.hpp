@@ -442,8 +442,8 @@ public:
 //	transform isn't a frame stale) and appends it. Because the vertex buffer already holds
 //	absolute positions, SetRenderState() is overridden to skip the generic position_/angle_/
 //	scale_/relativeMatrix transform sync entirely (it would double-apply on top of what's
-//	already baked into the points) - mirrors StgCurveLaserObject's identical precedent
-//	(Stg/StgShot.cpp).
+//	already baked into the points) - mirrors stage::CurveLaserObject's identical precedent
+//	(Stage/Shot.cpp).
 //****************************************************************************
 class TrajectoryObject3D : public PrimitiveObject {
 protected:
@@ -536,7 +536,7 @@ public:
 //	geometry (SetMesh() copies vertex/index data out of the shared, cached Mesh asset) -
 //	RenderObject instances carry per-instance transform/material state that would corrupt across
 //	instances if the same buckets were enqueued by two different script objects sharing one
-//	Mesh (the bug StgItemManager's SpriteList2D once had). No per-object
+//	Mesh (the bug stage::ItemManager's SpriteList2D once had). No per-object
 //	mRenderObject (stays null, like TextObject) - Render() enqueues every owned instance
 //	directly instead of going through the generic single-object base-class path.
 //

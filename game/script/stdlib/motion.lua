@@ -11,7 +11,7 @@ local Rng = require("@std/rng")
 local Motion = {}
 Motion.__index = Motion
 
--- Kinds, as the engine numbers them (Stg/StgFire.hpp)
+-- Kinds, as the engine numbers them (Stage/Fire.hpp)
 local LINEAR, ACCEL, RESET, CHANGE = 0, 1, 2, 3
 -- The cap that means none (StgObject.UNCAPPED)
 local UNCAPPED = 0x1000000
@@ -105,7 +105,7 @@ local function pushOne(out, motion, frame)
   pushValue(out, rawget(motion, "spin"))
 end
 
--- (internal) Appends the motion to a bullet description (Stg/StgFire.hpp's layout).
+-- (internal) Appends the motion to a bullet description (Stage/Fire.hpp's layout).
 function Motion:_encode(out)
   pushOne(out, self, 0)
   for _, change in ipairs(self.changes) do pushOne(out, change, change.frame) end

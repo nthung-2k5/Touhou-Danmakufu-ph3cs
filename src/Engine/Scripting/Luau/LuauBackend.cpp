@@ -8,7 +8,7 @@
 #include "Scripting/Interop/StgInterop.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
-#include "Stg/StgEvents.hpp"
+#include "Stage/Events.hpp"
 
 using namespace danmakufu;
 
@@ -73,7 +73,7 @@ void LuauBackend::tick() {
   }
 }
 
-double LuauBackend::decidePlayer(const PlayerDecision &decision) {
+double LuauBackend::decidePlayer(const stage::PlayerDecision &decision) {
   LuauStage *stage = LuauStage::current();
   return stage ? stage->decidePlayer(decision) : decision.cost;
 }
