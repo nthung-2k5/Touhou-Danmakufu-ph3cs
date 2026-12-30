@@ -185,13 +185,20 @@ function BossScene:originalTimerFrames() return self._active and self._active.or
 -- Whole seconds left (INFO_TIMER).
 function BossScene:timerSeconds() return math.floor(self:timerFrames() / StandardFps) end
 
--- The bonus the spell is worth right now (it shrinks with the clock unless durable).
+-- Whether the step's time is up. A step without a time limit has all the time there is.
+function BossScene:isTimedOut()
+  local active = self._active
+  return active ~= nil and active.timer <= 0 and (active.originalTimer > 0 or active.ranOut)
+end
+
+-- The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus, also when
+-- setTimer gave the step more time than it began with.
 function BossScene:spellScore()
   local active = self._active
   if not active then return 0 end
   local score = active.step.spellScore
   if not active.step.isDurable and active.originalTimer > 0 then
-    score = Types.truncate(score * (active.timer / active.originalTimer))
+    score = Types.truncate(score * math.min(active.timer / active.originalTimer, 1))
   end
   return score
 end
@@ -316,7 +323,10 @@ function BossScene:_work()
   local zeroTimer = false
   if current.timer > 0 then
     current.timer = current.timer - 1
-    if current.timer == 0 then zeroTimer = true end
+    if current.timer == 0 then
+      zeroTimer = true
+      current.ranOut = true
+    end
   end
 
   local endLastSpell = current.step.isLastSpell and State.playerShootdowns > current.shootdownsAtStart
@@ -342,7 +352,7 @@ function BossScene:_work()
 
   local result = { step = current.step, spell = current.spell, captured = false, bonus = 0 }
   if current.spell then
-    local captured = (current.step.isDurable or current.timer > 0)
+    local captured = (current.step.isDurable or not self:isTimedOut())
       and State.playerShootdowns == current.shootdownsAtStart
       and State.playerBombs == current.bombsAtStart
     if captured then
@@ -410,6 +420,7 @@ function BossScene:_nextStep()
     timer = timer,
     originalTimer = timer,
     spell = false,
+    ranOut = false, -- the timer reached 0
     readyNext = false,
     shootdownsAtStart = State.playerShootdowns,
     bombsAtStart = State.playerBombs,

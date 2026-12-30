@@ -120,6 +120,7 @@ public sealed class BossScene
         public int Timer;
         public required List<(float X, float Y)> LastPositions; // where each boss was last seen (a deleted boss can't be asked)
         public int OriginalTimer;
+        public bool RanOut; // the timer reached 0
         public bool Spell;
         public bool ReadyNext;
         public int ShootdownsAtStart;
@@ -196,14 +197,19 @@ public sealed class BossScene
     /// <summary>Whole seconds left (INFO_TIMER).</summary>
     public int TimerSeconds => TimerFrames / StandardFps;
 
-    /// <summary>The bonus the spell is worth right now (it shrinks with the clock unless durable).</summary>
+    /// <summary>Whether the active step's time is up. Never true for a step without a time limit.</summary>
+    public bool IsTimedOut => _active is { Timer: <= 0 } active && (active.OriginalTimer > 0 || active.RanOut);
+
+    /// <summary>
+    /// The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus.
+    /// </summary>
     public long SpellScore
     {
         get
         {
             if (_active is null) return 0;
             long score = _active.Step.SpellScore;
-            if (!_active.Step.IsDurable && _active.OriginalTimer > 0) score = (long)(score * ((double)_active.Timer / _active.OriginalTimer));
+            if (!_active.Step.IsDurable && _active.OriginalTimer > 0) score = (long)(score * Math.Min((double)_active.Timer / _active.OriginalTimer, 1));
             return score;
         }
     }
@@ -304,7 +310,7 @@ public sealed class BossScene
         }
 
         bool zeroTimer = false;
-        if (cur.Timer > 0 && --cur.Timer == 0) zeroTimer = true;
+        if (cur.Timer > 0 && --cur.Timer == 0) zeroTimer = cur.RanOut = true;
 
         bool endLastSpell = cur.Step.IsLastSpell && StageFramework.PlayerShootdowns > cur.ShootdownsAtStart;
 
@@ -324,7 +330,7 @@ public sealed class BossScene
         long bonus = 0;
         if (cur.Spell)
         {
-            captured = (cur.Step.IsDurable || cur.Timer > 0)
+            captured = (cur.Step.IsDurable || !IsTimedOut)
                 && StageFramework.PlayerShootdowns == cur.ShootdownsAtStart
                 && StageFramework.PlayerBombs == cur.BombsAtStart;
             if (captured)

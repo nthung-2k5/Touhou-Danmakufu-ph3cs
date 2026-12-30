@@ -144,6 +144,7 @@ local SecondSpell = BossStep.define({ spell = true, life = 300, timer = 40, bonu
 
 - **The bonus shrinks with the clock.** Half the time left gives half of it. A durable spell (`IsDurable` / `durable = true`) keeps it whole, and can be
   captured by lasting until the timer runs out.
+- Without a time limit the bonus stays whole.
 - To begin the spell only once the boss is in place, leave `IsSpell` out and call `StartSpell()` / `self:startSpell()` then.
 - A last spell (`IsLastSpell` / `lastSpell = true`) ends when the player goes down. That still costs a life, unless the step says otherwise in its
   `Initialize` / `initialize`. The player goes down and comes back as always:

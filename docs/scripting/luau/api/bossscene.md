@@ -66,6 +66,7 @@ A boss fight: groups of steps played one after the other.
 | `disconnect` | `(self: BossScene, event: string, fn: (...any) -> ()) -> ()` |  |
 | `isActive` | `(self: BossScene) -> boolean` |  |
 | `isSpell` | `(self: BossScene) -> boolean` |  |
+| `isTimedOut` | `(self: BossScene) -> boolean` | Whether the active step's time is up. Never true for a step without a time limit. |
 | `setTimer` | `(self: BossScene, frames: number) -> ()` | Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer). |
 | `run` | `(self: BossScene) -> ()` | Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task. |
 | `[string]` | `any` |  |

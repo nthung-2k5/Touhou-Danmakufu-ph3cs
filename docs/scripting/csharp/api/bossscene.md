@@ -131,6 +131,16 @@ public bool IsSpell { get; }
 
 Whether the step being played is a spell card (INFO_IS_SPELL).
 
+<a id="bossscene-istimedout"></a>
+
+### IsTimedOut
+
+```csharp
+public bool IsTimedOut { get; }
+```
+
+Whether the active step's time is up. Never true for a step without a time limit.
+
 <a id="bossscene-originaltimerframes"></a>
 
 ### OriginalTimerFrames
@@ -189,7 +199,7 @@ How often the player was hit / used a bomb during the active step (INFO_PLAYER_S
 public long SpellScore { get; }
 ```
 
-The bonus the spell is worth right now (it shrinks with the clock unless durable).
+The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus.
 
 <a id="bossscene-timerframes"></a>
 

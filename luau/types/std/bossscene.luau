@@ -52,6 +52,8 @@ export type BossScene = {
   disconnect: (self: BossScene, event: string, fn: (...any) -> ()) -> (),
   isActive: (self: BossScene) -> boolean,
   isSpell: (self: BossScene) -> boolean,
+  --- Whether the active step's time is up. Never true for a step without a time limit.
+  isTimedOut: (self: BossScene) -> boolean,
   --- Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer).
   setTimer: (self: BossScene, frames: number) -> (),
   --- Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task.
