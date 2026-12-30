@@ -42,7 +42,7 @@ Set them in the `.csproj`, or for one command with `-p:Name=value`.
 | --- | --- | --- |
 | `DanmakufuEngineDir` | empty: looked up | the engine's folder, absolute or relative to the project |
 | `DanmakufuEngineExecutable` | `<DanmakufuEngineDir>/<DanmakufuEngineName>` | the executable itself |
-| `DanmakufuEngineName` | `th_dnh_ph3sx` | its name, without `.exe` |
+| `DanmakufuEngineName` | `th_dnh_ph3cs` | its name, without `.exe` |
 | `DanmakufuEngineRegistration` | `ph3cs/engine.txt` in the user's profile | the file where the engine started last wrote its path |
 | `DanmakufuWarnNoEngine` | `true` | `false` turns DMK0001 off |
 | `DanmakufuDeployDir` | `<engine>/script/<AssemblyName>/` | where `DanmakufuDeploy` copies to |

@@ -34,7 +34,7 @@
   -->
   <PropertyGroup>
     <_DanmakufuExeSuffix Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_DanmakufuExeSuffix>
-    <DanmakufuEngineName Condition="'$(DanmakufuEngineName)' == ''">th_dnh_ph3sx</DanmakufuEngineName>
+    <DanmakufuEngineName Condition="'$(DanmakufuEngineName)' == ''">th_dnh_ph3cs</DanmakufuEngineName>
 
     <_DanmakufuEngineFrom Condition="'$(DanmakufuEngineDir)' != ''">DanmakufuEngineDir</_DanmakufuEngineFrom>
     <_DanmakufuEngineFrom Condition="'$(_DanmakufuEngineFrom)' == '' and '$(DANMAKUFU_ENGINE)' != ''">the DANMAKUFU_ENGINE environment variable</_DanmakufuEngineFrom>

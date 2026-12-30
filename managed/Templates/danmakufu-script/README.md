@@ -47,7 +47,7 @@ Open this folder (the C# Dev Kit finds `MyScript.slnx`). With the C# Dev Kit (or
 ### JetBrains Rider
 
 Open `MyScript.csproj`. The launch profile **Danmakufu engine** (`Properties/launchSettings.json`) runs the project, which starts the
-engine as `dotnet run` does. To debug, **Run | Attach to Process...** and pick `th_dnh_ph3sx.exe` (select the .NET Core / CoreCLR
+engine as `dotnet run` does. To debug, **Run | Attach to Process...** and pick `th_dnh_ph3cs.exe` (select the .NET Core / CoreCLR
 debugger when asked); breakpoints in your script bind through the `.pdb`.
 
 ## What is where

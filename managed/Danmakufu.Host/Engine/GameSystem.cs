@@ -82,7 +82,7 @@ public static class GameSystem
         Texture.Save("", path, rect, format);
 
     /// <summary>
-    /// What was written after <c>--</c> on the engine's command line, for the game's own use: <c>th_dnh_ph3sx -- stage=2 debug</c> gives
+    /// What was written after <c>--</c> on the engine's command line, for the game's own use: <c>th_dnh_ph3cs -- stage=2 debug</c> gives
     /// "stage=2" and "debug". Empty without any. Not for a stage: its replay does not know them, so read them in the package and give the
     /// stage what it needs through <c>carry</c> or <c>carryAreas</c>.
     /// </summary>

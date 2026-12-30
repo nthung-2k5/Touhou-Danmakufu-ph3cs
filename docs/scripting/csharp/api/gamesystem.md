@@ -34,7 +34,7 @@ while (true)
 public static IReadOnlyList<string> Arguments { get; }
 ```
 
-What was written after `--` on the engine's command line, for the game's own use: `th_dnh_ph3sx -- stage=2 debug` gives "stage=2" and "debug". Empty without any. Not for a stage: its replay does not know them, so read them in the package and give the stage what it needs through `carry` or `carryAreas`.
+What was written after `--` on the engine's command line, for the game's own use: `th_dnh_ph3cs -- stage=2 debug` gives "stage=2" and "debug". Empty without any. Not for a stage: its replay does not know them, so read them in the package and give the stage what it needs through `carry` or `carryAreas`.
 
 Players can pass arguments as well: a shortcut for testing is one for them too.
 

@@ -148,7 +148,7 @@ end
 Start the engine with `--show-hitboxes`, or turn the display on while the stage runs:
 
 ```powershell
-.\th_dnh_ph3sx.exe --show-hitboxes
+.\th_dnh_ph3cs.exe --show-hitboxes
 ```
 
 ```lua

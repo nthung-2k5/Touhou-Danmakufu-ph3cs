@@ -16,7 +16,7 @@ related: [../csharp/project-setup.md, ../guides/performance.md, ../contributing/
 
 ## Summary
 
-`th_dnh_ph3sx [flags] [-- script arguments]`
+`th_dnh_ph3cs [flags] [-- script arguments]`
 
 With no flags the engine opens the title menu, or starts the package that [`th_dnh.def`](th-dnh-def.md) names. Flags may come in any order. An unknown flag is
 ignored.
@@ -53,7 +53,7 @@ What follows `--` is not for the engine. A package or a menu reads it as a list 
 `@std/engine/system` in Luau.
 
 ```powershell
-./th_dnh_ph3sx -- stage=2 debug
+./th_dnh_ph3cs -- stage=2 debug
 ```
 
 - The engine reads no flag after `--`, and scripts see nothing before it. Without a `--` the list is empty.
@@ -78,11 +78,11 @@ A value that is not a number, or 0, turns them off. `DANMAKUFU_ENGINE` is read b
 ## Example
 
 ```powershell
-th_dnh_ph3sx --replay-test tests/replays/exrumia_synthetic.rpy --script script/ExRumia/ExRumia.dll --report out.json
+th_dnh_ph3cs --replay-test tests/replays/exrumia_synthetic.rpy --script script/ExRumia/ExRumia.dll --report out.json
 ```
 
 ```powershell
-$env:DNH_PROFILE_FRAMES = 12; ./th_dnh_ph3sx --show-hitboxes
+$env:DNH_PROFILE_FRAMES = 12; ./th_dnh_ph3cs --show-hitboxes
 ```
 
 ## Errors

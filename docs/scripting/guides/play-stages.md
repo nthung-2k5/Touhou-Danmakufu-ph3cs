@@ -243,7 +243,7 @@ Stages.play(script.directory() .. "Stage1.lua", { replay = recording, carryAreas
 While you build a game you want to begin at the stage you are working on. Pass it after `--`, and read it in the package:
 
 ```powershell
-./th_dnh_ph3sx -- stage=2
+./th_dnh_ph3cs -- stage=2
 ```
 
 ```csharp

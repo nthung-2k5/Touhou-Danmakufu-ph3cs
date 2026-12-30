@@ -21,7 +21,7 @@ The repository makes three programs: the engine, a configuration tool and an arc
 
 ```mermaid
 graph TD
-  Exe["DnhExecutor<br/>(th_dnh_ph3sx)"] --> Engine[DnhEngine]
+  Exe["DnhExecutor<br/>(th_dnh_ph3cs)"] --> Engine[DnhEngine]
   Exe --> Main[DnhMain]
   Tests[DnhTests] --> Engine
   Config["DnhConfig (config)"] --> Main

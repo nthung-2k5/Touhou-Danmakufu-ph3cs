@@ -11,7 +11,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 set(GAME_VERSION_STRING "${PROJECT_VERSION}" CACHE STRING "Game version string")
 set(PROJECT_VERSION_VARIANT "100" CACHE STRING "Magic :)))")
-set(DNH_EXECUTOR_NAME "th_dnh_ph3sx" CACHE STRING "Name of the DnhExecutor executable")
+set(DNH_EXECUTOR_NAME "th_dnh_ph3cs" CACHE STRING "Name of the DnhExecutor executable")
 
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/Version.hpp.in"

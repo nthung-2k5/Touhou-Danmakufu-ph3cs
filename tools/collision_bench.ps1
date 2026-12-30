@@ -11,7 +11,7 @@
 #>
 param(
   [string]$Game = "",
-  [string]$Exe = "th_dnh_ph3sx.exe",
+  [string]$Exe = "th_dnh_ph3cs.exe",
   [int]$Frames = 660,
   [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) "dnh-collision-bench")
 )

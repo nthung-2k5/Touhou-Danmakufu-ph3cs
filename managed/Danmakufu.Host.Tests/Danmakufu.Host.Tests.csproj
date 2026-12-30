@@ -3,7 +3,7 @@
   <!--
     Unit tests for the parts of Danmakufu.Host that never cross into the native engine (task scheduler,
     script catalog, replay files). Anything that P/Invokes into the executable can't run here: those entry
-    points only resolve inside th_dnh_ph3sx.exe.
+    points only resolve inside th_dnh_ph3cs.exe.
 
     Danmakufu.Host also builds into managed/Danmakufu.Host/obj as part of the CMake build; don't run
     `dotnet test` while a CMake build is running, the two would write the same obj files.

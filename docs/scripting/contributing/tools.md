@@ -100,7 +100,7 @@ pwsh tools/collision_bench.ps1
 | Parameter | Default | |
 | --- | --- | --- |
 | `-Game` | `build/mingw-release/bin` | the game folder to test |
-| `-Exe` | `th_dnh_ph3sx.exe` | the program in it |
+| `-Exe` | `th_dnh_ph3cs.exe` | the program in it |
 | `-Frames` | 660 | how long each scene runs |
 | `-OutDir` | a folder in the temporary files | where the full numbers go |
 

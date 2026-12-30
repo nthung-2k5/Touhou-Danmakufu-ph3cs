@@ -155,7 +155,7 @@ Every setting of the SDK is an MSBuild property: set it in the `.csproj`, or for
 | --- | --- | --- |
 | `DanmakufuEngineDir` | empty: looked up as above | the engine's folder, absolute or relative to the project |
 | `DanmakufuEngineExecutable` | `<DanmakufuEngineDir>/<DanmakufuEngineName>` | the engine's executable itself, for one that is not in its own folder or has another name |
-| `DanmakufuEngineName` | `th_dnh_ph3sx` | the executable's name in that folder, without `.exe` |
+| `DanmakufuEngineName` | `th_dnh_ph3cs` | the executable's name in that folder, without `.exe` |
 | `DanmakufuEngineRegistration` | `ph3cs/engine.txt` in the user's profile, as above | the file the last engine started wrote its path into |
 | `DanmakufuWarnNoEngine` | `true` | `false` silences the `DMK0001` warning when no engine is found |
 | `DanmakufuDeployDir` | `<engine>/script/<AssemblyName>/` | where `DanmakufuDeploy` copies the output |
@@ -199,7 +199,7 @@ The `.pdb` is loaded along with the DLL, so a debugger can bind breakpoints in y
 | Editor | Build and run | Debug |
 | --- | --- | --- |
 | **VS Code** (C# Dev Kit or the C# extension) | `Ctrl+Shift+B` builds; the task **run engine** runs `dotnet run` (`.vscode/tasks.json`) | start the engine, then the launch configuration **Attach to engine** (`.vscode/launch.json`) |
-| **Rider** | the launch profile **Danmakufu engine** (`Properties/launchSettings.json`) runs the project, as `dotnet run` does | **Run > Attach to Process**, pick `th_dnh_ph3sx.exe` (CoreCLR) |
+| **Rider** | the launch profile **Danmakufu engine** (`Properties/launchSettings.json`) runs the project, as `dotnet run` does | **Run > Attach to Process**, pick `th_dnh_ph3cs.exe` (CoreCLR) |
 | **Command line** | `dotnet run` | `dotnet-dump`/`dotnet-trace` attach as to any .NET process |
 
 The template also carries an `.editorconfig` that makes a forgotten case in a `switch` over a union an error (`CS8509`) in your

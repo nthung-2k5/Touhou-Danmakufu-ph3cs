@@ -38,7 +38,7 @@ The test presets have the same names, without `msvc-x64`. They leave out tests w
 | `DNH_ENABLE_DOTNET` | bool | **`OFF`** | builds the C# backend; needs the .NET 11 SDK. **Without it the engine runs no `.dll` scripts** |
 | `DNH_BUILD_TESTS` | bool | `ON` | builds the tests and `LuauTypesCheck` |
 | `DNH_GAME_ASSETS_DIR` | path | `game-assets/` in the repository | files copied into the game folder on every build, if the folder exists when you configure |
-| `DNH_EXECUTOR_NAME` | string | `th_dnh_ph3sx` | the name of the engine's program |
+| `DNH_EXECUTOR_NAME` | string | `th_dnh_ph3cs` | the name of the engine's program |
 | `GAME_VERSION_STRING` | string | the project's version | the version shown |
 | `PROJECT_VERSION_VARIANT` | string | `100` | part of the version of `config.dat` and archives. Another value makes them unreadable for other builds |
 
@@ -69,7 +69,7 @@ All are static, except `DnhMain`.
 
 | Target | File | Goes to |
 | --- | --- | --- |
-| `DnhExecutor` | `th_dnh_ph3sx` | `<build>/bin` |
+| `DnhExecutor` | `th_dnh_ph3cs` | `<build>/bin` |
 | `DnhConfig` | `config` | `<build>/bin` |
 | `FileArchiver` | `FileArchiver` | `<build>/bin` |
 | `DnhTests` | `DnhTests` | `<build>/tests` |

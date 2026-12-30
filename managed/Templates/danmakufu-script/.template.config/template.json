@@ -48,7 +48,7 @@
       "type": "parameter",
       "datatype": "text",
       "defaultValue": "",
-      "description": "The engine's folder (the one with th_dnh_ph3sx.exe), absolute or relative to the new project; backslashes are fine. Written into the project (DanmakufuEngineDir) for `dotnet run`, and its packages/ folder into nuget.config. Optional: without it the project uses the DANMAKUFU_ENGINE environment variable or the engine started last, and restores Danmakufu.Sdk from nuget.org."
+      "description": "The engine's folder (the one with th_dnh_ph3cs.exe), absolute or relative to the new project; backslashes are fine. Written into the project (DanmakufuEngineDir) for `dotnet run`, and its packages/ folder into nuget.config. Optional: without it the project uses the DANMAKUFU_ENGINE environment variable or the engine started last, and restores Danmakufu.Sdk from nuget.org."
     },
     "isSingle": {
       "type": "computed",

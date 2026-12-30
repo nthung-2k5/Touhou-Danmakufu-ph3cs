@@ -26,7 +26,7 @@ related: [../concepts/bullet-control.md, preload-files.md]
 Set `DNH_PROFILE_FRAMES` to a number of milliseconds. Every frame that takes longer is written to the log:
 
 ```powershell
-$env:DNH_PROFILE_FRAMES = "10"; .\th_dnh_ph3sx.exe
+$env:DNH_PROFILE_FRAMES = "10"; .\th_dnh_ph3cs.exe
 ```
 
 ```text
@@ -50,7 +50,7 @@ Waiting for the screen counts as render, so a limit near 16 ms reports frames th
 `DNH_PROFILE_TASKS` does the same for one step of one Luau task, and shows where the task stood:
 
 ```powershell
-$env:DNH_PROFILE_TASKS = "2"; .\th_dnh_ph3sx.exe
+$env:DNH_PROFILE_TASKS = "2"; .\th_dnh_ph3cs.exe
 ```
 
 ```text
@@ -99,7 +99,7 @@ Bullets that are out of sight cost too. Leave auto-delete on.
 Collision is seldom the problem, but you can measure it. The switch writes averages to a file when the stage ends:
 
 ```powershell
-.\th_dnh_ph3sx.exe --collision-stats stats.json
+.\th_dnh_ph3cs.exe --collision-stats stats.json
 ```
 
 What the numbers mean is in [Command line](../reference/command-line.md). If the counts are high, look for custom hit areas made of many shapes, and for

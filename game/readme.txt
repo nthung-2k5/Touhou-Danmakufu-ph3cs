@@ -6,7 +6,7 @@ This program is free. It comes without any warranty; you use it at your own risk
 
 Installing
 ----------
-  Unpack the archive into a folder of its own and start th_dnh_ph3sx.
+  Unpack the archive into a folder of its own and start th_dnh_ph3cs.
   Nothing is written to the registry. To remove it, delete the folder. On
   Windows the engine also notes where it is in %APPDATA%\ph3cs\engine.txt.
 
@@ -31,7 +31,7 @@ Keys (default)
 
 If something does not work
 --------------------------
-  Look into th_dnh_ph3sx.log in the same folder. Its last lines usually say why.
+  Look into th_dnh_ph3cs.log in the same folder. Its last lines usually say why.
 
   Report errors here:
   https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/issues

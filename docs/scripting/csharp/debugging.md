@@ -45,19 +45,19 @@ A project without the template's `.vscode` folder needs this configuration in `.
       "name": "Attach to engine",
       "type": "coreclr",
       "request": "attach",
-      "processName": "th_dnh_ph3sx.exe"
+      "processName": "th_dnh_ph3cs.exe"
     }
   ]
 }
 ```
 
-On Linux and macOS the process has no `.exe`: write `"processName": "th_dnh_ph3sx"`.
+On Linux and macOS the process has no `.exe`: write `"processName": "th_dnh_ph3cs"`.
 
 ## Rider
 
 1. Open the project's `.slnx` file.
 2. Run the launch profile **Danmakufu engine**. It does what `dotnet run` does.
-3. Choose **Run > Attach to Process** and pick `th_dnh_ph3sx.exe`. If Rider offers a choice of debuggers, take the .NET (CoreCLR) one.
+3. Choose **Run > Attach to Process** and pick `th_dnh_ph3cs.exe`. If Rider offers a choice of debuggers, take the .NET (CoreCLR) one.
 4. Set a breakpoint and play the script.
 
 ## Command line

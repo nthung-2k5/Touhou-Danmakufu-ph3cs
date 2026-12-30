@@ -23,7 +23,7 @@ Start from the engine's folder: the `bin` folder of a **Release** build. Copy it
 
 ```text
 MyGame/
-├── th_dnh_ph3sx.exe            the engine; you may rename it
+├── th_dnh_ph3cs.exe            the engine; you may rename it
 ├── config.exe                  the settings tool, for the player
 ├── th_dnh.def                  you write this
 ├── game.dat                    packed files; optional
@@ -60,7 +60,7 @@ scriptPath = "script/MyGame/Main.lua"
 
 - The path starts at the program's folder.
 - If the DLL holds several packages, add `typeName = "MyGame.Main"`.
-- The script must be a package. Anything else ends the program at once; the reason is in `th_dnh_ph3sx.log`.
+- The script must be a package. Anything else ends the program at once; the reason is in `th_dnh_ph3cs.log`.
 
 The engine then starts your package directly, and ends when the package ends.
 
@@ -89,7 +89,7 @@ Delete:
 - `types/`, `template/` and `.vscode/`: editor support
 - `script/sample/`, `script/hello/`, `script/hello_cs/`, `script/ExRumia/`: examples
 - sources and debug files: `.cs`, `.csproj`, `.pdb`, `.deps.json` of your script, `obj/`
-- what your own play left: `config.dat`, `data/`, `replay/`, `th_dnh_ph3sx.log`
+- what your own play left: `config.dat`, `data/`, `replay/`, `th_dnh_ph3cs.log`
 - `FileArchiver.exe`
 
 If you delete a folder of `player/`, check that no script of yours names it.
@@ -119,5 +119,5 @@ Your own machine has things that players do not. So try the folder elsewhere, or
 2. For a C# game, start it once without the runtime, to see what players will see. Then install the runtime.
 3. Start the game. The title of the window must be yours, and your package must appear.
 4. Play to a stage, save something, and record a replay. Start again, and load both.
-5. Look into `th_dnh_ph3sx.log` for `ERROR` and for files that were not found. Upper and lower case in file names matters on Linux.
+5. Look into `th_dnh_ph3cs.log` for `ERROR` and for files that were not found. Upper and lower case in file names matters on Linux.
 6. Change a setting in `config.exe`, and check that the game follows it.

@@ -14,7 +14,7 @@
     <RootNamespace>MyScript</RootNamespace>
 
     <!--
-      Where the engine is (the folder of th_dnh_ph3sx.exe), for `dotnet run` and DanmakufuDeploy; building needs no engine.
+      Where the engine is (the folder of th_dnh_ph3cs.exe), for `dotnet run` and DanmakufuDeploy; building needs no engine.
       The engine option of `dotnet new danmakufu-script` writes it here; override with -p:DanmakufuEngineDir=... Left empty, the SDK uses the
       DANMAKUFU_ENGINE environment variable, else the engine that was started last on this machine.
     -->

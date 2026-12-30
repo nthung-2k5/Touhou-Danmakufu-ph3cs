@@ -17,7 +17,7 @@ related: [../shipping/standalone-game.md, configuration-tool.md, ../concepts/scr
 
 ```text
 game folder/
-├── th_dnh_ph3sx.exe      the engine
+├── th_dnh_ph3cs.exe      the engine
 ├── config.exe            the configuration tool
 ├── th_dnh.def            what the game is; optional
 ├── config.dat            the player's settings, written by the tool

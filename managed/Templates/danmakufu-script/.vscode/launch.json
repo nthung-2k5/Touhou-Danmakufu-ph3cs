@@ -7,7 +7,7 @@
       "name": "Attach to engine",
       "type": "coreclr",
       "request": "attach",
-      "processName": "th_dnh_ph3sx.exe"
+      "processName": "th_dnh_ph3cs.exe"
     }
   ]
 }

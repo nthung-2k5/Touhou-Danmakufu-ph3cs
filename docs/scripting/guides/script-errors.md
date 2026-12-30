@@ -50,7 +50,7 @@ A Luau task that is stopped for using too much time has an endless loop without 
 
 1. Open the [configuration tool](../reference/configuration-tool.md) that comes with the engine.
 2. Turn on *Save LogWindow logs to file*.
-3. Start the engine again. The log is now also written to `th_dnh_ph3sx.log` beside the executable.
+3. Start the engine again. The log is now also written to `th_dnh_ph3cs.log` beside the executable.
 
 Send this file along when you ask someone for help. It can contain folder names of your computer.
 

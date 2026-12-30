@@ -30,7 +30,7 @@ print(System.renderFps() .. " fps")   -- to show, never to decide by
 - `System.lastUpdateMs(): number` - GetLastFrameUpdateSpeed: how long the last frame's logic (input, scripts, stage) took, in milliseconds. Wall-clock time: show it, never let it steer the game.
 - `System.lastRenderMs(): number` - GetLastFrameRenderSpeed: how long drawing the last frame took, in milliseconds.
 - `System.saveSnapshot(path: string, rect: { left: number, top: number, right: number, bottom: number }?, format: number?): (boolean, string?)` - SaveSnapShotA1-A3: writes the screen as last drawn to `path` (all of it, or `rect`), in the format its extension names unless `format` says otherwise. The same rules as Texture.save.
-- `System.arguments(): { string }` - What was written after "--" on the engine's command line, for the game's own use: `th_dnh_ph3sx -- stage=2 debug` gives { "stage=2", "debug" }. An error in a stage, as its replay does not know them: read them in the package and give the stage what it needs through `carry` or `carryAreas`. Players can pass arguments as well.
+- `System.arguments(): { string }` - What was written after "--" on the engine's command line, for the game's own use: `th_dnh_ph3cs -- stage=2 debug` gives { "stage=2", "debug" }. An error in a stage, as its replay does not know them: read them in the package and give the stage what it needs through `carry` or `carryAreas`. Players can pass arguments as well.
 - `System.isFastMode(): boolean` - IsEngineFastMode: the fast-forward key is held.
 - `System.timeMilliseconds(): number` - GetSystemTimeMilliS / GetSystemTimeNanoS: the wall clock, in milliseconds / nanoseconds since 1970.
 - `System.timeNanoseconds(): number` - GetSystemTimeNanoS: the wall clock, in nanoseconds since 1970.

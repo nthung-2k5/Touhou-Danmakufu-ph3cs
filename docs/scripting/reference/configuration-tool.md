@@ -55,7 +55,7 @@ related: [th-dnh-def.md]
 | --- | --- |
 | the executable path, Browse | what Start Game starts |
 | Show LogWindow on startup | opens the log window with the engine |
-| Save LogWindow logs to file | writes `th_dnh_ph3sx.log` beside the executable |
+| Save LogWindow logs to file | writes `th_dnh_ph3cs.log` beside the executable |
 | Hide mouse cursor | see below |
 | Mouse control | Off; On: the player walks to the cursor, the left button bombs, the right button turns it off and on; On, creep near the cursor: the player is also slow near the cursor |
 

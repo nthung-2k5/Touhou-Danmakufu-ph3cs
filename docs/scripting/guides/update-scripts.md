@@ -19,6 +19,7 @@ On that day the scripting API got new names. What the functions do, and what the
 | --- | --- | --- |
 | C# | `using Danmakufu.Host;` | `using Danmakufu;` |
 | Luau | `require("@std/shot")` | `require("@std/bullets/shot")` |
+| The engine's program | `th_dnh_ph3sx` | `th_dnh_ph3cs` |
 
 A script that still has the old names does not start:
 
@@ -53,6 +54,8 @@ A script that still has the old names does not start:
 4. Build the script against the new engine's `packages/` folder: [Set up a C# project](../csharp/project-setup.md).
 
 The project file stays as it is: the packages are still called `Danmakufu.Sdk` and `Danmakufu.Host`.
+
+To debug from VS Code, change `processName` in `.vscode/launch.json` to `th_dnh_ph3cs.exe`. Saves, `config.dat` and `th_dnh.def` keep their names.
 
 ## Where the Luau modules went
 
