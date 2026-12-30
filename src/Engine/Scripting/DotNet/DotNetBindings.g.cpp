@@ -17,7 +17,7 @@
 #include "Scripting/Interop/TextInterop.hpp"
 
 // Gives the managed host the address of every function of the engine's C ABI: each one is stored in the static field
-// Fn_<Name> of Danmakufu.Host.Native (managed/Danmakufu.Host/Native.g.cs).
+// Fn_<Name> of Danmakufu.Host.Native (managed/Danmakufu.Host/Host/Native.g.cs).
 namespace danmakufu {
 void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Sound_Preload", reinterpret_cast<void *>(&Dnh_Sound_Preload));

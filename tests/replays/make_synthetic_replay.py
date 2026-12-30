@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes tests/replays/exrumia_synthetic.rpy: a hand-made, deterministic replay (format: managed/Danmakufu.Host/Replay.cs).
+"""Writes tests/replays/exrumia_synthetic.rpy: a hand-made, deterministic replay (format: managed/Danmakufu.Host/Engine/Replay.cs).
 
 It sweeps the player left and right, holds the shot key throughout, and uses slow movement and one bomb along the
 way, so a played-back run exercises player movement, shots, collisions, graze and the boss patterns without anyone

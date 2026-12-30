@@ -6,7 +6,7 @@ src/Engine/Scripting/Interop/*.hpp. Those headers are the single source of truth
 writes
   src/Engine/Scripting/Luau/LuauBindings.g.cpp            one Luau C function per function, in the table `native`
   src/Engine/Scripting/DotNet/DotNetBindings.g.cpp        hands every function's address to the managed host (Coral internal calls)
-  managed/Danmakufu.Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
+  managed/Danmakufu.Host/Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
   game/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
   game/types/std/ds.luau                                          the shot-graphic constants of game/script/stdlib/ds.lua, as a typed stub
   docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in game/types/std:
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ROOT / "src" / "Engine" / "Scripting" / "Interop"
 LUAU_OUTPUT = ROOT / "src" / "Engine" / "Scripting" / "Luau" / "LuauBindings.g.cpp"
 DOTNET_CPP_OUTPUT = ROOT / "src" / "Engine" / "Scripting" / "DotNet" / "DotNetBindings.g.cpp"
-DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Native.g.cs"
+DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Host" / "Native.g.cs"
 LUAU_TYPES_OUTPUT = ROOT / "game" / "types" / "native.d.luau"
 DS_SOURCE = ROOT / "game" / "script" / "stdlib" / "ds.lua"
 DS_TYPES_OUTPUT = ROOT / "game" / "types" / "std" / "ds.luau"
@@ -780,7 +780,7 @@ def render_dotnet_cpp(functions: list[Function]) -> str:
         *[f'#include "Scripting/Interop/{h}"' for h in headers],
         "",
         "// Gives the managed host the address of every function of the engine's C ABI: each one is stored in the static field",
-        f"// Fn_<Name> of {DOTNET_NATIVE_TYPE} (managed/Danmakufu.Host/Native.g.cs).",
+        f"// Fn_<Name> of {DOTNET_NATIVE_TYPE} (managed/Danmakufu.Host/Host/Native.g.cs).",
         "namespace danmakufu {",
         "void registerDotNetNatives(Coral::ManagedAssembly &host) {",
     ]
