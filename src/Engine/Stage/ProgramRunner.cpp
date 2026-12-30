@@ -2,7 +2,6 @@
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"
-#include "DebugUi/ScriptErrorOverlay.hpp"
 #include "Stage/Fire.hpp"
 #include "Stage/MovePatterns.hpp"
 #include "Stage/Shot/ShotObject.hpp"
@@ -20,7 +19,6 @@
 #include <numbers>
 
 #include "File/FileManager.hpp"
-#include "Scripting/ScriptWorld.hpp"
 #include "Utility/RandProvider.hpp"
 
 using namespace danmakufu;
@@ -59,8 +57,6 @@ uint64_t nextSerial() {
 } // namespace
 
 // ------------------------------------------------------------------------------------------------------------- catalog
-
-ProgramCatalog &danmakufu::stage::programCatalog() { return engine().scriptWorld().programs(); }
 
 
 Option<int32_t> ProgramCatalog::style(const String &name) const {
@@ -143,7 +139,7 @@ void ProgramCatalog::noteBound(const int32_t id) {
       mLibrary.program(id).path
     );
     DNH_LOG_WARNING("{}", text);
-    engine().errorOverlay().report(text);
+    if (onProblem) onProblem(text);
     mDriftReported.insert(MOVE(line));
   }
 }
@@ -196,12 +192,12 @@ String ProgramCatalog::checkReplay(const Option<String> &record, const String &s
   if (gIgnoreReplayHash) {
     const String text = std::format("This replay of {} may drift: {} (playing anyway: --replay-ignore-program-hash)", stage, problem);
     DNH_LOG_WARNING("{}", text);
-    engine().errorOverlay().report(text);
+    if (onProblem) onProblem(text);
     return {};
   }
   String text = std::format("The replay of {} cannot be played: {}. (--replay-ignore-program-hash plays it anyway)", stage, problem);
   DNH_LOG_ERROR("{}", text);
-  engine().errorOverlay().report(text);
+  if (onProblem) onProblem(text);
   return text;
 }
 

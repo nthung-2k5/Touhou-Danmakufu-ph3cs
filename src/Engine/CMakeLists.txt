@@ -118,6 +118,8 @@ add_library(DnhEngine STATIC
     Scene/Label.hpp
     Scene/Menu.cpp
     Scene/Menu.hpp
+    Scene/MouseSteering.cpp
+    Scene/MouseSteering.hpp
     Scene/PackageLaunchScene.cpp
     Scene/PackageLaunchScene.hpp
     Scene/PlayerSelectScene.cpp
@@ -189,8 +191,6 @@ add_library(DnhEngine STATIC
     Stage/Intersection.cpp
     Stage/Intersection.hpp
     Stage/ItemKind.hpp
-    Stage/MouseSteering.cpp
-    Stage/MouseSteering.hpp
     Stage/Movement.cpp
     Stage/Movement.hpp
     Stage/MovePatterns.cpp

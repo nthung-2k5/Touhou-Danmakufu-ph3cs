@@ -12,7 +12,7 @@
 #include "Scripting/Interop/GraphicsInterop.hpp"
 #include "Scripting/Interop/SystemInterop.hpp"
 #include "Input/Input.hpp"
-#include "Stage/MouseSteering.hpp"
+#include "Scene/MouseSteering.hpp"
 #include "Scripting/ScriptHost.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Scene/PackageLaunchScene.hpp"

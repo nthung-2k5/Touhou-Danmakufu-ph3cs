@@ -16,8 +16,10 @@ namespace danmakufu::stage {
 class StageWorld final {
   friend class danmakufu::ScriptWorld;
 
-  StageWorld() = default;
+  // `decidePlayer` answers every stage's questions about its player
+  explicit StageWorld(PlayerDecider decidePlayer) : mDecidePlayer{MOVE(decidePlayer)} {}
 
+  PlayerDecider mDecidePlayer;
   Box<StageController> mStage;
   bool mPaused = false;
   bool mSlowSkip = false;

@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <functional>
 
 namespace danmakufu::stage {
 class StageController;
@@ -59,6 +60,9 @@ struct ProgramBinding {
 class ProgramCatalog {
 public:
   ProgramCatalog();
+
+  // Shows the player a problem with a replay's programs (also in the log); set by the owner
+  std::function<void(const String &)> onProblem;
 
   bullet::ProgramLibrary &library() { return mLibrary; }
 
@@ -185,6 +189,6 @@ private:
   Stats mStats;
 };
 
-// The scripts' catalog: engine().scriptWorld().programs()
+// The scripts' catalog, engine().scriptWorld().programs(); defined there, as the stage does not know who runs the scripts
 ProgramCatalog &programCatalog();
 } // namespace danmakufu::stage

@@ -22,7 +22,7 @@ class ScriptWorld final {
   SoundRegistry mSounds;
   ResourceScope mActiveScope{ResourceScope::Package};
 
-  ScriptWorld() = default;
+  ScriptWorld();
 
 public:
   // RAII guard for setting the active ownership scope while initializing or ticking a stage.

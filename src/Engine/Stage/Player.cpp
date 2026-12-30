@@ -6,8 +6,6 @@
 
 #include "Core/Exception.hpp"
 #include "Engine.hpp"
-#include "Scripting/ScriptHost.hpp"
-#include "Scripting/ScriptWorld.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;
@@ -298,10 +296,8 @@ double PlayerObject::_Decide(const PlayerDecision::Kind kind, const double cost,
   bool &deciding = deciding_[static_cast<size_t>(kind)];
   if (deciding) return PlayerDecision::CANCELLED;
 
-  // What the scripts make here is the stage's, though this may run outside their tick
-  const ScriptWorld::ScopedOwner stageScope(engine().scriptWorld(), ResourceScope::Stage);
   deciding = true;
-  const double answer = engine().scriptHost().decidePlayer({
+  const double answer = stageController_->DecidePlayer({
     .kind = kind,
     .hitObject = hitObj,
     .hitType = hitObj == script::ID_INVALID ? uint16_t{0} : stageController_->GetEventObjectType(hitObj),

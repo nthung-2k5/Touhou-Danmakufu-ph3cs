@@ -6,7 +6,7 @@ using namespace danmakufu::stage;
 void StageWorld::initialize() {
   if (mStage) return;
 
-  mStage = std::make_unique<StageController>();
+  mStage = std::make_unique<StageController>(mDecidePlayer);
 }
 
 void StageWorld::tick() {

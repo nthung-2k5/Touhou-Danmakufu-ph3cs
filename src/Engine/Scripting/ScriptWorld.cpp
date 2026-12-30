@@ -1,11 +1,24 @@
 #include "Scripting/ScriptWorld.hpp"
 
 #include "Audio/Audio.hpp"
+#include "DebugUi/ScriptErrorOverlay.hpp"
 #include "Engine.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Scripting/Interop/GraphicsInterop.hpp"
+#include "Scripting/ScriptHost.hpp"
 
 using namespace danmakufu;
+
+stage::ProgramCatalog &stage::programCatalog() { return engine().scriptWorld().programs(); }
+
+ScriptWorld::ScriptWorld()
+    : mHarness{[this](const stage::PlayerDecision &decision) {
+        // What the scripts make here is the stage's, though this may run outside their tick
+        const ScopedOwner stageScope(*this, ResourceScope::Stage);
+        return engine().scriptHost().decidePlayer(decision);
+      }} {
+  mPrograms.onProblem = [](const String &text) { engine().errorOverlay().report(text); };
+}
 
 void ScriptWorld::resetStage() {
   // Tear down only Stage-scoped resources so Package UI, package BGM, and transition overlays survive stage swaps.

@@ -15,7 +15,7 @@ using namespace danmakufu::stage;
 //*******************************************************************
 // StageController
 //*******************************************************************
-StageController::StageController() {
+StageController::StageController(PlayerDecider decidePlayer) : decidePlayer_{MOVE(decidePlayer)} {
   Input::instance().clearKeyState();
 
   infoStage_ = std::make_shared<StageInfo>();

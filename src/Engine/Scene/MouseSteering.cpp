@@ -1,4 +1,4 @@
-#include "Stage/MouseSteering.hpp"
+#include "Scene/MouseSteering.hpp"
 
 #include "Scripting/ScriptWorld.hpp"
 #include "Stage/Player.hpp"

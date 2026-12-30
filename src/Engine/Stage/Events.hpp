@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 namespace danmakufu::stage {
 //****************************************************************************
 // Event / EventQueue
@@ -51,7 +53,7 @@ struct Event {
 static_assert(sizeof(Event) == 28, "Event is read field by field by the generated script bindings");
 
 // What is about to happen to the player. Unlike an event, which tells the scripts afterwards, this asks them on the spot
-// (ScriptHost::decidePlayer): they may cancel it or change what it costs.
+// (through StageController::DecidePlayer): they may cancel it or change what it costs.
 struct PlayerDecision {
   // The numbers are part of the contract with the managed host (HostEntry.DecidePlayer) and framework.lua
   enum class Kind : int32_t {
@@ -67,6 +69,8 @@ struct PlayerDecision {
   uint16_t hitType{0};   // its TypeObject
   double cost{0};        // what it costs unless a script says otherwise
 };
+
+using PlayerDecider = std::function<double(const PlayerDecision &)>;
 
 class EventQueue {
   // A script that never drains the queue must not grow it without bound

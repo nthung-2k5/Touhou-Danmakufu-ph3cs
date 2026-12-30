@@ -36,6 +36,7 @@ private:
   Box<IntersectionManager> intersectionManager_;
 
   EventQueue events_;
+  PlayerDecider decidePlayer_;
   danmakufu::stage::EmitterList emitters_;
   danmakufu::stage::AnimatorList animators_;
   danmakufu::stage::ProgramRunner programs_;
@@ -44,7 +45,7 @@ private:
   std::chrono::steady_clock::time_point lastWorkStart_{};
 
 public:
-  StageController();
+  explicit StageController(PlayerDecider decidePlayer = {});
   virtual ~StageController();
 
   // One frame of the stage: object work, movement, collisions and graze.
@@ -71,6 +72,9 @@ public:
   danmakufu::stage::ProgramRunner &GetPrograms() { return programs_; }
 
   EventQueue &GetEvents() { return events_; }
+
+  // Asks whoever runs the scripts what is to happen to the player: the cost, or PlayerDecision::CANCELLED. Nobody to ask: as it is.
+  double DecidePlayer(const PlayerDecision &decision) { return decidePlayer_ ? decidePlayer_(decision) : decision.cost; }
 
   // The TypeObject of an object an event is about, for Event::hitType; 0 if there is no such object.
   uint16_t GetEventObjectType(int idObject);
