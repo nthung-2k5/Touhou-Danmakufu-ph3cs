@@ -5,7 +5,7 @@ type: reference
 track: none
 audience: gameplay-programmer
 build_scope: tooling
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: []
 related: [project-setup.md, build-checks.md]
 ---

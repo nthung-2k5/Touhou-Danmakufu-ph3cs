@@ -5,7 +5,7 @@ type: how-to
 track: none
 audience: shader-artist
 build_scope: runtime
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [reference/shader-language.md, guides/sprites.md]
 related: [reference/shader-language.md, guides/materials.md]
 ---

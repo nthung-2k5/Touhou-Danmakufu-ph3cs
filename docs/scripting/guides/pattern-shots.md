@@ -5,7 +5,7 @@ type: how-to
 track: none
 audience: gameplay-programmer
 build_scope: runtime
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [fire-bullets.md]
 related: [../concepts/bullet-control.md]
 ---

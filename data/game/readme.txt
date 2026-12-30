@@ -39,7 +39,7 @@ If something does not work
 
 Writing scripts
 ---------------
-  https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/tree/develop/docs/scripting
+  https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/tree/main/docs/scripting
 
 
 This is a derivative of Touhou Danmakufu ph3sx, which is a derivative of Touhou

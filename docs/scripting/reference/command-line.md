@@ -5,7 +5,7 @@ type: reference
 track: api-reference
 audience: engine-contributor
 build_scope: developer
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: []
 related: [../csharp/project-setup.md, ../guides/performance.md, ../contributing/tests.md]
 ---

@@ -5,7 +5,7 @@ type: reference
 track: none
 audience: gameplay-programmer
 build_scope: runtime
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [../concepts/coordinates.md]
 related: [../guides/sprites.md, ../guides/primitives.md, ../guides/3d-backgrounds.md]
 ---

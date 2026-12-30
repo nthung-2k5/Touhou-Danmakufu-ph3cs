@@ -5,7 +5,7 @@ type: explanation
 track: none
 audience: engine-contributor
 build_scope: developer
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [../contributing/architecture.md]
 related: [../contributing/add-engine-function.md, ../contributing/change-csharp-api.md]
 ---
@@ -17,7 +17,7 @@ related: [../contributing/add-engine-function.md, ../contributing/change-csharp-
 
 ## Coral and the runtime
 
-The engine is a C++ program. A library named [Coral](https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/tree/develop/external/Coral) starts the .NET runtime inside
+The engine is a C++ program. A library named [Coral](https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs/tree/main/external/Coral) starts the .NET runtime inside
 it and lets both sides call each other. The repository has a copy with changes of its own. `FORK_PATCHES.md` in its folder lists them, so that they can be carried
 over to a newer version. The largest are about loading assemblies from memory, unloading them, and MinGW.
 

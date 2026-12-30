@@ -5,7 +5,7 @@ type: how-to
 track: none
 audience: engine-contributor
 build_scope: developer
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [architecture.md]
 related: [change-csharp-api.md, write-docs.md]
 ---

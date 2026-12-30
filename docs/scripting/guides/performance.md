@@ -5,7 +5,7 @@ type: how-to
 track: none
 audience: gameplay-programmer
 build_scope: developer
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [../concepts/frame-lifecycle.md]
 related: [../concepts/bullet-control.md, preload-files.md]
 ---

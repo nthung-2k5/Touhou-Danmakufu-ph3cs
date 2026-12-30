@@ -5,7 +5,7 @@ type: how-to
 track: none
 audience: gameplay-programmer
 build_scope: runtime
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [../concepts/coordinates.md, ../reference/drawn-objects.md]
 related: [../reference/anim-files.md, draw-layers.md]
 ---

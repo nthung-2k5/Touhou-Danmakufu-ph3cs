@@ -4,7 +4,7 @@
 "language": "C++23 engine; C# (.NET 11, C# 15) and Luau scripting; GLSL 4.60 and a Godot-style shader language",
 "doc_generator": "Zensical 0.1.8 reading mkdocs.yml (docs_dir: docs/scripting)",
 "api_doc_tool": "managed/Danmakufu.ApiReference (C# XML docs) and tools/gen_bindings.py (Luau typed stubs)",
-"version_branch": "develop (engine 1.4.0.1, scripting API 1.0.0)"
+"version_branch": "main (engine 1.4.0.1, scripting API 1.0.0)"
 },
 "pages": [
 {"id":"DOC-001","title":"Scripting documentation: choosing a language","diataxis_type":"explanation","track":"concepts-book","action":"update","path":"docs/scripting/README.md","audience":"gameplay-programmer","build_scope":"runtime","source_of_truth":["docs/scripting/README.md#Choosing a language","CMakeLists.txt#DNH_ENABLE_DOTNET"],"prerequisites":[],"outline_sections":["What a script is","C# or Luau","What both languages share","Where to go next"],"required_visuals":["Reader map: tutorial, concepts, how-to and reference entry points per language"],"required_invariants":["A stage can only use a player written in its own language"],"code_verification":"xref check (zensical build --clean --strict)","links_to":["DOC-002","DOC-003","DOC-007"],"priority":"P0"},

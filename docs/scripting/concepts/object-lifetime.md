@@ -5,7 +5,7 @@ type: explanation
 track: concepts-book
 audience: gameplay-programmer
 build_scope: runtime
-version: "develop (engine 1.4.0.1, scripting API 1.0.0)"
+version: "main (engine 1.4.0.1, scripting API 1.0.0)"
 prerequisites: [tasks-and-frames.md]
 related: [../guides/tasks.md, ../guides/preload-files.md, ../guides/play-stages.md]
 ---
