@@ -8,7 +8,7 @@
 #include "Stage/Animation.hpp"
 #include "Stage/Fire.hpp"
 #include "Stage/Intersection.hpp"
-#include "Stage/Item.hpp"
+#include "Stage/Item/ItemManager.hpp"
 #include "Stage/ObjectManager.hpp"
 #include "Stage/Player.hpp"
 #include "Stage/ProgramRunner.hpp"

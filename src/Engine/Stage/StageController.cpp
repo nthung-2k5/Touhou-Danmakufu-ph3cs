@@ -4,6 +4,7 @@
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Log.hpp"
 #include "Input/Input.hpp"
+#include "Stage/Item/ItemData.hpp"
 #include "Stage/StageController.hpp"
 #include "Engine.hpp"
 

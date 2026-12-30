@@ -7,7 +7,7 @@
 #include "Objects/ColorMath.hpp"
 #include "Objects/ScriptObject.hpp"
 #include "Stage/Intersection.hpp"
-#include "Stage/Item.hpp"
+#include "Stage/Item/ItemManager.hpp"
 #include "Stage/Shot/ShotData.hpp"
 #include "Stage/Shot/ShotManager.hpp"
 #include "Stage/Shot/ShotObject.hpp"

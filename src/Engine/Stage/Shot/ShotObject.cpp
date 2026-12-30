@@ -14,7 +14,7 @@
 #include "Stage/Enemy.hpp"
 #include "Stage/Events.hpp"
 #include "Stage/Intersection.hpp"
-#include "Stage/Item.hpp"
+#include "Stage/Item/ItemManager.hpp"
 #include "Stage/Movement.hpp"
 #include "Stage/MovePatterns.hpp"
 #include "Stage/Player.hpp"

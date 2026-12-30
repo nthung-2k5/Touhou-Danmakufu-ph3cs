@@ -162,8 +162,6 @@ add_library(DnhEngine STATIC
     Stage/Fire.hpp
     Stage/Intersection.cpp
     Stage/Intersection.hpp
-    Stage/Item.cpp
-    Stage/Item.hpp
     Stage/ItemKind.hpp
     Stage/MouseSteering.cpp
     Stage/MouseSteering.hpp
@@ -184,6 +182,13 @@ add_library(DnhEngine STATIC
     Stage/StageObject.hpp
     Stage/StageWorld.cpp
     Stage/StageWorld.hpp
+
+    Stage/Item/ItemData.cpp
+    Stage/Item/ItemData.hpp
+    Stage/Item/ItemManager.cpp
+    Stage/Item/ItemManager.hpp
+    Stage/Item/ItemObject.cpp
+    Stage/Item/ItemObject.hpp
 
     Stage/Shot/CurveLaser.cpp
     Stage/Shot/CurveLaser.hpp
