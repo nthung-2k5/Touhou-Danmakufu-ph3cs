@@ -19,14 +19,6 @@ public static class StageFramework
 
     internal static int PlayerBombs { get; set; }
 
-    /// <summary>Does nothing: the stage counts bombs itself. It is there for player scripts written when they had to.</summary>
-    [Obsolete("The stage counts bombs itself: remove the call.")]
-    public static void CountBomb() { }
-
-    /// <summary>Does nothing: the stage counts misses itself. It is there for player scripts written when they had to.</summary>
-    [Obsolete("The stage counts misses itself: remove the call.")]
-    public static void CountShootdown() { }
-
     /// <summary>Set by <c>CloseStage()</c>: the script asked for the stage to end immediately.</summary>
     internal static bool StageClosed { get; set; }
 

@@ -12,36 +12,8 @@ public static class StageFramework
 
 What the original engine supplied around every stage script through its default system and player scripts (script/default_system, script/player/default_player): the shot sheet, the player and (later) the HUD. Ported once as framework code rather than as scripts to be loaded alongside - [`Scheduler`](scheduler.md) starts it for every script that runs on the stage.
 
-## Fields
+## Constants
 
-<a id="stageframework-defaultsystemdirectory"></a>
-
-### DefaultSystemDirectory
-
-```csharp
-public const string DefaultSystemDirectory = "script/default_system/"
-```
-
-The folder of the engine's default HUD, background and shot pictures, relative to the engine folder.
-
-## Methods
-
-<a id="stageframework-countbomb"></a>
-
-### CountBomb
-
-```csharp
-public static void CountBomb()
-```
-
-Does nothing: the stage counts bombs itself. It is there for player scripts written when they had to.
-
-<a id="stageframework-countshootdown"></a>
-
-### CountShootdown
-
-```csharp
-public static void CountShootdown()
-```
-
-Does nothing: the stage counts misses itself. It is there for player scripts written when they had to.
+| Name | Value | Description |
+| --- | ---: | --- |
+| <a id="stageframework-defaultsystemdirectory"></a>`DefaultSystemDirectory` | `"script/default_system/"` | The folder of the engine's default HUD, background and shot pictures, relative to the engine folder. |
