@@ -1,7 +1,7 @@
 // Type-checks Luau scripts against the engine's definition files and the typed stubs of the standard library - what the editor
-// (luau-lsp) does as you type, run as a test so the declarations in luau/types cannot rot.
+// (luau-lsp) does as you type, run as a test so the declarations in game/types cannot rot.
 //
-//   LuauTypesCheck --defs luau/types/native.d.luau --defs luau/types/engine.d.luau --std luau/types/std --game luau/script
+//   LuauTypesCheck --defs game/types/native.d.luau --defs game/types/engine.d.luau --std game/types/std --game game/script
 //                  script.lua ...
 //
 //   --defs  a definition file (.d.luau) for the globals; any number

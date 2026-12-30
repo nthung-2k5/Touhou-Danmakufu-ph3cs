@@ -23,7 +23,7 @@ related: [change-csharp-api.md, write-docs.md]
                                         +-->  Luau/LuauBindings.g.cpp       the table `native`
  Interop/*.hpp  -- gen_bindings.py --+  +-->  DotNet/DotNetBindings.g.cpp   the addresses for .NET
  (you write this)                    |  +-->  managed/.../Native.g.cs       the C# methods
-                                     +->+-->  luau/types/native.d.luau      types for the editor
+                                     +->+-->  game/types/native.d.luau      types for the editor
 ```
 
 The example is a real one: whether a bomb leaves a shot alone.
@@ -81,7 +81,7 @@ API](change-csharp-api.md).
 
 ## Wrap it in Luau and its stub
 
-1. Add it to the module in `luau/script/stdlib/`:
+1. Add it to the module in `game/script/stdlib/`:
 
     ```text
     property(Shot, "spellResist",
@@ -89,7 +89,7 @@ API](change-csharp-api.md).
       function(self, value) native.Stg_Shot_SetSpellResist(self.handle, value and 1 or 0) end)
     ```
 
-2. Add it to the stub in `luau/types/std/`, with a comment of three dashes:
+2. Add it to the stub in `game/types/std/`, with a comment of three dashes:
 
     ```text
     --- A bomb or a spell does not clear this shot.
@@ -99,7 +99,7 @@ API](change-csharp-api.md).
 3. Run `gen_bindings.py` again. It reads the stub and writes the reference page.
 
 The stub is what the editor shows. A member that is only in the library works, but looks like a mistake to whoever uses it. Pointers for results become extra return values
-in Luau: a function with `double *out` gives them after its own result. Look at the generated type in `luau/types/native.d.luau`.
+in Luau: a function with `double *out` gives them after its own result. Look at the generated type in `game/types/native.d.luau`.
 
 ## Document and test both
 

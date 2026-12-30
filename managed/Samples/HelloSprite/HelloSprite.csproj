@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The smallest C# script: orbiting sprites (the C# twin of luau/script/hello/HelloSprite.lua). -->
+  <!-- The smallest C# script: orbiting sprites (the C# twin of game/script/hello/HelloSprite.lua). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -18,9 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\..\luau\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\game\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
     <!-- Assets.HelloSprite_png -->
-    <DanmakufuAsset Include="..\..\..\luau\script\hello\HelloSprite.png" />
+    <DanmakufuAsset Include="..\..\..\game\script\hello\HelloSprite.png" />
   </ItemGroup>
 
   <!-- the analyzers and the assets generator, as the Danmakufu.Host package brings them to a script made from the template -->

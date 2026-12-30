@@ -1,6 +1,6 @@
 # Luau API reference
 
-<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
+<!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 The standard library, `require("@std/<module>")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,
 `fs`, `io`, `yield`, ...) need no `require`: they are in [Luau globals](globals.md).

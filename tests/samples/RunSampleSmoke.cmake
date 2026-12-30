@@ -1,4 +1,4 @@
-# Runs every sample stage (luau/script/sample, copied to the game's script/sample/) through the real executor for a while
+# Runs every sample stage (game/script/sample, copied to the game's script/sample/) through the real executor for a while
 # (cmake -P, driven by the sample_smoke CTest entry in tests/CMakeLists.txt). A sample passes when the executor writes its
 # report and no script error was logged; a file without a "--@kind" header is a library and is skipped.
 #

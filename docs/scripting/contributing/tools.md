@@ -32,9 +32,9 @@ python -I tools/gen_bindings.py
 
 | It reads | It writes |
 | --- | --- |
-| `source/DnhExecutor/Scripting/Interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Native.g.cs`, `luau/types/native.d.luau` |
-| `luau/script/stdlib/ds.lua` | `luau/types/std/ds.luau` |
-| `luau/types/std/*.luau`, `luau/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
+| `source/DnhExecutor/Scripting/Interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Native.g.cs`, `game/types/native.d.luau` |
+| `game/script/stdlib/ds.lua` | `game/types/std/ds.luau` |
+| `game/types/std/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
 
 The test `interop_bindings` runs it with `--check`.
 
@@ -53,7 +53,7 @@ See [Convert a ph3 sheet](../reference/shot-item-sheets.md#convert-a-ph3-sheet).
 Checks Luau scripts against the type files, as the editor does. It is built with the tests.
 
 ```powershell
-build/mingw-debug/tests/LuauTypesCheck.exe --defs luau/types/native.d.luau --defs luau/types/engine.d.luau --std luau/types/std --game luau/script luau/script/hello/Hello.lua
+build/mingw-debug/tests/LuauTypesCheck.exe --defs game/types/native.d.luau --defs game/types/engine.d.luau --std game/types/std --game game/script game/script/hello/Hello.lua
 ```
 
 | Option | Value |

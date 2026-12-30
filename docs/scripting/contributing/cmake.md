@@ -81,5 +81,5 @@ All are static, except `DnhMain`.
 
 | Target | When | What it does |
 | --- | --- | --- |
-| `game_files` | with every build of `DnhExecutor` | copies `game-assets/`, `game/`, the Luau scripts, the editor's type files and the Luau templates beside the program |
+| `game_files` | with every build of `DnhExecutor` | copies `game-assets/` and `game/` beside the program |
 | `dotnet_host` | with `DNH_ENABLE_DOTNET` | runs `dotnet build` for Coral, `Danmakufu.Host`, the samples, the default player and ExRumia |

@@ -6,7 +6,7 @@
 #              WORKDIR) and PLAYER_TYPE; without them the stage runs with the default player script.
 #              With -DINVINCIBLE=ON the player cannot be hit (--invincible), so the run lasts as long as the keys.
 #
-# The script files and their assets are copied into the game folder's script/ by the build (from luau/script and game-assets/); when they are missing the test
+# The script files and their assets are copied into the game folder's script/ by the build (from game/script and game-assets/); when they are missing the test
 # prints "SKIP:" and CTest reports it as skipped (SKIP_REGULAR_EXPRESSION).
 
 foreach(required EXE WORKDIR SCRIPT TYPE REPLAY EXPECTED REPORT)

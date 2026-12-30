@@ -7,16 +7,16 @@ writes
   source/DnhExecutor/Scripting/Luau/LuauBindings.g.cpp            one Luau C function per function, in the table `native`
   source/DnhExecutor/Scripting/DotNet/DotNetBindings.g.cpp        hands every function's address to the managed host (Coral internal calls)
   managed/Danmakufu.Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
-  luau/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
-  luau/types/std/ds.luau                                          the shot-graphic constants of luau/script/stdlib/ds.lua, as a typed stub
-  docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in luau/types/std:
+  game/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
+  game/types/std/ds.luau                                          the shot-graphic constants of game/script/stdlib/ds.lua, as a typed stub
+  docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in game/types/std:
                                                                   an index (README.md) and one page per module, and globals.md from
-                                                                  luau/types/engine.d.luau
+                                                                  game/types/engine.d.luau
 so a signature exists in one place only and cannot drift.
 
     gen_bindings.py            rewrite the generated files, and delete the reference pages of modules that are gone
     gen_bindings.py --check    fail if a generated file is out of date or left over, if an export is defined without a declaration, if
-                               luau/script/stdlib calls a native that does not exist, or if a library function in luau/types/std has
+                               game/script/stdlib calls a native that does not exist, or if a library function in game/types/std has
                                no --- comment
                                (used by the `interop_bindings` test)
 
@@ -37,10 +37,10 @@ HEADERS = ROOT / "source" / "DnhExecutor" / "Scripting" / "Interop"
 LUAU_OUTPUT = ROOT / "source" / "DnhExecutor" / "Scripting" / "Luau" / "LuauBindings.g.cpp"
 DOTNET_CPP_OUTPUT = ROOT / "source" / "DnhExecutor" / "Scripting" / "DotNet" / "DotNetBindings.g.cpp"
 DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Native.g.cs"
-LUAU_TYPES_OUTPUT = ROOT / "luau" / "types" / "native.d.luau"
-DS_SOURCE = ROOT / "luau" / "script" / "stdlib" / "ds.lua"
-DS_TYPES_OUTPUT = ROOT / "luau" / "types" / "std" / "ds.luau"
-STUBS = ROOT / "luau" / "types" / "std"
+LUAU_TYPES_OUTPUT = ROOT / "game" / "types" / "native.d.luau"
+DS_SOURCE = ROOT / "game" / "script" / "stdlib" / "ds.lua"
+DS_TYPES_OUTPUT = ROOT / "game" / "types" / "std" / "ds.luau"
+STUBS = ROOT / "game" / "types" / "std"
 API_DOC_FOLDER = ROOT / "docs" / "scripting" / "luau" / "api"
 
 # C type -> (the type name it was mapped from, is a UTF-8 string)
@@ -399,7 +399,7 @@ def render_ds_types() -> str:
     out = [
         "--!strict",
         "-- The default shot graphics of script/default_system/Default_ShotData.toml: the DS_* constants of Default_ShotConst.txt without",
-        "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from luau/script/stdlib/ds.lua - do not edit by hand.",
+        "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from game/script/stdlib/ds.lua - do not edit by hand.",
         "--",
         "--     Shot.fireOne(boss.x, boss.y, { style = DS.BALL_S_RED, motion = Motion.linear { speed = 3, angle = 90 } })",
         "local DS = {",
@@ -640,15 +640,15 @@ def render_module_doc(path: Path) -> str:
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-ENGINE_TYPES = ROOT / "luau" / "types" / "engine.d.luau"
-API_DOC_MARKER = "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->"
+ENGINE_TYPES = ROOT / "game" / "types" / "engine.d.luau"
+API_DOC_MARKER = "<!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->"
 
 
 def render_globals_doc() -> str:
     """The page of what the engine adds to a script's world, from the definition file of the editor: a section per declaration, with the
     comment above it, and the members of a table with theirs."""
     lines = ENGINE_TYPES.read_text(encoding="utf-8").splitlines()
-    out = ["# Luau globals", "", API_DOC_MARKER.replace("typed stubs in luau/types/std", "definition file luau/types/engine.d.luau")
+    out = ["# Luau globals", "", API_DOC_MARKER.replace("typed stubs in game/types/std", "definition file game/types/engine.d.luau")
            .replace("edit the stubs", "edit that file"), "", "[Luau API reference](README.md)", "",
            "What the engine adds to the language, there in every script without a `require`.", ""]
     globals_, types, comments = [], [], []

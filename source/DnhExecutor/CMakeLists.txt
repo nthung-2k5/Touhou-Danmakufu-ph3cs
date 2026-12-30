@@ -186,8 +186,9 @@ dnh_utf8_code_page(DnhExecutor)
 # The rest of the game folder, copied next to the executable on every build so an edited file is what the next run loads:
 #  - local assets that are not in the repository (the ph3sx files the bundled scripts use: script/default_system, the ExRumia
 #    and default player pictures), from DNH_GAME_ASSETS_DIR when that folder exists (configure again after creating it)
-#  - game/: the system pictures and scripts the engine itself loads (resource/), the license and the readme
-#  - the Luau side: the standard library (script/stdlib) and the bundled scripts (ExRumia, the default player) from luau/script
+#  - game/, laid out as it is shipped: the system pictures the engine itself loads (resource/), the Luau standard library
+#    (script/stdlib) and the bundled scripts (ExRumia, the default player, the samples), what an editor with luau-lsp needs for
+#    completion and type checking (types/, .vscode/), starter scripts to copy under script/ (template/), the license and the readme
 # in that order, so the repository's files win over stale local copies.
 set(DNH_GAME_ASSETS_DIR "${CMAKE_SOURCE_DIR}/game-assets" CACHE PATH
     "Local game files that are not in the repository, copied into the game folder on every build when the folder exists")
@@ -203,17 +204,7 @@ add_custom_target(game_files
   ${DNH_COPY_GAME_ASSETS}
   COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
     "${CMAKE_SOURCE_DIR}/game" "$<TARGET_FILE_DIR:DnhExecutor>"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-    "${CMAKE_SOURCE_DIR}/luau/script" "$<TARGET_FILE_DIR:DnhExecutor>/script"
-  # what an editor with luau-lsp needs for completion and type checking: the definitions (types/) and the settings that point at them
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-    "${CMAKE_SOURCE_DIR}/luau/types" "$<TARGET_FILE_DIR:DnhExecutor>/types"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-    "${CMAKE_SOURCE_DIR}/luau/.vscode" "$<TARGET_FILE_DIR:DnhExecutor>/.vscode"
-  # starter scripts to copy under script/ (see template/README.md)
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-    "${CMAKE_SOURCE_DIR}/luau/template" "$<TARGET_FILE_DIR:DnhExecutor>/template"
-  COMMENT "Copying the game files, the Luau scripts and their editor definitions"
+  COMMENT "Copying the game files"
   VERBATIM)
 add_dependencies(DnhExecutor game_files)
 

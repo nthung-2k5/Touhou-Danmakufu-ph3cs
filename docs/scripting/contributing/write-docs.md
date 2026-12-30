@@ -96,7 +96,7 @@ Never edit the pages in `csharp/api/` and `luau/api/`. They are made from commen
 | Pages | Made from | Command |
 | --- | --- | --- |
 | `csharp/api/` | the comments in `managed/Danmakufu.Host` | `dotnet run --project managed/Danmakufu.ApiReference` |
-| `luau/api/` | the `---` comments in `luau/types/std` and `luau/types/engine.d.luau` | `python -I tools/gen_bindings.py` |
+| `luau/api/` | the `---` comments in `game/types/std` and `game/types/engine.d.luau` | `python -I tools/gen_bindings.py` |
 
 In C# comments, `<example><code>` becomes a code block. Tests fail if you forget to run these.
 

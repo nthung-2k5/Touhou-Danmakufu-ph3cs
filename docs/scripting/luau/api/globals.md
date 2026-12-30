@@ -1,6 +1,6 @@
 # Luau globals
 
-<!-- Written by tools/gen_bindings.py from the definition file luau/types/engine.d.luau - do not edit by hand; edit that file. -->
+<!-- Written by tools/gen_bindings.py from the definition file game/types/engine.d.luau - do not edit by hand; edit that file. -->
 
 [Luau API reference](README.md)
 
