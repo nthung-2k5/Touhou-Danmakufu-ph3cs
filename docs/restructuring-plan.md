@@ -1,6 +1,6 @@
 # Restructuring plan
 
-**Status:** all stages were carried out on 2026-12-30. The first commit is `ce237d52`; the tag `before-restructuring` is the state before it.
+**Status:** all stages were carried out on 2026-12-30. The first commit is `ce237d52`; the commit before it is `6aa4cdc6`.
 
 Written 2026-12-30 against `6aa4cdc6` on `develop`. Line numbers are of that commit.
 
@@ -486,7 +486,7 @@ After every commit:
 1. Build `mingw-debug` with `DNH_ENABLE_DOTNET=ON`.
 2. `ctest -j 4` in that tree: native tests, `interop_bindings`, `luau_types`, the replays in both languages, every stage test. Compare passed, failed and skipped with the stage 0 list.
 3. `dotnet test` for `Danmakufu.Host.Tests` and `Danmakufu.Analyzers.Tests`.
-4. `git diff --stat before-restructuring -- "tests/**/*.expected.json"` shows renames only.
+4. `git diff --stat 6aa4cdc6 -- "tests/**/*.expected.json"` shows renames only.
 
 At the end of every stage:
 
