@@ -43,6 +43,9 @@ export type BossStep = {
   --- The bonus the spell is worth right now. Define your own for other rules; as it is: spellScore, shrinking with the clock unless
   --- the spell is durable or has no time limit.
   currentBonus: (self: BossStep) -> number,
+  --- The step's clock: given the frames that are left, returns how many are left after this frame (fractions count; at 0 the time is
+  --- up). Asked every frame while there is time left. Define your own to pause it, or to run it at another speed.
+  nextTimer: (self: BossStep, frames: number) -> number,
   initialize: ((self: BossStep) -> ())?,
   mainLoop: ((self: BossStep) -> ())?,
   [string]: any,

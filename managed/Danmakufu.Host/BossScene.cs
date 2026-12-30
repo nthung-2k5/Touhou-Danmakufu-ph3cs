@@ -70,6 +70,17 @@ public abstract class BossStep : DanmakufuScript
         ? SpellScore
         : (long)(SpellScore * Math.Min((double)Scene.TimerFrames / Scene.OriginalTimerFrames, 1));
 
+    /// <summary>
+    /// The step's clock: given the frames that are left, returns how many are left after this frame (fractions count; at 0 the time is
+    /// up). Asked every frame while there is time left. Override it to pause the clock, or to run it at another speed.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// public override double NextTimer(double frames) =&gt; Boss.Y &lt; 0 ? frames : base.NextTimer(frames);   // waits for the boss
+    /// </code>
+    /// </example>
+    public virtual double NextTimer(double frames) => frames - 1;
+
     /// <summary>The scene running this step.</summary>
     public BossScene Scene { get; internal set; } = null!;
 
@@ -137,10 +148,11 @@ public sealed class BossScene
         public required BossStep Step;
         public required TaskManager Tasks;
         public required List<Enemy> Bosses;
-        public int Timer;
+        public double Timer; // frames, in fractions if the step's clock counts so
         public required List<(float X, float Y)> LastPositions; // where each boss was last seen (a deleted boss can't be asked)
         public int OriginalTimer;
         public bool RanOut; // the timer reached 0
+        public bool ClockFailed; // the step's NextTimer threw: the time runs as usual
         public bool Spell;
         public bool ReadyNext;
         public int ReadyFrames; // since ReadyNext
@@ -211,7 +223,7 @@ public sealed class BossScene
     public int BombCount => _active is null ? 0 : StageFramework.PlayerBombs - _active.BombsAtStart;
 
     /// <summary>Frames left on the active step's timer (INFO_TIMERF).</summary>
-    public int TimerFrames => _active?.Timer ?? 0;
+    public int TimerFrames => (int)Math.Ceiling(_active?.Timer ?? 0);
     /// <summary>The active step's full timer, in frames (INFO_ORGTIMERF).</summary>
     public int OriginalTimerFrames => _active?.OriginalTimer ?? 0;
 
@@ -313,6 +325,24 @@ public sealed class BossScene
         }
     }
 
+    // What the step's own clock makes of the time left. One that fails is not asked again: the time runs as usual then.
+    private static double NextTimer(Running cur)
+    {
+        double left = cur.Timer - 1;
+        if (!cur.ClockFailed)
+        {
+            cur.ClockFailed = true;
+            ScriptCall.Guarded(cur.Step, nameof(BossStep.NextTimer), () =>
+            {
+                double next = cur.Step.NextTimer(cur.Timer);
+                if (!double.IsFinite(next)) throw new InvalidOperationException($"it has to return a number of frames, not {next}");
+                left = next;
+                cur.ClockFailed = false;
+            });
+        }
+        return Math.Max(left, 0);
+    }
+
     private void Work()
     {
         Running cur = _active!;
@@ -338,7 +368,11 @@ public sealed class BossScene
         }
 
         bool zeroTimer = false;
-        if (cur.Timer > 0 && --cur.Timer == 0) zeroTimer = cur.RanOut = true;
+        if (cur.Timer > 0)
+        {
+            cur.Timer = NextTimer(cur);
+            if (cur.Timer <= 0) zeroTimer = cur.RanOut = true;
+        }
 
         bool endLastSpell = cur.Step.IsLastSpell && StageFramework.PlayerShootdowns > cur.ShootdownsAtStart;
 

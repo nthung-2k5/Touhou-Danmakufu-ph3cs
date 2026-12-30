@@ -53,6 +53,7 @@ What a step is: set these as fields of the step's class (or in new/initialize), 
 | `startSpell` | `(self: BossStep) -> ()` | This step is now a spell card (the HUD announces it, the bonus rules apply). |
 | `isCaptured` | `(self: BossStep) -> boolean` | Whether the spell card counts as captured, asked when its bosses are down. Define your own for other rules; as it is: in time (a durable spell may time out), with no bomb and no miss. |
 | `currentBonus` | `(self: BossStep) -> number` | The bonus the spell is worth right now. Define your own for other rules; as it is: spellScore, shrinking with the clock unless the spell is durable or has no time limit. |
+| `nextTimer` | `(self: BossStep, frames: number) -> number` | The step's clock: given the frames that are left, returns how many are left after this frame (fractions count; at 0 the time is up). Asked every frame while there is time left. Define your own to pause it, or to run it at another speed. |
 | `initialize` | `((self: BossStep) -> ())?` |  |
 | `mainLoop` | `((self: BossStep) -> ())?` |  |
 | `[string]` | `any` |  |

@@ -89,6 +89,10 @@ function BossStep:currentBonus()
   return self.spellScore * math.min(self.scene:timerFrames() / original, 1)
 end
 
+-- The step's clock: given the frames that are left, returns how many are left after this frame (fractions count; at 0 the time is up).
+-- Asked every frame while there is time left. A step with a clock of its own defines its own.
+function BossStep:nextTimer(frames) return frames - 1 end
+
 -- ObjEnemyBossScene_StartSpell: this step is now a spell card (the HUD announces it, the bonus rules apply).
 function BossStep:startSpell() self.scene:startSpell() end
 
@@ -194,7 +198,7 @@ end
 function BossScene:setTimer(frames)
   if self._active then self._active.timer = frames end
 end
-function BossScene:timerFrames() return self._active and self._active.timer or 0 end
+function BossScene:timerFrames() return self._active and math.ceil(self._active.timer) or 0 end
 function BossScene:originalTimerFrames() return self._active and self._active.originalTimer or 0 end
 
 -- Whole seconds left (INFO_TIMER).
@@ -302,6 +306,17 @@ end
 
 local function down(boss) return boss.isDeleted or boss.life <= 0 end
 
+-- What the step's own clock makes of the time left. One that fails is not asked again: the time runs as usual then.
+local function nextTimer(active)
+  if not active.clockFailed then
+    local ok, left = pcall(active.step.nextTimer, active.step, active.timer)
+    if ok and type(left) == "number" and math.abs(left) < math.huge then return math.max(left, 0) end
+    active.clockFailed = true
+    warn("nextTimer of a boss step failed: " .. (if ok then "it has to return a number, not " .. tostring(left) else tostring(left)))
+  end
+  return math.max(active.timer - 1, 0)
+end
+
 function BossScene:_work()
   local current = self._active
 
@@ -328,7 +343,7 @@ function BossScene:_work()
 
   local zeroTimer = false
   if current.timer > 0 then
-    current.timer = current.timer - 1
+    current.timer = nextTimer(current)
     if current.timer == 0 then
       zeroTimer = true
       current.ranOut = true

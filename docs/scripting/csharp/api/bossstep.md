@@ -181,6 +181,22 @@ EV_REQUEST_TIMER: time limit in seconds (0 = none). When it runs out the boss li
 
 ## Methods
 
+<a id="bossstep-nexttimer"></a>
+
+### NextTimer
+
+```csharp
+public virtual double NextTimer(double frames)
+```
+
+The step's clock: given the frames that are left, returns how many are left after this frame (fractions count; at 0 the time is up). Asked every frame while there is time left. Override it to pause the clock, or to run it at another speed.
+
+**Example:**
+
+```csharp
+public override double NextTimer(double frames) => Boss.Y < 0 ? frames : base.NextTimer(frames);   // waits for the boss
+```
+
 <a id="bossstep-onspellgained"></a>
 
 ### OnSpellGained

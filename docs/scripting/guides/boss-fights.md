@@ -199,6 +199,46 @@ end
 - To share the rules between spell cards, put them in a base step that the others derive from (`BossStep.define(Lenient, { ... })`).
 - The templates' magic circle draws a thinner ring after a bomb or a miss. If your rules differ, change its `miss` line in your copy.
 
+## Give a step its own clock
+
+Every frame the scene hands the step the frames it has left, and the step returns how many are left after this one. This clock stands still
+while the player is down, and runs at half speed while they focus:
+
+```csharp
+public sealed class SlowClock : BossStep
+{
+    public override bool IsSpell => true;
+    public override double TimerSeconds => 40;
+
+    public override double NextTimer(double frames)
+    {
+        if (Player.Current is { State: PlayerState.Down }) return frames;
+        return frames - (Actions.Focus.IsDown ? 0.5 : 1);
+    }
+
+    public override IEnumerable<Yield> MainLoop() { yield return Boss.Defeated; Boss.Delete(); }
+}
+```
+
+```lua
+local Actions = require("@std/actions")
+local BossStep = require("@std/bossscene").BossStep
+local Enums = require("@std/enums")
+local Player = require("@std/player")
+local SlowClock = BossStep.define({ spell = true, timer = 40 })
+
+function SlowClock:nextTimer(frames)
+  if Player.current().state == Enums.PlayerState.Down then return frames end
+  return frames - (if Actions.down("focus") then 0.5 else 1)
+end
+```
+
+- **At 0 the time is up**, as with the usual clock. The bonus and the display follow this clock too.
+- It is asked only while there is time left, so not in a step without a time limit.
+- The time on the screen is whole seconds, up to 99. To show it another way, draw it in a HUD of your own from `Scene.TimerFrames` /
+  `self.scene:timerFrames()`.
+- To end a step by something other than time, such as 50 grazes, set the boss's life to 0 yourself. That counts as beating it.
+
 ## Play steps in order or together
 
 A `Single` / `single` script can be played by itself from the script list. To play several in a row, write a plural script:
