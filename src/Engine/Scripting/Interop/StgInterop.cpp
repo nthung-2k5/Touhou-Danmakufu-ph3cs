@@ -1,5 +1,6 @@
 #include "Scripting/Interop/StgInterop.hpp"
 #include "Core/Log.hpp"
+#include "Stage/MovePatterns.hpp"
 #include "Utility/FpsController.hpp"
 #include <cmath>
 #include "Audio/Audio.hpp"

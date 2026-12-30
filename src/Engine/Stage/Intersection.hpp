@@ -1,7 +1,9 @@
 ﻿#pragma once
 
+#include "Geometry/Intersect.hpp"
 #include "Graphics/Vertex.hpp"
 #include "Stage/Movement.hpp"
+#include "Utility/Utility.hpp"
 
 namespace danmakufu {
 class ParticleList2D;

@@ -1,5 +1,6 @@
 #include "Stage/Fire.hpp"
 
+#include "Stage/MovePatterns.hpp"
 #include "Stage/Shot/Laser.hpp"
 #include "Stage/Shot/NormalShot.hpp"
 #include "Stage/StageController.hpp"

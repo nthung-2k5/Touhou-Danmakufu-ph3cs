@@ -169,6 +169,8 @@ add_library(DnhEngine STATIC
     Stage/MouseSteering.hpp
     Stage/Movement.cpp
     Stage/Movement.hpp
+    Stage/MovePatterns.cpp
+    Stage/MovePatterns.hpp
     Stage/ObjectManager.cpp
     Stage/ObjectManager.hpp
     Stage/Player.cpp

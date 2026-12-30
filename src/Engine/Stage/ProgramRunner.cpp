@@ -4,6 +4,7 @@
 #include "Engine.hpp"
 #include "DebugUi/ScriptErrorOverlay.hpp"
 #include "Stage/Fire.hpp"
+#include "Stage/MovePatterns.hpp"
 #include "Stage/Shot/ShotObject.hpp"
 #include "Stage/Shot/NormalShot.hpp"
 #include "Stage/Shot/Laser.hpp"

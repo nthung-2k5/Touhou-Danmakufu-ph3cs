@@ -16,6 +16,7 @@
 #include "Stage/Intersection.hpp"
 #include "Stage/Item.hpp"
 #include "Stage/Movement.hpp"
+#include "Stage/MovePatterns.hpp"
 #include "Stage/Player.hpp"
 #include "Stage/ProgramRunner.hpp"
 #include "Stage/Shot/NormalShot.hpp"

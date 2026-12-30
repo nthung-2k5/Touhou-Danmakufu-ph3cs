@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Graphics/RenderObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Stage/Movement.hpp"
 
 namespace danmakufu::stage {
