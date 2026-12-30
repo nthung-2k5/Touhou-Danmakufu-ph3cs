@@ -32,8 +32,8 @@ struct ShotSheet {
     Option<int> delayId; // what the shot itself says; unset: the sheet's
     Option<D3DCOLOR> delayColor;
     Option<BlendMode> delayRender;
-    Vec<DxCircle> circles; // with no hit area in the sheet: the default circle
-    Vec<DxRoundedBox> boxes;
+    Vec<geometry::Circle> circles; // with no hit area in the sheet: the default circle
+    Vec<geometry::RoundedBox> boxes;
     double angularVelocityMin = 0; // radians
     double angularVelocityMax = 0;
     bool fixedAngle = false;

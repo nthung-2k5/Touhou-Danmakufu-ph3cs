@@ -124,7 +124,7 @@ void StgItemManager::Work() {
             } else if (flags & StgItemObject::MoveToPlayerFlag_Circle) {
               // CollectItemsInCircle collection
 
-              for (DxCircle &circle : listCircleToPlayer_) {
+              for (geometry::Circle &circle : listCircleToPlayer_) {
                 float rr = circle.GetR() * circle.GetR();
 
                 double distSq = Math::HypotSq(obj->position[0] - circle.GetX(), obj->position[1] - circle.GetY());
@@ -265,7 +265,7 @@ void StgItemManager::DropBonusItem(const double x, const double y) {
 
 void StgItemManager::CollectItemsAll() { bAllItemToPlayer_ = true; }
 
-void StgItemManager::CollectItemsInCircle(const DxCircle &circle) { listCircleToPlayer_.push_back(circle); }
+void StgItemManager::CollectItemsInCircle(const geometry::Circle &circle) { listCircleToPlayer_.push_back(circle); }
 
 void StgItemManager::CancelCollectItems() { bCancelToPlayer_ = true; }
 

@@ -146,11 +146,11 @@ void StgIntersectionManager::SnapshotHitboxes() {
 
     // posEx = centre and corner radius, scaleEx = half extents of the box, angleEx = its axis (see shaders/hitbox.glsl)
     if (auto *circle = dynamic_cast<StgIntersectionTarget_Circle *>(target)) {
-      const DxCircle &shape = circle->GetCircle();
+      const geometry::Circle &shape = circle->GetCircle();
       instance.posEx = vec4{shape.GetX(), shape.GetY(), 0.f, shape.GetR()};
       instance.angleEx = vec4{1.f, 0.f, 0.f, 0.f};
     } else if (auto *line = dynamic_cast<StgIntersectionTarget_Line *>(target)) {
-      const DxWidthLine &shape = line->GetLine();
+      const geometry::WidthLine &shape = line->GetLine();
       const vec2 from{shape.GetX1(), shape.GetY1()}, to{shape.GetX2(), shape.GetY2()};
       const float length = glm::length(to - from);
       if (length == 0.f) continue; // covers nothing
@@ -159,7 +159,7 @@ void StgIntersectionManager::SnapshotHitboxes() {
       instance.scaleEx = vec4{length * 0.5f, std::max(std::abs(shape.GetWidth()), 1.f) * 0.5f, 0.f, 0.f};
       instance.angleEx = vec4{axis, 0.f, 0.f};
     } else if (auto *box = dynamic_cast<StgIntersectionTarget_Box *>(target)) {
-      const DxRoundedBox &shape = box->GetBox();
+      const geometry::RoundedBox &shape = box->GetBox();
       instance.posEx = vec4{shape.GetCenter(), 0.f, shape.GetRadius()};
       instance.scaleEx = vec4{shape.GetHalf(), 0.f, 0.f};
       instance.angleEx = vec4{shape.GetAxis(), 0.f, 0.f};
@@ -241,7 +241,7 @@ void StgIntersectionManager::AddEnemyTargetPoint(StgIntersectionTarget *target) 
   vec2 centre;
   switch (target->GetShape()) {
   case StgIntersectionTarget::SHAPE_CIRCLE: {
-    const DxCircle &circle = static_cast<StgIntersectionTarget_Circle *>(target)->GetCircle();
+    const geometry::Circle &circle = static_cast<StgIntersectionTarget_Circle *>(target)->GetCircle();
     centre = vec2{circle.GetX(), circle.GetY()};
     break;
   }
@@ -290,18 +290,18 @@ bool StgIntersectionManager::IsIntersected(StgIntersectionTarget *p1, StgInterse
   case StgIntersectionTarget::SHAPE_CIRCLE:
     switch (p2->GetShape()) {
     case StgIntersectionTarget::SHAPE_CIRCLE:
-      return DxIntersect::Circle_Circle(circle(p1), circle(p2));
+      return geometry::Intersect::Circle_Circle(circle(p1), circle(p2));
     case StgIntersectionTarget::SHAPE_LINE:
-      return DxIntersect::Circle_LineW(circle(p1), line(p2));
+      return geometry::Intersect::Circle_LineW(circle(p1), line(p2));
     case StgIntersectionTarget::SHAPE_BOX:
-      return DxIntersect::Circle_Box(circle(p1), box(p2));
+      return geometry::Intersect::Circle_Box(circle(p1), box(p2));
     }
     break;
   case StgIntersectionTarget::SHAPE_LINE:
-    if (p2->GetShape() == StgIntersectionTarget::SHAPE_LINE) return DxIntersect::LineW_LineW(line(p1), line(p2));
-    return DxIntersect::Box_LineW(box(p2), line(p1));
+    if (p2->GetShape() == StgIntersectionTarget::SHAPE_LINE) return geometry::Intersect::LineW_LineW(line(p1), line(p2));
+    return geometry::Intersect::Box_LineW(box(p2), line(p1));
   case StgIntersectionTarget::SHAPE_BOX:
-    return DxIntersect::Box_Box(box(p1), box(p2));
+    return geometry::Intersect::Box_Box(box(p1), box(p2));
   }
   return false;
 }
@@ -371,19 +371,19 @@ void StgIntersectionObject::AddIntersectionRelativeTarget(Rc<StgIntersectionTarg
   IntersectionRelativeTarget newTarget;
   newTarget.route = route;
   {
-    DxShapeBase *pOrgShape = nullptr;
+    geometry::Shape *pOrgShape = nullptr;
     switch (target->GetShape()) {
     case StgIntersectionTarget::SHAPE_CIRCLE:
       if (StgIntersectionTarget_Circle *pTarget = dynamic_cast<StgIntersectionTarget_Circle *>(target.get()))
-        pOrgShape = new DxCircle(pTarget->GetCircle());
+        pOrgShape = new geometry::Circle(pTarget->GetCircle());
       break;
     case StgIntersectionTarget::SHAPE_LINE:
       if (StgIntersectionTarget_Line *pTarget = dynamic_cast<StgIntersectionTarget_Line *>(target.get()))
-        pOrgShape = new DxWidthLine(pTarget->GetLine());
+        pOrgShape = new geometry::WidthLine(pTarget->GetLine());
       break;
     case StgIntersectionTarget::SHAPE_BOX:
       if (StgIntersectionTarget_Box *pTarget = dynamic_cast<StgIntersectionTarget_Box *>(target.get()))
-        pOrgShape = new DxRoundedBox(pTarget->GetBox());
+        pOrgShape = new geometry::RoundedBox(pTarget->GetBox());
       break;
     }
     newTarget.orgShape = pOrgShape; // Original
@@ -402,28 +402,28 @@ void StgIntersectionObject::ClearIntersectionRelativeTarget() {
 void StgIntersectionObject::UpdateIntersectionRelativeTarget(float posX, float posY, double angle) {
   // TODO: Make angle do something
   for (auto &iTargetList : listRelativeTarget_) {
-    const DxShapeBase *pShapeOrg = iTargetList.orgShape;
+    const geometry::Shape *pShapeOrg = iTargetList.orgShape;
     const rect &pRectOrg = iTargetList.orgIntersectionRect;
     StgIntersectionTarget *targetRel = iTargetList.relTarget.get();
 
     StgIntersectionTarget::Shape shape = targetRel->GetShape();
     if (shape == StgIntersectionTarget::SHAPE_CIRCLE) {
-      const DxCircle *pCircleOrg = dynamic_cast<const DxCircle *>(pShapeOrg);
-      DxCircle &shapeRel = dynamic_cast<StgIntersectionTarget_Circle *>(targetRel)->GetCircle();
+      const geometry::Circle *pCircleOrg = dynamic_cast<const geometry::Circle *>(pShapeOrg);
+      geometry::Circle &shapeRel = dynamic_cast<StgIntersectionTarget_Circle *>(targetRel)->GetCircle();
 
       shapeRel.SetX(pCircleOrg->GetX() + posX);
       shapeRel.SetY(pCircleOrg->GetY() + posY);
     } else if (shape == StgIntersectionTarget::SHAPE_LINE) {
-      const DxWidthLine *pLineOrg = dynamic_cast<const DxWidthLine *>(pShapeOrg);
-      DxWidthLine &shapeRel = dynamic_cast<StgIntersectionTarget_Line *>(targetRel)->GetLine();
+      const geometry::WidthLine *pLineOrg = dynamic_cast<const geometry::WidthLine *>(pShapeOrg);
+      geometry::WidthLine &shapeRel = dynamic_cast<StgIntersectionTarget_Line *>(targetRel)->GetLine();
 
       shapeRel.SetX1(pLineOrg->GetX1() + posX);
       shapeRel.SetY1(pLineOrg->GetY1() + posY);
       shapeRel.SetX2(pLineOrg->GetX2() + posX);
       shapeRel.SetY2(pLineOrg->GetY2() + posY);
     } else if (shape == StgIntersectionTarget::SHAPE_BOX) {
-      const DxRoundedBox *pBoxOrg = dynamic_cast<const DxRoundedBox *>(pShapeOrg);
-      DxRoundedBox &shapeRel = dynamic_cast<StgIntersectionTarget_Box *>(targetRel)->GetBox();
+      const geometry::RoundedBox *pBoxOrg = dynamic_cast<const geometry::RoundedBox *>(pShapeOrg);
+      geometry::RoundedBox &shapeRel = dynamic_cast<StgIntersectionTarget_Box *>(targetRel)->GetBox();
 
       shapeRel.SetCenter(pBoxOrg->GetCenter() + vec2{posX, posY});
     } else

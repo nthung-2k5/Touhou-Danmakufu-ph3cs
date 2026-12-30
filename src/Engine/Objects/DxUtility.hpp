@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Graphics/RenderState.hpp"
-#include "Geometry/DxIntersect.hpp"
+#include "Geometry/Intersect.hpp"
 #include "Objects/LegacyD3D.hpp"
 #include "Geometry/Shapes.hpp"
 

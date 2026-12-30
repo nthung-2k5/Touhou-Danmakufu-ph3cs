@@ -84,7 +84,7 @@ public:
 
 class StgIntersectionTarget_Circle : public StgIntersectionTarget {
   friend StgIntersectionManager;
-  DxCircle circle_;
+  geometry::Circle circle_;
 
 public:
   StgIntersectionTarget_Circle() { shape_ = Shape::SHAPE_CIRCLE; }
@@ -93,9 +93,9 @@ public:
 
   virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(circle_.GetBounds()); }
 
-  DxCircle &GetCircle() { return circle_; }
+  geometry::Circle &GetCircle() { return circle_; }
 
-  void SetCircle(const DxCircle &circle) {
+  void SetCircle(const geometry::Circle &circle) {
     circle_ = circle;
     SetIntersectionSpace();
   }
@@ -103,7 +103,7 @@ public:
 
 class StgIntersectionTarget_Line : public StgIntersectionTarget {
   friend StgIntersectionManager;
-  DxWidthLine line_;
+  geometry::WidthLine line_;
 
 public:
   StgIntersectionTarget_Line() { shape_ = Shape::SHAPE_LINE; }
@@ -112,9 +112,9 @@ public:
 
   virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(line_.GetBounds()); }
 
-  DxWidthLine &GetLine() { return line_; }
+  geometry::WidthLine &GetLine() { return line_; }
 
-  void SetLine(const DxWidthLine &line) {
+  void SetLine(const geometry::WidthLine &line) {
     line_ = line;
     SetIntersectionSpace();
   }
@@ -122,7 +122,7 @@ public:
 
 class StgIntersectionTarget_Box : public StgIntersectionTarget {
   friend StgIntersectionManager;
-  DxRoundedBox box_;
+  geometry::RoundedBox box_;
 
 public:
   StgIntersectionTarget_Box() { shape_ = Shape::SHAPE_BOX; }
@@ -131,9 +131,9 @@ public:
 
   virtual void SetIntersectionSpace() { StgIntersectionTarget::SetIntersectionSpace(box_.GetBounds()); }
 
-  DxRoundedBox &GetBox() { return box_; }
+  geometry::RoundedBox &GetBox() { return box_; }
 
-  void SetBox(const DxRoundedBox &box) {
+  void SetBox(const geometry::RoundedBox &box) {
     box_ = box;
     SetIntersectionSpace();
   }
@@ -270,7 +270,7 @@ public:
 
 private:
   struct IntersectionRelativeTarget {
-    DxShapeBase *orgShape;
+    geometry::Shape *orgShape;
     rect orgIntersectionRect;
     Rc<StgIntersectionTarget> relTarget;
     HitRoute route{HitRoute::Both};

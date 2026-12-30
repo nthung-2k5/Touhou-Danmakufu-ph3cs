@@ -204,8 +204,8 @@ private:
   Vec<StgShotDataFrame> listFrame_;
   size_t totalFrame_;
 
-  Vec<DxCircle> listCol_;
-  Vec<DxRoundedBox> listBox_; // collision_rect / collision_capsule, in the same coordinates as listCol_
+  Vec<geometry::Circle> listCol_;
+  Vec<geometry::RoundedBox> listBox_; // collision_rect / collision_capsule, in the same coordinates as listCol_
 
   double angularVelocityMin_;
   double angularVelocityMax_;
@@ -231,9 +231,9 @@ public:
 
   size_t GetFrameCount() { return listFrame_.size(); }
 
-  const Vec<DxCircle> &GetIntersectionCircleList() { return listCol_; }
+  const Vec<geometry::Circle> &GetIntersectionCircleList() { return listCol_; }
 
-  const Vec<DxRoundedBox> &GetIntersectionBoxList() { return listBox_; }
+  const Vec<geometry::RoundedBox> &GetIntersectionBoxList() { return listBox_; }
 
   double GetAngularVelocityMin() { return angularVelocityMin_; }
 
@@ -403,8 +403,8 @@ public:
   bool bSpellResist_;
   int hitCount_ = 0; // how many frames this shot touched an enemy
   bool staleHit_ = false; // see ConsumeStaleHit()
-  Vec<DxCircle> overrideCircles_; // ObjShot_SetIntersectionCircleA1/A2: circles of the script's own instead of the graphic's
-  Vec<DxRoundedBox> overrideBoxes_; // ... and its own rectangles and capsules; any of either replaces the graphic's shapes
+  Vec<geometry::Circle> overrideCircles_; // ObjShot_SetIntersectionCircleA1/A2: circles of the script's own instead of the graphic's
+  Vec<geometry::RoundedBox> overrideBoxes_; // ... and its own rectangles and capsules; any of either replaces the graphic's shapes
   int frameAutoDelete_;
   int typeAutoDelete_;
 
@@ -611,10 +611,10 @@ public:
 
   void SetOverrideCircle(const float x, const float y, const float radius, const bool add) {
     if (!add) ClearOverrideShapes();
-    overrideCircles_.push_back(DxCircle(x, y, radius));
+    overrideCircles_.push_back(geometry::Circle(x, y, radius));
   }
 
-  void SetOverrideBox(const DxRoundedBox &box, const bool add) {
+  void SetOverrideBox(const geometry::RoundedBox &box, const bool add) {
     if (!add) ClearOverrideShapes();
     overrideBoxes_.push_back(box);
   }
@@ -664,7 +664,7 @@ protected:
 
   void _AddIntersectionRelativeTarget();
   // The rectangles and capsules of GetIntersectionTargetList_NoVector, in the slots from `first` on
-  void _SetBoxTargets(const Vec<DxRoundedBox> &boxes, bool own, size_t first, float scale);
+  void _SetBoxTargets(const Vec<geometry::RoundedBox> &boxes, bool own, size_t first, float scale);
   // From a graphic's coordinates (x to its right, y to its top, as ph3 has them) to the stage's, as the shot is turned
   vec2 _TurnedOffset(float x, float y) const { return vec2{x * move_.x + y * move_.y, x * move_.y - y * move_.x}; }
   virtual void _SendDeleteEvent(TypeDelete type);

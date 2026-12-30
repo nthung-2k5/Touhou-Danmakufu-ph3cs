@@ -232,12 +232,12 @@ void readHitAreas(const toml::node &node, ShotSheet::Shot &shot) {
       allowKeys(area, "a capsule", {"capsule", "from", "to"});
       const vec2 from = readPoint(need(area, "from", "a capsule"), "from");
       const vec2 to = readPoint(need(area, "to", "a capsule"), "to");
-      shot.boxes.push_back(DxRoundedBox::Capsule(from.x, from.y, to.x, to.y, number("capsule")));
+      shot.boxes.push_back(geometry::RoundedBox::Capsule(from.x, from.y, to.x, to.y, number("capsule")));
     } else if (const auto *rect = area.get("rect")) {
       allowKeys(area, "a hit rectangle", {"rect", "at", "angle", "corner"});
       const vec2 size = readPoint(*rect, "rect", "width, height");
       const vec2 center = at();
-      shot.boxes.push_back(DxRoundedBox::Rect(center.x, center.y, size.x, size.y,
+      shot.boxes.push_back(geometry::RoundedBox::Rect(center.x, center.y, size.x, size.y,
                                               static_cast<float>(Math::DegreeToRadian(number("angle"))), number("corner")));
     } else {
       fail(area, "a hit area has one of circle, capsule and rect");

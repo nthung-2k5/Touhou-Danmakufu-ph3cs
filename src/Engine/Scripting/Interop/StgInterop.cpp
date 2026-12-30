@@ -524,14 +524,14 @@ void Stg_Spell_SetEraseShot(const int32_t handle, const int32_t erase) {
 }
 
 namespace {
-DxRoundedBox rectShape(const float x, const float y, const float width, const float height, const float angle,
+geometry::RoundedBox rectShape(const float x, const float y, const float width, const float height, const float angle,
                        const float cornerRadius) {
-  return DxRoundedBox::Rect(x, y, width, height, static_cast<float>(Math::DegreeToRadian(angle)), cornerRadius);
+  return geometry::RoundedBox::Rect(x, y, width, height, static_cast<float>(Math::DegreeToRadian(angle)), cornerRadius);
 }
 
 // A new hit area of a rounded box shape for `owner`; nothing if the shape has no area
 Rc<StgIntersectionTarget_Box> boxTarget(const StgIntersectionTarget::Type type, const Rc<StgIntersectionObject> &owner,
-                                        const DxRoundedBox &box) {
+                                        const geometry::RoundedBox &box) {
   if (!box.HasArea()) return nullptr;
   auto target = std::make_shared<StgIntersectionTarget_Box>();
   target->SetTargetType(type);
@@ -540,7 +540,7 @@ Rc<StgIntersectionTarget_Box> boxTarget(const StgIntersectionTarget::Type type, 
   return target;
 }
 
-void addSpellBox(const int32_t handle, const DxRoundedBox &box) {
+void addSpellBox(const int32_t handle, const geometry::RoundedBox &box) {
   StgStageController *stage = currentStage();
   auto spell = getStgSpell(handle);
   if (!stage || !spell) return;
@@ -556,7 +556,7 @@ void Stg_Spell_SetIntersectionRect(const int32_t handle, const float x, const fl
 
 void Stg_Spell_SetIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
                                       const float radius) {
-  addSpellBox(handle, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+  addSpellBox(handle, geometry::RoundedBox::Capsule(x1, y1, x2, y2, radius));
 }
 
 void Stg_Spell_SetIntersectionCircle(const int32_t handle, const float x, const float y, const float radius) {
@@ -567,7 +567,7 @@ void Stg_Spell_SetIntersectionCircle(const int32_t handle, const float x, const 
   Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
   target->SetTargetType(StgIntersectionTarget::TYPE_PLAYER_SPELL);
   target->SetObject(spell);
-  target->SetCircle(DxCircle(x, y, radius));
+  target->SetCircle(geometry::Circle(x, y, radius));
   stage->GetIntersectionManager()->AddTarget(target);
 }
 
@@ -707,7 +707,7 @@ void Stg_Shot_SetIntersectionRect(const int32_t handle, const float offsetX, con
 void Stg_Shot_SetIntersectionCapsule(const int32_t handle, const float x1, const float y1, const float x2, const float y2,
                                      const float radius, const int32_t add) {
   if (StgShotObject *shot = getStgShot(handle))
-    shot->SetOverrideBox(DxRoundedBox::Capsule(x1, y1, x2, y2, radius), add != 0);
+    shot->SetOverrideBox(geometry::RoundedBox::Capsule(x1, y1, x2, y2, radius), add != 0);
 }
 
 void Stg_Shot_SetIntersectionCircle(
@@ -1196,7 +1196,7 @@ void Stg_CollectItemsAll() {
 
 void Stg_CollectItemsInCircle(const float x, const float y, const float radius) {
   if (StgStageController *stage = currentStage()) {
-    stage->GetItemManager()->CollectItemsInCircle(DxCircle(x, y, radius));
+    stage->GetItemManager()->CollectItemsInCircle(geometry::Circle(x, y, radius));
   }
 }
 
@@ -1506,7 +1506,7 @@ StgIntersectionObject::HitRoute hitRoute(const int32_t route) {
   }
 }
 
-void addEnemyRelativeBox(const int32_t handle, const int32_t route, const DxRoundedBox &box) {
+void addEnemyRelativeBox(const int32_t handle, const int32_t route, const geometry::RoundedBox &box) {
   StgEnemyObject *obj = getStgEnemy(handle);
   if (!obj) return;
   if (auto target = boxTarget(StgIntersectionTarget::TYPE_ENEMY, obj->GetOwnObject(), box))
@@ -1522,7 +1522,7 @@ void Stg_Enemy_AddColliderCircle(const int32_t handle, const int32_t route, cons
   Rc<StgIntersectionTarget_Circle> target(new StgIntersectionTarget_Circle());
   target->SetTargetType(StgIntersectionTarget::TYPE_ENEMY);
   target->SetObject(obj->GetOwnObject());
-  target->SetCircle(DxCircle(offsetX, offsetY, radius));
+  target->SetCircle(geometry::Circle(offsetX, offsetY, radius));
   obj->AddIntersectionRelativeTarget(target, hitRoute(route));
 }
 
@@ -1533,7 +1533,7 @@ void Stg_Enemy_AddColliderRect(const int32_t handle, const int32_t route, const 
 
 void Stg_Enemy_AddColliderCapsule(const int32_t handle, const int32_t route, const float x1, const float y1, const float x2,
                                   const float y2, const float radius) {
-  addEnemyRelativeBox(handle, route, DxRoundedBox::Capsule(x1, y1, x2, y2, radius));
+  addEnemyRelativeBox(handle, route, geometry::RoundedBox::Capsule(x1, y1, x2, y2, radius));
 }
 
 void Stg_Enemy_ClearColliders(const int32_t handle) {
@@ -1818,7 +1818,7 @@ void Stg_Player_AddIntersectionCircle(
   const Rc<StgPlayerObject> obj = std::dynamic_pointer_cast<StgPlayerObject>(stage->GetMainObjectManager()->GetObject(handle));
   if (!obj) return;
 
-  DxCircle circle(offsetX, offsetY, hitRadius);
+  geometry::Circle circle(offsetX, offsetY, hitRadius);
 
   Rc<StgIntersectionTarget_Player> target(new StgIntersectionTarget_Player(false));
   target->SetObject(obj);
@@ -2166,7 +2166,7 @@ int32_t Stg_GetShotDataCircles(const int32_t shotDataId, const int32_t player, f
   StgShotData *data = getShotData(shotDataId, player);
   if (!data || !out || max <= 0) return 0;
   int32_t count = 0;
-  for (const DxCircle &circle : data->GetIntersectionCircleList()) {
+  for (const geometry::Circle &circle : data->GetIntersectionCircleList()) {
     if (count >= max) break;
     out[count * 3] = circle.GetX();
     out[count * 3 + 1] = circle.GetY();

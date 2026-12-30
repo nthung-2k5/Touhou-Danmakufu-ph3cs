@@ -1191,8 +1191,8 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   // the script's own shapes (ObjShot_SetIntersectionCircleA1/A2 and the rectangles and capsules) are plain offsets in the
   // stage; only the graphic's turn with the shot
   const bool own = HasOwnShapes();
-  const Vec<DxCircle> &listCircle = own ? overrideCircles_ : shotData->GetIntersectionCircleList();
-  const Vec<DxRoundedBox> &listBox = own ? overrideBoxes_ : shotData->GetIntersectionBoxList();
+  const Vec<geometry::Circle> &listCircle = own ? overrideCircles_ : shotData->GetIntersectionCircleList();
+  const Vec<geometry::RoundedBox> &listBox = own ? overrideBoxes_ : shotData->GetIntersectionBoxList();
 
   const size_t count = listCircle.size() + listBox.size();
   if (listIntersectionTarget_.size() < count) listIntersectionTarget_.resize(count, CreateEmptyIntersection());
@@ -1204,8 +1204,8 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     IntersectionPairType *pPair = &listIntersectionTarget_[i];
     auto *pTarget = targetInSlot<StgIntersectionTarget_Circle>(*pPair, StgIntersectionTarget::SHAPE_CIRCLE);
 
-    const DxCircle *pSrcCircle = &listCircle[i];
-    DxCircle *pDstCircle = &pTarget->GetCircle();
+    const geometry::Circle *pSrcCircle = &listCircle[i];
+    geometry::Circle *pDstCircle = &pTarget->GetCircle();
     if (pSrcCircle->GetR() <= 0) continue;
     pPair->first = true;
 
@@ -1231,10 +1231,10 @@ bool StgNormalShotObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
   return true;
 }
 
-void StgNormalShotObject::_SetBoxTargets(const Vec<DxRoundedBox> &boxes, const bool own, const size_t first,
+void StgNormalShotObject::_SetBoxTargets(const Vec<geometry::RoundedBox> &boxes, const bool own, const size_t first,
                                          const float scale) {
   for (size_t i = 0; i < boxes.size(); ++i) {
-    const DxRoundedBox &source = boxes[i];
+    const geometry::RoundedBox &source = boxes[i];
     if (!source.HasArea()) continue;
 
     IntersectionPairType &slot = listIntersectionTarget_[first + i];
@@ -1243,7 +1243,7 @@ void StgNormalShotObject::_SetBoxTargets(const Vec<DxRoundedBox> &boxes, const b
     const vec2 offset = own ? source.GetCenter() : _TurnedOffset(source.GetCenter().x, source.GetCenter().y);
     const vec2 axis = own ? source.GetAxis() : _TurnedOffset(source.GetAxis().x, source.GetAxis().y);
     const float size = std::abs(scale);
-    pTarget->GetBox() = DxRoundedBox(
+    pTarget->GetBox() = geometry::RoundedBox(
       vec2{static_cast<float>(position[0]), static_cast<float>(position[1])} + offset * scale, axis,
       source.GetHalf() * size, source.GetRadius() * size);
 
@@ -1472,7 +1472,7 @@ void StgLaserObject::_SetOwnShapeTargets() {
   };
 
   for (size_t i = 0; i < overrideCircles_.size(); ++i) {
-    const DxCircle &src = overrideCircles_[i];
+    const geometry::Circle &src = overrideCircles_[i];
     if (src.GetR() <= 0) continue;
     IntersectionPairType &slot = listIntersectionTarget_[i];
     auto *pTarget = targetInSlot<StgIntersectionTarget_Circle>(slot, StgIntersectionTarget::SHAPE_CIRCLE);
@@ -1482,7 +1482,7 @@ void StgLaserObject::_SetOwnShapeTargets() {
     finish(slot, pTarget);
   }
   for (size_t i = 0; i < overrideBoxes_.size(); ++i) {
-    const DxRoundedBox &src = overrideBoxes_[i];
+    const geometry::RoundedBox &src = overrideBoxes_[i];
     if (!src.HasArea()) continue;
     IntersectionPairType &slot = listIntersectionTarget_[overrideCircles_.size() + i];
     auto *pTarget = targetInSlot<StgIntersectionTarget_Box>(slot, StgIntersectionTarget::SHAPE_BOX);
@@ -1612,8 +1612,8 @@ bool StgLooseLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     auto *pTarget = targetInSlot<StgIntersectionTarget_Line>(*pPair, StgIntersectionTarget::SHAPE_LINE);
     pPair->first = true;
 
-    DxWidthLine *pDstLine = &pTarget->GetLine();
-    *pDstLine = DxWidthLine(lineXS, lineYS, lineXE, lineYE, widthIntersection_ * hitboxScale_.x);
+    geometry::WidthLine *pDstLine = &pTarget->GetLine();
+    *pDstLine = geometry::WidthLine(lineXS, lineYS, lineXE, lineYE, widthIntersection_ * hitboxScale_.x);
 
     pTarget->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
                                                       : StgIntersectionTarget::TYPE_ENEMY_SHOT);
@@ -1831,8 +1831,8 @@ bool StgStraightLaserObject::GetIntersectionTargetList_NoVector(StgShotData *sho
     }
     pPair->first = true;
 
-    DxWidthLine *pDstLine = &pTarget->GetLine();
-    *pDstLine = DxWidthLine(lineXS, lineYS, lineXE, lineYE, widthIntersection_ * hitboxScale_.x);
+    geometry::WidthLine *pDstLine = &pTarget->GetLine();
+    *pDstLine = geometry::WidthLine(lineXS, lineYS, lineXE, lineYE, widthIntersection_ * hitboxScale_.x);
 
     pTarget->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
                                                       : StgIntersectionTarget::TYPE_ENEMY_SHOT);
@@ -2121,8 +2121,8 @@ bool StgCurveLaserObject::GetIntersectionTargetList_NoVector(StgShotData *shotDa
     const vec2 *nodeS = &listPosition_[iPos].pos;
     const vec2 *nodeE = &listPosition_[iPos + 1].pos;
 
-    DxWidthLine *pDstLine = &pTarget->GetLine();
-    *pDstLine = DxWidthLine(nodeS->x, nodeS->y, nodeE->x, nodeE->y, iWidth);
+    geometry::WidthLine *pDstLine = &pTarget->GetLine();
+    *pDstLine = geometry::WidthLine(nodeS->x, nodeS->y, nodeE->x, nodeE->y, iWidth);
 
     pTarget->SetTargetType(typeOwner_ == OWNER_PLAYER ? StgIntersectionTarget::TYPE_PLAYER_SHOT
                                                       : StgIntersectionTarget::TYPE_ENEMY_SHOT);

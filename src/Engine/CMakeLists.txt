@@ -52,8 +52,8 @@ add_library(DnhEngine STATIC
     File/FileManager.cpp
     File/FileManager.hpp
 
-    Geometry/DxIntersect.hpp
-    Geometry/DxUtilityIntersection.cpp
+    Geometry/Intersect.cpp
+    Geometry/Intersect.hpp
     Geometry/Shapes.hpp
 
     Graphics/Camera.cpp

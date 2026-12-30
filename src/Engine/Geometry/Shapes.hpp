@@ -2,7 +2,7 @@
 
 #include "Core/Math.hpp"
 
-namespace danmakufu {
+namespace danmakufu::geometry {
 //*******************************************************************
 // Shape collisions
 //	Evicted from Graphics/Types.hpp (collision geometry, not rendering) and
@@ -11,24 +11,24 @@ namespace danmakufu {
 //	DxRect - callers comparing against the old DxRect should use rect::min()/
 //	max() instead of .left/.top/.right/.bottom.
 //*******************************************************************
-class DxPoint;
+class Point;
 
-class DxShapeBase {
+class Shape {
 public:
-  DxShapeBase() = default;
-  virtual ~DxShapeBase() = default;
+  Shape() = default;
+  virtual ~Shape() = default;
 
   virtual rect GetBounds() const = 0;
 };
 
-class DxPoint : public DxShapeBase {
+class Point : public Shape {
   // glm's vec2 is uninitialised by default: a circle built without coordinates (a shot data "collision = (r)") must sit at the origin
   vec2 pos_{0.f, 0.f};
 
 public:
-  DxPoint() = default;
+  Point() = default;
 
-  DxPoint(const float x, const float y) : pos_(x, y) {}
+  Point(const float x, const float y) : pos_(x, y) {}
 
   float GetX() const { return pos_.x; }
 
@@ -41,13 +41,13 @@ public:
   rect GetBounds() const override { return rect{pos_, vec2{0.f}}; }
 };
 
-class DxCircle : public DxPoint {
+class Circle : public Point {
   float r_{0.f};
 
 public:
-  DxCircle() = default;
+  Circle() = default;
 
-  DxCircle(const float x, const float y, const float r) : DxPoint(x, y), r_(r) {}
+  Circle(const float x, const float y, const float r) : Point(x, y), r_(r) {}
 
   float GetR() const { return r_; }
 
@@ -59,13 +59,13 @@ public:
   }
 };
 
-class DxEllipse : public DxPoint {
+class Ellipse : public Point {
   float a_{0.f}, b_{0.f};
 
 public:
-  DxEllipse() = default;
+  Ellipse() = default;
 
-  DxEllipse(const float x, const float y, const float a, const float b) : DxPoint(x, y), a_(a), b_(b) {}
+  Ellipse(const float x, const float y, const float a, const float b) : Point(x, y), a_(a), b_(b) {}
 
   float GetA() const { return a_; }
 
@@ -81,13 +81,13 @@ public:
   }
 };
 
-class DxLine : public DxShapeBase {
-  DxPoint p1_, p2_;
+class Line : public Shape {
+  Point p1_, p2_;
 
 public:
-  DxLine() = default;
+  Line() = default;
 
-  DxLine(const float x1, const float y1, const float x2, const float y2) : p1_(x1, y1), p2_(x2, y2) {}
+  Line(const float x1, const float y1, const float x2, const float y2) : p1_(x1, y1), p2_(x2, y2) {}
 
   void SetX1(const float x) { p1_.SetX(x); }
 
@@ -112,35 +112,35 @@ public:
   }
 };
 
-class DxWidthLine : public DxLine {
+class WidthLine : public Line {
   float w_{0.f};
 
 public:
-  DxWidthLine() = default;
+  WidthLine() = default;
 
-  DxWidthLine(const float x1, const float y1, const float x2, const float y2, const float w)
-      : DxLine(x1, y1, x2, y2), w_(w) {}
+  WidthLine(const float x1, const float y1, const float x2, const float y2, const float w)
+      : Line(x1, y1, x2, y2), w_(w) {}
 
   void SetWidth(const float w) { w_ = w; }
 
   float GetWidth() const { return w_; }
 
   rect GetBounds() const override {
-    rect bounds = DxLine::GetBounds();
+    rect bounds = Line::GetBounds();
     bounds.expand(w_ * 0.5f);
     return bounds;
   }
 };
 
-class DxRegularPolygon : public DxCircle {
+class RegularPolygon : public Circle {
   size_t side_{1};
   float ang_{0.f};
 
 public:
-  DxRegularPolygon() = default;
+  RegularPolygon() = default;
 
-  DxRegularPolygon(const float x, const float y, const float r, const size_t s, const float a)
-      : DxCircle(x, y, r), side_(s), ang_(a) {}
+  RegularPolygon(const float x, const float y, const float r, const size_t s, const float a)
+      : Circle(x, y, r), side_(s), ang_(a) {}
 
   void SetSide(const size_t s) { side_ = s; }
 
@@ -154,33 +154,33 @@ public:
 // A box turned to an axis, with a radius added all round: everything within `radius` of the box. One shape for what hit
 // areas need beyond circles and lasers - a rectangle (no radius), a capsule (a box with no height: the points within
 // `radius` of a segment) and a rectangle with rounded corners.
-class DxRoundedBox : public DxShapeBase {
+class RoundedBox : public Shape {
   vec2 center_{0.f, 0.f};
   vec2 axis_{1.f, 0.f}; // unit: the direction half_.x runs along; half_.y runs across it
   vec2 half_{0.f, 0.f};
   float radius_{0.f};
 
 public:
-  DxRoundedBox() = default;
+  RoundedBox() = default;
 
-  DxRoundedBox(const vec2 &center, const vec2 &axis, const vec2 &half, const float radius)
+  RoundedBox(const vec2 &center, const vec2 &axis, const vec2 &half, const float radius)
       : center_(center), axis_(axis), half_(half), radius_(radius) {}
 
   // The points within `radius` of the segment (x1, y1)-(x2, y2)
-  static DxRoundedBox Capsule(const float x1, const float y1, const float x2, const float y2, const float radius) {
+  static RoundedBox Capsule(const float x1, const float y1, const float x2, const float y2, const float radius) {
     const vec2 from{x1, y1}, to{x2, y2};
     const float length = glm::length(to - from);
     const vec2 axis = length > 0.f ? (to - from) / length : vec2{1.f, 0.f};
-    return DxRoundedBox((from + to) * 0.5f, axis, vec2{length * 0.5f, 0.f}, std::max(radius, 0.f));
+    return RoundedBox((from + to) * 0.5f, axis, vec2{length * 0.5f, 0.f}, std::max(radius, 0.f));
   }
 
   // A width x height rectangle about (x, y), its width running along `angle` (radians). The corners are rounded within that
   // size, by at most half the shorter side.
-  static DxRoundedBox Rect(const float x, const float y, const float width, const float height, const float angle = 0.f,
+  static RoundedBox Rect(const float x, const float y, const float width, const float height, const float angle = 0.f,
                            const float cornerRadius = 0.f) {
     const vec2 half{std::max(width, 0.f) * 0.5f, std::max(height, 0.f) * 0.5f};
     const float corner = std::clamp(cornerRadius, 0.f, std::min(half.x, half.y));
-    return DxRoundedBox(vec2{x, y}, vec2{std::cos(angle), std::sin(angle)}, half - corner, corner);
+    return RoundedBox(vec2{x, y}, vec2{std::cos(angle), std::sin(angle)}, half - corner, corner);
   }
 
   const vec2 &GetCenter() const { return center_; }
@@ -202,13 +202,13 @@ public:
   }
 };
 
-class DxLine3D : public DxShapeBase {
+class Line3D : public Shape {
   Array<vec3, 2> vertex_{};
 
 public:
-  DxLine3D() = default;
+  Line3D() = default;
 
-  DxLine3D(const vec3 &p1, const vec3 &p2) : vertex_{p1, p2} {}
+  Line3D(const vec3 &p1, const vec3 &p2) : vertex_{p1, p2} {}
 
   vec3 &GetPosition(const size_t index) { return vertex_[index]; }
 
@@ -219,7 +219,7 @@ public:
   rect GetBounds() const override { return rect{}; }
 };
 
-class DxTriangle3D : public DxShapeBase {
+class Triangle3D : public Shape {
   Array<vec3, 3> vertex_{};
   vec3 normal_{0.f};
 
@@ -230,9 +230,9 @@ class DxTriangle3D : public DxShapeBase {
   }
 
 public:
-  DxTriangle3D() = default;
+  Triangle3D() = default;
 
-  DxTriangle3D(const vec3 &p1, const vec3 &p2, const vec3 &p3) : vertex_{p1, p2, p3} { Compute(); }
+  Triangle3D(const vec3 &p1, const vec3 &p2, const vec3 &p3) : vertex_{p1, p2, p3} { Compute(); }
 
   vec3 &GetPosition(const size_t index) { return vertex_[index]; }
 
@@ -252,4 +252,4 @@ public:
 
   rect GetBounds() const override { return rect{}; }
 };
-} // namespace danmakufu
+} // namespace danmakufu::geometry

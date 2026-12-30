@@ -47,7 +47,7 @@ protected:
   std::list<Rc<StgItemObject>> listObj_;
   Vec<RenderQueue> listRenderQueue_; // one for each render pri
 
-  std::list<DxCircle> listCircleToPlayer_;
+  std::list<geometry::Circle> listCircleToPlayer_;
 
   irect rcDeleteClip_;
 
@@ -115,7 +115,7 @@ public:
   D3DTEXTUREFILTERTYPE GetTextureFilterMag() { return filterMag_; }
 
   void CollectItemsAll();
-  void CollectItemsInCircle(const DxCircle &circle);
+  void CollectItemsInCircle(const geometry::Circle &circle);
   void CancelCollectItems();
 
   Vec<int> GetItemIdInCircle(int cx, int cy, Option<int> radius, Option<ItemType> itemType);
