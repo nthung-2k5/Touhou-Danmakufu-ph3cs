@@ -23,7 +23,7 @@ include_directories(
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
 
-# Each build tree has its own game folder: the executables, and what source/DnhExecutor/CMakeLists.txt copies beside them
+# Each build tree has its own game folder: the executables, and what cmake/GameFolder.cmake copies beside them
 # (game/, the Luau scripts, local assets), so two builds never overwrite each other's files
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
@@ -74,7 +74,7 @@ list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
 # Coral (external/Coral) hosts the runtime; the managed half is managed/Danmakufu.Host.
 option(DNH_ENABLE_DOTNET "Build the .NET (C#) scripting backend" OFF)
 
-add_subdirectory(source)
+add_subdirectory(src)
 
 option(DNH_BUILD_TESTS "Build the native unit tests (DnhTests)" ON)
 if(DNH_BUILD_TESTS)

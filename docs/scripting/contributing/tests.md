@@ -75,7 +75,7 @@ The first covers tasks, scripts, replays and common data, and fails if the C# re
 
 ## Add a native test
 
-For code that needs no window: the libraries under `source/`, and the pure parts of the engine.
+For code that needs no window: the libraries under `src/`, and the pure parts of the engine.
 
 1. Add a `TEST_CASE` to the file in `tests/native/` that fits. The library is [doctest](https://github.com/doctest/doctest).
 

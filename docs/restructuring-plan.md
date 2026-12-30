@@ -4,6 +4,8 @@ Written 2026-12-30 against `6aa4cdc6` on `develop`. Line numbers are of that com
 
 **Goal:** a source tree whose folders, file names and type names say what is in them, with no change to what the engine does.
 
+**Added while it was carried out:** `source/` is renamed to `src/`, in the same commit as stage 2. Up to stage 2 the plan names old paths under `source/`.
+
 **Rule for every step:** no frame changes. The replay and collision reports under `tests/` are never updated by this work. If one differs, the step is wrong.
 
 ## Contents
@@ -12,7 +14,7 @@ Written 2026-12-30 against `6aa4cdc6` on `develop`. Line numbers are of that com
 | --- | --- | --- |
 | [0](#stage-0-prepare) | Prepare: push, record a baseline | no |
 | [1](#stage-1-one-game-folder) | `luau/` merged into `game/`, smaller moves | no |
-| [2](#stage-2-move-the-engine) | `source/DnhExecutor` becomes `source/Engine` and `source/Apps` | no |
+| [2](#stage-2-move-the-engine) | `source/DnhExecutor` becomes `src/Engine` and `src/Apps` | no |
 | [3](#stage-3-rename-types-and-files) | `Dx*` and `Stg*` names, D3D constants | no |
 | [4](#stage-4-one-namespace) | everything in `danmakufu` | no |
 | [5](#stage-5-split-the-large-files) | the large files | no |
@@ -97,24 +99,24 @@ Then run `gen_bindings.py`. It rewrites every page in `docs/scripting/luau/api`,
 
 Files move and includes and paths change. No type is renamed and no code is edited.
 
-### Commit 2.1: programs into `source/Apps`
+### Commit 2.1: programs into `src/Apps`
 
 | From | To | CMake target |
 | --- | --- | --- |
-| `source/DnhExecutor/Application.cpp`, `DnhExecutor.rc.in`, `th_dnh_sx.ico` | `source/Apps/Executor/` | `DnhExecutor` (unchanged) |
-| `source/DnhConfig/` | `source/Apps/Config/` | `DnhConfig` (unchanged) |
-| `source/FileArchiver/` | `source/Apps/Archiver/` | `FileArchiver` (unchanged) |
+| `source/DnhExecutor/Application.cpp`, `DnhExecutor.rc.in`, `th_dnh_sx.ico` | `src/Apps/Executor/` | `DnhExecutor` (unchanged) |
+| `source/DnhConfig/` | `src/Apps/Config/` | `DnhConfig` (unchanged) |
+| `source/FileArchiver/` | `src/Apps/Archiver/` | `FileArchiver` (unchanged) |
 | `source/Main/` | stays: shared by all three | `DnhMain` |
 
 Split `source/DnhExecutor/CMakeLists.txt` at the same time:
 
-- `source/Engine/CMakeLists.txt`: the shaders and `DnhEngine`, including its .NET sources.
-- `source/Apps/Executor/CMakeLists.txt`: `DnhExecutor`, its icon and version resource.
+- `src/Engine/CMakeLists.txt`: the shaders and `DnhEngine`, including its .NET sources.
+- `src/Apps/Executor/CMakeLists.txt`: `DnhExecutor`, its icon and version resource.
 - `cmake/GameFolder.cmake`: `game_files`, `dotnet_host` and the copy of `nethost.dll`. These need the `DnhExecutor` target, so include it after the programs.
 
-### Commit 2.2: the engine into `source/Engine`
+### Commit 2.2: the engine into `src/Engine`
 
-`source/DnhExecutor/*` moves to `source/Engine/*` with its subfolders, except these:
+`source/DnhExecutor/*` moves to `src/Engine/*` with its subfolders, except these:
 
 | From | To | Why |
 | --- | --- | --- |
@@ -137,7 +139,7 @@ Edits in the same commit:
 
 ## Stage 3: rename types and files
 
-Pure renames, one commit per table. Run them only over `source/` and `tests/native/`, never over `managed/`, `game/` or `*.g.cpp`: C# has its own public `StgObject`, `StgSpriteObject` and `StgEvent`, which are script API.
+Pure renames, one commit per table. Run them only over `src/` and `tests/native/`, never over `managed/`, `game/` or `*.g.cpp`: C# has its own public `StgObject`, `StgSpriteObject` and `StgEvent`, which are script API.
 
 Match whole words, longest name first (`DxScriptSpriteListObject2D` before `DxScriptSpriteObject2D`).
 

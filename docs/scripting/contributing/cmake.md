@@ -54,16 +54,16 @@ All are static, except `DnhMain`.
 
 | Target | Folder | What is in it | Uses |
 | --- | --- | --- | --- |
-| `DnhCore` | `source/Core` | types, log, paths, streams, maths | |
-| `DnhBulletProgram` | `source/BulletProgram` | compiler and interpreter of bullet programs | the standard library only |
-| `DnhArchive::Reader`, `DnhArchive::Writer` | `source/Archive` | `.dat` archives; the engine links only the reader | Core |
-| `DnhConfiguration` | `source/Configuration` | `config.dat`, `th_dnh.def` | Core |
-| `DnhInput` | `source/Input` | keyboard, controller, replayed keys | Core |
-| `DnhWindowing` | `source/Windowing` | the window, OpenGL, ImGui | Core |
-| `DnhScriptCore` | `source/ScriptCore` | tasks, stage runner, replay files, file rules | Core |
-| `DnhScriptLuau` | `source/ScriptLuau` | the Luau runtime | ScriptCore |
-| `DnhMain` | `source/Main` | the `main` function and application class (an object library) | Core |
-| `DnhEngine` | `source/DnhExecutor` | the engine itself, everything but its `Application` | all of the above |
+| `DnhCore` | `src/Core` | types, log, paths, streams, maths | |
+| `DnhBulletProgram` | `src/BulletProgram` | compiler and interpreter of bullet programs | the standard library only |
+| `DnhArchive::Reader`, `DnhArchive::Writer` | `src/Archive` | `.dat` archives; the engine links only the reader | Core |
+| `DnhConfiguration` | `src/Configuration` | `config.dat`, `th_dnh.def` | Core |
+| `DnhInput` | `src/Input` | keyboard, controller, replayed keys | Core |
+| `DnhWindowing` | `src/Windowing` | the window, OpenGL, ImGui | Core |
+| `DnhScriptCore` | `src/ScriptCore` | tasks, stage runner, replay files, file rules | Core |
+| `DnhScriptLuau` | `src/ScriptLuau` | the Luau runtime | ScriptCore |
+| `DnhMain` | `src/Main` | the `main` function and application class (an object library) | Core |
+| `DnhEngine` | `src/Engine` | the engine itself, everything but its `Application` | all of the above |
 
 ## Executables and their output names
 

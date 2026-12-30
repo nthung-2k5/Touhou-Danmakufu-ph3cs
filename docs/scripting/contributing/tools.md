@@ -32,7 +32,7 @@ python -I tools/gen_bindings.py
 
 | It reads | It writes |
 | --- | --- |
-| `source/DnhExecutor/Scripting/Interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Native.g.cs`, `game/types/native.d.luau` |
+| `src/Engine/Scripting/Interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Native.g.cs`, `game/types/native.d.luau` |
 | `game/script/stdlib/ds.lua` | `game/types/std/ds.luau` |
 | `game/types/std/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
 

@@ -1,5 +1,5 @@
 # Embeds every .glsl file in DNH_SHADER_DIR into a generated C++ header as a
-# `danmakufu::BuiltinShaders::<filename>` constexpr Str (source/DnhExecutor/Graphics/Shader.hpp
+# `danmakufu::BuiltinShaders::<filename>` constexpr Str (src/Engine/Graphics/Shader.hpp
 # reads these; ShaderManager's constructor, via AssetRegistry::initialize(), compiles each one
 # once at startup). Run in CMake script mode via add_custom_command so it re-embeds whenever a
 # .glsl file changes.
@@ -15,7 +15,7 @@ endif()
 # NOTE: no CONFIGURE_DEPENDS here - this file runs standalone via `cmake -P` (script mode),
 # where CONFIGURE_DEPENDS is invalid ("invalid for script and find package modes"). Re-running
 # this script when a .glsl file changes is already handled by the *outer* file(GLOB
-# CONFIGURE_DEPENDS ...) in DnhExecutor/CMakeLists.txt, which runs in normal project-configure
+# CONFIGURE_DEPENDS ...) in src/Engine/CMakeLists.txt, which runs in normal project-configure
 # mode and feeds the add_custom_command's DEPENDS list.
 file(GLOB shader_files "${DNH_SHADER_DIR}/*.glsl")
 list(SORT shader_files)

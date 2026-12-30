@@ -30,7 +30,7 @@ The example is a real one: whether a bomb leaves a shot alone.
 
 ## Declare it in an interop header
 
-1. Choose the header in `source/DnhExecutor/Scripting/Interop/`: `StgInterop.hpp` for the stage, `DxScriptInterop.hpp` for drawing and files, `AudioInterop.hpp` for
+1. Choose the header in `src/Engine/Scripting/Interop/`: `StgInterop.hpp` for the stage, `DxScriptInterop.hpp` for drawing and files, `AudioInterop.hpp` for
    sound. Declare the function, with its comment *before* it:
 
     ```cpp

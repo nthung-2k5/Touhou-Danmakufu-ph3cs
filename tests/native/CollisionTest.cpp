@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Objects/DxIntersect.hpp"
+#include "Geometry/DxIntersect.hpp"
 
 #include <algorithm>
 

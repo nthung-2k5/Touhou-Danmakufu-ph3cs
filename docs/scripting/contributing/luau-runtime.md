@@ -13,7 +13,7 @@ related: [../concepts/script-trust.md, add-engine-function.md]
 <!-- page: DOC-077 -->
 # How the Luau runtime works
 
-> **Developer scope.** This explains the engine's Luau side (`source/ScriptLuau`). To write scripts, see the [API reference](../luau/api/README.md).
+> **Developer scope.** This explains the engine's Luau side (`src/ScriptLuau`). To write scripts, see the [API reference](../luau/api/README.md).
 
 ## One sandbox per script
 
