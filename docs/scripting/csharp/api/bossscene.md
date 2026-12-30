@@ -199,7 +199,7 @@ How often the player was hit / used a bomb during the active step (INFO_PLAYER_S
 public long SpellScore { get; }
 ```
 
-The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus.
+The bonus the spell is worth right now (the step's [`BossStep.CurrentBonus`](bossstep.md#bossstep-currentbonus)).
 
 <a id="bossscene-timerframes"></a>
 

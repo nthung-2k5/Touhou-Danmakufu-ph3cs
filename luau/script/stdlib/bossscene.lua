@@ -75,6 +75,20 @@ end
 -- The life of each boss of the step.
 function BossStep:livesList() return self.lives or { self.life } end
 
+-- Whether the spell card counts as captured, asked when its bosses are down: in time (a durable spell may time out), with no bomb and
+-- no miss. A step with other rules defines its own.
+function BossStep:isCaptured()
+  return (self.isDurable or not self.scene:isTimedOut()) and self.scene:shootdownCount() == 0 and self.scene:bombCount() == 0
+end
+
+-- The bonus the spell is worth right now: spellScore, shrinking with the clock unless durable. It is never more than the full bonus,
+-- also when setTimer gave the step more time than it began with. A step with other rules defines its own.
+function BossStep:currentBonus()
+  local original = self.scene:originalTimerFrames()
+  if self.isDurable or original <= 0 then return self.spellScore end
+  return self.spellScore * math.min(self.scene:timerFrames() / original, 1)
+end
+
 -- ObjEnemyBossScene_StartSpell: this step is now a spell card (the HUD announces it, the bonus rules apply).
 function BossStep:startSpell() self.scene:startSpell() end
 
@@ -192,17 +206,8 @@ function BossScene:isTimedOut()
   return active ~= nil and active.timer <= 0 and (active.originalTimer > 0 or active.ranOut)
 end
 
--- The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus, also when
--- setTimer gave the step more time than it began with.
-function BossScene:spellScore()
-  local active = self._active
-  if not active then return 0 end
-  local score = active.step.spellScore
-  if not active.step.isDurable and active.originalTimer > 0 then
-    score = Types.truncate(score * math.min(active.timer / active.originalTimer, 1))
-  end
-  return score
-end
+-- The bonus the spell is worth right now (the step's currentBonus), in whole points.
+function BossScene:spellScore() return self._active and Types.truncate(self._active.step:currentBonus()) or 0 end
 
 -- How many step groups are still to come after the current one.
 function BossScene:remainingSteps() return math.max(#self._groups - self._group - 1, 0) end
@@ -354,11 +359,13 @@ function BossScene:_work()
 
   local result = { step = current.step, spell = current.spell, captured = false, bonus = 0 }
   if current.spell then
-    local captured = (current.step.isDurable or not self:isTimedOut())
-      and State.playerShootdowns == current.shootdownsAtStart
-      and State.playerBombs == current.bombsAtStart
-    if captured then
-      local score = self:spellScore()
+    -- The step may have rules of its own; an error in them loses the capture, but must not stop the fight
+    local ok, captured, score = pcall(function()
+      if current.step:isCaptured() then return true, self:spellScore() end
+      return false, 0
+    end)
+    if not ok then warn("isCaptured or currentBonus of a boss step failed: " .. tostring(captured)) end
+    if ok and captured then
       Stage.addScore(score)
       result.captured, result.bonus = true, score
       self:_emit("spellGained", score)

@@ -51,6 +51,25 @@ public abstract class BossStep : DanmakufuScript
     /// <summary>True: every boss must be down to end the step; false: one is enough.</summary>
     public virtual bool RequireAllDown => true;
 
+    /// <summary>
+    /// Whether the spell card counts as captured, asked when its bosses are down. Override it for other rules; as it is: in time (a
+    /// durable spell may time out), with no bomb and no miss.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// public override bool IsCaptured =&gt; !Scene.IsTimedOut &amp;&amp; Scene.ShootdownCount == 0;   // bombs are allowed
+    /// </code>
+    /// </example>
+    public virtual bool IsCaptured => (IsDurable || !Scene.IsTimedOut) && Scene.ShootdownCount == 0 && Scene.BombCount == 0;
+
+    /// <summary>
+    /// The bonus the spell is worth right now. Override it for other rules; as it is: <see cref="SpellScore"/>, shrinking with the
+    /// clock unless the spell is durable or has no time limit. It is never more than the full bonus.
+    /// </summary>
+    public virtual long CurrentBonus => IsDurable || Scene.OriginalTimerFrames <= 0
+        ? SpellScore
+        : (long)(SpellScore * Math.Min((double)Scene.TimerFrames / Scene.OriginalTimerFrames, 1));
+
     /// <summary>The scene running this step.</summary>
     public BossScene Scene { get; internal set; } = null!;
 
@@ -211,19 +230,8 @@ public sealed class BossScene
     /// <summary>Whether the active step's time is up. Never true for a step without a time limit.</summary>
     public bool IsTimedOut => _active is { Timer: <= 0 } active && (active.OriginalTimer > 0 || active.RanOut);
 
-    /// <summary>
-    /// The bonus the spell is worth right now (it shrinks with the clock unless durable). It is never more than the full bonus.
-    /// </summary>
-    public long SpellScore
-    {
-        get
-        {
-            if (_active is null) return 0;
-            long score = _active.Step.SpellScore;
-            if (!_active.Step.IsDurable && _active.OriginalTimer > 0) score = (long)(score * Math.Min((double)_active.Timer / _active.OriginalTimer, 1));
-            return score;
-        }
-    }
+    /// <summary>The bonus the spell is worth right now (the step's <see cref="BossStep.CurrentBonus"/>).</summary>
+    public long SpellScore => _active?.Step.CurrentBonus ?? 0;
 
     /// <summary>How many step groups are still to come after the current one.</summary>
     public int RemainingSteps => Math.Max(_groups.Count - _group - 1, 0);
@@ -350,12 +358,16 @@ public sealed class BossScene
         long bonus = 0;
         if (cur.Spell)
         {
-            captured = (cur.Step.IsDurable || !IsTimedOut)
-                && StageFramework.PlayerShootdowns == cur.ShootdownsAtStart
-                && StageFramework.PlayerBombs == cur.BombsAtStart;
+            // The step may have rules of its own; an exception in them loses the capture
+            long score = 0;
+            ScriptCall.Guarded(cur.Step, nameof(BossStep.IsCaptured), () =>
+            {
+                if (!cur.Step.IsCaptured) return;
+                score = cur.Step.CurrentBonus;
+                captured = true;
+            });
             if (captured)
             {
-                long score = SpellScore;
                 bonus = score;
                 Stage.AddScore(score);
                 ScriptCall.Guarded(cur.Step, nameof(BossStep.OnSpellGained), () => cur.Step.OnSpellGained(score));
@@ -447,7 +459,7 @@ public sealed class BossScene
 /// <summary>How a step of a boss fight ended: was it a spell card, was it captured, and the bonus that added (0 when not captured).</summary>
 /// <param name="Step">The step that was played.</param>
 /// <param name="Spell">Whether it was a spell card.</param>
-/// <param name="Captured">Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).</param>
+/// <param name="Captured">Whether the spell card was captured: see <see cref="BossStep.IsCaptured"/>.</param>
 /// <param name="Bonus">The bonus added to the score; 0 when not captured.</param>
 /// <example>
 /// <code>

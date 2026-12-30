@@ -159,6 +159,46 @@ local SecondSpell = BossStep.define({ spell = true, life = 300, timer = 40, bonu
     Events.playerMissing:connect(function(miss) miss.cost = 0 end, self.boss)
     ```
 
+## Change what a capture is, and its bonus
+
+The step itself says whether it was captured, and what its bonus is worth now. The score, the text on the screen and the
+[results](#read-the-results) go by its answer. Here bombs are allowed, and the bonus stays whole for the first 5 seconds:
+
+```csharp
+public sealed class Lenient : BossStep
+{
+    public override bool IsSpell => true;
+    public override double TimerSeconds => 40;
+    public override long SpellScore => 100000;
+
+    public override bool IsCaptured => !Scene.IsTimedOut && Scene.ShootdownCount == 0;
+
+    public override long CurrentBonus =>
+        Scene.OriginalTimerFrames - Scene.TimerFrames < 300 ? SpellScore : base.CurrentBonus;
+
+    public override IEnumerable<Yield> MainLoop() { yield return Boss.Defeated; Boss.Delete(); }
+}
+```
+
+```lua
+local BossStep = require("@std/bossscene").BossStep
+local Lenient = BossStep.define({ spell = true, timer = 40, bonus = 100000 })
+
+function Lenient:isCaptured()
+  return not self.scene:isTimedOut() and self.scene:shootdownCount() == 0
+end
+
+function Lenient:currentBonus()
+  local passed = self.scene:originalTimerFrames() - self.scene:timerFrames()
+  if passed < 300 then return self.spellScore end
+  return BossStep.currentBonus(self)
+end
+```
+
+- `IsCaptured` / `isCaptured` is asked once, when the bosses are down, and only of a spell card.
+- To share the rules between spell cards, put them in a base step that the others derive from (`BossStep.define(Lenient, { ... })`).
+- The templates' magic circle draws a thinner ring after a bomb or a miss. If your rules differ, change its `miss` line in your copy.
+
 ## Play steps in order or together
 
 A `Single` / `single` script can be played by itself from the script list. To play several in a row, write a plural script:

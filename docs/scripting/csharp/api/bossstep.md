@@ -63,6 +63,32 @@ public IReadOnlyList<Enemy> Bosses { get; }
 
 The boss objects the scene created for this step ([`Lives`](#bossstep-lives) entries), already in the stage.
 
+<a id="bossstep-currentbonus"></a>
+
+### CurrentBonus
+
+```csharp
+public virtual long CurrentBonus { get; }
+```
+
+The bonus the spell is worth right now. Override it for other rules; as it is: [`SpellScore`](#bossstep-spellscore), shrinking with the clock unless the spell is durable or has no time limit. It is never more than the full bonus.
+
+<a id="bossstep-iscaptured"></a>
+
+### IsCaptured
+
+```csharp
+public virtual bool IsCaptured { get; }
+```
+
+Whether the spell card counts as captured, asked when its bosses are down. Override it for other rules; as it is: in time (a durable spell may time out), with no bomb and no miss.
+
+**Example:**
+
+```csharp
+public override bool IsCaptured => !Scene.IsTimedOut && Scene.ShootdownCount == 0;   // bombs are allowed
+```
+
 <a id="bossstep-isdurable"></a>
 
 ### IsDurable

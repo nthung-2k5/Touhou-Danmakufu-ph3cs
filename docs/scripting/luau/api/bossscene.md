@@ -51,6 +51,8 @@ What a step is: set these as fields of the step's class (or in new/initialize), 
 | `scriptDirectory` | `string?` | The folder script.directory() gives inside the step; the scene's own when nil. |
 | `boss` | `Enemy.Enemy` | The first boss, made by the scene before initialize runs. |
 | `startSpell` | `(self: BossStep) -> ()` | This step is now a spell card (the HUD announces it, the bonus rules apply). |
+| `isCaptured` | `(self: BossStep) -> boolean` | Whether the spell card counts as captured, asked when its bosses are down. Define your own for other rules; as it is: in time (a durable spell may time out), with no bomb and no miss. |
+| `currentBonus` | `(self: BossStep) -> number` | The bonus the spell is worth right now. Define your own for other rules; as it is: spellScore, shrinking with the clock unless the spell is durable or has no time limit. |
 | `initialize` | `((self: BossStep) -> ())?` |  |
 | `mainLoop` | `((self: BossStep) -> ())?` |  |
 | `[string]` | `any` |  |
@@ -67,6 +69,11 @@ A boss fight: groups of steps played one after the other.
 | `isActive` | `(self: BossScene) -> boolean` |  |
 | `isSpell` | `(self: BossScene) -> boolean` |  |
 | `isTimedOut` | `(self: BossScene) -> boolean` | Whether the active step's time is up. Never true for a step without a time limit. |
+| `shootdownCount` | `(self: BossScene) -> number` | How often the player was shot down, and bombed, during the active step. |
+| `bombCount` | `(self: BossScene) -> number` |  |
+| `timerFrames` | `(self: BossScene) -> number` | What is left of the active step's time, and what it began with, in frames (0: no time limit). |
+| `originalTimerFrames` | `(self: BossScene) -> number` |  |
+| `spellScore` | `(self: BossScene) -> number` | The bonus the spell is worth right now (the step's currentBonus), in whole points. |
 | `setTimer` | `(self: BossScene, frames: number) -> ()` | Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer). |
 | `run` | `(self: BossScene) -> ()` | Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task. |
 | `[string]` | `any` |  |

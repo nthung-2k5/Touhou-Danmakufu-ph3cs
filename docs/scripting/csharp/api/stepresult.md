@@ -35,7 +35,7 @@ public StepResult(BossStep Step, bool Spell, bool Captured, long Bonus)
 
 - `Step`: The step that was played.
 - `Spell`: Whether it was a spell card.
-- `Captured`: Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).
+- `Captured`: Whether the spell card was captured: see [`BossStep.IsCaptured`](bossstep.md#bossstep-iscaptured).
 - `Bonus`: The bonus added to the score; 0 when not captured.
 
 **Example:**
@@ -67,7 +67,7 @@ The bonus added to the score; 0 when not captured.
 public bool Captured { get; init; }
 ```
 
-Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).
+Whether the spell card was captured: see [`BossStep.IsCaptured`](bossstep.md#bossstep-iscaptured).
 
 <a id="stepresult-spell"></a>
 

@@ -37,6 +37,12 @@ export type BossStep = {
   boss: Enemy.Enemy,
   --- This step is now a spell card (the HUD announces it, the bonus rules apply).
   startSpell: (self: BossStep) -> (),
+  --- Whether the spell card counts as captured, asked when its bosses are down. Define your own for other rules; as it is: in time (a
+  --- durable spell may time out), with no bomb and no miss.
+  isCaptured: (self: BossStep) -> boolean,
+  --- The bonus the spell is worth right now. Define your own for other rules; as it is: spellScore, shrinking with the clock unless
+  --- the spell is durable or has no time limit.
+  currentBonus: (self: BossStep) -> number,
   initialize: ((self: BossStep) -> ())?,
   mainLoop: ((self: BossStep) -> ())?,
   [string]: any,
@@ -54,6 +60,14 @@ export type BossScene = {
   isSpell: (self: BossScene) -> boolean,
   --- Whether the active step's time is up. Never true for a step without a time limit.
   isTimedOut: (self: BossScene) -> boolean,
+  --- How often the player was shot down, and bombed, during the active step.
+  shootdownCount: (self: BossScene) -> number,
+  bombCount: (self: BossScene) -> number,
+  --- What is left of the active step's time, and what it began with, in frames (0: no time limit).
+  timerFrames: (self: BossScene) -> number,
+  originalTimerFrames: (self: BossScene) -> number,
+  --- The bonus the spell is worth right now (the step's currentBonus), in whole points.
+  spellScore: (self: BossScene) -> number,
   --- Sets what is left of the active step's time, in frames (ObjEnemyBossScene_SetSpellTimer).
   setTimer: (self: BossScene, frames: number) -> (),
   --- Runs the whole fight; ends once every step has been played and all their tasks have finished. Run it as a task.
