@@ -15,11 +15,11 @@
   </PropertyGroup>
 
   <!--
-    Its assets, for the Assets class: the CMake build puts them next to the DLL (the .anim from game/script/ExRumia, the pictures
+    Its assets, for the Assets class: the CMake build puts them next to the DLL (the .anim from data/game/script/ExRumia, the pictures
     from the local game-assets folder). Only the .anim is read when building: the pictures may be missing, as they are on CI.
   -->
   <ItemGroup>
-    <DanmakufuAsset Include="..\..\..\..\game\script\ExRumia\ExRumia.anim" />
+    <DanmakufuAsset Include="..\..\..\..\data\game\script\ExRumia\ExRumia.anim" />
     <DanmakufuAsset Include="..\..\..\..\game-assets\script\ExRumia\ExRumia.png" />
     <DanmakufuAsset Include="..\..\..\..\game-assets\script\ExRumia\Title.png" />
   </ItemGroup>

@@ -333,7 +333,7 @@ public class AssetsGeneratorTests
         string[] files =
         [
             .. Directory.GetFiles(Path.Combine(Root, "tests", "sheets", "valid"), "*.toml"),
-            .. Directory.GetFiles(Path.Combine(Root, "game"), "*.toml", SearchOption.AllDirectories),
+            .. Directory.GetFiles(Path.Combine(Root, "data", "game"), "*.toml", SearchOption.AllDirectories),
         ];
         Assert.NotEmpty(files);
         foreach (string file in files)
@@ -446,7 +446,7 @@ public class AssetsGeneratorTests
     {
         // The bundled scripts' .anim files, through the same rules as the engine: none may be refused
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../.."));
-        string[] files = Directory.GetFiles(Path.Combine(root, "game", "script"), "*.anim", SearchOption.AllDirectories);
+        string[] files = Directory.GetFiles(Path.Combine(root, "data", "game", "script"), "*.anim", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
         foreach (string file in files)
         {

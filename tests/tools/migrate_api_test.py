@@ -14,7 +14,7 @@ import migrate_api  # noqa: E402
 
 class MigrateApi(unittest.TestCase):
     def test_module_list_is_the_library(self):
-        library = ROOT / "game" / "script" / "stdlib"
+        library = ROOT / "data" / "game" / "script" / "stdlib"
         found = {path.stem: path.parent.name for path in library.rglob("*.lua")}
         self.assertEqual(found, migrate_api.MODULES)
 

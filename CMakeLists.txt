@@ -24,7 +24,7 @@ include_directories(
 )
 
 # Each build tree has its own game folder: the executables, and what cmake/GameFolder.cmake copies beside them
-# (game/, the Luau scripts, local assets), so two builds never overwrite each other's files
+# (data/game/, the Luau scripts, local assets), so two builds never overwrite each other's files
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 if(MSVC)

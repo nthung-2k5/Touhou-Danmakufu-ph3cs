@@ -9,7 +9,7 @@ DNH_INTEROP_API int32_t Stg_LoadItemData(const char *pathUtf8);
 
 // itemType matches danmakufu::stage::ItemType's own encoding (stage/ItemKind.hpp) - not a small,
 // contiguous enum (e.g. OneUp = -256*256), so the managed side mirrors the exact native values
-// rather than remapping them. How each looks, moves and scores is in game/resource/stg/DefaultItems.toml.
+// rather than remapping them. How each looks, moves and scores is in data/game/resource/stg/DefaultItems.toml.
 // stage::ItemType::ScoreText makes an item without a picture, as in the original (Stg_CreateItemScore makes the number).
 DNH_INTEROP_API int32_t Stg_CreateItemA1(int32_t itemType, float x, float y, int64_t score);
 

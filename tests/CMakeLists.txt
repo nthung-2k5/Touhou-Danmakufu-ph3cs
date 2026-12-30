@@ -60,9 +60,9 @@ add_executable(DnhTests
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
 # Shot and item sheets: samples the C# analyzer's tests read too, and those of the game folder.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_SHEETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/sheets"
-  DNH_TEST_GAME_DIR="${CMAKE_SOURCE_DIR}/game")
+  DNH_TEST_GAME_DIR="${CMAKE_SOURCE_DIR}/data/game")
 # The bundled Luau library, for the tests of its pure-Luau modules.
-target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/game/script/stdlib")
+target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/data/game/script/stdlib")
 dnh_precompiled_headers(DnhTests OWN)
 dnh_utf8_code_page(DnhTests)
 
@@ -92,7 +92,7 @@ add_test(NAME DnhTests COMMAND DnhTests)
 # The regression test of the whole stack: plays a synthetic replay of the ExRumia stage headless through the real
 # executor (script host, STG harness, renderer) and compares a trace report with the committed one. It needs a GL
 # context, so it carries the "gpu" label (CI skips it), and it skips itself when the scripts are not in place. The scripts are
-# ExRumia and the default player in game/script; the committed report (traceHash, score, ...) is what the first, C#, version of
+# ExRumia and the default player in data/game/script; the committed report (traceHash, score, ...) is what the first, C#, version of
 # them produced, so it also pins the Luau port to the original behaviour.
 if(TARGET DnhExecutor)
   add_test(
@@ -200,7 +200,7 @@ if(TARGET DnhExecutor)
   # The built-in items: how they move, look, are picked up and scored, and the bonus items of cleared shots
   dnh_add_stage_test(item_check FOLDER scene STAGE ItemCheck.lua FRAMES 3000)
 
-  # Every sample stage (game/script/sample) runs for a while without a script error (tests/runners/RunSampleSmoke.cmake).
+  # Every sample stage (data/game/script/sample) runs for a while without a script error (tests/runners/RunSampleSmoke.cmake).
   add_test(
     NAME sample_smoke
     COMMAND "${CMAKE_COMMAND}"
@@ -252,7 +252,7 @@ if(TARGET DnhExecutor)
   endif()
 endif()
 
-# The script bindings (the Luau table `native` and its editor definitions, game/types/native.d.luau) are generated from the
+# The script bindings (the Luau table `native` and its editor definitions, data/game/types/native.d.luau) are generated from the
 # DNH_INTEROP_API declarations in the Interop headers. This fails when a generated file is stale, when an export has no declaration, or when the bundled
 # Luau library calls a native that does not exist.
 add_test(
@@ -278,21 +278,21 @@ add_test(
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/tools/migrate_api_test.py"
 )
 
-# The editor support for Luau scripts (game/types): definition files for the engine's globals and typed stubs of the standard library.
+# The editor support for Luau scripts (data/game/types): definition files for the engine's globals and typed stubs of the standard library.
 # LuauTypesCheck type-checks scripts against them the way luau-lsp does, so the declarations cannot drift from the real library:
 # the sample scripts of the game folder must check cleanly (nonstrict, as a script written without annotations would).
 add_executable(LuauTypesCheck "${CMAKE_SOURCE_DIR}/tools/luau_check/LuauCheck.cpp")
 set_target_properties(LuauTypesCheck PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(LuauTypesCheck PRIVATE unofficial::luau::Luau.Analysis unofficial::luau::Luau.Ast unofficial::luau::Luau.Config)
-set(DNH_LUAU_TYPES "${CMAKE_SOURCE_DIR}/game/types")
-set(DNH_LUAU_SCRIPTS "${CMAKE_SOURCE_DIR}/game/script")
+set(DNH_LUAU_TYPES "${CMAKE_SOURCE_DIR}/data/game/types")
+set(DNH_LUAU_SCRIPTS "${CMAKE_SOURCE_DIR}/data/game/script")
 file(GLOB DNH_LUAU_CHECKED CONFIGURE_DEPENDS
     "${DNH_LUAU_TYPES}/examples/*.lua"
     "${DNH_LUAU_SCRIPTS}/ExRumia/*.lua"
     "${DNH_LUAU_SCRIPTS}/player/default_player/*.lua"
     "${DNH_LUAU_SCRIPTS}/sample/*.lua"
     "${DNH_LUAU_SCRIPTS}/hello/*.lua"
-    "${CMAKE_SOURCE_DIR}/game/template/*.lua"
+    "${CMAKE_SOURCE_DIR}/data/game/template/*.lua"
 )
 add_test(
   NAME luau_types

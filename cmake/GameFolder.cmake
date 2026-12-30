@@ -3,7 +3,7 @@
 # The rest of the game folder, copied next to the executable on every build so an edited file is what the next run loads:
 #  - local assets that are not in the repository (the ph3sx files the bundled scripts use: script/default_system, the ExRumia
 #    and default player pictures), from DNH_GAME_ASSETS_DIR when that folder exists (configure again after creating it)
-#  - game/, laid out as it is shipped: the system pictures the engine itself loads (resource/), the Luau standard library
+#  - data/game/, laid out as it is shipped: the system pictures the engine itself loads (resource/), the Luau standard library
 #    (script/stdlib) and the bundled scripts (ExRumia, the default player, the samples), what an editor with luau-lsp needs for
 #    completion and type checking (types/, .vscode/), starter scripts to copy under script/ (template/), the license and the readme
 # in that order, so the repository's files win over stale local copies.
@@ -20,7 +20,7 @@ endif()
 add_custom_target(game_files
   ${DNH_COPY_GAME_ASSETS}
   COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-    "${CMAKE_SOURCE_DIR}/game" "$<TARGET_FILE_DIR:DnhExecutor>"
+    "${CMAKE_SOURCE_DIR}/data/game" "$<TARGET_FILE_DIR:DnhExecutor>"
   COMMENT "Copying the game files"
   VERBATIM)
 add_dependencies(DnhExecutor game_files)

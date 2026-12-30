@@ -19,7 +19,7 @@ enum class ItemType {
   User = 0,
 };
 
-// The kinds of game/resource/stg/DefaultItems.toml. An item of one has that ItemType's number for its image id too. (ScoreText is no
+// The kinds of data/game/resource/stg/DefaultItems.toml. An item of one has that ItemType's number for its image id too. (ScoreText is no
 // kind of a sheet: the engine draws it.)
 constexpr bool isBuiltInItem(const int id) {
   return id >= static_cast<int>(ItemType::OneUp) && id <= static_cast<int>(ItemType::Bonus) && id != static_cast<int>(ItemType::ScoreText);

@@ -32,9 +32,9 @@ python -I tools/gen_bindings.py
 
 | It reads | It writes |
 | --- | --- |
-| `src/danmakufu/interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `extras/dotnet/src/Danmakufu.Host/Host/Native.g.cs`, `game/types/native.d.luau` |
-| `game/script/stdlib/bullets/ds.lua` | `game/types/std/bullets/ds.luau` |
-| `game/types/std/**/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
+| `src/danmakufu/interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `extras/dotnet/src/Danmakufu.Host/Host/Native.g.cs`, `data/game/types/native.d.luau` |
+| `data/game/script/stdlib/bullets/ds.lua` | `data/game/types/std/bullets/ds.luau` |
+| `data/game/types/std/**/*.luau`, `data/game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
 
 The test `interop_bindings` runs it with `--check`.
 
@@ -63,7 +63,7 @@ It lists the changes; `--write` makes them. See [Update scripts](../guides/updat
 Checks Luau scripts against the type files, as the editor does. It is built with the tests.
 
 ```powershell
-build/mingw-debug/tests/LuauTypesCheck.exe --defs game/types/native.d.luau --defs game/types/engine.d.luau --std game/types/std --game game/script game/script/hello/Hello.lua
+build/mingw-debug/tests/LuauTypesCheck.exe --defs data/game/types/native.d.luau --defs data/game/types/engine.d.luau --std data/game/types/std --game data/game/script game/script/hello/Hello.lua
 ```
 
 | Option | Value |

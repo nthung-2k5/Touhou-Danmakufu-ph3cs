@@ -75,7 +75,7 @@ get the same table. Modules are read with the rights of a sandboxed script, what
 The library calls the engine through the table `native`, whose functions are [generated](add-engine-function.md). The table is there for scripts as well, but it is not
 an API: it changes without notice.
 
-The type files in `game/types/std` are separate, written by hand. The editor uses them, the game does not. A test checks the bundled scripts against them.
+The type files in `data/game/types/std` are separate, written by hand. The editor uses them, the game does not. A test checks the bundled scripts against them.
 
 > **File access is checked in `FilePolicy`, and nowhere else.** `fs`, `io` and `require` all ask it. A new function that opens files must do so too. A check of its own
 > would sooner or later differ, and a sandbox with two doors is locked by the weaker one.
