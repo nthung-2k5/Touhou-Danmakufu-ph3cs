@@ -14,21 +14,20 @@ public static class StageFramework
     /// <summary>The running default player, or null before the stage framework started.</summary>
     internal static PlayerScript? Player { get; private set; }
 
-    /// <summary>How often the player was hit / used a bomb since the stage began (the boss scene's capture rules).</summary>
+    /// <summary>How often the player was shot down / used a bomb since the stage began (the boss scene's capture rules); <see cref="Events"/> counts them.</summary>
     internal static int PlayerShootdowns { get; set; }
 
     internal static int PlayerBombs { get; set; }
 
+    /// <summary>Does nothing: the stage counts bombs itself. It is there for player scripts written when they had to.</summary>
+    [Obsolete("The stage counts bombs itself: remove the call.")]
+    public static void CountBomb() { }
+
+    /// <summary>Does nothing: the stage counts misses itself. It is there for player scripts written when they had to.</summary>
+    [Obsolete("The stage counts misses itself: remove the call.")]
+    public static void CountShootdown() { }
+
     /// <summary>Set by <c>CloseStage()</c>: the script asked for the stage to end immediately.</summary>
-    /// <summary>
-    /// A player script calls this when the player bombs (<see cref="Events.PlayerSpell"/>). A boss step that is a spell card
-    /// is only "captured" (its bonus paid) when the player neither bombed nor was shot down during it.
-    /// </summary>
-    public static void CountBomb() => PlayerBombs++;
-
-    /// <summary>A player script calls this when the player was shot down (<see cref="Events.PlayerShootdown"/>): see <see cref="CountBomb"/>.</summary>
-    public static void CountShootdown() => PlayerShootdowns++;
-
     internal static bool StageClosed { get; set; }
 
     /// <summary>StartSlow / StopSlow.</summary>

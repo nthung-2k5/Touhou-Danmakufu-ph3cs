@@ -156,9 +156,6 @@ local SecondSpell = BossStep.define({ spell = true, life = 300, timer = 40, bonu
     Events.playerMissing:connect(function(miss) miss.cost = 0 end, self.boss)
     ```
 
-> **The player script has to report bombs and misses**, or every spell card counts as captured. The default player does. For your own player, see
-> [Report bombs and misses](players.md#report-bombs-and-misses).
-
 ## Play steps in order or together
 
 A `Single` / `single` script can be played by itself from the script list. To play several in a row, write a plural script:

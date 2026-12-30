@@ -198,16 +198,11 @@ public sealed class LightBomb(Player player) : Scene<bool>
 Start it from the listener, in `Create`:
 
 ```text
-Events.PlayerSpell.Connect(() =>
-{
-    StageFramework.CountBomb();
-    StartScene(new LightBomb(Player));
-});
+Events.PlayerSpell.Connect(() => StartScene(new LightBomb(Player)));
 ```
 
 ```lua
 local SpellArea = require("@std/spellarea")
-local State = require("@std/framework_state")
 
 local function lightBomb(player)
   player:setInvincibilityFrame(240)
@@ -223,30 +218,12 @@ local function lightBomb(player)
   player:endSpell()
 end
 
-Events.playerSpell:connect(function()
-  State.playerBombs += 1
-  Scene.start(lightBomb, player)
-end)
+Events.playerSpell:connect(function() Scene.start(lightBomb, player) end)
 ```
 
 As a scene, the bomb takes every task it started with it when it ends.
 
-## Report bombs and misses
-
-A spell card counts as captured when the player neither bombed nor was shot down in it. **The boss scene learns that only from your script:**
-
-```csharp
-Events.PlayerSpell.Connect(StageFramework.CountBomb);
-Events.PlayerShootdown.Connect(StageFramework.CountShootdown);
-```
-
-```lua
-local State = require("@std/framework_state")
-Events.playerSpell:connect(function() State.playerBombs += 1 end)
-Events.playerShootdown:connect(function() State.playerShootdowns += 1 end)
-```
-
-Without this, every spell card pays its bonus.
+A spell card counts as captured when the player neither bombed nor was shot down in it. The stage counts both itself.
 
 ## Stop a hit, or make it free
 

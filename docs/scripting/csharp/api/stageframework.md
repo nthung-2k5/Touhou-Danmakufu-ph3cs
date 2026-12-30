@@ -34,7 +34,7 @@ The folder of the engine's default HUD, background and shot pictures, relative t
 public static void CountBomb()
 ```
 
-Set by `CloseStage()`: the script asked for the stage to end immediately.
+Does nothing: the stage counts bombs itself. It is there for player scripts written when they had to.
 
 <a id="stageframework-countshootdown"></a>
 
@@ -44,4 +44,4 @@ Set by `CloseStage()`: the script asked for the stage to end immediately.
 public static void CountShootdown()
 ```
 
-A player script calls this when the player was shot down ([`Events.PlayerShootdown`](events.md#events-playershootdown)): see [`CountBomb`](#stageframework-countbomb).
+Does nothing: the stage counts misses itself. It is there for player scripts written when they had to.

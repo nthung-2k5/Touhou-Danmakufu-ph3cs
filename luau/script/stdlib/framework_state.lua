@@ -1,8 +1,8 @@
--- What the stage framework keeps for the length of a stage, and the player and boss scenes read and change: how often the player
--- was hit or bombed (the boss scene's capture rules) and the player script that is running.
+-- What the stage framework keeps for the length of a stage: how often the player was shot down or bombed (the boss scene's capture
+-- rules), which it counts itself, and the player script that is running.
 local State = {
   player = nil,         -- the running player script
-  playerShootdowns = 0, -- how often the player was hit since the stage began
+  playerShootdowns = 0, -- how often the player was shot down since the stage began
   playerBombs = 0,      -- how often the player used a bomb
 }
 

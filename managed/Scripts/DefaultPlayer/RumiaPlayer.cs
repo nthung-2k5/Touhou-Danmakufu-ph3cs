@@ -60,7 +60,6 @@ public sealed class RumiaPlayer : PlayerScript
         // its damage areas and the screen shake are its own, and end with it.
         Events.PlayerSpell.Connect(() =>
         {
-            StageFramework.PlayerBombs++;
             StartScene(new RumiaBomb(Player, Actions.Focus.IsDown));
         });
 
@@ -69,9 +68,6 @@ public sealed class RumiaPlayer : PlayerScript
         {
             if (Player.State == PlayerState.Hit) Tasks.Add(Explosion());
         });
-
-        // EV_PLAYER_SHOOTDOWN: the hit was not saved by a bomb - it counts as a miss
-        Events.PlayerShootdown.Connect(() => StageFramework.PlayerShootdowns++);
 
         // EV_PLAYER_REBIRTH: back in play after a miss - a fresh bomb stock and a moment of invincibility
         Events.PlayerRebirth.Connect(() =>

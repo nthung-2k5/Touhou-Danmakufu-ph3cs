@@ -58,6 +58,14 @@ local SIGNALS = {
 local function fireSignal(event)
   local entry = SIGNALS[event.kind]
   if entry == nil then return end
+
+  -- What decides whether a spell card is captured, whoever listens; before the listeners, so they see the new count
+  if event.kind == EVENT.PlayerShootdown then
+    State.playerShootdowns += 1
+  elseif event.kind == EVENT.PlayerSpell then
+    State.playerBombs += 1
+  end
+
   local signal = Events[entry[1]]
   if signal:hasConnections() then signal:fire(entry[2](event)) end
 end

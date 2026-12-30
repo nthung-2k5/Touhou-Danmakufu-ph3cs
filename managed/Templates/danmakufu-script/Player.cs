@@ -31,7 +31,6 @@ public sealed class MyPlayer : PlayerScript
         Player.Collider(Collider.Circle(1), graze: 20); // a hit circle of radius 1, and a graze ring 20 outside it
 
         Events.PlayerSpell.Connect(Bomb);
-        Events.PlayerShootdown.Connect(StageFramework.CountShootdown); // the player was hit and no bomb saved it: a miss
         Events.PlayerRebirth.Connect(Rebirth);
     }
 
@@ -59,7 +58,6 @@ public sealed class MyPlayer : PlayerScript
     // The bomb: the engine already checked the stock (Player.Spell) - clear every enemy shot and be invincible for three seconds
     private void Bomb()
     {
-        StageFramework.CountBomb(); // a spell card is not "captured" if the player bombed
         Player.SetInvincibilityFrame(180);
         Shot.DeleteInCircle(ShotDeleteType.All, ShotDeleteEffect.Fade, ShotOwner.Enemy, Player.X, Player.Y);
     }

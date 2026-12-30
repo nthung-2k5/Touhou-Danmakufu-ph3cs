@@ -63,8 +63,8 @@ dotnet run                                                               # build
 | `package` | a title screen (Start / Quit), one stage, and an end screen (Retry / Title / Quit); no replays or pause (see ExRumia's package for those) | from the script list, or as the `[package]` of a game folder's [`th_dnh.def`](../reference/th-dnh-def.md) |
 | `player` | a character: three shots forward and a bomb that clears the screen; borrows the default player's picture and shot sheet | it appears in the player-select screen of every C# stage |
 
-A player script reports its bombs and misses with `StageFramework.CountBomb()` and `CountShootdown()` (the template does): a spell
-card is only "captured", and its bonus paid, when the player neither bombed nor was shot down during it.
+A spell card is only "captured", and its bonus paid, when the player neither bombed nor was shot down during it. The stage counts both
+itself; a player script has nothing to report.
 
 **The project needs no engine to build.** It uses the `Danmakufu.Sdk` project SDK (`<Project Sdk="Danmakufu.Sdk/1.0.0">`), which
 references the `Danmakufu.Host` package: the API as a reference assembly only, the public types and members without their code, with

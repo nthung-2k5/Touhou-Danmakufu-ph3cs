@@ -413,9 +413,16 @@ public static class Events
             case StageEventKind.PlayerHit:
                 if (PlayerHit.ListenerCount > 0) PlayerHit.Fire(StgObject.FromEvent(e.B, e.HitType));
                 break;
-            case StageEventKind.PlayerShootdown: PlayerShootdown.Fire(); break;
+            // Counted whoever listens (they decide whether a spell card is captured), and first, so listeners see the new count
+            case StageEventKind.PlayerShootdown:
+                StageFramework.PlayerShootdowns++;
+                PlayerShootdown.Fire();
+                break;
             case StageEventKind.PlayerRebirth: PlayerRebirth.Fire(); break;
-            case StageEventKind.PlayerSpell: PlayerSpell.Fire(); break;
+            case StageEventKind.PlayerSpell:
+                StageFramework.PlayerBombs++;
+                PlayerSpell.Fire();
+                break;
             case StageEventKind.ItemGet:
                 if (ItemGet.ListenerCount > 0) ItemGet.Fire((Item.FromHandle(e.ObjectId), (ItemType)e.A, e.X, e.Y));
                 break;

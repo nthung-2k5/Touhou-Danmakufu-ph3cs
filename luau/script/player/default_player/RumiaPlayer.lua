@@ -21,7 +21,6 @@ local Stage = require("@std/stage")
 local Shot = require("@std/shot")
 local Player = require("@std/player")
 local SpellArea = require("@std/spellarea")
-local State = require("@std/framework_state")
 local Collider = require("@std/collider")
 local Events = require("@std/events")
 local Scene = require("@std/scene")
@@ -77,7 +76,6 @@ function RumiaPlayer:create()
   -- EV_REQUEST_SPELL: the native player already checked the stock and honoured a deathbomb. The bomb is a scene: its effects, its
   -- damage areas and the screen shake are its own, and end with it.
   Events.playerSpell:connect(function()
-    State.playerBombs = State.playerBombs + 1
     Scene.start(self.bomb, self)
   end)
 
@@ -85,9 +83,6 @@ function RumiaPlayer:create()
   Events.playerHit:connect(function()
     if player.state == PlayerState.Hit then task.spawn(self.explosion, self) end
   end)
-
-  -- EV_PLAYER_SHOOTDOWN: the hit was not saved by a bomb - it counts as a miss
-  Events.playerShootdown:connect(function() State.playerShootdowns = State.playerShootdowns + 1 end)
 
   -- EV_PLAYER_REBIRTH: back in play after a miss - a fresh bomb stock and a moment of invincibility
   Events.playerRebirth:connect(function()
