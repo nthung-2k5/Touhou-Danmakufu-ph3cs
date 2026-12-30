@@ -120,7 +120,7 @@ menu.Delete();
 ```
 
 ```lua
-local TextMenu = require("@std/textmenu").TextMenu
+local TextMenu = require("@std/ui/textmenu").TextMenu
 local menu = TextMenu.new({ "Start", "Replay", "Quit" }, 260, 240)
 local chosen: number?
 repeat
@@ -149,8 +149,8 @@ foreach (Text row in rows) row.Delete();
 ```
 
 ```lua
-local Actions = require("@std/actions")
-local Menu = require("@std/textmenu")
+local Actions = require("@std/engine/actions")
+local Menu = require("@std/ui/textmenu")
 local rows = {}
 for i, name in { "Easy", "Normal", "Hard" } do rows[i] = Menu.TextMenu.makeText(name, 260, 160 + i * 40, 24) end
 local pad = Menu.DirectionPad.new()

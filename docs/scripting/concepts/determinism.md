@@ -58,7 +58,7 @@ were drawn before it. That is also why a purely visual effect should not draw fr
 machine in front of you, which during a replay is someone watching. A virtual key of your own can be recorded too, once it is added with
 `Input.AddReplayTarget` / `Input.addReplayTarget`.
 
-**Clocks differ on every run.** The time, the measured frame rate and everything in `GameSystem` / `@std/system` are for showing, not for
+**Clocks differ on every run.** The time, the measured frame rate and everything in `GameSystem` / `@std/engine/system` are for showing, not for
 deciding. Count frames instead.
 
 **Never let load time decide gameplay.** A file loaded in the background is ready after three frames today and after nine tomorrow. A stage that

@@ -1,10 +1,10 @@
-# @std/effects
+# @std/draw/effects
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/effects")`
+`require("@std/draw/effects")`
 
 The effects stage scripts commonly use (a port of script/default_system/Default_Effect.txt).
 

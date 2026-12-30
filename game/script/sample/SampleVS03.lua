@@ -3,12 +3,12 @@
 --@text SampleVS03: Basic Vertex Shaders (3D)
 
 -- SampleVS03: the same fan as SampleVS01 in 3D, turning, with the camera and fog of the stage (the shader does the fog itself).
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Deg = require("@std/deg")
-local CameraModule = require("@std/camera")
-local Shader = require("@std/shader")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Deg = require("@std/math/deg")
+local CameraModule = require("@std/draw/camera")
+local Shader = require("@std/draw/shader")
 
 return {
   mainLoop = function()

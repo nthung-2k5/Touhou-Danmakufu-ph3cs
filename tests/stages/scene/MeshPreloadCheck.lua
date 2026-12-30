@@ -5,11 +5,11 @@
 -- Run by tests/runners/RunStageTest.cmake (mesh_preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
 -- and the summary line the test looks for. The models are squares of 200 x 200: the .obj has a red picture in a file of its own, the
 -- .glb a blue one inside it.
-local Enums = require("@std/enums")
-local Flow = require("@std/flow")
-local Objects = require("@std/objects")
-local Texture = require("@std/texture")
-local Types = require("@std/types")
+local Enums = require("@std/core/enums")
+local Flow = require("@std/core/flow")
+local Objects = require("@std/draw/objects")
+local Texture = require("@std/draw/texture")
+local Types = require("@std/core/types")
 
 local Mesh = Objects.Mesh
 
@@ -95,6 +95,6 @@ return {
     check("... and says when it cannot", Mesh.preload(here .. "preload_broken.glb"), false)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

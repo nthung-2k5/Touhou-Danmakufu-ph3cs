@@ -4,11 +4,11 @@
 
 -- SampleRC03: a 3D particle list: sprites turning in space, faded into the fog. (The original needed a shader of its own for this; the
 -- engine's built-in 3D particle shader does the same, fog included.)
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
-local Fog = require("@std/camera").Fog
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
+local Fog = require("@std/draw/camera").Fog
 
 local vec3 = Types.vec3
 

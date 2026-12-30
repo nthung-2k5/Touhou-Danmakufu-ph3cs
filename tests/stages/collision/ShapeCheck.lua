@@ -4,16 +4,16 @@
 
 -- Run by tests/runners/RunStageTest.cmake. Prints one PASS or FAIL line per behaviour and, at the end, a summary the
 -- test looks for: a script error or a stage that never gets there fails it too.
-local Enemy = require("@std/enemy")
-local Collider = require("@std/collider")
-local Enums = require("@std/enums")
-local Item = require("@std/item")
-local Player = require("@std/player")
-local Shot = require("@std/shot")
-local SpellArea = require("@std/spellarea")
-local Stage = require("@std/stage")
-local DS = require("@std/ds")
-local Motion = require("@std/motion")
+local Enemy = require("@std/game/enemy")
+local Collider = require("@std/game/collider")
+local Enums = require("@std/core/enums")
+local Item = require("@std/game/item")
+local Player = require("@std/game/player")
+local Shot = require("@std/bullets/shot")
+local SpellArea = require("@std/game/spellarea")
+local Stage = require("@std/game/stage")
+local DS = require("@std/bullets/ds")
+local Motion = require("@std/bullets/motion")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -298,6 +298,6 @@ return {
     covered:delete()
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

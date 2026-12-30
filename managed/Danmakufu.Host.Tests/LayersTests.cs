@@ -7,13 +7,13 @@ public partial class LayersTests
     [GeneratedRegex("""builtin\("([^"]+)", "([^"]+)", (\d+)\)""")]
     private static partial Regex BuiltinLine();
 
-    // The Luau backend's built-in names (game/script/stdlib/layers.lua): both backends draw the engine's things in the same places
+    // The Luau backend's built-in names (game/script/stdlib/draw/layers.lua): both backends draw the engine's things in the same places
     private static List<(string Name, LayerSpace Space, int Order)> LuauBuiltins()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "game", "script", "stdlib", "layers.lua"))) dir = dir.Parent;
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "game", "script", "stdlib", "draw", "layers.lua"))) dir = dir.Parent;
         Assert.NotNull(dir);
-        string source = File.ReadAllText(Path.Combine(dir.FullName, "game", "script", "stdlib", "layers.lua"));
+        string source = File.ReadAllText(Path.Combine(dir.FullName, "game", "script", "stdlib", "draw", "layers.lua"));
         var list = BuiltinLine().Matches(source)
             .Select(m => (m.Groups[1].Value, Enum.Parse<LayerSpace>(m.Groups[2].Value, ignoreCase: true), int.Parse(m.Groups[3].Value)))
             .ToList();

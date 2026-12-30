@@ -1,10 +1,10 @@
-# @std/deg
+# @std/math/deg
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/deg")`
+`require("@std/math/deg")`
 
 The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their maths.
 

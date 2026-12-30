@@ -376,7 +376,7 @@ int stageArguments(lua_State *L) {
 }
 
 // stage.encodeImage(name, left, top, right, bottom, useRect, format): texture `name` ("" for the screen) encoded as an image file, as a
-// string of bytes, or nil if there is no such texture (Dnh_Image_Encode). @std/texture writes it with fs, under the file rules.
+// string of bytes, or nil if there is no such texture (Dnh_Image_Encode). @std/draw/texture writes it with fs, under the file rules.
 int stageEncodeImage(lua_State *L) {
   const char *name = luaL_checkstring(L, 1);
   const auto arg = [L](const int index) { return static_cast<int32_t>(luaL_checkinteger(L, index)); };
@@ -467,7 +467,7 @@ double stateField(lua_State *L, const int index, const char *key) {
   return value;
 }
 
-// What a stage goes on from: a table with every field of pushState's (@std/stages fills in the missing ones, but for x and y)
+// What a stage goes on from: a table with every field of pushState's (@std/game/stages fills in the missing ones, but for x and y)
 StageState checkState(lua_State *L, const int index) {
   luaL_checktype(L, index, LUA_TTABLE);
   StageState state;

@@ -12,21 +12,21 @@
 --
 -- A player script is a module that returns a table with new(). The object it makes has create() (make the player object and load
 -- what it needs: called before the stage script's initialize) and run() (start its tasks in the stage framework's); it follows the
--- stage's events through their signals (@std/events).
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Deg = require("@std/deg")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
-local Shot = require("@std/shot")
-local Player = require("@std/player")
-local SpellArea = require("@std/spellarea")
-local Collider = require("@std/collider")
-local Events = require("@std/events")
-local Scene = require("@std/scene")
-local Actions = require("@std/actions")
-local Layers = require("@std/layers")
-local Parts = require("@std/playerparts")
+-- stage's events through their signals (@std/game/events).
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Deg = require("@std/math/deg")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
+local Shot = require("@std/bullets/shot")
+local Player = require("@std/game/player")
+local SpellArea = require("@std/game/spellarea")
+local Collider = require("@std/game/collider")
+local Events = require("@std/game/events")
+local Scene = require("@std/core/scene")
+local Actions = require("@std/engine/actions")
+local Layers = require("@std/draw/layers")
+local Parts = require("@std/game/playerparts")
 
 local DIR = "script/player/default_player/"
 

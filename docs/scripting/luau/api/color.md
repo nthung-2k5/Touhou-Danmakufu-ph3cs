@@ -1,10 +1,10 @@
-# @std/color
+# @std/core/color
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/color")`
+`require("@std/core/color")`
 
 Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed
 form. A channel is a byte: a value outside 0-255 wraps round, as the original's cast to a byte does.

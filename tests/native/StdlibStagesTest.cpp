@@ -1,4 +1,4 @@
-// @std/stages, the package's side of a stage: the module runs for real on the Luau runtime, and so does the stage runner under it
+// @std/game/stages, the package's side of a stage: the module runs for real on the Luau runtime, and so does the stage runner under it
 // (StageRunner, as the engine's LuauStage drives it); only the engine around the runner is faked. Covers holding an ended stage on
 // screen, continuing it and closing it.
 #include <doctest/doctest.h>
@@ -350,9 +350,9 @@ struct Package {
     gHudCleared = gScope = gScore = 0;
     runtime.setPrintHandler([this](bool, const String &text) { log.push_back(text); });
     const String source = String{R"lua(
-      local Stages = require("@std/stages")
-      local Enums = require("@std/enums")
-      local Flow = require("@std/flow")
+      local Stages = require("@std/game/stages")
+      local Enums = require("@std/core/enums")
+      local Flow = require("@std/core/flow")
       return { mainLoop = function(self)
     )lua"} + String{body} + "\nend }";
     script = runtime.loadSource("package.lua", source);
@@ -534,7 +534,7 @@ TEST_CASE("stages: a carry that is no stage state is refused before anything sta
 
 TEST_CASE("stages: a recording keeps the named areas as they are at the start, and playing it back puts them back") {
   Package p(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local run, other = CommonData.area("run"), CommonData.area("other")
     local recording = { id = 7 }
     run:set("gauge", 40)
@@ -563,7 +563,7 @@ TEST_CASE("stages: a recording keeps the named areas as they are at the start, a
 namespace {
 // A package's HUD that prints what happens to it; `self` is the package
 constexpr Str LOGGING_HUD = R"lua(
-    local Hud = require("@std/hud")
+    local Hud = require("@std/ui/hud")
     local Logging = Hud.define()
     function Logging:create() print("create", native.currentScope()) end
     function Logging:stageStarted() print("stage") end
@@ -716,7 +716,7 @@ TEST_CASE("stages: another HUD takes the place of the first, and what is none is
 
 TEST_CASE("stages: a HUD's own tasks outlast the stage, and what they make is the HUD's") {
   Package p(R"lua(
-    local Hud = require("@std/hud")
+    local Hud = require("@std/ui/hud")
     local Flashing = Hud.define()
     function Flashing:create()
       self:spawn(function(name)

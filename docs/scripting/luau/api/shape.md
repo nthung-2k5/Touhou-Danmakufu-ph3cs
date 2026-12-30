@@ -1,10 +1,10 @@
-# @std/shape
+# @std/bullets/shape
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/shape")`
+`require("@std/bullets/shape")`
 
 Where the bullets of one fire go: their count and angles (added to the motion's angle), how far from the fire point they start,
 and `stack` copies of each, each `stackSpeed` faster.

@@ -8,14 +8,14 @@
 -- engine runs it in a boss scene); ExRumiaPlural plays it after ExRumia01.
 local ExRumiaStep = require("./ExRumiaStep")
 local MagicCircle = require("./MagicCircle")
-local BossStep = require("@std/bossscene").BossStep
-local DS = require("@std/ds")
-local Stage = require("@std/stage")
-local Shot = require("@std/shot")
-local Flow = require("@std/flow")
-local Motion = require("@std/motion")
-local Rng = require("@std/rng")
-local Style = require("@std/style")
+local BossStep = require("@std/game/bossscene").BossStep
+local DS = require("@std/bullets/ds")
+local Stage = require("@std/game/stage")
+local Shot = require("@std/bullets/shot")
+local Flow = require("@std/core/flow")
+local Motion = require("@std/bullets/motion")
+local Rng = require("@std/math/rng")
+local Style = require("@std/bullets/style")
 
 local ExRumiaSpell01 = BossStep.define(ExRumiaStep, {
   title = "星符「ミッドナイトレヴァリエ」",

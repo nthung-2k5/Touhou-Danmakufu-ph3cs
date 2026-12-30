@@ -4,16 +4,16 @@
 --@background script/default_system/Default_Background_IceMountain.txt
 
 -- SampleE01: the SampleA03 ring attack with a motion blur over the whole playfield (render-to-texture).
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
+local DS = require("@std/bullets/ds")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
 
 local SampleE01 = Class.define(SampleBoss)
 SampleE01.restY = 120

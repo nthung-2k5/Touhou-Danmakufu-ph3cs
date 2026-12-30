@@ -56,8 +56,8 @@ Many calls can return nil, for example at the shot cap. In strict mode you have 
 
 ```lua
 --!strict
-local Enums = require("@std/enums")
-local Item = require("@std/item")
+local Enums = require("@std/core/enums")
+local Item = require("@std/game/item")
 
 local item = Item.create(Enums.ItemType.PowerSmall, 192, 100)
 if item then item:moveToPlayer() end

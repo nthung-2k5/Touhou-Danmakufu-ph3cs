@@ -1,10 +1,10 @@
-# @std/bossscene
+# @std/game/bossscene
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/bossscene")`
+`require("@std/game/bossscene")`
 
 ObjEnemyBossScene and the boss steps it plays.
 
@@ -14,7 +14,7 @@ its initialize and mainLoop like any script, with tasks of their own. The step e
 deleted them; the scene then moves on.
 
 ```lua
-local BossStep = require("@std/bossscene").BossStep
+local BossStep = require("@std/game/bossscene").BossStep
 local Attack = Class.define(BossStep)
 Attack.life = 1500
 Attack.timerSeconds = 60

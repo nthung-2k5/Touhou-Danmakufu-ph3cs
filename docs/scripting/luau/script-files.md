@@ -20,7 +20,7 @@ What the engine reads from a `.lua` or `.luau` file under `script/`.
 --@title My first stage
 --@text Shown under the title in the script list
 
-local Stage = require("@std/stage")
+local Stage = require("@std/game/stage")
 
 return {
   mainLoop = function()

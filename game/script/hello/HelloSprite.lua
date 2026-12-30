@@ -5,8 +5,8 @@
 
 -- The smallest script that shows something: its main loop orbits a sprite, and partway through it starts a second task that orbits a
 -- second sprite the other way. A task started mid-run first runs on the NEXT frame, like in the original Danmakufu.
-local Types = require("@std/types")
-local Objects = require("@std/objects")
+local Types = require("@std/core/types")
+local Objects = require("@std/draw/objects")
 
 local CENTER_X, CENTER_Y = 240, 240
 

@@ -1,10 +1,10 @@
-# @std/script
+# @std/engine/script
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/script")`
+`require("@std/engine/script")`
 
 Running scripts from scripts.
 

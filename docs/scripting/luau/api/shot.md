@@ -1,10 +1,10 @@
-# @std/shot
+# @std/bullets/shot
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/shot")`
+`require("@std/bullets/shot")`
 
 A single bullet, laser or player shot, created and driven by the stage. Movement, drawing, leaving the screen and collisions all
 happen natively once it is made: nothing here has to be called every frame to keep it alive.
@@ -117,7 +117,7 @@ A node of a curve laser: a point, the heading the laser had there (degrees), how
 | `setDelayScale` | `(self: Shot, endValue: number, startValue: number, rate: number) -> ()` | ObjShot_SetDelayScaleParameter: the scale of the delay picture when the delay is over, when it starts, and how fast it gets there. |
 | `setDelayAlpha` | `(self: Shot, endValue: number, startValue: number, rate: number) -> ()` | ObjShot_SetDelayAlphaParameter: the same for the alpha. |
 | `setDelayMode` | `(self: Shot, mode: number, scaleEasing: number?, alphaEasing: number?) -> ()` | ObjShot_SetDelayMode: the style of the animation (0 the original, 1 like ZUN's) and the easing (Enums.LerpType) of the scale and of the alpha. As in the original, a delay runs its easing backwards: Accelerate behaves as Decelerate and the other way round. |
-| `setDelayColor` | `(self: Shot, argb: number) -> ()` | ObjShot_SetDelayColor: the colour (a packed ARGB number, see @std/color) the delay picture is tinted with when delayColoring is on. |
+| `setDelayColor` | `(self: Shot, argb: number) -> ()` | ObjShot_SetDelayColor: the colour (a packed ARGB number, see @std/core/color) the delay picture is tinted with when delayColoring is on. |
 | `delayColoring` | `boolean` | ObjShot_SetDelayColoringEnable (write-only). |
 | `delayScaling` | `boolean` | ObjShot_SetDelayScalingEnable (write-only). |
 | `imageId` | `(self: Shot) -> number` | The shot-data id (the graphic) the shot was made with (ObjShot_GetImageID). |

@@ -5,19 +5,19 @@
 -- Run by tests/runners/RunStageTest.cmake (tween_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. The frame-by-frame timing is tests/native/StdlibTweenTest.cpp's; this checks what only the engine
 -- can show: the objects' own properties, the stage objects' looks as the engine keeps them, ownership and what is drawn.
-local Objects = require("@std/objects")
-local Layers = require("@std/layers")
-local RenderTexture = require("@std/rendertexture")
-local Texture = require("@std/texture")
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Flow = require("@std/flow")
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
-local Enemy = require("@std/enemy")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local DS = require("@std/ds")
+local Objects = require("@std/draw/objects")
+local Layers = require("@std/draw/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Texture = require("@std/draw/texture")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Flow = require("@std/core/flow")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
+local Enemy = require("@std/game/enemy")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local DS = require("@std/bullets/ds")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -117,6 +117,6 @@ return {
     enemy:delete()
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

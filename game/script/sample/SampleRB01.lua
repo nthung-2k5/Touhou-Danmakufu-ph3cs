@@ -3,9 +3,9 @@
 --@text SampleRB01：矩形(長方形)画像の描画
 
 -- SampleRB01: drawing a rectangle of an image.
-local Types = require("@std/types")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
+local Types = require("@std/core/types")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
 
 return {
   mainLoop = function()

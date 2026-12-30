@@ -6,7 +6,7 @@
 
 -- ExRumia_Plural: the normal attack and the spell card played one after the other in a single boss fight. The stage plays it as a
 -- scene of its own (Scene.start(Plural.fight)); played on its own, as a plural script, the fight is its main loop.
-local BossScene = require("@std/bossscene").BossScene
+local BossScene = require("@std/game/bossscene").BossScene
 local ExRumia01 = require("./ExRumia01")
 local ExRumiaSpell01 = require("./ExRumiaSpell01")
 

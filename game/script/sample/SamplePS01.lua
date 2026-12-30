@@ -6,11 +6,11 @@
 -- SamplePS01: a pixel shader on everything of the playfield: the picture goes monotone for three seconds and back. The original put a
 -- shader on a range of render priorities (SetShaderI); here the frame's draw layers are drawn into a texture (RenderTexture) and a sprite shows the
 -- texture - with the shader on and off.
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
-local Shader = require("@std/shader")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
+local Shader = require("@std/draw/shader")
 
 return {
   mainLoop = function()

@@ -4,17 +4,17 @@
 
 -- Run by tests/runners/RunStageTest.cmake (item_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. It pins what the engine does today, so that a change to the item code shows here.
-local DS = require("@std/ds")
-local Enemy = require("@std/enemy")
-local Enums = require("@std/enums")
-local Events = require("@std/events")
-local Item = require("@std/item")
-local Motion = require("@std/motion")
-local Player = require("@std/player")
-local RenderTexture = require("@std/rendertexture")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
-local Texture = require("@std/texture")
+local DS = require("@std/bullets/ds")
+local Enemy = require("@std/game/enemy")
+local Enums = require("@std/core/enums")
+local Events = require("@std/game/events")
+local Item = require("@std/game/item")
+local Motion = require("@std/bullets/motion")
+local Player = require("@std/game/player")
+local RenderTexture = require("@std/draw/rendertexture")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
+local Texture = require("@std/draw/texture")
 
 local Type, MoveType = Enums.ItemType, Enums.ItemMoveType
 

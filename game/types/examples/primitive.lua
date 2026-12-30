@@ -1,7 +1,7 @@
 --!strict
 -- Type-checked by the luau_types test: a primitive's vertices through prim[i], the vertex arrays and the index list.
-local Objects = require("@std/objects")
-local Types = require("@std/types")
+local Objects = require("@std/draw/objects")
+local Types = require("@std/core/types")
 
 local quad = Objects.Primitive2D.new { vertexCount = 4 }
 quad.positions:set({ Types.vec3(0, 0), Types.vec3(64, 0), Types.vec3(0, 64), Types.vec3(64, 64) })

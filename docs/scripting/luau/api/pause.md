@@ -1,10 +1,10 @@
-# @std/pause
+# @std/ui/pause
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/pause")`
+`require("@std/ui/pause")`
 
 The engine's pause screen: the stage area dims and a menu offers to carry on, stop the stage, or start again. Call it from a task of
 the package, with the stage held:

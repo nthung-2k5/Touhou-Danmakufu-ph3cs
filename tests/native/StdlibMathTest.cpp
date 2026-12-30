@@ -66,7 +66,7 @@ String join(const Lines &lines) {
 
 TEST_CASE("mathx: angles and distances") {
   const Lines log = run(R"lua(
-    local M = require("@std/mathx")
+    local M = require("@std/math/mathx")
     check("normalize -90", M.normalizeAngle(-90), 270)
     check("normalize 450", M.normalizeAngle(450), 90)
     check("normalize 360", M.normalizeAngle(360), 0)
@@ -116,7 +116,7 @@ TEST_CASE("mathx: angles and distances") {
 
 TEST_CASE("mathx: easing and interpolation") {
   const Lines log = run(R"lua(
-    local M = require("@std/mathx")
+    local M = require("@std/math/mathx")
     check("smooth", M.ease(1, 0.5), 0.5)
     check("smoother", M.ease(2, 0.25), 0.103515625)
     check("accelerate", M.ease(3, 0.5), 0.25)
@@ -165,7 +165,7 @@ TEST_CASE("mathx: easing and interpolation") {
 
 TEST_CASE("mathx: the effect random generator is its own, seedable and counted") {
   const Lines log = run(R"lua(
-    local M = require("@std/mathx")
+    local M = require("@std/math/mathx")
     M.prandSeed(1234)
     M.resetPrandCount()
     local first = {}
@@ -193,7 +193,7 @@ TEST_CASE("mathx: the effect random generator is its own, seedable and counted")
 
 TEST_CASE("matrix: Direct3D conventions") {
   const Lines log = run(R"lua(
-    local Matrix = require("@std/matrix")
+    local Matrix = require("@std/math/matrix")
     local I = Matrix.identity()
     check("identity", I, { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 })
     local T = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1 }
@@ -226,7 +226,7 @@ TEST_CASE("matrix: Direct3D conventions") {
 
 TEST_CASE("geometry: every pair of shapes, touching and apart") {
   const Lines log = run(R"lua(
-    local G = require("@std/geometry")
+    local G = require("@std/math/geometry")
     local square = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }
     local named = { { x = 0, y = 0 }, { x = 1, y = 0 }, { x = 1, y = 1 }, { x = 0, y = 1 } }
     local negative = { { -3, -3 }, { -1, -3 }, { -1, -1 }, { -3, -1 } }
@@ -306,7 +306,7 @@ TEST_CASE("geometry: thin lines against an exact test, ends and points included"
   // an end on the other segment, overlaps on one line, and misses. The reference decides by the signs of cross products, which
   // are exact for these integers.
   const Lines log = run(R"lua(
-    local G = require("@std/geometry")
+    local G = require("@std/math/geometry")
     local function orient(ax, ay, bx, by, cx, cy)
       local v = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
       return if v > 0 then 1 elseif v < 0 then -1 else 0

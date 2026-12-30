@@ -3,11 +3,11 @@
 --@text SampleA01：弾を真下に出す
 
 -- SampleA01: one shot straight down every 60 frames.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
 
 local SampleA01 = Class.define(SampleBoss)
 SampleA01.restY = 60

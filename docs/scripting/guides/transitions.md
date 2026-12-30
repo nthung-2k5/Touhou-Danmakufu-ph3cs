@@ -37,7 +37,7 @@ await StartStage(new Stage2(), holdWhenOver: true, transitionFade: 16);     // f
 ```
 
 ```lua
-local Stages = require("@std/stages")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 Flow.await(Stages.start(here .. "Stage1.lua", { holdWhenOver = true }))
 Flow.await(Stages.start(here .. "Stage2.lua", { holdWhenOver = true, transition = { fade = 16 } }))
@@ -59,8 +59,8 @@ Transition.Release(fadeFrames: 30);
 ```
 
 ```lua
-local Transition = require("@std/transition")
-local TextMenu = require("@std/textmenu").TextMenu
+local Transition = require("@std/ui/transition")
+local TextMenu = require("@std/ui/textmenu").TextMenu
 Transition.hold()                  -- the last picture stays, above everything
 title:delete()                     -- change what you like
 local menu = TextMenu.new({ "Start", "Quit" }, 260, 240)
@@ -83,8 +83,8 @@ await StartStage(new Stage2(), holdWhenOver: true, transitionFade: 16, transitio
 ```
 
 ```lua
-local Transition = require("@std/transition")
-local Stages = require("@std/stages")
+local Transition = require("@std/ui/transition")
+local Stages = require("@std/game/stages")
 Transition.hold("frame")
 Stages.start(script.directory() .. "Stage2.lua", { holdWhenOver = true, transition = { fade = 16, area = "frame" } })
 ```
@@ -107,9 +107,9 @@ private async DanmakuTask Shrink()
 ```
 
 ```lua
-local Transition = require("@std/transition")
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
+local Transition = require("@std/ui/transition")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
 
 local function shrink()
   Transition.capture()

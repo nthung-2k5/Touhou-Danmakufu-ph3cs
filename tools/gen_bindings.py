@@ -6,9 +6,9 @@ src/Engine/Scripting/Interop/*.hpp. Those headers are the single source of truth
 writes
   src/Engine/Scripting/Luau/LuauBindings.g.cpp            one Luau C function per function, in the table `native`
   src/Engine/Scripting/DotNet/DotNetBindings.g.cpp        hands every function's address to the managed host (Coral internal calls)
-  managed/Danmakufu.Host/Host/Native.g.cs                              the managed side: one function-pointer field and one wrapper per function
+  managed/Danmakufu.Host/Host/Native.g.cs                         the managed side: one function-pointer field and one wrapper per function
   game/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
-  game/types/std/ds.luau                                          the shot-graphic constants of game/script/stdlib/ds.lua, as a typed stub
+  game/types/std/bullets/ds.luau                                  the shot-graphic constants of game/script/stdlib/bullets/ds.lua, as a typed stub
   docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in game/types/std:
                                                                   an index (README.md) and one page per module, and globals.md from
                                                                   game/types/engine.d.luau
@@ -38,9 +38,11 @@ LUAU_OUTPUT = ROOT / "src" / "Engine" / "Scripting" / "Luau" / "LuauBindings.g.c
 DOTNET_CPP_OUTPUT = ROOT / "src" / "Engine" / "Scripting" / "DotNet" / "DotNetBindings.g.cpp"
 DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Host" / "Native.g.cs"
 LUAU_TYPES_OUTPUT = ROOT / "game" / "types" / "native.d.luau"
-DS_SOURCE = ROOT / "game" / "script" / "stdlib" / "ds.lua"
-DS_TYPES_OUTPUT = ROOT / "game" / "types" / "std" / "ds.luau"
+LIBRARY_GROUPS = ["core", "game", "bullets", "draw", "ui", "engine", "math"]  # in the order of the reference
+LIBRARY = ROOT / "game" / "script" / "stdlib"
+DS_SOURCE = LIBRARY / "bullets" / "ds.lua"
 STUBS = ROOT / "game" / "types" / "std"
+DS_TYPES_OUTPUT = STUBS / "bullets" / "ds.luau"
 API_DOC_FOLDER = ROOT / "docs" / "scripting" / "luau" / "api"
 
 # C type -> (the type name it was mapped from, is a UTF-8 string)
@@ -392,14 +394,14 @@ def render_luau_types(functions: list[Function]) -> str:
 
 
 def render_ds_types() -> str:
-    """The typed stub of @std/ds: the same names and numbers as the library file (so the editor completes DS.BALL_S_RED)."""
+    """The typed stub of @std/bullets/ds: the same names and numbers as the library file (so the editor completes DS.BALL_S_RED)."""
     constants = re.findall(r"^\s*([A-Z][A-Z0-9_]*) = (\d+),", DS_SOURCE.read_text(encoding="utf-8"), re.M)
     if not constants:
         sys.exit(f"no constants found in {DS_SOURCE}")
     out = [
         "--!strict",
         "-- The default shot graphics of script/default_system/Default_ShotData.toml: the DS_* constants of Default_ShotConst.txt without",
-        "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from game/script/stdlib/ds.lua - do not edit by hand.",
+        "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from game/script/stdlib/bullets/ds.lua - do not edit by hand.",
         "--",
         "--     Shot.fireOne(boss.x, boss.y, { style = DS.BALL_S_RED, motion = Motion.linear { speed = 3, angle = 90 } })",
         "local DS = {",
@@ -561,10 +563,20 @@ def first_sentence(intro: list[tuple[bool, list[str]]]) -> str:
     return _escape_prose(text)
 
 
+def library_stubs() -> list[Path]:
+    """The modules of the reference, sorted by name. What is in internal/ is there for the library itself."""
+    return sorted((path for path in STUBS.rglob("*.luau") if path.parent.name != "internal"), key=lambda path: path.stem)
+
+
+def module_name(path: Path) -> str:
+    """The name a script requires the module of this stub by: "@std/bullets/shot"."""
+    return "@std/" + path.relative_to(STUBS).with_suffix("").as_posix()
+
+
 def render_module_doc(path: Path) -> str:
     lines = path.read_text(encoding="utf-8").splitlines()
-    name = path.stem
-    out = [f"# @std/{name}", "", API_DOC_MARKER, "", "[Luau API reference](README.md)", "", f"`require(\"@std/{name}\")`", ""]
+    name = module_name(path)
+    out = [f"# {name}", "", API_DOC_MARKER, "", "[Luau API reference](README.md)", "", f"`require(\"{name}\")`", ""]
 
     intro = module_intro(lines)
     if intro:
@@ -697,7 +709,7 @@ def render_globals_doc() -> str:
 def undocumented_functions() -> list[str]:
     """Every library function of the reference has a `---` line above it: the editor's tooltip and the reference come from it."""
     problems = []
-    for path in sorted(STUBS.glob("*.luau")):
+    for path in sorted(STUBS.rglob("*.luau")):
         lines = path.read_text(encoding="utf-8").splitlines()
         for number, line in enumerate(lines, 1):
             if line.startswith("function ") and (number < 2 or not lines[number - 2].startswith("---")):
@@ -716,14 +728,15 @@ def render_api_docs() -> list[tuple[Path, str]]:
         "",
         API_DOC_MARKER,
         "",
-        "The standard library, `require(\"@std/<module>\")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,",
+        "The standard library, `require(\"@std/<group>/<module>\")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,",
         "`fs`, `io`, `yield`, ...) need no `require`: they are in [Luau globals](globals.md).",
-        "",
-        "| Module | What it is |",
-        "| --- | --- |",
     ]
     pages = []
-    for path in sorted(STUBS.glob("*.luau")):
+    group = ""
+    for path in sorted(library_stubs(), key=lambda path: (LIBRARY_GROUPS.index(path.parent.name), path.stem)):
+        if path.parent.name != group:
+            group = path.parent.name
+            index += ["", f"## {group}", "", "| Module | What it is |", "| --- | --- |"]
         summary = first_sentence(module_intro(path.read_text(encoding="utf-8").splitlines())).replace("|", "\\|")
         index.append(f"| [{path.stem}]({path.stem}.md) | {summary} |")
         pages.append((API_DOC_FOLDER / f"{path.stem}.md", render_module_doc(path)))
@@ -863,7 +876,7 @@ def undeclared_definitions(declared: set[str]) -> list[str]:
 def unknown_natives(declared: set[str]) -> list[str]:
     """Natives the bundled Luau library calls that no header declares: a wrapper with a misspelt one fails only when a script uses it."""
     found = []
-    for path in sorted(DS_SOURCE.parent.rglob("*.lua")):
+    for path in sorted(LIBRARY.rglob("*.lua")):
         for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
             for name in re.findall(r"\bnative\.(\w+)", line):
                 if name not in declared:

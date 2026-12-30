@@ -4,11 +4,11 @@
 
 -- SampleVS01: a shader on a 2D primitive - a fan of 5000 triangles with a texture that the shader scrolls by a number the script gives it
 -- (the uniform `frame_`), instead of the script moving the texture coordinates of every vertex each frame.
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Deg = require("@std/deg")
-local Shader = require("@std/shader")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Deg = require("@std/math/deg")
+local Shader = require("@std/draw/shader")
 
 return {
   mainLoop = function()

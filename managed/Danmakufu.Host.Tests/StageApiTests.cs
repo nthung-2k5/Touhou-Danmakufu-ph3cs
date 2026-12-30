@@ -33,10 +33,10 @@ public class StageApiTests
     public void An_enum_has_the_numbers_of_the_luau_table(Type type, string table)
     {
         string directory = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(directory, "game", "script", "stdlib", "enums.lua")))
+        while (!File.Exists(Path.Combine(directory, "game", "script", "stdlib", "core", "enums.lua")))
             directory = Path.GetDirectoryName(directory) ?? throw new FileNotFoundException("enums.lua is not above the test");
 
-        string lua = File.ReadAllText(Path.Combine(directory, "game", "script", "stdlib", "enums.lua"));
+        string lua = File.ReadAllText(Path.Combine(directory, "game", "script", "stdlib", "core", "enums.lua"));
         Match body = Regex.Match(lua, $@"^Enums\.{table} = \{{(.*?)\}}", RegexOptions.Singleline | RegexOptions.Multiline);
         Assert.True(body.Success, table);
 

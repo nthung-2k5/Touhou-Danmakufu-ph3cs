@@ -1,10 +1,10 @@
-# @std/signal
+# @std/core/signal
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/signal")`
+`require("@std/core/signal")`
 
 Something that happens, that code can react to or wait for (Flow.await(signal) returns the values of its next fire).
 

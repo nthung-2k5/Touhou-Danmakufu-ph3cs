@@ -55,11 +55,11 @@ struct LuauLastRun {
 //****************************************************************************
 class LuauStage final : public IStageHost {
 public:
-  // The bundled script that builds the framework around a stage script (see script/stdlib/framework.lua).
-  static constexpr const char *FRAMEWORK_SCRIPT = "script/stdlib/framework.lua";
+  // The bundled script that builds the framework around a stage script (see script/stdlib/internal/framework.lua).
+  static constexpr const char *FRAMEWORK_SCRIPT = "script/stdlib/internal/framework.lua";
 
-  // The bundled script that opens the pause menu on the pause key (see script/stdlib/pausecontroller.lua).
-  static constexpr const char *PAUSE_CONTROLLER_SCRIPT = "script/stdlib/pausecontroller.lua";
+  // The bundled script that opens the pause menu on the pause key (see script/stdlib/internal/pausecontroller.lua).
+  static constexpr const char *PAUSE_CONTROLLER_SCRIPT = "script/stdlib/internal/pausecontroller.lua";
 
   // The player script a stage gets when none was chosen.
   static constexpr const char *DEFAULT_PLAYER = "script/player/default_player/RumiaPlayer.lua";
@@ -93,7 +93,7 @@ public:
   // player script has made its player, and before anything else runs.
   void applyCarry();
 
-  // Asks the framework (its decidePlayer), which asks the listeners of @std/events; see IScriptBackend::decidePlayer.
+  // Asks the framework (its decidePlayer), which asks the listeners of @std/game/events; see IScriptBackend::decidePlayer.
   [[nodiscard]] double decidePlayer(const stage::PlayerDecision &decision);
 
   // True while listeners are being asked: the engine is in the middle of the stage's frame, so the stage cannot be torn down.
@@ -146,7 +146,7 @@ private:
   String mScriptRelative; // relative to the game folder, '/' separated
   LuauScript *mFramework{nullptr};
   LuauScript *mStageScript{nullptr};
-  LuauScript *mPauseMenu{nullptr}; // script/stdlib/pausecontroller.lua, when the params ask for it
+  LuauScript *mPauseMenu{nullptr}; // script/stdlib/internal/pausecontroller.lua, when the params ask for it
   TaskScheduler mNoScript; // stands in for the script's tasks of a boss-step stage
   Box<StageRunner> mRunner;
   StageReplay *mReplay{nullptr}; // the params' own, or the package's

@@ -4,14 +4,14 @@
 
 -- A spell card: a boss attack with a timer and a bonus, paid when the player gets through without being hit or bombing. The boss flies
 -- to the top centre and fires a fan of shots that sweeps from side to side.
-local BossStep = require("@std/bossscene").BossStep
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Collider = require("@std/collider")
-local Flow = require("@std/flow")
+local BossStep = require("@std/game/bossscene").BossStep
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Collider = require("@std/game/collider")
+local Flow = require("@std/core/flow")
 local MagicCircle = require("./MagicCircle") -- yours to change, or to leave out
 
 local MySpell = BossStep.define({

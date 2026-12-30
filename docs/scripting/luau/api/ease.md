@@ -1,13 +1,13 @@
-# @std/ease
+# @std/draw/ease
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/ease")`
+`require("@std/draw/ease")`
 
 Easing curves: functions of a fraction t (0 at the start, 1 at the end) that bend it, so that a change speeds up, slows down,
-overshoots or bounces. Tweens take one (@std/tween), and so does anything that blends by a fraction:
+overshoots or bounces. Tweens take one (@std/draw/tween), and so does anything that blends by a fraction:
 
 ```lua
 Tween.to(title, { alpha = 0 }, 30, { ease = Ease.outCubic })

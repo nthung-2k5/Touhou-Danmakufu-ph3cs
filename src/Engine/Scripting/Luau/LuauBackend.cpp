@@ -199,7 +199,7 @@ Vec<SourceFile> LuauBackend::sourceFiles() const {
 }
 
 ScriptRef LuauBackend::endScene() const {
-  return {(Path::getExecutableDirectory() / "script" / "stdlib" / "endscene.lua").generic_string(), ""};
+  return {(Path::getExecutableDirectory() / "script" / "stdlib" / "internal" / "endscene.lua").generic_string(), ""};
 }
 
 String LuauBackend::enumerateScripts(const String &directory, const bool recursive) const {

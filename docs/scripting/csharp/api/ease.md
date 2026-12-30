@@ -17,7 +17,7 @@ yield return title.TweenAlpha(0, 30, Ease.OutCubic);
 float x = startX + (endX - startX) * Ease.InOutSine(frame / 60f);
 ```
 
-`In` curves start slowly, `Out` curves end slowly, `InOut` do both. Back and Elastic go past 0 and 1 on the way. [`From`](#ease-from) gives the curve of a [`LerpType`](lerptype.md) (those of `MoveTo`). The same curves, by the same names, are Luau's `@std/ease`.
+`In` curves start slowly, `Out` curves end slowly, `InOut` do both. Back and Elastic go past 0 and 1 on the way. [`From`](#ease-from) gives the curve of a [`LerpType`](lerptype.md) (those of `MoveTo`). The same curves, by the same names, are Luau's `@std/draw/ease`.
 
 ## Fields
 

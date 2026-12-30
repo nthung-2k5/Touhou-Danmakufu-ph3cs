@@ -1,10 +1,10 @@
-# @std/patternshot
+# @std/bullets/patternshot
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/patternshot")`
+`require("@std/bullets/patternshot")`
 
 A pattern shot generator (the old ObjPatternShot): configure the pattern once, then fire it as often as you like. All angles are
 degrees. Delete it when the script no longer needs it.

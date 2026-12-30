@@ -1,10 +1,10 @@
-# @std/assetload
+# @std/engine/assetload
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/assetload")`
+`require("@std/engine/assetload")`
 
 A file being loaded in the background: what Texture.loadAsync, Sound.preloadAsync and Objects.Mesh.preloadAsync return. It is a waitable (Flow.await gives
 whether the file loaded), not a task: a race that drops it does not stop the load.

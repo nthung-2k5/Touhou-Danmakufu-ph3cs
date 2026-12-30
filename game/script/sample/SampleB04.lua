@@ -3,12 +3,12 @@
 --@text SampleB04: ObjPatternShot Transforms 3 : 14 Werewolves[r]Transformation
 
 -- SampleB04: "14 Werewolves" - rings of curve lasers that bend through six angle changes.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Stage = require("@std/stage")
-local Player = require("@std/player")
-local PatternShot = require("@std/patternshot")
+local DS = require("@std/bullets/ds")
+local Stage = require("@std/game/stage")
+local Player = require("@std/game/player")
+local PatternShot = require("@std/bullets/patternshot")
 
 local Pattern, Transform = PatternShot.Pattern, PatternShot.Transform
 

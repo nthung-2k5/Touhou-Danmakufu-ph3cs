@@ -41,7 +41,7 @@ int fsWrite(lua_State *L) {
   return pushResult(L, files(L).write(path, data));
 }
 
-// fs.saveCommonData(path, bytes): fs.write for @std/commondata, which a sandboxed script may use in the save folder. It takes nothing
+// fs.saveCommonData(path, bytes): fs.write for @std/engine/commondata, which a sandboxed script may use in the save folder. It takes nothing
 // but an encoded area (commondata.lua's MAGIC), so it is no way round the sandbox for other files.
 int fsSaveCommonData(lua_State *L) {
   const Str path = checkString(L, 1);

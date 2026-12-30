@@ -41,7 +41,7 @@ while (true)
 ```
 
 ```lua
-local RenderTexture = require("@std/rendertexture")
+local RenderTexture = require("@std/draw/rendertexture")
 local scene = RenderTexture.reserved(0)
 while true do
   RenderTexture.render(scene, { from = "background", to = "background.top" })
@@ -75,8 +75,8 @@ copy.SetTexture(scene);
 ```
 
 ```lua
-local RenderTexture = require("@std/rendertexture")
-local Layers = require("@std/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Layers = require("@std/draw/layers")
 local scene = RenderTexture.reserved(0)
 local frame = Stage.frame()
 Layers.define("copy", { above = "background.top" })
@@ -102,8 +102,8 @@ RenderTexture.ShowAll();
 ```
 
 ```lua
-local RenderTexture = require("@std/rendertexture")
-local Layers = require("@std/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Layers = require("@std/draw/layers")
 local background: Layers.Range = { from = "background", to = "background.top" }
 RenderTexture.setVisible(background, false)      -- still drawn into textures
 task.wait(300)
@@ -144,8 +144,8 @@ private IEnumerable<Yield> MotionBlur()
 ```
 
 ```lua
-local RenderTexture = require("@std/rendertexture")
-local Layers = require("@std/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Layers = require("@std/draw/layers")
 
 local function motionBlur()
   local frame = Stage.frame()
@@ -180,7 +180,7 @@ if (!Texture.Save("", "screenshot.png")) Console.Error.WriteLine("not saved");  
 ```
 
 ```lua
-local Texture = require("@std/texture")
+local Texture = require("@std/draw/texture")
 local ok, why = Texture.save("", "screenshot.png")              -- "" is the whole screen, as last drawn
 if not ok then warn(why) end
 ```

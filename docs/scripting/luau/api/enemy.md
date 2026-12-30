@@ -1,10 +1,10 @@
-# @std/enemy
+# @std/game/enemy
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/enemy")`
+`require("@std/game/enemy")`
 
 An enemy, created and driven by the stage. It has no behaviour of its own beyond life, damage and collision: movement, attacks and
 what happens when it dies are up to the script. An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life

@@ -1,13 +1,13 @@
-# @std/player
+# @std/game/player
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/player")`
+`require("@std/game/player")`
 
 The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and
-bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
+bombing are left to the script: poll @std/engine/actions for shot and bomb and make shots yourself.
 
 ```lua
 local me = Player.current()

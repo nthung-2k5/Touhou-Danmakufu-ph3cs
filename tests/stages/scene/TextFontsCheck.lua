@@ -5,12 +5,12 @@
 -- Run by tests/runners/RunStageTest.cmake (text_fonts_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
 -- and the summary line the test looks for. Every text of a face and size uses the same open font (TextRenderer::font in
 -- Text.cpp), so these check that what one text asks for (its size, bold, underline, face) never shows on another.
-local Objects = require("@std/objects")
-local Layers = require("@std/layers")
-local RenderTexture = require("@std/rendertexture")
-local Texture = require("@std/texture")
-local Types = require("@std/types")
-local Enums = require("@std/enums")
+local Objects = require("@std/draw/objects")
+local Layers = require("@std/draw/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Texture = require("@std/draw/texture")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -125,6 +125,6 @@ return {
     second:delete()
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

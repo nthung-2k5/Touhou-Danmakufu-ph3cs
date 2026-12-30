@@ -126,7 +126,7 @@ if (SpellArea.Create() is { } blast)
 ```
 
 ```lua
-local SpellArea = require("@std/spellarea")
+local SpellArea = require("@std/game/spellarea")
 local blast = SpellArea.create()
 if blast then
   blast.damage = 8                                          -- for each frame an enemy is inside

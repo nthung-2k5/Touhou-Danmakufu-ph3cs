@@ -67,14 +67,14 @@ The same attack in Luau:
 --@title Ring
 --@text A ring of shots every 40 frames
 
-local Class = require("@std/class")
-local BossStep = require("@std/bossscene").BossStep
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Stage = require("@std/stage")
-local Collider = require("@std/collider")
+local Class = require("@std/core/class")
+local BossStep = require("@std/game/bossscene").BossStep
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Stage = require("@std/game/stage")
+local Collider = require("@std/game/collider")
 
 local Ring = Class.define(BossStep)
 Ring.life = 300

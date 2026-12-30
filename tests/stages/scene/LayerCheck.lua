@@ -4,17 +4,17 @@
 
 -- Run by tests/runners/RunStageTest.cmake (layer_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. The drawing goes into a render target, whose pixels are then read.
-local Enums = require("@std/enums")
-local Item = require("@std/item")
-local Layers = require("@std/layers")
-local Motion = require("@std/motion")
-local DS = require("@std/ds")
-local Objects = require("@std/objects")
-local RenderTexture = require("@std/rendertexture")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
-local Texture = require("@std/texture")
-local Types = require("@std/types")
+local Enums = require("@std/core/enums")
+local Item = require("@std/game/item")
+local Layers = require("@std/draw/layers")
+local Motion = require("@std/bullets/motion")
+local DS = require("@std/bullets/ds")
+local Objects = require("@std/draw/objects")
+local RenderTexture = require("@std/draw/rendertexture")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
+local Texture = require("@std/draw/texture")
+local Types = require("@std/core/types")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -147,6 +147,6 @@ return {
     sprite:delete()
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

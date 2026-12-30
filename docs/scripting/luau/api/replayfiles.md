@@ -1,10 +1,10 @@
-# @std/replayfiles
+# @std/engine/replayfiles
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/replayfiles")`
+`require("@std/engine/replayfiles")`
 
 Replays as objects: what one stage recorded (a stage replay), and a saved or to-be-saved replay of a whole run (a replay file: who
 played, when, and the stages). The engine holds the data; these are handles to it. Release what you no longer need; a stage replay

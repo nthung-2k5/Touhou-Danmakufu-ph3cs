@@ -50,7 +50,7 @@ The report is described in [File formats](../contributing/file-formats.md#replay
 ## Script arguments
 
 What follows `--` is not for the engine. A package or a menu reads it as a list of texts, in order: `GameSystem.Arguments` in C#, `System.arguments()` of
-`@std/system` in Luau.
+`@std/engine/system` in Luau.
 
 ```powershell
 ./th_dnh_ph3sx -- stage=2 debug

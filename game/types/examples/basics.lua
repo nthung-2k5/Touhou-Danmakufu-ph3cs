@@ -1,8 +1,8 @@
 --!strict
-local Enemy = require("@std/enemy")
-local Player = require("@std/player")
-local Enums = require("@std/enums")
-local Collider = require("@std/collider")
+local Enemy = require("@std/game/enemy")
+local Player = require("@std/game/player")
+local Enums = require("@std/core/enums")
+local Collider = require("@std/game/collider")
 
 return {
   mainLoop = function()

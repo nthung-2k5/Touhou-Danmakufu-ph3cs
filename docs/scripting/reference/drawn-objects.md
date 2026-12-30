@@ -73,11 +73,11 @@ Only the kinds in the 3D scene.
 
 Enemies and the player are stage objects drawn from a picture of their own.
 
-| | C# (`StgSpriteObject`) | Luau (`@std/stgsprite`) |
+| | C# (`StgSpriteObject`) | Luau (`@std/game/stgsprite`) |
 | --- | --- | --- |
 | texture and rectangles | `SetTexture`, `SetSourceRect`, `SetDestRect`, `SetDestCenter` | the same in camelCase |
 | animation file | `Animate(path)`, `Anim`, `StopAnimating()` | `animate(path)`, `anim`, `stopAnimating()` |
-| looks | `SetColor`, `SetAlpha`, `SetBlendMode`, `SetScale`, `SetAngleZ`, `SetVisible` | `color`, `alpha`, `blendMode` ... ([@std/stgobject](../luau/api/stgobject.md)) |
+| looks | `SetColor`, `SetAlpha`, `SetBlendMode`, `SetScale`, `SetAngleZ`, `SetVisible` | `color`, `alpha`, `blendMode` ... ([@std/game/stgobject](../luau/api/stgobject.md)) |
 
 Shots and items take their picture from a [sheet](shot-item-sheets.md). The numbers that float up when an item is picked up react
 only to being hidden or shown.

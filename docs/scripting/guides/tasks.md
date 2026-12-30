@@ -72,7 +72,7 @@ if (winner.Value == 0) Stage.AddScore(10000);
 ```
 
 ```lua
-local Tween = require("@std/tween")
+local Tween = require("@std/draw/tween")
 Flow.all(boss:moveTo(192, 100, 60), Tween.to(title, { alpha = 0 }, 30))   -- both, side by side
 
 local first = Flow.race(boss.defeated, 600)                               -- the boss is down, or ten seconds passed
@@ -122,7 +122,7 @@ private async DanmakuTask Phase()
 ```
 
 ```lua
-local Tween = require("@std/tween")
+local Tween = require("@std/draw/tween")
 local attack = task.spawn(function()
   local me = task.current()
   while not me:stopRequested() do

@@ -6,10 +6,10 @@
 --@hidden true
 
 -- ExRumia_Stage: plays the boss fight as a scene of the stage and ends the stage a few seconds after it is over.
-local Enums = require("@std/enums")
-local Scene = require("@std/scene")
-local Stage = require("@std/stage")
-local Player = require("@std/player")
+local Enums = require("@std/core/enums")
+local Scene = require("@std/core/scene")
+local Stage = require("@std/game/stage")
+local Player = require("@std/game/player")
 local Plural = require("./ExRumiaPlural")
 
 return {

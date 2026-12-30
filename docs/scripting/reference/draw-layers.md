@@ -42,7 +42,7 @@ The C# constants are in `Layers.Default`, the Luau ones in `Layers.default`.
 Positions on `Background` and `Screen` layers are in screen pixels (640 x 480 by default), those on `Frame` layers in playfield pixels
 (384 x 448 by default). In Luau the spaces are the strings `"background"`, `"frame"` and `"screen"`.
 
-| | C# (`Layers`) | Luau (`@std/layers`) |
+| | C# (`Layers`) | Luau (`@std/draw/layers`) |
 | --- | --- | --- |
 | add a name above another | `Layers.Define("bomb", above: "bullets")` | `Layers.define("bomb", { above = "bullets" })` |
 | add one below another | `Layers.Define("cutin", below: "hud")` | `Layers.define("cutin", { below = "hud" })` |

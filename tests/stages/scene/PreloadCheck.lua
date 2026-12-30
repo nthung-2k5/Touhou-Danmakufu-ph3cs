@@ -4,10 +4,10 @@
 
 -- Run by tests/runners/RunStageTest.cmake (preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
-local Enums = require("@std/enums")
-local Flow = require("@std/flow")
-local Sound = require("@std/sound")
-local Texture = require("@std/texture")
+local Enums = require("@std/core/enums")
+local Flow = require("@std/core/flow")
+local Sound = require("@std/engine/sound")
+local Texture = require("@std/draw/texture")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -87,6 +87,6 @@ return {
     end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

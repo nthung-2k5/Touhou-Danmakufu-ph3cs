@@ -1,13 +1,13 @@
 --!strict
 -- Sound objects, items, textures and trajectories, as a script uses them (checked against the typed stubs by the luau_types test).
-local Sound = require("@std/sound")
-local Item = require("@std/item")
-local Texture = require("@std/texture")
-local Flow = require("@std/flow")
-local Objects = require("@std/objects")
-local Enums = require("@std/enums")
-local Stage = require("@std/stage")
-local Types = require("@std/types")
+local Sound = require("@std/engine/sound")
+local Item = require("@std/game/item")
+local Texture = require("@std/draw/texture")
+local Flow = require("@std/core/flow")
+local Objects = require("@std/draw/objects")
+local Enums = require("@std/core/enums")
+local Stage = require("@std/game/stage")
+local Types = require("@std/core/types")
 
 return {
   mainLoop = function()

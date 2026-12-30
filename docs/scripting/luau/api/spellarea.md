@@ -1,10 +1,10 @@
-# @std/spellarea
+# @std/game/spellarea
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/spellarea")`
+`require("@std/game/spellarea")`
 
 A player bomb's damage area (the old ObjSpell): invisible; hurts the enemies it overlaps and, unless told otherwise, erases the enemy
 shots there. The circle has to be set again every frame. Draw the bomb's looks with ordinary objects.

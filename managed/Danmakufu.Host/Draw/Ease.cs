@@ -15,7 +15,7 @@ public delegate float Easing(float t);
 /// </code>
 /// <c>In</c> curves start slowly, <c>Out</c> curves end slowly, <c>InOut</c> do both. Back and Elastic go past 0 and 1 on the way.
 /// <see cref="From"/> gives the curve of a <see cref="LerpType"/> (those of <c>MoveTo</c>).
-/// The same curves, by the same names, are Luau's <c>@std/ease</c>.
+/// The same curves, by the same names, are Luau's <c>@std/draw/ease</c>.
 /// </summary>
 public static class Ease
 {

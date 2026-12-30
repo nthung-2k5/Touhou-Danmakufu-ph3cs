@@ -1,12 +1,12 @@
 -- What both steps share: Rumia's sprite follows her movement (ExRumia.anim picks the pose), and both end the same way. (A module,
 -- not a script: ExRumia01 and ExRumiaSpell01 build on it.)
-local Class = require("@std/class")
-local BossStep = require("@std/bossscene").BossStep
-local Enums = require("@std/enums")
-local Shot = require("@std/shot")
-local Effects = require("@std/effects")
-local Flow = require("@std/flow")
-local Collider = require("@std/collider")
+local Class = require("@std/core/class")
+local BossStep = require("@std/game/bossscene").BossStep
+local Enums = require("@std/core/enums")
+local Shot = require("@std/bullets/shot")
+local Effects = require("@std/draw/effects")
+local Flow = require("@std/core/flow")
+local Collider = require("@std/game/collider")
 
 local ExRumiaStep = Class.define(BossStep)
 

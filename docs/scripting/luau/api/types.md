@@ -1,10 +1,10 @@
-# @std/types
+# @std/core/types
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/types")`
+`require("@std/core/types")`
 
 Plain value helpers: rectangles, colours and 3D vectors are tables with named fields.
 

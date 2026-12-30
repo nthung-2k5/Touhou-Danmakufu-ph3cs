@@ -1,10 +1,10 @@
-# @std/sound
+# @std/engine/sound
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/sound")`
+`require("@std/engine/sound")`
 
 Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) that a script can steer.
 

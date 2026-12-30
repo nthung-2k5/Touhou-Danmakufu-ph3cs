@@ -32,8 +32,8 @@ yield return AssetLoad.All(boss, music, forest);
 ```
 
 ```lua
-local Texture = require("@std/texture")
-local Sound = require("@std/sound")
+local Texture = require("@std/draw/texture")
+local Sound = require("@std/engine/sound")
 local here = script.directory()
 Flow.all(
   Texture.loadAsync(here .. "boss.png"),
@@ -69,7 +69,7 @@ private async DanmakuTask LoadAll(string[] pictures)
 ```
 
 ```lua
-local Texture = require("@std/texture")
+local Texture = require("@std/draw/texture")
 
 local function loadAll(pictures: { string })
   local label = Objects.Text.new{ content = "Loading ...", drawLayer = "menu", position = Types.vec2(500, 440) }
@@ -98,10 +98,10 @@ StageRun next = StartStage(new Stage2(), holdWhenOver: true, transitionFade: 16)
 ```
 
 ```lua
-local Texture = require("@std/texture")
-local Sound = require("@std/sound")
-local Transition = require("@std/transition")
-local Stages = require("@std/stages")
+local Texture = require("@std/draw/texture")
+local Sound = require("@std/engine/sound")
+local Transition = require("@std/ui/transition")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 
 Transition.hold()
@@ -122,7 +122,7 @@ if (!await boss) Console.Error.WriteLine($"cannot load {boss.Path}");
 ```
 
 ```lua
-local Texture = require("@std/texture")
+local Texture = require("@std/draw/texture")
 local load = Texture.loadAsync(script.directory() .. "boss.png")
 if not Flow.await(load) then warn("cannot load " .. load.path) end
 ```
@@ -140,8 +140,8 @@ Mesh.Unload(ScriptDirectory + "stage1/forest.glb");
 ```
 
 ```lua
-require("@std/texture").unload(script.directory() .. "stage1/boss.png")
-require("@std/sound").unload(script.directory() .. "stage1/theme.wav")
+require("@std/draw/texture").unload(script.directory() .. "stage1/boss.png")
+require("@std/engine/sound").unload(script.directory() .. "stage1/theme.wav")
 Objects.Mesh.unload(script.directory() .. "stage1/forest.glb")
 ```
 

@@ -13,7 +13,7 @@ related: [../guides/events.md, ../guides/boss-fights.md]
 <!-- page: DOC-028 -->
 # Stage events
 
-The signals of `Events` (C#) and `@std/events` (Luau). Recipes are in [React to stage events](../guides/events.md).
+The signals of `Events` (C#) and `@std/game/events` (Luau). Recipes are in [React to stage events](../guides/events.md).
 
 ## Every stage event
 

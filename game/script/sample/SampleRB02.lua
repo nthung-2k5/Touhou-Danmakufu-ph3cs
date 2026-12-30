@@ -3,9 +3,9 @@
 --@text SampleRB02：矩形(長方形)画像の回転・拡大
 
 -- SampleRB02: rotating and scaling a rectangle of an image.
-local Types = require("@std/types")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
+local Types = require("@std/core/types")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
 
 return {
   mainLoop = function()

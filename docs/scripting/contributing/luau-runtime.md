@@ -25,7 +25,7 @@ The aim is that scripts do not trip over each other, not that they defend agains
 
 ```text
  LuauRuntime  (one Luau state)
-  |-- module cache:  @std/shot, @std/events, ./helper ...      shared by all
+  |-- module cache:  @std/bullets/shot, @std/game/events, ./helper ...      shared by all
   |-- LuauScript "framework.lua"                               a task group
   |-- LuauScript "Stage1.lua"                                  a task group
   |     |-- table the file returned
@@ -69,7 +69,7 @@ Both can be changed in [`th_dnh.def`](../reference/th-dnh-def.md#scripting).
 
 ## How @std is loaded
 
-`require("@std/shot")` reads `script/stdlib/shot.lua`: ordinary Luau source, which players can read and which ships with the game. A module runs once, and all scripts
+`require("@std/bullets/shot")` reads `script/stdlib/bullets/shot.lua`: ordinary Luau source, which players can read and which ships with the game. A module runs once, and all scripts
 get the same table. Modules are read with the rights of a sandboxed script, whatever the game allows otherwise: `require` never leaves the game folder.
 
 The library calls the engine through the table `native`, whose functions are [generated](add-engine-function.md). The table is there for scripts as well, but it is not

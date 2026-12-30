@@ -1,10 +1,10 @@
-# @std/rendertexture
+# @std/draw/rendertexture
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/rendertexture")`
+`require("@std/draw/rendertexture")`
 
 Render-to-texture (the old RenderToTextureA1/B1) and hiding draw layers on screen (SetInvalidRenderPriorityA1).
 
@@ -27,7 +27,7 @@ Errors: a layer name that is not defined, or a range over two spaces, raises an 
 ## Functions
 
 - `RenderTexture.reserved(index: number): string` - The name of reserved render target `index` (0-2) - GetReservedRenderTargetName.
-- `RenderTexture.render(target: string, range: Layers.Range, clear: boolean?)` - RenderToTextureA1: draws the draw layers of `range` (@std/layers: a name, { from, to } or { space }) into `target`, hidden ones included. The frame's layers appear inside the stage frame's rectangle of the texture, as on screen. `clear` (default true) empties it first.
+- `RenderTexture.render(target: string, range: Layers.Range, clear: boolean?)` - RenderToTextureA1: draws the draw layers of `range` (@std/draw/layers: a name, { from, to } or { space }) into `target`, hidden ones included. The frame's layers appear inside the stage frame's rectangle of the texture, as on screen. `clear` (default true) empties it first.
 - `RenderTexture.renderObject(target: string, object: Objects.DanmakufuObject, clear: boolean?)` - RenderToTextureB1: draws one object into `target` in screen coordinates, even if it is hidden. `clear` defaults to false.
 - `RenderTexture.setVisible(range: Layers.Range, visible: boolean)` - Hides or shows the draw layers of `range` on screen; their objects can still be drawn into textures (SetInvalidRenderPriorityA1).
 - `RenderTexture.create(name: string, width: number?, height: number?): boolean` - CreateRenderTarget / CreateRenderTargetEx: a render target of your own, width x height pixels (the render size if left out), kept until Texture.unload(name). False if a picture of that name is in the way.

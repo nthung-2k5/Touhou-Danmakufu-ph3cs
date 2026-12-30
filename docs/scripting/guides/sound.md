@@ -26,7 +26,7 @@ Sound.PlaySe(ScriptDirectory + "shot.wav");
 ```
 
 ```lua
-local Sound = require("@std/sound")
+local Sound = require("@std/engine/sound")
 Sound.playSe(script.directory() .. "shot.wav")
 ```
 
@@ -45,7 +45,7 @@ Sound.Stop(ScriptDirectory + "stage.ogg", fadeMs: 2000);      // later: fade out
 ```
 
 ```lua
-local Sound = require("@std/sound")
+local Sound = require("@std/engine/sound")
 Sound.playBgm(script.directory() .. "stage.ogg", 12.5, 97)
 Sound.stop(script.directory() .. "stage.ogg", 2000)           -- later: fade out over two seconds
 ```
@@ -74,7 +74,7 @@ if (Sound.Create(ScriptDirectory + "stage.ogg", SoundDivision.Bgm) is { } music)
 ```
 
 ```lua
-local Sound = require("@std/sound")
+local Sound = require("@std/engine/sound")
 local music = Sound.create(script.directory() .. "stage.ogg", Sound.Division.Bgm)
 if music then
   music.loop = true
@@ -106,7 +106,7 @@ Sound.SetDivisionVolume(SoundDivision.Se, 0.8f);
 ```
 
 ```lua
-local Sound = require("@std/sound")
+local Sound = require("@std/engine/sound")
 Sound.setDivisionVolume(Sound.Division.Bgm, 0.5)
 Sound.setDivisionVolume(Sound.Division.Se, 0.8)
 ```
@@ -128,8 +128,8 @@ Sound.Stop(ScriptDirectory + "theme.ogg", fadeMs: 1000);
 ```
 
 ```lua
-local Sound = require("@std/sound")
-local Stages = require("@std/stages")
+local Sound = require("@std/engine/sound")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 Sound.playBgm(here .. "theme.ogg")
 Stages.play(here .. "Stage1.lua")

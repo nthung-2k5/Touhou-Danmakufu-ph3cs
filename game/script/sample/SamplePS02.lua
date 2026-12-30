@@ -5,11 +5,11 @@
 
 -- SamplePS02: a pixel shader with a second texture: the shots, the player and the boss (the draw layers from "player" up) are
 -- drawn as if through a mask image - they show only where the mask is bright. The background is drawn as it is.
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
-local Shader = require("@std/shader")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
+local Shader = require("@std/draw/shader")
 
 return {
   mainLoop = function()

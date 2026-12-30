@@ -32,8 +32,8 @@ await StartStage(new Stage2(), second, carry: run.EndState);
 ```
 
 ```lua
-local Replay = require("@std/replayfiles")
-local Stages = require("@std/stages")
+local Replay = require("@std/engine/replayfiles")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 
 local first = Replay.newStage()
@@ -65,8 +65,8 @@ private async DanmakuTask SaveRun(List<StageReplay> stages, string player)
 ```
 
 ```lua
-local Replay = require("@std/replayfiles")
-local ReplayScenes = require("@std/replayscenes")
+local Replay = require("@std/engine/replayfiles")
+local ReplayScenes = require("@std/ui/replayscenes")
 
 local function saveRun(stages: { Replay.StageReplay }, playerName: string)
   local file = Replay.newFile(playerName)
@@ -95,8 +95,8 @@ if (picked is not null)
 ```
 
 ```lua
-local ReplayScenes = require("@std/replayscenes")
-local Stages = require("@std/stages")
+local ReplayScenes = require("@std/ui/replayscenes")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 local picked = ReplayScenes.select("MyGame", here .. "menu.png")
 if picked then
@@ -122,7 +122,7 @@ A replay keeps a fingerprint of every [bullet program](../bullet-programs.md) it
 play it**, because it would go differently. The error names the file. In Luau you can ask before:
 
 ```lua
-local Replay = require("@std/replayfiles")
+local Replay = require("@std/engine/replayfiles")
 local file = Replay.load("MyGame", 1)
 local why = file and file:checkPrograms()
 if why then warn(why) end
@@ -136,7 +136,7 @@ if (file.GetUserData("version", 0) != 3) Console.WriteLine("made with another ve
 ```
 
 ```lua
-local Replay = require("@std/replayfiles")
+local Replay = require("@std/engine/replayfiles")
 local file = Replay.newFile("Reimu")
 file:setUserData("version", 3)
 if file:getUserData("version", 0) ~= 3 then print("made with another version of the game") end
@@ -163,8 +163,8 @@ if (rows.Length > 0)
 ```
 
 ```lua
-local Replay = require("@std/replayfiles")
-local TextMenu = require("@std/textmenu").TextMenu
+local Replay = require("@std/engine/replayfiles")
+local TextMenu = require("@std/ui/textmenu").TextMenu
 local files = Replay.list("MyGame")
 local rows = {}
 for i, file in files do

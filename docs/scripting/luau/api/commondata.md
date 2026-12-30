@@ -1,16 +1,16 @@
-# @std/commondata
+# @std/engine/commondata
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/commondata")`
+`require("@std/engine/commondata")`
 
 Common data: named values that outlive a script and are seen by every script of the run - a package hands the difficulty and the
 score to its stages, a stage tells the next one what the player did (the old SetCommonData / GetAreaCommonData family).
 
 ```lua
-local CommonData = require("@std/commondata")
+local CommonData = require("@std/engine/commondata")
 CommonData.set("difficulty", 3)
 local score = CommonData.area("score")
 score:set("stage1", { 1200, 800 })

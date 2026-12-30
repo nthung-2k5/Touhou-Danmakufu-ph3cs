@@ -1,10 +1,10 @@
-# @std/flow
+# @std/core/flow
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/flow")`
+`require("@std/core/flow")`
 
 Waiting for things, inside a task: a number of frames, another task, a signal, a condition, or the first or all of several.
 

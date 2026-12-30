@@ -3,12 +3,12 @@
 --@text SampleB02: ObjPatternShot Transforms 1
 
 -- SampleB02: pattern transforms - arrows that wait, accelerate and curve.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Deg = require("@std/deg")
-local Stage = require("@std/stage")
-local PatternShot = require("@std/patternshot")
+local DS = require("@std/bullets/ds")
+local Deg = require("@std/math/deg")
+local Stage = require("@std/game/stage")
+local PatternShot = require("@std/bullets/patternshot")
 
 local Pattern, Transform = PatternShot.Pattern, PatternShot.Transform
 

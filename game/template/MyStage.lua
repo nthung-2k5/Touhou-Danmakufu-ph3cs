@@ -4,10 +4,10 @@
 
 -- A stage: mainLoop is the stage's timeline. Wait with task.wait(n), start boss fights with Script.start and finish with
 -- Stage.closeStage().
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Stage = require("@std/stage")
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Stage = require("@std/game/stage")
 
 return {
   mainLoop = function()

@@ -1,16 +1,16 @@
-# @std/actions
+# @std/engine/actions
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/actions")`
+`require("@std/engine/actions")`
 
 Input actions: what the player does (shot, bomb, focus, move), by name instead of by key. A replay records the keys behind them,
 so actions replay too.
 
 ```lua
-local Actions = require("@std/actions")
+local Actions = require("@std/engine/actions")
 if Actions.down("shot") then ... end        -- pressed this frame or held
 if Actions.pressed("bomb") then ... end     -- pressed this frame
 ```

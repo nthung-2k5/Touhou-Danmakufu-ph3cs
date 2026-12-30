@@ -4,16 +4,16 @@
 
 -- Run by tests/runners/RunStageTest.cmake (draw_order_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for. The drawing goes into a render target, whose pixels are then read.
-local Objects = require("@std/objects")
-local Layers = require("@std/layers")
-local RenderTexture = require("@std/rendertexture")
-local Texture = require("@std/texture")
-local Stage = require("@std/stage")
-local Shot = require("@std/shot")
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Motion = require("@std/motion")
-local DS = require("@std/ds")
+local Objects = require("@std/draw/objects")
+local Layers = require("@std/draw/layers")
+local RenderTexture = require("@std/draw/rendertexture")
+local Texture = require("@std/draw/texture")
+local Stage = require("@std/game/stage")
+local Shot = require("@std/bullets/shot")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Motion = require("@std/bullets/motion")
+local DS = require("@std/bullets/ds")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -150,6 +150,6 @@ return {
     check("but not drawOrder 1", count("bullets", inFrame).red, 900)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

@@ -3,15 +3,15 @@
 --@text SampleB03: ObjPatternShot Transforms 2 : Transform Harder
 
 -- SampleB03: harder transforms - a ring that decelerates in steps, changes graphic/blend and re-aims.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Deg = require("@std/deg")
-local Enums = require("@std/enums")
-local Stage = require("@std/stage")
-local Player = require("@std/player")
-local StgObject = require("@std/stgobject")
-local PatternShot = require("@std/patternshot")
+local DS = require("@std/bullets/ds")
+local Deg = require("@std/math/deg")
+local Enums = require("@std/core/enums")
+local Stage = require("@std/game/stage")
+local Player = require("@std/game/player")
+local StgObject = require("@std/game/stgobject")
+local PatternShot = require("@std/bullets/patternshot")
 
 local Pattern, Transform = PatternShot.Pattern, PatternShot.Transform
 

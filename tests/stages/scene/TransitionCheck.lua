@@ -4,11 +4,11 @@
 
 -- Run by tests/runners/RunStageTest.cmake (transition_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for. The scenes are screens of one colour, looked at in the middle.
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Texture = require("@std/texture")
-local Transition = require("@std/transition")
-local Types = require("@std/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Texture = require("@std/draw/texture")
+local Transition = require("@std/ui/transition")
+local Types = require("@std/core/types")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -140,6 +140,6 @@ return {
     check("clearing the HUD deletes its objects", native.Dnh_Object_IsDeleted(hudObject.handle), 1)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

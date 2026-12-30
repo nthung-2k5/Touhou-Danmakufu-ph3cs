@@ -5,7 +5,7 @@ namespace Danmakufu.Host.Tests;
 
 /// <summary>
 /// Tween and Ease, on a TaskManager ticked by hand (frame 1 is the first Tick). The frame numbers are the contract both languages keep
-/// (tests/native/StdlibTweenTest.cpp checks the same cases for Luau's @std/tween):
+/// (tests/native/StdlibTweenTest.cpp checks the same cases for Luau's @std/draw/tween):
 /// <list type="bullet">
 /// <item>yielded, 0 to 10 in 5 frames, from frame 1: 2, 4, 6, 8, 10 on frames 1 .. 5; the task goes on on frame 5</item>
 /// <item>started as a task of its own on frame 1: 2 .. 10 on frames 2 .. 6; a task waiting for it sees it done on frame 7</item>

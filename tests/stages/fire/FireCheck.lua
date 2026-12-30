@@ -6,16 +6,16 @@
 -- random seed: once from a description with a shape or an emitter, and once as a script loop firing single bullets (Shot.fireOne)
 -- the way the old CreateShotA1 / A2 loops did. The two sets of shots must be the same, number for number, every frame. Prints one
 -- PASS or FAIL line per check and a summary the test looks for.
-local Player = require("@std/player")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
-local DS = require("@std/ds")
-local Deg = require("@std/deg")
-local Flow = require("@std/flow")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Rng = require("@std/rng")
-local Style = require("@std/style")
+local Player = require("@std/game/player")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
+local DS = require("@std/bullets/ds")
+local Deg = require("@std/math/deg")
+local Flow = require("@std/core/flow")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Rng = require("@std/math/rng")
+local Style = require("@std/bullets/style")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -129,7 +129,7 @@ return {
     -- An enemy given a motion with move() goes where a bullet fired with it from the same point goes, changes and aim included,
     -- even when the enemy had moved for a while before (its changes count from the move, not from its creation)
     do
-      local Enemy = require("@std/enemy")
+      local Enemy = require("@std/game/enemy")
       local enemy = Enemy.create(false)
       enemy.x, enemy.y = 300, 150
       enemy.speed, enemy.directionAngle = 1, 180
@@ -163,7 +163,7 @@ return {
 
     -- An emitter fires what a task looping over single bullets would, from where the carrier is, on the same frames
     do
-      local Enums = require("@std/enums")
+      local Enums = require("@std/core/enums")
       local function clear()
         for _, shot in ipairs(Shot.all(Enums.ShotOwner.Enemy)) do shot:delete() end
         yield()
@@ -231,6 +231,6 @@ return {
     end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

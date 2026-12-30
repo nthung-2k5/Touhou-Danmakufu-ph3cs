@@ -5,13 +5,13 @@
 -- Run by tests/runners/RunStageTest.cmake (program_check in tests/CMakeLists.txt). Bullets a program drives against the
 -- same bullets fired with a motion, uniforms, groups, the leave() and graze() hooks, and bullets that emit bullets. Prints one
 -- PASS or FAIL line per check and a summary the test looks for.
-local Player = require("@std/player")
-local Shot = require("@std/shot")
-local DS = require("@std/ds")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Program = require("@std/program")
-local Enums = require("@std/enums")
+local Player = require("@std/game/player")
+local Shot = require("@std/bullets/shot")
+local DS = require("@std/bullets/ds")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Program = require("@std/bullets/program")
+local Enums = require("@std/core/enums")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -361,6 +361,6 @@ void graze() { grazed = 1; WIDTH = 30.0; }
     end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

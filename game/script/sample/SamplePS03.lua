@@ -5,20 +5,20 @@
 
 -- SamplePS03: a wavering distortion of the background around the boss, made by a pixel shader (SamplePS03.glsl) on a sprite that shows
 -- the background drawn into a texture.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Deg = require("@std/deg")
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Types = require("@std/types")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
-local IceMountain = require("@std/icemountain")
-local Shader = require("@std/shader")
+local DS = require("@std/bullets/ds")
+local Deg = require("@std/math/deg")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Types = require("@std/core/types")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
+local IceMountain = require("@std/draw/icemountain")
+local Shader = require("@std/draw/shader")
 
 local SamplePS03 = Class.define(SampleBoss)
 SamplePS03.restY = 120

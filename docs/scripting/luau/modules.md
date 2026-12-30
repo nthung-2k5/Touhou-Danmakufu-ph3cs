@@ -22,9 +22,9 @@ related: [script-files.md, ../guides/events.md]
 1. Write a file without a `--@kind` line that returns something, usually a table. `script/mygame/rings.lua`:
 
     ```lua
-    local Motion = require("@std/motion")
-    local Shape = require("@std/shape")
-    local Shot = require("@std/shot")
+    local Motion = require("@std/bullets/motion")
+    local Shape = require("@std/bullets/shape")
+    local Shot = require("@std/bullets/shot")
 
     local Rings = {}
 
@@ -46,7 +46,7 @@ related: [script-files.md, ../guides/events.md]
 | --- | --- |
 | `require("./rings")` | beside the script that asks |
 | `require("script/mygame/rings")` | from the game folder |
-| `require("@std/shot")` | in the standard library |
+| `require("@std/bullets/shot")` | in the standard library |
 
 The name is tried as `rings.lua`, `rings.luau`, `rings/init.lua` and `rings/init.luau`, in that order.
 
@@ -66,7 +66,7 @@ script tell each other things.
 1. Put the signal in a module, `script/mygame/messages.lua`:
 
     ```lua
-    local Signal = require("@std/signal")
+    local Signal = require("@std/core/signal")
 
     return { bossEnraged = Signal.new(), rank = 1 }
     ```
@@ -80,7 +80,7 @@ script tell each other things.
 
 3. Fire it from another: `Messages.bossEnraged:fire(2)`.
 
-Give the listener an owner, as above, or disconnect it yourself. The engine drops the listeners of `@std/events` when a stage starts, but not those of your
+Give the listener an owner, as above, or disconnect it yourself. The engine drops the listeners of `@std/game/events` when a stage starts, but not those of your
 own signals.
 
 **The table lives longer than a stage.** Set `rank` back when a stage starts, or a replay begins with what the last run left behind. Keep values that a
@@ -91,8 +91,8 @@ replay must restore in [common data](../guides/save-data.md).
 1. Make the class with `Class.define()` and give it a `new`:
 
     ```lua
-    local Class = require("@std/class")
-    local Objects = require("@std/objects")
+    local Class = require("@std/core/class")
+    local Objects = require("@std/draw/objects")
 
     local Gauge = Class.define()
 
@@ -134,7 +134,7 @@ A boss step is such a class too, but declare it with [`BossStep.define`](../guid
 A property looks like a field and runs a function:
 
 ```lua
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local Gauge = Class.define()
 
 Class.property(Gauge, "value",

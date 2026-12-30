@@ -55,7 +55,7 @@ struct ProgramBinding {
   Array<uint32_t, bullet::maxStateSlots> state{};
 };
 
-// The program library of the scripts, and the names programs give shot styles (scripts register them: @std/program registers
+// The program library of the scripts, and the names programs give shot styles (scripts register them: @std/bullets/program registers
 // every DS name). Lives as long as the scripting world, across stages.
 class ProgramCatalog {
 public:

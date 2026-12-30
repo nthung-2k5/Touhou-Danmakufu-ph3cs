@@ -1,10 +1,10 @@
 --!strict
 -- A package's own HUD, as a script writes it (checked against the typed stubs by the luau_types test).
-local Hud = require("@std/hud")
-local Objects = require("@std/objects")
-local Stages = require("@std/stages")
-local Transition = require("@std/transition")
-local Types = require("@std/types")
+local Hud = require("@std/ui/hud")
+local Objects = require("@std/draw/objects")
+local Stages = require("@std/game/stages")
+local Transition = require("@std/ui/transition")
+local Types = require("@std/core/types")
 
 local MyHud = Hud.define(Hud.Default)
 

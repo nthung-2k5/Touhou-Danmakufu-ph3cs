@@ -89,7 +89,7 @@ if (Shader.Load(ScriptDirectory + "wave.gdshader") is { } wave)
 ```
 
 ```lua
-local Shader = require("@std/shader")
+local Shader = require("@std/draw/shader")
 local wave = Shader.load(script.directory() .. "wave.gdshader")
 if wave then
   sprite:setShader(wave.path)
@@ -130,8 +130,8 @@ if (Shader.Load(ScriptDirectory + "dissolve.gdshader") is { } dissolve)
 ```
 
 ```lua
-local Shader = require("@std/shader")
-local Tween = require("@std/tween")
+local Shader = require("@std/draw/shader")
+local Tween = require("@std/draw/tween")
 local dissolve = Shader.load(script.directory() .. "dissolve.gdshader")
 if dissolve then
   sprite:setShader(dissolve.path)
@@ -200,8 +200,8 @@ while (true)
 ```
 
 ```lua
-local Layers = require("@std/layers")
-local RenderTexture = require("@std/rendertexture")
+local Layers = require("@std/draw/layers")
+local RenderTexture = require("@std/draw/rendertexture")
 local background: Layers.Range = { from = "background", to = "background.top" }
 local target = RenderTexture.reserved(0)
 local field = Stage.frame()

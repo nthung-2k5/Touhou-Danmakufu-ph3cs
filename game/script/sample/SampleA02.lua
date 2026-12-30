@@ -3,12 +3,12 @@
 --@text SampleA02：自機方向へ5WAY
 
 -- SampleA02: a 5-way fan aimed at the player every 60 frames.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
 
 local SampleA02 = Class.define(SampleBoss)
 SampleA02.restY = 60

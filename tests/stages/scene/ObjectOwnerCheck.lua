@@ -4,12 +4,12 @@
 
 -- Run by tests/runners/RunStageTest.cmake (object_owner_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
-local Objects = require("@std/objects")
-local Signal = require("@std/signal")
-local Flow = require("@std/flow")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local DS = require("@std/ds")
+local Objects = require("@std/draw/objects")
+local Signal = require("@std/core/signal")
+local Flow = require("@std/core/flow")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local DS = require("@std/bullets/ds")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -96,6 +96,6 @@ return {
     check("and disconnected", hit:listenerCount(), 0)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

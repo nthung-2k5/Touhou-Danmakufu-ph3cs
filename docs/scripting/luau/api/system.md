@@ -1,10 +1,10 @@
-# @std/system
+# @std/engine/system
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/system")`
+`require("@std/engine/system")`
 
 The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a
 replay, so it is for what is shown and logged, never for what a stage decides.

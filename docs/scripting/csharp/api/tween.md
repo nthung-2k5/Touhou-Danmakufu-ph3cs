@@ -22,7 +22,7 @@ yield return Boss.TweenAlpha(128, 30);                                    // a s
 
 Over `frames` frames the value is `from + (to - from) * ease(k / frames)` for k = 1 .. frames, exactly the target on the last one. The first step is made when the tween starts running: at once, whether yielded or added as a task of its own from a task (as every task). A yielded tween carries on its task in the frame the target is set. 0 frames or fewer set the target at once.
 
-The start is read when the tween starts ([`Tween<T>.From`](tween-1.md#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop ([`TaskHandle.RequestStop`](taskhandle.md#taskhandle-requeststop)) finishes the round it is on and ends. Luau's `@std/tween` does the same, frame for frame.
+The start is read when the tween starts ([`Tween<T>.From`](tween-1.md#tween-1-from) gives another), so a tween started while another runs carries on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop ([`TaskHandle.RequestStop`](taskhandle.md#taskhandle-requeststop)) finishes the round it is on and ends. Luau's `@std/draw/tween` does the same, frame for frame.
 
 ## Methods
 

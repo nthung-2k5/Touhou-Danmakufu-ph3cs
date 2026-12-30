@@ -1,10 +1,10 @@
-# @std/matrix
+# @std/math/matrix
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/matrix")`
+`require("@std/math/matrix")`
 
 4x4 matrices as the old language had them (Direct3D's): a list of 16 numbers, row by row, used with row vectors (v * M), so the
 translation is in the last row. Every function returns a new matrix and leaves its arguments alone.

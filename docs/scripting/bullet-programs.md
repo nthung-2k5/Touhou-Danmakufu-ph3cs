@@ -47,7 +47,7 @@ compiles it and runs it on every bullet you fire with it, every frame.
     ```
 
     ```lua
-    local Program = require("@std/program")
+    local Program = require("@std/bullets/program")
     local curve = Program.load(script.directory() .. "curve.bullet")
     Shot.fire(x, y, { style = DS.RICE_S_BLUE, program = curve, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 4 } })
     ```
@@ -71,7 +71,7 @@ Shot.Fire(x, y, DS.RICE_S_BLUE, curve, Shape.Ring(24), Motion.Linear(4),
 ```
 
 ```lua
-local Program = require("@std/program")
+local Program = require("@std/bullets/program")
 local curve = Program.load(script.directory() .. "curve.bullet")
 Shot.fire(x, y, {
   style = DS.RICE_S_BLUE, program = curve, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 4 },
@@ -110,7 +110,7 @@ family.DeleteBullets();
 ```
 
 ```lua
-local Program = require("@std/program")
+local Program = require("@std/bullets/program")
 local spiral = Program.load(script.directory() .. "spiral.bullet")
 local family = Program.group()
 for i = 0, 5 do
@@ -181,7 +181,7 @@ Shot.Fire(player.X, player.Y, 2, homing, Shape.Spread(3, 30), Motion.Linear(8, 2
 ```
 
 ```lua
-local Program = require("@std/program")
+local Program = require("@std/bullets/program")
 local homing = Program.load(script.directory() .. "homing.bullet")
 Shot.fire(player.x, player.y, {
   style = 2, program = homing, owner = Enums.ShotOwner.Player,
@@ -210,7 +210,7 @@ if (beam is not null) sweep.Drive(beam, new() { { "sweep", 0.25 } });
 ```
 
 ```lua
-local Program = require("@std/program")
+local Program = require("@std/bullets/program")
 local sweep = Program.load(script.directory() .. "sweep.bullet")
 local beam = Shot.createStraightLaser(x, y, 60, 500, 24, 240, DS.BEAM_RED, 60)
 if beam then sweep:drive(beam, { uniforms = { sweep = 0.25 } }) end

@@ -20,7 +20,7 @@ namespace Danmakufu;
 /// The start is read when the tween starts (<see cref="Tween{T}.From"/> gives another), so a tween started while another runs carries
 /// on smoothly. A newer tween of the same property of the same object takes it over: the older one stops changing it. A tween of an
 /// object ends when the object is deleted. Stopping a tween leaves the value where it is. A repeating tween whose task is asked to stop
-/// (<see cref="TaskHandle.RequestStop"/>) finishes the round it is on and ends. Luau's <c>@std/tween</c> does the same, frame for frame.
+/// (<see cref="TaskHandle.RequestStop"/>) finishes the round it is on and ends. Luau's <c>@std/draw/tween</c> does the same, frame for frame.
 /// </para>
 /// </summary>
 public static class Tween

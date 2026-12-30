@@ -3,9 +3,9 @@
 --@text SampleRB03：複数の矩形画像の描画
 
 -- SampleRB03: drawing several rectangles of an image with one object (a sprite list).
-local Types = require("@std/types")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
+local Types = require("@std/core/types")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
 
 return {
   mainLoop = function()

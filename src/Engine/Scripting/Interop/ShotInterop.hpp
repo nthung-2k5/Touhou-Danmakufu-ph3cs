@@ -12,7 +12,7 @@
 // Covers shots and lasers, the one player object, built-in and custom-graphic items, enemies
 // (movement/life/collision only - attack patterns and death handling are left to the script,
 // as in original Danmakufu), and the stage's event queue. Boss scenes live in managed code
-// (script/stdlib/bossscene.lua).
+// (script/stdlib/game/bossscene.lua).
 //
 // Errors: nothing here throws or raises a script error. A handle that is not (or no longer) an object, or no running stage, makes a
 // call do nothing and return 0, -1 or an empty result; what is worth knowing (a bad file, a malformed description) goes to the log.

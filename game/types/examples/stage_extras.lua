@@ -1,17 +1,17 @@
 --!strict
 -- The stage-side API added with the shot, player, enemy, item and system natives, as a script uses it (checked against the typed stubs by the luau_types test).
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Item = require("@std/item")
-local Enemy = require("@std/enemy")
-local Collider = require("@std/collider")
-local Player = require("@std/player")
-local Stage = require("@std/stage")
-local Enums = require("@std/enums")
-local DS = require("@std/ds")
-local System = require("@std/system")
-local StgObject = require("@std/stgobject")
-local CameraModule = require("@std/camera")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Item = require("@std/game/item")
+local Enemy = require("@std/game/enemy")
+local Collider = require("@std/game/collider")
+local Player = require("@std/game/player")
+local Stage = require("@std/game/stage")
+local Enums = require("@std/core/enums")
+local DS = require("@std/bullets/ds")
+local System = require("@std/engine/system")
+local StgObject = require("@std/game/stgobject")
+local CameraModule = require("@std/draw/camera")
 
 local function report(...) print("SMOKE", ...) end
 

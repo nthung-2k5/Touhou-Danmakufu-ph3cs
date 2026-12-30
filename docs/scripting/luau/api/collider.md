@@ -1,10 +1,10 @@
-# @std/collider
+# @std/game/collider
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/collider")`
+`require("@std/game/collider")`
 
 Hit shapes to attach to an enemy or the player (enemy:collider{...}, player:collider{...}). Attached once, they follow the object
 as it moves (they do not turn with it): nothing has to be registered again every frame. Offsets are from the object's position.

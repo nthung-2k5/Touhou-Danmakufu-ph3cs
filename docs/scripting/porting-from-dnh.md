@@ -143,13 +143,13 @@ In Luau:
 --@kind single
 --@title SampleA02
 
-local BossStep = require("@std/bossscene").BossStep
-local Collider = require("@std/collider")
-local DS = require("@std/ds")
-local Flow = require("@std/flow")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Shot = require("@std/shot")
+local BossStep = require("@std/game/bossscene").BossStep
+local Collider = require("@std/game/collider")
+local DS = require("@std/bullets/ds")
+local Flow = require("@std/core/flow")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Shot = require("@std/bullets/shot")
 
 local FAN = Shape.spread{ n = 5, arc = 60 }
 local SampleA02 = BossStep.define({ life = 500 })

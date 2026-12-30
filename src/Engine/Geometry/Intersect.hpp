@@ -6,7 +6,7 @@ namespace danmakufu::geometry {
 //*******************************************************************
 // Intersect
 //	Overlap tests between the shapes of Shapes.hpp. Pure geometry with no graphics dependency, so the unit tests build it
-//	on its own. @std/geometry (game/script/stdlib/geometry.lua) offers the same family of tests to scripts.
+//	on its own. @std/math/geometry (game/script/stdlib/math/geometry.lua) offers the same family of tests to scripts.
 //*******************************************************************
 class Intersect {
 public:

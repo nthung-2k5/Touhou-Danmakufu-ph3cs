@@ -1,13 +1,13 @@
-# @std/material
+# @std/draw/material
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/material")`
+`require("@std/draw/material")`
 
 Materials (Godot's ShaderMaterial): a shader with values of its own. Any number of materials can share one shader file, and each object
-is drawn with the values of the material it was given - where a shader's own values (@std/shader) are seen by every object drawn with
+is drawn with the values of the material it was given - where a shader's own values (@std/draw/shader) are seen by every object drawn with
 that file. A value a material does not set is the shader file's, else the one the GLSL source initialises it with, else zero.
 
 ```lua

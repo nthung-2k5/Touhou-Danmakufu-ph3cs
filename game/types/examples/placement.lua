@@ -1,7 +1,7 @@
 --!strict
 -- Type-checked by the luau_types test: 2D objects are placed with {x, y}, 3D ones with {x, y, z}.
-local Objects = require("@std/objects")
-local Types = require("@std/types")
+local Objects = require("@std/draw/objects")
+local Types = require("@std/core/types")
 
 local sprite = Objects.Sprite2D.new { position = Types.vec2(100, 50), scale = Types.vec2(2, 2) }
 sprite.position = Types.vec2(sprite.position.x + 1, sprite.position.y)

@@ -3,10 +3,10 @@
 --@text SampleRC01: Particle Rendering
 
 -- SampleRC01: a particle list - one quad drawn hundreds of times in a single call, each with its own position, scale and angle.
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
 
 local vec3 = Types.vec3
 

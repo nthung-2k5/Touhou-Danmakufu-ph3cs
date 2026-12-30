@@ -4,7 +4,7 @@
 #include "Audio/Audio.hpp"
 #include "Scripting/Interop/Interop.hpp"
 
-// Sound for scripts (script/stdlib/sound.lua).
+// Sound for scripts (script/stdlib/engine/sound.lua).
 
 namespace danmakufu {
 class ScriptWorld;

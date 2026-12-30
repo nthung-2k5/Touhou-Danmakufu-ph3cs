@@ -1,10 +1,10 @@
-# @std/item
+# @std/game/item
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/item")`
+`require("@std/game/item")`
 
 Items: what the player picks up - power, points, extra lives, bombs, and items of a script's own. Like a shot, an item is created
 and driven by the stage; the script hears about it through the item events (Events.itemGet, itemCollect, itemCancel). The built-in

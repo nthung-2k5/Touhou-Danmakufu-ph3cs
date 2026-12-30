@@ -1,0 +1,206 @@
+-- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space
+-- plus the movement every such object shares - the old ObjMove_* functions.
+local Class = require("@std/core/class")
+local BulletSpec = require("@std/internal/bulletspec")
+local Enums = require("@std/core/enums")
+local Motion = require("@std/bullets/motion")
+
+local StgObject = Class.define()
+
+-- The value that leaves a parameter of a pattern-shot transform unchanged (StgMovePattern::NO_CHANGE)
+StgObject.NO_CHANGE = -0x1000000
+
+-- The cap that means no cap: a speed cap of 0 stops the object at once, so a movement that accelerates names this one.
+StgObject.UNCAPPED = 0x1000000
+
+local property = Class.property
+
+-- Wraps a handle the engine made. Subclasses call this from their own constructors.
+function StgObject.wrap(class, handle)
+  return setmetatable({ handle = handle }, class)
+end
+
+-- Two wrappers of one object are equal (an event or a query makes a new wrapper). As a table key each wrapper is its own: use
+-- obj.handle there.
+StgObject.__eq = function(a, b) return a.handle == b.handle end
+
+-- True once the object was deleted (by the script, by leaving the screen, by being shot down ...).
+property(StgObject, "isDeleted", function(self) return native.Stg_Object_IsDeleted(self.handle) ~= 0 end)
+
+function StgObject:delete() native.Stg_Object_Delete(self.handle) end
+
+-- A task that belongs to the object: fn(...) runs like task.spawn's, and ends at the wait it is in once the object is deleted, as do
+-- the tasks it spawns. Returns the task's handle. No more `while not obj.isDeleted` loops:
+--   boss:spawn(function() while true do ... yield() end end)
+function StgObject:spawn(fn, ...) return task.spawnFor(self.handle, fn, ...) end
+
+-- The running task belongs to the object from here on (instead of the object it belonged to, if any): it ends at its next wait once
+-- the object is deleted. If the object is already gone the task ends right here.
+--   local ball = Shot.fireOne(x, y, { style = DS.BALL_L_RED, motion = Motion.accel{ ... } })
+--   task.wait(60)
+--   ball:ownTask() -- the rest only runs while the ball exists
+function StgObject:ownTask() task.setOwner(self.handle) end
+
+-- An emitter: fires a bullet description from an object on its own, natively (see obj:emit).
+local Emitter = {}
+Emitter.__index = Emitter
+
+-- Stops it; it fires no more.
+function Emitter:stop() native.Stg_Emitter_Stop(self.id) end
+-- True while it has fires left and its object exists.
+function Emitter:isActive() return self.id ~= 0 and native.Stg_Emitter_IsActive(self.id) ~= 0 end
+-- Something to wait for (Flow.await, Flow.race): done once it is no longer active. A race that drops it stops it.
+function Emitter:poll() return not self:isActive() end
+function Emitter:cancel() self:stop() end
+
+-- Fires a bullet description (see Shot.fire) from the object's position every `every` frames (default 1), `times` times (default:
+-- until stopped), for as long as the object exists - natively, with no script call per bullet. The first fire is in this frame,
+-- after the scripts, from where the object is then. Each bullet draws its own Rng values.
+--
+--   ball:emit{ every = 1, times = 300, style = small, motion = Motion.linear{ speed = Rng.range(0.5, 1.5), angle = Rng.angle() } }
+--
+-- The emitter counts as work of the task that made it: a script (or boss step) is not over while one of its emitters still fires.
+-- Returns the emitter (stop(), isActive(), and Flow.await waits for it).
+function StgObject:emit(options)
+  local spec = BulletSpec.encode(options, 2)
+  local every = options.every or 1
+  local times = options.times or 0
+  assert(every >= 1 and every % 1 == 0, "every must be a whole number of frames, at least 1")
+  local emitter = setmetatable({ id = native.Stg_Emitter_Create(spec, self.handle, every, times) }, Emitter)
+  if emitter.id ~= 0 then
+    task.spawn(function()
+      while native.Stg_Emitter_IsActive(emitter.id) ~= 0 do yield() end
+    end)
+  end
+  return emitter
+end
+
+-- Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only).
+property(StgObject, "deleted", function(self)
+  return { poll = function() return native.Stg_Object_IsDeleted(self.handle) ~= 0 end }
+end)
+
+-- ObjRender_SetShaderO / ObjShader_ResetShader: the shader a shot, item, enemy or the player is drawn with - a GLSL file following the
+-- contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:<name>" (see @std/draw/shader for setting its values).
+-- True if it loaded and the object took it: a score number does not. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
+function StgObject:setShader(path) return native.Stg_Object_SetShader(self.handle, path) ~= 0 end
+function StgObject:resetShader() native.Stg_Object_ResetShader(self.handle) end
+-- Draws the object with a material (@std/draw/material). True if it took it (not a score number). resetShader takes it off.
+function StgObject:setMaterial(material) return native.Stg_Object_SetMaterial(self.handle, material.handle) ~= 0 end
+
+-- Obj_GetType: an Enums.ObjectType (read-only).
+property(StgObject, "objectType", function(self) return native.Stg_Object_GetType(self.handle) end)
+
+-- Obj_GetExistFrame: the frames the object has lived (read-only).
+property(StgObject, "existFrame", function(self) return native.Stg_Object_GetExistFrame(self.handle) end)
+
+property(StgObject, "x",
+  function(self) return native.Stg_Object_GetX(self.handle) end,
+  function(self, value) native.Stg_Object_SetX(self.handle, value) end)
+
+property(StgObject, "y",
+  function(self) return native.Stg_Object_GetY(self.handle) end,
+  function(self, value) native.Stg_Object_SetY(self.handle, value) end)
+
+-- Speed in px/frame; it combines with directionAngle through the object's own move pattern every frame.
+property(StgObject, "speed",
+  function(self) return native.Stg_Object_GetSpeed(self.handle) end,
+  function(self, value) native.Stg_Object_SetSpeed(self.handle, value) end)
+
+-- Degrees, 0 = +X, increasing clockwise (the original Danmakufu convention).
+property(StgObject, "directionAngle",
+  function(self) return native.Stg_Object_GetDirectionAngle(self.handle) end,
+  function(self, value) native.Stg_Object_SetDirectionAngle(self.handle, value) end)
+
+-- ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. Returns `frames`, so the move can
+-- be waited for: Flow.await(boss:moveTo(x, y, 60)).
+function StgObject:moveTo(x, y, frames, lerp)
+  native.Stg_Move_SetDestAtFrame(self.handle, x, y, frames, lerp or Enums.LerpType.Linear)
+  return frames
+end
+
+-- Moves by a Motion from now on (as a bullet fired with it would), in place of how it moved and of any changes it still had coming:
+-- the start at once (`aim` from where the object is), each :after change that many frames from now. Returns the frames until the
+-- last change, so the moves can be waited for: task.wait(enemy:move(Motion.linear{ speed = 2, angle = 90 }:after(60, stop))).
+function StgObject:move(motion)
+  assert(Motion.isMotion(motion), "move needs a Motion")
+  local data = {}
+  motion:_encode(data)
+  native.Stg_Move_SetMotion(self.handle, data)
+  local last = 0
+  for _, change in ipairs(motion.changes) do last = math.max(last, change.frame) end
+  return last
+end
+
+-- ObjMove_SetDestAtSpeed: replaces the movement with one towards (x, y) at this speed.
+function StgObject:moveToAtSpeed(x, y, speed) native.Stg_Move_SetDestAtSpeed(self.handle, x, y, speed) end
+
+-- ObjMove_SetDestAtWeight: replaces the movement with one towards (x, y) that slows down as it gets there: `weight` is how quickly,
+-- `maxSpeed` the top speed.
+function StgObject:moveToWeighted(x, y, weight, maxSpeed) native.Stg_Move_SetDestAtWeight(self.handle, x, y, weight, maxSpeed) end
+
+-- ObjMove_SetAcceleration / SetMaxSpeed / SetAngularVelocity / SetAngularAcceleration / SetAngularMaxVelocity (write-only; the
+-- angular ones in degrees). They change the movement the object has; a different kind of movement is turned into the kind that has
+-- the value, keeping the motion it had.
+property(StgObject, "acceleration", nil, function(self, value) native.Stg_Move_SetAcceleration(self.handle, value) end)
+property(StgObject, "maxSpeed", nil, function(self, value) native.Stg_Move_SetMaxSpeed(self.handle, value) end)
+property(StgObject, "angularVelocity", nil, function(self, value) native.Stg_Move_SetAngularVelocity(self.handle, value) end)
+property(StgObject, "angularAcceleration", nil, function(self, value) native.Stg_Move_SetAngularAcceleration(self.handle, value) end)
+property(StgObject, "angularMaxVelocity", nil, function(self, value) native.Stg_Move_SetAngularMaxVelocity(self.handle, value) end)
+
+-- ObjMove_SetSpeedX / GetSpeedX, SetSpeedY / GetSpeedY, SetSpeedXY: the velocity along the axes.
+property(StgObject, "speedX",
+  function(self) return native.Stg_Move_GetSpeedX(self.handle) end,
+  function(self, value) native.Stg_Move_SetSpeedX(self.handle, value) end)
+
+property(StgObject, "speedY",
+  function(self) return native.Stg_Move_GetSpeedY(self.handle) end,
+  function(self, value) native.Stg_Move_SetSpeedY(self.handle, value) end)
+
+function StgObject:setSpeedXY(x, y) native.Stg_Move_SetSpeedXY(self.handle, x, y) end
+
+-- ObjMove_SetProcessMovement / GetProcessMovement: false stops the object moving by itself (its speed is kept).
+property(StgObject, "processMovement",
+  function(self) return native.Stg_Move_GetProcessMovement(self.handle) ~= 0 end,
+  function(self, value) native.Stg_Move_SetProcessMovement(self.handle, value and 1 or 0) end)
+
+-- ---- what touches what (ObjCol_*) ----
+
+-- ObjCol_IsIntersected / GetIntersectedCount: whether (and how many times) something touched the object last frame. Works for
+-- shots, enemies, the player and bombs (read-only).
+property(StgObject, "isIntersected", function(self) return native.Stg_Col_IsIntersected(self.handle) ~= 0 end)
+property(StgObject, "intersectedCount", function(self) return native.Stg_Col_GetIntersectedCount(self.handle) end)
+
+-- ObjCol_GetListOfIntersectedEnemyID: the enemies that touched the object last frame.
+function StgObject:intersectedEnemies()
+  local Enemy = require("@std/game/enemy")
+  local handles = native.Stg_Col_GetIntersectedEnemies(self.handle, 10000)
+  local enemies = {}
+  for i = 1, #handles do enemies[i] = Enemy.fromHandle(handles[i]) end
+  return enemies
+end
+
+-- ObjCol_GetListOfIntersectedShotID: the shots of `owner` (an Enums.ShotOwner: Player or Enemy) that touched the object last frame.
+function StgObject:intersectedShots(owner)
+  local Shot = require("@std/bullets/shot")
+  local handles = native.Stg_Col_GetIntersectedShots(self.handle, owner, 10000)
+  local shots = {}
+  for i = 1, #handles do shots[i] = Shot.fromHandle(handles[i]) end
+  return shots
+end
+
+-- IsIntersected_Obj_Obj: whether a hit area of this object overlaps one of `other` right now.
+function StgObject:intersects(other) return native.Stg_Col_AreIntersecting(self.handle, other.handle, 0) ~= 0 end
+
+-- IsIntersected_Obj_Obj_All: whether every hit area of both objects overlaps at least one of the other's.
+function StgObject:intersectsAll(other) return native.Stg_Col_AreIntersecting(self.handle, other.handle, 1) ~= 0 end
+
+-- How the object is drawn. (The Objects.* setters of the script objects do not reach stage objects: use these.)
+property(StgObject, "alpha", nil, function(self, value) native.Stg_Object_SetAlpha(self.handle, value) end)
+property(StgObject, "visible", nil, function(self, value) native.Stg_Object_SetVisible(self.handle, value and 1 or 0) end)
+property(StgObject, "blendMode", nil, function(self, value) native.Stg_Object_SetBlendMode(self.handle, value) end)
+function StgObject:setAngleZ(degrees) native.Stg_Object_SetAngleZ(self.handle, degrees) end
+function StgObject:setScale(x, y) native.Stg_Object_SetScale(self.handle, x, y or x) end
+function StgObject:setColor(r, g, b) native.Stg_Object_SetColor(self.handle, r, g, b) end
+
+return StgObject

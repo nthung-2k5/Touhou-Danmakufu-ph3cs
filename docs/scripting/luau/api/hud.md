@@ -1,17 +1,17 @@
-# @std/hud
+# @std/ui/hud
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/hud")`
+`require("@std/ui/hud")`
 
 The heads-up display of a package: one HUD that stays on screen while the package swaps stages. Put it in the table the package's file
 returns, as `hud`; the engine makes it, updates it every frame after the stage, shows it while a stage plays or is held, and hides it
 otherwise. (A stage of a package without one, or run on its own, gets the default HUD for as long as it lasts.)
 
 ```lua
-local Hud = require("@std/hud")
+local Hud = require("@std/ui/hud")
 local MyHud = Hud.define(Hud.Default)        -- the default HUD with a panel of its own
 
 function MyHud:createPanel()
@@ -58,7 +58,7 @@ A HUD. Every function is yours to define, and may be left out.
 | --- | --- | --- |
 | `visible` | `boolean` | False hides the whole HUD, whatever its objects say. |
 | `create` | `(self: Hud) -> ()` | Called once, before the first update: make the objects here. |
-| `stageStarted` | `(self: Hud) -> ()` | Called when a stage has started. The listeners of @std/events are gone by then: connect them here. |
+| `stageStarted` | `(self: Hud) -> ()` | Called when a stage has started. The listeners of @std/game/events are gone by then: connect them here. |
 | `update` | `(self: Hud, state: HudState) -> ()` | Called every frame, after the stage, also while it is held or paused. |
 | `spawn` | `(self: Hud, fn: (...any) -> (), ...any) -> Types.Task` | task.spawn for a task of the HUD: it goes on from stage to stage, also when a stage's event started it. Returns the task. |
 | `[string]` | `any` |  |

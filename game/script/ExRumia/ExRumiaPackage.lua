@@ -11,18 +11,18 @@
 --
 -- The package is the root of one tree of scenes: the title and end screens are scenes it plays for their answer, each stage is a
 -- stage run it waits for (its Enums.StageResult), and the stage plays the boss fight as a scene of its own (ExRumiaStage.lua).
-local Actions = require("@std/actions")
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Stages = require("@std/stages")
-local Replay = require("@std/replayfiles")
-local ReplayScenes = require("@std/replayscenes")
-local Pause = require("@std/pause")
-local Transition = require("@std/transition")
-local TextMenu = require("@std/textmenu").TextMenu
-local Scene = require("@std/scene")
-local Hud = require("@std/hud")
+local Actions = require("@std/engine/actions")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Stages = require("@std/game/stages")
+local Replay = require("@std/engine/replayfiles")
+local ReplayScenes = require("@std/ui/replayscenes")
+local Pause = require("@std/ui/pause")
+local Transition = require("@std/ui/transition")
+local TextMenu = require("@std/ui/textmenu").TextMenu
+local Scene = require("@std/core/scene")
+local Hud = require("@std/ui/hud")
 
 local STAGE_COUNT = 2
 local PLAYER_NAME = "Rumia"

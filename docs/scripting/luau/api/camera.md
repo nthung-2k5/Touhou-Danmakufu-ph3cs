@@ -1,10 +1,10 @@
-# @std/camera
+# @std/draw/camera
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/camera")`
+`require("@std/draw/camera")`
 
 The 3D camera that 3D objects of the world layer are seen through: it orbits a focus point at a radius. The stage puts it back to
 its defaults when it ends.
@@ -39,8 +39,8 @@ end
 - `Camera.getRoll(): number` - GetCameraRoll, in degrees.
 - `Camera.setPerspectiveClip(nearPlane: number, farPlane: number)` - SetCameraPerspectiveClip: the nearest and the farthest distance that is drawn (at least 1).
 - `Camera.getPosition(): Types.Vec3` - GetCameraX / GetCameraY / GetCameraZ: where the camera is now.
-- `Camera.getViewMatrix(): { number }` - GetCameraViewMatrix / GetCameraProjectionMatrix / GetCameraViewProjectionMatrix: 16 numbers in the layout of @std/matrix (Direct3D's: left-handed, row by row, for row vectors), so they can go straight into its functions.
-- `Camera.getProjectionMatrix(): { number }` - GetCameraProjectionMatrix, in the layout of @std/matrix.
+- `Camera.getViewMatrix(): { number }` - GetCameraViewMatrix / GetCameraProjectionMatrix / GetCameraViewProjectionMatrix: 16 numbers in the layout of @std/math/matrix (Direct3D's: left-handed, row by row, for row vectors), so they can go straight into its functions.
+- `Camera.getProjectionMatrix(): { number }` - GetCameraProjectionMatrix, in the layout of @std/math/matrix.
 - `Camera.getViewProjectionMatrix(): { number }` - GetCameraViewProjectionMatrix: the view matrix times the projection matrix.
 - `Fog.set(start: number, finish: number, red: number, green: number, blue: number)` - SetFogParam: linear fog for 3D objects, from `start` to `finish` (distances from the camera), in the colour red, green, blue (0-255 each).
 - `Fog.disable()` - SetFogEnable(false): no fog.
@@ -59,4 +59,4 @@ end
 - `Camera2D.setRatioX(ratioX: number)` - Set2DCameraRatioX: the scale across.
 - `Camera2D.setRatioY(ratioY: number)` - Set2DCameraRatioY: the scale down.
 - `Camera2D.reset()` - Reset2DCamera: back in the middle, not turned, at ratio 1.
-- `Camera2D.getMatrix(): { number }` - The matrix the camera makes now: 16 numbers in the layout of @std/matrix (a point of the frame times it is where it is drawn).
+- `Camera2D.getMatrix(): { number }` - The matrix the camera makes now: 16 numbers in the layout of @std/math/matrix (a point of the frame times it is where it is drawn).

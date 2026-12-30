@@ -1,14 +1,14 @@
-# @std/layers
+# @std/draw/layers
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/layers")`
+`require("@std/draw/layers")`
 
 Named draw layers: where an object is drawn, by name. Each name says which space it is drawn in, whether the 2D camera moves it,
 and where it sits among the other names of its space. Objects take a name (drawLayer); render-to-texture and hidden bands take
-names too (@std/rendertexture).
+names too (@std/draw/rendertexture).
 
 ```lua
 Layers.define("bomb", { above = "bullets" })                  -- once, by the game (or the player script)

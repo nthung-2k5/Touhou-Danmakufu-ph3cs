@@ -1,10 +1,10 @@
-# @std/stage
+# @std/game/stage
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/stage")`
+`require("@std/game/stage")`
 
 Stage-wide queries: the playfield rectangle, the score counters and the replay-safe random generator.
 
@@ -43,7 +43,7 @@ Stage.stopSlow()
 - `Stage.shake(x: number, y: number)` - Shifts everything inside the playfield by (x, y) pixels (the bomb's screen shake). (0, 0) puts it back.
 - `Stage.setHitboxDisplay(enabled: boolean)` - Debugging: draws every hit area the collision checks test over the stage (--show-hitboxes turns it on in every stage).
 - `Stage.isHitboxDisplayEnabled(): boolean` - Whether the hit areas are drawn (setHitboxDisplay, the --show-hitboxes flag).
-- `Stage.setShotDrawLayers(shots: string, items: string)` - The draw layers (frame ones, @std/layers) of shots and of items made from now on: "bullets" and "items" at first.
+- `Stage.setShotDrawLayers(shots: string, items: string)` - The draw layers (frame ones, @std/draw/layers) of shots and of items made from now on: "bullets" and "items" at first.
 - `Stage.setShotAutoDeleteClip(left: number, top: number, right: number, bottom: number)` - SetShotAutoDeleteClip: how many pixels outside each side of the playfield a shot may fly before it is deleted (64 each by default).
 - `Stage.setDefaultBonusItems(enabled: boolean)` - Whether a shot cleared into an item leaves a bonus item (setBonusItem says which).
 - `Stage.setBonusItem(id: number)` - Which item shots cleared from now on leave, in this stage: the id of an item in a sheet that is loaded (Item.loadData), or an Enums.ItemType (Bonus at first). What it is worth is the sheet's `bonus_score`. An error if there is no such item.

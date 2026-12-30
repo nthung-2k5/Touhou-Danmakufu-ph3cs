@@ -4,7 +4,7 @@
 
 -- Run by tests/runners/RunStageTest.cmake (animation_check in tests/CMakeLists.txt). The stage picks an animated object's clip
 -- once a frame, after everything has moved: what a script sets in one frame shows from the next.
-local Enemy = require("@std/enemy")
+local Enemy = require("@std/game/enemy")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -61,6 +61,6 @@ return {
     check("a stopped animation plays nothing", playing(enemy), "none")
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

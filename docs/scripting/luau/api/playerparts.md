@@ -1,16 +1,16 @@
-# @std/playerparts
+# @std/game/playerparts
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/playerparts")`
+`require("@std/game/playerparts")`
 
 The parts a player script is configured from, instead of hand-written state machines: the burst shot controller and the movement
-speeds; bombs are scenes (@std/scene). RumiaPlayer uses all of them.
+speeds; bombs are scenes (@std/core/scene). RumiaPlayer uses all of them.
 
 ```lua
-local Parts = require("@std/playerparts")
+local Parts = require("@std/game/playerparts")
 local shot = Parts.burst {
   period = 5, length = 30, offsetY = -16,
   unfocused = { { speed = 15, angle = 270, damage = 1.7, penetration = 3, graphic = 1 }, ... },

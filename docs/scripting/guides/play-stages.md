@@ -55,8 +55,8 @@ Luau:
 --@title My game
 --@stage false
 
-local Enums = require("@std/enums")
-local Stages = require("@std/stages")
+local Enums = require("@std/core/enums")
+local Stages = require("@std/game/stages")
 
 return {
   mainLoop = function()
@@ -103,8 +103,8 @@ private async DanmakuTask PlayWithPause(StageRun run)
 ```
 
 ```lua
-local Actions = require("@std/actions")
-local Pause = require("@std/pause")
+local Actions = require("@std/engine/actions")
+local Pause = require("@std/ui/pause")
 
 local function playWithPause(run)
   while not run:isFinished() do
@@ -137,7 +137,7 @@ run.Close();                          // now the stage's objects go
 ```
 
 ```lua
-local Stages = require("@std/stages")
+local Stages = require("@std/game/stages")
 local run = Stages.start(script.directory() .. "Stage1.lua", { holdWhenOver = true })
 local result = Flow.await(run)
 local text = Objects.Text.new{
@@ -170,8 +170,8 @@ run.Close();
 ```
 
 ```lua
-local Stages = require("@std/stages")
-local TextMenu = require("@std/textmenu").TextMenu
+local Stages = require("@std/game/stages")
+local TextMenu = require("@std/ui/textmenu").TextMenu
 local run = Stages.start(script.directory() .. "Stage1.lua", { holdWhenOver = true })
 while Flow.await(run) == Enums.StageResult.PlayerDown and run:continues() < 3 do
   local menu = TextMenu.new({ "Continue", "Give up" }, 160, 220)
@@ -203,7 +203,7 @@ await StartStage(new Stage2(), carry: new StageState { Power = 4 });
 ```
 
 ```lua
-local Stages = require("@std/stages")
+local Stages = require("@std/game/stages")
 local here = script.directory()
 local first = Stages.start(here .. "Stage1.lua", { holdWhenOver = true })
 if Flow.await(first) == Enums.StageResult.Cleared then
@@ -230,9 +230,9 @@ await StartStage(new Stage1(), recording, carryAreas: ["run"]);
 ```
 
 ```lua
-local CommonData = require("@std/commondata")
-local Replay = require("@std/replayfiles")
-local Stages = require("@std/stages")
+local CommonData = require("@std/engine/commondata")
+local Replay = require("@std/engine/replayfiles")
+local Stages = require("@std/game/stages")
 CommonData.area("run"):set("gauge", 0)                                    -- a new game
 local recording = Replay.newStage()
 Stages.play(script.directory() .. "Stage1.lua", { replay = recording, carryAreas = { "run" } })
@@ -253,7 +253,7 @@ foreach (string argument in GameSystem.Arguments)
 ```
 
 ```lua
-local System = require("@std/system")
+local System = require("@std/engine/system")
 local first = 1
 for _, argument in System.arguments() do
   first = tonumber(string.match(argument, "^stage=(%d+)$")) or first

@@ -1,4 +1,4 @@
-// @std/flow and @std/signal of the bundled Luau library: waiting for frames, tasks, signals and conditions, and racing them. Pure
+// @std/core/flow and @std/core/signal of the bundled Luau library: waiting for frames, tasks, signals and conditions, and racing them. Pure
 // Luau over the task runtime, so they run here without an engine.
 #include <doctest/doctest.h>
 
@@ -22,8 +22,8 @@ struct FlowHarness {
   explicit FlowHarness(const Str body) {
     runtime.setPrintHandler([this](const bool warning, const String &text) { (warning ? warnings : log).push_back(text); });
     const String source = String{R"lua(
-      local Flow = require("@std/flow")
-      local Signal = require("@std/signal")
+      local Flow = require("@std/core/flow")
+      local Signal = require("@std/core/signal")
       local frameNumber = 0
       local function frame() return frameNumber end
       return {

@@ -52,8 +52,8 @@ public sealed class MyPackage : DanmakufuScript
 --@title My game
 --@stage false
 
-local Hud = require("@std/hud")
-local Stages = require("@std/stages")
+local Hud = require("@std/ui/hud")
+local Stages = require("@std/game/stages")
 
 return {
   hud = Hud.Default.new(),
@@ -83,7 +83,7 @@ public sealed class MyHud : DefaultHud
 ```
 
 ```lua
-local Hud = require("@std/hud")
+local Hud = require("@std/ui/hud")
 local MyHud = Hud.define(Hud.Default)
 
 function MyHud:createPanel()                  -- once
@@ -127,7 +127,7 @@ public sealed class PlainBossHud : DefaultHud
 ```
 
 ```lua
-local Hud = require("@std/hud")
+local Hud = require("@std/ui/hud")
 local PlainBossHud = Hud.define(Hud.Default)
 
 function PlainBossHud:createBoss()
@@ -165,8 +165,8 @@ public sealed class SmallHud : Hud
 ```
 
 ```lua
-local Hud = require("@std/hud")
-local Tween = require("@std/tween")
+local Hud = require("@std/ui/hud")
+local Tween = require("@std/draw/tween")
 local SmallHud = Hud.define()
 
 function SmallHud:create()
@@ -190,7 +190,7 @@ Tasks started with the HUD's own `AddTask` / `self:spawn` go on from stage to st
 - **For a while:** set the HUD's `Visible` / `visible` to false, and to true again.
 
 ```lua
-local Hud = require("@std/hud")
+local Hud = require("@std/ui/hud")
 local hud = Hud.Default.new()
 hud.visible = false
 ```

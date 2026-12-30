@@ -52,7 +52,7 @@ sprite.ResetShader();                        // takes it off again
 ```
 
 ```lua
-local Material = require("@std/material")
+local Material = require("@std/draw/material")
 local red, why = Material.new(script.directory() .. "glow.gdshader")
 if not red then error(why) end
 sprite:setMaterial(red)
@@ -73,7 +73,7 @@ float now = glow.Get("strength")[0];
 ```
 
 ```lua
-local Material = require("@std/material")
+local Material = require("@std/draw/material")
 local glow = Material.new(script.directory() .. "glow.gdshader")
 if glow then
   glow:set("strength", 0.8)                          -- a number, a boolean, a list of numbers, or a picture's path
@@ -98,7 +98,7 @@ Boss.SetMaterial(blue);
 ```
 
 ```lua
-local Material = require("@std/material")
+local Material = require("@std/draw/material")
 local glow = Material.new(script.directory() .. "glow.gdshader")
 local blue = glow and glow:duplicate()
 if blue then
@@ -120,7 +120,7 @@ foreach (Shot bullet in Shot.Fire(x, y, DS.BALL_M_RED, Motion.Linear(speed: 2), 
 ```
 
 ```lua
-local Material = require("@std/material")
+local Material = require("@std/draw/material")
 local glow = Material.new(script.directory() .. "glow.gdshader")
 if glow then
   for _, bullet in Shot.fire(x, y, { style = DS.BALL_M_RED, motion = Motion.linear{ speed = 2 }, shape = Shape.ring{ n = 36 } }) do
@@ -141,7 +141,7 @@ glow.Release();
 ```
 
 ```lua
-local Material = require("@std/material")
+local Material = require("@std/draw/material")
 local glow = Material.new(script.directory() .. "glow.gdshader")
 if glow then glow:release() end
 ```

@@ -4,20 +4,20 @@
 --@background script/default_system/Default_Background_IceMountain.txt
 
 -- SampleE02: a wavering distortion of the background around the boss (render-to-texture + textured meshes).
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Deg = require("@std/deg")
-local Enums = require("@std/enums")
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Types = require("@std/types")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
-local IceMountain = require("@std/icemountain")
+local DS = require("@std/bullets/ds")
+local Deg = require("@std/math/deg")
+local Enums = require("@std/core/enums")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Types = require("@std/core/types")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
+local IceMountain = require("@std/draw/icemountain")
 
 local SampleE02 = Class.define(SampleBoss)
 SampleE02.restY = 120

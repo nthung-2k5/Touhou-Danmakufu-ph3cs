@@ -3,12 +3,12 @@
 --@text SampleA03：一定時間で自機方向へ角度を変える弾
 
 -- SampleA03: a ring of shots that all turn towards the player 60 frames after firing.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
 
 local SampleA03 = Class.define(SampleBoss)
 SampleA03.restY = 120

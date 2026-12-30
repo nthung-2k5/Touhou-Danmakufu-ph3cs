@@ -1,10 +1,10 @@
-# @std/motion
+# @std/bullets/motion
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/motion")`
+`require("@std/bullets/motion")`
 
 How a bullet moves, as a value: built once, fired as often as you like (Shot.fire, obj:emit). It starts as `linear` or `accel` and
 may change later with `:after(frames, ...)`, counting from when the bullet is fired. Any number may be an Rng.range.

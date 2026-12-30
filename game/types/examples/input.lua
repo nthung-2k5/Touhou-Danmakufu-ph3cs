@@ -1,8 +1,8 @@
 --!strict
 -- The input and window functions, as a script uses them (checked against the typed stubs by the luau_types test).
-local Input = require("@std/input")
-local Enums = require("@std/enums")
-local System = require("@std/system")
+local Input = require("@std/engine/input")
+local Enums = require("@std/core/enums")
+local System = require("@std/engine/system")
 
 local EXTRA = Enums.VirtualKey.FirstStageKey
 

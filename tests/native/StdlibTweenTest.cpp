@@ -1,4 +1,4 @@
-// @std/tween and @std/ease of the bundled Luau library: the frames a tween sets its values on, its options, and the curves. Value
+// @std/draw/tween and @std/draw/ease of the bundled Luau library: the frames a tween sets its values on, its options, and the curves. Value
 // tweens are pure Luau over the task runtime, so they run here without an engine (object tweens: tests/stages/scene/TweenCheck.lua).
 //
 // The frame numbers are the contract both languages keep (managed/Danmakufu.Host.Tests/TweenTests.cs checks the same cases):
@@ -30,10 +30,10 @@ struct TweenHarness {
   explicit TweenHarness(const Str body) {
     runtime.setPrintHandler([this](const bool warning, const String &text) { (warning ? warnings : log).push_back(text); });
     const String source = String{R"lua(
-      local Tween = require("@std/tween")
-      local Ease = require("@std/ease")
-      local Flow = require("@std/flow")
-      local Types = require("@std/types")
+      local Tween = require("@std/draw/tween")
+      local Ease = require("@std/draw/ease")
+      local Flow = require("@std/core/flow")
+      local Types = require("@std/core/types")
       local frameNumber = 0
       local function frame() return frameNumber end
       local function show(v)
@@ -186,7 +186,7 @@ TEST_CASE("ease: every curve starts at 0 and ends at 1, and the LerpType ones ar
     print("lerp " .. differ .. " " .. tostring(Ease.fromLerp(99) == Ease.linear))
 
     -- at the quarters: the LerpType table of tests/native/MathTest.cpp (the engine's) and TweenTests.cs (C#'s), and a few families
-    local Enums = require("@std/enums")
+    local Enums = require("@std/core/enums")
     local rows = {
       { Enums.LerpType.Linear, 0.25, 0.5, 0.75 },
       { Enums.LerpType.Smooth, 0.15625, 0.5, 0.84375 },

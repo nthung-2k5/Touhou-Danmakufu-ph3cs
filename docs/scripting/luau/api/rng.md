@@ -1,10 +1,10 @@
-# @std/rng
+# @std/math/rng
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/rng")`
+`require("@std/math/rng")`
 
 Random numbers inside a bullet description: each bullet draws its own from the stage's random generator when it is fired.
 

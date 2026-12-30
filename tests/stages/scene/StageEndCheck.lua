@@ -5,8 +5,8 @@
 -- Run by tests/runners/RunStageTest.cmake (stage_end_check in tests/CMakeLists.txt). A stage cannot start another one, so this
 -- makes the call that ends a package's stage (Stg_ResetStage, in both runners) itself. Prints one PASS or FAIL line per check and the
 -- summary line the test looks for.
-local Flow = require("@std/flow")
-local Sound = require("@std/sound")
+local Flow = require("@std/core/flow")
+local Sound = require("@std/engine/sound")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -44,6 +44,6 @@ return {
     check("... and is read again when asked for", Sound.preloadAsync(background):isDone(), false)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

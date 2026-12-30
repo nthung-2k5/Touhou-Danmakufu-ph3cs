@@ -3,12 +3,12 @@
 --@text SampleB01: ObjPatternShot Demonstrations[r]    Powered by Junko
 
 -- SampleB01: ObjPatternShot demonstration - two ring patterns, one cloned from the other.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local DS = require("@std/ds")
-local Stage = require("@std/stage")
-local Player = require("@std/player")
-local PatternShot = require("@std/patternshot")
+local DS = require("@std/bullets/ds")
+local Stage = require("@std/game/stage")
+local Player = require("@std/game/player")
+local PatternShot = require("@std/bullets/patternshot")
 
 local SampleB01 = Class.define(SampleBoss)
 SampleB01.restY = 120

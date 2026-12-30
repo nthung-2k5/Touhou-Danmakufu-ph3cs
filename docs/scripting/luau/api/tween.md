@@ -1,12 +1,12 @@
-# @std/tween
+# @std/draw/tween
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/tween")`
+`require("@std/draw/tween")`
 
-Tweens: a value changes from where it is to a target over a number of frames, along an easing curve (@std/ease).
+Tweens: a value changes from where it is to a target over a number of frames, along an easing curve (@std/draw/ease).
 
 ```lua
 local fade = Tween.to(title, { alpha = 0, scale = Types.vec3(2, 2, 1) }, 30, { ease = Ease.outCubic })

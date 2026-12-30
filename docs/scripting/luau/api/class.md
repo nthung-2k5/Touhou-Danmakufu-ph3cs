@@ -1,15 +1,15 @@
-# @std/class
+# @std/core/class
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/class")`
+`require("@std/core/class")`
 
 Classes with properties, for the standard library and for scripts that want the same style.
 
 ```lua
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local Animal = Class.define()
 function Animal.new(name) return setmetatable({ _name = name }, Animal) end
 Class.property(Animal, "name", function(self) return self._name end, function(self, v) self._name = v end)

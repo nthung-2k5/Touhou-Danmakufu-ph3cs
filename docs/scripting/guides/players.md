@@ -65,8 +65,8 @@ Luau: a file that returns a table with `new`. The object has `create` and `run`.
 --@text Fast, with a narrow shot
 --@replayName Aya
 
-local Events = require("@std/events")
-local Player = require("@std/player")
+local Events = require("@std/game/events")
+local Player = require("@std/game/player")
 
 local AyaPlayer = {}
 AyaPlayer.__index = AyaPlayer
@@ -109,7 +109,7 @@ player.SetItemPickupRadius(32);
 ```
 
 ```lua
-local Parts = require("@std/playerparts")
+local Parts = require("@std/game/playerparts")
 Parts.movement(player, { speed = 4.5, focused = 1.8 })
 player:collider{ hitbox = Collider.circle(1), graze = 20 }   -- the hitbox has to be a circle
 player.itemScope = 32
@@ -147,7 +147,7 @@ public override void Run(TaskManager tasks) => tasks.Add(_shot.Run(Player));
 ```
 
 ```lua
-local Parts = require("@std/playerparts")
+local Parts = require("@std/game/playerparts")
 Shot.loadPlayerShotData("script/player/aya/shots.toml")
 local shot = Parts.burst{
   period = 5,           -- a volley every 5 frames
@@ -202,7 +202,7 @@ Events.PlayerSpell.Connect(() => StartScene(new LightBomb(Player)));
 ```
 
 ```lua
-local SpellArea = require("@std/spellarea")
+local SpellArea = require("@std/game/spellarea")
 
 local function lightBomb(player)
   player:setInvincibilityFrame(240)
@@ -264,7 +264,7 @@ if (Actions.Bomb.IsPressed) Console.WriteLine("bomb key");
 ```
 
 ```lua
-local Actions = require("@std/actions")
+local Actions = require("@std/engine/actions")
 if Actions.down("focus") then player:setColor(200, 200, 255) end
 if Actions.pressed("bomb") then print("bomb key") end
 ```
@@ -283,7 +283,7 @@ bool dashing = Input.VirtualKeyState(dash) == KeyState.Push;
 ```
 
 ```lua
-local Input = require("@std/input")
+local Input = require("@std/engine/input")
 local DASH = Enums.VirtualKey.FirstPlayerKey
 Input.addVirtualKey(DASH, Enums.Key.C, Enums.GamepadButton.West)
 Input.addReplayTarget(DASH)

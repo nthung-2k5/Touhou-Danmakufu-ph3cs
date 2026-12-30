@@ -1,4 +1,4 @@
-// @std/path: pure Luau, so it runs on the real runtime. The expected strings are worked out by hand from the rules in the module's
+// @std/engine/path: pure Luau, so it runs on the real runtime. The expected strings are worked out by hand from the rules in the module's
 // comments (the Python os.path ones where it says so), not read back from the code.
 #include <doctest/doctest.h>
 
@@ -57,7 +57,7 @@ String join(const Lines &lines) {
 
 TEST_CASE("path: join") {
   const Lines log = run(R"lua(
-    local P = require("@std/path")
+    local P = require("@std/engine/path")
     check("plain", P.join("script/MyGame", "img", "boss.png"), "script/MyGame/img/boss.png")
     check("one", P.join("a"), "a")
     check("none", P.join(), "")
@@ -77,7 +77,7 @@ TEST_CASE("path: join") {
 
 TEST_CASE("path: normalize") {
   const Lines log = run(R"lua(
-    local P = require("@std/path")
+    local P = require("@std/engine/path")
     check("tidy", P.normalize("script/a/../b/./c.png"), "script/b/c.png")
     check("backslashes", P.normalize("script\\a\\b.png"), "script/a/b.png")
     check("repeated", P.normalize("a//b///c"), "a/b/c")
@@ -103,7 +103,7 @@ TEST_CASE("path: normalize") {
 
 TEST_CASE("path: relative") {
   const Lines log = run(R"lua(
-    local P = require("@std/path")
+    local P = require("@std/engine/path")
     check("below", P.relative("a/b/c.png", "a"), "b/c.png")
     check("beside", P.relative("a/x/c.png", "a/y"), "../x/c.png")
     check("up two", P.relative("c.png", "a/b"), "../../c.png")
@@ -125,7 +125,7 @@ TEST_CASE("path: relative") {
 
 TEST_CASE("path: fromScript starts at the folder of the running script") {
   const Lines log = run(R"lua(
-    local P = require("@std/path")
+    local P = require("@std/engine/path")
     check("the folder", script.directory(), "script/MyGame/")
     check("beside", P.fromScript("img/boss.png"), "script/MyGame/img/boss.png")
     check("up", P.fromScript("../shared/x.png"), "script/shared/x.png")

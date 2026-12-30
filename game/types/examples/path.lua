@@ -1,6 +1,6 @@
 --!strict
 -- Path helpers, as a script uses them (checked against the typed stubs by the luau_types test).
-local Path = require("@std/path")
+local Path = require("@std/engine/path")
 
 return {
   initialize = function()

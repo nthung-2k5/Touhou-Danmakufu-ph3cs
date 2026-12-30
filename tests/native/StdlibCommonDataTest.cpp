@@ -1,4 +1,4 @@
-// @std/commondata and the replay user data: the module runs for real on the Luau runtime (it is Lua all the way down); only what the
+// @std/engine/commondata and the replay user data: the module runs for real on the Luau runtime (it is Lua all the way down); only what the
 // engine adds for replays - the `stage` and `replay` tables - is faked, with fakes that keep what they are given.
 #include <doctest/doctest.h>
 
@@ -122,7 +122,7 @@ struct Harness {
 TEST_CASE("common data: values, defaults, copies and keys") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     CommonData.set("difficulty", 3)
     CommonData.set("name", "Rumia")
     CommonData.set("flag", false)
@@ -151,7 +151,7 @@ TEST_CASE("common data: values, defaults, copies and keys") {
 TEST_CASE("common data: what it will not hold") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     print((pcall(CommonData.set, "f", print)))
     print((pcall(CommonData.set, "t", { a = 1 })))
     print((pcall(CommonData.set, "h", { 1, nil, 3 })))
@@ -170,7 +170,7 @@ TEST_CASE("common data: what it will not hold") {
 TEST_CASE("common data: areas, copies and their lists") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     print(CommonData.exists("score"))
     local score = CommonData.area("score")
     print(CommonData.exists("score"), #score:keys())
@@ -204,7 +204,7 @@ TEST_CASE("common data: areas, copies and their lists") {
 TEST_CASE("common data: a reference reads and writes one value") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local lives = CommonData.ref("lives", 3)
     print(lives:isValid(), lives:get(), CommonData.get("lives"))
     lives:set(5)
@@ -228,7 +228,7 @@ TEST_CASE("common data: a reference reads and writes one value") {
 TEST_CASE("common data: the bytes of an area are the same every time and read back") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("a")
     a:set("zeta", "last")
     a:set("alpha", { 1.5, { true, false, "nested\0bytes" }, "x" })
@@ -264,7 +264,7 @@ TEST_CASE("common data: the bytes of an area are the same every time and read ba
 TEST_CASE("common data: an area goes to a file and back") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("a")
     a:set("name", "Rumia")
     a:set("list", { 1, 2, 3 })
@@ -298,7 +298,7 @@ TEST_CASE("common data: an area goes to a file and back") {
 TEST_CASE("common data: a file of an older version is loaded until there is a new one") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("a")
     a:set("from", "old unnamed")
     a:save("data/game_common_a.dat")
@@ -322,7 +322,7 @@ TEST_CASE("common data: a file of an older version is loaded until there is a ne
 TEST_CASE("common data: a sandboxed script saves in data/ and nowhere else") {
   Harness h{FileAccessLevel::SANDBOX};
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("a")
     a:set("k", 7)
     print(a:save())
@@ -338,13 +338,13 @@ TEST_CASE("common data: a sandboxed script saves in data/ and nowhere else") {
 TEST_CASE("common data: every script of the run sees it, and a new run starts empty") {
   Harness h;
   LuauScript *first = h.start(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     CommonData.set("from the first", 1)
   )lua");
 
   // another script, while the first one runs
   LuauScript *second = h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     print(CommonData.get("from the first"))
     CommonData.set("from the second", 2)
   )lua");
@@ -352,7 +352,7 @@ TEST_CASE("common data: every script of the run sees it, and a new run starts em
   // one is gone, the other still sees what both made
   h.runtime.unload(first);
   h.run(R"lua(
-    print(#require("@std/commondata").keys())
+    print(#require("@std/engine/commondata").keys())
   )lua");
 
   const Lines expected{"1", "2"};
@@ -363,11 +363,11 @@ TEST_CASE("common data: every script of the run sees it, and a new run starts em
 TEST_CASE("common data: a run that is over leaves nothing for the next") {
   Harness h;
   LuauScript *run = h.run(R"lua(
-    require("@std/commondata").set("left over", 1)
+    require("@std/engine/commondata").set("left over", 1)
   )lua");
   h.runtime.unload(run); // (the last script: the library is read again from the files)
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     print(#CommonData.keys(), CommonData.get("left over", "gone"))
   )lua");
   CHECK_MESSAGE(h.log == Lines{"0\tgone"}, h.join());
@@ -376,7 +376,7 @@ TEST_CASE("common data: a run that is over leaves nothing for the next") {
 TEST_CASE("common data: an area goes into the replay of the stage and comes back when it is played") {
   Harness h;
   h.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("run")
     a:set("lives", 2)
     a:set("path", { 1, 2, 3 })
@@ -390,7 +390,7 @@ TEST_CASE("common data: an area goes into the replay of the stage and comes back
   Harness none;
   gStageRecords = false;
   none.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     print(CommonData.area("run"):saveToReplay())
   )lua");
   CHECK_MESSAGE(none.log == Lines{"false"}, none.join());
@@ -400,7 +400,7 @@ TEST_CASE("common data: an area goes into the replay of the stage and comes back
   gReplayAreas["run"] = kept;
   gStageIsReplay = true;
   playing.run(R"lua(
-    local CommonData = require("@std/commondata")
+    local CommonData = require("@std/engine/commondata")
     local a = CommonData.area("run")
     print(a:loadFromReplay(), a:get("lives"), #a:get("path"))
     print(CommonData.area("missing"):loadFromReplay())
@@ -412,7 +412,7 @@ TEST_CASE("common data: an area goes into the replay of the stage and comes back
   // and loadFromReplay outside a replay is a mistake, like saveToReplay inside one
   Harness outside;
   outside.run(R"lua(
-    local a = require("@std/commondata").area("run")
+    local a = require("@std/engine/commondata").area("run")
     print((pcall(a.loadFromReplay, a)))
   )lua");
   CHECK_MESSAGE(outside.log == Lines{"false"}, outside.join());
@@ -421,7 +421,7 @@ TEST_CASE("common data: an area goes into the replay of the stage and comes back
 TEST_CASE("replay files: user data is kept with the file") {
   Harness h;
   h.run(R"lua(
-    local Replay = require("@std/replayfiles")
+    local Replay = require("@std/engine/replayfiles")
     local file = Replay.newFile("Rumia")
     print(file:hasUserData("difficulty"), file:getUserData("difficulty", "none"))
     file:setUserData("difficulty", 3)
@@ -437,7 +437,7 @@ TEST_CASE("replay files: user data is kept with the file") {
   Harness again;
   gFileUserData[5] = kept;
   again.run(R"lua(
-    local Replay = require("@std/replayfiles")
+    local Replay = require("@std/engine/replayfiles")
     local file = Replay.newFile("Rumia")
     print(file:getUserData("difficulty"), file:getUserData("route")[1])
   )lua");

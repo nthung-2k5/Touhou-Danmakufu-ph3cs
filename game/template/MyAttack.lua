@@ -3,14 +3,14 @@
 --@text A ring of shots every 40 frames
 
 -- A boss attack: the boss flies to the top centre and fires a ring of shots at the player every 40 frames.
-local Class = require("@std/class")
-local BossStep = require("@std/bossscene").BossStep
-local DS = require("@std/ds")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Collider = require("@std/collider")
+local Class = require("@std/core/class")
+local BossStep = require("@std/game/bossscene").BossStep
+local DS = require("@std/bullets/ds")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Collider = require("@std/game/collider")
 
 local MyAttack = Class.define(BossStep)
 

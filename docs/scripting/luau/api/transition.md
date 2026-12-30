@@ -1,10 +1,10 @@
-# @std/transition
+# @std/ui/transition
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/transition")`
+`require("@std/ui/transition")`
 
 Scene transitions: the picture on screen when the transition is started is kept and drawn over whatever comes next, fading away.
 

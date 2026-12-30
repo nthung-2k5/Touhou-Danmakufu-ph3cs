@@ -5,16 +5,16 @@
 
 -- SampleVS02: a distortion of the background around the boss by a vertex shader (SampleVS02.glsl): a ring of triangles over the boss,
 -- which shows the background drawn into a texture, bulged and waved by the shader. The script only hands the shader numbers each frame.
-local Class = require("@std/class")
+local Class = require("@std/core/class")
 local SampleBoss = require("./SampleBoss")
-local Deg = require("@std/deg")
-local Enums = require("@std/enums")
-local Layers = require("@std/layers")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
-local RenderTexture = require("@std/rendertexture")
-local IceMountain = require("@std/icemountain")
-local Shader = require("@std/shader")
+local Deg = require("@std/math/deg")
+local Enums = require("@std/core/enums")
+local Layers = require("@std/draw/layers")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
+local RenderTexture = require("@std/draw/rendertexture")
+local IceMountain = require("@std/draw/icemountain")
+local Shader = require("@std/draw/shader")
 
 local SampleVS02 = Class.define(SampleBoss)
 SampleVS02.restY = 180

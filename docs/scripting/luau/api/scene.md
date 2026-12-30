@@ -1,16 +1,16 @@
-# @std/scene
+# @std/core/scene
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/scene")`
+`require("@std/core/scene")`
 
 Scenes: the parts a game is made of (a title screen, a stage, a boss fight), each a function run on tasks of its own, that ends with
 a result. A scene is started by another one and waited for like anything else, so a game is one tree of scenes:
 
 ```lua
-local Scene = require("@std/scene")
+local Scene = require("@std/core/scene")
 local choice = Scene.play(titleScreen)              -- runs it, waits for it, returns what it returned
 local fight = Scene.start(bossFight, steps)         -- runs it alongside: a handle to wait for, ask, or close
 local results = Flow.await(fight)

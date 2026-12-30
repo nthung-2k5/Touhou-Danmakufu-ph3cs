@@ -1,10 +1,10 @@
 -- The shared start of SampleA01-A03 (and the other samples): a boss that flies in to (centre, restY) over 60 frames, with a 500-life
 -- request (the old @Event EV_REQUEST_LIFE) and its hit circles. Each sample supplies its attack. (A module, not a script.)
-local Class = require("@std/class")
-local BossStep = require("@std/bossscene").BossStep
-local Types = require("@std/types")
-local Stage = require("@std/stage")
-local Collider = require("@std/collider")
+local Class = require("@std/core/class")
+local BossStep = require("@std/game/bossscene").BossStep
+local Types = require("@std/core/types")
+local Stage = require("@std/game/stage")
+local Collider = require("@std/game/collider")
 
 local SampleBoss = Class.define(BossStep)
 

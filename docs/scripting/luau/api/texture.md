@@ -1,10 +1,10 @@
-# @std/texture
+# @std/draw/texture
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/texture")`
+`require("@std/draw/texture")`
 
 Textures kept ready: loading a picture before the first sprite that shows it, so that sprite does not stall the frame.
 

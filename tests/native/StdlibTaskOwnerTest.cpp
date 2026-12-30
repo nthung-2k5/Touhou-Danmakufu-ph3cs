@@ -22,7 +22,7 @@ struct OwnerHarness {
   explicit OwnerHarness(const Str body) {
     runtime.setPrintHandler([this](const bool warning, const String &text) { (warning ? warnings : log).push_back(text); });
     const String source = String{R"lua(
-      local Signal = require("@std/signal")
+      local Signal = require("@std/core/signal")
       local function count(name)
         local n = 0
         while true do
@@ -196,7 +196,7 @@ TEST_CASE("stop request: nothing is cut off, the task reads it and ends in its o
 
 TEST_CASE("stop request: whenStopRequested wakes a sleeping task, and is done once the task ends unasked") {
   OwnerHarness h(R"lua(
-    local Flow = require("@std/flow")
+    local Flow = require("@std/core/flow")
     local frame = 0
     task.spawn(function() while true do frame += 1 yield() end end)
     local sleeper = task.spawn(function()
@@ -219,7 +219,7 @@ TEST_CASE("stop request: whenStopRequested wakes a sleeping task, and is done on
 
 TEST_CASE("stop request: a repeating tween asked to stop finishes the round it is on") {
   OwnerHarness h(R"lua(
-    local Tween = require("@std/tween")
+    local Tween = require("@std/draw/tween")
     local values = {}
     local pulse = Tween.value(0, 10, 4, function(v) values[#values + 1] = v end, { repeats = -1, yoyo = true })
     task.wait(6) -- the pulse runs on frames 2 .. 6: 2.5 5 7.5 10, then 7.5

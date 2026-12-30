@@ -8,12 +8,12 @@
 --     ...
 --     Flow.await(self.circle)
 --     script.close()
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Deg = require("@std/deg")
-local Objects = require("@std/objects")
-local Player = require("@std/player")
-local Sound = require("@std/sound")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Deg = require("@std/math/deg")
+local Objects = require("@std/draw/objects")
+local Player = require("@std/game/player")
+local Sound = require("@std/engine/sound")
 
 local MagicCircle = {}
 

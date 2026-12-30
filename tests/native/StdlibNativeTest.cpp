@@ -95,15 +95,15 @@ Lines run(const Str body) {
 
 TEST_CASE("background loads: done and succeeded follow the engine's state, and the outcome stays") {
   const String script = R"lua(
-    local AssetLoad = require("@std/assetload")
-    local Flow = require("@std/flow")
+    local AssetLoad = require("@std/engine/assetload")
+    local Flow = require("@std/core/flow")
     local state = { 1, 1, 2, 0 }    -- PreloadState: loading, loading, ready, then let go of
     local asked = 0
     local load = AssetLoad.new("b.png", function() asked += 1 return state[asked] end)
     print(load:isDone(), load:succeeded(), load:isDone(), load:succeeded(), asked)
-    local texture = require("@std/texture").loadAsync("c.png")
+    local texture = require("@std/draw/texture").loadAsync("c.png")
     print(texture:isDone(), texture:succeeded(), Flow.await(texture))
-    local sound = require("@std/sound").preloadAsync("d.wav")
+    local sound = require("@std/engine/sound").preloadAsync("d.wav")
     print(sound.path, sound:isDone(), sound:succeeded(), Flow.await(sound))
   )lua";
   gAnswers = {{"Dnh_Texture_PreloadState", 3}, {"Dnh_Sound_PreloadState", 2}}; // the picture failed, the sound is ready
@@ -114,7 +114,7 @@ TEST_CASE("background loads: done and succeeded follow the engine's state, and t
 TEST_CASE("render objects: an untouched 3D object reads the depth flags the engine made it with; 2D objects have none") {
   gAnswers = {};
   const Lines log = run(R"lua(
-    local Objects = require("@std/objects")
+    local Objects = require("@std/draw/objects")
     for _, class in { "Sprite3D", "Primitive3D", "Mesh", "ParticleList3D", "Trajectory3D" } do
       local object = Objects[class].new()
       print(class, object.zWrite, object.zTest)
@@ -139,7 +139,7 @@ TEST_CASE("curve lasers: nodes are numbered from 1 and reach the engine from 0")
   gAnswers = {{"Stg_CrLaser_GetNodeCount", 4}};
   gMulti = {{"Stg_CrLaser_GetNode", {1, 10, 20, 90, 0.5, 4278190335.0}}};
   const Lines log = run(R"lua(
-    local Shot = require("@std/shot")
+    local Shot = require("@std/bullets/shot")
     local s = Shot.fromHandle(6)
     s.tipDecrement = 0.5
     s.tipCapping = true
@@ -168,7 +168,7 @@ TEST_CASE("curve lasers: nodes are numbered from 1 and reach the engine from 0")
   CHECK_MESSAGE(gCalls == expected, join(gCalls));
 
   gMulti = {{"Stg_CrLaser_GetNode", {0, 0, 0, 0, 0, 0}}};
-  const Lines none = run(R"lua(print(require("@std/shot").fromHandle(6):getNode(9) == nil))lua");
+  const Lines none = run(R"lua(print(require("@std/bullets/shot").fromHandle(6):getNode(9) == nil))lua");
   gMulti.clear();
   CHECK_MESSAGE(none == Lines{"true"}, join(none));
 }
@@ -176,7 +176,7 @@ TEST_CASE("curve lasers: nodes are numbered from 1 and reach the engine from 0")
 TEST_CASE("camera: the 2D camera sets one value at a time and keeps the rest") {
   gMulti = {{"Dnh_Camera2D_Get", {1, 10, 20, 30, 2, 3}}, {"Dnh_Camera2D_GetMatrix", {1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}}};
   const Lines log = run(R"lua(
-    local C = require("@std/camera").Camera2D
+    local C = require("@std/draw/camera").Camera2D
     print(C.getFocus())
     print(C.getFocusX(), C.getFocusY(), C.getAngleZ(), C.getRatioX(), C.getRatioY(), C.getRatio())
     C.setFocus(1, 2)
@@ -205,10 +205,10 @@ TEST_CASE("camera: the 2D camera sets one value at a time and keeps the rest") {
 TEST_CASE("collision: rectangle and capsule hit areas reach the engine with their arguments in order") {
   gAnswers = {{"Stg_Spell_Create", 9}};
   const Lines log = run(R"lua(
-    local Shot = require("@std/shot")
-    local Enemy = require("@std/enemy")
-    local SpellArea = require("@std/spellarea")
-    local Collider = require("@std/collider")
+    local Shot = require("@std/bullets/shot")
+    local Enemy = require("@std/game/enemy")
+    local SpellArea = require("@std/game/spellarea")
+    local Collider = require("@std/game/collider")
     local shot, enemy = Shot.fromHandle(7), Enemy.fromHandle(8)
     shot:setHitRect(10, 20)
     shot:addHitRect(10, 20, 1, 2, 30, 4)

@@ -1,10 +1,10 @@
-# @std/program
+# @std/bullets/program
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/program")`
+`require("@std/bullets/program")`
 
 Bullet programs: small programs in their own language that run natively on every bullet they drive. Load one, then fire bullets
 with it (Shot.fire's program, uniforms and group).

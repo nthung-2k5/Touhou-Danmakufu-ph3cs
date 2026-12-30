@@ -4,10 +4,10 @@
 
 -- SampleRC02: a particle list drawn with a shader of its own (SampleRC02.glsl), which fades each particle by the third number the
 -- script gives it (`extra`): here how far down the playfield it is.
-local Types = require("@std/types")
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local Stage = require("@std/stage")
+local Types = require("@std/core/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local Stage = require("@std/game/stage")
 
 local vec3 = Types.vec3
 

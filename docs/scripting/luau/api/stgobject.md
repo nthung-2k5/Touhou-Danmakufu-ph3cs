@@ -1,13 +1,13 @@
-# @std/stgobject
+# @std/game/stgobject
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/stgobject")`
+`require("@std/game/stgobject")`
 
 Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the
-movement every such object shares - the old ObjMove_* functions. Enemies and the player also have the sprite members of @std/stgsprite.
+movement every such object shares - the old ObjMove_* functions. Enemies and the player also have the sprite members of @std/game/stgsprite.
 
 ```lua
 boss.speed = 2
@@ -50,7 +50,7 @@ An emitter (obj:emit): Flow.await waits for it; a race that drops it stops it.
 | `delete` | `(self: StgObject) -> ()` | Deletes the object (also happens when it leaves the screen, is shot down ...). |
 | `setShader` | `(self: StgObject, path: string) -> boolean` | ObjRender_SetShaderO: the shader the object is drawn with (a GLSL file following sprite2d.glsl's contract, or "builtin:&lt;name>"). True if it loaded and the object took it (not a score number). |
 | `resetShader` | `(self: StgObject) -> ()` | ObjShader_ResetShader: back to the engine's own shader. |
-| `setMaterial` | `(self: StgObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material). True if it took it (not a score number); resetShader takes it off. |
+| `setMaterial` | `(self: StgObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/draw/material). True if it took it (not a score number); resetShader takes it off. |
 | `moveTo` | `(self: StgObject, x: number, y: number, frames: number, lerp: number?) -> number` | ObjMove_SetDestAtFrame: moves to (x, y) over `frames` frames, replacing the current movement. `lerp` is an Enums.LerpType. Returns `frames`, so the move can be waited for: Flow.await(boss:moveTo(x, y, 60)). |
 | `move` | `(self: StgObject, motion: Motion.Motion) -> number` | Moves by a Motion from now on, as a bullet fired with it would, in place of how it moved and of any changes still coming: the start at once (`aim` from where the object is), each :after change that many frames from now. Returns the frames until the last change, so the moves can be waited for. |
 | `spawn` | `<T...>(self: StgObject, f: (T...) -> (), T...) -> Types.Task` | A task that belongs to the object: f(...) runs like task.spawn's and ends at the wait it is in once the object is deleted, as do the tasks it spawns. No more `while not obj.isDeleted` loops. |

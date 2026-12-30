@@ -1,16 +1,16 @@
-# @std/input
+# @std/engine/input
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/input")`
+`require("@std/engine/input")`
 
 The keyboard, the mouse and the virtual keys behind them (GetKeyState, GetMouseX ..., AddVirtualKey, SetSkipModeKey).
 
 ```lua
-local Input = require("@std/input")
-local Enums = require("@std/enums")
+local Input = require("@std/engine/input")
+local Enums = require("@std/core/enums")
 if Input.keyState(Enums.Key.Space) == Enums.KeyState.Push then ... end
 local x, y = Input.mousePosition()
 ```

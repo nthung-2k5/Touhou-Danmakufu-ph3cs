@@ -73,15 +73,15 @@ Luau, in `FirstAttack.lua`:
 --@kind single
 --@title First attack
 
-local BossStep = require("@std/bossscene").BossStep
-local Collider = require("@std/collider")
-local DS = require("@std/ds")
-local Enums = require("@std/enums")
-local Flow = require("@std/flow")
-local Motion = require("@std/motion")
-local Shape = require("@std/shape")
-local Shot = require("@std/shot")
-local Stage = require("@std/stage")
+local BossStep = require("@std/game/bossscene").BossStep
+local Collider = require("@std/game/collider")
+local DS = require("@std/bullets/ds")
+local Enums = require("@std/core/enums")
+local Flow = require("@std/core/flow")
+local Motion = require("@std/bullets/motion")
+local Shape = require("@std/bullets/shape")
+local Shot = require("@std/bullets/shot")
+local Stage = require("@std/game/stage")
 
 local FirstAttack = BossStep.define({ life = 1500, timer = 60 })
 
@@ -139,7 +139,7 @@ public sealed class SecondSpell : BossStep
 ```
 
 ```lua
-local BossStep = require("@std/bossscene").BossStep
+local BossStep = require("@std/game/bossscene").BossStep
 local SecondSpell = BossStep.define({ spell = true, life = 300, timer = 40, bonus = 100000 })
 ```
 
@@ -181,7 +181,7 @@ public sealed class Lenient : BossStep
 ```
 
 ```lua
-local BossStep = require("@std/bossscene").BossStep
+local BossStep = require("@std/game/bossscene").BossStep
 local Lenient = BossStep.define({ spell = true, timer = 40, bonus = 100000 })
 
 function Lenient:isCaptured()
@@ -221,10 +221,10 @@ public sealed class SlowClock : BossStep
 ```
 
 ```lua
-local Actions = require("@std/actions")
-local BossStep = require("@std/bossscene").BossStep
-local Enums = require("@std/enums")
-local Player = require("@std/player")
+local Actions = require("@std/engine/actions")
+local BossStep = require("@std/game/bossscene").BossStep
+local Enums = require("@std/core/enums")
+local Player = require("@std/game/player")
 local SlowClock = BossStep.define({ spell = true, timer = 40 })
 
 function SlowClock:nextTimer(frames)
@@ -255,7 +255,7 @@ public sealed class WholeFight : Scene<IReadOnlyList<StepResult>>
 --@kind plural
 --@title The whole fight
 
-local BossScene = require("@std/bossscene").BossScene
+local BossScene = require("@std/game/bossscene").BossScene
 local FirstAttack = require("./FirstAttack")
 local SecondSpell = require("./SecondSpell")
 
@@ -277,7 +277,7 @@ AddTask(scene.Run());
 ```
 
 ```lua
-local Bosses = require("@std/bossscene")
+local Bosses = require("@std/game/bossscene")
 local Opening = Bosses.BossStep.define({ life = 500 })
 local Finale = Bosses.BossStep.define({ life = 1000, spell = true })
 
@@ -320,7 +320,7 @@ public sealed class Talkative : BossStep
 In Luau, or in C# from outside the step, listen to the scene:
 
 ```lua
-local BossStep = require("@std/bossscene").BossStep
+local BossStep = require("@std/game/bossscene").BossStep
 local Talkative = BossStep.define({ spell = true, timer = 30 })
 
 function Talkative:initialize()
@@ -373,7 +373,7 @@ if (results.All(step => !step.Spell || step.Captured)) Stage.AddScore(1000000); 
 ```
 
 ```lua
-local Bosses = require("@std/bossscene")
+local Bosses = require("@std/game/bossscene")
 local Opening = Bosses.BossStep.define({ life = 500, spell = true, bonus = 1000 })
 
 local all = true

@@ -51,7 +51,7 @@ var light = new Sprite2D { DrawLayer = "bomb" };
 ```
 
 ```lua
-local Layers = require("@std/layers")
+local Layers = require("@std/draw/layers")
 Layers.define("bomb", { above = "bullets" })
 local light = Objects.Sprite2D.new{ drawLayer = "bomb" }
 ```
@@ -69,7 +69,7 @@ Layers.Define("cutin", below: "hud", camera: false);
 ```
 
 ```lua
-local Layers = require("@std/layers")
+local Layers = require("@std/draw/layers")
 Layers.define("cutin", { below = "hud", camera = false })
 ```
 
@@ -108,7 +108,7 @@ Stage.SetShotDrawLayers(shots: "bullets.high", items: "items");
 ```
 
 ```lua
-local Layers = require("@std/layers")
+local Layers = require("@std/draw/layers")
 Layers.define("bullets.high", { above = "effects" })
 Stage.setShotDrawLayers("bullets.high", "items")
 ```

@@ -5,16 +5,16 @@
 -- Run by tests/runners/RunStageTest.cmake, which compares the replay report with collision_hits.expected.json. The
 -- report records the score every frame, so the stage keeps a checksum there of what touched what, in the order it did: a
 -- change to which pairs hit, or to the order the hits are answered in, changes the report.
-local DS = require("@std/ds")
-local Enums = require("@std/enums")
-local Enemy = require("@std/enemy")
-local Player = require("@std/player")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local SpellArea = require("@std/spellarea")
-local Stage = require("@std/stage")
-local Events = require("@std/events")
-local Collider = require("@std/collider")
+local DS = require("@std/bullets/ds")
+local Enums = require("@std/core/enums")
+local Enemy = require("@std/game/enemy")
+local Player = require("@std/game/player")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local SpellArea = require("@std/game/spellarea")
+local Stage = require("@std/game/stage")
+local Events = require("@std/game/events")
+local Collider = require("@std/game/collider")
 
 local checksum = 7
 local function mix(value)

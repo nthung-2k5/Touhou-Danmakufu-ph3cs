@@ -1,12 +1,12 @@
 --!strict
-local Objects = require("@std/objects")
-local Enemy = require("@std/enemy")
-local Types = require("@std/types")
-local Flow = require("@std/flow")
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
-local Enums = require("@std/enums")
-local Signal = require("@std/signal")
+local Objects = require("@std/draw/objects")
+local Enemy = require("@std/game/enemy")
+local Types = require("@std/core/types")
+local Flow = require("@std/core/flow")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
+local Enums = require("@std/core/enums")
+local Signal = require("@std/core/signal")
 
 return {
   mainLoop = function()

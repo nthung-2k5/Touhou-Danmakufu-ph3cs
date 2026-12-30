@@ -28,7 +28,7 @@ long best = score.Get("best", 0L);           // the second value is what you get
 ```
 
 ```lua
-local CommonData = require("@std/commondata")
+local CommonData = require("@std/engine/commondata")
 local score = CommonData.area("score")
 score:set("best", 120000)
 local best = score:get("best", 0)            -- the second value is what you get if the key is missing
@@ -55,7 +55,7 @@ if (Stage.Score > score.Get("best", 0L))
 ```
 
 ```lua
-local CommonData = require("@std/commondata")
+local CommonData = require("@std/engine/commondata")
 local score = CommonData.area("score")
 score:load()                                 -- false if there is no file yet; the area is left as it was
 if Stage.getScore() > (score:get("best", 0) :: number) then
@@ -116,7 +116,7 @@ CommonData.SaveName = "MyGame2";
 ```
 
 ```lua
-local CommonData = require("@std/commondata")
+local CommonData = require("@std/engine/commondata")
 CommonData.saveName = "MyGame2"
 ```
 
@@ -135,8 +135,8 @@ StageRun run = StartStage(new Stage1(), new StageReplay(), carryAreas: ["run"]);
 ```
 
 ```lua
-local Stages = require("@std/stages")
-local Replay = require("@std/replayfiles")
+local Stages = require("@std/game/stages")
+local Replay = require("@std/engine/replayfiles")
 local run = Stages.start(script.directory() .. "Stage1.lua", { replay = Replay.newStage(), carryAreas = { "run" } })
 ```
 
@@ -148,7 +148,7 @@ if (!options.LoadFromReplay()) options.SaveToReplay();     // reads only in a re
 ```
 
 ```lua
-local CommonData = require("@std/commondata")
+local CommonData = require("@std/engine/commondata")
 local options = CommonData.area("options")
 if Stage.isReplay() then options:loadFromReplay() else options:saveToReplay() end
 ```
@@ -171,6 +171,6 @@ if not ok then warn(reason) end
 
 - They return `nil` and a message when something fails; they raise no error.
 - They do not see files inside an [archive](../shipping/archives.md).
-- `@std/path` joins and splits paths and lists folders.
+- `@std/engine/path` joins and splits paths and lists folders.
 
 A C# script uses .NET's `File` and `Path`. Nothing limits it, so take care what you write, and keep to your own folder.

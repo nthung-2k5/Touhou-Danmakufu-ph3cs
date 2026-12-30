@@ -4,15 +4,15 @@
 
 -- Run by tests/runners/RunStageTest.cmake (stage_event_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
-local Player = require("@std/player")
-local Events = require("@std/events")
-local Shot = require("@std/shot")
-local Enemy = require("@std/enemy")
-local Item = require("@std/item")
-local Collider = require("@std/collider")
-local DS = require("@std/ds")
-local Enums = require("@std/enums")
-local Motion = require("@std/motion")
+local Player = require("@std/game/player")
+local Events = require("@std/game/events")
+local Shot = require("@std/bullets/shot")
+local Enemy = require("@std/game/enemy")
+local Item = require("@std/game/item")
+local Collider = require("@std/game/collider")
+local DS = require("@std/bullets/ds")
+local Enums = require("@std/core/enums")
+local Motion = require("@std/bullets/motion")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -104,6 +104,6 @@ return {
     check("active: stock kept", player.spell, 2)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

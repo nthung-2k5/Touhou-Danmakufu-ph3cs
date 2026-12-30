@@ -1,10 +1,10 @@
 --!strict
 -- The maths library of the old language, as a script uses it (checked against the typed stubs by the luau_types test).
-local Mathx = require("@std/mathx")
-local Color = require("@std/color")
-local Matrix = require("@std/matrix")
-local Geometry = require("@std/geometry")
-local Enums = require("@std/enums")
+local Mathx = require("@std/math/mathx")
+local Color = require("@std/core/color")
+local Matrix = require("@std/math/matrix")
+local Geometry = require("@std/math/geometry")
+local Enums = require("@std/core/enums")
 
 return {
   mainLoop = function()

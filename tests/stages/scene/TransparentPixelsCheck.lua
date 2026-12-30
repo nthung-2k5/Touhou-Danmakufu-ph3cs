@@ -4,11 +4,11 @@
 
 -- Run by tests/runners/RunStageTest.cmake (transparent_pixels_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per
 -- check and the summary line the test looks for. The drawing goes into a render target, over a grey square, whose pixels are then read.
-local Enums = require("@std/enums")
-local Objects = require("@std/objects")
-local RenderTexture = require("@std/rendertexture")
-local Texture = require("@std/texture")
-local Types = require("@std/types")
+local Enums = require("@std/core/enums")
+local Objects = require("@std/draw/objects")
+local RenderTexture = require("@std/draw/rendertexture")
+local Texture = require("@std/draw/texture")
+local Types = require("@std/core/types")
 
 local failed, passed = 0, 0
 local function check(name, got, want)
@@ -67,6 +67,6 @@ return {
     end
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))
-    require("@std/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
+    require("@std/game/stage").closeStage() -- (nothing left to see: the run need not go on to its frame limit)
   end,
 }

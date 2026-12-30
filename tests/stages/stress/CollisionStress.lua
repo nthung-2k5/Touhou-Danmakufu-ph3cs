@@ -6,11 +6,11 @@
 --   bullets  enemy bullets, each turning in a small circle
 --   lasers   curved enemy lasers of `nodes` points each
 --   erasers  player shots that clear what they touch (the case where both sides of a list are large)
-local DS = require("@std/ds")
-local Player = require("@std/player")
-local Shot = require("@std/shot")
-local Motion = require("@std/motion")
-local Stage = require("@std/stage")
+local DS = require("@std/bullets/ds")
+local Player = require("@std/game/player")
+local Shot = require("@std/bullets/shot")
+local Motion = require("@std/bullets/motion")
+local Stage = require("@std/game/stage")
 local Config = require("./Config")
 
 -- Everything stays: nothing leaves, nothing is cleared, nothing dies of a hit

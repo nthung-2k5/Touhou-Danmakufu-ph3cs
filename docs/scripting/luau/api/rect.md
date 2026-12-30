@@ -1,10 +1,10 @@
-# @std/rect
+# @std/core/rect
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/rect")`
+`require("@std/core/rect")`
 
 Rectangles {x, y, width, height} (Types.rect), as the C# RectF has them: ways to make one, its edges, and moving, growing and
 testing it. Every function gives a new table and leaves the one it was given alone.

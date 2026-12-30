@@ -1,7 +1,7 @@
 --!strict
 -- Common data and the replay user data, as a script uses them (checked against the typed stubs by the luau_types test).
-local CommonData = require("@std/commondata")
-local Replay = require("@std/replayfiles")
+local CommonData = require("@std/engine/commondata")
+local Replay = require("@std/engine/replayfiles")
 
 return {
   initialize = function()

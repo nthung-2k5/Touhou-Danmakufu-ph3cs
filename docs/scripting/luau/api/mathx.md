@@ -1,10 +1,10 @@
-# @std/mathx
+# @std/math/mathx
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/mathx")`
+`require("@std/math/mathx")`
 
 The maths of the old script language that Luau's own math library does not have: angle helpers, distances, rotations, easing and
 interpolation, a few special functions and a random generator that replays do not depend on. Angles are in degrees (the old

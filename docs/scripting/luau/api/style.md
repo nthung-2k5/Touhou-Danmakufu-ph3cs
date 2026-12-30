@@ -1,10 +1,10 @@
-# @std/style
+# @std/bullets/style
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/style")`
+`require("@std/bullets/style")`
 
 How a bullet looks: a graphic of the loaded shot sheet (a DS id) and the frames of its spawn effect. A bare graphic id works
 anywhere a style is asked for.

@@ -1,16 +1,16 @@
-# @std/path
+# @std/engine/path
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/path")`
+`require("@std/engine/path")`
 
 Paths as strings: joining, taking apart, tidying, and finding what is in a folder (GetFileDirectory, GetFileName,
 GetFileNameWithoutExtension, GetFileExtension, GetFilePathList, GetDirectoryList, IsFileExists, IsDirectoryExists ...).
 
 ```lua
-local Path = require("@std/path")
+local Path = require("@std/engine/path")
 Path.join("script/MyGame", "img", "boss.png")   --> "script/MyGame/img/boss.png"
 Path.directory("script/a/b.txt")                --> "script/a/"
 Path.stem("script/a/b.txt")                     --> "b"

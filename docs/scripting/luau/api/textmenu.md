@@ -1,10 +1,10 @@
-# @std/textmenu
+# @std/ui/textmenu
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/textmenu")`
+`require("@std/ui/textmenu")`
 
 The menus of the engine's own screens: a vertical text menu, and the arrow keys as a cursor.
 

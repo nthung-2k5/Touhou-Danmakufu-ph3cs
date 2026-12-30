@@ -1,10 +1,10 @@
-# @std/objects
+# @std/draw/objects
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/objects")`
+`require("@std/draw/objects")`
 
 Render objects: what a script draws with (the old ObjSprite2D, ObjPrim2D/3D, ObjMesh ...). Every class has a creator that takes an
 optional table of properties to start with:
@@ -49,7 +49,7 @@ sprite.position = Types.vec2(x, y)
 | `relativeObject` | `DanmakufuObject?` | Composes this object's position, angle and scale under another object's world transform each frame. nil detaches. Default nil. |
 | `setShader` | `(self: DanmakufuObject, path: string) -> ()` | Loads and assigns a custom shader program by file path. |
 | `resetShader` | `(self: DanmakufuObject) -> ()` |  |
-| `setMaterial` | `(self: DanmakufuObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/material): its shader with the material's values. True if it took it; resetShader takes it off. |
+| `setMaterial` | `(self: DanmakufuObject, material: { handle: number }) -> boolean` | Draws the object with a material (@std/draw/material): its shader with the material's values. True if it took it; resetShader takes it off. |
 | `delete` | `(self: DanmakufuObject) -> ()` |  |
 | `isDeleted` | `boolean` | True once the object was deleted (by delete, or at the end of the stage). |
 | `deleted` | `Types.Waitable` | Something to wait for (Flow.await, Flow.race): done once the object is deleted (read-only). |
@@ -57,7 +57,7 @@ sprite.position = Types.vec2(x, y)
 | `ownTask` | `(self: DanmakufuObject) -> ()` | The running task belongs to the object from here on: it ends at its next wait once the object is deleted. If the object is already gone the task ends here. |
 | `objectType` | `number` | Obj_GetType: an Enums.ObjectType (read-only). |
 | `existFrame` | `number` | Obj_GetExistFrame: the frames the object has lived (read-only). |
-| `drawLayer` | `string?` | Where the object is drawn: a named draw layer (@std/layers), e.g. "effects". Default nil: drawn with the bullets. |
+| `drawLayer` | `string?` | Where the object is drawn: a named draw layer (@std/draw/layers), e.g. "effects". Default nil: drawn with the bullets. |
 | `drawOrder` | `number` | The object's place among the others on its draw layer: a higher number is in front. Default 0. Equal ones are drawn in the order they were made, unless moved. Bullets, items, enemies and the player are drawn just in front of the 0s of their layer. |
 | `bringToFront` | `(self: DanmakufuObject) -> ()` | In front of every other object on its layer (it takes the highest drawOrder there). Done once: what is made or moved later can go in front of it again. |
 | `sendToBack` | `(self: DanmakufuObject) -> ()` | Behind every other object on its layer (it takes the lowest drawOrder there). Done once. |
@@ -195,7 +195,7 @@ A mesh whose vertices a script edits (2D or 3D). prim[i] is vertex i counted fro
 | `getVertexPosition` | `(self: Primitive, index: number) -> Types.Vec3?` |  |
 | `getVertexColor` | `(self: Primitive, index: number) -> Types.Rgb?` |  |
 | `getVertexAlpha` | `(self: Primitive, index: number) -> number?` |  |
-| `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/color). |
+| `setVertexColorHsv` | `(self: Primitive, index: number, hue: number, saturation: number, value: number) -> ()` | ObjPrim_SetVertexColorHSV: hue in degrees, saturation and value 0-255 (see @std/core/color). |
 
 ## Type `Primitive2D` (also everything in `Primitive`)
 

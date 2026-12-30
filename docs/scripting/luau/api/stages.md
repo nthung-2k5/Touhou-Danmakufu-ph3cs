@@ -1,10 +1,10 @@
-# @std/stages
+# @std/game/stages
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/stages")`
+`require("@std/game/stages")`
 
 Starting stages from a package script: a package is not a stage itself, it plays stages when it needs them, with the default player
 and HUD around the stage script. Only one stage can run at a time. The stage is ticked by a task of the script that started it, so it
@@ -90,4 +90,4 @@ the place where the player script puts its player).
 | `holdWhenOver` | `boolean?` | Hold the stage when it ends: it stays on screen, frozen, until run:close(), for a game over, continue or stage clear screen over it. (A stage whose player goes out is held at once; a cleared one after its 300 frames.) |
 | `carry` | `(Carry \| StageState)?` | What the stage goes on from: the score, graze, points, lives, bombs, power and place of the player, usually the endState() of the stage before. It goes over what the player script gives its player. Without it the stage starts afresh. A recording keeps it, and a stage that plays a replay back starts with what the recorded one did instead. |
 | `carryAreas` | `{ string }?` | The names of the common data areas that go from stage to stage (a gauge, collected items ...). They are there for every stage anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back. |
-| `transition` | `(boolean \| number \| { fade: number?, area: string? })?` | Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of fade frames, or `{ fade = frames, area = "screen" | "frame" }`. Holds the previous frame across stage teardown and startup so there are no black frames. `area` is what the picture covers: the whole screen, or only the stage frame. Left out it is the whole screen, unless the package has a HUD of its own (@std/hud) that is on screen and stays: then only the stage frame, so the HUD goes on live. |
+| `transition` | `(boolean \| number \| { fade: number?, area: string? })?` | Engine-owned freeze-until-ready transition from the previous screen into this stage: true (default 16-frame fade), a number of fade frames, or `{ fade = frames, area = "screen" | "frame" }`. Holds the previous frame across stage teardown and startup so there are no black frames. `area` is what the picture covers: the whole screen, or only the stage frame. Left out it is the whole screen, unless the package has a HUD of its own (@std/ui/hud) that is on screen and stays: then only the stage frame, so the HUD goes on live. |

@@ -42,8 +42,8 @@ yield return title.TweenPosition(new(192, 100), 40, Ease.OutCubic);
 ```
 
 ```lua
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
 Tween.play(title, { position = Types.vec2(192, 100) }, 40, { ease = Ease.outCubic })
 ```
 
@@ -79,8 +79,8 @@ yield return Boss.TweenAlpha(128, 30);
 ```
 
 ```lua
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
 
 Tween.play(title, { alpha = 0 }, 30, { ease = Ease.outCubic })       -- waits until it is done
 Tween.to(title, { scale = Types.vec2(1.5, 1.5) }, 20)                -- only starts it
@@ -108,7 +108,7 @@ title.TweenAlpha(255, 30).From(0).Start();                           // from 0, 
 ```
 
 ```lua
-local Tween = require("@std/tween")
+local Tween = require("@std/draw/tween")
 Tween.to(title, { scale = Types.vec2(1.1, 1.1) }, 15, { repeats = -1, yoyo = true })   -- a pulse, until the title is deleted
 Tween.to(title, { alpha = 0 }, 30, { delay = 60 })                                     -- starts in 60 frames
 Tween.to(title, { alpha = 255 }, 30, { from = { alpha = 0 } })                         -- from 0, whatever it is now
@@ -125,7 +125,7 @@ pulse.RequestStop();
 ```
 
 ```lua
-local Tween = require("@std/tween")
+local Tween = require("@std/draw/tween")
 local pulse = Tween.to(title, { scale = Types.vec2(1.1, 1.1) }, 15, { repeats = -1, yoyo = true })
 task.wait(300)
 pulse:requestStop()
@@ -142,8 +142,8 @@ Tween.Value(1f, 0f, 60, v => Console.WriteLine(v)).Start(owner: Boss);      // e
 ```
 
 ```lua
-local Tween = require("@std/tween")
-local Ease = require("@std/ease")
+local Tween = require("@std/draw/tween")
+local Ease = require("@std/draw/ease")
 
 local reach = 0
 Tween.playValue(0, 120, 60, function(v) reach = v end, { ease = Ease.outQuad })

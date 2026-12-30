@@ -1,10 +1,10 @@
-# @std/replayscenes
+# @std/ui/replayscenes
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/replayscenes")`
+`require("@std/ui/replayscenes")`
 
 The replay screens: picking a saved replay to watch and saving the run that just ended (choosing a slot, then entering a name).
 Each is one function that waits as it goes: call it from a task and it returns when the screen is done.

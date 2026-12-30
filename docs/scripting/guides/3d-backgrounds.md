@@ -93,7 +93,7 @@ while (true)
 ```
 
 ```lua
-local Camera = require("@std/camera").Camera
+local Camera = require("@std/draw/camera").Camera
 Camera.set(Types.vec3(0, 0, 0), 550, 35, 90)
 while true do
   Camera.setAzimuthAngle(Camera.getAzimuthAngle() + 0.2)   -- slowly around the scene
@@ -110,7 +110,7 @@ Camera.SetLookAt(new(0, 0, 0));
 ```
 
 ```lua
-local Camera = require("@std/camera").Camera
+local Camera = require("@std/draw/camera").Camera
 Camera.setMode(Camera.Mode.LookAt)
 Camera.setFocus(Types.vec3(0, 100, -300))
 Camera.setLookAt(Types.vec3(0, 0, 0))
@@ -134,7 +134,7 @@ Fog.Disable();
 ```
 
 ```lua
-local Fog = require("@std/camera").Fog
+local Fog = require("@std/draw/camera").Fog
 Fog.set(400, 1000, 32, 32, 48)
 Fog.disable()
 ```

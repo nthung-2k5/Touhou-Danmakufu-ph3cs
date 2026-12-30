@@ -1,10 +1,10 @@
-# @std/stgsprite
+# @std/game/stgsprite
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/stgsprite")`
+`require("@std/game/stgsprite")`
 
 A stage object drawn as a sprite of its own picture: an enemy or the player (shots and items take theirs from a shot or item sheet).
 Give it a texture and its rectangles, or let a sprite animation file pick them (animate).

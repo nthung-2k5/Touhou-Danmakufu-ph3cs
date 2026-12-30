@@ -1,10 +1,10 @@
-# @std/shader
+# @std/draw/shader
 
 <!-- Written by tools/gen_bindings.py from the typed stubs in game/types/std - do not edit by hand; edit the stubs. -->
 
 [Luau API reference](README.md)
 
-`require("@std/shader")`
+`require("@std/draw/shader")`
 
 Shader programs of a script's own (the old ObjShader_*). A file that starts with `shader_type canvas_item;` or `shader_type spatial;` is
 in the engine's Godot-style shader language (docs/scripting/reference/shader-language.md). Otherwise it is
@@ -23,7 +23,7 @@ shader:setFloat("frame_", t)
 
 ## Functions
 
-- `Shader.load(path: string): Shader` - Loads a shader file (or "builtin:&lt;name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot be read.) The values belong to the program: every object drawn with it sees them (see @std/material for values of one object's own); programs a script loads are let go of when its stage ends.
+- `Shader.load(path: string): Shader` - Loads a shader file (or "builtin:&lt;name>" for one of the engine's own). (Typed as always found: it is nil, with a reason, if the file cannot be read.) The values belong to the program: every object drawn with it sees them (see @std/draw/material for values of one object's own); programs a script loads are let go of when its stage ends.
 
 ## Type `Shader`
 
