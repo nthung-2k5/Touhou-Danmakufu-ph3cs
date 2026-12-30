@@ -1,5 +1,5 @@
 
-#include "Objects/DxUtility.hpp"
+#include "Objects/ColorMath.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
@@ -53,7 +53,7 @@ StgEnemyObject::StgEnemyObject(StgStageController *stageController) : StgMoveObj
   SetRenderLayer(RenderLayer::World);
   SetRenderSubLayer(40);
 
-  DxScriptSpriteObject2D::SetAlpha(0); // the placeholder sprite, until a texture comes
+  script::SpriteObject2D::SetAlpha(0); // the placeholder sprite, until a texture comes
 
   life_ = 0;
   lifePrev_ = 0;
@@ -73,8 +73,8 @@ StgEnemyObject::StgEnemyObject(StgStageController *stageController) : StgMoveObj
 
 StgEnemyObject::~StgEnemyObject() {}
 
-void StgEnemyObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptSpriteObject2D::Clone(_src);
+void StgEnemyObject::Clone(script::ObjectBase *_src) {
+  script::SpriteObject2D::Clone(_src);
 
   auto src = (StgEnemyObject *)_src;
   StgMoveObject::Copy((StgMoveObject *)src);
@@ -121,7 +121,7 @@ void StgEnemyObject::_DeleteInAutoClip() {
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
   irect *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
-  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
+  irect rcDeleteClip = script::ColorMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   if (!rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])})) {
     stageController_->GetMainObjectManager()->DeleteObject(this);
@@ -207,7 +207,7 @@ StgEnemyBossObject::StgEnemyBossObject(StgStageController *stageController) : St
   typeObject_ = TypeObject::EnemyBoss;
 }
 
-void StgEnemyBossObject::Clone(DxScriptObjectBase *_src) {
+void StgEnemyBossObject::Clone(script::ObjectBase *_src) {
   StgEnemyObject::Clone(_src);
 
   auto src = (StgEnemyBossObject *)_src;

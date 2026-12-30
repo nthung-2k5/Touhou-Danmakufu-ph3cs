@@ -3,30 +3,30 @@
 #include "Utility/RandProvider.hpp"
 #include "Utility/Utility.hpp"
 
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 #include "Graphics/Mesh.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Graphics/Texture.hpp"
 #include "Graphics/Types.hpp"
-#include "Objects/DxUtility.hpp"
+#include "Objects/ColorMath.hpp"
 #include "Geometry/Shapes.hpp"
 #include "Engine.hpp"
 
-namespace danmakufu {
+namespace danmakufu::script {
 // The id of an object that does not exist (a failed AddObject(), a deleted object, "no target").
 inline constexpr int ID_INVALID = -1;
 
-class DxScriptObjectManager;
-class DxScriptObjectBase;
+class ObjectManager;
+class ObjectBase;
 
 //****************************************************************************
-// DxScriptObjectBase
+// ObjectBase
 //****************************************************************************
-class DxScriptObjectBase {
-  friend DxScriptObjectManager;
+class ObjectBase {
+  friend ObjectManager;
 
 protected:
-  DxScriptObjectManager *manager_;
+  ObjectManager *manager_;
 
   int idObject_;
   TypeObject typeObject_;
@@ -42,14 +42,14 @@ protected:
   uint32_t frameExist_;
 
 public:
-  DxScriptObjectBase();
-  virtual ~DxScriptObjectBase();
+  ObjectBase();
+  virtual ~ObjectBase();
 
-  void SetObjectManager(DxScriptObjectManager *manager) { manager_ = manager; }
+  void SetObjectManager(ObjectManager *manager) { manager_ = manager; }
 
   virtual void Initialize() {}
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   virtual void Work() {}
 
@@ -58,7 +58,7 @@ public:
   virtual void SetRenderState() {}
 
   virtual void CleanUp() {}
-  // True for a class whose CleanUp() does something: only those are visited by DxScriptObjectManager::CleanupObject()
+  // True for a class whose CleanUp() does something: only those are visited by ObjectManager::CleanupObject()
   virtual bool HasCleanUp() const { return false; }
 
   virtual bool HasNormalRendering() { return false; }
@@ -99,9 +99,9 @@ public:
 };
 
 //****************************************************************************
-// DxScriptRenderObject
+// DrawableObject
 //****************************************************************************
-class DxScriptRenderObject : public DxScriptObjectBase {
+class DrawableObject : public ObjectBase {
 
 protected:
   bool bZWrite_;
@@ -122,7 +122,7 @@ protected:
   bool bVertexShaderMode_;
   bool bEnableMatrix_;
 
-  Weak<DxScriptRenderObject> objRelative_;
+  Weak<DrawableObject> objRelative_;
   Rc<mat4> relativeMatrixCache_; // refreshed from objRelative_'s transform each SetRenderState()
 
   // The owned new-style render object this wrapper drives. Concrete subclasses construct the
@@ -134,9 +134,9 @@ protected:
   Box<danmakufu::RenderObject> mRenderObject;
 
 public:
-  DxScriptRenderObject();
+  DrawableObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   virtual void Render();
 
@@ -195,7 +195,7 @@ public:
   BlendMode GetBlendType() { return typeBlend_; }
 
   // Synced into mRenderObject->depthWrite/depthTest/cullMode every frame (SetRenderState(),
-  // Objects/DxObject.cpp).
+  // Objects/ScriptObject.cpp).
   void SetZWrite(bool enable) { bZWrite_ = enable; }
 
   bool GetZWrite() { return bZWrite_; }
@@ -214,17 +214,17 @@ public:
 
   virtual void SetShader(Rc<Program> shader) {};
 
-  void SetRelativeObject(Weak<DxScriptRenderObject> id) { objRelative_ = id; }
+  void SetRelativeObject(Weak<DrawableObject> id) { objRelative_ = id; }
 
   // The owned danmakufu::RenderObject this wrapper drives - null until Initialize() (or the
   // constructor, for the simple cases) has run. Concrete-typed accessors on each subclass
-  // (e.g. DxScriptSpriteObject2D::GetSpritePointer()) downcast this.
+  // (e.g. SpriteObject2D::GetSpritePointer()) downcast this.
   danmakufu::RenderObject *GetOwnedRenderObject() { return mRenderObject.get(); }
 
   // This object's current world transform matrix, for another object positioned relative to it
   // (SetRelativeObject) to compose against - see SetRenderState()'s objRelative_ handling.
   // Default: derived from the single owned mRenderObject's own Transform. Subclasses that don't
-  // drive exactly one owned render object (DxScriptMeshObject owns several; DxScriptTextObject
+  // drive exactly one owned render object (MeshObject owns several; TextObject
   // owns none directly) override this instead of leaving relative composition silently resolve
   // to identity.
   virtual Option<mat4> GetCurrentTransformMatrix() const {
@@ -233,18 +233,18 @@ public:
 };
 
 //****************************************************************************
-// DxScriptShaderObject
+// ShaderObject
 //	A bare shader-resource wrapper (ObjShader) - no owned RenderObject, so
 //	the base class's Render()/SetRenderState() no-op on a null mRenderObject.
 //****************************************************************************
-class DxScriptShaderObject : public DxScriptRenderObject {
+class ShaderObject : public DrawableObject {
 protected:
   Rc<Program> shader_;
 
 public:
-  DxScriptShaderObject();
+  ShaderObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   virtual Rc<Program> GetShader() { return shader_; }
 
@@ -256,9 +256,9 @@ public:
 };
 
 //****************************************************************************
-// DxScriptPrimitiveObject
+// PrimitiveObject
 //	Common base for the ObjPrim/ObjSprite family. The owned render object
-//	(mRenderObject, declared on DxScriptRenderObject) is either a
+//	(mRenderObject, declared on DrawableObject) is either a
 //	RenderMesh<TVertex> (directly-editable vertices, see PrimitiveObject2D/3D)
 //	or a Sprite2D/Sprite3D/SpriteList2D (fixed quad geometry, see
 //	SpriteObject2D/3D). Sprite-backed subclasses have no per-vertex data, so
@@ -266,7 +266,7 @@ public:
 //	Texture/shader/render-target route through mRenderObject->material
 //	uniformly since every owned type shares that field via RenderObject.
 //****************************************************************************
-class DxScriptPrimitiveObject : public DxScriptRenderObject {
+class PrimitiveObject : public DrawableObject {
 
 protected:
   vec2 angX_{};
@@ -274,9 +274,9 @@ protected:
   vec2 angZ_{};
 
 public:
-  DxScriptPrimitiveObject();
+  PrimitiveObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   // Only meaningful for RenderMesh-backed subclasses (PrimitiveObject2D/3D); harmless
   // no-ops on Sprite-backed subclasses, which have a fixed quad topology.
@@ -324,11 +324,11 @@ public:
 };
 
 //****************************************************************************
-// DxScriptPrimitiveObject2D
+// PrimitiveObject2D
 //****************************************************************************
-class DxScriptPrimitiveObject2D : public DxScriptPrimitiveObject {
+class PrimitiveObject2D : public PrimitiveObject {
 public:
-  DxScriptPrimitiveObject2D();
+  PrimitiveObject2D();
 
   virtual void SetPrimitiveType(D3DPRIMITIVETYPE type);
   virtual D3DPRIMITIVETYPE GetPrimitiveType();
@@ -352,21 +352,21 @@ public:
 };
 
 //****************************************************************************
-// DxScriptSpriteObject2D
+// SpriteObject2D
 //****************************************************************************
-class DxScriptSpriteObject2D : public DxScriptPrimitiveObject2D {
+class SpriteObject2D : public PrimitiveObject2D {
 public:
-  DxScriptSpriteObject2D();
+  SpriteObject2D();
 
   Sprite2D *GetSpritePointer() { return dynamic_cast<Sprite2D *>(mRenderObject.get()); }
 };
 
 //****************************************************************************
-// DxScriptSpriteListObject2D
+// SpriteListObject2D
 //****************************************************************************
-class DxScriptSpriteListObject2D : public DxScriptPrimitiveObject2D {
+class SpriteListObject2D : public PrimitiveObject2D {
 public:
-  DxScriptSpriteListObject2D();
+  SpriteListObject2D();
 
   virtual void CleanUp();
   virtual bool HasCleanUp() const { return true; }
@@ -386,15 +386,15 @@ public:
 };
 
 //****************************************************************************
-// DxScriptPrimitiveObject3D
+// PrimitiveObject3D
 //****************************************************************************
-class DxScriptPrimitiveObject3D : public DxScriptPrimitiveObject {
+class PrimitiveObject3D : public PrimitiveObject {
 
 public:
-  DxScriptPrimitiveObject3D();
+  PrimitiveObject3D();
 
   // Render() itself is the inherited base-class sync+enqueue path; this override exists only
-  // for the comment in the .cpp explaining why a relative DxScriptMeshObject doesn't compose
+  // for the comment in the .cpp explaining why a relative MeshObject doesn't compose
   // any better than a plain transform here (Mesh has no per-bone attachment points - see
   // Graphics/Mesh.hpp - so there is no animation matrix to refresh relativeMatrixCache_ from).
   virtual void SetRenderState();
@@ -419,17 +419,17 @@ public:
 };
 
 //****************************************************************************
-// DxScriptSpriteObject3D
+// SpriteObject3D
 //****************************************************************************
-class DxScriptSpriteObject3D : public DxScriptPrimitiveObject3D {
+class SpriteObject3D : public PrimitiveObject3D {
 public:
-  DxScriptSpriteObject3D();
+  SpriteObject3D();
 
   Sprite3D *GetSpritePointer() { return dynamic_cast<Sprite3D *>(mRenderObject.get()); }
 };
 
 //****************************************************************************
-// DxScriptTrajectoryObject3D
+// TrajectoryObject3D
 //	Owns a MeshPrimitive3D (RenderMesh<Vertex3D>) with PrimitiveType::LineStrip; no dedicated
 //	Trajectory3D render-object type, so the point-history/complement/alpha-fade logic lives
 //	directly on this wrapper - it rebuilds the owned mesh's vertex/index buffers whenever the point history or
@@ -438,14 +438,14 @@ public:
 //	points_ is stored in absolute world space: Work() resolves this frame's head point (this
 //	object's own position_, composed against a relative object's CURRENT transform if
 //	SetRelativeObject was used - forcing that object's SetRenderState() first, exactly like
-//	DxScriptRenderObject::SetRenderState()'s own relative-object handling does, so the sampled
+//	DrawableObject::SetRenderState()'s own relative-object handling does, so the sampled
 //	transform isn't a frame stale) and appends it. Because the vertex buffer already holds
 //	absolute positions, SetRenderState() is overridden to skip the generic position_/angle_/
 //	scale_/relativeMatrix transform sync entirely (it would double-apply on top of what's
 //	already baked into the points) - mirrors StgCurveLaserObject's identical precedent
 //	(Stg/StgShot.cpp).
 //****************************************************************************
-class DxScriptTrajectoryObject3D : public DxScriptPrimitiveObject {
+class TrajectoryObject3D : public PrimitiveObject {
 protected:
   Vec<vec3> points_;
   float alphaVariation_{0.f}; // 0 = uniform opacity; 1 = tail fades fully to transparent
@@ -454,7 +454,7 @@ protected:
   void rebuildMesh();
 
 public:
-  DxScriptTrajectoryObject3D();
+  TrajectoryObject3D();
 
   // Appends this frame's head point to the history, then rebuilds the line-strip mesh.
   // Render()/SetRenderState() (overridden below) are the sync+enqueue path.
@@ -488,15 +488,15 @@ public:
 };
 
 //****************************************************************************
-// DxScriptParticleListObject2D
-//	Owns a ParticleList2D. Inherits DxScriptSpriteObject2D purely for its
+// ParticleListObject2D
+//	Owns a ParticleList2D. Inherits SpriteObject2D purely for its
 //	SetSourceRect/SetDestRect-shaped API surface - GetSpritePointer() (which
 //	dynamic_casts to Sprite2D) returns null on these instances since the
 //	owned object is actually a ParticleList2D; use GetParticlePointer().
 //****************************************************************************
-class DxScriptParticleListObject2D : public DxScriptSpriteObject2D {
+class ParticleListObject2D : public SpriteObject2D {
 public:
-  DxScriptParticleListObject2D();
+  ParticleListObject2D();
 
   virtual void CleanUp();
   virtual bool HasCleanUp() const { return true; }
@@ -511,11 +511,11 @@ public:
 };
 
 //****************************************************************************
-// DxScriptParticleListObject3D
+// ParticleListObject3D
 //****************************************************************************
-class DxScriptParticleListObject3D : public DxScriptSpriteObject3D {
+class ParticleListObject3D : public SpriteObject3D {
 public:
-  DxScriptParticleListObject3D();
+  ParticleListObject3D();
 
   virtual void CleanUp();
   virtual bool HasCleanUp() const { return true; }
@@ -530,22 +530,22 @@ public:
 };
 
 //****************************************************************************
-// DxScriptMeshObject
+// MeshObject
 //	Owns one MeshPrimitive3D per material bucket of its assigned Mesh asset (Graphics/Mesh.hpp,
 //	Assimp-based). Each instance gets its own private copies of the bucket
 //	geometry (SetMesh() copies vertex/index data out of the shared, cached Mesh asset) -
 //	RenderObject instances carry per-instance transform/material state that would corrupt across
 //	instances if the same buckets were enqueued by two different script objects sharing one
 //	Mesh (the bug StgItemManager's SpriteList2D once had). No per-object
-//	mRenderObject (stays null, like DxScriptTextObject) - Render() enqueues every owned instance
+//	mRenderObject (stays null, like TextObject) - Render() enqueues every owned instance
 //	directly instead of going through the generic single-object base-class path.
 //
 //	No skeletal/bone animation - anime_/time_/bCoordinate2D_ are kept as inert state purely so
 //	the SetAnimation/SetCoordinate2D script functions keep compiling (see Mesh.hpp for why this
 //	isn't a new regression). SetX/Y/Z/AngleX/Y/Z/ScaleX/Y/Z are all inherited unchanged from
-//	DxScriptRenderObject - unlike the old D3D9 code, there's no cos/sin angle cache to maintain.
+//	DrawableObject - unlike the old D3D9 code, there's no cos/sin angle cache to maintain.
 //****************************************************************************
-class DxScriptMeshObject : public DxScriptRenderObject {
+class MeshObject : public DrawableObject {
 
   struct MeshInstance {
     Box<MeshPrimitive3D> renderMesh;
@@ -562,9 +562,9 @@ protected:
   bool bCoordinate2D_;
 
 public:
-  DxScriptMeshObject();
+  MeshObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   virtual void Render();
   virtual void SetRenderState();
@@ -599,13 +599,13 @@ public:
 };
 
 //****************************************************************************
-// DxScriptTextObject
+// TextObject
 //****************************************************************************
-// Owns a danmakufu::Text (the layout+glyph engine, Text/DxText.hpp) rather than a
-// mRenderObject (DxScriptRenderObject's base-class field stays null here) - Text's own
+// Owns a danmakufu::Text (the layout+glyph engine, Text/Text.hpp) rather than a
+// mRenderObject (DrawableObject's base-class field stays null here) - Text's own
 // TextRenderObject holds one Sprite2D per glyph, so Render() enqueues those directly instead of
 // going through the base class's generic single-mRenderObject enqueue path.
-class DxScriptTextObject : public DxScriptRenderObject {
+class TextObject : public DrawableObject {
 
 private:
   enum : byte {
@@ -631,9 +631,9 @@ protected:
   void _UpdateRenderer();
 
 public:
-  DxScriptTextObject();
+  TextObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(ObjectBase *src);
 
   virtual void Render();
 
@@ -755,7 +755,7 @@ public:
   virtual void SetAlpha(int alpha);
   virtual void SetColor(int r, int g, int b);
 
-  void SetVertexColor(D3DCOLOR color) { text_.vertexColor(DxMath::ARGBToColor(color)); }
+  void SetVertexColor(D3DCOLOR color) { text_.vertexColor(ColorMath::ARGBToColor(color)); }
 
   virtual void SetShader(Rc<Program> shader);
 };
@@ -765,28 +765,28 @@ public:
 // on Audio/AudioManager and will get a C# API instead.
 
 //****************************************************************************
-// DxScriptObjectManager
+// ObjectManager
 //****************************************************************************
-class DxScriptObjectManager {
-  friend DxScriptObjectBase;
+class ObjectManager {
+  friend ObjectBase;
 
 public:
-  // Note: DxScriptObjectBase::Render() (no-arg, obj->Render()) virtual-dispatches to
-  // DxScriptRenderObject::Render() for every concrete render-object subclass, which is already
+  // Note: ObjectBase::Render() (no-arg, obj->Render()) virtual-dispatches to
+  // DrawableObject::Render() for every concrete render-object subclass, which is already
   // the collect-pass enqueue path (SetRenderState() then engine().frameRenderer().layers().
-  // enqueue()) - see Objects/DxObject.cpp's base-class implementation. What changed
+  // enqueue()) - see Objects/ScriptObject.cpp's base-class implementation. What changed
   // here is only *how objects are bucketed for draw order*: by (RenderLayer, subLayer) instead
-  // of a single flat 0..100 priority index - see RenderLayer/subLayer on DxScriptObjectBase.
+  // of a single flat 0..100 priority index - see RenderLayer/subLayer on ObjectBase.
   struct RenderList {
-    Vec<Rc<DxScriptObjectBase>> list;
+    Vec<Rc<ObjectBase>> list;
     size_t size = 0;
 
-    void Add(Rc<DxScriptObjectBase> &ptr);
+    void Add(Rc<ObjectBase> &ptr);
     void Clear();
 
-    Vec<Rc<DxScriptObjectBase>>::const_iterator begin() { return list.cbegin(); }
+    Vec<Rc<ObjectBase>>::const_iterator begin() { return list.cbegin(); }
 
-    Vec<Rc<DxScriptObjectBase>>::const_iterator end() { return begin() + size; }
+    Vec<Rc<ObjectBase>>::const_iterator end() { return begin() + size; }
   };
 
   struct FogData {
@@ -807,14 +807,14 @@ protected:
   size_t totalObjectCreateCount_;
   std::list<int> listUnusedIndex_;
 
-  Vec<Rc<DxScriptObjectBase>> obj_;
-  std::list<Rc<DxScriptObjectBase>> listActiveObject_;
+  Vec<Rc<ObjectBase>> obj_;
+  std::list<Rc<ObjectBase>> listActiveObject_;
   // The entries of listActiveObject_ whose object HasCleanUp(), in the same order, added and dropped with them (so with the
   // same repeats): what CleanupObject() visits, instead of every active object
-  Vec<Rc<DxScriptObjectBase>> listCleanUpObject_;
+  Vec<Rc<ObjectBase>> listCleanUpObject_;
   Vec<int> listDeleteObject_;
 
-  void _PushActiveObject(const Rc<DxScriptObjectBase> &obj);
+  void _PushActiveObject(const Rc<ObjectBase> &obj);
 
 
   // One growable bucket array per RenderLayer (indexed by subLayer), replacing the old flat
@@ -840,8 +840,8 @@ protected:
   void _DeleteObject(int id);
 
 public:
-  DxScriptObjectManager();
-  virtual ~DxScriptObjectManager();
+  ObjectManager();
+  virtual ~ObjectManager();
 
   size_t GetMaxObject() { return obj_.size(); }
 
@@ -849,26 +849,26 @@ public:
 
   size_t GetAliveObjectCount() { return listActiveObject_.size(); }
 
-  virtual int AddObject(Rc<DxScriptObjectBase> obj, bool bActivate = true);
-  // void AddObject(int id, Rc<DxScriptObjectBase> obj, bool bActivate = true);
+  virtual int AddObject(Rc<ObjectBase> obj, bool bActivate = true);
+  // void AddObject(int id, Rc<ObjectBase> obj, bool bActivate = true);
   void ActivateObject(int id, bool bActivate);
-  void ActivateObject(Rc<DxScriptObjectBase> obj, bool bActivate);
+  void ActivateObject(Rc<ObjectBase> obj, bool bActivate);
 
-  Rc<DxScriptObjectBase> GetObject(int id) {
-    const DxScriptObjectBase *obj = GetObjectPointer(id);
+  Rc<ObjectBase> GetObject(int id) {
+    const ObjectBase *obj = GetObjectPointer(id);
     return obj ? obj_[id & SLOT_MASK] : nullptr;
   }
 
   Vec<int> GetValidObjectIdentifier();
 
-  DxScriptObjectBase *GetObjectPointer(int id);
+  ObjectBase *GetObjectPointer(int id);
   virtual void DeleteObject(int id);
-  virtual void DeleteObject(Rc<DxScriptObjectBase> obj);
-  virtual void DeleteObject(DxScriptObjectBase *obj);
+  virtual void DeleteObject(Rc<ObjectBase> obj);
+  virtual void DeleteObject(ObjectBase *obj);
 
   void ClearObject();
 
-  void AddRenderObject(Rc<DxScriptObjectBase> obj);
+  void AddRenderObject(Rc<ObjectBase> obj);
   void WorkObject();
   virtual void RenderObject();
   void CleanupObject();
@@ -898,4 +898,4 @@ public:
 
   static float GetFogEnd() { return fogData_.end; }
 };
-} // namespace danmakufu
+} // namespace danmakufu::script

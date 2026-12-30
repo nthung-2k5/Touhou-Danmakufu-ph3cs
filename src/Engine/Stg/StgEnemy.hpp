@@ -4,7 +4,7 @@
 #include "Stg/StgCommon.hpp"
 #include "Stg/StgIntersection.hpp"
 
-// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/ScriptObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgEnemyObject's base class list etc.), same fix as StgShot/StgItem/StgPlayer.hpp.
 using namespace danmakufu;
 
@@ -56,7 +56,7 @@ public:
 //*******************************************************************
 // StgEnemyObject
 //*******************************************************************
-class StgEnemyObject : public DxScriptSpriteObject2D, public StgMoveObject, public StgIntersectionObject {
+class StgEnemyObject : public script::SpriteObject2D, public StgMoveObject, public StgIntersectionObject {
 protected:
   double life_;
   double lifePrev_;
@@ -92,20 +92,20 @@ public:
   StgEnemyObject(StgStageController *stageController);
   virtual ~StgEnemyObject();
 
-  void Clone(DxScriptObjectBase *src) override;
+  void Clone(script::ObjectBase *src) override;
 
   void Work() override;
   virtual void Activate();
 
   void SetAlpha(int alpha) override {
     bPlaceholderAlpha_ = false;
-    DxScriptSpriteObject2D::SetAlpha(alpha);
+    script::SpriteObject2D::SetAlpha(alpha);
   }
   // The script gave the enemy a texture: the placeholder's transparency ends
   void OnTextureSet() {
     if (!bPlaceholderAlpha_) return;
     bPlaceholderAlpha_ = false;
-    DxScriptSpriteObject2D::SetAlpha(255);
+    script::SpriteObject2D::SetAlpha(255);
   }
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
 
@@ -115,18 +115,18 @@ public:
 
   // Was `SetX(double)`/`SetY(double)` with no `override` - same genuine pre-existing bug as
   // StgPlayerObject's equivalent (see its class comment, Stg/StgPlayer.hpp): a `double`
-  // parameter doesn't actually override the base DxScriptRenderObject::SetX/SetY (which take
+  // parameter doesn't actually override the base script::DrawableObject::SetX/SetY (which take
   // `float`), so calling through a base pointer - as Scripting/Interop/StgInterop.cpp's generic
   // Stg_Object_SetX/SetY does - would silently desync position (movement) from position_
   // (render). Retyped to `float` + `override`.
   void SetX(float x) override {
     position[0] = x;
-    DxScriptRenderObject::SetX(x);
+    script::DrawableObject::SetX(x);
   }
 
   void SetY(float y) override {
     position[1] = y;
-    DxScriptRenderObject::SetY(y);
+    script::DrawableObject::SetY(y);
   }
 
   Rc<StgEnemyObject> GetOwnObject();
@@ -187,5 +187,5 @@ private:
 public:
   StgEnemyBossObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 };

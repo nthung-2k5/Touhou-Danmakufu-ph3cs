@@ -47,7 +47,7 @@ void Dnh_Script_ShowError(const char *textUtf8) {
 //****************************************************************************
 // ScriptObjectRegistry
 //****************************************************************************
-int32_t ScriptObjectRegistry::add(Rc<DxScriptRenderObject> obj) {
+int32_t ScriptObjectRegistry::add(Rc<script::DrawableObject> obj) {
   const int32_t handle = mNextHandle++;
   mDrawSequence.add(*obj);
   const ResourceScope scope = engine().scriptWorld().activeScope();
@@ -73,18 +73,18 @@ void ScriptObjectRegistry::clearScope(const ResourceScope scope) {
   mOrder.resize(kept);
 }
 
-DxScriptRenderObject *ScriptObjectRegistry::get(const int32_t handle) {
+script::DrawableObject *ScriptObjectRegistry::get(const int32_t handle) {
   const auto itr = mObjects.find(handle);
   return itr != mObjects.end() ? itr->second.object.get() : nullptr;
 }
 
-Weak<DxScriptRenderObject> ScriptObjectRegistry::getWeak(const int32_t handle) {
+Weak<script::DrawableObject> ScriptObjectRegistry::getWeak(const int32_t handle) {
   const auto itr = mObjects.find(handle);
-  return itr != mObjects.end() ? Weak<DxScriptRenderObject>(itr->second.object) : Weak<DxScriptRenderObject>();
+  return itr != mObjects.end() ? Weak<script::DrawableObject>(itr->second.object) : Weak<script::DrawableObject>();
 }
 
-Vec<DxScriptObjectBase *> ScriptObjectRegistry::living() const {
-  Vec<DxScriptObjectBase *> objects;
+Vec<script::ObjectBase *> ScriptObjectRegistry::living() const {
+  Vec<script::ObjectBase *> objects;
   objects.reserve(mObjects.size());
   for (const int32_t handle : mOrder)
     if (const auto itr = mObjects.find(handle); itr != mObjects.end()) objects.push_back(itr->second.object.get());
@@ -92,28 +92,28 @@ Vec<DxScriptObjectBase *> ScriptObjectRegistry::living() const {
 }
 
 bool ScriptObjectRegistry::bringToFront(const int32_t handle) {
-  DxScriptRenderObject *obj = get(handle);
+  script::DrawableObject *obj = get(handle);
   if (obj) mDrawSequence.bringToFront(*obj, living());
   return obj != nullptr;
 }
 
 bool ScriptObjectRegistry::sendToBack(const int32_t handle) {
-  DxScriptRenderObject *obj = get(handle);
+  script::DrawableObject *obj = get(handle);
   if (obj) mDrawSequence.sendToBack(*obj, living());
   return obj != nullptr;
 }
 
 bool ScriptObjectRegistry::bringInFrontOf(const int32_t handle, const int32_t target) {
-  DxScriptRenderObject *obj = get(handle);
-  const DxScriptRenderObject *beside = get(target);
+  script::DrawableObject *obj = get(handle);
+  const script::DrawableObject *beside = get(target);
   if (!obj || !beside || obj == beside) return false;
   mDrawSequence.bringInFrontOf(*obj, *beside, living());
   return true;
 }
 
 bool ScriptObjectRegistry::sendBehind(const int32_t handle, const int32_t target) {
-  DxScriptRenderObject *obj = get(handle);
-  const DxScriptRenderObject *beside = get(target);
+  script::DrawableObject *obj = get(handle);
+  const script::DrawableObject *beside = get(target);
   if (!obj || !beside || obj == beside) return false;
   mDrawSequence.sendBehind(*obj, *beside, living());
   return true;
@@ -141,39 +141,39 @@ void ScriptObjectRegistry::renderAll() {
 // C-ABI shim - lookup helpers
 //****************************************************************************
 namespace {
-DxScriptRenderObject *getObject(const int32_t handle) { return engine().scriptWorld().objects().get(handle); }
+script::DrawableObject *getObject(const int32_t handle) { return engine().scriptWorld().objects().get(handle); }
 
-DxScriptPrimitiveObject *getPrimitive(const int32_t handle) {
-  return dynamic_cast<DxScriptPrimitiveObject *>(getObject(handle));
+script::PrimitiveObject *getPrimitive(const int32_t handle) {
+  return dynamic_cast<script::PrimitiveObject *>(getObject(handle));
 }
 
-DxScriptSpriteObject2D *getSprite2D(const int32_t handle) {
-  return dynamic_cast<DxScriptSpriteObject2D *>(getObject(handle));
+script::SpriteObject2D *getSprite2D(const int32_t handle) {
+  return dynamic_cast<script::SpriteObject2D *>(getObject(handle));
 }
 
-DxScriptSpriteObject3D *getSprite3D(const int32_t handle) {
-  return dynamic_cast<DxScriptSpriteObject3D *>(getObject(handle));
+script::SpriteObject3D *getSprite3D(const int32_t handle) {
+  return dynamic_cast<script::SpriteObject3D *>(getObject(handle));
 }
 
-DxScriptSpriteListObject2D *getSpriteList2D(const int32_t handle) {
-  return dynamic_cast<DxScriptSpriteListObject2D *>(getObject(handle));
+script::SpriteListObject2D *getSpriteList2D(const int32_t handle) {
+  return dynamic_cast<script::SpriteListObject2D *>(getObject(handle));
 }
 
-DxScriptParticleListObject2D *getParticleList2D(const int32_t handle) {
-  return dynamic_cast<DxScriptParticleListObject2D *>(getObject(handle));
+script::ParticleListObject2D *getParticleList2D(const int32_t handle) {
+  return dynamic_cast<script::ParticleListObject2D *>(getObject(handle));
 }
 
-DxScriptParticleListObject3D *getParticleList3D(const int32_t handle) {
-  return dynamic_cast<DxScriptParticleListObject3D *>(getObject(handle));
+script::ParticleListObject3D *getParticleList3D(const int32_t handle) {
+  return dynamic_cast<script::ParticleListObject3D *>(getObject(handle));
 }
 
-DxScriptMeshObject *getMesh(const int32_t handle) { return dynamic_cast<DxScriptMeshObject *>(getObject(handle)); }
+script::MeshObject *getMesh(const int32_t handle) { return dynamic_cast<script::MeshObject *>(getObject(handle)); }
 
-DxScriptTrajectoryObject3D *getTrajectory3D(const int32_t handle) {
-  return dynamic_cast<DxScriptTrajectoryObject3D *>(getObject(handle));
+script::TrajectoryObject3D *getTrajectory3D(const int32_t handle) {
+  return dynamic_cast<script::TrajectoryObject3D *>(getObject(handle));
 }
 
-DxScriptTextObject *getText(const int32_t handle) { return dynamic_cast<DxScriptTextObject *>(getObject(handle)); }
+script::TextObject *getText(const int32_t handle) { return dynamic_cast<script::TextObject *>(getObject(handle)); }
 
 D3DPRIMITIVETYPE toD3DPrimitiveType(const int32_t code) {
   switch (code) {
@@ -204,7 +204,7 @@ void Dnh_Object_Delete(const int32_t handle) { engine().scriptWorld().objects().
 int32_t Dnh_Object_IsDeleted(const int32_t handle) { return engine().scriptWorld().objects().get(handle) ? 0 : 1; }
 
 void Dnh_Object_SetPosition(const int32_t handle, const float x, const float y, const float z) {
-  if (DxScriptRenderObject *obj = getObject(handle)) {
+  if (script::DrawableObject *obj = getObject(handle)) {
     obj->SetX(x);
     obj->SetY(y);
     obj->SetZ(z);
@@ -212,7 +212,7 @@ void Dnh_Object_SetPosition(const int32_t handle, const float x, const float y, 
 }
 
 void Dnh_Object_SetAngle(const int32_t handle, const float x, const float y, const float z) {
-  if (DxScriptRenderObject *obj = getObject(handle)) {
+  if (script::DrawableObject *obj = getObject(handle)) {
     obj->SetAngleX(x);
     obj->SetAngleY(y);
     obj->SetAngleZ(z);
@@ -220,19 +220,19 @@ void Dnh_Object_SetAngle(const int32_t handle, const float x, const float y, con
 }
 
 void Dnh_Object_SetAngleX(const int32_t handle, const float x) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetAngleX(x);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetAngleX(x);
 }
 
 void Dnh_Object_SetAngleY(const int32_t handle, const float y) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetAngleY(y);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetAngleY(y);
 }
 
 void Dnh_Object_SetAngleZ(const int32_t handle, const float z) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetAngleZ(z);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetAngleZ(z);
 }
 
 void Dnh_Object_SetScale(const int32_t handle, const float x, const float y, const float z) {
-  if (DxScriptRenderObject *obj = getObject(handle)) {
+  if (script::DrawableObject *obj = getObject(handle)) {
     obj->SetScaleX(x);
     obj->SetScaleY(y);
     obj->SetScaleZ(z);
@@ -240,27 +240,27 @@ void Dnh_Object_SetScale(const int32_t handle, const float x, const float y, con
 }
 
 void Dnh_Object_SetColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetColor(r, g, b);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetColor(r, g, b);
 }
 
 void Dnh_Object_SetAlpha(const int32_t handle, const int32_t alpha) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetAlpha(alpha);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetAlpha(alpha);
 }
 
 void Dnh_Object_SetBlendMode(const int32_t handle, const int32_t mode) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetBlendType(static_cast<BlendMode>(mode));
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetBlendType(static_cast<BlendMode>(mode));
 }
 
 void Dnh_Object_SetZWrite(const int32_t handle, const int32_t enable) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetZWrite(enable != 0);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetZWrite(enable != 0);
 }
 
 void Dnh_Object_SetZTest(const int32_t handle, const int32_t enable) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetZTest(enable != 0);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetZTest(enable != 0);
 }
 
 void Dnh_Object_SetTextureFilter(const int32_t handle, const int32_t minFilter, const int32_t magFilter, const int32_t mipFilter) {
-  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  script::PrimitiveObject *obj = getPrimitive(handle);
   if (!obj) return;
   RenderObject *render = obj->GetOwnedRenderObject();
   if (!render) return;
@@ -271,17 +271,17 @@ void Dnh_Object_SetTextureFilter(const int32_t handle, const int32_t minFilter, 
 }
 
 int32_t Dnh_Object_GetType(const int32_t handle) {
-  const DxScriptRenderObject *obj = getObject(handle);
-  return obj ? static_cast<int32_t>(const_cast<DxScriptRenderObject *>(obj)->GetObjectType()) : static_cast<int32_t>(TypeObject::Invalid);
+  const script::DrawableObject *obj = getObject(handle);
+  return obj ? static_cast<int32_t>(const_cast<script::DrawableObject *>(obj)->GetObjectType()) : static_cast<int32_t>(TypeObject::Invalid);
 }
 
 int32_t Dnh_Object_GetExistFrame(const int32_t handle) {
-  DxScriptRenderObject *obj = getObject(handle);
+  script::DrawableObject *obj = getObject(handle);
   return obj ? static_cast<int32_t>(obj->GetExistFrame()) : 0;
 }
 
 int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, double *out) {
-  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  script::PrimitiveObject *obj = getPrimitive(handle);
   if (!obj || !out || index < 0 || !obj->IsValidVertexIndex(static_cast<size_t>(index))) return 0;
   const vec3 position = obj->GetVertexPosition(static_cast<size_t>(index));
   const D3DCOLOR color = obj->GetVertexColor(static_cast<size_t>(index));
@@ -296,18 +296,18 @@ int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, doubl
 }
 
 void Dnh_Object_SetCullingMode(const int32_t handle, const int32_t cullMode) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetCullingMode(toD3DCull(cullMode));
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetCullingMode(toD3DCull(cullMode));
 }
 
 void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const int32_t renderPriority) {
-  if (DxScriptRenderObject *obj = getObject(handle)) {
+  if (script::DrawableObject *obj = getObject(handle)) {
     obj->SetRenderLayer(static_cast<RenderLayer>(layer));
     obj->SetRenderSubLayer(static_cast<u16>(renderPriority));
   }
 }
 
 void Dnh_Object_SetDrawOrder(const int32_t handle, const double order) {
-  if (DxScriptRenderObject *obj = getObject(handle)) {
+  if (script::DrawableObject *obj = getObject(handle)) {
     DrawKey key = obj->GetDrawKey();
     key.order = std::isnan(order) ? 0.0 : order; // (a NaN has no place in an order)
     obj->SetDrawKey(key);
@@ -315,7 +315,7 @@ void Dnh_Object_SetDrawOrder(const int32_t handle, const double order) {
 }
 
 double Dnh_Object_GetDrawOrder(const int32_t handle) {
-  const DxScriptRenderObject *obj = getObject(handle);
+  const script::DrawableObject *obj = getObject(handle);
   return obj ? obj->GetDrawKey().order : 0.0;
 }
 
@@ -332,17 +332,17 @@ int32_t Dnh_Object_SendBehind(const int32_t handle, const int32_t target) {
 }
 
 void Dnh_Object_SetVisible(const int32_t handle, const int32_t visible) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetVisible(visible != 0);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetVisible(visible != 0);
 }
 
 void Dnh_Object_SetRelativeObject(const int32_t handle, const int32_t relativeHandle) {
-  DxScriptRenderObject *obj = getObject(handle);
+  script::DrawableObject *obj = getObject(handle);
   if (!obj) return;
   obj->SetRelativeObject(engine().scriptWorld().objects().getWeak(relativeHandle));
 }
 
 void Dnh_Object_ResetRelativeObject(const int32_t handle) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetRelativeObject(Weak<DxScriptRenderObject>());
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetRelativeObject(Weak<script::DrawableObject>());
 }
 
 Rc<Program> danmakufu::objectShader(const char *pathUtf8) {
@@ -358,13 +358,13 @@ Rc<Program> danmakufu::objectShader(const char *pathUtf8) {
 }
 
 void Dnh_Object_SetShader(const int32_t handle, const char *pathUtf8) {
-  DxScriptRenderObject *obj = getObject(handle);
+  script::DrawableObject *obj = getObject(handle);
   if (!obj) return;
   if (const Rc<Program> shader = objectShader(pathUtf8)) obj->SetShader(shader);
 }
 
 void Dnh_Object_ResetShader(const int32_t handle) {
-  if (DxScriptRenderObject *obj = getObject(handle)) obj->SetShader(nullptr);
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetShader(nullptr);
 }
 
 namespace {
@@ -493,7 +493,7 @@ int32_t Dnh_Material_GetFloats(const int32_t material, const char *name, float *
 void Dnh_Material_Release(const int32_t material) { materials().byHandle.erase(material); }
 
 int32_t Dnh_Object_SetMaterial(const int32_t handle, const int32_t material) {
-  DxScriptRenderObject *obj = getObject(handle);
+  script::DrawableObject *obj = getObject(handle);
   Rc<Program> program = scriptMaterial(material);
   if (!obj || !program) return 0;
   obj->SetShader(MOVE(program));
@@ -501,7 +501,7 @@ int32_t Dnh_Object_SetMaterial(const int32_t handle, const int32_t material) {
 }
 
 //****************************************************************************
-// Tier 2: DxScriptPrimitiveObject-generic
+// Tier 2: script::PrimitiveObject-generic
 //****************************************************************************
 namespace {
 // Textures kept alive by Dnh_Texture_Preload and by every picture a sprite has asked for (the cache itself only holds weak references,
@@ -514,7 +514,7 @@ HashMap<String, Rc<Mesh>> &pinnedMeshes() {
 } // namespace
 
 void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
-  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  script::PrimitiveObject *obj = getPrimitive(handle);
   if (!obj || !pathUtf8) return;
 
   // Names starting with "__" are render-target textures (the reserved targets), not files.
@@ -701,13 +701,13 @@ int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out) {
 // Tier 3: Sprite2D
 //****************************************************************************
 int32_t Dnh_Sprite2D_Create() {
-  auto obj = std::make_shared<DxScriptSpriteObject2D>();
+  auto obj = std::make_shared<script::SpriteObject2D>();
   obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) {
+  if (script::SpriteObject2D *sprite = getSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) {
       ptr->sourceRect(rect{x, y, w, h});
     }
@@ -715,13 +715,13 @@ void Dnh_Sprite2D_SetSourceRect(const int32_t handle, const float x, const float
 }
 
 void Dnh_Sprite2D_SetDestRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) {
+  if (script::SpriteObject2D *sprite = getSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) ptr->destinationRect(rect{x, y, w, h});
   }
 }
 
 void Dnh_Sprite2D_SetDestCenter(const int32_t handle) {
-  if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) {
+  if (script::SpriteObject2D *sprite = getSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) ptr->destinationCenter();
   }
 }
@@ -739,9 +739,9 @@ int32_t Dnh_Sprite_GetRects(const int32_t handle, double *out) {
     ranges::copy(values, out);
     return 1;
   };
-  if (DxScriptSpriteObject2D *sprite = getSprite2D(handle)) return write(sprite->GetSpritePointer());
-  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) return write(sprite->GetSpritePointer());
-  if (DxScriptSpriteListObject2D *list = getSpriteList2D(handle)) return write(list->GetSpritePointer());
+  if (script::SpriteObject2D *sprite = getSprite2D(handle)) return write(sprite->GetSpritePointer());
+  if (script::SpriteObject3D *sprite = getSprite3D(handle)) return write(sprite->GetSpritePointer());
+  if (script::SpriteListObject2D *list = getSpriteList2D(handle)) return write(list->GetSpritePointer());
   return 0;
 }
 
@@ -749,13 +749,13 @@ int32_t Dnh_Sprite_GetRects(const int32_t handle, double *out) {
 // Tier 3: Sprite3D
 //****************************************************************************
 int32_t Dnh_Sprite3D_Create() {
-  auto obj = std::make_shared<DxScriptSpriteObject3D>();
+  auto obj = std::make_shared<script::SpriteObject3D>();
   obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Sprite3D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) {
+  if (script::SpriteObject3D *sprite = getSprite3D(handle)) {
     if (Sprite3D *ptr = sprite->GetSpritePointer()) {
       ptr->sourceRect(rect{x, y, w, h});
     }
@@ -763,7 +763,7 @@ void Dnh_Sprite3D_SetSourceRect(const int32_t handle, const float x, const float
 }
 
 void Dnh_Sprite3D_SetDestRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) {
+  if (script::SpriteObject3D *sprite = getSprite3D(handle)) {
     if (Sprite3D *ptr = sprite->GetSpritePointer()) ptr->destinationRect(rect{x, y, w, h});
   }
 }
@@ -771,13 +771,13 @@ void Dnh_Sprite3D_SetDestRect(const int32_t handle, const float x, const float y
 void Dnh_Sprite3D_SetSourceDestRect(
   const int32_t handle, const float x, const float y, const float w, const float h
 ) {
-  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) {
+  if (script::SpriteObject3D *sprite = getSprite3D(handle)) {
     if (Sprite3D *ptr = sprite->GetSpritePointer()) ptr->sourceDestRect(rect{x, y, w, h});
   }
 }
 
 void Dnh_Sprite3D_SetBillboard(const int32_t handle, const int32_t enable) {
-  if (DxScriptSpriteObject3D *sprite = getSprite3D(handle)) {
+  if (script::SpriteObject3D *sprite = getSprite3D(handle)) {
     if (Sprite3D *ptr = sprite->GetSpritePointer()) ptr->billboardMode(enable != 0);
   }
 }
@@ -786,49 +786,49 @@ void Dnh_Sprite3D_SetBillboard(const int32_t handle, const int32_t enable) {
 // Tier 3: Primitive2D/3D
 //****************************************************************************
 int32_t Dnh_Primitive2D_Create() {
-  auto obj = std::make_shared<DxScriptPrimitiveObject2D>();
+  auto obj = std::make_shared<script::PrimitiveObject2D>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_Primitive3D_Create() {
-  auto obj = std::make_shared<DxScriptPrimitiveObject3D>();
+  auto obj = std::make_shared<script::PrimitiveObject3D>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Primitive_SetPrimitiveType(const int32_t handle, const int32_t primitiveType) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetPrimitiveType(toD3DPrimitiveType(primitiveType));
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetPrimitiveType(toD3DPrimitiveType(primitiveType));
 }
 
 void Dnh_Primitive_SetVertexCount(const int32_t handle, const int32_t count) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexCount(static_cast<size_t>(count));
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexCount(static_cast<size_t>(count));
 }
 
 void Dnh_Primitive_SetVertexPosition(
   const int32_t handle, const int32_t index, const float x, const float y, const float z
 ) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) {
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) {
     obj->SetVertexPosition(static_cast<size_t>(index), x, y, z);
   }
 }
 
 void Dnh_Primitive_SetVertexUV(const int32_t handle, const int32_t index, const float u, const float v) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexUV(static_cast<size_t>(index), u, v);
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexUV(static_cast<size_t>(index), u, v);
 }
 
 void Dnh_Primitive_SetVertexColor(
   const int32_t handle, const int32_t index, const int32_t r, const int32_t g, const int32_t b
 ) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexColor(static_cast<size_t>(index), r, g, b);
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexColor(static_cast<size_t>(index), r, g, b);
 }
 
 void Dnh_Primitive_SetVertexAlpha(const int32_t handle, const int32_t index, const int32_t alpha) {
-  if (DxScriptPrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexAlpha(static_cast<size_t>(index), alpha);
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetVertexAlpha(static_cast<size_t>(index), alpha);
 }
 
 namespace {
 // The vertex list of a primitive the script made (ObjPrim2D / ObjPrim3D), as one of the two mesh kinds; f is called with it.
 template <class F> auto withMesh(const int32_t handle, F &&f) -> decltype(f(std::declval<MeshPrimitive2D &>())) {
-  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  script::PrimitiveObject *obj = getPrimitive(handle);
   RenderObject *render = obj ? obj->GetOwnedRenderObject() : nullptr;
   if (auto *mesh = dynamic_cast<MeshPrimitive2D *>(render)) return f(*mesh);
   if (auto *mesh = dynamic_cast<MeshPrimitive3D *>(render)) return f(*mesh);
@@ -939,13 +939,13 @@ int32_t Dnh_Primitive_GetIndices(const int32_t handle, int32_t *out, const int32
 // Tier 3: SpriteList2D
 //****************************************************************************
 int32_t Dnh_SpriteList2D_Create() {
-  auto obj = std::make_shared<DxScriptSpriteListObject2D>();
+  auto obj = std::make_shared<script::SpriteListObject2D>();
   obj->GetSpritePointer()->fitTexture(true);
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_SpriteList2D_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) {
     if (SpriteList2D *ptr = obj->GetSpritePointer()) {
       ptr->sourceRect(rect{x, y, w, h});
     }
@@ -953,45 +953,45 @@ void Dnh_SpriteList2D_SetSourceRect(const int32_t handle, const float x, const f
 }
 
 void Dnh_SpriteList2D_SetDestRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) {
     if (SpriteList2D *ptr = obj->GetSpritePointer()) ptr->destinationRect(rect{x, y, w, h});
   }
 }
 
 void Dnh_SpriteList2D_SetDestCenter(const int32_t handle) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) {
     if (SpriteList2D *ptr = obj->GetSpritePointer()) ptr->destinationCenter();
   }
 }
 
 void Dnh_SpriteList2D_AddVertex(const int32_t handle) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) obj->AddVertex();
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) obj->AddVertex();
 }
 
 void Dnh_SpriteList2D_CloseVertex(const int32_t handle) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) obj->CloseVertex();
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) obj->CloseVertex();
 }
 
 void Dnh_SpriteList2D_SetAutoClearVertexCount(const int32_t handle, const int32_t enable) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) {
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) {
     if (SpriteList2D *list = obj->GetSpritePointer()) list->autoClearVertex(enable != 0);
   }
 }
 
 void Dnh_SpriteList2D_ClearVertexCount(const int32_t handle) {
-  if (DxScriptSpriteListObject2D *obj = getSpriteList2D(handle)) obj->ClearVertexCount();
+  if (script::SpriteListObject2D *obj = getSpriteList2D(handle)) obj->ClearVertexCount();
 }
 
 //****************************************************************************
 // Tier 3: ParticleList2D/3D
 //****************************************************************************
 int32_t Dnh_ParticleList2D_Create() {
-  auto obj = std::make_shared<DxScriptParticleListObject2D>();
+  auto obj = std::make_shared<script::ParticleListObject2D>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 int32_t Dnh_ParticleList3D_Create() {
-  auto obj = std::make_shared<DxScriptParticleListObject3D>();
+  auto obj = std::make_shared<script::ParticleListObject3D>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
@@ -1000,11 +1000,11 @@ void Dnh_ParticleList_SetSourceRect(
 ) {
   const rect r{x, y, w, h};
   if (is3D) {
-    if (DxScriptParticleListObject3D *obj = getParticleList3D(handle)) {
+    if (script::ParticleListObject3D *obj = getParticleList3D(handle)) {
       if (ParticleList3D *ptr = obj->GetParticlePointer()) ptr->sourceRect(r);
     }
   } else {
-    if (DxScriptParticleListObject2D *obj = getParticleList2D(handle)) {
+    if (script::ParticleListObject2D *obj = getParticleList2D(handle)) {
       if (ParticleList2D *ptr = obj->GetParticlePointer()) ptr->sourceRect(r);
     }
   }
@@ -1015,11 +1015,11 @@ void Dnh_ParticleList_SetDestRect(
 ) {
   const rect r{x, y, w, h};
   if (is3D) {
-    if (DxScriptParticleListObject3D *obj = getParticleList3D(handle)) {
+    if (script::ParticleListObject3D *obj = getParticleList3D(handle)) {
       if (ParticleList3D *ptr = obj->GetParticlePointer()) ptr->destinationRect(r);
     }
   } else {
-    if (DxScriptParticleListObject2D *obj = getParticleList2D(handle)) {
+    if (script::ParticleListObject2D *obj = getParticleList2D(handle)) {
       if (ParticleList2D *ptr = obj->GetParticlePointer()) ptr->destinationRect(r);
     }
   }
@@ -1027,11 +1027,11 @@ void Dnh_ParticleList_SetDestRect(
 
 void Dnh_ParticleList_ClearInstance(const int32_t handle, const int32_t is3D) {
   if (is3D) {
-    if (DxScriptParticleListObject3D *obj = getParticleList3D(handle)) {
+    if (script::ParticleListObject3D *obj = getParticleList3D(handle)) {
       if (ParticleList3D *ptr = obj->GetParticlePointer()) ptr->clearInstances();
     }
   } else {
-    if (DxScriptParticleListObject2D *obj = getParticleList2D(handle)) {
+    if (script::ParticleListObject2D *obj = getParticleList2D(handle)) {
       if (ParticleList2D *ptr = obj->GetParticlePointer()) ptr->clearInstances();
     }
   }
@@ -1050,11 +1050,11 @@ void Dnh_ParticleList_AddInstance(
   };
 
   if (is3D) {
-    if (DxScriptParticleListObject3D *obj = getParticleList3D(handle)) {
+    if (script::ParticleListObject3D *obj = getParticleList3D(handle)) {
       if (ParticleList3D *ptr = obj->GetParticlePointer()) ptr->addInstance(instance);
     }
   } else {
-    if (DxScriptParticleListObject2D *obj = getParticleList2D(handle)) {
+    if (script::ParticleListObject2D *obj = getParticleList2D(handle)) {
       if (ParticleList2D *ptr = obj->GetParticlePointer()) ptr->addInstance(instance);
     }
   }
@@ -1064,16 +1064,16 @@ void Dnh_ParticleList_AddInstance(
 // Tier 3: Mesh
 //****************************************************************************
 int32_t Dnh_Mesh_Create() {
-  auto obj = std::make_shared<DxScriptMeshObject>();
+  auto obj = std::make_shared<script::MeshObject>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Mesh_SetCoordinate2D(const int32_t handle, const int32_t enable) {
-  if (DxScriptMeshObject *obj = getMesh(handle)) obj->SetCoordinate2D(enable != 0);
+  if (script::MeshObject *obj = getMesh(handle)) obj->SetCoordinate2D(enable != 0);
 }
 
 int32_t Dnh_Mesh_Load(const int32_t handle, const char *pathUtf8) {
-  DxScriptMeshObject *obj = getMesh(handle);
+  script::MeshObject *obj = getMesh(handle);
   if (!obj || !pathUtf8) return 0;
 
   const Rc<Mesh> mesh = MeshManager::instance().createFromFile(pathUtf8);
@@ -1123,7 +1123,7 @@ void Dnh_Mesh_Unload(const char *pathUtf8) {
 // Tier 3: Trajectory3D
 //****************************************************************************
 int32_t Dnh_Trajectory3D_Create() {
-  auto obj = std::make_shared<DxScriptTrajectoryObject3D>();
+  auto obj = std::make_shared<script::TrajectoryObject3D>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
@@ -1131,22 +1131,22 @@ void Dnh_Trajectory3D_SetInitialLine(
   const int32_t handle, const float x1, const float y1, const float z1, const float x2, const float y2,
   const float z2
 ) {
-  if (DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle)) {
+  if (script::TrajectoryObject3D *obj = getTrajectory3D(handle)) {
     obj->SetInitialLine(vec3(x1, y1, z1), vec3(x2, y2, z2));
   }
 }
 
 int32_t Dnh_Trajectory3D_GetPointCount(const int32_t handle) {
-  DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle);
+  script::TrajectoryObject3D *obj = getTrajectory3D(handle);
   return obj ? static_cast<int32_t>(obj->GetPointCount()) : 0;
 }
 
 void Dnh_Trajectory3D_SetAlphaVariation(const int32_t handle, const float variation) {
-  if (DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle)) obj->SetAlphaVariation(variation);
+  if (script::TrajectoryObject3D *obj = getTrajectory3D(handle)) obj->SetAlphaVariation(variation);
 }
 
 void Dnh_Trajectory3D_SetComplementCount(const int32_t handle, const int32_t count) {
-  if (DxScriptTrajectoryObject3D *obj = getTrajectory3D(handle)) obj->SetComplementCount(count);
+  if (script::TrajectoryObject3D *obj = getTrajectory3D(handle)) obj->SetComplementCount(count);
 }
 
 //****************************************************************************
@@ -1158,114 +1158,114 @@ int32_t Dnh_Font_Load(const char *pathUtf8, const char *aliasUtf8) {
 }
 
 int32_t Dnh_Text_Create() {
-  auto obj = std::make_shared<DxScriptTextObject>();
+  auto obj = std::make_shared<script::TextObject>();
   return engine().scriptWorld().objects().add(MOVE(obj));
 }
 
 void Dnh_Text_SetText(const int32_t handle, const char *textUtf8) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetText(textUtf8 ? String{textUtf8} : String{});
+  if (script::TextObject *obj = getText(handle)) obj->SetText(textUtf8 ? String{textUtf8} : String{});
 }
 
 void Dnh_Text_SetFontSize(const int32_t handle, const int32_t size) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontSize(size);
+  if (script::TextObject *obj = getText(handle)) obj->SetFontSize(size);
 }
 
 int32_t Dnh_Text_SetFontFamily(const int32_t handle, const char *familyUtf8) {
-  DxScriptTextObject *obj = getText(handle);
+  script::TextObject *obj = getText(handle);
   if (!obj || !familyUtf8) return 0;
   return obj->SetFontType(String{familyUtf8}) ? 1 : 0;
 }
 
 void Dnh_Text_SetFontBold(const int32_t handle, const int32_t bold) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontWeight(bold ? 700 : 400);
+  if (script::TextObject *obj = getText(handle)) obj->SetFontWeight(bold ? 700 : 400);
 }
 
 void Dnh_Text_SetFontItalic(const int32_t handle, const int32_t italic) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontItalic(italic != 0);
+  if (script::TextObject *obj = getText(handle)) obj->SetFontItalic(italic != 0);
 }
 
 void Dnh_Text_SetFontUnderline(const int32_t handle, const int32_t underline) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontUnderLine(underline != 0);
+  if (script::TextObject *obj = getText(handle)) obj->SetFontUnderLine(underline != 0);
 }
 
 void Dnh_Text_SetFontColorTop(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontColorTop(static_cast<byte>(r), static_cast<byte>(g), static_cast<byte>(b));
+  if (script::TextObject *obj = getText(handle)) obj->SetFontColorTop(static_cast<byte>(r), static_cast<byte>(g), static_cast<byte>(b));
 }
 
 void Dnh_Text_SetFontColorBottom(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
-  if (DxScriptTextObject *obj = getText(handle)) {
+  if (script::TextObject *obj = getText(handle)) {
     obj->SetFontColorBottom(static_cast<byte>(r), static_cast<byte>(g), static_cast<byte>(b));
   }
 }
 
 void Dnh_Text_SetFontBorderWidth(const int32_t handle, const int32_t width) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontBorderWidth(width);
+  if (script::TextObject *obj = getText(handle)) obj->SetFontBorderWidth(width);
 }
 
 void Dnh_Text_SetFontBorderType(const int32_t handle, const int32_t type) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFontBorderType(static_cast<TextBorderType>(type));
+  if (script::TextObject *obj = getText(handle)) obj->SetFontBorderType(static_cast<TextBorderType>(type));
 }
 
 void Dnh_Text_SetFontBorderColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
-  if (DxScriptTextObject *obj = getText(handle)) {
+  if (script::TextObject *obj = getText(handle)) {
     obj->SetFontBorderColor(static_cast<byte>(r), static_cast<byte>(g), static_cast<byte>(b));
   }
 }
 
 void Dnh_Text_SetMaxWidth(const int32_t handle, const int32_t width) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetMaxWidth(width);
+  if (script::TextObject *obj = getText(handle)) obj->SetMaxWidth(width);
 }
 
 void Dnh_Text_SetMaxHeight(const int32_t handle, const int32_t height) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetMaxHeight(height);
+  if (script::TextObject *obj = getText(handle)) obj->SetMaxHeight(height);
 }
 
 void Dnh_Text_SetLinePitch(const int32_t handle, const float pitch) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetLinePitch(pitch);
+  if (script::TextObject *obj = getText(handle)) obj->SetLinePitch(pitch);
 }
 
 void Dnh_Text_SetSidePitch(const int32_t handle, const float pitch) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetSidePitch(pitch);
+  if (script::TextObject *obj = getText(handle)) obj->SetSidePitch(pitch);
 }
 
 void Dnh_Text_SetFixedWidth(const int32_t handle, const float width) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetFixedWidth(width);
+  if (script::TextObject *obj = getText(handle)) obj->SetFixedWidth(width);
 }
 
 void Dnh_Text_SetHorizontalAlignment(const int32_t handle, const int32_t alignment) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetHorizontalAlignment(static_cast<TextAlignment>(alignment));
+  if (script::TextObject *obj = getText(handle)) obj->SetHorizontalAlignment(static_cast<TextAlignment>(alignment));
 }
 
 void Dnh_Text_SetVerticalAlignment(const int32_t handle, const int32_t alignment) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetVerticalAlignment(static_cast<TextAlignment>(alignment));
+  if (script::TextObject *obj = getText(handle)) obj->SetVerticalAlignment(static_cast<TextAlignment>(alignment));
 }
 
 void Dnh_Text_SetTransCenter(const int32_t handle, const float x, const float y) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetTransCenter(vec2{x, y});
+  if (script::TextObject *obj = getText(handle)) obj->SetTransCenter(vec2{x, y});
 }
 
 void Dnh_Text_SetAutoTransCenter(const int32_t handle, const int32_t enable) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetAutoTransCenter(enable != 0);
+  if (script::TextObject *obj = getText(handle)) obj->SetAutoTransCenter(enable != 0);
 }
 
 int32_t Dnh_Text_GetLineCount(const int32_t handle) {
-  DxScriptTextObject *obj = getText(handle);
+  script::TextObject *obj = getText(handle);
   return obj ? static_cast<int32_t>(obj->GetTextCountCU().size()) : 0;
 }
 
 int32_t Dnh_Text_GetLineLength(const int32_t handle, const int32_t line) {
-  DxScriptTextObject *obj = getText(handle);
+  script::TextObject *obj = getText(handle);
   if (!obj || line < 0) return 0;
   const Vec<size_t> counts = obj->GetTextCountCU();
   return static_cast<size_t>(line) < counts.size() ? static_cast<int32_t>(counts[static_cast<size_t>(line)]) : 0;
 }
 
 void Dnh_Text_SetSyntacticAnalysis(const int32_t handle, const int32_t enable) {
-  if (DxScriptTextObject *obj = getText(handle)) obj->SetSyntacticAnalysis(enable != 0);
+  if (script::TextObject *obj = getText(handle)) obj->SetSyntacticAnalysis(enable != 0);
 }
 
 void Dnh_Text_SetVertexColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b, const int32_t a) {
-  if (DxScriptTextObject *obj = getText(handle)) {
+  if (script::TextObject *obj = getText(handle)) {
     const D3DCOLOR color = (static_cast<D3DCOLOR>(a) << 24) | (static_cast<D3DCOLOR>(r) << 16) |
                            (static_cast<D3DCOLOR>(g) << 8) | static_cast<D3DCOLOR>(b);
     obj->SetVertexColor(color);
@@ -1273,12 +1273,12 @@ void Dnh_Text_SetVertexColor(const int32_t handle, const int32_t r, const int32_
 }
 
 int32_t Dnh_Text_GetTotalWidth(const int32_t handle) {
-  DxScriptTextObject *obj = getText(handle);
+  script::TextObject *obj = getText(handle);
   return obj ? static_cast<int32_t>(obj->GetTotalWidth()) : 0;
 }
 
 int32_t Dnh_Text_GetTotalHeight(const int32_t handle) {
-  DxScriptTextObject *obj = getText(handle);
+  script::TextObject *obj = getText(handle);
   return obj ? static_cast<int32_t>(obj->GetTotalHeight()) : 0;
 }
 
@@ -1299,7 +1299,7 @@ void Dnh_RenderToTexture(
 }
 
 void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, const int32_t clear) {
-  DxScriptRenderObject *obj = getObject(objectHandle);
+  script::DrawableObject *obj = getObject(objectHandle);
   if (!target || !obj) return;
 
   const Rc<Texture> texture = TextureManager::instance().createRenderTarget(target);
@@ -1414,7 +1414,7 @@ void Dnh_ClearRenderPriorityVisibility() {
 }
 
 void Dnh_Primitive_SetVertexUVT(const int32_t handle, const int32_t index, const float u, const float v) {
-  DxScriptPrimitiveObject *obj = getPrimitive(handle);
+  script::PrimitiveObject *obj = getPrimitive(handle);
   if (!obj) return;
 
   const Rc<Texture> texture = obj->GetTexture();

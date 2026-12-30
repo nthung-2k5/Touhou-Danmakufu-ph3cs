@@ -1,12 +1,12 @@
 ﻿#pragma once
 
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Stg/StgCommon.hpp"
 #include "Stg/StgIntersection.hpp"
 #include "Stg/StgItemKind.hpp"
 // #include "Stg/StgShot.hpp"
 
-// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/ScriptObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgItemObject's base class list etc.), same fix as StgShot.hpp/StgPlayer.hpp/StgEnemy.hpp.
 using namespace danmakufu;
 
@@ -247,7 +247,7 @@ public:
 //*******************************************************************
 // StgItemObject
 //*******************************************************************
-class StgItemObject : public DxScriptShaderObject, public StgMoveObject, public StgIntersectionObject {
+class StgItemObject : public script::ShaderObject, public StgMoveObject, public StgIntersectionObject {
   friend StgItemManager;
 
 public:
@@ -307,7 +307,7 @@ protected:
 public:
   StgItemObject(StgStageController *stageController);
 
-  void Clone(DxScriptObjectBase *src) override;
+  void Clone(script::ObjectBase *src) override;
 
   bool HasNormalRendering() override { return false; }
 
@@ -333,12 +333,12 @@ public:
 
   void SetX(float x) override {
     position[0] = x;
-    DxScriptRenderObject::SetX(x);
+    script::DrawableObject::SetX(x);
   }
 
   void SetY(float y) override {
     position[1] = y;
-    DxScriptRenderObject::SetY(y);
+    script::DrawableObject::SetY(y);
   }
 
   void SetColor(int r, int g, int b) override;
@@ -362,7 +362,7 @@ class StgItemObject_ScoreText : public StgItemObject {
 public:
   StgItemObject_ScoreText(StgStageController *stageController);
 
-  void Clone(DxScriptObjectBase *src) override;
+  void Clone(script::ObjectBase *src) override;
 
   void Work() override;
   void Render(BlendMode targetBlend) override {}

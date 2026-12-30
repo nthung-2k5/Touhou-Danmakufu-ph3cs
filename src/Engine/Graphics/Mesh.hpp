@@ -19,7 +19,7 @@ class TextureManager;
 //	old D3D9-era MetasequoiaMesh/.mqo-only pipeline. Metasequoia (.mqo) support is dropped in
 //	favor of the formats the build of Assimp keeps (vcpkg-ports/assimp): glTF 2/.glb, .fbx and .obj.
 //
-//	No skeletal/bone animation is exposed - DxScriptMeshObject's SetAnimation/anime_/time_
+//	No skeletal/bone animation is exposed - script::MeshObject's SetAnimation/anime_/time_
 //	script surface is kept but is an inert no-op. This isn't a new regression: the old .mqo
 //	pipeline never actually implemented animation either (MetasequoiaMesh never overrode
 //	DxMesh's animation-matrix virtuals despite ObjMesh_SetAnimation existing and being callable).
@@ -27,8 +27,8 @@ class TextureManager;
 //	Buckets hold plain CPU-side vertex/index data, not owned RenderObjects - a Mesh is a shared,
 //	cached asset (like Texture), but a danmakufu::RenderObject carries per-instance
 //	transform/material state that must not be shared across instances of the same file (same
-//	class of bug StgItemManager's SpriteList2D once had). DxScriptMeshObject::SetMesh()
-//	copies each bucket into its own private MeshPrimitive3D - see Objects/DxObject.cpp.
+//	class of bug StgItemManager's SpriteList2D once had). script::MeshObject::SetMesh()
+//	copies each bucket into its own private MeshPrimitive3D - see Objects/ScriptObject.cpp.
 //****************************************************************************
 struct MeshBucket {
   Vec<Vertex3D> vertices;

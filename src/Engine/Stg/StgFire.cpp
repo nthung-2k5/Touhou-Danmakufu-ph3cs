@@ -412,8 +412,8 @@ void EmitterList::stop(const int32_t id) {
 }
 
 namespace {
-DxScriptRenderObject *liveObject(StgStageController &stage, const int32_t handle) {
-  auto *obj = dynamic_cast<DxScriptRenderObject *>(stage.GetMainObjectManager()->GetObjectPointer(handle));
+script::DrawableObject *liveObject(StgStageController &stage, const int32_t handle) {
+  auto *obj = dynamic_cast<script::DrawableObject *>(stage.GetMainObjectManager()->GetObjectPointer(handle));
   return obj && !obj->IsDeleted() ? obj : nullptr;
 }
 } // namespace
@@ -433,7 +433,7 @@ void EmitterList::work(StgStageController &stage) {
     Emitter &emitter = mEmitters[i];
     if (!emitter.active) continue;
 
-    DxScriptRenderObject *source = liveObject(stage, emitter.source);
+    script::DrawableObject *source = liveObject(stage, emitter.source);
     if (!source) {
       emitter.active = false;
       continue;

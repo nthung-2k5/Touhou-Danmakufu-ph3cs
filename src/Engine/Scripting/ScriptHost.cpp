@@ -2,7 +2,7 @@
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Scripting/Luau/LuauBackend.hpp"

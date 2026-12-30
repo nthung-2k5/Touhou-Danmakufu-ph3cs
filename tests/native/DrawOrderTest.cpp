@@ -1,10 +1,10 @@
-// What covers what within a draw layer: the sort of a sub-layer by DrawKey, and the ranks DrawSequence gives the objects scripts make.
+// What covers what within a draw layer: the sort of a sub-layer by DrawKey, and the ranks script::DrawSequence gives the objects scripts make.
 #include <doctest/doctest.h>
 
 #include "Graphics/RenderLayer.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Objects/DrawSequence.hpp"
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 
 using namespace danmakufu;
 
@@ -25,28 +25,28 @@ protected:
 
 // Objects named by letter, made in alphabetical order. order() is how they are drawn, back to front.
 struct Scene {
-  DrawSequence sequence;
-  Array<DxScriptObjectBase, 4> objects;
-  DxScriptObjectBase &a = objects[0], &b = objects[1], &c = objects[2], &d = objects[3];
-  Vec<DxScriptObjectBase *> all;
+  script::DrawSequence sequence;
+  Array<script::ObjectBase, 4> objects;
+  script::ObjectBase &a = objects[0], &b = objects[1], &c = objects[2], &d = objects[3];
+  Vec<script::ObjectBase *> all;
 
   Scene() {
-    for (DxScriptObjectBase &obj : objects) {
+    for (script::ObjectBase &obj : objects) {
       sequence.add(obj);
       all.push_back(&obj);
     }
   }
 
   String order() const {
-    Vec<DxScriptObjectBase *> sorted = all;
-    ranges::stable_sort(sorted, {}, [](const DxScriptObjectBase *obj) { return obj->GetDrawKey(); });
+    Vec<script::ObjectBase *> sorted = all;
+    ranges::stable_sort(sorted, {}, [](const script::ObjectBase *obj) { return obj->GetDrawKey(); });
     String names;
-    for (const DxScriptObjectBase *obj : sorted) names += static_cast<char>('a' + (obj - objects.data()));
+    for (const script::ObjectBase *obj : sorted) names += static_cast<char>('a' + (obj - objects.data()));
     return names;
   }
 };
 
-void drawOrder(DxScriptObjectBase &obj, const double order) { obj.SetDrawKey({.order = order, .rank = obj.GetDrawKey().rank}); }
+void drawOrder(script::ObjectBase &obj, const double order) { obj.SetDrawKey({.order = order, .rank = obj.GetDrawKey().rank}); }
 } // namespace
 
 TEST_CASE("draw order: a sub-layer is sorted by order, then rank, then as it was queued") {
@@ -159,9 +159,9 @@ TEST_CASE("draw order: the room between two objects never runs out") {
   }
 
   // Objects made afterwards are still in front, and those sent back behind
-  DxScriptObjectBase late;
+  script::ObjectBase late;
   s.sequence.add(late);
-  for (const DxScriptObjectBase *obj : s.all) CHECK(late.GetDrawKey() > obj->GetDrawKey());
+  for (const script::ObjectBase *obj : s.all) CHECK(late.GetDrawKey() > obj->GetDrawKey());
   s.sequence.sendToBack(s.b, s.all);
   CHECK(s.order().front() == 'b');
 }

@@ -73,7 +73,7 @@ public:
   // The TypeObject of an object an event is about, for StgEvent::hitType; 0 if there is no such object.
   uint16_t GetEventObjectType(int idObject);
 
-  Rc<DxScriptObjectBase> GetMainRenderObject(int idObject) { return objectManagerMain_->GetObject(idObject); }
+  Rc<script::ObjectBase> GetMainRenderObject(int idObject) { return objectManagerMain_->GetObject(idObject); }
 
   Rc<StgPlayerObject> GetPlayerObject() { return objectManagerMain_->GetPlayerObject(); }
 };

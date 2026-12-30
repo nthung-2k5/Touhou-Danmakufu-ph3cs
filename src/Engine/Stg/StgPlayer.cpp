@@ -51,15 +51,15 @@ StgPlayerObject::StgPlayerObject(StgStageController *stageController) : StgMoveO
   rebirthX_ = REBIRTH_DEFAULT;
   rebirthY_ = REBIRTH_DEFAULT;
 
-  hitObjectID_ = ID_INVALID;
+  hitObjectID_ = script::ID_INVALID;
 
   _InitializeRebirth();
 }
 
 StgPlayerObject::~StgPlayerObject() {}
 
-void StgPlayerObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptSpriteObject2D::Clone(_src);
+void StgPlayerObject::Clone(script::ObjectBase *_src) {
+  script::SpriteObject2D::Clone(_src);
 
   auto src = (StgPlayerObject *)_src;
   StgMoveObject::Copy((StgMoveObject *)src);
@@ -155,7 +155,7 @@ void StgPlayerObject::Work() {
 
   --frameInvincibility_;
   frameInvincibility_ = std::max(frameInvincibility_, 0);
-  hitObjectID_ = ID_INVALID;
+  hitObjectID_ = script::ID_INVALID;
 }
 
 void StgPlayerObject::Move() {
@@ -265,7 +265,7 @@ void StgPlayerObject::KillSelf(int hitObj) {
     state_ = STATE_HIT;
     frameState_ = infoPlayer_->frameRebirth_;
 
-    _PushEvent(StgEventType::PlayerHit, ID_INVALID, 0, hitObj, stageController_->GetEventObjectType(hitObj));
+    _PushEvent(StgEventType::PlayerHit, script::ID_INVALID, 0, hitObj, stageController_->GetEventObjectType(hitObj));
   }
 }
 
@@ -300,7 +300,7 @@ double StgPlayerObject::_Decide(const PlayerDecision::Kind kind, const double co
   const double answer = engine().scriptHost().decidePlayer({
     .kind = kind,
     .hitObject = hitObj,
-    .hitType = hitObj == ID_INVALID ? uint16_t{0} : stageController_->GetEventObjectType(hitObj),
+    .hitType = hitObj == script::ID_INVALID ? uint16_t{0} : stageController_->GetEventObjectType(hitObj),
     .cost = cost,
   });
   deciding = false;
@@ -330,7 +330,7 @@ void StgPlayerObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectio
   case StgIntersectionTarget::TYPE_ENEMY_SHOT: {
     auto objShot = dynamic_cast<StgShotObject *>(wObj.lock().get());
     if (!tPlayer->IsGraze()) {
-      int hitID = objShot ? objShot->GetObjectID() : ID_INVALID;
+      int hitID = objShot ? objShot->GetObjectID() : script::ID_INVALID;
       KillSelf(hitID);
 
       if (objShot) {
@@ -381,8 +381,8 @@ StgPlayerSpellObject::StgPlayerSpellObject(StgStageController *stageController) 
   life_ = 256 * 256 * 256;
 }
 
-void StgPlayerSpellObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptPrimitiveObject2D::Clone(_src);
+void StgPlayerSpellObject::Clone(script::ObjectBase *_src) {
+  script::PrimitiveObject2D::Clone(_src);
 
   auto src = (StgPlayerSpellObject *)_src;
   StgIntersectionObject::Copy((StgIntersectionObject *)src);

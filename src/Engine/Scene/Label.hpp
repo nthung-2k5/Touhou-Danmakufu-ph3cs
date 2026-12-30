@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 
 namespace danmakufu {
 // How the original executor styled its menu text: bold MS Gothic, vertical colour gradient, outline.

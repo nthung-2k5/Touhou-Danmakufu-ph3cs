@@ -15,7 +15,7 @@
 #include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/RenderObject.hpp"
 #include "Scene/PackageLaunchScene.hpp"

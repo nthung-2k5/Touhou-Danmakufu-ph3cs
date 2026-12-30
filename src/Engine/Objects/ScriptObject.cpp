@@ -1,21 +1,22 @@
 #include <algorithm>
 #include <cassert>
 
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Graphics/Mesh.hpp"
 #include "Input/ReplayInputManager.hpp"
-#include "Objects/DxUtility.hpp"
+#include "Objects/ColorMath.hpp"
 #include "Utility/System.hpp"
 #include "Engine.hpp"
 
 using namespace danmakufu;
+using namespace danmakufu::script;
 
 //****************************************************************************
-// DxScriptObjectBase
+// ObjectBase
 //****************************************************************************
-DxScriptObjectBase::DxScriptObjectBase() {
+ObjectBase::ObjectBase() {
   manager_ = nullptr;
 
   idObject_ = ID_INVALID;
@@ -30,12 +31,12 @@ DxScriptObjectBase::DxScriptObjectBase() {
   frameExist_ = 0;
 }
 
-DxScriptObjectBase::~DxScriptObjectBase() {
+ObjectBase::~ObjectBase() {
   // if (manager_ != nullptr && idObject_ != ID_INVALID)
   //	manager_->listUnusedIndex_.push_back(idObject_);
 }
 
-void DxScriptObjectBase::Clone(DxScriptObjectBase *src) {
+void ObjectBase::Clone(ObjectBase *src) {
   bActive_ = src->bActive_;
   bVisible_ = src->bVisible_;
   layer_ = src->layer_;
@@ -89,9 +90,9 @@ TextureFilter ToTextureFilter(D3DTEXTUREFILTERTYPE f) {
 } // namespace
 
 //****************************************************************************
-// DxScriptRenderObject
+// DrawableObject
 //****************************************************************************
-DxScriptRenderObject::DxScriptRenderObject() {
+DrawableObject::DrawableObject() {
   bZWrite_ = false;
   bZTest_ = false;
   bFogEnable_ = false;
@@ -110,10 +111,10 @@ DxScriptRenderObject::DxScriptRenderObject() {
   bEnableMatrix_ = true;
 }
 
-void DxScriptRenderObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptObjectBase::Clone(_src);
+void DrawableObject::Clone(ObjectBase *_src) {
+  ObjectBase::Clone(_src);
 
-  auto src = (DxScriptRenderObject *)_src;
+  auto src = (DrawableObject *)_src;
 
   bZWrite_ = src->bZWrite_;
   bZTest_ = src->bZTest_;
@@ -141,7 +142,7 @@ void DxScriptRenderObject::Clone(DxScriptObjectBase *_src) {
 // object's transform is resolved into a fresh world matrix each frame - relativeMatrixCache_
 // holds the VALUE (not a live reference) so Transform::toMatrix() can multiply against it
 // safely even after the parent has moved on to its own next frame's state.
-void DxScriptRenderObject::SetRenderState() {
+void DrawableObject::SetRenderState() {
   if (!mRenderObject) return;
 
   if (auto relative = objRelative_.lock()) {
@@ -172,7 +173,7 @@ void DxScriptRenderObject::SetRenderState() {
 // The legacy immediate-mode draw call is now a collect-pass enqueue: FrameRenderer::render()
 // is the only place a render pass may open (see Graphics/FrameRenderer.cpp), so this must run
 // while the frame's objects are collected, before MainWindow::loop() acquires the command buffer.
-void DxScriptRenderObject::Render() {
+void DrawableObject::Render() {
   if (!mRenderObject) return;
   SetRenderState();
   // What the script set with Obj_SetVisible: a hidden object is not drawn to the screen (a render-to-texture pass that names
@@ -185,14 +186,14 @@ void DxScriptRenderObject::Render() {
 }
 
 //****************************************************************************
-// DxScriptShaderObject
+// ShaderObject
 //****************************************************************************
-DxScriptShaderObject::DxScriptShaderObject() { typeObject_ = TypeObject::Shader; }
+ShaderObject::ShaderObject() { typeObject_ = TypeObject::Shader; }
 
-void DxScriptShaderObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptRenderObject::Clone(_src);
+void ShaderObject::Clone(ObjectBase *_src) {
+  DrawableObject::Clone(_src);
 
-  auto src = (DxScriptShaderObject *)_src;
+  auto src = (ShaderObject *)_src;
 
   // Program is an immutable compiled asset (Graphics/Shader.hpp) - sharing the reference is
   // equivalent to the old deep-copy-by-source-data behavior, without a data-copy API to call.
@@ -200,25 +201,25 @@ void DxScriptShaderObject::Clone(DxScriptObjectBase *_src) {
 }
 
 //****************************************************************************
-// DxScriptPrimitiveObject
+// PrimitiveObject
 //****************************************************************************
-DxScriptPrimitiveObject::DxScriptPrimitiveObject() {
+PrimitiveObject::PrimitiveObject() {
   angX_ = vec2(1, 0);
   angY_ = vec2(1, 0);
   angZ_ = vec2(1, 0);
 }
 
-void DxScriptPrimitiveObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptRenderObject::Clone(_src);
+void PrimitiveObject::Clone(ObjectBase *_src) {
+  DrawableObject::Clone(_src);
 
-  auto src = (DxScriptPrimitiveObject *)_src;
+  auto src = (PrimitiveObject *)_src;
 
   angX_ = src->angX_;
   angY_ = src->angY_;
   angZ_ = src->angZ_;
 }
 
-void DxScriptPrimitiveObject::SetAngleX(float x) {
+void PrimitiveObject::SetAngleX(float x) {
   x = static_cast<float>(Math::DegreeToRadian(x));
   if (angle_.x != x) {
     angle_.x = x;
@@ -226,7 +227,7 @@ void DxScriptPrimitiveObject::SetAngleX(float x) {
   }
 }
 
-void DxScriptPrimitiveObject::SetAngleY(float y) {
+void PrimitiveObject::SetAngleY(float y) {
   y = static_cast<float>(Math::DegreeToRadian(y));
   if (angle_.y != y) {
     angle_.y = y;
@@ -234,7 +235,7 @@ void DxScriptPrimitiveObject::SetAngleY(float y) {
   }
 }
 
-void DxScriptPrimitiveObject::SetAngleZ(float z) {
+void PrimitiveObject::SetAngleZ(float z) {
   z = static_cast<float>(Math::DegreeToRadian(z));
   if (angle_.z != z) {
     angle_.z = z;
@@ -243,9 +244,9 @@ void DxScriptPrimitiveObject::SetAngleZ(float z) {
 }
 
 //****************************************************************************
-// DxScriptPrimitiveObject2D
+// PrimitiveObject2D
 //****************************************************************************
-DxScriptPrimitiveObject2D::DxScriptPrimitiveObject2D() {
+PrimitiveObject2D::PrimitiveObject2D() {
   typeObject_ = TypeObject::Primitive2D;
   mRenderObject = std::make_unique<MeshPrimitive2D>();
   mRenderObject->setParentReference(this);
@@ -259,7 +260,7 @@ DxScriptPrimitiveObject2D::DxScriptPrimitiveObject2D() {
 // used point lists) - a script that still passes either constant falls through to the same
 // TriangleList default as any other unrecognized value, matching the pre-existing fallback
 // behavior for out-of-range input rather than silently misinterpreting one topology as another.
-void DxScriptPrimitiveObject2D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
+void PrimitiveObject2D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return;
   switch (type) {
@@ -278,7 +279,7 @@ void DxScriptPrimitiveObject2D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
   }
 }
 
-D3DPRIMITIVETYPE DxScriptPrimitiveObject2D::GetPrimitiveType() {
+D3DPRIMITIVETYPE PrimitiveObject2D::GetPrimitiveType() {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return D3DPT_TRIANGLELIST;
   switch (obj->primitiveType()) {
@@ -293,30 +294,30 @@ D3DPRIMITIVETYPE DxScriptPrimitiveObject2D::GetPrimitiveType() {
   }
 }
 
-void DxScriptPrimitiveObject2D::SetVertexCount(size_t count) {
+void PrimitiveObject2D::SetVertexCount(size_t count) {
   if (MeshPrimitive2D *obj = GetRenderObject()) obj->vertexCount(count);
 }
 
-size_t DxScriptPrimitiveObject2D::GetVertexCount() {
+size_t PrimitiveObject2D::GetVertexCount() {
   MeshPrimitive2D *obj = GetRenderObject();
   return obj ? obj->vertexCount() : 0;
 }
 
-void DxScriptPrimitiveObject2D::SetColor(int r, int g, int b) {
+void PrimitiveObject2D::SetColor(int r, int g, int b) {
   color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
            (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
 }
 
-void DxScriptPrimitiveObject2D::SetAlpha(int alpha) {
+void PrimitiveObject2D::SetAlpha(int alpha) {
   color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
 }
 
-bool DxScriptPrimitiveObject2D::IsValidVertexIndex(size_t index) {
+bool PrimitiveObject2D::IsValidVertexIndex(size_t index) {
   MeshPrimitive2D *obj = GetRenderObject();
   return obj && index < obj->vertexCount();
 }
 
-void DxScriptPrimitiveObject2D::SetVertexPosition(size_t index, float x, float y, float z) {
+void PrimitiveObject2D::SetVertexPosition(size_t index, float x, float y, float z) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex2D *vert = obj->vertex(index)) {
@@ -325,7 +326,7 @@ void DxScriptPrimitiveObject2D::SetVertexPosition(size_t index, float x, float y
   }
 }
 
-void DxScriptPrimitiveObject2D::SetVertexUV(size_t index, float u, float v) {
+void PrimitiveObject2D::SetVertexUV(size_t index, float u, float v) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex2D *vert = obj->vertex(index)) {
@@ -334,7 +335,7 @@ void DxScriptPrimitiveObject2D::SetVertexUV(size_t index, float u, float v) {
   }
 }
 
-void DxScriptPrimitiveObject2D::SetVertexAlpha(size_t index, int alpha) {
+void PrimitiveObject2D::SetVertexAlpha(size_t index, int alpha) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex2D *vert = obj->vertex(index)) {
@@ -343,7 +344,7 @@ void DxScriptPrimitiveObject2D::SetVertexAlpha(size_t index, int alpha) {
   }
 }
 
-void DxScriptPrimitiveObject2D::SetVertexColor(size_t index, int r, int g, int b) {
+void PrimitiveObject2D::SetVertexColor(size_t index, int r, int g, int b) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex2D *vert = obj->vertex(index)) {
@@ -354,14 +355,14 @@ void DxScriptPrimitiveObject2D::SetVertexColor(size_t index, int r, int g, int b
   }
 }
 
-D3DCOLOR DxScriptPrimitiveObject2D::GetVertexColor(size_t index) {
+D3DCOLOR PrimitiveObject2D::GetVertexColor(size_t index) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return 0xffffffff;
   Vertex2D *vert = obj->vertex(index);
   return vert ? FromU8Color(vert->color) : 0xffffffff;
 }
 
-vec3 DxScriptPrimitiveObject2D::GetVertexPosition(size_t index) {
+vec3 PrimitiveObject2D::GetVertexPosition(size_t index) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return vec3(0, 0, 0);
   Vertex2D *vert = obj->vertex(index);
@@ -369,32 +370,32 @@ vec3 DxScriptPrimitiveObject2D::GetVertexPosition(size_t index) {
   return vec3(vert->position.x, vert->position.y, vert->position.z);
 }
 
-void DxScriptPrimitiveObject2D::SetPermitCamera(bool bPermit) {
+void PrimitiveObject2D::SetPermitCamera(bool bPermit) {
   // No per-object camera toggle in the OpenGL renderer - RenderContext::camera2D is applied
   // uniformly to every Vertex2D-format draw within a layer (Graphics/RenderObject.hpp).
   // Documented no-op; breaking change accepted per the M2 plan.
 }
 
 //****************************************************************************
-// DxScriptSpriteObject2D
+// SpriteObject2D
 //****************************************************************************
-DxScriptSpriteObject2D::DxScriptSpriteObject2D() {
+SpriteObject2D::SpriteObject2D() {
   typeObject_ = TypeObject::Sprite2D;
   mRenderObject = std::make_unique<Sprite2D>();
   mRenderObject->setParentReference(this);
 }
 
 //****************************************************************************
-// DxScriptSpriteListObject2D
+// SpriteListObject2D
 //****************************************************************************
-DxScriptSpriteListObject2D::DxScriptSpriteListObject2D() {
+SpriteListObject2D::SpriteListObject2D() {
   typeObject_ = TypeObject::SpriteList2D;
   mRenderObject = std::make_unique<SpriteList2D>();
   mRenderObject->setParentReference(this);
 }
 
-void DxScriptSpriteListObject2D::SetRenderState() {
-  DxScriptPrimitiveObject2D::SetRenderState();
+void SpriteListObject2D::SetRenderState() {
+  PrimitiveObject2D::SetRenderState();
 
   if (SpriteList2D *obj = GetSpritePointer()) {
     obj->transform.position = vec3{0.f};
@@ -404,11 +405,11 @@ void DxScriptSpriteListObject2D::SetRenderState() {
   }
 }
 
-void DxScriptSpriteListObject2D::CleanUp() {
+void SpriteListObject2D::CleanUp() {
   if (SpriteList2D *obj = GetSpritePointer()) obj->clear();
 }
 
-void DxScriptSpriteListObject2D::SetColor(int r, int g, int b) {
+void SpriteListObject2D::SetColor(int r, int g, int b) {
   SpriteList2D *obj = GetSpritePointer();
   if (!obj) return;
   u8color4 c(
@@ -421,7 +422,7 @@ void DxScriptSpriteListObject2D::SetColor(int r, int g, int b) {
   obj->spriteColor(c);
 }
 
-void DxScriptSpriteListObject2D::SetAlpha(int alpha) {
+void SpriteListObject2D::SetAlpha(int alpha) {
   SpriteList2D *obj = GetSpritePointer();
   if (!obj) return;
   u8color4 c = ToU8Color(color_);
@@ -430,14 +431,14 @@ void DxScriptSpriteListObject2D::SetAlpha(int alpha) {
   obj->spriteColor(c);
 }
 
-void DxScriptSpriteListObject2D::AddVertex() {
+void SpriteListObject2D::AddVertex() {
   // SpriteList2D::addSprite only supports a Z-axis rotation per sprite, unlike the old
   // angX_/angY_/angZ_ interpolated-triple-angle scheme - breaking change accepted per plan.
   if (SpriteList2D *obj = GetSpritePointer())
     obj->addSprite(vec3(position_.x, position_.y, position_.z), angle_.z, vec3(scale_.x, scale_.y, scale_.z));
 }
 
-void DxScriptSpriteListObject2D::CloseVertex() {
+void SpriteListObject2D::CloseVertex() {
   if (SpriteList2D *obj = GetSpritePointer()) obj->closeVertex();
 
   position_ = vec3(0.0f, 0.0f, 0.0f);
@@ -445,7 +446,7 @@ void DxScriptSpriteListObject2D::CloseVertex() {
   scale_ = vec3(1.0f, 1.0f, 1.0f);
 }
 
-void DxScriptSpriteListObject2D::ClearVertexCount() {
+void SpriteListObject2D::ClearVertexCount() {
   if (SpriteList2D *obj = GetSpritePointer()) obj->clear();
 
   position_ = vec3(0.0f, 0.0f, 0.0f);
@@ -454,9 +455,9 @@ void DxScriptSpriteListObject2D::ClearVertexCount() {
 }
 
 //****************************************************************************
-// DxScriptPrimitiveObject3D
+// PrimitiveObject3D
 //****************************************************************************
-DxScriptPrimitiveObject3D::DxScriptPrimitiveObject3D() {
+PrimitiveObject3D::PrimitiveObject3D() {
   typeObject_ = TypeObject::Primitive3D;
   mRenderObject = std::make_unique<MeshPrimitive3D>();
   mRenderObject->setParentReference(this);
@@ -465,20 +466,20 @@ DxScriptPrimitiveObject3D::DxScriptPrimitiveObject3D() {
   bFogEnable_ = true;
 }
 
-void DxScriptPrimitiveObject3D::SetRenderState() {
+void PrimitiveObject3D::SetRenderState() {
   // The old D3D9 code refreshed a per-frame objRender_->SetRelativeMatrix(mesh->
   // GetAnimationMatrix(...)) here so a relative object could track an attachment point on an
   // animated mesh. Mesh (Graphics/Mesh.hpp) has no bones/animation - it's static
   // Assimp-imported geometry - so there is no animation matrix to refresh. A relative
-  // DxScriptMeshObject still composes correctly via the base class's generic
+  // MeshObject still composes correctly via the base class's generic
   // Transform::relativeMatrix handling below, just against the mesh's plain
   // position/angle/scale rather than any per-bone transform.
-  DxScriptRenderObject::SetRenderState();
+  DrawableObject::SetRenderState();
 }
 
 // D3DPT_POINTLIST/D3DPT_TRIANGLEFAN have no PrimitiveType equivalent - see the identical note
-// on DxScriptPrimitiveObject2D::SetPrimitiveType above.
-void DxScriptPrimitiveObject3D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
+// on PrimitiveObject2D::SetPrimitiveType above.
+void PrimitiveObject3D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
   switch (type) {
@@ -497,7 +498,7 @@ void DxScriptPrimitiveObject3D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
   }
 }
 
-D3DPRIMITIVETYPE DxScriptPrimitiveObject3D::GetPrimitiveType() {
+D3DPRIMITIVETYPE PrimitiveObject3D::GetPrimitiveType() {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return D3DPT_TRIANGLELIST;
   switch (obj->primitiveType()) {
@@ -512,30 +513,30 @@ D3DPRIMITIVETYPE DxScriptPrimitiveObject3D::GetPrimitiveType() {
   }
 }
 
-void DxScriptPrimitiveObject3D::SetVertexCount(size_t count) {
+void PrimitiveObject3D::SetVertexCount(size_t count) {
   if (MeshPrimitive3D *obj = GetRenderObject()) obj->vertexCount(count);
 }
 
-size_t DxScriptPrimitiveObject3D::GetVertexCount() {
+size_t PrimitiveObject3D::GetVertexCount() {
   MeshPrimitive3D *obj = GetRenderObject();
   return obj ? obj->vertexCount() : 0;
 }
 
-void DxScriptPrimitiveObject3D::SetColor(int r, int g, int b) {
+void PrimitiveObject3D::SetColor(int r, int g, int b) {
   color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
            (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
 }
 
-void DxScriptPrimitiveObject3D::SetAlpha(int alpha) {
+void PrimitiveObject3D::SetAlpha(int alpha) {
   color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
 }
 
-bool DxScriptPrimitiveObject3D::IsValidVertexIndex(size_t index) {
+bool PrimitiveObject3D::IsValidVertexIndex(size_t index) {
   MeshPrimitive3D *obj = GetRenderObject();
   return obj && index < obj->vertexCount();
 }
 
-void DxScriptPrimitiveObject3D::SetVertexPosition(size_t index, float x, float y, float z) {
+void PrimitiveObject3D::SetVertexPosition(size_t index, float x, float y, float z) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex3D *vert = obj->vertex(index)) {
@@ -544,7 +545,7 @@ void DxScriptPrimitiveObject3D::SetVertexPosition(size_t index, float x, float y
   }
 }
 
-void DxScriptPrimitiveObject3D::SetVertexUV(size_t index, float u, float v) {
+void PrimitiveObject3D::SetVertexUV(size_t index, float u, float v) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex3D *vert = obj->vertex(index)) {
@@ -553,7 +554,7 @@ void DxScriptPrimitiveObject3D::SetVertexUV(size_t index, float u, float v) {
   }
 }
 
-void DxScriptPrimitiveObject3D::SetVertexAlpha(size_t index, int alpha) {
+void PrimitiveObject3D::SetVertexAlpha(size_t index, int alpha) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex3D *vert = obj->vertex(index)) {
@@ -562,7 +563,7 @@ void DxScriptPrimitiveObject3D::SetVertexAlpha(size_t index, int alpha) {
   }
 }
 
-void DxScriptPrimitiveObject3D::SetVertexColor(size_t index, int r, int g, int b) {
+void PrimitiveObject3D::SetVertexColor(size_t index, int r, int g, int b) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
   if (Vertex3D *vert = obj->vertex(index)) {
@@ -573,14 +574,14 @@ void DxScriptPrimitiveObject3D::SetVertexColor(size_t index, int r, int g, int b
   }
 }
 
-D3DCOLOR DxScriptPrimitiveObject3D::GetVertexColor(size_t index) {
+D3DCOLOR PrimitiveObject3D::GetVertexColor(size_t index) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return 0xffffffff;
   Vertex3D *vert = obj->vertex(index);
   return vert ? FromU8Color(vert->color) : 0xffffffff;
 }
 
-vec3 DxScriptPrimitiveObject3D::GetVertexPosition(size_t index) {
+vec3 PrimitiveObject3D::GetVertexPosition(size_t index) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return vec3(0, 0, 0);
   Vertex3D *vert = obj->vertex(index);
@@ -589,18 +590,18 @@ vec3 DxScriptPrimitiveObject3D::GetVertexPosition(size_t index) {
 }
 
 //****************************************************************************
-// DxScriptSpriteObject3D
+// SpriteObject3D
 //****************************************************************************
-DxScriptSpriteObject3D::DxScriptSpriteObject3D() {
+SpriteObject3D::SpriteObject3D() {
   typeObject_ = TypeObject::Sprite3D;
   mRenderObject = std::make_unique<Sprite3D>();
   mRenderObject->setParentReference(this);
 }
 
 //****************************************************************************
-// DxScriptTrajectoryObject3D
+// TrajectoryObject3D
 //****************************************************************************
-DxScriptTrajectoryObject3D::DxScriptTrajectoryObject3D() {
+TrajectoryObject3D::TrajectoryObject3D() {
   typeObject_ = TypeObject::Trajectory3D;
   mRenderObject = std::make_unique<MeshPrimitive3D>();
   mRenderObject->setParentReference(this);
@@ -608,7 +609,7 @@ DxScriptTrajectoryObject3D::DxScriptTrajectoryObject3D() {
   color_ = 0xffffffff;
 }
 
-void DxScriptTrajectoryObject3D::Work() {
+void TrajectoryObject3D::Work() {
   vec3 point = vec3(position_.x, position_.y, position_.z);
 
   if (auto relative = objRelative_.lock()) {
@@ -622,11 +623,11 @@ void DxScriptTrajectoryObject3D::Work() {
   rebuildMesh();
 }
 
-void DxScriptTrajectoryObject3D::SetRenderState() {
+void TrajectoryObject3D::SetRenderState() {
   if (!mRenderObject) return;
 
   // See class comment: points_ already holds absolute world-space positions, so the generic
-  // position_/angle_/scale_/relativeMatrix sync (DxScriptRenderObject::SetRenderState()) must
+  // position_/angle_/scale_/relativeMatrix sync (DrawableObject::SetRenderState()) must
   // NOT run here - it would displace the whole trail by this object's own transform on top of
   // what's already baked into the vertices.
   mRenderObject->transform = Transform{};
@@ -642,28 +643,28 @@ void DxScriptTrajectoryObject3D::SetRenderState() {
   mRenderObject->mipFilter = ToTextureFilter(filterMip_);
 }
 
-void DxScriptTrajectoryObject3D::SetColor(int r, int g, int b) {
+void TrajectoryObject3D::SetColor(int r, int g, int b) {
   color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
            (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
 }
 
-void DxScriptTrajectoryObject3D::SetAlpha(int alpha) {
+void TrajectoryObject3D::SetAlpha(int alpha) {
   color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
 }
 
-void DxScriptTrajectoryObject3D::SetInitialLine(const vec3 &pos1, const vec3 &pos2) {
+void TrajectoryObject3D::SetInitialLine(const vec3 &pos1, const vec3 &pos2) {
   points_.clear();
   points_.emplace_back(pos1.x, pos1.y, pos1.z);
   points_.emplace_back(pos2.x, pos2.y, pos2.z);
   rebuildMesh();
 }
 
-void DxScriptTrajectoryObject3D::SetAlphaVariation(const float variation) {
+void TrajectoryObject3D::SetAlphaVariation(const float variation) {
   alphaVariation_ = std::clamp(variation, 0.0f, 1.0f);
   rebuildMesh();
 }
 
-void DxScriptTrajectoryObject3D::SetComplementCount(const int count) {
+void TrajectoryObject3D::SetComplementCount(const int count) {
   complementCount_ = std::max(count, 0);
   rebuildMesh();
 }
@@ -687,7 +688,7 @@ vec3 CatmullRom(const vec3 &p0, const vec3 &p1, const vec3 &p2, const vec3 &p3, 
 // object's actual color/base-alpha tint comes from RenderObject::color (set generically in
 // SetRenderState() from color_), which multiplies vertex color in the shader; baking both here
 // would apply the tint twice.
-void DxScriptTrajectoryObject3D::rebuildMesh() {
+void TrajectoryObject3D::rebuildMesh() {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return;
 
@@ -733,35 +734,35 @@ void DxScriptTrajectoryObject3D::rebuildMesh() {
 }
 
 //****************************************************************************
-// DxScriptParticleListObject2D
+// ParticleListObject2D
 //****************************************************************************
-DxScriptParticleListObject2D::DxScriptParticleListObject2D() {
+ParticleListObject2D::ParticleListObject2D() {
   typeObject_ = TypeObject::ParticleList2D;
   mRenderObject = std::make_unique<ParticleList2D>();
   mRenderObject->setParentReference(this);
 }
 
-void DxScriptParticleListObject2D::CleanUp() {
+void ParticleListObject2D::CleanUp() {
   if (ParticleList2D *obj = GetParticlePointer()) obj->clearInstances();
 }
 
 //****************************************************************************
-// DxScriptParticleListObject3D
+// ParticleListObject3D
 //****************************************************************************
-DxScriptParticleListObject3D::DxScriptParticleListObject3D() {
+ParticleListObject3D::ParticleListObject3D() {
   typeObject_ = TypeObject::ParticleList3D;
   mRenderObject = std::make_unique<ParticleList3D>();
   mRenderObject->setParentReference(this);
 }
 
-void DxScriptParticleListObject3D::CleanUp() {
+void ParticleListObject3D::CleanUp() {
   if (ParticleList3D *obj = GetParticlePointer()) obj->clearInstances();
 }
 
 //****************************************************************************
-// DxScriptMeshObject
+// MeshObject
 //****************************************************************************
-DxScriptMeshObject::DxScriptMeshObject() {
+MeshObject::MeshObject() {
   typeObject_ = TypeObject::Mesh;
   bZWrite_ = true;
   bZTest_ = true;
@@ -772,10 +773,10 @@ DxScriptMeshObject::DxScriptMeshObject() {
   bCoordinate2D_ = false;
 }
 
-void DxScriptMeshObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptRenderObject::Clone(_src);
+void MeshObject::Clone(ObjectBase *_src) {
+  DrawableObject::Clone(_src);
 
-  auto src = (DxScriptMeshObject *)_src;
+  auto src = (MeshObject *)_src;
 
   // Mesh is an immutable, shared cached asset (like Texture/Program) - SetMesh() rebuilds this
   // object's own private per-instance MeshPrimitive3D copies from it (see Graphics/Mesh.hpp).
@@ -787,7 +788,7 @@ void DxScriptMeshObject::Clone(DxScriptObjectBase *_src) {
   bCoordinate2D_ = src->bCoordinate2D_;
 }
 
-void DxScriptMeshObject::SetMesh(Rc<Mesh> mesh) {
+void MeshObject::SetMesh(Rc<Mesh> mesh) {
   mesh_ = MOVE(mesh);
   instances_.clear();
   if (!mesh_) return;
@@ -807,10 +808,10 @@ void DxScriptMeshObject::SetMesh(Rc<Mesh> mesh) {
   }
 }
 
-// No render pass may open outside FrameRenderer::render() (see DxScriptRenderObject::Render's
+// No render pass may open outside FrameRenderer::render() (see DrawableObject::Render's
 // own comment) - every owned instance is synced then enqueued here, mirroring the base class's
 // single-object path since this class doesn't use mRenderObject.
-void DxScriptMeshObject::Render() {
+void MeshObject::Render() {
   if (instances_.empty()) return;
 
   SetRenderState();
@@ -825,7 +826,7 @@ void DxScriptMeshObject::Render() {
   }
 }
 
-void DxScriptMeshObject::SetRenderState() {
+void MeshObject::SetRenderState() {
   if (auto relative = objRelative_.lock()) {
     relative->SetRenderState();
     if (!relativeMatrixCache_) relativeMatrixCache_ = std::make_shared<mat4>();
@@ -865,19 +866,19 @@ void DxScriptMeshObject::SetRenderState() {
   }
 }
 
-void DxScriptMeshObject::SetColor(int r, int g, int b) {
+void MeshObject::SetColor(int r, int g, int b) {
   color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
            (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
 }
 
-void DxScriptMeshObject::SetAlpha(int alpha) {
+void MeshObject::SetAlpha(int alpha) {
   color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
 }
 
 //****************************************************************************
-// DxScriptTextObject
+// TextObject
 //****************************************************************************
-DxScriptTextObject::DxScriptTextObject() {
+TextObject::TextObject() {
   typeObject_ = TypeObject::Text;
   change_ = CHANGE_ALL;
   bAutoCenter_ = true;
@@ -888,10 +889,10 @@ DxScriptTextObject::DxScriptTextObject() {
   if (hasFace) text_.fontFace("MS Gothic");
 }
 
-void DxScriptTextObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptRenderObject::Clone(_src);
+void TextObject::Clone(ObjectBase *_src) {
+  DrawableObject::Clone(_src);
 
-  auto src = (DxScriptTextObject *)_src;
+  auto src = (TextObject *)_src;
 
   change_ = CHANGE_ALL;
 
@@ -908,7 +909,7 @@ void DxScriptTextObject::Clone(DxScriptObjectBase *_src) {
 // Bypasses the base class's generic mRenderObject-based Render() entirely (mRenderObject stays
 // null for this class) - Text's own TextRenderObject already holds one Sprite2D per glyph, so
 // this just syncs the group transform/color from the usual D3D9-shaped fields and enqueues.
-void DxScriptTextObject::Render() {
+void TextObject::Render() {
   if (!bVisible_) return; // (the other render objects check this through RenderObject::visible)
   text_.position(ivec2(static_cast<int>(position_.x), static_cast<int>(position_.y)));
   _UpdateRenderer();
@@ -917,7 +918,7 @@ void DxScriptTextObject::Render() {
   objRender_->position(vec2(position_.x, position_.y));
   objRender_->angle(vec3(angle_.x, angle_.y, angle_.z));
   objRender_->scale(vec3(scale_.x / supersample_, scale_.y / supersample_, scale_.z));
-  objRender_->vertexColor(DxMath::ARGBToColor(color_));
+  objRender_->vertexColor(ColorMath::ARGBToColor(color_));
   objRender_->blendMode(typeBlend_);
   objRender_->transCenter(center_ * supersample_);
   objRender_->autoCenter(bAutoCenter_);
@@ -932,7 +933,7 @@ constexpr float MIN_OUTLINE_SIZE = 24.f;
 constexpr float BORDER_FEEL = 0.75f;
 }
 
-void DxScriptTextObject::_BuildInfo(const bool buildRenderer) {
+void TextObject::_BuildInfo(const bool buildRenderer) {
   const float size = static_cast<float>(text_.fontSize());
   // (a whole factor: scaling down by exactly 1/2 averages whole pixels, any other ratio blurs the outline thicker)
   supersample_ = size > 0.f && size < MIN_OUTLINE_SIZE ? std::ceil(MIN_OUTLINE_SIZE / size) : 1.f;
@@ -974,7 +975,7 @@ void DxScriptTextObject::_BuildInfo(const bool buildRenderer) {
   text_.margin(margin);
 }
 
-void DxScriptTextObject::_UpdateRenderer() {
+void TextObject::_UpdateRenderer() {
   if (change_ == 0) return;
 
   scaledRenderer_.reset();
@@ -983,7 +984,7 @@ void DxScriptTextObject::_UpdateRenderer() {
   change_ = 0;
 }
 
-void DxScriptTextObject::SetText(const String &text) {
+void TextObject::SetText(const String &text) {
   size_t newHash = std::hash<String>{}(text);
   if (newHash == text_.textHash()) return;
 
@@ -993,7 +994,7 @@ void DxScriptTextObject::SetText(const String &text) {
   change_ = CHANGE_ALL;
 }
 
-Vec<size_t> DxScriptTextObject::GetTextCountCU() {
+Vec<size_t> TextObject::GetTextCountCU() {
   _UpdateRenderer();
 
   size_t lineCount = textInfo_.GetLineCount();
@@ -1007,18 +1008,18 @@ Vec<size_t> DxScriptTextObject::GetTextCountCU() {
   return listCount;
 }
 
-void DxScriptTextObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+void TextObject::SetAlpha(int alpha) {
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
   SetVertexColor(color_);
 }
 
-void DxScriptTextObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
+void TextObject::SetColor(int r, int g, int b) {
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(b)));
   SetVertexColor(color_);
 }
 
-int32_t DxScriptTextObject::GetTotalWidth() {
+int32_t TextObject::GetTotalWidth() {
   if (change_ & CHANGE_INFO) {
     _BuildInfo(false);
     change_ &= (~CHANGE_INFO);
@@ -1026,7 +1027,7 @@ int32_t DxScriptTextObject::GetTotalWidth() {
   return static_cast<int32_t>(textInfo_.GetTotalWidth() / supersample_);
 }
 
-int32_t DxScriptTextObject::GetTotalHeight() {
+int32_t TextObject::GetTotalHeight() {
   if (change_ & CHANGE_INFO) {
     _BuildInfo(false);
     change_ &= (~CHANGE_INFO);
@@ -1034,17 +1035,17 @@ int32_t DxScriptTextObject::GetTotalHeight() {
   return static_cast<int32_t>(textInfo_.GetTotalHeight() / supersample_);
 }
 
-void DxScriptTextObject::SetShader(Rc<Program> shader) {
+void TextObject::SetShader(Rc<Program> shader) {
   text_.shader(shader);
   change_ = CHANGE_ALL;
 }
 
 //****************************************************************************
-// DxScriptObjectManager
+// ObjectManager
 //****************************************************************************
-DxScriptObjectManager::FogData DxScriptObjectManager::fogData_ = {false, 0xffffffff, 0, 0};
+ObjectManager::FogData ObjectManager::fogData_ = {false, 0xffffffff, 0, 0};
 
-DxScriptObjectManager::DxScriptObjectManager() {
+ObjectManager::ObjectManager() {
   SetMaxObject(DEFAULT_CONTAINER_CAPACITY);
 
   // Default 64 sub-layers per RenderLayer (matching RenderLayerStack's default), grown on
@@ -1059,13 +1060,13 @@ DxScriptObjectManager::DxScriptObjectManager() {
   listDeleteObject_.reserve(512U);
 }
 
-DxScriptObjectManager::~DxScriptObjectManager() {}
+ObjectManager::~ObjectManager() {}
 
-bool DxScriptObjectManager::SetMaxObject(size_t size) {
+bool ObjectManager::SetMaxObject(size_t size) {
   /*
   listUnusedIndex_.clear();
   for (size_t iObj = 0U; iObj < obj_.size(); ++iObj) {
-          Rc<DxScriptObjectBase> obj = obj_[iObj];
+          Rc<ObjectBase> obj = obj_[iObj];
           if (obj == nullptr) listUnusedIndex_.push_back(iObj);
   }
   */
@@ -1079,7 +1080,7 @@ bool DxScriptObjectManager::SetMaxObject(size_t size) {
   return true;
 }
 
-int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate) {
+int ObjectManager::AddObject(Rc<ObjectBase> obj, bool bActivate) {
   int res = ID_INVALID;
   int slot = ID_INVALID;
 
@@ -1088,7 +1089,7 @@ int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate)
     bool res = SetMaxObject(oldSize * 2U);
     if (res)
       DNH_LOG_INFO(
-        "DxScriptObjectManager: Object pool expansion. [{}->{}]", oldSize, obj_.size()
+        "ObjectManager: Object pool expansion. [{}->{}]", oldSize, obj_.size()
       );
     return res;
   };
@@ -1122,11 +1123,11 @@ int DxScriptObjectManager::AddObject(Rc<DxScriptObjectBase> obj, bool bActivate)
   return res;
 }
 
-void DxScriptObjectManager::ActivateObject(int id, bool bActivate) {
-  DxScriptObjectManager::ActivateObject(GetObject(id), bActivate);
+void ObjectManager::ActivateObject(int id, bool bActivate) {
+  ObjectManager::ActivateObject(GetObject(id), bActivate);
 }
 
-void DxScriptObjectManager::ActivateObject(Rc<DxScriptObjectBase> obj, bool bActivate) {
+void ObjectManager::ActivateObject(Rc<ObjectBase> obj, bool bActivate) {
   if (obj == nullptr || obj->IsDeleted()) return;
 
   if (bActivate && !obj->IsActive()) {
@@ -1137,7 +1138,7 @@ void DxScriptObjectManager::ActivateObject(Rc<DxScriptObjectBase> obj, bool bAct
   }
 }
 
-Vec<int> DxScriptObjectManager::GetValidObjectIdentifier() {
+Vec<int> ObjectManager::GetValidObjectIdentifier() {
   Vec<int> res;
 
   for (auto &obj : obj_) {
@@ -1148,18 +1149,18 @@ Vec<int> DxScriptObjectManager::GetValidObjectIdentifier() {
   return res;
 }
 
-DxScriptObjectBase *DxScriptObjectManager::GetObjectPointer(int id) {
+ObjectBase *ObjectManager::GetObjectPointer(int id) {
   if (id < 0) return nullptr;
   const size_t slot = id & SLOT_MASK;
   if (slot >= obj_.size()) return nullptr;
 
   // The ID must be the occupant's own: an older one of the same slot finds nothing
-  DxScriptObjectBase *obj = obj_[slot].get();
+  ObjectBase *obj = obj_[slot].get();
   return obj && obj->idObject_ == id ? obj : nullptr;
 }
 
-void DxScriptObjectManager::_DeleteObject(int id) {
-  Rc<DxScriptObjectBase> pObj = GetObject(id);
+void ObjectManager::_DeleteObject(int id) {
+  Rc<ObjectBase> pObj = GetObject(id);
   if (pObj == nullptr) return;
 
   const int slot = id & SLOT_MASK;
@@ -1172,18 +1173,18 @@ void DxScriptObjectManager::_DeleteObject(int id) {
 }
 
 // DeleteObject marks object for actual deletion at the start of the next frame
-void DxScriptObjectManager::DeleteObject(int id) { DeleteObject(GetObjectPointer(id)); }
+void ObjectManager::DeleteObject(int id) { DeleteObject(GetObjectPointer(id)); }
 
-void DxScriptObjectManager::DeleteObject(Rc<DxScriptObjectBase> obj) { DeleteObject(obj.get()); }
+void ObjectManager::DeleteObject(Rc<ObjectBase> obj) { DeleteObject(obj.get()); }
 
-void DxScriptObjectManager::DeleteObject(DxScriptObjectBase *obj) {
+void ObjectManager::DeleteObject(ObjectBase *obj) {
   if (obj == nullptr) return;
   obj->bDelete_ = true;
   obj->bActive_ = false;
   listDeleteObject_.push_back(obj->idObject_);
 }
 
-void DxScriptObjectManager::ClearObject() {
+void ObjectManager::ClearObject() {
   for (size_t slot = 0; slot < obj_.size(); ++slot) {
     if (obj_[slot]) generation_[slot] = static_cast<u16>((generation_[slot] + 1) & GENERATION_MASK);
   }
@@ -1197,24 +1198,24 @@ void DxScriptObjectManager::ClearObject() {
   }
 }
 
-Rc<Program> DxScriptObjectManager::GetShader(const RenderLayer layer, const size_t subLayer) {
+Rc<Program> ObjectManager::GetShader(const RenderLayer layer, const size_t subLayer) {
   return engine().frameRenderer().layers().subLayer(layer, subLayer).shaderOverride;
 }
 
-void DxScriptObjectManager::_PushActiveObject(const Rc<DxScriptObjectBase> &obj) {
+void ObjectManager::_PushActiveObject(const Rc<ObjectBase> &obj) {
   obj->bHasCleanUp_ = obj->HasCleanUp();
   listActiveObject_.push_back(obj);
   if (obj->bHasCleanUp_) listCleanUpObject_.push_back(obj);
 }
 
-void DxScriptObjectManager::WorkObject() {
+void ObjectManager::WorkObject() {
   // listCleanUpObject_ is walked in step (read: its entry for the current object, if that has a clean-up; write: where kept
   // entries go), so it drops exactly the entries dropped here. A Work() may delete objects further on, which are dropped
   // when reached, and may add objects at the end of both lists, which this loop reaches too.
   size_t read = 0;
   size_t write = 0;
   for (auto itr = listActiveObject_.begin(); itr != listActiveObject_.end();) {
-    DxScriptObjectBase *obj = itr->get();
+    ObjectBase *obj = itr->get();
     if (obj == nullptr || obj->IsDeleted()) {
       if (obj && obj->bHasCleanUp_) {
         assert(read < listCleanUpObject_.size() && listCleanUpObject_[read].get() == obj);
@@ -1237,13 +1238,13 @@ void DxScriptObjectManager::WorkObject() {
   listCleanUpObject_.resize(write);
 }
 
-void DxScriptObjectManager::RenderObject() {
+void ObjectManager::RenderObject() {
   PrepareRenderObject();
 
-  // obj->Render() is DxScriptObjectBase::Render() (no-arg) - for every concrete DxScriptRenderObject
-  // subclass this virtual-dispatches to DxScriptRenderObject::Render(), which is already the
+  // obj->Render() is ObjectBase::Render() (no-arg) - for every concrete DrawableObject
+  // subclass this virtual-dispatches to DrawableObject::Render(), which is already the
   // collect-pass enqueue path (SetRenderState() then engine().frameRenderer().layers().enqueue()),
-  // not an immediate draw - see Objects/DxObject.cpp's base-class implementation. Multi-
+  // not an immediate draw - see Objects/ScriptObject.cpp's base-class implementation. Multi-
   // pass D3DX Effect techniques (effect->Begin/BeginPass/EndPass/End) have no OpenGL-renderer equivalent
   // and were dropped: one Program = one pass now, and a per-sub-layer shader override is applied
   // directly by FrameRenderer from SubLayer::shaderOverride (Graphics/FrameRenderer.cpp) rather
@@ -1262,7 +1263,7 @@ void DxScriptObjectManager::RenderObject() {
   }
 }
 
-void DxScriptObjectManager::CleanupObject() {
+void ObjectManager::CleanupObject() {
   for (auto &obj : listCleanUpObject_) {
     if (obj) obj->CleanUp();
   }
@@ -1273,7 +1274,7 @@ void DxScriptObjectManager::CleanupObject() {
   listDeleteObject_.clear();
 }
 
-void DxScriptObjectManager::RenderList::Add(Rc<DxScriptObjectBase> &ptr) {
+void ObjectManager::RenderList::Add(Rc<ObjectBase> &ptr) {
   // The slots are kept from frame to frame; `size` counts those in use, whether this one is reused or new. (Counting only
   // the reused ones lost objects on every frame a list grew.)
   if (size < list.size())
@@ -1283,12 +1284,12 @@ void DxScriptObjectManager::RenderList::Add(Rc<DxScriptObjectBase> &ptr) {
   ++size;
 }
 
-void DxScriptObjectManager::RenderList::Clear() {
+void ObjectManager::RenderList::Clear() {
   size = 0U;
   std::fill(list.begin(), list.end(), nullptr);
 }
 
-void DxScriptObjectManager::PrepareRenderObject() {
+void ObjectManager::PrepareRenderObject() {
   for (auto &obj : listActiveObject_) {
     if (obj == nullptr || obj->IsDeleted()) continue;
     // Some render objects don't use normal rendering, thus sorting isn't required for them
@@ -1299,7 +1300,7 @@ void DxScriptObjectManager::PrepareRenderObject() {
   }
 }
 
-void DxScriptObjectManager::AddRenderObject(Rc<DxScriptObjectBase> obj) {
+void ObjectManager::AddRenderObject(Rc<ObjectBase> obj) {
   Vec<RenderList> &sublayers = listObjRender_[static_cast<size_t>(obj->GetRenderLayer())];
 
   size_t subLayer = obj->GetRenderSubLayer();
@@ -1308,7 +1309,7 @@ void DxScriptObjectManager::AddRenderObject(Rc<DxScriptObjectBase> obj) {
   sublayers[subLayer].Add(obj);
 }
 
-void DxScriptObjectManager::ClearRenderObject() {
+void ObjectManager::ClearRenderObject() {
   for (Vec<RenderList> &sublayers : listObjRender_) {
     for (RenderList &renderList : sublayers) {
       renderList.Clear();
@@ -1316,7 +1317,7 @@ void DxScriptObjectManager::ClearRenderObject() {
   }
 }
 
-void DxScriptObjectManager::SetShader(
+void ObjectManager::SetShader(
   Rc<Program> shader, const RenderLayer layer, const size_t subLayerMin, const size_t subLayerMax
 ) {
   RenderLayerStack &layers = engine().frameRenderer().layers();
@@ -1325,15 +1326,15 @@ void DxScriptObjectManager::SetShader(
   }
 }
 
-void DxScriptObjectManager::ResetShader(const RenderLayer layer) {
+void ObjectManager::ResetShader(const RenderLayer layer) {
   for (SubLayer &sub : engine().frameRenderer().layers().sublayers(layer)) sub.shaderOverride = nullptr;
 }
 
-void DxScriptObjectManager::ResetShader(const RenderLayer layer, const size_t subLayerMin, const size_t subLayerMax) {
+void ObjectManager::ResetShader(const RenderLayer layer, const size_t subLayerMin, const size_t subLayerMax) {
   SetShader(nullptr, layer, subLayerMin, subLayerMax);
 }
 
-void DxScriptObjectManager::SetFogParam(bool bEnable, D3DCOLOR fogColor, float start, float end) {
+void ObjectManager::SetFogParam(bool bEnable, D3DCOLOR fogColor, float start, float end) {
   fogData_.enable = bEnable;
   fogData_.color = fogColor;
   fogData_.start = start;

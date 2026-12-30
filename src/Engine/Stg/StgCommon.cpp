@@ -132,9 +132,9 @@ StgMovePattern::StgMovePattern(StgMoveObject *target)
     : target_(target), frameWork_(0), c_(0), s_(0), direction_(0), shotDataId(NO_CHANGE) {}
 
 Rc<StgMoveObject> StgMovePattern::_GetMoveObject(int id) {
-  if (id == ID_INVALID) return nullptr;
+  if (id == script::ID_INVALID) return nullptr;
 
-  Rc<DxScriptObjectBase> base = _GetStageController()->GetMainRenderObject(id);
+  Rc<script::ObjectBase> base = _GetStageController()->GetMainRenderObject(id);
   if (base == nullptr || base->IsDeleted()) return nullptr;
 
   return std::dynamic_pointer_cast<StgMoveObject>(base);

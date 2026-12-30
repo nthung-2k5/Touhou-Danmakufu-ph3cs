@@ -199,7 +199,7 @@ public:
   Rc<Texture> createFromPixels(const String &name, u32 width, u32 height, Vec<u8> pixels);
 
   // Not cached under a shared name: the caller owns the only reference. Use for one-shot
-  // or high-cardinality surfaces (e.g. dynamic glyph atlases, see Text/DxText.cpp) that
+  // or high-cardinality surfaces (e.g. dynamic glyph atlases, see Text/Text.cpp) that
   // would otherwise grow the name->asset cache without bound, one dead entry per call.
   Rc<Texture> createAnonymousFromPixels(String debugName, u32 width, u32 height, Vec<u8> pixels);
   Rc<Texture> createAnonymousEmpty(String debugName, u32 width, u32 height);

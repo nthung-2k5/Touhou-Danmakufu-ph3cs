@@ -4,7 +4,7 @@
 
 -- Run by tests/runners/RunStageTest.cmake (text_fonts_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
 -- and the summary line the test looks for. Every text of a face and size uses the same open font (TextRenderer::font in
--- DxText.cpp), so these check that what one text asks for (its size, bold, underline, face) never shows on another.
+-- Text.cpp), so these check that what one text asks for (its size, bold, underline, face) never shows on another.
 local Objects = require("@std/objects")
 local Layers = require("@std/layers")
 local RenderTexture = require("@std/rendertexture")

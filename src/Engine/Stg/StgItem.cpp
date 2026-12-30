@@ -1,6 +1,6 @@
 
 #include "File/FileManager.hpp"
-#include "Objects/DxUtility.hpp"
+#include "Objects/ColorMath.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Core/Log.hpp"
 #include "Stg/StgItem.hpp"
@@ -250,7 +250,7 @@ void StgItemManager::DropBonusItem(const double x, const double y) {
   if (!useDefaultBonusItem || GetItemCount() >= ITEM_MAX) return;
 
   Rc<StgItemObject> obj = CreateSheetItem(bonusItem_);
-  if (stageController_->GetMainObjectManager()->AddObject(obj) == ID_INVALID) return;
+  if (stageController_->GetMainObjectManager()->AddObject(obj) == script::ID_INVALID) return;
   AddItem(obj);
 
   // (both positions: it is drawn this frame, before it first moves)
@@ -467,8 +467,8 @@ StgItemObject::StgItemObject(StgStageController *stageController)
   SetRenderSubLayer(stageController_->GetStageInformation()->GetItemObjectSubLayer());
 }
 
-void StgItemObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptShaderObject::Clone(_src);
+void StgItemObject::Clone(script::ObjectBase *_src) {
+  script::ShaderObject::Clone(_src);
 
   auto src = (StgItemObject *)_src;
   StgMoveObject::Copy((StgMoveObject *)src);
@@ -583,7 +583,7 @@ void StgItemObject::Render(BlendMode targetBlend) {
   rColor = color_;
   {
     float alphaRate = itemData->GetAlpha() / 255.0f;
-    byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
+    byte alpha = script::ColorMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
     rColor = (rColor & 0x00ffffff) | (alpha << 24);
   }
 
@@ -603,14 +603,14 @@ void StgItemObject::Render(BlendMode targetBlend) {
     .texture = pVB->GetTexture(),
     .shader = shader_,
     .blend = targetBlend,
-    .minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
-    .magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
+    .minFilter = script::ColorMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
+    .magFilter = script::ColorMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
     .layer = layer_,
     .subLayer = subLayer_,
     .sourceRect = targetFrame->rcSrc_,
     .destinationRect = targetFrame->rcDst_,
     .model = transform.toMatrix(),
-    .color = bOutY ? multiply(DxMath::ARGBToColor(rColor), DxMath::ARGBToColor(kind.outColor)) : DxMath::ARGBToColor(rColor),
+    .color = bOutY ? multiply(script::ColorMath::ARGBToColor(rColor), script::ColorMath::ARGBToColor(kind.outColor)) : script::ColorMath::ARGBToColor(rColor),
   });
 }
 
@@ -671,12 +671,12 @@ void StgItemObject::_NotifyItemGet() {
 }
 
 void StgItemObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void StgItemObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void StgItemObject::SetToPosition(const Math::DVec2 &pos) {
@@ -737,7 +737,7 @@ StgItemObject_ScoreText::StgItemObject_ScoreText(StgStageController *stageContro
   frameDelete_ = 0;
 }
 
-void StgItemObject_ScoreText::Clone(DxScriptObjectBase *src) { throw Exception("Object cannot be cloned: a score number"); }
+void StgItemObject_ScoreText::Clone(script::ObjectBase *src) { throw Exception("Object cannot be cloned: a score number"); }
 
 void StgItemObject_ScoreText::Work() {
   StgItemObject::Work();
@@ -762,7 +762,7 @@ void StgItemObject_ScoreText::RenderDigits() {
     };
   }
 
-  renderer->spriteColor(DxMath::ARGBToColor(color_));
+  renderer->spriteColor(script::ColorMath::ARGBToColor(color_));
 
   auto score2 = score;
 

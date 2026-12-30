@@ -5,7 +5,7 @@
 
 #include <lua.h>
 
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "ScriptLuau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
@@ -122,13 +122,13 @@ TEST_CASE("render objects: an untouched 3D object reads the depth flags the engi
       print(class, object.zWrite, object.zTest, object.cullingMode)
     end
   )lua");
-  const auto line = [](const Str name, DxScriptRenderObject &&made) {
+  const auto line = [](const Str name, script::DrawableObject &&made) {
     return std::format("{}\t{}\t{}", name, made.GetZWrite(), made.GetZTest());
   };
   const Lines engine{
-    line("Sprite3D", DxScriptSpriteObject3D{}), line("Primitive3D", DxScriptPrimitiveObject3D{}),
-    line("Mesh", DxScriptMeshObject{}), line("ParticleList3D", DxScriptParticleListObject3D{}),
-    line("Trajectory3D", DxScriptTrajectoryObject3D{}), "Sprite2D\tnil\tnil\tnil", "Primitive2D\tnil\tnil\tnil",
+    line("Sprite3D", script::SpriteObject3D{}), line("Primitive3D", script::PrimitiveObject3D{}),
+    line("Mesh", script::MeshObject{}), line("ParticleList3D", script::ParticleListObject3D{}),
+    line("Trajectory3D", script::TrajectoryObject3D{}), "Sprite2D\tnil\tnil\tnil", "Primitive2D\tnil\tnil\tnil",
     "SpriteList2D\tnil\tnil\tnil", "ParticleList2D\tnil\tnil\tnil", "Text\tnil\tnil\tnil"};
   CHECK_MESSAGE(log == engine, join(log));
 }

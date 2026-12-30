@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Stg/StgCommon.hpp"
 #include "Stg/StgEvents.hpp"
 #include "Stg/StgIntersection.hpp"
 
-// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/ScriptObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgPlayerObject's base class list etc.), same fix as StgShot/StgItem/StgEnemy.hpp.
 using namespace danmakufu;
 
@@ -48,7 +48,7 @@ public:
   void SetRebirthFrame(int frame) { frameRebirth_ = frame; }
 };
 
-class StgPlayerObject : public DxScriptSpriteObject2D, public StgMoveObject, public StgIntersectionObject {
+class StgPlayerObject : public script::SpriteObject2D, public StgMoveObject, public StgIntersectionObject {
 public:
   enum {
     STATE_NORMAL,
@@ -101,7 +101,7 @@ public:
   StgPlayerObject(StgStageController *stageController);
   virtual ~StgPlayerObject();
 
-  void Clone(DxScriptObjectBase *src) override;
+  void Clone(script::ObjectBase *src) override;
 
   void Clear() { ClearIntersectionRelativeTarget(); }
 
@@ -120,28 +120,28 @@ private:
   // Asks the scripts about something that is about to happen: what it costs, or PlayerDecision::CANCELLED. The scripts may do
   // anything to the player meanwhile, so check its state again afterwards. A script that causes the same thing while it is asked
   // about it (kills the player in a PlayerHitting listener) is not asked again: that one is cancelled.
-  double _Decide(PlayerDecision::Kind kind, double cost, int hitObj = ID_INVALID);
+  double _Decide(PlayerDecision::Kind kind, double cost, int hitObj = script::ID_INVALID);
   // Queues an event at the player's position (see StgEvents.hpp).
-  void _PushEvent(StgEventType type, int objectId = ID_INVALID, int a = 0, int b = 0, uint16_t hitType = 0);
+  void _PushEvent(StgEventType type, int objectId = script::ID_INVALID, int a = 0, int b = 0, uint16_t hitType = 0);
 
 public:
 
   // Was `SetX(double)`/`SetY(double)` with no `override` - a genuine pre-existing bug: since the
-  // base DxScriptRenderObject::SetX/SetY take `float`, a `double` parameter doesn't actually
+  // base script::DrawableObject::SetX/SetY take `float`, a `double` parameter doesn't actually
   // override them (no `override` keyword means this silently compiled anyway, as an unrelated
-  // hiding declaration). Calling SetX/SetY through a DxScriptRenderObject* (as the interop layer
+  // hiding declaration). Calling SetX/SetY through a script::DrawableObject* (as the interop layer
   // does, Scripting/Interop/StgInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
   // position_ (render position) and never update position (movement position), desyncing the two
   // the moment _Move() next ran. Retyped to `float` + `override` so both stay in sync regardless
   // of which pointer type the call comes through.
   void SetX(float x) override {
     position[0] = x;
-    DxScriptRenderObject::SetX(x);
+    script::DrawableObject::SetX(x);
   }
 
   void SetY(float y) override {
     position[1] = y;
-    DxScriptRenderObject::SetY(y);
+    script::DrawableObject::SetY(y);
   }
 
   Rc<StgPlayerInformation> GetPlayerInformation() { return infoPlayer_; }
@@ -254,7 +254,7 @@ public:
 //*******************************************************************
 // StgPlayerSpellManageObject
 //*******************************************************************
-class StgPlayerSpellManageObject : public DxScriptObjectBase, public StgObjectBase {
+class StgPlayerSpellManageObject : public script::ObjectBase, public StgObjectBase {
 public:
   StgPlayerSpellManageObject(StgStageController *stageController) : StgObjectBase(stageController) {
     bVisible_ = false;
@@ -268,7 +268,7 @@ public:
 //*******************************************************************
 // StgPlayerSpellObject
 //*******************************************************************
-class StgPlayerSpellObject : public DxScriptPrimitiveObject2D, public StgObjectBase, public StgIntersectionObject {
+class StgPlayerSpellObject : public script::PrimitiveObject2D, public StgObjectBase, public StgIntersectionObject {
 protected:
   double damage_;
   bool bEraseShot_;
@@ -277,7 +277,7 @@ protected:
 public:
   StgPlayerSpellObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Work();
   virtual void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget);

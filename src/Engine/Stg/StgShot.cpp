@@ -1,6 +1,6 @@
 #include <numbers>
 #include "File/FileManager.hpp"
-#include "Objects/DxUtility.hpp"
+#include "Objects/ColorMath.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Core/Log.hpp"
 #include "Stg/StgIntersection.hpp"
@@ -471,8 +471,8 @@ void StgShotObject::NotifyGrazed() {
   if (program_) program_->grazed = true;
 }
 
-void StgShotObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptShaderObject::Clone(_src);
+void StgShotObject::Clone(script::ObjectBase *_src) {
+  script::ShaderObject::Clone(_src);
 
   auto src = (StgShotObject *)_src;
   StgMoveObject::Copy((StgMoveObject *)src);
@@ -541,7 +541,7 @@ void StgShotObject::_DeleteInLife() {
   if (IsDeleted() || life_ > 0) return;
 
   _SendDeleteEvent(TypeDelete::Immediate);
-  _RequestPlayerDeleteEvent(ID_INVALID);
+  _RequestPlayerDeleteEvent(script::ID_INVALID);
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
@@ -584,7 +584,7 @@ void StgShotObject::_DeleteInAutoClip() {
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
+  irect rcDeleteClip = script::ColorMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   const bool outside = !rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])});
   if (_LeaveByProgram(outside) || !outside) return;
@@ -714,7 +714,7 @@ void StgShotObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionT
 
   if (life_ == 0) {
     auto _obj = obj.lock();
-    _RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : ID_INVALID);
+    _RequestPlayerDeleteEvent(_obj ? _obj->GetDxScriptObjectID() : script::ID_INVALID);
   }
 }
 
@@ -726,12 +726,12 @@ StgShotData *StgShotObject::_GetShotData(int id) {
 }
 
 void StgShotObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void StgShotObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(DxMath::ClampColorByte(static_cast<float>(b)));
+  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void StgShotObject::ConvertToItem() {
@@ -1111,7 +1111,7 @@ StgNormalShotObject::StgNormalShotObject(StgStageController *stageController) : 
 
 StgNormalShotObject::~StgNormalShotObject() {}
 
-void StgNormalShotObject::Clone(DxScriptObjectBase *_src) {
+void StgNormalShotObject::Clone(script::ObjectBase *_src) {
   StgShotObject::Clone(_src);
 
   auto src = (StgNormalShotObject *)_src;
@@ -1273,14 +1273,14 @@ void StgShotObject::_DefaultShotRender(StgShotData *shotData, StgShotDataFrame *
     .texture = pVB ? pVB->GetTexture() : noTexture,
     .shader = shader_,
     .blend = blend,
-    .minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
-    .magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+    .minFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
+    .magFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
     .layer = layer_,
     .subLayer = subLayer_,
     .sourceRect = shotFrame->rcSrc_,
     .destinationRect = shotFrame->rcDst_,
     .model = transform.toMatrix(),
-    .color = DxMath::ARGBToColor(color),
+    .color = script::ColorMath::ARGBToColor(color),
   });
 }
 
@@ -1321,9 +1321,9 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
       }
 
       color = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-      if (delay_.colorMix) color = DxMath::MultiplyColor(color, color_);
+      if (delay_.colorMix) color = script::ColorMath::MultiplyColor(color, color_);
       {
-        byte alpha = DxMath::ClampColorByte(((color >> 24) & 0xff) * delay_.GetAlpha());
+        byte alpha = script::ColorMath::ClampColorByte(((color >> 24) & 0xff) * delay_.GetAlpha());
         color = (color & 0x00ffffff) | (alpha << 24);
       }
 
@@ -1341,7 +1341,7 @@ void StgNormalShotObject::Render(BlendMode targetBlend) {
     {
       float alphaRate = shotData->GetAlpha() / 255.0f;
       if (frameFadeDelete_ >= 0) alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
-      byte alpha = DxMath::ClampColorByte(((color >> 24) & 0xff) * alphaRate);
+      byte alpha = script::ColorMath::ClampColorByte(((color >> 24) & 0xff) * alphaRate);
       color = (color & 0x00ffffff) | (alpha << 24);
     }
 
@@ -1421,7 +1421,7 @@ StgLaserObject::StgLaserObject(StgStageController *stageController) : StgShotObj
   lastAngle_ = 0;
 }
 
-void StgLaserObject::Clone(DxScriptObjectBase *_src) {
+void StgLaserObject::Clone(script::ObjectBase *_src) {
   StgShotObject::Clone(_src);
 
   auto src = (StgLaserObject *)_src;
@@ -1520,7 +1520,7 @@ StgLooseLaserObject::StgLooseLaserObject(StgStageController *stageController) : 
   listIntersectionTarget_.push_back(CreateEmptyIntersection());
 }
 
-void StgLooseLaserObject::Clone(DxScriptObjectBase *_src) {
+void StgLooseLaserObject::Clone(script::ObjectBase *_src) {
   StgLaserObject::Clone(_src);
 
   auto src = (StgLooseLaserObject *)_src;
@@ -1556,8 +1556,8 @@ void StgLooseLaserObject::Work() {
 
 void StgLooseLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
-  DxScriptRenderObject::SetX(static_cast<float>(position[0]));
-  DxScriptRenderObject::SetY(static_cast<float>(position[1]));
+  script::DrawableObject::SetX(static_cast<float>(position[0]));
+  script::DrawableObject::SetY(static_cast<float>(position[1]));
 
   double angleZ = GetDirectionAngle();
 
@@ -1580,7 +1580,7 @@ void StgLooseLaserObject::_DeleteInAutoClip() {
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
+  irect rcDeleteClip = script::ColorMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   const bool outside = !rcDeleteClip.contains(ivec2{static_cast<int>(position[0]), static_cast<int>(position[1])}) &&
                        !rcDeleteClip.contains(ivec2{static_cast<int>(posTail_[0]), static_cast<int>(posTail_[1])});
@@ -1652,9 +1652,9 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
         rAngle = (delay_.angle.y != 0) ? vec2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
 
         rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-        if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
+        if (delay_.colorMix) rColor = script::ColorMath::MultiplyColor(rColor, color_);
         {
-          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
+          byte alpha = script::ColorMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
@@ -1693,7 +1693,7 @@ void StgLooseLaserObject::Render(BlendMode targetBlend) {
         {
           float alphaRate = shotData->GetAlpha() / 255.0f;
           if (frameFadeDelete_ >= 0) alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE, 0, 1);
-          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
+          byte alpha = script::ColorMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
@@ -1741,7 +1741,7 @@ StgStraightLaserObject::StgStraightLaserObject(StgStageController *stageControll
   listIntersectionTarget_.push_back(CreateEmptyIntersection());
 }
 
-void StgStraightLaserObject::Clone(DxScriptObjectBase *_src) {
+void StgStraightLaserObject::Clone(script::ObjectBase *_src) {
   StgLaserObject::Clone(_src);
 
   auto src = (StgStraightLaserObject *)_src;
@@ -1786,7 +1786,7 @@ void StgStraightLaserObject::_DeleteInAutoClip() {
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
+  irect rcDeleteClip = script::ColorMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   double posXE = position[0] + length_ * move_.x;
   double posYE = position[1] + length_ * move_.y;
@@ -1877,7 +1877,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
         float alphaRate = shotData->GetAlpha() / 255.0f;
         if (frameFadeDelete_ >= 0)
           alphaRate *= std::clamp<float>((float)frameFadeDelete_ / FRAME_FADEDELETE_LASER, 0, 1);
-        byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
+        byte alpha = script::ColorMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
         rColor = (rColor & 0x00ffffff) | (alpha << 24);
       }
 
@@ -1896,7 +1896,7 @@ void StgStraightLaserObject::Render(BlendMode targetBlend) {
 
     if (objBlendType == targetBlend) {
       rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-      if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
+      if (delay_.colorMix) rColor = script::ColorMath::MultiplyColor(rColor, color_);
 
       const float delaySizeBase = widthRender_ * 4 / 3.0f;
 
@@ -1959,7 +1959,7 @@ StgCurveLaserObject::StgCurveLaserObject(StgStageController *stageController) : 
   posOrigin_ = vec2(0, 0);
 }
 
-void StgCurveLaserObject::Clone(DxScriptObjectBase *_src) {
+void StgCurveLaserObject::Clone(script::ObjectBase *_src) {
   StgLaserObject::Clone(_src);
 
   auto src = (StgCurveLaserObject *)_src;
@@ -1996,8 +1996,8 @@ void StgCurveLaserObject::Work() {
 
 void StgCurveLaserObject::_Move() {
   if (delay_.time == 0 || bEnableMotionDelay_) StgMoveObject::_Move();
-  DxScriptRenderObject::SetX(static_cast<float>(position[0]));
-  DxScriptRenderObject::SetY(static_cast<float>(position[1]));
+  script::DrawableObject::SetX(static_cast<float>(position[0]));
+  script::DrawableObject::SetY(static_cast<float>(position[1]));
 
   {
     double angleZ = GetDirectionAngle();
@@ -2066,7 +2066,7 @@ void StgCurveLaserObject::_DeleteInAutoClip() {
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
   irect *const rcClipBase = stageController_->GetShotManager()->GetShotDeleteClip();
-  irect rcDeleteClip = DxMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
+  irect rcDeleteClip = script::ColorMath::ComputeAutoDeleteClip(*rcStgFrame, *rcClipBase);
 
   // Checks if the node is within the bounding rect
   bool anyNodeInRect = false;
@@ -2160,9 +2160,9 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
         rAngle = (delay_.angle.y != 0) ? vec2(cosf(delay_.angle.x), sinf(delay_.angle.x)) : move_;
 
         rColor = (delay_.colorRep != 0) ? delay_.colorRep : shotData->GetDelayColor();
-        if (delay_.colorMix) rColor = DxMath::MultiplyColor(rColor, color_);
+        if (delay_.colorMix) rColor = script::ColorMath::MultiplyColor(rColor, color_);
         {
-          byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
+          byte alpha = script::ColorMath::ClampColorByte(((rColor >> 24) & 0xff) * delay_.GetAlpha());
           rColor = (rColor & 0x00ffffff) | (alpha << 24);
         }
 
@@ -2260,9 +2260,9 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
           .texture = texture,
           .shader = shader_,
           .blend = targetBlend,
-          .minFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
-          .magFilter = DxMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
-          .color = DxMath::ARGBToColor(color_),
+          .minFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
+          .magFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+          .color = script::ColorMath::ARGBToColor(color_),
           .layer = layer_,
           .subLayer = subLayer_,
         },
@@ -2286,12 +2286,12 @@ void StgCurveLaserObject::Render(BlendMode targetBlend) {
 
         D3DCOLOR thisColor = 0xffffffff;
         {
-          byte alpha = DxMath::ClampColorByte(nodeAlpha * alphaRateShot);
+          byte alpha = script::ColorMath::ClampColorByte(nodeAlpha * alphaRateShot);
           thisColor = (thisColor & 0x00ffffff) | (alpha << 24);
         }
-        if (node.color != 0xffffffff) thisColor = DxMath::MultiplyColor(thisColor, node.color);
+        if (node.color != 0xffffffff) thisColor = script::ColorMath::MultiplyColor(thisColor, node.color);
 
-        u8color4 vertColor = DxMath::ARGBToColor(thisColor);
+        u8color4 vertColor = script::ColorMath::ARGBToColor(thisColor);
 
         for (size_t iVert = 0U; iVert < 2U; ++iVert) {
           Vertex2D *pv = &vertices[iPos * 2 + iVert];
@@ -2378,8 +2378,8 @@ StgShotPatternGeneratorObject::StgShotPatternGeneratorObject(StgStageController 
   laserLength_ = 64;
 }
 
-void StgShotPatternGeneratorObject::Clone(DxScriptObjectBase *_src) {
-  DxScriptObjectBase::Clone(_src);
+void StgShotPatternGeneratorObject::Clone(script::ObjectBase *_src) {
+  script::ObjectBase::Clone(_src);
 
   auto src = (StgShotPatternGeneratorObject *)_src;
 

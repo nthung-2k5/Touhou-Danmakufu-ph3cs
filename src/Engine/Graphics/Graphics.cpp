@@ -1,7 +1,7 @@
 #include "Graphics/Graphics.hpp"
 
 #include "Graphics/Camera.hpp"
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/GLState.hpp"
 #include "MainWindow.hpp"

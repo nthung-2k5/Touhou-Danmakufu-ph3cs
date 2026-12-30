@@ -98,7 +98,7 @@ void StgStageController::Work() {
 void StgStageController::CollectRenderObjects() {
   objectManagerMain_->PrepareRenderObject(); // sorts the objects into every layer's lists at once
   for (const RenderLayer layer : {RenderLayer::Background, RenderLayer::World, RenderLayer::Stage}) {
-    Vec<DxScriptObjectManager::RenderList> *renderLists = objectManagerMain_->GetRenderObjectListPointer(layer);
+    Vec<script::ObjectManager::RenderList> *renderLists = objectManagerMain_->GetRenderObjectListPointer(layer);
 
     const bool isWorldLayer = layer == RenderLayer::World;
     if (isWorldLayer) {
@@ -115,9 +115,9 @@ void StgStageController::CollectRenderObjects() {
         shotManager_->Render(static_cast<u16>(iSub));
       }
 
-      DxScriptObjectManager::RenderList &renderList = (*renderLists)[iSub];
+      script::ObjectManager::RenderList &renderList = (*renderLists)[iSub];
       for (auto &objBase : renderList) {
-        if (DxScriptRenderObject *obj = dynamic_cast<DxScriptRenderObject *>(objBase.get())) obj->Render();
+        if (script::DrawableObject *obj = dynamic_cast<script::DrawableObject *>(objBase.get())) obj->Render();
       }
       renderList.Clear();
 
@@ -177,6 +177,6 @@ uint16_t StgStageController::GetEventObjectType(const int idObject) {
   static_assert(static_cast<int>(TypeObject::Player) == 128 && static_cast<int>(TypeObject::Enemy) == 131);
   static_assert(static_cast<int>(TypeObject::Shot) == 134 && static_cast<int>(TypeObject::Item) == 139);
 
-  DxScriptObjectBase *obj = objectManagerMain_->GetObjectPointer(idObject);
+  script::ObjectBase *obj = objectManagerMain_->GetObjectPointer(idObject);
   return obj ? static_cast<uint16_t>(obj->GetObjectType()) : 0;
 }

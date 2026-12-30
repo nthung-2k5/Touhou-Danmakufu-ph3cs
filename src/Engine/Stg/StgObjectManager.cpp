@@ -5,7 +5,7 @@
 StgObjectManager::StgObjectManager(StgStageController *stageController) : stageController_(stageController) {
   SetMaxObject(DEFAULT_CONTAINER_CAPACITY);
 
-  idObjPlayer_ = ID_INVALID;
+  idObjPlayer_ = script::ID_INVALID;
   ptrObjPlayer_ = nullptr;
 }
 

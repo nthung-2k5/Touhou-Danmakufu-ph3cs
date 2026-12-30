@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Objects/DrawSequence.hpp"
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Scripting/Interop/Interop.hpp"
 
 namespace danmakufu {
@@ -9,9 +9,9 @@ class ScriptWorld;
 
 //****************************************************************************
 // ScriptObjectRegistry
-//	Handle table for DxScriptRenderObject instances driven directly by the scripts.
-//	DxScriptRenderObject::Render()/SetRenderState() don't touch manager_/idObject_ internally,
-//	so objects can be driven from here without going through a DxScriptObjectManager.
+//	Handle table for script::DrawableObject instances driven directly by the scripts.
+//	script::DrawableObject::Render()/SetRenderState() don't touch manager_/idObject_ internally,
+//	so objects can be driven from here without going through a script::ObjectManager.
 //
 //	Objects registered here are rendered automatically once per frame (renderAll(), called from
 //	the running scene right after ScriptHost::tick()) rather than requiring an explicit
@@ -23,10 +23,10 @@ class ScriptObjectRegistry final {
   friend class ScriptWorld; // the one owner: ScriptWorld::objects()
   ScriptObjectRegistry() = default;
 
-  // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<DxScriptRenderObject>
+  // Rc<T>, not Box<T> - SetRelativeObject (below) needs to hand out a Weak<script::DrawableObject>
   // to another object, which requires shared ownership here.
   struct Entry {
-    Rc<DxScriptRenderObject> object;
+    Rc<script::DrawableObject> object;
     ResourceScope scope{ResourceScope::Package};
   };
 
@@ -41,25 +41,25 @@ class ScriptObjectRegistry final {
   // objects are updated in, and stays.)
   Vec<int32_t> mOrder;
 
-  DrawSequence mDrawSequence;
+  script::DrawSequence mDrawSequence;
   bool mHudVisible{true}; // whether the objects of ResourceScope::Hud are drawn
 
-  [[nodiscard]] Vec<DxScriptObjectBase *> living() const;
+  [[nodiscard]] Vec<script::ObjectBase *> living() const;
 
 public:
-  int32_t add(Rc<DxScriptRenderObject> obj);
+  int32_t add(Rc<script::DrawableObject> obj);
   void remove(int32_t handle);
-  DxScriptRenderObject *get(int32_t handle);
+  script::DrawableObject *get(int32_t handle);
   // For SetRelativeObject - a weak reference another object's objRelative_ can safely outlive
   // this one being deleted (Weak<T>::lock() then just fails, as the original's
   // ObjRender_SetRelativeObject did for an object that no longer existed).
-  Weak<DxScriptRenderObject> getWeak(int32_t handle);
+  Weak<script::DrawableObject> getWeak(int32_t handle);
   void renderAll();
 
   // Shows or hides everything the package's HUD made (ResourceScope::Hud); each object keeps its own visibility.
   void setHudVisible(const bool visible) { mHudVisible = visible; }
 
-  // DrawSequence's moves, by handle. False if an object is gone, or is its own target.
+  // script::DrawSequence's moves, by handle. False if an object is gone, or is its own target.
   bool bringToFront(int32_t handle);
   bool sendToBack(int32_t handle);
   bool bringInFrontOf(int32_t handle, int32_t target);
@@ -68,7 +68,7 @@ public:
   // Removes only objects owned by `scope` (e.g. ResourceScope::Stage on stage teardown).
   void clearScope(ResourceScope scope);
 
-  // Must run while the GL context is alive - a script-created object (e.g. DxScriptSpriteObject2D)
+  // Must run while the GL context is alive - a script-created object (e.g. script::SpriteObject2D)
   // owns a danmakufu::RenderObject which in turn owns GPU buffers (GraphicsBuffer).
   // ScriptWorld::reset() and ~ScriptWorld() call it.
   void clear() {
@@ -82,13 +82,13 @@ public:
 
 //****************************************************************************
 // C-ABI shim
-//	Calls straight into the DxScriptRenderObject-family methods (Objects/DxObject.hpp).
+//	Calls straight into the script::DrawableObject-family methods (Objects/ScriptObject.hpp).
 //
 //	Organized in three tiers, matching the DxObject.hpp class hierarchy:
-//	  1. Generic (Dnh_Object_*) - declared on DxScriptRenderObject/DxScriptObjectBase itself, so
+//	  1. Generic (Dnh_Object_*) - declared on script::DrawableObject/script::ObjectBase itself, so
 //	     they work on a handle of ANY concrete type via the base-class pointer + virtual dispatch.
-//	  2. DxScriptPrimitiveObject-generic (Dnh_Object_SetTexture) - SetTexture()/GetTexture() are
-//	     declared one level down, on DxScriptPrimitiveObject, so this needs a dynamic_cast; covers
+//	  2. script::PrimitiveObject-generic (Dnh_Object_SetTexture) - SetTexture()/GetTexture() are
+//	     declared one level down, on script::PrimitiveObject, so this needs a dynamic_cast; covers
 //	     Sprite2D/3D, Primitive2D/3D, SpriteList2D, ParticleList2D/3D, Trajectory3D (everything
 //	     except Mesh - per-bucket textures come from the model file - and Text, which has none).
 //	  3. Per-family creation + type-specific properties (source/dest rects, vertex arrays,
@@ -127,9 +127,9 @@ DNH_INTEROP_API int32_t Dnh_Object_BringInFrontOf(int32_t handle, int32_t target
 DNH_INTEROP_API int32_t Dnh_Object_SendBehind(int32_t handle, int32_t target);
 DNH_INTEROP_API void Dnh_Object_SetVisible(int32_t handle, int32_t visible);
 // ObjRender_SetRelativeObject equivalent - relativeHandle's current world transform is composed
-// under handle's own each frame (see DxScriptRenderObject::SetRenderState(), Objects/DxObject.cpp).
-// Previously blocked on a pre-existing bug (DxScriptRenderObject::objRelative_ was declared
-// std::weak_ptr<DxScriptRenderObject, false> - no such 2-template-parameter std::weak_ptr exists)
+// under handle's own each frame (see script::DrawableObject::SetRenderState(), Objects/ScriptObject.cpp).
+// Previously blocked on a pre-existing bug (script::DrawableObject::objRelative_ was declared
+// std::weak_ptr<script::DrawableObject, false> - no such 2-template-parameter std::weak_ptr exists)
 // and ScriptObjectRegistry owning objects via Box<T> (unique_ptr), which can't produce a
 // weak_ptr; both fixed together (see DxObject.hpp's objRelative_ and this file's
 // ScriptObjectRegistry, now Rc<T>-owned).
@@ -137,8 +137,8 @@ DNH_INTEROP_API void Dnh_Object_SetRelativeObject(int32_t handle, int32_t relati
 DNH_INTEROP_API void Dnh_Object_ResetRelativeObject(int32_t handle);
 
 // pathUtf8 is resolved the same way every other engine asset path is - see
-// ShaderManager::createFromFile (Graphics/Shader.hpp). Routes through DxScriptRenderObject's own
-// (already virtual) SetShader() - Mesh/Text override it themselves, every DxScriptPrimitiveObject
+// ShaderManager::createFromFile (Graphics/Shader.hpp). Routes through script::DrawableObject's own
+// (already virtual) SetShader() - Mesh/Text override it themselves, every script::PrimitiveObject
 // descendant inherits the mRenderObject->material.shader-backed one, so no dynamic_cast needed.
 DNH_INTEROP_API void Dnh_Object_SetShader(int32_t handle, const char *pathUtf8);
 DNH_INTEROP_API void Dnh_Object_ResetShader(int32_t handle);
@@ -187,7 +187,7 @@ namespace danmakufu {
 Rc<Program> scriptMaterial(int32_t material);
 }
 
-// --- Tier 2: DxScriptPrimitiveObject-generic (Sprite2D/3D, Primitive2D/3D, SpriteList2D,
+// --- Tier 2: script::PrimitiveObject-generic (Sprite2D/3D, Primitive2D/3D, SpriteList2D,
 // ParticleList2D/3D, Trajectory3D - not Mesh or Text) ---
 DNH_INTEROP_API void Dnh_Object_SetTexture(int32_t handle, const char *pathUtf8);
 // LoadTextureInLoadThread: loads a texture file now and keeps it alive until it is unloaded, so sprites that use it later find it in the cache.
@@ -310,7 +310,7 @@ DNH_INTEROP_API void Dnh_Sprite3D_SetSourceDestRect(int32_t handle, float x, flo
 DNH_INTEROP_API void Dnh_Sprite3D_SetBillboard(int32_t handle, int32_t enable);
 
 // --- Tier 3: Primitive2D/3D (ObjPrim2D/ObjPrim3D) ---
-// DxScriptPrimitiveObject (the common base of 2D/3D) declares every vertex-editing method as a
+// script::PrimitiveObject (the common base of 2D/3D) declares every vertex-editing method as a
 // virtual with an identical signature on both sides, so - unlike ParticleList below - these
 // don't need a 2D/3D discriminator: resolving to that common base and calling through it is
 // enough for virtual dispatch to reach whichever concrete override actually owns the vertex

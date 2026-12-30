@@ -10,7 +10,7 @@ class StgPlayerObject;
 //	script created through the stage interop), hands out their ids and works them once per frame. Render order is
 //	collected from it by StgStageController::CollectRenderObjects().
 //****************************************************************************
-class StgObjectManager : public DxScriptObjectManager {
+class StgObjectManager : public script::ObjectManager {
   StgStageController *stageController_;
 
   Rc<StgPlayerObject> ptrObjPlayer_;

@@ -261,9 +261,9 @@ public:
 // A previous Asset-based Font/Font::Loader lived here, but had zero constructors
 // anywhere in the tree (not wired into any manager, no std::make_shared<Font> call site) and
 // its ctor silently discarded the size/style parameters it declared - entirely dead code,
-// removed rather than fixed in place. The real text path (Text/DxText.cpp) doesn't
+// removed rather than fixed in place. The real text path (Text/Text.cpp) doesn't
 // use it: TextRenderer caches glyph *textures*, and the open fonts separately via
-// TextRenderer::font (DxText.cpp), one SDL::Font per font file and size, shared by every Text.
+// TextRenderer::font (Text.cpp), one SDL::Font per font file and size, shared by every Text.
 //
 // If a Font asset type returns, its identity is (path, size, style), not just the path -
 // AssetManager<T>::getOrCreateFromFile(String key, const String &path, Args&&...) exists
@@ -273,7 +273,7 @@ public:
 //   getOrCreateFromFile<Font::Loader>(Font::key(path, size, style), path, size, style);
 //
 // SystemFont::GOTHIC/MINCHO below are what survives of the removed class -
-// TextRenderer::defaultFontPath (Text/DxText.cpp) genuinely uses GOTHIC as the default font. These are absolute OS
+// TextRenderer::defaultFontPath (Text/Text.cpp) genuinely uses GOTHIC as the default font. These are absolute OS
 // paths (e.g. C:\Windows\Fonts\meiryo.ttc), which Path::sanitize() rejects and FileManager
 // cannot resolve - system fonts are loaded directly (SDL::Font{path, size}), bypassing
 // FileManager entirely, same as TextRenderer::initializeSystemFonts presumably already does.

@@ -5,16 +5,16 @@
 #include "Objects/LegacyD3D.hpp"
 #include "Geometry/Shapes.hpp"
 
-namespace danmakufu {
+namespace danmakufu::script {
 //*******************************************************************
-// DxMath
+// ColorMath
 //*******************************************************************
 // Small shared helpers for the D3D9-shaped script-facing types (D3DCOLOR, the old LTRB DxRect
 // callers now ported to irect/rect) that don't have a natural home elsewhere. The old
 // ConstructRotationMatrix/MatrixApplyScaling/RotatePosFromXYZFactor/TransformVertex2D methods
 // here were dead code (zero callers) built on the deleted Vectorize:: SIMD helpers and the old
 // baked-VERTEX_TLX rendering path - removed rather than ported.
-class DxMath {
+class ColorMath {
 public:
   static u8color4 ARGBToColor(D3DCOLOR c);
   static D3DCOLOR ColorToARGB(u8color4 c);
@@ -41,4 +41,4 @@ public:
 
   static TextureFilter ToTextureFilter(D3DTEXTUREFILTERTYPE f);
 };
-} // namespace danmakufu
+} // namespace danmakufu::script

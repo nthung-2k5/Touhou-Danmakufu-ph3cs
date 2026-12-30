@@ -6,7 +6,7 @@
 #include "Stg/StgStageController.hpp"
 
 #include "Graphics/Texture.hpp"
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Input/Input.hpp"
 
 #include <charconv>
@@ -185,8 +185,8 @@ bool AnimationAsset::parse(const String &text, AnimationAsset &out, String *erro
 
 namespace {
 
-DxScriptSpriteObject2D *spriteOf(StgStageController &stage, const int32_t handle) {
-  auto *object = dynamic_cast<DxScriptSpriteObject2D *>(stage.GetMainObjectManager()->GetObjectPointer(handle));
+script::SpriteObject2D *spriteOf(StgStageController &stage, const int32_t handle) {
+  auto *object = dynamic_cast<script::SpriteObject2D *>(stage.GetMainObjectManager()->GetObjectPointer(handle));
   return object && !object->IsDeleted() ? object : nullptr;
 }
 
@@ -222,7 +222,7 @@ AnimatorList::Animator *AnimatorList::find(const int32_t handle) {
 }
 
 bool AnimatorList::attach(StgStageController &stage, const int32_t handle, const String &path) {
-  DxScriptSpriteObject2D *sprite = spriteOf(stage, handle);
+  script::SpriteObject2D *sprite = spriteOf(stage, handle);
   if (!sprite) return false;
 
   Rc<const AnimationAsset> asset;
@@ -285,7 +285,7 @@ void AnimatorList::work(StgStageController &stage) {
   std::erase_if(mAnimators, [&](const Animator &animator) { return spriteOf(stage, animator.handle) == nullptr; });
 
   for (Animator &animator : mAnimators) {
-    DxScriptSpriteObject2D *sprite = spriteOf(stage, animator.handle);
+    script::SpriteObject2D *sprite = spriteOf(stage, animator.handle);
     const AnimationAsset &asset = *animator.asset;
 
     double speed = 0, radians = 0; // the engine keeps angles in radians; the rules see degrees, as scripts do

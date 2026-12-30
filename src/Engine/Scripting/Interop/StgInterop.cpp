@@ -20,27 +20,27 @@ namespace {
 // The stage the scripts play on (null before the first initialize).
 StgStageController *currentStage() { return engine().scriptWorld().stage(); }
 
-DxScriptRenderObject *getStgObject(const int32_t handle) {
+script::DrawableObject *getStgObject(const int32_t handle) {
   StgStageController *stage = currentStage();
   if (!stage) return nullptr;
 
-  return dynamic_cast<DxScriptRenderObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
+  return dynamic_cast<script::DrawableObject *>(stage->GetMainObjectManager()->GetObjectPointer(handle));
 }
 
-DxScriptPrimitiveObject *getStgPrimitive(const int32_t handle) {
-  return dynamic_cast<DxScriptPrimitiveObject *>(getStgObject(handle));
+script::PrimitiveObject *getStgPrimitive(const int32_t handle) {
+  return dynamic_cast<script::PrimitiveObject *>(getStgObject(handle));
 }
 
-DxScriptSpriteObject2D *getStgSprite2D(const int32_t handle) {
-  return dynamic_cast<DxScriptSpriteObject2D *>(getStgObject(handle));
+script::SpriteObject2D *getStgSprite2D(const int32_t handle) {
+  return dynamic_cast<script::SpriteObject2D *>(getStgObject(handle));
 }
 
 StgPlayerObject *getStgPlayer(const int32_t handle) { return dynamic_cast<StgPlayerObject *>(getStgObject(handle)); }
 
-// StgMoveObject is a sibling of DxScriptRenderObject under multiple inheritance (StgShotObject/
+// StgMoveObject is a sibling of script::DrawableObject under multiple inheritance (StgShotObject/
 // StgItemObject/StgEnemyObject/StgPlayerObject all derive both), not a base of it - this needs
-// its own dynamic_cast straight from the DxScriptObjectBase pointer, not chained through
-// getStgObject()'s DxScriptRenderObject*.
+// its own dynamic_cast straight from the script::ObjectBase pointer, not chained through
+// getStgObject()'s script::DrawableObject*.
 StgMoveObject *getStgMoveObject(const int32_t handle) {
   StgStageController *stage = currentStage();
   if (!stage) return nullptr;
@@ -318,21 +318,21 @@ void Stg_Object_Delete(const int32_t handle) {
 }
 
 float Stg_Object_GetX(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   return obj ? obj->GetPosition().x : 0.f;
 }
 
 float Stg_Object_GetY(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   return obj ? obj->GetPosition().y : 0.f;
 }
 
 void Stg_Object_SetX(const int32_t handle, const float x) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetX(x);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetX(x);
 }
 
 void Stg_Object_SetY(const int32_t handle, const float y) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetY(y);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetY(y);
 }
 
 int32_t Stg_GetShotCountAll() {
@@ -362,7 +362,7 @@ void Stg_DeleteShotInCircle(
 }
 
 void Stg_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
-  DxScriptPrimitiveObject *obj = getStgPrimitive(handle);
+  script::PrimitiveObject *obj = getStgPrimitive(handle);
   if (!obj || !pathUtf8) return;
 
   const Rc<Texture> texture = TextureManager::instance().createFromFile(pathUtf8, true);
@@ -373,27 +373,27 @@ void Stg_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
 }
 
 void Stg_Object_SetAlpha(const int32_t handle, const int32_t alpha) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetAlpha(alpha);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetAlpha(alpha);
 }
 
 void Stg_Object_SetColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetColor(r, g, b);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetColor(r, g, b);
 }
 
 void Stg_Object_SetVisible(const int32_t handle, const int32_t visible) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetVisible(visible != 0);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetVisible(visible != 0);
 }
 
 void Stg_Object_SetScale(const int32_t handle, const float x, const float y) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetScale(vec3{x, y, 1.f});
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetScale(vec3{x, y, 1.f});
 }
 
 void Stg_Object_SetAngleZ(const int32_t handle, const float degrees) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetAngleZ(degrees);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetAngleZ(degrees);
 }
 
 int32_t Stg_Object_GetLooks(const int32_t handle, double *out) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   if (!obj || !out) return 0;
   const D3DCOLOR color = obj->GetColorARGB();
   const vec3 &scale = obj->GetScale();
@@ -420,17 +420,17 @@ void Stg_Shot_SetDeleteFrame(const int32_t handle, const int32_t frame) {
 }
 
 int32_t Stg_Object_GetType(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   return obj ? static_cast<int32_t>(obj->GetObjectType()) : static_cast<int32_t>(TypeObject::Invalid);
 }
 
 int32_t Stg_Object_GetExistFrame(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   return obj ? static_cast<int32_t>(obj->GetExistFrame()) : 0;
 }
 
 void Stg_Object_SetBlendMode(const int32_t handle, const int32_t mode) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetBlendType(static_cast<BlendMode>(mode));
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetBlendType(static_cast<BlendMode>(mode));
 }
 
 int32_t Stg_CreatePlayer() {
@@ -439,7 +439,7 @@ int32_t Stg_CreatePlayer() {
 }
 
 void Stg_Sprite_SetSourceRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject2D *sprite = getStgSprite2D(handle)) {
+  if (script::SpriteObject2D *sprite = getStgSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) {
       ptr->sourceRect(rect{x, y, w, h});
     }
@@ -447,7 +447,7 @@ void Stg_Sprite_SetSourceRect(const int32_t handle, const float x, const float y
 }
 
 void Stg_Sprite_SetDestRect(const int32_t handle, const float x, const float y, const float w, const float h) {
-  if (DxScriptSpriteObject2D *sprite = getStgSprite2D(handle)) {
+  if (script::SpriteObject2D *sprite = getStgSprite2D(handle)) {
     if (Sprite2D *ptr = sprite->GetSpritePointer()) ptr->destinationRect(rect{x, y, w, h});
   }
 }
@@ -1160,7 +1160,7 @@ void Stg_Player_SetRebirthPosition(const int32_t handle, const double x, const d
 }
 
 void Stg_Player_Kill(const int32_t handle) {
-  if (StgPlayerObject *player = getStgPlayer(handle)) player->KillSelf(ID_INVALID);
+  if (StgPlayerObject *player = getStgPlayer(handle)) player->KillSelf(script::ID_INVALID);
 }
 
 void Stg_Player_SetDownStateFrame(const int32_t handle, const int32_t frames) {
@@ -1639,7 +1639,7 @@ void Stg_SetStgFrame(const int32_t left, const int32_t top, const int32_t right,
 }
 
 int32_t Stg_Object_IsDeleted(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+  script::DrawableObject *obj = getStgObject(handle);
   return !obj || obj->IsDeleted() ? 1 : 0;
 }
 
@@ -2292,14 +2292,14 @@ void Stg_Item_SetPositionRounding(const int32_t handle, const int32_t enable) {
 
 namespace {
 // The stage object `handle` if it can be drawn with a shader of its own. A score number cannot: they are all drawn together.
-DxScriptRenderObject *shadableStgObject(const int32_t handle) {
-  DxScriptRenderObject *obj = getStgObject(handle);
+script::DrawableObject *shadableStgObject(const int32_t handle) {
+  script::DrawableObject *obj = getStgObject(handle);
   return dynamic_cast<StgItemObject_ScoreText *>(obj) ? nullptr : obj;
 }
 } // namespace
 
 int32_t Stg_Object_SetShader(const int32_t handle, const char *pathUtf8) {
-  DxScriptRenderObject *obj = shadableStgObject(handle);
+  script::DrawableObject *obj = shadableStgObject(handle);
   if (!obj) return 0;
   const Rc<Program> shader = objectShader(pathUtf8);
   if (!shader) return 0;
@@ -2308,7 +2308,7 @@ int32_t Stg_Object_SetShader(const int32_t handle, const char *pathUtf8) {
 }
 
 int32_t Stg_Object_SetMaterial(const int32_t handle, const int32_t material) {
-  DxScriptRenderObject *obj = shadableStgObject(handle);
+  script::DrawableObject *obj = shadableStgObject(handle);
   Rc<Program> program = scriptMaterial(material);
   if (!obj || !program) return 0;
   obj->SetShader(MOVE(program));
@@ -2316,7 +2316,7 @@ int32_t Stg_Object_SetMaterial(const int32_t handle, const int32_t material) {
 }
 
 void Stg_Object_ResetShader(const int32_t handle) {
-  if (DxScriptRenderObject *obj = getStgObject(handle)) obj->SetShader(nullptr);
+  if (script::DrawableObject *obj = getStgObject(handle)) obj->SetShader(nullptr);
 }
 
 double Stg_GetLastFrameUpdateMs() { return engine().fps().lastUpdateMs(); }

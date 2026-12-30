@@ -4,7 +4,7 @@
 // filter, primitive type). Only the *types and constants* survive - d3d9.h itself is no longer
 // included anywhere. The numeric values are D3D9's own, because scripts know them as the classic
 // constants (CULL_*, FILTER_*, PRIMITIVE_*).
-// Objects/DxObject.cpp converts them to the engine's CullMode/TextureFilter/PrimitiveType.
+// Objects/ScriptObject.cpp converts them to the engine's CullMode/TextureFilter/PrimitiveType.
 
 // NOLINTBEGIN(readability-identifier-naming, performance-enum-size)
 using D3DCOLOR = uint32_t;

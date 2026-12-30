@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Objects/DxObject.hpp"
+#include "Objects/ScriptObject.hpp"
 #include "Stg/StgCommon.hpp"
 #include "Stg/StgEvents.hpp"
 #include "Stg/StgIntersection.hpp"
 
-// DxScript*-family types (Objects/DxObject.hpp) live in namespace danmakufu - needed unqualified
+// DxScript*-family types (Objects/ScriptObject.hpp) live in namespace danmakufu - needed unqualified
 // below (StgShotObject's base class list etc.), same fix as StgItem.hpp/StgPlayer.hpp/StgEnemy.hpp.
 using namespace danmakufu;
 
@@ -289,7 +289,7 @@ struct StgShotPatternTransform {
 //*******************************************************************
 // StgShotObject
 //*******************************************************************
-class StgShotObject : public DxScriptShaderObject, public StgMoveObject, public StgIntersectionObject {
+class StgShotObject : public script::ShaderObject, public StgMoveObject, public StgIntersectionObject {
 protected:
   using TypeDelete = StgShotManager::TypeDelete;
 
@@ -460,7 +460,7 @@ public:
   StgShotObject(StgStageController *stageController);
   virtual ~StgShotObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual bool HasNormalRendering() { return false; }
 
@@ -487,12 +487,12 @@ public:
 
   virtual void SetX(float x) {
     position[0] = x;
-    DxScriptRenderObject::SetX(x);
+    script::DrawableObject::SetX(x);
   }
 
   virtual void SetY(float y) {
     position[1] = y;
-    DxScriptRenderObject::SetY(y);
+    script::DrawableObject::SetY(y);
   }
 
   virtual void SetColor(int r, int g, int b);
@@ -673,7 +673,7 @@ public:
   StgNormalShotObject(StgStageController *stageController);
   virtual ~StgNormalShotObject();
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Work();
   virtual void Render(BlendMode targetBlend);
@@ -721,7 +721,7 @@ protected:
 public:
   StgLaserObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void ClearShotObject() { ClearIntersectionRelativeTarget(); }
 
@@ -774,7 +774,7 @@ protected:
 public:
   StgLooseLaserObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Work();
   virtual void Render(BlendMode targetBlend);
@@ -815,7 +815,7 @@ protected:
 public:
   StgStraightLaserObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Work();
   virtual void Render(BlendMode targetBlend);
@@ -903,7 +903,7 @@ protected:
 public:
   StgCurveLaserObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Work();
   virtual void Render(BlendMode targetBlend);
@@ -925,7 +925,7 @@ public:
 //*******************************************************************
 // StgShotPatternGeneratorObject (ECL-style bullets firing)
 //*******************************************************************
-class StgShotPatternGeneratorObject : public DxScriptObjectBase, public StgObjectBase {
+class StgShotPatternGeneratorObject : public script::ObjectBase, public StgObjectBase {
 public:
   enum {
     PATTERN_TYPE_FAN = 0,
@@ -987,7 +987,7 @@ private:
 public:
   StgShotPatternGeneratorObject(StgStageController *stageController);
 
-  virtual void Clone(DxScriptObjectBase *src);
+  virtual void Clone(script::ObjectBase *src);
 
   virtual void Render() {}
 

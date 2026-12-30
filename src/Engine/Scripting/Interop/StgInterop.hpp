@@ -133,7 +133,7 @@ DNH_INTEROP_API void Stg_DeleteShotInCircle(
 );
 
 // Generic (any stage object handle) - same as DxScriptInterop.hpp's Dnh_Object_SetTexture
-// (dynamic_cast to DxScriptPrimitiveObject), just resolved through the stage's StgObjectManager
+// (dynamic_cast to script::PrimitiveObject), just resolved through the stage's StgObjectManager
 // instead of ScriptObjectRegistry.
 DNH_INTEROP_API void Stg_Object_SetTexture(int32_t handle, const char *pathUtf8);
 // How a stage object is drawn, the counterparts of Dnh_Object_SetAlpha/SetColor/SetVisible/SetBlendMode for the objects of the
@@ -157,7 +157,7 @@ DNH_INTEROP_API void Stg_Object_SetBlendMode(int32_t handle, int32_t mode); // d
 
 // --- Player (ObjPlayer) ---
 // Creates the stage's one player object (StgObjectManager::CreatePlayerObject()) -
-// StgPlayerObject is a DxScriptSpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/
+// StgPlayerObject is a script::SpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/
 // Stg_Sprite_SetDestRect below all work on its handle too, same as any other sprite-backed
 // object. Movement (arrow keys + slow-move) happens automatically every StgHarness::tick() via
 // StgStageController::Work() - Input::instance()'s key state, no interop call needed.
@@ -283,7 +283,7 @@ DNH_INTEROP_API double Stg_Object_GetSpeed(int32_t handle);
 // --- Enemy (ObjEnemy) ---
 // isBoss selects StgEnemyBossObject vs plain StgEnemyObject (only affects typeObject_/cloning
 // semantics - both use identical Work()/Intersect()/rendering). StgEnemyObject is a
-// DxScriptSpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/SetDestRect all work
+// script::SpriteObject2D, so Stg_Object_SetTexture/Stg_Sprite_SetSourceRect/SetDestRect all work
 // on its handle too. life_ defaults to 0 (matches the native ctor) - call Stg_Enemy_SetLife
 // right after creation. An enemy has no hitbox at all until a Stg_Enemy_AddCollider* call
 // gives it one - without one it moves/renders but never collides with anything.

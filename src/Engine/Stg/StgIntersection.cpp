@@ -452,8 +452,8 @@ void StgIntersectionObject::RegistIntersectionRelativeTarget(StgIntersectionMana
 }
 
 int StgIntersectionObject::GetDxScriptObjectID() {
-  int res = ID_INVALID;
-  DxScriptObjectBase *objBase = dynamic_cast<DxScriptObjectBase *>(this);
+  int res = script::ID_INVALID;
+  script::ObjectBase *objBase = dynamic_cast<script::ObjectBase *>(this);
   if (objBase) res = objBase->GetObjectID();
   return res;
 }
@@ -505,7 +505,7 @@ String StgIntersectionTarget::infoAsString() {
   if (obj_.expired()) {
     res += "NUL";
   } else {
-    auto dxObj = std::dynamic_pointer_cast<DxScriptObjectBase>(obj_.lock());
+    auto dxObj = std::dynamic_pointer_cast<script::ObjectBase>(obj_.lock());
 
     if (dxObj == nullptr)
       res += "UNKNOWN";

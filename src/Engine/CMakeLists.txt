@@ -98,13 +98,13 @@ add_library(DnhEngine STATIC
     Input/ReplayInputManager.cpp
     Input/ReplayInputManager.hpp
 
+    Objects/ColorMath.cpp
+    Objects/ColorMath.hpp
     Objects/DrawSequence.cpp
     Objects/DrawSequence.hpp
-    Objects/DxObject.cpp
-    Objects/DxObject.hpp
-    Objects/DxUtility.cpp
-    Objects/DxUtility.hpp
     Objects/LegacyD3D.hpp
+    Objects/ScriptObject.cpp
+    Objects/ScriptObject.hpp
 
     Scene/Label.cpp
     Scene/Label.hpp
@@ -185,9 +185,9 @@ add_library(DnhEngine STATIC
     Stg/StgStageController.cpp
     Stg/StgStageController.hpp
 
-    Text/DxText.cpp
-    Text/DxText.hpp
     Text/MarkupParser.hpp
+    Text/Text.cpp
+    Text/Text.hpp
 
     Utility/FpsController.cpp
     Utility/FpsController.hpp

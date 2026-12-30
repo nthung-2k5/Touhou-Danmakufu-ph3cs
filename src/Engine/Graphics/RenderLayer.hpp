@@ -28,7 +28,7 @@ enum class RenderLayer : u8 {
 //****************************************************************************
 // DrawKey
 //	Where an object goes among the others of its sub-layer: by `order` (a script's drawOrder; higher is in front), then by `rank`
-//	(see DrawSequence, which ranks the objects scripts make in the order they were made), then in the order they were queued. What the
+//	(see script::DrawSequence, which ranks the objects scripts make in the order they were made), then in the order they were queued. What the
 //	engine draws itself (bullets, items, enemies, the player ...) has no rank: in front of the script objects of order 0.
 //****************************************************************************
 struct DrawKey {
@@ -43,7 +43,7 @@ struct DrawKey {
 //****************************************************************************
 // SubLayer
 //	Layers subdivide into script-controlled draw order buckets, replacing the
-//	old per-priority object bucket (DxScriptObjectManager::RenderList). Default
+//	old per-priority object bucket (script::ObjectManager::RenderList). Default
 //	64 per layer, grown on demand.
 //****************************************************************************
 struct SubLayer {
@@ -51,7 +51,7 @@ struct SubLayer {
 
   // Forces every object drawn from this sub-layer to use this shader instead of its own
   // material.shader/default built-in shader, replacing the old per-priority-bucket shader
-  // binding (DxScriptObjectManager::SetShader(shader, min, max)). Null = no override.
+  // binding (script::ObjectManager::SetShader(shader, min, max)). Null = no override.
   Rc<Program> shaderOverride;
   bool visible{true};
   // What the running stage set instead, dropped when the stage ends: a package's own choice then counts again.

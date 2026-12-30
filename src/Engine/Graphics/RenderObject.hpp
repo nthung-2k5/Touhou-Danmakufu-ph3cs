@@ -15,7 +15,9 @@
 #include "Graphics/VertexBuffer.hpp"
 
 namespace danmakufu {
-class DxScriptRenderObject;
+namespace script {
+class DrawableObject;
+}
 
 //****************************************************************************
 // Transform
@@ -76,7 +78,7 @@ struct RenderContext {
 //****************************************************************************
 class RenderObject {
 protected:
-  DxScriptRenderObject *mParent{nullptr};
+  script::DrawableObject *mParent{nullptr};
 
 public:
   Transform transform;
@@ -134,7 +136,7 @@ public:
   // The matrix the object is drawn with (Sprite3D billboards bake the rest into their vertices)
   virtual mat4 modelMatrix() const { return transform.toMatrix(); }
 
-  void setParentReference(DxScriptRenderObject *obj) { mParent = obj; }
+  void setParentReference(script::DrawableObject *obj) { mParent = obj; }
 
 protected:
   // The built-in shader to fall back to when material.shader is unset.

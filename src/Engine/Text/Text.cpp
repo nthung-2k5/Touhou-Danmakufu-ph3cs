@@ -1,4 +1,4 @@
-#include "Text/DxText.hpp"
+#include "Text/Text.hpp"
 
 #include "Core/Functional.hpp"
 #include "Core/Log.hpp"
