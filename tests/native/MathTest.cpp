@@ -3,6 +3,8 @@
 
 #include "Core/Math.hpp"
 
+using namespace danmakufu;
+
 using doctest::Approx;
 
 TEST_CASE("math: normalizing float angles wraps into [0, full turn)") {

@@ -2,6 +2,8 @@
 
 #include "Core/Log.hpp"
 
+using namespace danmakufu;
+
 namespace {
 const char *sourceName(const GLenum source) {
   switch (source) {

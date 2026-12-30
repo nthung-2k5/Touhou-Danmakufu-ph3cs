@@ -5,6 +5,8 @@
 
 #include <numbers>
 
+using namespace danmakufu;
+
 namespace {
 SteerInput at(const double px, const double py, const double tx, const double ty) {
   return SteerInput{.player = {px, py}, .target = {tx, ty}, .speedFast = 4.0, .speedSlow = 1.5};

@@ -5,6 +5,7 @@
 #include <format>
 #include <fstream>
 
+namespace danmakufu {
 // A fresh, empty directory under the system temp dir, removed (with everything in it) on scope exit.
 class TempDir {
 public:
@@ -70,3 +71,4 @@ inline Vec<byte> repetitiveBytes(const size_t count) {
   for (size_t i = 0; i < count; ++i) data[i] = static_cast<byte>(phrase[i % phrase.size()]);
   return data;
 }
+} // namespace danmakufu

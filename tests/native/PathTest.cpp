@@ -4,6 +4,8 @@
 #include "Utility/Utility.hpp"
 #include "TestSupport.hpp"
 
+using namespace danmakufu;
+
 TEST_CASE("path: file name is the part after the last separator") {
   CHECK(Path::fileName("a/b/c.txt") == "c.txt");
   CHECK(Path::fileName("a\\b\\c.txt") == "c.txt");

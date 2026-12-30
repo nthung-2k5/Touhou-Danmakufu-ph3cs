@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace danmakufu {
 // Where the frame (source x source pixels) lands in a window and how it is filtered there. The aspect ratio is always kept:
 // what the window has left over is black bars.
 struct DisplayFit {
@@ -47,3 +48,4 @@ struct DisplayFit {
 [[nodiscard]] constexpr bool scalingUsesNearestSampler(const ScalingMode mode) {
   return mode == ScalingMode::NEAREST || mode == ScalingMode::INTEGER;
 }
+} // namespace danmakufu

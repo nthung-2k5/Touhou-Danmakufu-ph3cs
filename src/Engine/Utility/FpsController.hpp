@@ -2,9 +2,8 @@
 
 #include "Core/Time.hpp"
 
-struct DnhConfiguration;
-
 namespace danmakufu {
+struct DnhConfiguration;
 //*******************************************************************
 // FpsRegulator
 //*******************************************************************

@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 // What's so hard about a variable-length array, anyway? Just wrap a unique_ptr and forward the usual methods, right?
 template <typename T> class VLArray {
 public:
@@ -145,3 +146,4 @@ public:
 template <typename T> constexpr void swap(VLArray<T> &leftArray, VLArray<T> &rightArray) noexcept {
   leftArray.swap(rightArray);
 }
+} // namespace danmakufu

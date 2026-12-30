@@ -2,6 +2,7 @@
 #include "Core/Thread.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
+namespace danmakufu {
 struct FileEntryInfo {
   String path;
   String displayName;
@@ -89,3 +90,4 @@ public:
 
   String &getError() { return mErr; }
 };
+} // namespace danmakufu

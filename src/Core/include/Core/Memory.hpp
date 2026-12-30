@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 namespace memory {
 
 template <typename T>
@@ -53,3 +54,4 @@ constexpr Span<byte> asWritableBytes(String &str) noexcept {
   return {reinterpret_cast<byte *>(str.data()), str.size()};
 }
 } // namespace memory
+} // namespace danmakufu

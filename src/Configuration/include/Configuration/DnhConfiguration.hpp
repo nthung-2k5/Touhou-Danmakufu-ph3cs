@@ -7,6 +7,7 @@
 
 #include <glm/vec2.hpp>
 
+namespace danmakufu {
 struct DnhConfiguration final : Singleton<DnhConfiguration> {
 private:
   friend class Singleton;
@@ -91,3 +92,4 @@ public:
 
   glm::ivec2 windowSize() const;
 };
+} // namespace danmakufu

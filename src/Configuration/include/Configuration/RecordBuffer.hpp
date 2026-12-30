@@ -6,6 +6,7 @@
 #include "Core/IO.hpp"
 #include "Core/Stream.hpp"
 
+namespace danmakufu {
 class RecordBuffer;
 
 class RecordEntry final {
@@ -140,3 +141,4 @@ public:
   void setRecordAsRecordBuffer(const String &key, RecordBuffer &record);
   void setRecordAsByteBuffer(const String &key, MemoryStream &&buffer);
 };
+} // namespace danmakufu

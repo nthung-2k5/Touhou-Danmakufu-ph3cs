@@ -6,6 +6,7 @@
 
 #include <glm/vec2.hpp>
 
+namespace danmakufu {
 class Input final : public Singleton<Input> {
   friend class Singleton;
 
@@ -174,3 +175,4 @@ public:
   Rc<InputMapping> getVirtualKey(VirtualKey id);
   bool isTargetKeyCode(int16_t keyCode);
 };
+} // namespace danmakufu

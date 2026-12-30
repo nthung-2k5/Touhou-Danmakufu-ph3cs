@@ -4,6 +4,8 @@
 
 #include "Core/Path.hpp"
 
+using namespace danmakufu;
+
 namespace {
 // DnhConfiguration reads and writes config.dat next to the executable. For DnhTests that is the build
 // tree, not the game's folder. The singleton is process-wide, so every field a test changes is put back.

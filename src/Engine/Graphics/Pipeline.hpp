@@ -19,9 +19,9 @@ struct SamplerKey {
 
 template <> struct std::hash<danmakufu::SamplerKey> {
   size_t operator()(const danmakufu::SamplerKey &key) const noexcept {
-    return std::hash<u8>{}(static_cast<u8>(key.minFilter)) ^ (std::hash<u8>{}(static_cast<u8>(key.magFilter)) << 1) ^
-           (std::hash<u8>{}(static_cast<u8>(key.mipFilter)) << 2) ^
-           (std::hash<u8>{}(key.wrap ? 1 : 0) << 3);
+    return std::hash<uint8_t>{}(static_cast<uint8_t>(key.minFilter)) ^ (std::hash<uint8_t>{}(static_cast<uint8_t>(key.magFilter)) << 1) ^
+           (std::hash<uint8_t>{}(static_cast<uint8_t>(key.mipFilter)) << 2) ^
+           (std::hash<uint8_t>{}(key.wrap ? 1 : 0) << 3);
   }
 };
 

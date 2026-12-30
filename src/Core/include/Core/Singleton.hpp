@@ -2,6 +2,7 @@
 
 #include <type_traits>
 
+namespace danmakufu {
 // One instance of T for the whole process, made on first use. T must be final, so no subclass can make a second one.
 template <class T> class Singleton {
 protected:
@@ -24,3 +25,4 @@ public:
   Singleton(Singleton &&) = delete;
   Singleton &operator=(Singleton &&) = delete;
 };
+} // namespace danmakufu

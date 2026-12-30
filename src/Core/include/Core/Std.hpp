@@ -25,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+namespace danmakufu {
 //==============================================================================
 // Rust-style type aliases
 //==============================================================================
@@ -101,21 +102,26 @@ template <typename T> constexpr auto to_value(T val) {
   }
 }
 } // namespace
+} // namespace danmakufu
 
 namespace std {
-template <bool ExclusiveUpper = false, IntegralOrEnum T, IntegralOrEnum U, IntegralOrEnum V>
+template <bool ExclusiveUpper = false,
+          danmakufu::IntegralOrEnum T, danmakufu::IntegralOrEnum U, danmakufu::IntegralOrEnum V>
 constexpr bool is_between(T val, U low, V high) {
   if constexpr (ExclusiveUpper) {
-    return std::cmp_greater_equal(::to_value(val), ::to_value(low)) && std::cmp_less(::to_value(val), ::to_value(high));
+    return std::cmp_greater_equal(danmakufu::to_value(val), danmakufu::to_value(low)) &&
+           std::cmp_less(danmakufu::to_value(val), danmakufu::to_value(high));
   }
-  return std::cmp_greater_equal(::to_value(val), ::to_value(low)) &&
-         std::cmp_less_equal(::to_value(val), ::to_value(high));
+  return std::cmp_greater_equal(danmakufu::to_value(val), danmakufu::to_value(low)) &&
+         std::cmp_less_equal(danmakufu::to_value(val), danmakufu::to_value(high));
 }
 } // namespace std
 
+namespace danmakufu {
 // +e is a scoped enum's underlying value
 template <typename T>
   requires std::is_scoped_enum_v<T>
 constexpr auto operator+(T e) noexcept {
   return std::to_underlying(e);
 }
+} // namespace danmakufu

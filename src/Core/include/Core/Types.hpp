@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 enum class VirtualKey : int16_t {
   KEY_INVALID = -1,
 
@@ -111,3 +112,4 @@ enum class FileAccessLevel : uint8_t {
   GAME,    // reads and writes inside the game folder
   FULL,    // reads and writes anywhere the user can
 };
+} // namespace danmakufu

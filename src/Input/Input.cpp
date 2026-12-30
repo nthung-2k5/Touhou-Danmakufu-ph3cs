@@ -6,6 +6,8 @@
 #include "Core/Log.hpp"
 #include "Core/Steering.hpp"
 
+using namespace danmakufu;
+
 using namespace glm;
 
 Input::Input() {

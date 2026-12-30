@@ -2,10 +2,9 @@
 #include "Main/Application.hpp"
 #include "Windowing/Window.hpp"
 
+namespace danmakufu {
 enum class ScreenMode : uint8_t;
 struct DnhConfiguration;
-
-namespace danmakufu {
 class MainWindow final : public BaseWindow {
   friend class Graphics;
 

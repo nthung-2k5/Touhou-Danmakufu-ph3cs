@@ -5,6 +5,7 @@
 #include <atomic>
 #include <mutex>
 
+namespace danmakufu {
 using AtomicBool = std::atomic<bool>;
 using AtomicI32 = std::atomic<int32_t>;
 using AtomicU32 = std::atomic<uint32_t>;
@@ -20,3 +21,4 @@ using AtomicF64 = std::atomic<double>;
 // anywhere in this codebase.
 using Mutex = std::mutex;
 using Lock = std::scoped_lock<Mutex>;
+} // namespace danmakufu

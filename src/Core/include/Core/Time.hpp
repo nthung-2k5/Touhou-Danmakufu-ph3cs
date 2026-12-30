@@ -4,6 +4,7 @@
 
 #include <chrono>
 
+namespace danmakufu {
 namespace stdch = std::chrono;
 using Clock = stdch::steady_clock;
 
@@ -15,3 +16,4 @@ inline uint64_t monotonicNanoseconds() {
     std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()
   );
 }
+} // namespace danmakufu

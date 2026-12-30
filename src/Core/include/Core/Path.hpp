@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 class Path {
   static path_t getExecutablePathImpl();
 
@@ -182,3 +183,4 @@ public:
   // so the answer does not depend on directory order. None when some component does not exist at all.
   static Option<path_t> findIgnoringCase(const path_t &path);
 };
+} // namespace danmakufu

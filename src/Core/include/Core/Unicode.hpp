@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 // UTF-8 <-> wchar_t conversion without the platform APIs (MultiByteToWideChar & co).
 // `wchar_t` strings are UTF-16 code units where wchar_t is 16 bits (Windows) and UTF-32 code points
 // elsewhere. Malformed input becomes U+FFFD, like the Win32 conversions did.
@@ -126,3 +127,4 @@ inline std::wstring toWide(const Str utf8) {
   return out;
 }
 } // namespace Unicode
+} // namespace danmakufu

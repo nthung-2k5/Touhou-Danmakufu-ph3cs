@@ -15,6 +15,8 @@
 
 #include <memory>
 
+using namespace danmakufu;
+
 using namespace std::string_view_literals;
 using namespace glm;
 

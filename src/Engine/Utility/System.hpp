@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Time.hpp"
+
+namespace danmakufu {
 class System {
 public:
   static void testSIMDSupport();
@@ -60,3 +62,4 @@ public:
   };
   static Vec<FontFileFace> readFontFaces(Span<const u8> data);
 };
+} // namespace danmakufu

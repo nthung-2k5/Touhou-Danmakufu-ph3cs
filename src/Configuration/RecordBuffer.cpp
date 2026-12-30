@@ -3,6 +3,8 @@
 #include "Core/Functional.hpp"
 #include "Core/Memory.hpp"
 
+using namespace danmakufu;
+
 void RecordEntry::writeEntryRecord(BinaryWriter &writer) const { writer << mKey << mStream.getBuffer(); }
 
 void RecordEntry::readEntryRecord(BinaryReader &reader) {

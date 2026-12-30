@@ -2,6 +2,8 @@
 
 #include "Core/DisplayScaling.hpp"
 
+using namespace danmakufu;
+
 namespace {
 constexpr glm::ivec2 FRAME{640, 480};
 

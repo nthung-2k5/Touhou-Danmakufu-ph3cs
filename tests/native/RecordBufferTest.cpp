@@ -6,6 +6,8 @@
 
 #include <Version.hpp>
 
+using namespace danmakufu;
+
 namespace {
 constexpr uint32_t kVersion = DATA_VERSION_CONFIG;
 

@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+namespace danmakufu {
 // Hashes a String key so that a Str or a string literal finds an entry without building a String first
 struct string_hash {
   using is_transparent = void;
@@ -37,13 +38,15 @@ template <class T> using HashSet = std::unordered_set<T, typename detail::HashOf
 template <class T> using BTreeSet = std::set<T, std::less<>>;
 template <class T> using LinkedList = std::list<T>;
 template <size_t Size> using BitArray = std::bitset<Size>;
+} // namespace danmakufu
 
 namespace std {
 template <typename T> struct is_rc : std::false_type {};
-template <typename V> struct is_rc<Rc<V>> : std::true_type {};
+template <typename V> struct is_rc<std::shared_ptr<V>> : std::true_type {};
 template <typename T> inline constexpr bool is_rc_v = is_rc<T>::value;
 } // namespace std
 
+namespace danmakufu {
 // The value under key: the Rc itself (null when absent) for a map of Rc, otherwise an Option of a reference to it
 template <typename M, typename K> auto findOptional(M &map, const K &key) {
   auto it = map.find(key);
@@ -72,3 +75,4 @@ template <ranges::forward_range R, typename Predicate> auto findOptionalIf(R &ra
     return found ? Option<Ref<T>>{std::ref(*it)} : None;
   }
 }
+} // namespace danmakufu

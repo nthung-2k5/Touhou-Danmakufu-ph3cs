@@ -1,5 +1,6 @@
 #pragma once
 
+namespace danmakufu {
 // Xoroshiro256**
 class RandProvider {
 private:
@@ -35,3 +36,4 @@ public:
   double getReal();
   double getReal(double min, double max);
 };
+} // namespace danmakufu

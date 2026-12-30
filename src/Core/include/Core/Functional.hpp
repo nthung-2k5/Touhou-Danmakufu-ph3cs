@@ -4,6 +4,7 @@
 
 #include <functional>
 
+namespace danmakufu {
 template <class T> using Ref = std::reference_wrapper<T>;
 template <class T> using ConstRef = std::reference_wrapper<const T>;
 
@@ -15,3 +16,4 @@ template <typename R, typename... Args> using Func = std::function<R(Args...)>;
 template <class... Ts> struct overloaded : Ts... {
   using Ts::operator()...;
 };
+} // namespace danmakufu

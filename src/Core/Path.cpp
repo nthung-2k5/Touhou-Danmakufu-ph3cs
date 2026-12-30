@@ -9,6 +9,8 @@
 #include <unistd.h>
 #endif
 
+using namespace danmakufu;
+
 path_t Path::getExecutablePathImpl() {
 #ifdef _WIN32
   Array<wchar_t, MAX_PATH> buffer;

@@ -7,6 +7,7 @@
 #include "Configuration/DnhConfiguration.hpp"
 #include "Windowing/ImGuiWindow.hpp"
 
+namespace danmakufu {
 class Panel;
 class OptionPanel;
 
@@ -157,3 +158,4 @@ public:
 
   String getExecutablePath() { return mExecutablePath; }
 };
+} // namespace danmakufu

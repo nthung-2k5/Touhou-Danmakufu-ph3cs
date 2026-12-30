@@ -1,5 +1,7 @@
 #include "Utility/RandProvider.hpp"
 
+using namespace danmakufu;
+
 inline uint64_t RandProvider::rotl(const uint64_t u, const size_t x) { return u << x | u >> (64U - x); }
 
 inline uint64_t RandProvider::rotr(const uint64_t u, const size_t x) { return u >> x | u << (64U - x); }

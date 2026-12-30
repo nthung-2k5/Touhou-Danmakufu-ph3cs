@@ -5,6 +5,7 @@
 
 #include <cmath>
 
+namespace danmakufu {
 // Mouse control of the player: the mouse never moves the player itself, it only presses the arrow keys for it (and Slow, Bomb), so the
 // player walks to the cursor at its own speed and a replay of the keys is a replay of the mouse.
 
@@ -56,3 +57,4 @@ inline constexpr double STEER_AUTO_SLOW_STEPS = 4.0;
   if (heldBefore && real == KeyState::KEY_FREE) return KeyState::KEY_PULL;
   return real;
 }
+} // namespace danmakufu

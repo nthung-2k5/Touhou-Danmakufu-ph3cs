@@ -2,6 +2,7 @@
 
 #include <ctre.hpp>
 
+namespace danmakufu {
 enum class NodeType : u8 { Text, Tag };
 
 struct MarkupNode {
@@ -96,3 +97,4 @@ private:
     return node;
   }
 };
+} // namespace danmakufu

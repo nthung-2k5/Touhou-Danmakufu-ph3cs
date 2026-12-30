@@ -4,9 +4,8 @@
 
 #include <cassert>
 
-struct DnhConfiguration;
-
 namespace danmakufu {
+struct DnhConfiguration;
 class FileManager;
 class FpsController;
 class FrameRenderer;

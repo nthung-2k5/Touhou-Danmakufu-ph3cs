@@ -1,6 +1,7 @@
 #pragma once
 #include "Exception.hpp"
 
+namespace danmakufu {
 enum class SeekOrigin : uint8_t { Begin, Current, End };
 
 // --- Base Stream Interface ---
@@ -321,3 +322,4 @@ inline bool IsDirectory(const String &path) {
   return fs::is_directory(path, ec);
 }
 } // namespace File
+} // namespace danmakufu

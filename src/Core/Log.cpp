@@ -4,6 +4,8 @@
 #include <quill/Frontend.h>
 #include <quill/sinks/ConsoleSink.h>
 
+using namespace danmakufu;
+
 quill::Logger *Log::instance() {
   static quill::Logger *logger = nullptr;
   if (logger) return logger;

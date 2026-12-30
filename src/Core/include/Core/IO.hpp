@@ -5,6 +5,7 @@
 #include "Memory.hpp"
 #include "Stream.hpp"
 
+namespace danmakufu {
 template <std::unsigned_integral T> constexpr auto leb128_size(T value) noexcept {
   return value == 0 ? 1 : (std::bit_width(value) + 6) / 7;
 }
@@ -136,3 +137,4 @@ public:
     return *this;
   }
 };
+} // namespace danmakufu

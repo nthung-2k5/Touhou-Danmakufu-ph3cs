@@ -290,6 +290,3 @@ static constexpr auto MINCHO = "/usr/share/fonts/truetype/noto/NotoSerifCJK-Regu
 #endif
 } // namespace SystemFont
 } // namespace danmakufu
-
-// The legacy gameplay/script code (Objects/, Stg/) reaches everything in danmakufu:: unqualified.
-using namespace danmakufu;

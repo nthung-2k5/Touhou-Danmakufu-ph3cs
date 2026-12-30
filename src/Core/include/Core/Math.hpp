@@ -21,6 +21,7 @@ inline constexpr double tau = pi * 2;
 template <typename _Tp> inline constexpr _Tp tau_v = pi_v<_Tp> * 2;
 } // namespace std::numbers
 
+namespace danmakufu {
 // NOLINTBEGIN(readability-identifier-naming)
 namespace Math {
 //--------------------------------------------------------------------------
@@ -490,6 +491,7 @@ template <std::floating_point L = float> constexpr FuncLerpDiff<L> GetFuncDiffer
 }
 }; // namespace Lerp
 } // namespace Math
+} // namespace danmakufu
 
 namespace glm {
 
@@ -629,20 +631,20 @@ using drect = trect<double>;
 using irect = trect<int>;
 using urect = trect<unsigned int>;
 
-using i8rect = trect<i8>;
-using u8rect = trect<u8>;
-using i16rect = trect<i16>;
-using u16rect = trect<u16>;
-using i32rect = trect<i32>;
-using u32rect = trect<u32>;
-using i64rect = trect<i64>;
-using u64rect = trect<u64>;
+using i8rect = trect<int8_t>;
+using u8rect = trect<uint8_t>;
+using i16rect = trect<int16_t>;
+using u16rect = trect<uint16_t>;
+using i32rect = trect<int32_t>;
+using u32rect = trect<uint32_t>;
+using i64rect = trect<int64_t>;
+using u64rect = trect<uint64_t>;
 
 // --- 1. Concepts & Traits ---
 // Restrict to the requested floating point and unsigned integer types
 template <typename T>
-concept ColorComponent = std::same_as<T, float> || std::same_as<T, double> || std::same_as<T, u8> ||
-                         std::same_as<T, u16>;
+concept ColorComponent = std::same_as<T, float> || std::same_as<T, double> || std::same_as<T, uint8_t> ||
+                         std::same_as<T, uint16_t>;
 
 template <ColorComponent T> [[nodiscard]] consteval T color_max_value() noexcept {
   if constexpr (std::floating_point<T>)
@@ -657,7 +659,7 @@ template <ColorComponent Dst, ColorComponent Src> [[nodiscard]] constexpr Dst co
   } else if constexpr (std::floating_point<Dst> && std::floating_point<Src>) {
     return static_cast<Dst>(c);
   } else if constexpr (std::integral<Dst> && std::integral<Src>) {
-    // Precise scaling between u8 and u16
+    // Precise scaling between uint8_t and uint16_t
     if constexpr (sizeof(Dst) > sizeof(Src))
       return static_cast<Dst>(c) * 257;
     else
@@ -837,17 +839,18 @@ template <length_t L, ColorComponent T, qualifier Q>
 // 3-Component (RGB)
 using color3 = tcolor<3, f32>;
 using dcolor3 = tcolor<3, f64>;
-using u8color3 = tcolor<3, u8>;
-using u16color3 = tcolor<3, u16>;
+using u8color3 = tcolor<3, uint8_t>;
+using u16color3 = tcolor<3, uint16_t>;
 
 // 4-Component (RGBA)
 using color4 = tcolor<4, f32>;
 using dcolor4 = tcolor<4, f64>;
-using u8color4 = tcolor<4, u8>;
-using u16color4 = tcolor<4, u16>;
+using u8color4 = tcolor<4, uint8_t>;
+using u16color4 = tcolor<4, uint16_t>;
 
 } // namespace glm
 
+namespace danmakufu {
 using glm::ivec2;
 using glm::uvec2;
 
@@ -870,3 +873,4 @@ using glm::u8color4;
 // using namespace glm;
 
 // NOLINTEND(readability-identifier-naming)
+} // namespace danmakufu
