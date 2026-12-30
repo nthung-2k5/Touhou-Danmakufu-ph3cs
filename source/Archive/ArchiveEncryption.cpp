@@ -7,11 +7,18 @@ using namespace danmakufu;
 bool ArchiveEncryption::init() {
   static_assert(ARCHIVE_SALT_SIZE == crypto_pwhash_SALTBYTES, "ARCHIVE_SALT_SIZE must match crypto_pwhash salt size");
   static_assert(
-    ARCHIVE_NONCE_SIZE == crypto_secretbox_NONCEBYTES, "ARCHIVE_NONCE_SIZE must match crypto_secretbox nonce size"
+    ARCHIVE_NONCE_SIZE == crypto_aead_xchacha20poly1305_ietf_NPUBBYTES,
+    "ARCHIVE_NONCE_SIZE must match XChaCha20-Poly1305 nonce size"
   );
-  static_assert(ARCHIVE_KEY_SIZE == crypto_secretbox_KEYBYTES, "ARCHIVE_KEY_SIZE must be crypto_secretbox key size");
+  static_assert(
+    ARCHIVE_KEY_SIZE == crypto_aead_xchacha20poly1305_ietf_KEYBYTES,
+    "ARCHIVE_KEY_SIZE must be XChaCha20-Poly1305 key size"
+  );
   static_assert(ARCHIVE_KEY_SIZE == crypto_kdf_KEYBYTES, "ARCHIVE_KEY_SIZE must be crypto_kdf key size");
-  static_assert(ARCHIVE_MAC_SIZE == crypto_secretbox_MACBYTES, "ARCHIVE_MAC_SIZE must match crypto_secretbox MAC size");
+  static_assert(
+    ARCHIVE_MAC_SIZE == crypto_aead_xchacha20poly1305_ietf_ABYTES,
+    "ARCHIVE_MAC_SIZE must match XChaCha20-Poly1305 MAC size"
+  );
 
   return sodium_init() >= 0;
 }
@@ -47,11 +54,15 @@ void ArchiveEncryption::generateSalt(Span<byte, ARCHIVE_SALT_SIZE> salt) { rando
 bool ArchiveEncryption::encrypt(
   Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce, const ReadOnlySpan<byte> key
 ) {
-  return crypto_secretbox_easy(dst.data(), src.data(), src.size(), nonce.data(), key.data()) == 0;
+  return crypto_aead_xchacha20poly1305_ietf_encrypt(
+           dst.data(), nullptr, src.data(), src.size(), nullptr, 0, nullptr, nonce.data(), key.data()
+         ) == 0;
 }
 
 bool ArchiveEncryption::decrypt(
   Span<byte> dst, const ReadOnlySpan<byte> src, const ReadOnlySpan<byte> nonce, const ReadOnlySpan<byte> key
 ) {
-  return crypto_secretbox_open_easy(dst.data(), src.data(), src.size(), nonce.data(), key.data()) == 0;
+  return crypto_aead_xchacha20poly1305_ietf_decrypt(
+           dst.data(), nullptr, nullptr, src.data(), src.size(), nullptr, 0, nonce.data(), key.data()
+         ) == 0;
 }

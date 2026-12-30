@@ -2,6 +2,7 @@
 
 #include "Core/Time.hpp"
 
+#include "Archive/ArchiveEncryption.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/Path.hpp"
 #include "File/FileManager.hpp"
@@ -200,6 +201,12 @@ bool Application::initialize() {
   window = new MainWindow(*this, config);
   if (!window->isInitialized()) {
     DNH_LOG_ERROR("Failed to initialize main window.");
+    return false;
+  }
+
+  // libsodium, before the engine opens the package's archives
+  if (!ArchiveEncryption::init()) {
+    DNH_LOG_ERROR("Failed to initialize the archive encryption library.");
     return false;
   }
 
