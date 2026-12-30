@@ -284,3 +284,13 @@ public IEnumerable<Yield> Run()
 ```
 
 Runs the whole fight; ends once every step has been played and all their tasks have finished.
+
+<a id="bossscene-settimer"></a>
+
+### SetTimer
+
+```csharp
+public void SetTimer(int frames)
+```
+
+ObjEnemyBossScene_SetSpellTimer: sets what is left of the active step's time, in frames. More than the step began with does not raise the bonus above the full one.

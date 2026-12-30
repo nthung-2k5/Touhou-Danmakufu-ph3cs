@@ -46,8 +46,8 @@ export type BossStep = {
 export type BossScene = {
   --- Adds a step to group `group` (0-based). The steps of a group are played one after the other, then the next group.
   add: (self: BossScene, group: number, step: BossStep) -> (),
-  --- fn is called when: "spellStarted" a spell card begins; "spellGained" one was captured (the argument is the bonus); "stepEnded"
-  --- the active step ended and the next one is about to start.
+  --- fn is called when: "spellStarted" a spell card begins; "timeout" the timer ran out (the bosses' life has just been set to 0);
+  --- "spellGained" a spell card was captured (the argument is the bonus); "stepEnded" the active step ended and the next one is about to start.
   connect: (self: BossScene, event: string, fn: (...any) -> ()) -> (),
   disconnect: (self: BossScene, event: string, fn: (...any) -> ()) -> (),
   isActive: (self: BossScene) -> boolean,

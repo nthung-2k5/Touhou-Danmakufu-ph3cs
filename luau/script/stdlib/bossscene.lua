@@ -95,7 +95,7 @@ function BossScene.new()
     _active = nil,
     _group = 0,
     _index = -1,
-    _listeners = { spellStarted = {}, spellGained = {}, stepEnded = {} },
+    _listeners = { spellStarted = {}, timeout = {}, spellGained = {}, stepEnded = {} },
     results = {},      -- one per step that has ended, in order: { step, spell, captured, bonus } (see BossScene.fight)
   }, BossScene)
 end
@@ -110,7 +110,8 @@ function BossScene.fight(steps)
   return scene.results
 end
 
--- fn is called when: "spellStarted" a spell card begins; "spellGained" one was captured (the argument is the bonus, already added
+-- fn is called when: "spellStarted" a spell card begins; "timeout" the timer ran out (the bosses' life has just been set to 0, and a
+-- durable spell can still be captured: "spellGained" follows in the same frame); "spellGained" one was captured (the argument is the bonus, already added
 -- to the score); "stepEnded" the active step ended and the next one is about to start.
 function BossScene:connect(event, fn)
   local list = self._listeners[event]
@@ -334,6 +335,7 @@ function BossScene:_work()
   if zeroTimer or endLastSpell then
     for _, boss in ipairs(current.bosses) do boss.life = 0 end
   end
+  if zeroTimer then self:_emit("timeout") end
 
   local ready
   if current.step.requireAllDown then

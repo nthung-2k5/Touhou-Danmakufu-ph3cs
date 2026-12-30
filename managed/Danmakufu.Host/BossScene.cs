@@ -101,6 +101,7 @@ public abstract class BossStep : DanmakufuScript
 public sealed class BossScene
 {
     private const int StandardFps = 60;
+    private const int MaxReadyFrames = 10 * StandardFps;
 
     // Debug aid for trying fights hands-off: DNH_BOSS_LIFE=0.02 scales every boss's life.
     private static readonly double DebugLifeScale =
@@ -123,6 +124,7 @@ public sealed class BossScene
         public bool RanOut; // the timer reached 0
         public bool Spell;
         public bool ReadyNext;
+        public int ReadyFrames; // since ReadyNext
         public int ShootdownsAtStart;
         public int BombsAtStart;
     }
@@ -196,6 +198,15 @@ public sealed class BossScene
 
     /// <summary>Whole seconds left (INFO_TIMER).</summary>
     public int TimerSeconds => TimerFrames / StandardFps;
+
+    /// <summary>
+    /// ObjEnemyBossScene_SetSpellTimer: sets what is left of the active step's time, in frames. More than the step began with does not
+    /// raise the bonus above the full one.
+    /// </summary>
+    public void SetTimer(int frames)
+    {
+        if (_active is not null) _active.Timer = frames;
+    }
 
     /// <summary>Whether the active step's time is up. Never true for a step without a time limit.</summary>
     public bool IsTimedOut => _active is { Timer: <= 0 } active && (active.OriginalTimer > 0 || active.RanOut);
@@ -304,7 +315,16 @@ public sealed class BossScene
 
         if (cur.ReadyNext)
         {
-            // Wait until the step's script has removed its bosses, then start the next one.
+            // Wait until the step's script has removed its bosses, then start the next one. A script that has failed (an exception in its
+            // end sequence) would never remove them and the fight would stand still for good: after ten seconds they are removed here.
+            if (++cur.ReadyFrames > MaxReadyFrames)
+            {
+                foreach (Enemy boss in cur.Bosses.Where(b => !b.IsDeleted))
+                {
+                    ScriptLog.Warning($"{cur.Step.GetType().Name} did not remove its boss in ten seconds: removing it");
+                    boss.Delete();
+                }
+            }
             if (cur.Bosses.All(b => b.IsDeleted) && !NextStep()) IsDeleted = true;
             return;
         }

@@ -32,7 +32,8 @@ A step is one attack. The scene makes the boss, asks the step for its values and
 1. State the life and the time limit in seconds.
 2. In `Initialize` / `initialize`, start the tasks that belong to the boss.
 3. In the main loop, wait until the boss is down.
-4. **Delete the boss and close the script.** The fight goes on to the next step only once the boss is deleted.
+4. **Delete the boss and close the script.** The fight goes on to the next step only once the boss is deleted. Ten seconds after it is down the
+   scene deletes it itself and warns in the log, so that a script that failed does not stop the fight.
 
 C#:
 
@@ -145,6 +146,7 @@ local SecondSpell = BossStep.define({ spell = true, life = 300, timer = 40, bonu
 - **The bonus shrinks with the clock.** Half the time left gives half of it. A durable spell (`IsDurable` / `durable = true`) keeps it whole, and can be
   captured by lasting until the timer runs out.
 - Without a time limit the bonus stays whole.
+- To change the time that is left, call `Scene.SetTimer(frames)` / `self.scene:setTimer(frames)`.
 - To begin the spell only once the boss is in place, leave `IsSpell` out and call `StartSpell()` / `self:startSpell()` then.
 - A last spell (`IsLastSpell` / `lastSpell = true`) ends when the player goes down. That still costs a life, unless the step says otherwise in its
   `Initialize` / `initialize`. The player goes down and comes back as always:
@@ -243,6 +245,7 @@ local Talkative = BossStep.define({ spell = true, timer = 30 })
 
 function Talkative:initialize()
   self.scene:connect("spellStarted", function() print("spell") end)
+  self.scene:connect("timeout", function() print("time up") end)
   self.scene:connect("spellGained", function(bonus) print("captured", bonus) end)
   self.scene:connect("stepEnded", function() print("over") end)
 end
@@ -252,8 +255,6 @@ end
 BossScene scene = BossScene.Current!;
 scene.SpellGained += amount => Console.WriteLine($"captured: {amount}");
 ```
-
-Luau has no timeout callback. When `boss.defeated` is done, no captured spell and a timer at 0 tell the same.
 
 The end of a step is not reported if the whole stage is stopped in the middle of it.
 

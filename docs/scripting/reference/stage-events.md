@@ -57,7 +57,7 @@ These belong to a [boss step](../guides/boss-fights.md), not to the stage.
 | C# method of `BossStep` | Luau, `self.scene:connect(name, f)` | Old event | When |
 | --- | --- | --- | --- |
 | `OnSpellStarted()` | `"spellStarted"` | `EV_START_BOSS_SPELL` | the step becomes a spell card: right after `Initialize`, or inside `StartSpell()` |
-| `OnTimeout()` | | `EV_TIMEOUT` | the timer ran out; the bosses' life has just been set to 0 |
+| `OnTimeout()` | `"timeout"` | `EV_TIMEOUT` | the timer ran out; the bosses' life has just been set to 0 |
 | `OnSpellGained(bonus)` | `"spellGained"` | `EV_GAIN_SPELL` | the spell card is captured; the bonus is already in the score |
 | `OnStepEnded()` | `"stepEnded"` | `EV_END_BOSS_STEP` | the bosses are deleted; not called if the stage is stopped mid-step |
 
