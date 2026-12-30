@@ -21,8 +21,9 @@ Written 2026-12-30 against `6aa4cdc6` on `develop`. Line numbers are of that com
 | [6](#stage-6-remove-the-include-cycles) | include cycles | no |
 | [7](#stage-7-the-script-api) | script API: C# namespace, folders, `@std` groups | **yes: every script** |
 | [8](#stage-8-rename-the-executable) | executable name | yes: small edits in the five sibling games |
+| [9](#stage-9-the-pitchfork-layout) | the Pitchfork Layout: one include root, `data/`, `extras/` | no |
 
-Stages 7 and 8 are the only ones that break scripts. They come last and together, so the games are migrated once.
+Stages 7 and 8 are the only ones that break scripts. They come together, so the games are migrated once, after stage 9.
 
 Stages run in order. Each is one or more commits, and each commit builds and passes the [checks](#checks).
 
@@ -409,6 +410,72 @@ In this repository: `DNH_EXECUTOR_NAME` in `CMakeLists.txt`, `DanmakufuEngineNam
 In ReMPP, ReRSS, ReBoSM, ReHSoB and ReSoHW: `processName` in `.vscode/launch.json`, plus comments in the project file and `README.md`. **None of those folders is a git repository**, so copy them before editing.
 
 **NuGet trap:** the engine name and the API are inside the `Danmakufu.Sdk` and `Danmakufu.Host` packages, and NuGet keeps using its cached copy of a version it has seen. After building, delete `danmakufu.sdk/1.0.0` and `danmakufu.host/1.0.0` from the global packages folder and run `dotnet build-server shutdown`, or the games build against the old API and look for the old executable.
+
+## Stage 9: the Pitchfork Layout
+
+Added while the plan was carried out. The repository follows the [Pitchfork Layout](https://github.com/vector-of-bool/pitchfork) (PFL, the WG21 proposal "cxx-pflR1"). It replaces recommendation 2 above ("`managed/` stays where it is") and the `include/` folders that stage 2 kept.
+
+### What the layout asks for, and the choices made
+
+| Rule of the layout | Here |
+| --- | --- |
+| `src/` with *merged* headers, or `src/` and `include/`, or `libs/` | `src/`, merged: a header sits beside its source. Nothing outside the repository compiles against the C++ code, so it has no public headers, and `libs/` would exclude `src/`. |
+| Folders follow namespaces, starting with the outermost | `src/danmakufu/`; `danmakufu::stage` is in `src/danmakufu/stage/` |
+| No source file directly in `src/`; no other files below it | the `CMakeLists.txt` files below `src/` become `src/CMakeLists.txt` and `src/<library>.cmake` |
+| Only the named folders in the root | see the next table |
+| `LICENSE` is plain text | `LICENSE.md` becomes `LICENSE` |
+| Tests can be turned off | `DNH_BUILD_TESTS` does this already |
+| Language bindings are a submodule in `extras/` | `managed/` becomes `extras/dotnet/` |
+
+### The root
+
+| Now | Then |
+| --- | --- |
+| `game/` | `data/game/` |
+| `managed/Danmakufu.{Host,Sdk,Analyzers,Analyzers.CodeFixes,ApiReference}` | `extras/dotnet/src/` |
+| `managed/*.Tests` | `extras/dotnet/tests/` |
+| `managed/Samples` | `extras/dotnet/examples/` |
+| `managed/Templates` | `extras/dotnet/data/templates/` |
+| `managed/Danmakufu.slnx`, `Danmakufu.Version.props` | `extras/dotnet/` |
+| `cmake/` | `tools/cmake/` |
+| `vcpkg-ports/`, `vcpkg-triplets/` | `tools/vcpkg/ports/`, `tools/vcpkg/triplets/` |
+| `Version.hpp.in`, `DnhExecutor.rc.in` | the root of `src/` |
+| the executable's icon | `data/icons/` |
+| `docs/`, `tests/`, `tools/`, `external/`, `build/` | unchanged |
+
+The sample stages in `game/script` stay with the game folder: they are shipped in it, and `.luaurc` finds the types beside them.
+
+### `src/danmakufu/`
+
+| Now | Then |
+| --- | --- |
+| `src/Core`, `Archive`, `Configuration`, `Input`, `Windowing`, `Main` (sources and `include/<Name>/`) | `core/`, `archive/`, `configuration/`, `input/`, `windowing/`, `main/` |
+| `src/ScriptCore`, `src/ScriptLuau` | `script_core/`, `luau/` |
+| `src/BulletProgram` (`danmakufu::bullet`) | `bullet/` |
+| `src/Apps/{Executor,Config,Archiver}` | `apps/executor/`, `apps/config/`, `apps/archiver/` |
+| `src/Engine/Stage`, `Geometry` | `stage/`, `geometry/`: their namespaces |
+| `src/Engine/Objects` (`danmakufu::script`) | `script/` |
+| `src/Engine/Scripting/Interop` (`danmakufu::interop`) | `interop/` |
+| the other folders of `src/Engine` | the same name in lower case: `graphics/`, `text/`, `audio/`, `assets/`, `file/`, `scene/`, `scripting/`, `utility/`, `debug_ui/` |
+| files directly in `src/Engine` | `src/danmakufu/` |
+
+`src/Engine/Input` and `src/Input` meet in `input/`; so would two files of one name, so the script that moves them stops on a collision. File names stay as they are.
+
+Every include of our own is written from `src/`: `#include "danmakufu/stage/StageController.hpp"`. `src/` is the only include folder of our own targets.
+
+### Where it does not follow the layout
+
+- Several libraries share the one source tree (PFL recommends one per tree). They exist to keep the tests' link small and have no users of their own; `libs/` would be the alternative and needs one `src/` for each.
+- Some folders are finer than the namespaces: `graphics/` and `text/` declare in `danmakufu`, not in a namespace of their own. Renaming those namespaces would touch every line that uses them for no gain.
+
+### Order and traps
+
+1. `src/`, in one commit: every include changes with the moves.
+2. `managed/` to `extras/dotnet/`: relative paths in the project files, `Danmakufu.slnx`, `ApiReferenceGenerator.FindRepoRoot`, the analyzer tests, CMake, CI.
+3. `game/` to `data/game/`: `GameFolder.cmake`, tests, tools, CI, the documentation's links. **The shipped folder does not change**, only where it is copied from.
+4. `cmake/`, vcpkg folders, `LICENSE`, icon. The CI cache key and `vcpkg-configuration.json` name the vcpkg folders; a changed path may make vcpkg check every package again.
+
+Case matters on Linux: `git mv Core core` needs a real move on Windows, and a wrong-case include only fails in CI. `tools/check_includes.py` therefore also fails on an include whose case differs from the file's.
 
 ## Checks
 
