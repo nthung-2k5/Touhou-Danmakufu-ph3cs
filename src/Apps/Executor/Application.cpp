@@ -11,7 +11,7 @@
 #include "MainWindow.hpp"
 #include "Utility/System.hpp"
 
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Text/GlyphAtlas.hpp"

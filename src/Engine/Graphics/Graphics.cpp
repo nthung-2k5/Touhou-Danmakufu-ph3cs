@@ -9,7 +9,7 @@
 #include "DebugUi/SystemPanel.hpp"
 #include "Graphics/Texture.hpp"
 
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Configuration/DnhConfiguration.hpp"
 #include "Core/DisplayScaling.hpp"
 #include "Core/Exception.hpp"

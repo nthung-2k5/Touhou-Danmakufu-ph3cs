@@ -21,6 +21,8 @@ add_library(DnhEngine STATIC
     ${DNH_BUILTIN_SHADER_HEADER}
 
     # <files>
+    AssetRegistry.cpp
+    AssetRegistry.hpp
     Engine.cpp
     Engine.hpp
     MainWindow.cpp
@@ -29,8 +31,6 @@ add_library(DnhEngine STATIC
     Assets/Asset.hpp
     Assets/AssetLoader.hpp
     Assets/AssetManager.hpp
-    Assets/AssetRegistry.cpp
-    Assets/AssetRegistry.hpp
     Assets/PreloadList.hpp
 
     Audio/Audio.cpp

@@ -1,7 +1,7 @@
 #include "Graphics/Mesh.hpp"
 
 #include "Utility/ScriptPath.hpp"
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Core/Stream.hpp"
 #include "File/FileManager.hpp"

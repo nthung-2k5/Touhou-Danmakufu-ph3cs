@@ -1,4 +1,4 @@
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"

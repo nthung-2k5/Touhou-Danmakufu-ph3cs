@@ -9,7 +9,7 @@
 
 #include "Core/Log.hpp"
 
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Graphics/Graphics.hpp"
 #include "shaders/Builtin.hpp"
 

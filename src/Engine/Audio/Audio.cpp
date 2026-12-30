@@ -3,7 +3,7 @@
 #include "Core/Sync.hpp"
 #include "Core/Time.hpp"
 
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Core/Path.hpp"
 

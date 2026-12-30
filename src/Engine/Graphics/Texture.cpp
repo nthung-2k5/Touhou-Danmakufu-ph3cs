@@ -2,7 +2,7 @@
 
 #include "Core/Sync.hpp"
 
-#include "Assets/AssetRegistry.hpp"
+#include "AssetRegistry.hpp"
 #include "Graphics/Graphics.hpp"
 
 #include "Engine.hpp"
