@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Where a draw layer is drawn; the spaces are drawn in this order.</summary>
 public enum LayerSpace

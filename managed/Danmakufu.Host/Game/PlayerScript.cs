@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A playable character (the old <c>#TouhouDanmakufu[Player]</c> scripts): creates the stage's player object and drives it -

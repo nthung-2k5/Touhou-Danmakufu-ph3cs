@@ -26,7 +26,7 @@ character (`player`). The script-select screen lists the scripts of both languag
 In C#, a boss attack that fires a ring of shots at the player every 40 frames (what `dotnet new danmakufu-script --kind single` gives you):
 
 ```csharp
-using Danmakufu.Host;
+using Danmakufu;
 
 namespace Ring;
 

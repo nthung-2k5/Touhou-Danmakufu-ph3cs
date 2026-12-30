@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What the pause screen answered.</summary>
 public enum PauseChoice

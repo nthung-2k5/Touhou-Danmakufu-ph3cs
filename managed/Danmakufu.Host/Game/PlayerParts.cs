@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>One player shot of a volley: speed in px/frame, angle in degrees, and the graphic's id in the player shot sheet.</summary>
 /// <param name="Speed">Speed in pixels a frame.</param>

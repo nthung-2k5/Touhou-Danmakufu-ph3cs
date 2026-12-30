@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its

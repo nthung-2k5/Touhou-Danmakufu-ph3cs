@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
@@ -54,7 +53,7 @@ public class ScriptLoadContextTests : IDisposable
     public void ScriptDirectoryComesFromWhatTheEngineToldUs()
     {
         // An assembly the engine loaded from memory has no Location: the folder it was started from is remembered
-        var assembly = typeof(Danmakufu.Host.Scheduler).Assembly;
+        var assembly = typeof(Scheduler).Assembly;
         Scheduler.Remember(assembly, "script/remembered/");
         Assert.Equal("script/remembered/", Scheduler.ScriptDirectoryOf(assembly));
     }

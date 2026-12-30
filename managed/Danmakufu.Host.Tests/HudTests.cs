@@ -1,5 +1,3 @@
-using Danmakufu.Host;
-
 namespace Danmakufu.Host.Tests;
 
 /// <summary>A HUD's own life: when its methods are called, its tasks, who may have one. What it draws needs the engine.</summary>

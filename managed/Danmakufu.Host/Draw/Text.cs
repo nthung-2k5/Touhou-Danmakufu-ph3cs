@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The outline drawn around the letters of a <see cref="Text"/> (the old <c>BORDER_*</c>).</summary>
 public enum TextBorderType

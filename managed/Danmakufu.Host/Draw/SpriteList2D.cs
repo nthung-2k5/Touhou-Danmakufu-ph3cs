@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Many 2D quads of one texture drawn in one go (the old <c>ObjSpriteList2D_*</c> functions): set the position, angle, scale and colour

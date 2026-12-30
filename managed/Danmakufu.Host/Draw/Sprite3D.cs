@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>A rectangle of a picture drawn in the 3D scene, optionally always facing the camera (the old <c>ObjSprite3D_*</c> functions).</summary>
 /// <example>

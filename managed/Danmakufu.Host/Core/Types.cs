@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A colour without alpha, each part 0 to 255 (opacity is set apart, by an <c>Alpha</c>). A tuple works where one is wanted,

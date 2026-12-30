@@ -1,12 +1,12 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// An enemy or a boss (the old <c>ObjEnemy_*</c> functions), a stage object like <see cref="Shot"/> and <see cref="Item"/>. Apart from
 /// its life, damage and hits it does nothing by itself: the script moves it (<see cref="StgObject.MoveTo"/>, <see cref="StgObject.Move"/>,
 /// <see cref="StgObject.Speed"/>) and fires its shots. <see cref="Life"/> is 0 until set, and an enemy hits nothing until
-/// <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/> attaches its shapes. A boss step gets its bosses made for it
+/// <see cref="Collider(Danmakufu.Collider?, Danmakufu.Collider?, Danmakufu.Collider?)"/> attaches its shapes. A boss step gets its bosses made for it
 /// (<see cref="BossStep.Bosses"/>).
 /// </summary>
 /// <example>

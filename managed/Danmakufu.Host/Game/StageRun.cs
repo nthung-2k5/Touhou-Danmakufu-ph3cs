@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>How a <see cref="StageRun"/> ended (the old <c>STAGE_RESULT_*</c>).</summary>
 public enum StageResult

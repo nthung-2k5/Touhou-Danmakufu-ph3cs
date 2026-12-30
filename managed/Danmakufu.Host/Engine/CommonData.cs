@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Named values that outlive a script - the old <c>SetCommonData</c> / <c>SetAreaCommonData</c> family. Values live in areas and are

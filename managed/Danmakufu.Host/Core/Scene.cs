@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A scene: a part of the game (a title screen, a boss fight, a stage's events) that runs on tasks of its own and ends with a result

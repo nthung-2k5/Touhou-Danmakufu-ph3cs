@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A trail in 3D (the old <c>ObjTrajectory3D_*</c> functions): it records where the object is once a frame (relative to

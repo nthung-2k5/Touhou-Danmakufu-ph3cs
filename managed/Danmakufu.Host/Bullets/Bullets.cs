@@ -1,6 +1,6 @@
 using static Danmakufu.Host.Native;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A number in a bullet description: a constant (a plain <c>float</c> converts to one) or a range each bullet draws its own number

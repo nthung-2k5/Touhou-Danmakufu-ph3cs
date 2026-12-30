@@ -34,7 +34,7 @@ internal static class DocIds
         }
     }
 
-    /// <summary>A type as it is declared: namespace, outer types and names with their arity (<c>Danmakufu.Host.Signal`1.Connection</c>).</summary>
+    /// <summary>A type as it is declared: namespace, outer types and names with their arity (<c>Danmakufu.Signal`1.Connection</c>).</summary>
     public static string Definition(Type type)
     {
         if (type.IsGenericType && !type.IsGenericTypeDefinition) type = type.GetGenericTypeDefinition();

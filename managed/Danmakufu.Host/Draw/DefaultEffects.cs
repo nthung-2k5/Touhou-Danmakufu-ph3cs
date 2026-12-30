@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Port of script/default_system/Default_Effect.txt - the effects stage scripts commonly use.</summary>
 /// <example>

@@ -1,7 +1,7 @@
 using System.Numerics;
 using static Danmakufu.Host.Native;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 // Where a drawn object is and how large: a Vector2 on the kinds drawn in 2D, a Vector3 on the ones drawn in the 3D scene. A 2D
 // object is drawn flat, so a depth would change nothing: the engine is given z = 0 and a z scale of 1.

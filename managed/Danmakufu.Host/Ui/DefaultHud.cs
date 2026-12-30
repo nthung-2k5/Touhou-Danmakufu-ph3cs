@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The engine's own HUD, a port of script/default_system/Default_System.txt. It has two parts, and a package's HUD can replace either: the

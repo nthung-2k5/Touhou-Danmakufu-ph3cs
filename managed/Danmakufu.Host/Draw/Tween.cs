@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Tweens: a value changes from where it is to a target over a number of frames, along an easing curve (<see cref="Ease"/>). A tween

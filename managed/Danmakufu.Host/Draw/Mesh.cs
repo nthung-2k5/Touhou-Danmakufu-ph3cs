@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A 3D model (the old <c>ObjMesh_*</c> functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads;

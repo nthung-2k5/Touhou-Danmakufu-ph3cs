@@ -1,6 +1,6 @@
 using static Danmakufu.Host.Native;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The values an object's sprite animation rules read (<see cref="StgSpriteObject.Anim"/>): <c>Boss.Anim["concentrate"] = 1;</c> or

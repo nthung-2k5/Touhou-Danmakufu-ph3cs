@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The package's replay screens: picking a saved replay to watch (ExRumia_Package_ReplaySelectScene.txt) and saving the

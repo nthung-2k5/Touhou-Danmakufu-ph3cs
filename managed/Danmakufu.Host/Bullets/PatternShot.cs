@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The shape a <see cref="PatternShot"/> fires (the old <c>PATTERN_*</c> constants).</summary>
 public enum PatternType

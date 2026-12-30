@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What <see cref="Random"/> lacks: whole numbers with the maximum included, C# ranges (<c>1..7</c>), and real numbers between two

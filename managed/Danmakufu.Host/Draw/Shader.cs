@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A shader program of your own (the old <c>ObjShader_*</c>). A file that starts with <c>shader_type canvas_item;</c> or

@@ -67,9 +67,9 @@ public sealed class MakeDanmakuTaskFix : CodeFixProvider
             : Host("DanmakuTask");
     }
 
-    // global::Danmakufu.Host.<type>, shortened to what the file's usings allow
+    // global::Danmakufu.<type>, shortened to what the file's usings allow
     private static TypeSyntax Host(string type) =>
-        SyntaxFactory.ParseTypeName("global::Danmakufu.Host." + type).WithAdditionalAnnotations(Simplifier.Annotation, Formatter.Annotation);
+        SyntaxFactory.ParseTypeName("global::Danmakufu." + type).WithAdditionalAnnotations(Simplifier.Annotation, Formatter.Annotation);
 
     private static async Task<Document> ReplaceAsync(Document document, TypeSyntax old, TypeSyntax replacement, CancellationToken ct)
     {

@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A routine written as an <c>async</c> method: <c>await</c> in place of <c>yield return</c>, and a real return value with

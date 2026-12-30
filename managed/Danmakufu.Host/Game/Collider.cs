@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A hit shape to attach to an enemy or the player (<see cref="Enemy.Collider"/>, <see cref="Player.Collider"/>). Attached once, it
@@ -69,13 +69,13 @@ public sealed partial class Enemy
     {
         switch (shape.Kind)
         {
-            case Host.Collider.ShapeKind.Circle:
+            case Danmakufu.Collider.ShapeKind.Circle:
                 Stg_Enemy_AddColliderCircle(Handle, (int)route, shape.X, shape.Y, shape.Radius);
                 break;
-            case Host.Collider.ShapeKind.Rect:
+            case Danmakufu.Collider.ShapeKind.Rect:
                 Stg_Enemy_AddColliderRect(Handle, (int)route, shape.X, shape.Y, shape.Width, shape.Height, shape.Angle, shape.Radius);
                 break;
-            case Host.Collider.ShapeKind.Capsule:
+            case Danmakufu.Collider.ShapeKind.Capsule:
                 Stg_Enemy_AddColliderCapsule(Handle, (int)route, shape.X, shape.Y, shape.X2, shape.Y2, shape.Radius);
                 break;
         }
@@ -97,7 +97,7 @@ public sealed partial class Player
     /// <exception cref="ArgumentException"><paramref name="hitbox"/> is not a circle.</exception>
     public void Collider(Collider hitbox, float graze)
     {
-        if (hitbox.Kind != Host.Collider.ShapeKind.Circle) throw new ArgumentException("A player's hitbox is a circle.", nameof(hitbox));
+        if (hitbox.Kind != Danmakufu.Collider.ShapeKind.Circle) throw new ArgumentException("A player's hitbox is a circle.", nameof(hitbox));
         Stg_Player_ClearIntersection(Handle);
         Stg_Player_AddIntersectionCircle(Handle, hitbox.X, hitbox.Y, hitbox.Radius, graze);
     }

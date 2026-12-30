@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Where a routine leaves its answer, since an iterator cannot return one. The caller makes it, hands it to the routine, and reads it

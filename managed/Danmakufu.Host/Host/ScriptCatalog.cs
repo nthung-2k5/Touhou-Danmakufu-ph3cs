@@ -39,11 +39,15 @@ public sealed record ScriptEntry(
 /// <remarks>Safe to call from any thread: it keeps no state. A DLL that cannot be read, or that is not .NET, has no scripts; it is not an error.</remarks>
 public static class ScriptCatalog
 {
-    private const string AttributeNamespace = "Danmakufu.Host";
+    private const string AttributeNamespace = "Danmakufu";
+    private const string OldAttributeNamespace = "Danmakufu.Host"; // until 2026-12-30
     private const string AttributeName = "ScriptAttribute";
 
     /// <summary>All scripts in every *.dll under <paramref name="directory"/> (recursive when asked).</summary>
-    public static List<ScriptEntry> Enumerate(string directory, bool recursive)
+    public static List<ScriptEntry> Enumerate(string directory, bool recursive) => Enumerate(directory, recursive, ScriptLog.Warning);
+
+    /// <summary><paramref name="report"/> is told of each DLL whose scripts are left out because they need building again.</summary>
+    internal static List<ScriptEntry> Enumerate(string directory, bool recursive, Action<string> report)
     {
         var result = new List<ScriptEntry>();
         if (!Directory.Exists(directory)) return result;
@@ -53,7 +57,7 @@ public static class ScriptCatalog
         {
             try
             {
-                ReadAssembly(dll, result);
+                ReadAssembly(dll, result, report);
             }
             catch (Exception ex) when (ex is BadImageFormatException or IOException or InvalidOperationException or UnauthorizedAccessException)
             {
@@ -63,7 +67,7 @@ public static class ScriptCatalog
         return result;
     }
 
-    private static void ReadAssembly(string path, List<ScriptEntry> result)
+    private static void ReadAssembly(string path, List<ScriptEntry> result, Action<string> report)
     {
         using var stream = new MemoryStream(File.ReadAllBytes(path)); // no file lock
         using var pe = new PEReader(stream);
@@ -71,6 +75,7 @@ public static class ScriptCatalog
 
         MetadataReader md = pe.GetMetadataReader();
         var provider = new AttributeTypeProvider();
+        bool outdated = false;
 
         foreach (TypeDefinitionHandle typeHandle in md.TypeDefinitions)
         {
@@ -80,7 +85,9 @@ public static class ScriptCatalog
             foreach (CustomAttributeHandle attrHandle in type.GetCustomAttributes())
             {
                 CustomAttribute attr = md.GetCustomAttribute(attrHandle);
-                if (!IsScriptAttribute(md, attr)) continue;
+                string? attributeNamespace = ScriptAttributeNamespace(md, attr);
+                if (attributeNamespace == OldAttributeNamespace) outdated = true;
+                if (attributeNamespace != AttributeNamespace) continue;
 
                 CustomAttributeValue<string> value = attr.DecodeValue(provider);
                 string ns = md.GetString(type.Namespace);
@@ -100,6 +107,11 @@ public static class ScriptCatalog
                     Named(value, "Hidden") is true));
             }
         }
+
+        // Such a DLL would otherwise drop out of the script list without a word: its version says nothing, as the API's stayed the same
+        if (outdated)
+            report($"The scripts in '{path}' are left out: they were built when the scripting API's namespace was {OldAttributeNamespace}. "
+                + $"Replace it with {AttributeNamespace} in their source and build them again.");
     }
 
     private static object? Named(CustomAttributeValue<string> value, string name)
@@ -109,21 +121,22 @@ public static class ScriptCatalog
         return null;
     }
 
-    private static bool IsScriptAttribute(MetadataReader md, CustomAttribute attr)
+    /// <summary>The namespace of the attribute, if it is one called ScriptAttribute; else null.</summary>
+    private static string? ScriptAttributeNamespace(MetadataReader md, CustomAttribute attr)
     {
         switch (attr.Constructor.Kind)
         {
             case HandleKind.MemberReference:
                 MemberReference member = md.GetMemberReference((MemberReferenceHandle)attr.Constructor);
-                if (member.Parent.Kind != HandleKind.TypeReference) return false;
+                if (member.Parent.Kind != HandleKind.TypeReference) return null;
                 TypeReference typeRef = md.GetTypeReference((TypeReferenceHandle)member.Parent);
-                return md.GetString(typeRef.Name) == AttributeName && md.GetString(typeRef.Namespace) == AttributeNamespace;
+                return md.GetString(typeRef.Name) == AttributeName ? md.GetString(typeRef.Namespace) : null;
             case HandleKind.MethodDefinition: // the attribute is defined in the same assembly (Danmakufu.Host itself)
                 MethodDefinition method = md.GetMethodDefinition((MethodDefinitionHandle)attr.Constructor);
                 TypeDefinition declaring = md.GetTypeDefinition(method.GetDeclaringType());
-                return md.GetString(declaring.Name) == AttributeName && md.GetString(declaring.Namespace) == AttributeNamespace;
+                return md.GetString(declaring.Name) == AttributeName ? md.GetString(declaring.Namespace) : null;
             default:
-                return false;
+                return null;
         }
     }
 

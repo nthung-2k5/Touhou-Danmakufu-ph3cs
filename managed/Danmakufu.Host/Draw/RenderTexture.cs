@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Render-to-texture (the old <c>RenderToTextureA1/B1</c>) and hiding draw layers (<c>SetInvalidRenderPriorityA1</c>), by

@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What sort of shot a <see cref="Shot"/> is.</summary>
 public enum ShotKind

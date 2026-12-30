@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Whose a shot is: the player's hit enemies, the enemies' hit the player.</summary>
 public enum ShotOwner

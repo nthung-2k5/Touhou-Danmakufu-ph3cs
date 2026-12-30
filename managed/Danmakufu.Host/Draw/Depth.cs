@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 // The depth settings belong to the objects drawn in 3D: Sprite3D, Primitive3D, ParticleList3D, Trajectory3D and Mesh. 2D objects are
 // drawn without depth, so they have none. The five do not share a base class between them and DanmakufuObject (Sprite3D is a quad

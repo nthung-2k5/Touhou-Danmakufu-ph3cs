@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>How an object's pixels are combined with what is already drawn (the old <c>BLEND_*</c>).</summary>
 public enum BlendMode
@@ -166,7 +166,7 @@ public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
         }
     } = 255;
 
-    /// <summary>ObjRender_SetBlendType: how the object is combined with what is drawn below it. <see cref="Host.BlendMode.Alpha"/> at first.</summary>
+    /// <summary>ObjRender_SetBlendType: how the object is combined with what is drawn below it. <see cref="Danmakufu.BlendMode.Alpha"/> at first.</summary>
     public BlendMode BlendMode
     {
         get;

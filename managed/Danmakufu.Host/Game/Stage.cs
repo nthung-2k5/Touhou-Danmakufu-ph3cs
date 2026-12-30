@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Stage-wide queries: the playfield rectangle and the replay-safe random generator.</summary>
 /// <example>

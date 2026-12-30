@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 // The tweens of the properties of drawn objects and of the looks of stage objects (see Tween)
 

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>How the 3D camera works (the old <c>SetCameraMode</c>).</summary>
 public enum CameraMode

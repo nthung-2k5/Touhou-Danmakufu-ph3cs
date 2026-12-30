@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What kind of script a class is: the old <c>#TouhouDanmakufu[Single|Plural|Stage|Package|Player]</c> header.</summary>
 public enum ScriptType

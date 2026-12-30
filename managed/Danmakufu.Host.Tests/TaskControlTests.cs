@@ -1,5 +1,3 @@
-using Danmakufu.Host;
-
 namespace Danmakufu.Host.Tests;
 
 /// <summary>Task handles, <see cref="Result{T}"/>, <c>Wait.All</c> and <c>Wait.Any</c>.</summary>

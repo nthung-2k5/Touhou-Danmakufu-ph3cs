@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The default shot graphics of script/default_system/Default_ShotData.toml - a straight port of the 250

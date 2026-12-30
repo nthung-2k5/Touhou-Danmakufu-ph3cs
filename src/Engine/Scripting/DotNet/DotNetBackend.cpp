@@ -16,7 +16,7 @@ using namespace danmakufu;
 
 namespace {
 constexpr const char *HOST_ASSEMBLY = "Danmakufu.Host.dll";
-constexpr const char *SCRIPT_BASE = "Danmakufu.Host.DanmakufuScript";
+constexpr const char *SCRIPT_BASE = "Danmakufu.DanmakufuScript";
 constexpr const char *ENTRY_TYPE = "Danmakufu.Host.HostEntry";
 
 // Where managed code is: <exe>/managed, built by the dotnet_host target
@@ -150,7 +150,7 @@ bool DotNetBackend::initialize() {
   return true;
 }
 
-ScriptRef DotNetBackend::endScene() const { return {(managedDirectory() / HOST_ASSEMBLY).generic_string(), "Danmakufu.Host.EndScene"}; }
+ScriptRef DotNetBackend::endScene() const { return {(managedDirectory() / HOST_ASSEMBLY).generic_string(), "Danmakufu.EndScene"}; }
 
 bool DotNetBackend::handles(const String &path) const {
   String extension = path_t{path}.extension().generic_string();

@@ -210,7 +210,7 @@ public sealed class TaskAnalyzer : DiagnosticAnalyzer
 /// <summary>The task types of Danmakufu.Host, found once per compilation.</summary>
 internal sealed class TaskTypes
 {
-    private const string HostNamespace = "Danmakufu.Host";
+    private const string HostNamespace = "Danmakufu";
 
     private readonly INamedTypeSymbol _task;
     private readonly INamedTypeSymbol? _taskOfT;

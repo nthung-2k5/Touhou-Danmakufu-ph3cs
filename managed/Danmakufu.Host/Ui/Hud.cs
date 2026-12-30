@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What there is to show on a <see cref="Hud"/>, as it is now. Between two stages it keeps the last numbers, without the boss.

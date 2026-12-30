@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Keyboard keys by their place on the keyboard, whatever the layout (USB HID scancodes): <see cref="Key.A"/> is the key that is

@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Shared base for <see cref="ParticleList2D"/>/<see cref="ParticleList3D"/> (<c>ObjParticleList</c>) -

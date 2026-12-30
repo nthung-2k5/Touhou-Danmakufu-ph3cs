@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Something that is about to happen to the player, which a listener may stop: what <see cref="Events.PlayerHitting"/>,

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain

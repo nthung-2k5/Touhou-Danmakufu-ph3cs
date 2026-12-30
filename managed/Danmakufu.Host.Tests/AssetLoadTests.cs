@@ -1,5 +1,3 @@
-using Danmakufu.Host;
-
 namespace Danmakufu.Host.Tests;
 
 public class AssetLoadTests

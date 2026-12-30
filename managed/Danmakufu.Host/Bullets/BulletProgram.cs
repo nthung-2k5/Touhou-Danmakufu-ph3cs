@@ -2,7 +2,7 @@ using System.Collections;
 using System.Reflection;
 using static Danmakufu.Host.Native;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A bullet program (docs/scripting/bullet-programs.md): a small program in its own language that runs natively on

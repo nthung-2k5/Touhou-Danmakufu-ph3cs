@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A player bomb's damage area (the old <c>ObjSpell</c>): invisible; hurts enemies it overlaps and, unless told otherwise,

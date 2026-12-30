@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What a stage hands on to the next one: the stage's numbers and its player's. A package gets it from <see cref="StageRun.EndState"/>

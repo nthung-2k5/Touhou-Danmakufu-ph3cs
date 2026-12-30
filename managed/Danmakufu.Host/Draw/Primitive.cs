@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>How the vertices of a <see cref="PrimitiveBase"/> are joined (the old <c>PRIMITIVE_*</c>).</summary>
 public enum PrimitiveType
@@ -42,7 +42,7 @@ public abstract partial class PrimitiveBase : TexturedObject
     /// <summary>Wraps a primitive the engine made; <paramref name="handle"/> is its number.</summary>
     protected PrimitiveBase(int handle) : base(handle) { }
 
-    /// <summary>ObjPrim_SetPrimitiveType: how the vertices are joined. <see cref="Host.PrimitiveType.TriangleList"/> at first.</summary>
+    /// <summary>ObjPrim_SetPrimitiveType: how the vertices are joined. <see cref="Danmakufu.PrimitiveType.TriangleList"/> at first.</summary>
     public PrimitiveType PrimitiveType
     {
         get;

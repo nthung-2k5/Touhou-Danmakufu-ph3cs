@@ -87,7 +87,7 @@ private:
   Coral::HostInstance mHost;
   Coral::AssemblyLoadContext mSharedContext; // Danmakufu.Host, never unloaded
   Coral::ManagedAssembly *mHostAssembly{nullptr};
-  const Coral::Type *mScriptBase{nullptr}; // Danmakufu.Host.DanmakufuScript
+  const Coral::Type *mScriptBase{nullptr}; // Danmakufu.DanmakufuScript
   Coral::Type *mEntryType{nullptr}; // Danmakufu.Host.HostEntry
 
   std::unordered_map<int32_t, Box<Loaded>> mScripts;

@@ -30,8 +30,8 @@ namespace Danmakufu.Analyzers.Data;
 [Generator(LanguageNames.CSharp)]
 public sealed class CommonDataGenerator : IIncrementalGenerator
 {
-    internal const string AreaAttribute = "Danmakufu.Host.CommonDataAreaAttribute";
-    internal const string KeyAttribute = "Danmakufu.Host.CommonDataKeyAttribute";
+    internal const string AreaAttribute = "Danmakufu.CommonDataAreaAttribute";
+    internal const string KeyAttribute = "Danmakufu.CommonDataKeyAttribute";
     private const string DefaultValueAttribute = "System.ComponentModel.DefaultValueAttribute";
     private const string DefaultArea = "default"; // CommonData.DefaultArea
 
@@ -41,7 +41,7 @@ public sealed class CommonDataGenerator : IIncrementalGenerator
         // </auto-generated>
         #nullable enable
 
-        namespace Danmakufu.Host
+        namespace Danmakufu
         {
             /// <summary>
             /// Makes the <c>static partial</c> properties of this <c>partial</c> class typed keys of a common data area: each one reads and
@@ -297,12 +297,12 @@ public sealed class CommonDataGenerator : IIncrementalGenerator
             indent += "    ";
         }
 
-        string areaExpression = "global::Danmakufu.Host.CommonData.Areas[" + SymbolDisplay.FormatLiteral(area, quote: true) + "]";
+        string areaExpression = "global::Danmakufu.CommonData.Areas[" + SymbolDisplay.FormatLiteral(area, quote: true) + "]";
         if (!hasArea)
         {
             sb.Append(indent).Append("/// <summary>The common data area of these properties, <c>CommonData.Areas[")
               .Append(Xml(SymbolDisplay.FormatLiteral(area, quote: true))).AppendLine("]</c>: to save, load or clear it.</summary>");
-            sb.Append(indent).Append("public static global::Danmakufu.Host.CommonDataArea Area => ").Append(areaExpression).AppendLine(";");
+            sb.Append(indent).Append("public static global::Danmakufu.CommonDataArea Area => ").Append(areaExpression).AppendLine(";");
         }
 
         foreach (Property property in properties)

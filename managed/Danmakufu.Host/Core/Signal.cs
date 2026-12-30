@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Something that happens, that code can react to or wait for: a typed replacement for the old event codes.

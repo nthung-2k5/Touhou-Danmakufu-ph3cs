@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The file formats a picture can be saved in (SaveSnapShotA3 / SaveRenderedTextureA3).</summary>
 public enum ImageFormat

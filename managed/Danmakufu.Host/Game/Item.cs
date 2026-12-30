@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>How an item moves (ObjItem_SetDefinedMovePatternA1, ObjItem_GetInfo(INFO_ITEM_MOVE_TYPE)).</summary>
 public enum ItemMoveType

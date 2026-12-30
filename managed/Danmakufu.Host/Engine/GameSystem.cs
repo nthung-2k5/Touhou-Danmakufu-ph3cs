@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a

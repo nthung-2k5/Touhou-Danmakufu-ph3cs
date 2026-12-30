@@ -24,7 +24,7 @@ public static class ApiReferenceGenerator
     public const string Command = "dotnet run --project managed/Danmakufu.ApiReference";
 
     /// <summary>The Danmakufu.Host assembly this project was built against.</summary>
-    public static Assembly HostAssembly => typeof(Danmakufu.Host.Shot).Assembly;
+    public static Assembly HostAssembly => typeof(Danmakufu.Shot).Assembly;
 
     /// <summary>The XML documentation of <paramref name="assembly"/>: the .xml file next to it.</summary>
     public static string DocumentationPath(Assembly assembly) => Path.ChangeExtension(assembly.Location, ".xml");

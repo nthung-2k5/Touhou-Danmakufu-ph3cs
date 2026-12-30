@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The easing of a move over a number of frames (<see cref="StgObject.MoveTo"/>; the old <c>LERP_*</c>).</summary>
 public enum LerpType

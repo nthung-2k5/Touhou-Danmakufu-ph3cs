@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using static Danmakufu.Host.Native;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Which part of a primitive's vertices a <see cref="VertexArray{T}"/> reads and writes (the engine's numbering).</summary>
 internal enum VertexAttribute

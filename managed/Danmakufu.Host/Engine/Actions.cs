@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// An input action: something the player does (shoot, bomb, focus, move), by name instead of by key. A replay records the keys behind

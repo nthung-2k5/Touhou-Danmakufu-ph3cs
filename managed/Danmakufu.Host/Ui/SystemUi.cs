@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The package's vertical text menu: up/down (with hold-repeat) moves, OK picks; the selected entry glows.</summary>
 /// <example>

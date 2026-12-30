@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A drawn object that shows a picture: <see cref="Sprite2D"/>, <see cref="Sprite3D"/>, <see cref="SpriteList2D"/>,

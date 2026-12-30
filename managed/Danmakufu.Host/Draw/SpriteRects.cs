@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>The rectangles the engine draws a sprite with now, also when the script set none (the engine's SpriteRects).</summary>
 internal readonly record struct SpriteRects(RectF Source, RectF Destination)

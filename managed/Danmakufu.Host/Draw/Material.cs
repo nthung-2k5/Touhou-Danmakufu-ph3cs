@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A shader with values of its own (Godot's ShaderMaterial). Any number of materials can share one shader file, and each object is

@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What touches what (the old <c>ObjCol_*</c>), for shots, enemies, the player and bomb areas.</summary>
 /// <example>

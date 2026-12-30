@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Something tasks and signal connections can belong to: they end by themselves once it is deleted. Every stage object

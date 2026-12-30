@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>Carries on with the next frame: <c>yield return Wait.Frame;</c> (the old language's <c>yield;</c>).</summary>
 public sealed class NextFrame

@@ -187,7 +187,7 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         sb.Append("internal static partial class ").AppendLine(assetsClass);
         sb.AppendLine("{");
         sb.AppendLine("    // lower case: no generated name starts with a lower-case letter, so no file can hide it");
-        sb.Append("    private static string folder => global::Danmakufu.Host.Scheduler.DirectoryOf(typeof(").Append(assetsClass).AppendLine(").Assembly);");
+        sb.Append("    private static string folder => global::Danmakufu.Scheduler.DirectoryOf(typeof(").Append(assetsClass).AppendLine(").Assembly);");
         WriteFolder(spc, sb, root, assetsClass, prefix + assetsClass, "    ", accessors);
         sb.AppendLine("}");
 

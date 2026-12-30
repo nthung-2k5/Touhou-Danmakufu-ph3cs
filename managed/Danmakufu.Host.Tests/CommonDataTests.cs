@@ -1,5 +1,3 @@
-using Danmakufu.Host;
-
 namespace Danmakufu.Host.Tests;
 
 // CommonData is process-wide state, so these tests must not run beside each other

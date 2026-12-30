@@ -1,5 +1,6 @@
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
-using Danmakufu.Host;
 
 namespace Danmakufu.Host.Tests;
 
@@ -84,6 +85,35 @@ public class ScriptCatalogTests
 
             Assert.All(found, e => Assert.EndsWith("copy.dll", e.AssemblyPath));
             Assert.Contains(found, e => e.Id == "fixture_full");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Scripts_built_before_the_namespace_changed_are_left_out_and_reported()
+    {
+        string dir = Directory.CreateTempSubdirectory("dnh_catalog").FullName;
+        try
+        {
+            string old = Path.Combine(dir, "old.dll");
+            var assembly = new PersistedAssemblyBuilder(new AssemblyName("old"), typeof(object).Assembly);
+            ModuleBuilder module = assembly.DefineDynamicModule("old");
+            TypeBuilder attribute = module.DefineType("Danmakufu.Host.ScriptAttribute", TypeAttributes.Public, typeof(Attribute));
+            ConstructorBuilder constructor = attribute.DefineDefaultConstructor(MethodAttributes.Public);
+            attribute.CreateType();
+            TypeBuilder script = module.DefineType("OldScript", TypeAttributes.Public);
+            script.SetCustomAttribute(constructor, [1, 0, 0, 0]);
+            script.CreateType();
+            assembly.Save(old);
+
+            var reported = new List<string>();
+            Assert.Empty(ScriptCatalog.Enumerate(dir, recursive: false, reported.Add));
+            string message = Assert.Single(reported);
+            Assert.Contains(old, message);
+            Assert.Contains("build them again", message);
         }
         finally
         {

@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Owners made from something else than an object (see <see cref="ITaskOwner"/>):

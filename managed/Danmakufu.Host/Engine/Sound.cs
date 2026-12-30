@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>A group of sounds with a master volume of its own (the old <c>SOUND_BGM</c>, <c>SOUND_SE</c>, <c>SOUND_VOICE</c>).</summary>
 public enum SoundDivision

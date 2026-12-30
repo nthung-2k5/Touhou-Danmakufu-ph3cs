@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What a held transition picture covers (<see cref="Transition.Hold"/>).</summary>
 public enum TransitionArea

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// Trigonometry in degrees, on <see cref="float"/>: what the engine itself works in (<c>Position</c>, <c>AngleZ</c>, speeds), so

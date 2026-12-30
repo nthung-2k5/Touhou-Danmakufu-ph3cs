@@ -1,5 +1,5 @@
 using System.Reflection;
-using Danmakufu.Host;
+using Danmakufu;
 using Microsoft.CodeAnalysis;
 
 namespace Danmakufu.Analyzers.Tests;
@@ -46,7 +46,7 @@ public class CommonDataGeneratorTests : IDisposable
         Assert.Empty(run.Errors);
         Assert.Empty(run.GeneratorDiagnostics);
         string area = run.Sources.Single(s => s.Contains("partial class ScoreData"));
-        Assert.Contains("public static global::Danmakufu.Host.CommonDataArea Area => global::Danmakufu.Host.CommonData.Areas[\"Score\"];", area);
+        Assert.Contains("public static global::Danmakufu.CommonDataArea Area => global::Danmakufu.CommonData.Areas[\"Score\"];", area);
         Assert.Contains("Get<int>(\"Lives\", (int)(3))", area);
         Assert.Contains("Get<long>(\"High_Score\", default)", area);
         Assert.Contains("private set => ", area);

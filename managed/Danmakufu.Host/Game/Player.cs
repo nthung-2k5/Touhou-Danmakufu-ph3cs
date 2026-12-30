@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What a key or button did this frame (the old <c>KEY_FREE</c>, <c>KEY_PUSH</c>, <c>KEY_PULL</c>, <c>KEY_HOLD</c>).</summary>
 public enum KeyState

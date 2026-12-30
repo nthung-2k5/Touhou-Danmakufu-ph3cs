@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What comes up when a script run from the script list is over (the original's Default_EndScene.txt): the last picture of the

@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A file being loaded in the background: what <see cref="Texture.PreloadAsync"/>, <see cref="Sound.PreloadAsync"/> and

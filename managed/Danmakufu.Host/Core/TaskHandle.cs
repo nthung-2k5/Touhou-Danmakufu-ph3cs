@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A task started with <see cref="DanmakufuScript.AddTask(IEnumerable{Yield}, ITaskOwner?)"/> (or <see cref="TaskManager.Add(IEnumerable{Yield}, ITaskOwner?)"/>): ask whether it has ended, or stop it

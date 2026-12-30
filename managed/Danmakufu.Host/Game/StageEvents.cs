@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>What happened on the stage: the old <c>EV_*</c> numbers. Each arrives as a signal of <see cref="Events"/>.</summary>
 public enum StageEventKind : ushort

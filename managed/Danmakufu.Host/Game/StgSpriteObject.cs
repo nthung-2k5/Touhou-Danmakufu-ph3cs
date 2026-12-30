@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A stage object drawn as a sprite of its own picture: <see cref="Enemy"/> and <see cref="Player"/>. (Shots and items take theirs from

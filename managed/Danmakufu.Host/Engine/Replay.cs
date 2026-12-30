@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What it takes to replay one stage: the random seed it started with and the keys (arrows, shot, bomb, slow move, user
@@ -114,18 +114,18 @@ public sealed class ReplayFile
     private Dictionary<string, object>? _userValues;
 
     private Dictionary<string, object> UserValues =>
-        _userValues ??= Host.CommonData.Decode(UserData) ?? new Dictionary<string, object>(StringComparer.Ordinal);
+        _userValues ??= Danmakufu.CommonData.Decode(UserData) ?? new Dictionary<string, object>(StringComparer.Ordinal);
 
     /// <summary>SetReplayUserData: keeps a number, bool, string or an array of those with the replay (saved with it).</summary>
     public void SetUserData(string key, object value)
     {
-        Host.CommonData.Validate(value);
-        UserValues[key] = Host.CommonData.Normalize(value);
-        UserData = Host.CommonData.Encode(UserValues);
+        Danmakufu.CommonData.Validate(value);
+        UserValues[key] = Danmakufu.CommonData.Normalize(value);
+        UserData = Danmakufu.CommonData.Encode(UserValues);
     }
 
     /// <summary>GetReplayUserData: the value kept under <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/>.</summary>
-    public T GetUserData<T>(string key, T fallback) => Host.CommonData.Get(UserValues, key, fallback);
+    public T GetUserData<T>(string key, T fallback) => Danmakufu.CommonData.Get(UserValues, key, fallback);
 
     /// <summary>IsReplayUserDataExists.</summary>
     public bool HasUserData(string key) => UserValues.ContainsKey(key);

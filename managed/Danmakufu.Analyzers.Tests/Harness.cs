@@ -4,7 +4,7 @@ using System.Text;
 using Danmakufu.Analyzers.Assets;
 using Danmakufu.Analyzers.Replays;
 using Danmakufu.Analyzers.Tasks;
-using Danmakufu.Host;
+using Danmakufu;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
@@ -38,7 +38,7 @@ internal static class Harness
         global using System.Collections.Generic;
         global using System.Linq;
         global using System.Threading.Tasks;
-        global using Danmakufu.Host;
+        global using Danmakufu;
 
         """;
 

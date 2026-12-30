@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// A rectangle of a picture drawn in 2D (the old <c>ObjSprite2D_*</c> functions): give it a texture and place it with the members of

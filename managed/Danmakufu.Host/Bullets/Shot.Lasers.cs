@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// One node of a curve laser: a point of the trail, the heading the laser had there (degrees), how wide it is there (1 = as drawn)

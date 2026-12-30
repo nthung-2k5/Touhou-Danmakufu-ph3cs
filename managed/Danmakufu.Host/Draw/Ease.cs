@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// An easing curve: <paramref name="t"/> goes from 0 (the start) to 1 (the end), the result is how far along the change is. Every curve

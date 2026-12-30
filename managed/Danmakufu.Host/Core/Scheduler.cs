@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// What the old scheduler kept besides the tasks: the run a replay can be saved from, and where each script's folder is.

@@ -1,4 +1,4 @@
-namespace Danmakufu.Host;
+namespace Danmakufu;
 
 /// <summary>
 /// One step of a boss fight - what the old language called a Single script run inside an <c>ObjEnemyBossScene</c>

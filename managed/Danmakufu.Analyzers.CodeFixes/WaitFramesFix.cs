@@ -59,7 +59,7 @@ public sealed class WaitFramesFix : CodeFixProvider
         SyntaxNode? root = await document.GetSyntaxRootAsync(ct).ConfigureAwait(false);
         if (root is null) return document;
         // Wait.Frames(n), with Wait written in full and shortened to what the file's usings allow
-        ExpressionSyntax waitType = SyntaxFactory.ParseExpression("global::Danmakufu.Host.Wait").WithAdditionalAnnotations(Simplifier.Annotation);
+        ExpressionSyntax waitType = SyntaxFactory.ParseExpression("global::Danmakufu.Wait").WithAdditionalAnnotations(Simplifier.Annotation);
         ExpressionSyntax wait = SyntaxFactory.InvocationExpression(
                 SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, waitType, SyntaxFactory.IdentifierName("Frames")),
                 SyntaxFactory.ArgumentList(SyntaxFactory.SingletonSeparatedList(SyntaxFactory.Argument(

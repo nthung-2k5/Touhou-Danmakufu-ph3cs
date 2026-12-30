@@ -1,5 +1,3 @@
-using Danmakufu.Host;
-
 namespace Danmakufu.Host.Tests;
 
 // A stage continued after its player went out (StageRun.Continue) stopped recording at the game over, so a replay file holding it
