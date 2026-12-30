@@ -2,7 +2,7 @@
 --@title Collision mix
 --@text Test stage of the collision_hits regression: every kind of hit area, made and destroyed all the time
 
--- Run by tests/collision/RunCollisionTest.cmake, which compares the replay report with collision_hits.expected.json. The
+-- Run by tests/runners/RunStageTest.cmake, which compares the replay report with collision_hits.expected.json. The
 -- report records the score every frame, so the stage keeps a checksum there of what touched what, in the order it did: a
 -- change to which pairs hit, or to the order the hits are answered in, changes the report.
 local DS = require("@std/ds")

@@ -1,5 +1,5 @@
 // @std/tween and @std/ease of the bundled Luau library: the frames a tween sets its values on, its options, and the curves. Value
-// tweens are pure Luau over the task runtime, so they run here without an engine (object tweens: tests/scene/TweenCheck.lua).
+// tweens are pure Luau over the task runtime, so they run here without an engine (object tweens: tests/stages/scene/TweenCheck.lua).
 //
 // The frame numbers are the contract both languages keep (managed/Danmakufu.Host.Tests/TweenTests.cs checks the same cases):
 //   play 0 -> 10 in 5 frames, started on frame 1          2, 4, 6, 8, 10 on frames 1 .. 5; the code after it runs on frame 5

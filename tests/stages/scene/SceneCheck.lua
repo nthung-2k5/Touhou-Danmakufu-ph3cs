@@ -2,7 +2,7 @@
 --@title Scene check
 --@text Test stage of scene_check: scenes, their results, the tasks they own, and when they run
 
--- Run by tests/collision/RunCollisionTest.cmake (scene_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
+-- Run by tests/runners/RunStageTest.cmake (scene_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for.
 local Scene = require("@std/scene")
 local Flow = require("@std/flow")

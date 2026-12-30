@@ -52,7 +52,7 @@ artifacts/
 *.ilk
 *.meta
 *.obj
-!tests/scene/*.obj
+!tests/stages/scene/*.obj
 *.pch
 *.pdb
 *.pgc

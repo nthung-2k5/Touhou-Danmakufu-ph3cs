@@ -2,7 +2,7 @@
 --@title Tween check
 --@text Test stage of tween_check: tweens of drawn objects and of the looks of stage objects, in the engine
 
--- Run by tests/collision/RunCollisionTest.cmake (tween_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
+-- Run by tests/runners/RunStageTest.cmake (tween_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. The frame-by-frame timing is tests/native/StdlibTweenTest.cpp's; this checks what only the engine
 -- can show: the objects' own properties, the stage objects' looks as the engine keeps them, ownership and what is drawn.
 local Objects = require("@std/objects")

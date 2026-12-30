@@ -2,7 +2,7 @@
 --@title Sprite rectangles check
 --@text Test stage of sprite_rects_check: a sprite whose rectangles were never set shows its whole texture at its own size
 
--- Run by tests/collision/RunCollisionTest.cmake (sprite_rects_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
+-- Run by tests/runners/RunStageTest.cmake (sprite_rects_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
 -- and the summary line the test looks for. Pictures are compared pixel by pixel with those of a sprite whose rectangles are written out.
 local Objects = require("@std/objects")
 local Layers = require("@std/layers")

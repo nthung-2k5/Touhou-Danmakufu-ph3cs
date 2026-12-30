@@ -2,7 +2,7 @@
 --@title Stage end check
 --@text Test stage of stage_end_check: what a package keeps when a stage it started ends
 
--- Run by tests/collision/RunCollisionTest.cmake (stage_end_check in tests/CMakeLists.txt). A stage cannot start another one, so this
+-- Run by tests/runners/RunStageTest.cmake (stage_end_check in tests/CMakeLists.txt). A stage cannot start another one, so this
 -- makes the call that ends a package's stage (Stg_ResetStage, in both runners) itself. Prints one PASS or FAIL line per check and the
 -- summary line the test looks for.
 local Flow = require("@std/flow")

@@ -2,7 +2,7 @@
 --@title Mesh preload check
 --@text Test stage of mesh_preload_check: 3D models loaded in the background say when they are done, and come with their pictures
 
--- Run by tests/collision/RunCollisionTest.cmake (mesh_preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
+-- Run by tests/runners/RunStageTest.cmake (mesh_preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check
 -- and the summary line the test looks for. The models are squares of 200 x 200: the .obj has a red picture in a file of its own, the
 -- .glb a blue one inside it.
 local Enums = require("@std/enums")

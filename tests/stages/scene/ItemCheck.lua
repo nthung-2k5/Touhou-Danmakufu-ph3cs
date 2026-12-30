@@ -2,7 +2,7 @@
 --@title Item check
 --@text Test stage of item_check: how the built-in items move, look, are picked up and scored, and the bonus items of cleared shots
 
--- Run by tests/collision/RunCollisionTest.cmake (item_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
+-- Run by tests/runners/RunStageTest.cmake (item_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. It pins what the engine does today, so that a change to the item code shows here.
 local DS = require("@std/ds")
 local Enemy = require("@std/enemy")

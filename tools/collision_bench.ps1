@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Times collision detection in the real engine under fixed loads (tests/stress/CollisionStress.lua).
+  Times collision detection in the real engine under fixed loads (tests/stages/stress/CollisionStress.lua).
 .DESCRIPTION
   Each scenario runs the stress stage as a replay test (as fast as the machine allows, vsync off) with --collision-stats and
   prints the median times. Use a Release build: a Debug build's numbers say nothing about the game.
@@ -38,7 +38,7 @@ $scenarios = @(
 
 try {
   New-Item -ItemType Directory $scripts | Out-Null
-  Copy-Item (Join-Path $root "tests/stress/CollisionStress.lua") $scripts
+  Copy-Item (Join-Path $root "tests/stages/stress/CollisionStress.lua") $scripts
 
   $results = foreach ($s in $scenarios) {
     "return {{ bullets = {0}, lasers = {1}, nodes = 60, erasers = {2} }}" -f $s.bullets, $s.lasers, $s.erasers |

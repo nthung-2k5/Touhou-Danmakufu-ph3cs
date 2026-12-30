@@ -2,7 +2,7 @@
 --@title Transition check
 --@text Test stage of transition_check: a transition starts from the last picture of the scene before it, in its very first frame
 
--- Run by tests/collision/RunCollisionTest.cmake (transition_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
+-- Run by tests/runners/RunStageTest.cmake (transition_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for. The scenes are screens of one colour, looked at in the middle.
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")

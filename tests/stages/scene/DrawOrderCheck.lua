@@ -2,7 +2,7 @@
 --@title Draw order check
 --@text Test stage of draw_order_check: what covers what within a draw layer, read back from rendered pixels
 
--- Run by tests/collision/RunCollisionTest.cmake (draw_order_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
+-- Run by tests/runners/RunStageTest.cmake (draw_order_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for. The drawing goes into a render target, whose pixels are then read.
 local Objects = require("@std/objects")
 local Layers = require("@std/layers")

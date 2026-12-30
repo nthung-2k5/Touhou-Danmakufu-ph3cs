@@ -2,7 +2,7 @@
 --@title Program check
 --@text Test stage of program_check: bullets driven by bullet programs
 
--- Run by tests/collision/RunCollisionTest.cmake (program_check in tests/CMakeLists.txt). Bullets a program drives against the
+-- Run by tests/runners/RunStageTest.cmake (program_check in tests/CMakeLists.txt). Bullets a program drives against the
 -- same bullets fired with a motion, uniforms, groups, the leave() and graze() hooks, and bullets that emit bullets. Prints one
 -- PASS or FAIL line per check and a summary the test looks for.
 local Player = require("@std/player")

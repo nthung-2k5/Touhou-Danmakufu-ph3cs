@@ -107,7 +107,7 @@ if(TARGET DnhExecutor)
       "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.expected.json"
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.luau.report.json"
       -DMAX_FRAMES=1800
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunReplayTest.cmake"
   )
   set_tests_properties(replay_regression PROPERTIES
     LABELS gpu
@@ -132,30 +132,30 @@ if(TARGET DnhExecutor)
       "-DTYPE="
       "-DPLAYER=script/player/default_player/RumiaPlayer.lua"
       "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_spell.luau.report.json"
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunReplayTest.cmake"
   )
   set_tests_properties(replay_spell PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
 
-  # The checks below run a small stage of their own through the real executor (RunCollisionTest.cmake copies FOLDER into the game's
+  # The checks below run a small stage of their own through the real executor (RunStageTest.cmake copies FOLDER into the game's
   # script folder for the run). Such a stage checks itself: it prints PASS or FAIL for each behaviour, then a summary, and closes.
   # FRAMES only ends one that hangs. With EXPECTED the run is compared with a committed report instead.
   function(dnh_add_stage_test name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "FOLDER;STAGE;FRAMES;EXPECTED" "")
     set(expected "")
     if(arg_EXPECTED)
-      set(expected "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/${arg_FOLDER}/${arg_EXPECTED}")
+      set(expected "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/stages/${arg_FOLDER}/${arg_EXPECTED}")
     endif()
     add_test(
       NAME ${name}
       COMMAND "${CMAKE_COMMAND}"
         "-DEXE=$<TARGET_FILE:DnhExecutor>"
         "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/${arg_FOLDER}"
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/stages/${arg_FOLDER}"
         "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
         -DNAME=${name} -DSTAGE=${arg_STAGE} -DMAX_FRAMES=${arg_FRAMES}
         "-DREPORT=${CMAKE_BINARY_DIR}/tests/${name}.report.json"
         ${expected}
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/collision/RunCollisionTest.cmake"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunStageTest.cmake"
     )
     set_tests_properties(${name} PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
   endfunction()
@@ -200,7 +200,7 @@ if(TARGET DnhExecutor)
   # The built-in items: how they move, look, are picked up and scored, and the bonus items of cleared shots
   dnh_add_stage_test(item_check FOLDER scene STAGE ItemCheck.lua FRAMES 3000)
 
-  # Every sample stage (game/script/sample) runs for a while without a script error (tests/samples/RunSampleSmoke.cmake).
+  # Every sample stage (game/script/sample) runs for a while without a script error (tests/runners/RunSampleSmoke.cmake).
   add_test(
     NAME sample_smoke
     COMMAND "${CMAKE_COMMAND}"
@@ -208,7 +208,7 @@ if(TARGET DnhExecutor)
       "-DWORKDIR=$<TARGET_FILE_DIR:DnhExecutor>"
       "-DREPLAY=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.rpy"
       "-DREPORT_DIR=${CMAKE_BINARY_DIR}/tests/samples" -DMAX_FRAMES=600
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/samples/RunSampleSmoke.cmake"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunSampleSmoke.cmake"
   )
   set_tests_properties(sample_smoke PROPERTIES
     LABELS gpu
@@ -231,7 +231,7 @@ if(TARGET DnhExecutor)
         "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/replays/exrumia_synthetic.expected.json"
         "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_synthetic.dotnet.report.json"
         -DMAX_FRAMES=1800
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunReplayTest.cmake"
     )
     set_tests_properties(replay_regression_dotnet PROPERTIES
       LABELS gpu
@@ -246,7 +246,7 @@ if(TARGET DnhExecutor)
         "-DPLAYER=script/player/default_player/DefaultPlayer.dll"
         "-DPLAYER_TYPE=DefaultPlayer.RumiaPlayer"
         "-DREPORT=${CMAKE_BINARY_DIR}/tests/exrumia_spell.dotnet.report.json"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/replays/RunReplayTest.cmake"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/runners/RunReplayTest.cmake"
     )
     set_tests_properties(replay_spell_dotnet PROPERTIES LABELS gpu TIMEOUT 600 SKIP_REGULAR_EXPRESSION "SKIP:")
   endif()

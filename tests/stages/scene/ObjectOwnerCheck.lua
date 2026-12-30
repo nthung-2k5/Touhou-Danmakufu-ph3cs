@@ -2,7 +2,7 @@
 --@title Object owner check
 --@text Test stage of object_owner_check: tasks and signal connections that belong to a drawn object end with it
 
--- Run by tests/collision/RunCollisionTest.cmake (object_owner_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
+-- Run by tests/runners/RunStageTest.cmake (object_owner_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
 local Objects = require("@std/objects")
 local Signal = require("@std/signal")

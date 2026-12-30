@@ -6,7 +6,7 @@ using namespace danmakufu;
 using namespace danmakufu::stg;
 
 // The sprite animation file (Stg/StgAnimation.hpp). That the stage shows the right frames is checked through the executor
-// (tests/scene/AnimationCheck.lua): a stage needs the graphics.
+// (tests/stages/scene/AnimationCheck.lua): a stage needs the graphics.
 TEST_CASE("an animation file is read into frames, clips and rules") {
   const String text = R"(# Rumia
 texture ExRumia.png

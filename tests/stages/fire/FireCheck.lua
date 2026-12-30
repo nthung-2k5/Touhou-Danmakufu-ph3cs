@@ -2,7 +2,7 @@
 --@title Fire check
 --@text Test stage of fire_check: bullets from shapes and emitters against the loops of single bullets they replace
 
--- Run by tests/collision/RunCollisionTest.cmake (fire_check in tests/CMakeLists.txt). Every pattern is fired twice from the same
+-- Run by tests/runners/RunStageTest.cmake (fire_check in tests/CMakeLists.txt). Every pattern is fired twice from the same
 -- random seed: once from a description with a shape or an emitter, and once as a script loop firing single bullets (Shot.fireOne)
 -- the way the old CreateShotA1 / A2 loops did. The two sets of shots must be the same, number for number, every frame. Prints one
 -- PASS or FAIL line per check and a summary the test looks for.

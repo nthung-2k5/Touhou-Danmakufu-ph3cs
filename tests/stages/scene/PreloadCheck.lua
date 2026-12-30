@@ -2,7 +2,7 @@
 --@title Preload check
 --@text Test stage of preload_check: files loaded in the background say when they are done and whether they loaded
 
--- Run by tests/collision/RunCollisionTest.cmake (preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
+-- Run by tests/runners/RunStageTest.cmake (preload_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
 local Enums = require("@std/enums")
 local Flow = require("@std/flow")

@@ -2,7 +2,7 @@
 --@title Animation check
 --@text Test stage of animation_check: sprite animation files
 
--- Run by tests/collision/RunCollisionTest.cmake (animation_check in tests/CMakeLists.txt). The stage picks an animated object's clip
+-- Run by tests/runners/RunStageTest.cmake (animation_check in tests/CMakeLists.txt). The stage picks an animated object's clip
 -- once a frame, after everything has moved: what a script sets in one frame shows from the next.
 local Enemy = require("@std/enemy")
 

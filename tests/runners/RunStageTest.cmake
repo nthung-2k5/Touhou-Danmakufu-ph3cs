@@ -11,7 +11,7 @@
 
 foreach(required EXE WORKDIR SOURCE NAME STAGE REPLAY REPORT MAX_FRAMES)
   if(NOT DEFINED ${required} OR "${${required}}" STREQUAL "")
-    message(FATAL_ERROR "RunCollisionTest.cmake: -D${required}=... is required")
+    message(FATAL_ERROR "RunStageTest.cmake: -D${required}=... is required")
   endif()
 endforeach()
 

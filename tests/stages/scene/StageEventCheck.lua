@@ -2,7 +2,7 @@
 --@title Stage event check
 --@text Test stage of stage_event_check: the listeners of the stage's events are given objects, not handles; and a script can call the bomb
 
--- Run by tests/collision/RunCollisionTest.cmake (stage_event_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
+-- Run by tests/runners/RunStageTest.cmake (stage_event_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and
 -- the summary line the test looks for.
 local Player = require("@std/player")
 local Events = require("@std/events")

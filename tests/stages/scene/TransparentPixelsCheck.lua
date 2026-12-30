@@ -2,7 +2,7 @@
 --@title Transparent pixels check
 --@text Test stage of transparent_pixels_check: fully transparent pixels are not drawn, whatever the blend mode
 
--- Run by tests/collision/RunCollisionTest.cmake (transparent_pixels_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per
+-- Run by tests/runners/RunStageTest.cmake (transparent_pixels_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per
 -- check and the summary line the test looks for. The drawing goes into a render target, over a grey square, whose pixels are then read.
 local Enums = require("@std/enums")
 local Objects = require("@std/objects")

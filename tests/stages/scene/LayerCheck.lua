@@ -2,7 +2,7 @@
 --@title Layer check
 --@text Test stage of layer_check: draw layers scripts define, as many as they like, are drawn where they were put
 
--- Run by tests/collision/RunCollisionTest.cmake (layer_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
+-- Run by tests/runners/RunStageTest.cmake (layer_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. The drawing goes into a render target, whose pixels are then read.
 local Enums = require("@std/enums")
 local Item = require("@std/item")

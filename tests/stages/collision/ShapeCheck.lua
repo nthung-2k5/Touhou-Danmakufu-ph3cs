@@ -2,7 +2,7 @@
 --@title Shape check
 --@text Test stage of collision_shapes: rectangles and capsules through the real engine
 
--- Run by tests/collision/RunCollisionTest.cmake. Prints one PASS or FAIL line per behaviour and, at the end, a summary the
+-- Run by tests/runners/RunStageTest.cmake. Prints one PASS or FAIL line per behaviour and, at the end, a summary the
 -- test looks for: a script error or a stage that never gets there fails it too.
 local Enemy = require("@std/enemy")
 local Collider = require("@std/collider")

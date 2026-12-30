@@ -9,7 +9,7 @@ using namespace danmakufu;
 using namespace danmakufu::stg;
 
 // Shot and item sheets (Stg/StgSheet.hpp). That a stage draws and hits by them is checked through the executor
-// (tests/collision/ShapeCheck.lua, tests/scene/ItemCheck.lua).
+// (tests/stages/collision/ShapeCheck.lua, tests/stages/scene/ItemCheck.lua).
 
 namespace {
 constexpr double DEGREE = std::numbers::pi / 180.0;

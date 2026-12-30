@@ -94,7 +94,7 @@ Start the name with the part it tests, so that a filter finds it.
 
 For behaviour that shows only in a running stage. The check is a small Luau stage that tests itself.
 
-1. Write `tests/scene/MyCheck.lua`. It prints a line for each check, then a summary, and closes:
+1. Write `tests/stages/scene/MyCheck.lua`. It prints a line for each check, then a summary, and closes:
 
     ```text
     --@kind stage

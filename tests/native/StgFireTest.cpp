@@ -8,7 +8,7 @@ using namespace danmakufu;
 using namespace danmakufu::stg;
 
 // The flat description scripts send (Stg/StgFire.hpp) is checked before anything is fired. That fired shots are the same as those
-// of CreateShotA1 / A2 and AddPattern is checked through the real executor (tests/fire/FireCheck.lua, the fire_check test): a
+// of CreateShotA1 / A2 and AddPattern is checked through the real executor (tests/stages/fire/FireCheck.lua, the fire_check test): a
 // stage needs the graphics.
 namespace {
 struct Value {

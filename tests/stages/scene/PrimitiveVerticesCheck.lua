@@ -2,7 +2,7 @@
 --@title Primitive vertices check
 --@text Test stage of primitive_vertices_check: a primitive's vertices through prim[i], the vertex arrays and the index list
 
--- Run by tests/collision/RunCollisionTest.cmake (primitive_vertices_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per
+-- Run by tests/runners/RunStageTest.cmake (primitive_vertices_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per
 -- check and the summary line the test looks for. It reads back what the engine keeps, compares it with the old per-vertex calls, and
 -- compares what is drawn.
 local Objects = require("@std/objects")
