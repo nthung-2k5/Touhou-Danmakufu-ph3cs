@@ -398,7 +398,7 @@ void Stg_Object_SetAngleZ(const int32_t handle, const float degrees) {
 int32_t Stg_Object_GetLooks(const int32_t handle, double *out) {
   script::DrawableObject *obj = getStgObject(handle);
   if (!obj || !out) return 0;
-  const D3DCOLOR color = obj->GetColorARGB();
+  const ArgbColor color = obj->GetColorARGB();
   const vec3 &scale = obj->GetScale();
   out[0] = static_cast<double>((color >> 24) & 0xff);
   out[1] = static_cast<double>((color >> 16) & 0xff);
@@ -2067,7 +2067,7 @@ StraightLaserObject *getStraightLaser(const int32_t handle) {
   return dynamic_cast<StraightLaserObject *>(getStgObject(handle));
 }
 
-D3DTEXTUREFILTERTYPE toFilter(const int32_t value) { return static_cast<D3DTEXTUREFILTERTYPE>(std::clamp(value, 0, 3)); }
+TextureFilter toFilter(const int32_t value) { return static_cast<TextureFilter>(std::clamp(value, 0, 3)); }
 
 ShotData *getShotData(const int32_t shotDataId, const int32_t player) {
   StageController *stage = currentStage();

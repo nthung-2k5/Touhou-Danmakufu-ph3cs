@@ -107,18 +107,18 @@ protected:
   bool bZWrite_;
   bool bZTest_;
   bool bFogEnable_;
-  D3DCULL modeCulling_;
+  CullMode modeCulling_;
 
   vec3 position_{};
   vec3 angle_{};
   vec3 scale_{};
   BlendMode typeBlend_;
 
-  D3DCOLOR color_;
+  ArgbColor color_;
 
-  D3DTEXTUREFILTERTYPE filterMin_;
-  D3DTEXTUREFILTERTYPE filterMag_;
-  D3DTEXTUREFILTERTYPE filterMip_;
+  TextureFilter filterMin_;
+  TextureFilter filterMag_;
+  TextureFilter filterMip_;
   bool bVertexShaderMode_;
   bool bEnableMatrix_;
 
@@ -165,7 +165,7 @@ public:
   virtual void SetColor(int r, int g, int b) = 0;
   virtual void SetAlpha(int alpha) = 0;
   // The colour and alpha as SetColor and SetAlpha left them (0xAARRGGBB)
-  [[nodiscard]] D3DCOLOR GetColorARGB() const { return color_; }
+  [[nodiscard]] ArgbColor GetColorARGB() const { return color_; }
 
 
   vec3 &GetPosition() { return position_; }
@@ -180,11 +180,11 @@ public:
 
   void SetScale(const vec3 &scale) { scale_ = scale; }
 
-  void SetFilteringMin(D3DTEXTUREFILTERTYPE filter) { filterMin_ = filter; }
+  void SetFilteringMin(TextureFilter filter) { filterMin_ = filter; }
 
-  void SetFilteringMag(D3DTEXTUREFILTERTYPE filter) { filterMag_ = filter; }
+  void SetFilteringMag(TextureFilter filter) { filterMag_ = filter; }
 
-  void SetFilteringMip(D3DTEXTUREFILTERTYPE filter) { filterMip_ = filter; }
+  void SetFilteringMip(TextureFilter filter) { filterMip_ = filter; }
 
   void SetVertexShaderRendering(bool b) { bVertexShaderMode_ = b; }
 
@@ -204,9 +204,9 @@ public:
 
   bool GetZTest() { return bZTest_; }
 
-  void SetCullingMode(D3DCULL mode) { modeCulling_ = mode; }
+  void SetCullingMode(CullMode mode) { modeCulling_ = mode; }
 
-  D3DCULL GetCullingMode() { return modeCulling_; }
+  CullMode GetCullingMode() { return modeCulling_; }
 
   virtual void SetRenderTarget(Rc<Texture> texture) {};
 
@@ -280,9 +280,9 @@ public:
 
   // Only meaningful for RenderMesh-backed subclasses (PrimitiveObject2D/3D); harmless
   // no-ops on Sprite-backed subclasses, which have a fixed quad topology.
-  virtual void SetPrimitiveType(D3DPRIMITIVETYPE type) {}
+  virtual void SetPrimitiveType(PrimitiveType type) {}
 
-  virtual D3DPRIMITIVETYPE GetPrimitiveType() { return D3DPT_TRIANGLELIST; }
+  virtual PrimitiveType GetPrimitiveType() { return PrimitiveType::TriangleList; }
 
   virtual void SetVertexCount(size_t count) {}
 
@@ -299,7 +299,7 @@ public:
   virtual void SetVertexUV(size_t index, float u, float v) = 0;
   virtual void SetVertexAlpha(size_t index, int alpha) = 0;
   virtual void SetVertexColor(size_t index, int r, int g, int b) = 0;
-  virtual D3DCOLOR GetVertexColor(size_t index) = 0;
+  virtual ArgbColor GetVertexColor(size_t index) = 0;
   virtual vec3 GetVertexPosition(size_t index) = 0;
 
   virtual void SetRenderTarget(Rc<Texture> texture) {
@@ -330,8 +330,8 @@ class PrimitiveObject2D : public PrimitiveObject {
 public:
   PrimitiveObject2D();
 
-  virtual void SetPrimitiveType(D3DPRIMITIVETYPE type);
-  virtual D3DPRIMITIVETYPE GetPrimitiveType();
+  virtual void SetPrimitiveType(PrimitiveType type);
+  virtual PrimitiveType GetPrimitiveType();
   virtual void SetVertexCount(size_t count);
   virtual size_t GetVertexCount();
 
@@ -345,7 +345,7 @@ public:
   virtual void SetVertexUV(size_t index, float u, float v);
   virtual void SetVertexAlpha(size_t index, int alpha);
   virtual void SetVertexColor(size_t index, int r, int g, int b);
-  virtual D3DCOLOR GetVertexColor(size_t index);
+  virtual ArgbColor GetVertexColor(size_t index);
 
   void SetPermitCamera(bool bPermit);
   virtual vec3 GetVertexPosition(size_t index);
@@ -399,8 +399,8 @@ public:
   // Graphics/Mesh.hpp - so there is no animation matrix to refresh relativeMatrixCache_ from).
   virtual void SetRenderState();
 
-  virtual void SetPrimitiveType(D3DPRIMITIVETYPE type);
-  virtual D3DPRIMITIVETYPE GetPrimitiveType();
+  virtual void SetPrimitiveType(PrimitiveType type);
+  virtual PrimitiveType GetPrimitiveType();
   virtual void SetVertexCount(size_t count);
   virtual size_t GetVertexCount();
 
@@ -414,7 +414,7 @@ public:
   virtual void SetVertexUV(size_t index, float u, float v);
   virtual void SetVertexAlpha(size_t index, int alpha);
   virtual void SetVertexColor(size_t index, int r, int g, int b);
-  virtual D3DCOLOR GetVertexColor(size_t index);
+  virtual ArgbColor GetVertexColor(size_t index);
   virtual vec3 GetVertexPosition(size_t index);
 };
 
@@ -482,7 +482,7 @@ public:
   virtual void SetVertexAlpha(size_t index, int alpha) {};
   virtual void SetVertexColor(size_t index, int r, int g, int b) {};
 
-  virtual D3DCOLOR GetVertexColor(size_t index) { return 0xffffffff; };
+  virtual ArgbColor GetVertexColor(size_t index) { return 0xffffffff; };
 
   virtual vec3 GetVertexPosition(size_t index) { return vec3(0, 0, 0); }
 };
@@ -755,7 +755,7 @@ public:
   virtual void SetAlpha(int alpha);
   virtual void SetColor(int r, int g, int b);
 
-  void SetVertexColor(D3DCOLOR color) { text_.vertexColor(ColorMath::ARGBToColor(color)); }
+  void SetVertexColor(ArgbColor color) { text_.vertexColor(ColorMath::ARGBToColor(color)); }
 
   virtual void SetShader(Rc<Program> shader);
 };
@@ -791,7 +791,7 @@ public:
 
   struct FogData {
     bool enable;
-    D3DCOLOR color;
+    ArgbColor color;
     float start;
     float end;
   };
@@ -886,13 +886,13 @@ public:
 
   size_t GetTotalObjectCreateCount() { return totalObjectCreateCount_; }
 
-  static void SetFogParam(bool bEnable, D3DCOLOR fogColor, float start, float end);
+  static void SetFogParam(bool bEnable, ArgbColor fogColor, float start, float end);
 
   static FogData *GetFogData() { return &fogData_; }
 
   static bool IsFogEnable() { return fogData_.enable; }
 
-  static D3DCOLOR GetFogColor() { return fogData_.color; }
+  static ArgbColor GetFogColor() { return fogData_.color; }
 
   static float GetFogStart() { return fogData_.start; }
 

@@ -69,8 +69,8 @@ protected:
 
   irect rcDeleteClip_;
 
-  D3DTEXTUREFILTERTYPE filterMin_;
-  D3DTEXTUREFILTERTYPE filterMag_;
+  TextureFilter filterMin_;
+  TextureFilter filterMag_;
 
   // What the shots draw (ShotObject::_DefaultShotRender)
   danmakufu::QuadBatchPool quadBatches_;
@@ -105,14 +105,14 @@ public:
 
   irect *GetShotDeleteClip() { return &rcDeleteClip_; }
 
-  void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
+  void SetTextureFilter(TextureFilter min, TextureFilter mag) {
     filterMin_ = min;
     filterMag_ = mag;
   }
 
-  D3DTEXTUREFILTERTYPE GetTextureFilterMin() { return filterMin_; }
+  TextureFilter GetTextureFilterMin() { return filterMin_; }
 
-  D3DTEXTUREFILTERTYPE GetTextureFilterMag() { return filterMag_; }
+  TextureFilter GetTextureFilterMag() { return filterMag_; }
 
   void DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, Option<int> radius);
   Vec<int> GetShotIdInCircle(int typeOwner, int cx, int cy, Option<int> radius);
@@ -136,7 +136,7 @@ protected:
   Vec<Box<ShotData>> listData_;
 
   int defaultDelayData_;
-  D3DCOLOR defaultDelayColor_;
+  ArgbColor defaultDelayColor_;
 
   void _AddSheet(const danmakufu::stage::ShotSheet &sheet, BTreeMap<int, Box<ShotData>> &mapData);
 
@@ -192,7 +192,7 @@ private:
   int alpha_;
 
   int idDefaultDelay_;
-  D3DCOLOR colorDelay_;
+  ArgbColor colorDelay_;
 
   Vec<ShotDataFrame> listFrame_;
   size_t totalFrame_;
@@ -218,7 +218,7 @@ public:
 
   int GetDefaultDelayID() { return idDefaultDelay_; }
 
-  D3DCOLOR GetDelayColor() { return colorDelay_; }
+  ArgbColor GetDelayColor() { return colorDelay_; }
 
   ShotDataFrame *GetFrame(size_t frame);
 
@@ -309,7 +309,7 @@ public:
     BlendMode blend;
     vec3 scale{}; //[end, start, factor]
     vec3 alpha{}; //[end, start, factor]
-    D3DCOLOR colorRep;
+    ArgbColor colorRep;
     bool colorMix;
     bool scaleMix;
     vec2 angle{}; //[angle, spin]
@@ -439,7 +439,7 @@ protected:
   // through the shot manager's batches (QuadBatchPool). The curve laser's body is a mesh of its own instead.
   inline void _DefaultShotRender(
     ShotData *shotData, ShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
-    float scaleY, D3DCOLOR color, BlendMode blend
+    float scaleY, ArgbColor color, BlendMode blend
   );
 
 protected:
@@ -527,7 +527,7 @@ public:
   void SetGrazeable(bool grazeable) { bGrazeable_ = grazeable; }
   // Fading out after SetFadeDelete
   bool IsFading() const { return frameFadeDelete_ >= 0; }
-  D3DCOLOR GetColor() const { return color_; }
+  ArgbColor GetColor() const { return color_; }
 
   void SetPenetrateShotEnable(bool enable) { bPenetrateShot_ = enable; }
 
@@ -845,7 +845,7 @@ public:
     CurveLaserObject *parent;
     vec2 pos{};
     vec2 vertOff[2];
-    D3DCOLOR color;
+    ArgbColor color;
     float widthMul = 1.0f;
   };
 
@@ -907,7 +907,7 @@ public:
 
   void SetTipCapping(bool enable) { bCap_ = enable; }
 
-  LaserNode CreateNode(const vec2 &pos, const vec2 &rFac, float widthMul, D3DCOLOR col = 0xffffffff);
+  LaserNode CreateNode(const vec2 &pos, const vec2 &rFac, float widthMul, ArgbColor col = 0xffffffff);
   [[nodiscard]] size_t GetNodeCount() const { return listPosition_.size(); }
   // The node `index` places from the head (0 = the newest); nullptr when there is no such node.
   LaserNode *GetNodeAt(size_t index);

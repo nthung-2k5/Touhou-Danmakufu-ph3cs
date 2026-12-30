@@ -91,10 +91,10 @@ irect readRect(const toml::node &node, const Str what) {
   return irect::fromLTRB(readInt(list[0], what), readInt(list[1], what), readInt(list[2], what), readInt(list[3], what));
 }
 
-D3DCOLOR readColor(const toml::node &node, const Str what) {
+ArgbColor readColor(const toml::node &node, const Str what) {
   const auto &list = readList(node, what, 3, "red, green, blue");
   const auto channel = [&](const size_t at) { return static_cast<uint32_t>(readInt(list[at], what, 0, 255)); };
-  return D3DCOLOR_ARGB(255, channel(0), channel(1), channel(2));
+  return argb(255, channel(0), channel(1), channel(2));
 }
 
 vec2 readPoint(const toml::node &node, const Str what, const Str parts = "x, y") {
@@ -257,7 +257,7 @@ void readSpin(const toml::node &node, ShotSheet::Shot &shot) {
 }
 
 // -1 is a delay with no graphic of its own
-void readDelay(const toml::table &delay, Option<int> &id, Option<D3DCOLOR> &color) {
+void readDelay(const toml::table &delay, Option<int> &id, Option<ArgbColor> &color) {
   if (const auto *node = delay.get("id")) id = readInt(*node, "id", -1);
   if (const auto *node = delay.get("color")) color = readColor(*node, "color");
 }

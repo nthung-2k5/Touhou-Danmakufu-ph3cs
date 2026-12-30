@@ -175,24 +175,13 @@ script::TrajectoryObject3D *getTrajectory3D(const int32_t handle) {
 
 script::TextObject *getText(const int32_t handle) { return dynamic_cast<script::TextObject *>(getObject(handle)); }
 
-D3DPRIMITIVETYPE toD3DPrimitiveType(const int32_t code) {
-  switch (code) {
-  case 0: return D3DPT_LINELIST;
-  case 1: return D3DPT_LINESTRIP;
-  case 3: return D3DPT_TRIANGLESTRIP;
-  default: return D3DPT_TRIANGLELIST;
-  }
+// The scripts send the numbers of the engine's own enums (Graphics/RenderState.hpp); any other number is the default
+PrimitiveType toPrimitiveType(const int32_t code) {
+  return code >= 0 && code <= static_cast<int32_t>(PrimitiveType::TriangleStrip) ? static_cast<PrimitiveType>(code) : PrimitiveType::TriangleList;
 }
 
-// Matches danmakufu::CullMode's ordering (Graphics/RenderState.hpp: NONE=0, CLOCKWISE=1,
-// COUNTER_CLOCKWISE=2), not D3DCULL's own numbering - callers send the engine's own enum values,
-// same convention as Dnh_Object_SetBlendMode (danmakufu::BlendMode, not a D3D9 enum).
-D3DCULL toD3DCull(const int32_t code) {
-  switch (code) {
-  case 1: return D3DCULL_CW;
-  case 2: return D3DCULL_CCW;
-  default: return D3DCULL_NONE;
-  }
+CullMode toCullMode(const int32_t code) {
+  return code >= 0 && code <= static_cast<int32_t>(CullMode::COUNTER_CLOCKWISE) ? static_cast<CullMode>(code) : CullMode::NONE;
 }
 } // namespace
 
@@ -284,7 +273,7 @@ int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, doubl
   script::PrimitiveObject *obj = getPrimitive(handle);
   if (!obj || !out || index < 0 || !obj->IsValidVertexIndex(static_cast<size_t>(index))) return 0;
   const vec3 position = obj->GetVertexPosition(static_cast<size_t>(index));
-  const D3DCOLOR color = obj->GetVertexColor(static_cast<size_t>(index));
+  const ArgbColor color = obj->GetVertexColor(static_cast<size_t>(index));
   out[0] = position.x;
   out[1] = position.y;
   out[2] = position.z;
@@ -296,7 +285,7 @@ int32_t Dnh_Primitive_GetVertex(const int32_t handle, const int32_t index, doubl
 }
 
 void Dnh_Object_SetCullingMode(const int32_t handle, const int32_t cullMode) {
-  if (script::DrawableObject *obj = getObject(handle)) obj->SetCullingMode(toD3DCull(cullMode));
+  if (script::DrawableObject *obj = getObject(handle)) obj->SetCullingMode(toCullMode(cullMode));
 }
 
 void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const int32_t renderPriority) {
@@ -796,7 +785,7 @@ int32_t Dnh_Primitive3D_Create() {
 }
 
 void Dnh_Primitive_SetPrimitiveType(const int32_t handle, const int32_t primitiveType) {
-  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetPrimitiveType(toD3DPrimitiveType(primitiveType));
+  if (script::PrimitiveObject *obj = getPrimitive(handle)) obj->SetPrimitiveType(toPrimitiveType(primitiveType));
 }
 
 void Dnh_Primitive_SetVertexCount(const int32_t handle, const int32_t count) {
@@ -1266,8 +1255,8 @@ void Dnh_Text_SetSyntacticAnalysis(const int32_t handle, const int32_t enable) {
 
 void Dnh_Text_SetVertexColor(const int32_t handle, const int32_t r, const int32_t g, const int32_t b, const int32_t a) {
   if (script::TextObject *obj = getText(handle)) {
-    const D3DCOLOR color = (static_cast<D3DCOLOR>(a) << 24) | (static_cast<D3DCOLOR>(r) << 16) |
-                           (static_cast<D3DCOLOR>(g) << 8) | static_cast<D3DCOLOR>(b);
+    const ArgbColor color = (static_cast<ArgbColor>(a) << 24) | (static_cast<ArgbColor>(r) << 16) |
+                           (static_cast<ArgbColor>(g) << 8) | static_cast<ArgbColor>(b);
     obj->SetVertexColor(color);
   }
 }

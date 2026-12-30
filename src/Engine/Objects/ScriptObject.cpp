@@ -44,13 +44,8 @@ void ObjectBase::Clone(ObjectBase *src) {
   frameExist_ = src->frameExist_;
 }
 
-//****************************************************************************
-// Color/state conversion helpers - the script-facing API is still D3D9-shaped
-// (D3DCOLOR, D3DCULL, D3DTEXTUREFILTERTYPE); these translate it into the OpenGL
-// renderer's own types (Graphics/RenderObject.hpp, Graphics/RenderState.hpp).
-//****************************************************************************
 namespace {
-u8color4 ToU8Color(D3DCOLOR c) {
+u8color4 ToU8Color(ArgbColor c) {
   return u8color4(
     static_cast<u8>((c >> 16) & 0xff),
     static_cast<u8>((c >> 8) & 0xff),
@@ -59,34 +54,11 @@ u8color4 ToU8Color(D3DCOLOR c) {
   );
 }
 
-D3DCOLOR FromU8Color(u8color4 c) {
-  return (static_cast<D3DCOLOR>(c.a()) << 24) | (static_cast<D3DCOLOR>(c.r()) << 16) |
-         (static_cast<D3DCOLOR>(c.g()) << 8) | static_cast<D3DCOLOR>(c.b());
+ArgbColor FromU8Color(u8color4 c) {
+  return (static_cast<ArgbColor>(c.a()) << 24) | (static_cast<ArgbColor>(c.r()) << 16) |
+         (static_cast<ArgbColor>(c.g()) << 8) | static_cast<ArgbColor>(c.b());
 }
 
-CullMode ToCullMode(D3DCULL c) {
-  switch (c) {
-  case D3DCULL_CW:
-    return CullMode::CLOCKWISE;
-  case D3DCULL_CCW:
-    return CullMode::COUNTER_CLOCKWISE;
-  default:
-    return CullMode::NONE;
-  }
-}
-
-TextureFilter ToTextureFilter(D3DTEXTUREFILTERTYPE f) {
-  switch (f) {
-  case D3DTEXF_POINT:
-    return TextureFilter::Point;
-  case D3DTEXF_LINEAR:
-    return TextureFilter::Linear;
-  case D3DTEXF_ANISOTROPIC:
-    return TextureFilter::Anisotropic;
-  default:
-    return TextureFilter::None;
-  }
-}
 } // namespace
 
 //****************************************************************************
@@ -97,16 +69,16 @@ DrawableObject::DrawableObject() {
   bZTest_ = false;
   bFogEnable_ = false;
   typeBlend_ = BlendMode::ALPHA;
-  modeCulling_ = D3DCULL_NONE;
+  modeCulling_ = CullMode::NONE;
   position_ = vec3(0.0f, 0.0f, 0.0f);
   angle_ = vec3(0.0f, 0.0f, 0.0f);
   scale_ = vec3(1.0f, 1.0f, 1.0f);
 
   color_ = 0xffffffff;
 
-  filterMin_ = D3DTEXF_LINEAR;
-  filterMag_ = D3DTEXF_LINEAR;
-  filterMip_ = D3DTEXF_NONE;
+  filterMin_ = TextureFilter::Linear;
+  filterMag_ = TextureFilter::Linear;
+  filterMip_ = TextureFilter::None;
   bVertexShaderMode_ = false;
   bEnableMatrix_ = true;
 }
@@ -161,13 +133,13 @@ void DrawableObject::SetRenderState() {
 
   mRenderObject->color = ToU8Color(color_);
   mRenderObject->blendMode = typeBlend_;
-  mRenderObject->cullMode = ToCullMode(modeCulling_);
+  mRenderObject->cullMode = modeCulling_;
   mRenderObject->depthTest = bZTest_;
   mRenderObject->depthWrite = bZWrite_;
   mRenderObject->invertRGB = (typeBlend_ == BlendMode::ALPHA_INV);
-  mRenderObject->minFilter = ToTextureFilter(filterMin_);
-  mRenderObject->magFilter = ToTextureFilter(filterMag_);
-  mRenderObject->mipFilter = ToTextureFilter(filterMip_);
+  mRenderObject->minFilter = filterMin_;
+  mRenderObject->magFilter = filterMag_;
+  mRenderObject->mipFilter = filterMip_;
 }
 
 // The legacy immediate-mode draw call is now a collect-pass enqueue: FrameRenderer::render()
@@ -255,43 +227,13 @@ PrimitiveObject2D::PrimitiveObject2D() {
   bZTest_ = false;
 }
 
-// D3DPT_POINTLIST/D3DPT_TRIANGLEFAN have no PrimitiveType equivalent (both removed from the
-// enum, RenderState.hpp - triangle fans have no SDL GPU primitive topology, and nothing ever
-// used point lists) - a script that still passes either constant falls through to the same
-// TriangleList default as any other unrecognized value, matching the pre-existing fallback
-// behavior for out-of-range input rather than silently misinterpreting one topology as another.
-void PrimitiveObject2D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
-  MeshPrimitive2D *obj = GetRenderObject();
-  if (!obj) return;
-  switch (type) {
-  case D3DPT_LINELIST:
-    obj->primitiveType(PrimitiveType::LineList);
-    break;
-  case D3DPT_LINESTRIP:
-    obj->primitiveType(PrimitiveType::LineStrip);
-    break;
-  case D3DPT_TRIANGLESTRIP:
-    obj->primitiveType(PrimitiveType::TriangleStrip);
-    break;
-  default:
-    obj->primitiveType(PrimitiveType::TriangleList);
-    break;
-  }
+void PrimitiveObject2D::SetPrimitiveType(PrimitiveType type) {
+  if (MeshPrimitive2D *obj = GetRenderObject()) obj->primitiveType(type);
 }
 
-D3DPRIMITIVETYPE PrimitiveObject2D::GetPrimitiveType() {
+PrimitiveType PrimitiveObject2D::GetPrimitiveType() {
   MeshPrimitive2D *obj = GetRenderObject();
-  if (!obj) return D3DPT_TRIANGLELIST;
-  switch (obj->primitiveType()) {
-  case PrimitiveType::LineList:
-    return D3DPT_LINELIST;
-  case PrimitiveType::LineStrip:
-    return D3DPT_LINESTRIP;
-  case PrimitiveType::TriangleStrip:
-    return D3DPT_TRIANGLESTRIP;
-  default:
-    return D3DPT_TRIANGLELIST;
-  }
+  return obj ? obj->primitiveType() : PrimitiveType::TriangleList;
 }
 
 void PrimitiveObject2D::SetVertexCount(size_t count) {
@@ -304,12 +246,12 @@ size_t PrimitiveObject2D::GetVertexCount() {
 }
 
 void PrimitiveObject2D::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
-           (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(std::clamp(r, 0, 255)) << 16) |
+           (static_cast<ArgbColor>(std::clamp(g, 0, 255)) << 8) | static_cast<ArgbColor>(std::clamp(b, 0, 255));
 }
 
 void PrimitiveObject2D::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(std::clamp(alpha, 0, 255)) << 24);
 }
 
 bool PrimitiveObject2D::IsValidVertexIndex(size_t index) {
@@ -355,7 +297,7 @@ void PrimitiveObject2D::SetVertexColor(size_t index, int r, int g, int b) {
   }
 }
 
-D3DCOLOR PrimitiveObject2D::GetVertexColor(size_t index) {
+ArgbColor PrimitiveObject2D::GetVertexColor(size_t index) {
   MeshPrimitive2D *obj = GetRenderObject();
   if (!obj) return 0xffffffff;
   Vertex2D *vert = obj->vertex(index);
@@ -477,40 +419,13 @@ void PrimitiveObject3D::SetRenderState() {
   DrawableObject::SetRenderState();
 }
 
-// D3DPT_POINTLIST/D3DPT_TRIANGLEFAN have no PrimitiveType equivalent - see the identical note
-// on PrimitiveObject2D::SetPrimitiveType above.
-void PrimitiveObject3D::SetPrimitiveType(D3DPRIMITIVETYPE type) {
-  MeshPrimitive3D *obj = GetRenderObject();
-  if (!obj) return;
-  switch (type) {
-  case D3DPT_LINELIST:
-    obj->primitiveType(PrimitiveType::LineList);
-    break;
-  case D3DPT_LINESTRIP:
-    obj->primitiveType(PrimitiveType::LineStrip);
-    break;
-  case D3DPT_TRIANGLESTRIP:
-    obj->primitiveType(PrimitiveType::TriangleStrip);
-    break;
-  default:
-    obj->primitiveType(PrimitiveType::TriangleList);
-    break;
-  }
+void PrimitiveObject3D::SetPrimitiveType(PrimitiveType type) {
+  if (MeshPrimitive3D *obj = GetRenderObject()) obj->primitiveType(type);
 }
 
-D3DPRIMITIVETYPE PrimitiveObject3D::GetPrimitiveType() {
+PrimitiveType PrimitiveObject3D::GetPrimitiveType() {
   MeshPrimitive3D *obj = GetRenderObject();
-  if (!obj) return D3DPT_TRIANGLELIST;
-  switch (obj->primitiveType()) {
-  case PrimitiveType::LineList:
-    return D3DPT_LINELIST;
-  case PrimitiveType::LineStrip:
-    return D3DPT_LINESTRIP;
-  case PrimitiveType::TriangleStrip:
-    return D3DPT_TRIANGLESTRIP;
-  default:
-    return D3DPT_TRIANGLELIST;
-  }
+  return obj ? obj->primitiveType() : PrimitiveType::TriangleList;
 }
 
 void PrimitiveObject3D::SetVertexCount(size_t count) {
@@ -523,12 +438,12 @@ size_t PrimitiveObject3D::GetVertexCount() {
 }
 
 void PrimitiveObject3D::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
-           (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(std::clamp(r, 0, 255)) << 16) |
+           (static_cast<ArgbColor>(std::clamp(g, 0, 255)) << 8) | static_cast<ArgbColor>(std::clamp(b, 0, 255));
 }
 
 void PrimitiveObject3D::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(std::clamp(alpha, 0, 255)) << 24);
 }
 
 bool PrimitiveObject3D::IsValidVertexIndex(size_t index) {
@@ -574,7 +489,7 @@ void PrimitiveObject3D::SetVertexColor(size_t index, int r, int g, int b) {
   }
 }
 
-D3DCOLOR PrimitiveObject3D::GetVertexColor(size_t index) {
+ArgbColor PrimitiveObject3D::GetVertexColor(size_t index) {
   MeshPrimitive3D *obj = GetRenderObject();
   if (!obj) return 0xffffffff;
   Vertex3D *vert = obj->vertex(index);
@@ -634,22 +549,22 @@ void TrajectoryObject3D::SetRenderState() {
 
   mRenderObject->color = ToU8Color(color_);
   mRenderObject->blendMode = typeBlend_;
-  mRenderObject->cullMode = ToCullMode(modeCulling_);
+  mRenderObject->cullMode = modeCulling_;
   mRenderObject->depthTest = bZTest_;
   mRenderObject->depthWrite = bZWrite_;
   mRenderObject->invertRGB = (typeBlend_ == BlendMode::ALPHA_INV);
-  mRenderObject->minFilter = ToTextureFilter(filterMin_);
-  mRenderObject->magFilter = ToTextureFilter(filterMag_);
-  mRenderObject->mipFilter = ToTextureFilter(filterMip_);
+  mRenderObject->minFilter = filterMin_;
+  mRenderObject->magFilter = filterMag_;
+  mRenderObject->mipFilter = filterMip_;
 }
 
 void TrajectoryObject3D::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
-           (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(std::clamp(r, 0, 255)) << 16) |
+           (static_cast<ArgbColor>(std::clamp(g, 0, 255)) << 8) | static_cast<ArgbColor>(std::clamp(b, 0, 255));
 }
 
 void TrajectoryObject3D::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(std::clamp(alpha, 0, 255)) << 24);
 }
 
 void TrajectoryObject3D::SetInitialLine(const vec3 &pos1, const vec3 &pos2) {
@@ -836,10 +751,10 @@ void MeshObject::SetRenderState() {
   }
 
   const u8color4 color = ToU8Color(color_);
-  const CullMode cull = ToCullMode(modeCulling_);
-  const TextureFilter minFilter = ToTextureFilter(filterMin_);
-  const TextureFilter magFilter = ToTextureFilter(filterMag_);
-  const TextureFilter mipFilter = ToTextureFilter(filterMip_);
+  const CullMode cull = modeCulling_;
+  const TextureFilter minFilter = filterMin_;
+  const TextureFilter magFilter = filterMag_;
+  const TextureFilter mipFilter = filterMip_;
 
   for (MeshInstance &inst : instances_) {
     if (!inst.renderMesh) continue;
@@ -867,12 +782,12 @@ void MeshObject::SetRenderState() {
 }
 
 void MeshObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(std::clamp(r, 0, 255)) << 16) |
-           (static_cast<D3DCOLOR>(std::clamp(g, 0, 255)) << 8) | static_cast<D3DCOLOR>(std::clamp(b, 0, 255));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(std::clamp(r, 0, 255)) << 16) |
+           (static_cast<ArgbColor>(std::clamp(g, 0, 255)) << 8) | static_cast<ArgbColor>(std::clamp(b, 0, 255));
 }
 
 void MeshObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(std::clamp(alpha, 0, 255)) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(std::clamp(alpha, 0, 255)) << 24);
 }
 
 //****************************************************************************
@@ -1009,13 +924,13 @@ Vec<size_t> TextObject::GetTextCountCU() {
 }
 
 void TextObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
   SetVertexColor(color_);
 }
 
 void TextObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(ColorMath::ClampColorByte(static_cast<float>(b)));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<ArgbColor>(ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<ArgbColor>(ColorMath::ClampColorByte(static_cast<float>(b)));
   SetVertexColor(color_);
 }
 
@@ -1334,7 +1249,7 @@ void ObjectManager::ResetShader(const RenderLayer layer, const size_t subLayerMi
   SetShader(nullptr, layer, subLayerMin, subLayerMax);
 }
 
-void ObjectManager::SetFogParam(bool bEnable, D3DCOLOR fogColor, float start, float end) {
+void ObjectManager::SetFogParam(bool bEnable, ArgbColor fogColor, float start, float end) {
   fogData_.enable = bEnable;
   fogData_.color = fogColor;
   fogData_.start = start;

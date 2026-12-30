@@ -56,6 +56,7 @@ add_library(DnhEngine STATIC
     Geometry/Intersect.hpp
     Geometry/Shapes.hpp
 
+    Graphics/ArgbColor.hpp
     Graphics/Camera.cpp
     Graphics/Camera.hpp
     Graphics/FrameRenderer.cpp
@@ -102,7 +103,6 @@ add_library(DnhEngine STATIC
     Objects/ColorMath.hpp
     Objects/DrawSequence.cpp
     Objects/DrawSequence.hpp
-    Objects/LegacyD3D.hpp
     Objects/ScriptObject.cpp
     Objects/ScriptObject.hpp
 

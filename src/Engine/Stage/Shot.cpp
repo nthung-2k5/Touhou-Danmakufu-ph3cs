@@ -25,8 +25,8 @@ ShotManager::ShotManager(StageController *stageController) {
 
   rcDeleteClip_ = irect::fromLTRB(-64, -64, 64, 64);
 
-  filterMin_ = D3DTEXF_LINEAR;
-  filterMag_ = D3DTEXF_LINEAR;
+  filterMin_ = TextureFilter::Linear;
+  filterMag_ = TextureFilter::Linear;
 
   {
     // One for each sub-layer (shots are always RenderLayer::World); LoadRenderQueue() adds more for the layers scripts define
@@ -391,7 +391,7 @@ ShotData::ShotData(ShotDataList *listShotData) {
   alpha_ = 255;
 
   idDefaultDelay_ = -1;
-  colorDelay_ = D3DCOLOR_ARGB(255, 255, 255, 255);
+  colorDelay_ = argb(255, 255, 255, 255);
 
   totalFrame_ = 0;
 
@@ -433,7 +433,7 @@ ShotObject::ShotObject(StageController *stageController) : MoveObject(stageContr
   bSpellFactor_ = false;
   bSpellResist_ = false;
 
-  color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
+  color_ = argb(255, 255, 255, 255);
 
   frameGrazeInvalid_ = 0;
   frameGrazeInvalidStart_ = -1;
@@ -727,12 +727,12 @@ ShotData *ShotObject::_GetShotData(int id) {
 }
 
 void ShotObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void ShotObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void ShotObject::ConvertToItem() {
@@ -1257,7 +1257,7 @@ void NormalShotObject::_SetBoxTargets(const Vec<geometry::RoundedBox> &boxes, co
 }
 
 void ShotObject::_DefaultShotRender(ShotData *shotData, ShotDataFrame *shotFrame, float posX, float posY,
-                                       float angleZ, float scaleX, float scaleY, D3DCOLOR color, BlendMode blend) {
+                                       float angleZ, float scaleX, float scaleY, ArgbColor color, BlendMode blend) {
   if (shotFrame == nullptr) return;
 
   ShotVertexBufferContainer *pVB = shotFrame->GetVertexBufferContainer();
@@ -1274,8 +1274,8 @@ void ShotObject::_DefaultShotRender(ShotData *shotData, ShotDataFrame *shotFrame
     .texture = pVB ? pVB->GetTexture() : noTexture,
     .shader = shader_,
     .blend = blend,
-    .minFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
-    .magFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+    .minFilter = shotManager->GetTextureFilterMin(),
+    .magFilter = shotManager->GetTextureFilterMag(),
     .layer = layer_,
     .subLayer = subLayer_,
     .sourceRect = shotFrame->rcSrc_,
@@ -1298,7 +1298,7 @@ void NormalShotObject::Render(BlendMode targetBlend) {
 
   float scaleX = 1.0f;
   float scaleY = 1.0f;
-  D3DCOLOR color;
+  ArgbColor color;
 
   // This runs for every shot once per blend mode, and only one of those draws it: what only drawing needs is worked out here
   auto _Render = [&](ShotData *pData, ShotDataFrame *pFrame) {
@@ -1632,7 +1632,7 @@ void LooseLaserObject::Render(BlendMode targetBlend) {
   vec2 rPos{};
   vec2 rScale{};
   vec2 rAngle{}; //[cos, sin]
-  D3DCOLOR rColor;
+  ArgbColor rColor;
 
   // Render delay
   if (delay_.time > 0) {
@@ -1848,7 +1848,7 @@ void StraightLaserObject::Render(BlendMode targetBlend) {
   ShotData *shotData = _GetShotData();
   if (shotData == nullptr) return;
 
-  D3DCOLOR rColor;
+  ArgbColor rColor;
 
   // Render laser
   {
@@ -2014,7 +2014,7 @@ void CurveLaserObject::_Move() {
 }
 
 CurveLaserObject::LaserNode CurveLaserObject::CreateNode(const vec2 &pos, const vec2 &rFac,
-                                                               float widthMul, D3DCOLOR col) {
+                                                               float widthMul, ArgbColor col) {
   LaserNode node;
   node.parent = this;
   node.pos = pos;
@@ -2150,7 +2150,7 @@ void CurveLaserObject::Render(BlendMode targetBlend) {
 
         vec2 rScale{};
         vec2 rAngle{}; //[cos, sin]
-        D3DCOLOR rColor;
+        ArgbColor rColor;
 
         vec2 rPos = bEnableMotionDelay_ ? posOrigin_ : vec2(position_);
         if (bRoundingPosition_) {
@@ -2261,8 +2261,8 @@ void CurveLaserObject::Render(BlendMode targetBlend) {
           .texture = texture,
           .shader = shader_,
           .blend = targetBlend,
-          .minFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMin()),
-          .magFilter = script::ColorMath::ToTextureFilter(shotManager->GetTextureFilterMag()),
+          .minFilter = shotManager->GetTextureFilterMin(),
+          .magFilter = shotManager->GetTextureFilterMag(),
           .color = script::ColorMath::ARGBToColor(color_),
           .layer = layer_,
           .subLayer = subLayer_,
@@ -2285,7 +2285,7 @@ void CurveLaserObject::Render(BlendMode targetBlend) {
 
         float renderWd = std::max(halfWidthRender * node.widthMul, 1.0f) * scale_.x;
 
-        D3DCOLOR thisColor = 0xffffffff;
+        ArgbColor thisColor = 0xffffffff;
         {
           byte alpha = script::ColorMath::ClampColorByte(nodeAlpha * alphaRateShot);
           thisColor = (thisColor & 0x00ffffff) | (alpha << 24);

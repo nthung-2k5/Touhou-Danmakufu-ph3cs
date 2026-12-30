@@ -49,8 +49,8 @@ protected:
 
   irect rcDeleteClip_;
 
-  D3DTEXTUREFILTERTYPE filterMin_;
-  D3DTEXTUREFILTERTYPE filterMag_;
+  TextureFilter filterMin_;
+  TextureFilter filterMag_;
 
   // What the items draw through (ItemObject::Render)
   danmakufu::QuadBatchPool quadBatches_;
@@ -102,14 +102,14 @@ public:
 
   irect *GetItemDeleteClip() { return &rcDeleteClip_; }
 
-  void SetTextureFilter(D3DTEXTUREFILTERTYPE min, D3DTEXTUREFILTERTYPE mag) {
+  void SetTextureFilter(TextureFilter min, TextureFilter mag) {
     filterMin_ = min;
     filterMag_ = mag;
   }
 
-  D3DTEXTUREFILTERTYPE GetTextureFilterMin() { return filterMin_; }
+  TextureFilter GetTextureFilterMin() { return filterMin_; }
 
-  D3DTEXTUREFILTERTYPE GetTextureFilterMag() { return filterMag_; }
+  TextureFilter GetTextureFilterMag() { return filterMag_; }
 
   void CollectItemsAll();
   void CollectItemsInCircle(const geometry::Circle &circle);

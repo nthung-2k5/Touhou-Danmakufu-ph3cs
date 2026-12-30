@@ -31,8 +31,8 @@ ItemManager::ItemManager(StageController *stageController) {
 
   rcDeleteClip_ = irect::fromLTRB(-64, 0, 64, 64);
 
-  filterMin_ = D3DTEXF_LINEAR;
-  filterMag_ = D3DTEXF_LINEAR;
+  filterMin_ = TextureFilter::Linear;
+  filterMag_ = TextureFilter::Linear;
 
   // The built-in items are a sheet like any other. The stage goes on without it: its built-in items are not seen then.
   const String pathDefault = PathProperty::GetUnique(PathProperty::GetModuleDirectory() + "resource/stg/DefaultItems.toml");
@@ -461,7 +461,7 @@ ItemObject::ItemObject(StageController *stageController)
 
   pattern_.reset(new ItemPattern(this));
   SetMoveType(ItemPattern::ItemMoveType::Down);
-  color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
+  color_ = argb(255, 255, 255, 255);
 
   // Like a shot: no blend type of its own, so an item draws with the `render=` of its ItemData until a script sets one.
   SetBlendType(BlendMode::NONE);
@@ -558,7 +558,7 @@ void ItemObject::Render(BlendMode targetBlend) {
   ItemData *itemData = renderData_;
 
   vec2 rPos(position_), rScale, rAngle;
-  D3DCOLOR rColor;
+  ArgbColor rColor;
 
   ItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
   if (itemFrame == nullptr) return;
@@ -606,8 +606,8 @@ void ItemObject::Render(BlendMode targetBlend) {
     .texture = pVB->GetTexture(),
     .shader = shader_,
     .blend = targetBlend,
-    .minFilter = script::ColorMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
-    .magFilter = script::ColorMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
+    .minFilter = itemManager->GetTextureFilterMin(),
+    .magFilter = itemManager->GetTextureFilterMag(),
     .layer = layer_,
     .subLayer = subLayer_,
     .sourceRect = targetFrame->rcSrc_,
@@ -674,12 +674,12 @@ void ItemObject::_NotifyItemGet() {
 }
 
 void ItemObject::SetAlpha(int alpha) {
-  color_ = (color_ & 0x00ffffff) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
+  color_ = (color_ & 0x00ffffff) | (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(alpha))) << 24);
 }
 
 void ItemObject::SetColor(int r, int g, int b) {
-  color_ = (color_ & 0xff000000) | (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
-           (static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<D3DCOLOR>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
+  color_ = (color_ & 0xff000000) | (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(r))) << 16) |
+           (static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(g))) << 8) | static_cast<ArgbColor>(script::ColorMath::ClampColorByte(static_cast<float>(b)));
 }
 
 void ItemObject::SetToPosition(const Math::DVec2 &pos) {
@@ -745,7 +745,7 @@ void ScoreTextItem::Clone(script::ObjectBase *src) { throw Exception("Object can
 void ScoreTextItem::Work() {
   ItemObject::Work();
   int alpha = 255 - frameDelete_ * 8;
-  color_ = D3DCOLOR_ARGB(alpha, alpha, alpha, alpha);
+  color_ = argb(alpha, alpha, alpha, alpha);
 
   if (frameDelete_ > 30) {
     stageController_->GetMainObjectManager()->DeleteObject(this);

@@ -30,7 +30,7 @@ struct ShotSheet {
     BlendMode render = BlendMode::ALPHA;
     int alpha = 255;
     Option<int> delayId; // what the shot itself says; unset: the sheet's
-    Option<D3DCOLOR> delayColor;
+    Option<ArgbColor> delayColor;
     Option<BlendMode> delayRender;
     Vec<geometry::Circle> circles; // with no hit area in the sheet: the default circle
     Vec<geometry::RoundedBox> boxes;
@@ -41,7 +41,7 @@ struct ShotSheet {
 
   String image; // as written
   Option<int> delayId;
-  Option<D3DCOLOR> delayColor;
+  Option<ArgbColor> delayColor;
   Vec<Shot> shots; // by id
 
   static bool parse(Str text, ShotSheet &out, String *error);

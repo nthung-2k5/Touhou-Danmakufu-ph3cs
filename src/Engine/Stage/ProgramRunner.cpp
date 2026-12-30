@@ -566,7 +566,7 @@ void ProgramRunner::runHook(StageController &stage, Program &program, const bull
     }
     if (angle) cols[col(Column::MaxSpeed)][i] = fbits(static_cast<float>(angle->maxSpeed));
     cols[col(Column::MoveMode)][i] = b.cartesian ? 1u : 0u;
-    const D3DCOLOR color = shot.GetColor();
+    const ArgbColor color = shot.GetColor();
     cols[col(Column::ColorR)][i] = fbits(static_cast<float>((color >> 16) & 0xff) / 255.0f);
     cols[col(Column::ColorG)][i] = fbits(static_cast<float>((color >> 8) & 0xff) / 255.0f);
     cols[col(Column::ColorB)][i] = fbits(static_cast<float>(color & 0xff) / 255.0f);

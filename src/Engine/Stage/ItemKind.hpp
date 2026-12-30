@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Objects/LegacyD3D.hpp"
+#include "Graphics/ArgbColor.hpp"
 
 namespace danmakufu::stage {
 enum class ItemType {
@@ -39,7 +39,7 @@ struct ItemKind {
   using MoveType = ItemMoveType;
 
   float scale{1.f};                // scale: of both pictures, before the scale a script gives the item
-  D3DCOLOR outColor{0xffffffff};   // out_color: multiplies the `out` picture
+  ArgbColor outColor{0xffffffff};   // out_color: multiplies the `out` picture
   Option<float> outY;              // out_y: where the middle of the `out` picture is drawn; unset: against the top edge
   Option<float> outFrom;           // out_from: the `out` picture shows from this y up; unset: once the item is out of sight
   MoveType startMove{MoveType::ToPosition}; // start_move

@@ -73,7 +73,7 @@ angular_velocity = 90
   REQUIRE_MESSAGE(ShotSheet::parse(text, sheet, &error), error);
   CHECK(sheet.image == "./shots.png");
   CHECK(sheet.delayId == 7);
-  CHECK(sheet.delayColor == D3DCOLOR_ARGB(255, 255, 128, 0));
+  CHECK(sheet.delayColor == argb(255, 255, 128, 0));
   REQUIRE(sheet.shots.size() == 2);
 
   const auto &animated = sheet.shots[0]; // by id, not as written
@@ -99,7 +99,7 @@ angular_velocity = 90
   CHECK(needle.render == BlendMode::ADD_RGB);
   CHECK(needle.alpha == 64);
   CHECK(needle.delayId == -1);
-  CHECK(needle.delayColor == D3DCOLOR_ARGB(255, 1, 2, 3));
+  CHECK(needle.delayColor == argb(255, 1, 2, 3));
   CHECK(needle.delayRender == BlendMode::MULTIPLY);
   CHECK(needle.fixedAngle);
   CHECK(needle.angularVelocityMin == doctest::Approx(-3 * DEGREE));
@@ -179,7 +179,7 @@ bonus_score = { base = 300, per_graze = 0.25 }
   CHECK(big.kind.scale == 0.75f);
   REQUIRE(big.out);
   checkRect(*big.out, 113, 1, 126, 10);
-  CHECK(big.kind.outColor == D3DCOLOR_ARGB(255, 236, 0, 235));
+  CHECK(big.kind.outColor == argb(255, 236, 0, 235));
   CHECK(big.kind.outY == 6.f);
   CHECK(big.kind.outFrom == 0.f);
   CHECK(big.kind.startMove == stage::ItemKind::MoveType::ToPlayer);
