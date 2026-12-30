@@ -5,6 +5,7 @@
 -- Run by tests/collision/RunCollisionTest.cmake (item_check in tests/CMakeLists.txt). Prints one PASS or FAIL line per check and the
 -- summary line the test looks for. It pins what the engine does today, so that a change to the item code shows here.
 local DS = require("@std/ds")
+local Enemy = require("@std/enemy")
 local Enums = require("@std/enums")
 local Events = require("@std/events")
 local Item = require("@std/item")
@@ -252,6 +253,22 @@ local function checkDeleteClip()
   check("far above: kept", above.isDeleted, false)
   check("autoDelete off: kept", kept.isDeleted, false)
   clear()
+
+  -- Edges of a script's own; those of the enemies are not the items'
+  Item.setDeleteClip(10, 20, 30, 40)
+  Enemy.setDeleteClip(100, 100, 100, 100)
+  inside = { left = still(Type.Point, -9, 100), right = still(Type.Point, width + 29, 100), bottom = still(Type.Point, 60, height + 39) }
+  outside = { left = still(Type.Point, -11, 100), right = still(Type.Point, width + 31, 100), bottom = still(Type.Point, 60, height + 41) }
+  above = still(Type.Point, 60, -5000)
+  yield()
+  for _, side in { "left", "right", "bottom" } do
+    check("setDeleteClip, inside on the " .. side .. ": kept", inside[side].isDeleted, false)
+    check("setDeleteClip, outside on the " .. side .. ": deleted", outside[side].isDeleted, true)
+  end
+  check("setDeleteClip, far above: kept", above.isDeleted, false)
+  clear()
+  Item.setDeleteClip(64, 64, 64, 64)
+  Enemy.setDeleteClip(64, 64, 64, 64)
 end
 
 local function checkLooks()

@@ -208,7 +208,10 @@ public sealed partial class Item : StgObject
     /// <summary>ObjItem_SetPositionRounding: the item is drawn at whole pixels.</summary>
     public void SetPositionRounding(bool enable) => Stg_Item_SetPositionRounding(Handle, enable ? 1 : 0);
 
-    /// <summary>SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.</summary>
+    /// <summary>
+    /// SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted (64 by default).
+    /// There is no limit at the top, where items come back down: <paramref name="top"/> is not used.
+    /// </summary>
     public static void SetAutoDeleteClip(int left, int top, int right, int bottom) =>
         Stg_SetItemAutoDeleteClip(left, top, right, bottom);
 

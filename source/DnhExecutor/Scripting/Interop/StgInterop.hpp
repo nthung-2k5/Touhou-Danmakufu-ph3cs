@@ -561,7 +561,7 @@ DNH_INTEROP_API void Stg_CollectItemsAll();
 DNH_INTEROP_API void Stg_CollectItemsInCircle(float x, float y, float radius);
 DNH_INTEROP_API void Stg_CancelCollectItems();
 // SetItemAutoDeleteClip / SetEnemyAutoDeleteClip: how many pixels outside each side of the playfield an item or an enemy may go before
-// it is deleted.
+// it is deleted (64 by default). Items have no limit at the top, where they come back down: their `top` is not used.
 DNH_INTEROP_API void Stg_SetItemAutoDeleteClip(int32_t left, int32_t top, int32_t right, int32_t bottom);
 DNH_INTEROP_API void Stg_SetEnemyAutoDeleteClip(int32_t left, int32_t top, int32_t right, int32_t bottom);
 // GetAllEnemyID / GetAllShotID / GetAllItemID / GetItemIdInCircleA1+A2: the handles that are alive (a shot's owner as in

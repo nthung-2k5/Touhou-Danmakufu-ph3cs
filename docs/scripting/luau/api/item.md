@@ -26,7 +26,7 @@ Item.collectInCircle(player.x, player.y, 100)
 - `Item.collectAll()` - CollectAllItems / CollectItemsInCircle / CancelCollectItems: send every item (or the ones inside a circle) to the player, or stop the ones on their way.
 - `Item.collectInCircle(x: number, y: number, radius: number)` - CollectItemsInCircle: sends the items inside the circle to the player.
 - `Item.cancelCollect()` - CancelCollectItems: the items on their way to the player stop and fall again.
-- `Item.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+- `Item.setDeleteClip(left: number, top: number, right: number, bottom: number)` - SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted (64 by default). There is no limit at the top, where items come back down: `top` is not used.
 - `Item.setTextureFilter(minFilter: number, magFilter: number)` - SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 - `Item.all(): { Item }` - GetAllItemID: every item on the stage.
 - `Item.inCircle(x: number, y: number, radius: number, itemType: number?): { Item }` - GetItemIdInCircleA1 / A2: the items inside a circle, of one Enums.ItemType if `itemType` is given.

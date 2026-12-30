@@ -48,7 +48,8 @@ function Item.collectAll() native.Stg_CollectItemsAll() end
 function Item.collectInCircle(x, y, radius) native.Stg_CollectItemsInCircle(x, y, radius) end
 function Item.cancelCollect() native.Stg_CancelCollectItems() end
 
--- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+-- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted (64 by default). There is no
+-- limit at the top, where items come back down: `top` is not used.
 function Item.setDeleteClip(left, top, right, bottom) native.Stg_SetItemAutoDeleteClip(left, top, right, bottom) end
 
 -- SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).

@@ -56,7 +56,7 @@ function Item.collectAll(): () end
 function Item.collectInCircle(x: number, y: number, radius: number): () end
 --- CancelCollectItems: the items on their way to the player stop and fall again.
 function Item.cancelCollect(): () end
---- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+--- SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted (64 by default). There is no limit at the top, where items come back down: `top` is not used.
 function Item.setDeleteClip(left: number, top: number, right: number, bottom: number): () end
 --- SetItemTextureFilter: how every item picture is sampled (Enums.TextureFilter; Linear and Linear at the start).
 function Item.setTextureFilter(minFilter: number, magFilter: number): () end

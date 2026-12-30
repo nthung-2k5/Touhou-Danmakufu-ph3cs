@@ -223,7 +223,7 @@ ObjItem_SetAutoDelete: whether the item is deleted when it leaves the item clip 
 public static void SetAutoDeleteClip(int left, int top, int right, int bottom)
 ```
 
-SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted.
+SetItemAutoDeleteClip: how many pixels outside each side of the playfield an item may go before it is deleted (64 by default). There is no limit at the top, where items come back down: `top` is not used.
 
 <a id="item-setdefaultcollectmovement"></a>
 

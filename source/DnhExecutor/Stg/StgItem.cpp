@@ -743,7 +743,7 @@ void StgItemObject::_DeleteInAutoClip() {
   if (!canAutoDelete) return;
 
   irect *const rcStgFrame = stageController_->GetStageInformation()->GetStgFrameRect();
-  irect *const rcClipBase = stageController_->GetEnemyManager()->GetEnemyDeleteClip();
+  irect *const rcClipBase = stageController_->GetItemManager()->GetItemDeleteClip();
 
   // No lower bound (items are allowed to travel above the top of the screen and come back) -
   // built directly rather than via irect::fromLTRB, since a LONG_MIN top would overflow when
