@@ -31,6 +31,15 @@ Each builds into `build/<preset>`. The build presets have the same names.
 
 The test presets have the same names, without `msvc-x64`. They leave out tests with the label `gpu`.
 
+## Build folders made before the restructuring
+
+A build folder configured before 2026-12-30 stops with `Unknown CMake command "CPMAddPackage"`, because it remembers where CPM used to be. It also keeps the old name of the
+program. Configure it once like this:
+
+```
+cmake --preset mingw-debug -U CPM_DIRECTORY -U CPM_VERSION -U DNH_EXECUTOR_NAME
+```
+
 ## Cache options
 
 | Option | Type | Default | What it does |

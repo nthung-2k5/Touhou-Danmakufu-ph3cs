@@ -1,0 +1,24 @@
+# Commits that only rename or re-indent across the whole tree. git blame skips them after:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# (GitHub reads this file by itself.)
+
+# refactor!: name the shapes without Dx, in danmakufu::geometry
+8fed200f0f61f7ee0851fd1256cdae2c27c4485e
+
+# refactor!: name the script objects without DxScript, in danmakufu::script
+f414aef4c8585a5718df1242df1737e69ed25b88
+
+# refactor!: name the stage's types without Stg, in danmakufu::stage
+d8173d25ac7300d61120fcde2be078fa10354d89
+
+# refactor: use the engine's own culling, filter and primitive types
+904c58b87b2759cb49f56446e7615b0a1b383b7e
+
+# refactor!: put everything the engine declares in namespace danmakufu
+efe0f3f7bc02462625bdadafafb91ab322775132
+
+# refactor!: scripts write `using Danmakufu;`
+3f72f8d7f977cb311b29f3c6f47206d149ae11be
+
+# refactor!: one source tree, src/danmakufu, with folders that follow the namespaces
+a2c6da85c23d6ef1bbb0df06523cb9845fc67e83

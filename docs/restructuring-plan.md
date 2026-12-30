@@ -1,5 +1,7 @@
 # Restructuring plan
 
+**Status:** all stages were carried out on 2026-12-30. The first commit is `ce237d52`; the tag `before-restructuring` is the state before it.
+
 Written 2026-12-30 against `6aa4cdc6` on `develop`. Line numbers are of that commit.
 
 **Goal:** a source tree whose folders, file names and type names say what is in them, with no change to what the engine does.
