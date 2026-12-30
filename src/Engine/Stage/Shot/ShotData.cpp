@@ -10,7 +10,8 @@
 #include "File/FileManager.hpp"
 #include "Graphics/Texture.hpp"
 #include "Stage/SheetReader.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/ErrorUtility.hpp"
+#include "Utility/ScriptPath.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;

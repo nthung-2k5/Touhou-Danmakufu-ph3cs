@@ -7,7 +7,7 @@
 #include "Objects/ColorMath.hpp"
 #include "Objects/ScriptObject.hpp"
 #include "Text/Text.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/Encoding.hpp"
 
 namespace danmakufu::script {
 //****************************************************************************

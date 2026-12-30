@@ -18,7 +18,7 @@
 #include "Stage/ItemKind.hpp"
 #include "Stage/Player.hpp"
 #include "Stage/StageController.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/ScriptPath.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;

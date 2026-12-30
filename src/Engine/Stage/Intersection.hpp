@@ -3,7 +3,7 @@
 #include "Geometry/Intersect.hpp"
 #include "Graphics/Vertex.hpp"
 #include "Stage/Movement.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/StringUtils.hpp"
 
 namespace danmakufu {
 class ParticleList2D;

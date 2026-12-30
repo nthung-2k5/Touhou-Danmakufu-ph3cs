@@ -1,5 +1,6 @@
 #include "Text/Text.hpp"
 
+#include "Core/Exception.hpp"
 #include "Core/Functional.hpp"
 #include "Core/Log.hpp"
 #include "Core/Sync.hpp"
@@ -17,7 +18,9 @@
 #include "Graphics/RenderObject.hpp"
 #include "Graphics/Texture.hpp"
 #include "Text/MarkupParser.hpp"
+#include "Utility/StringUtils.hpp"
 #include "Utility/System.hpp"
+#include "Utility/SystemFont.hpp"
 
 using namespace danmakufu;
 

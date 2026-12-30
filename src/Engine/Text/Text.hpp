@@ -6,7 +6,7 @@
 #include "Graphics/RenderObject.hpp"
 #include "Graphics/Texture.hpp"
 #include "Utility/System.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/Encoding.hpp"
 
 namespace danmakufu {
 class TextRenderer;

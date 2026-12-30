@@ -218,14 +218,21 @@ add_library(DnhEngine STATIC
     Text/Text.cpp
     Text/Text.hpp
 
+    Utility/Encoding.cpp
+    Utility/Encoding.hpp
+    Utility/ErrorUtility.cpp
+    Utility/ErrorUtility.hpp
     Utility/FpsController.cpp
     Utility/FpsController.hpp
     Utility/RandProvider.cpp
     Utility/RandProvider.hpp
+    Utility/ScriptPath.cpp
+    Utility/ScriptPath.hpp
+    Utility/StringUtils.cpp
+    Utility/StringUtils.hpp
     Utility/System.cpp
     Utility/System.hpp
-    Utility/Utility.cpp
-    Utility/Utility.hpp
+    Utility/SystemFont.hpp
     # </files>
 )
 

@@ -1,7 +1,7 @@
 #include <doctest/doctest.h>
 
 #include "Core/Path.hpp"
-#include "Utility/Utility.hpp"
+#include "Utility/ScriptPath.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;
