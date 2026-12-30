@@ -34,8 +34,9 @@ export type Player = StgSpriteObject.StgSpriteObject & {
   --- SetForbidPlayerShot / SetForbidPlayerSpell: the player cannot shoot / bomb while true (write-only).
   forbidShot: boolean,
   forbidSpell: boolean,
-  --- IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now (read-only).
+  --- IsPermitPlayerShot: whether the player may shoot right now: not forbidden, and in play (read-only).
   canShoot: boolean,
+  --- IsPermitPlayerSpell: whether the player may bomb right now: not forbidden, and in play or within the deathbomb window. It does not look at the stock or at a bomb that is going on (read-only).
   canBomb: boolean,
   --- IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only).
   isWaitingLastSpell: boolean,

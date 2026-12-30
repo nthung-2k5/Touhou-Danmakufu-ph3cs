@@ -155,7 +155,10 @@ public sealed partial class Player : StgSpriteObject
     /// <summary>IsPermitPlayerShot: whether the player may shoot right now (not forbidden, and in play).</summary>
     public bool CanShoot => Stg_Player_IsPermitShot(Handle) != 0;
 
-    /// <summary>IsPermitPlayerSpell: whether the player may bomb right now.</summary>
+    /// <summary>
+    /// IsPermitPlayerSpell: whether the player may bomb right now (not forbidden, and in play or within the deathbomb window). It does
+    /// not look at the stock (<see cref="Spell"/>) or at a bomb that is going on (<see cref="IsBombActive"/>).
+    /// </summary>
     public bool CanBomb => Stg_Player_IsPermitSpell(Handle) != 0;
 
     /// <summary>

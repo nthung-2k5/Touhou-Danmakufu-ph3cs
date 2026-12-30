@@ -33,7 +33,7 @@ if (Player.Current is { } player)
 public bool CanBomb { get; }
 ```
 
-IsPermitPlayerSpell: whether the player may bomb right now.
+IsPermitPlayerSpell: whether the player may bomb right now (not forbidden, and in play or within the deathbomb window). It does not look at the stock ([`Spell`](#player-spell)) or at a bomb that is going on ([`IsBombActive`](#player-isbombactive)).
 
 <a id="player-canshoot"></a>
 

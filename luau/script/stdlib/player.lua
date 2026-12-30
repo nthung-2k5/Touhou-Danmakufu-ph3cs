@@ -84,7 +84,8 @@ end
 property(Player, "forbidShot", nil, function(self, value) native.Stg_Player_SetForbidShot(self.handle, value and 1 or 0) end)
 property(Player, "forbidSpell", nil, function(self, value) native.Stg_Player_SetForbidSpell(self.handle, value and 1 or 0) end)
 
--- IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now (read-only).
+-- IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now: not forbidden, and in play. canBomb is true in
+-- the deathbomb window too, and does not look at the stock or at a bomb that is going on (read-only).
 property(Player, "canShoot", function(self) return native.Stg_Player_IsPermitShot(self.handle) ~= 0 end)
 property(Player, "canBomb", function(self) return native.Stg_Player_IsPermitSpell(self.handle) ~= 0 end)
 

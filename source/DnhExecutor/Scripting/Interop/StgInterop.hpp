@@ -528,7 +528,8 @@ DNH_INTEROP_API void Stg_CrLaser_SetTipCapping(int32_t handle, int32_t enable);
 DNH_INTEROP_API void Stg_Player_SetSpeed(int32_t handle, double fast, double slow);
 
 // SetForbidPlayerShot / SetForbidPlayerSpell, and whether the player may shoot or bomb right now (IsPermitPlayerShot / Spell: not
-// forbidden and alive), IsPlayerLastSpellWait (the player is out of lives and a last bomb may still save them) and IsPlayerSpellActive.
+// forbidden and in play; for a bomb, the deathbomb window counts too), IsPlayerLastSpellWait (the player has been hit and a bomb may
+// still save them) and IsPlayerSpellActive.
 DNH_INTEROP_API void Stg_Player_SetForbidShot(int32_t handle, int32_t forbid);
 DNH_INTEROP_API void Stg_Player_SetForbidSpell(int32_t handle, int32_t forbid);
 DNH_INTEROP_API int32_t Stg_Player_IsPermitShot(int32_t handle);

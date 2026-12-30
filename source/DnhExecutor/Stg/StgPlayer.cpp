@@ -223,19 +223,15 @@ void StgPlayerObject::_AddIntersection() {
 }
 
 bool StgPlayerObject::_IsValidSpell() {
-  bool res = true;
-  res &= (state_ == STATE_NORMAL) || (state_ == STATE_HIT && frameState_ > 0); // Normal or deathbombing -> yes
-  res &= (objSpell_ == nullptr) || (objSpell_->IsDeleted());                   // A spell is already active -> no
-  return res;
+  return IsPermitSpell() && (objSpell_ == nullptr || objSpell_->IsDeleted()); // A spell is already active -> no
 }
 
 bool StgPlayerObject::CallSpell() {
   if (!_IsValidSpell()) return false;
-  if (!IsPermitSpell()) return false;
 
   // Asked before the stock is looked at: a script may make the bomb free
   const double cost = _Decide(PlayerDecision::Kind::Bombing, 1);
-  if (cost < 0 || !_IsValidSpell() || !IsPermitSpell()) return false;
+  if (cost < 0 || !_IsValidSpell()) return false;
 
   auto objectManager = stageController_->GetMainObjectManager();
 
@@ -364,10 +360,11 @@ Rc<StgPlayerObject> StgPlayerObject::GetOwnObject() {
   return std::dynamic_pointer_cast<StgPlayerObject>(stageController_->GetMainRenderObject(idObject_));
 }
 
-bool StgPlayerObject::IsPermitShot() { return !bForbidShot_; }
+bool StgPlayerObject::IsPermitShot() { return !bForbidShot_ && state_ == STATE_NORMAL; }
 
 bool StgPlayerObject::IsPermitSpell() {
-  return !bForbidSpell_;
+  if (bForbidSpell_) return false;
+  return state_ == STATE_NORMAL || (state_ == STATE_HIT && frameState_ > 0); // Normal or deathbombing -> yes
 }
 
 bool StgPlayerObject::IsWaitLastSpell() {

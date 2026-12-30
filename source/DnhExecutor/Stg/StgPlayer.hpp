@@ -214,10 +214,12 @@ public:
     rebirthY_ = y;
   }
 
+  // Not forbidden, and in play
   bool IsPermitShot();
 
   void SetForbidShot(bool bForbid) { bForbidShot_ = bForbid; }
 
+  // Not forbidden, and in play or within the deathbomb window. Says nothing of the stock or a spell already active.
   bool IsPermitSpell();
 
   void SetForbidSpell(bool bForbid) { bForbidSpell_ = bForbid; }

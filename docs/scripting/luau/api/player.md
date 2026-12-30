@@ -39,8 +39,8 @@ me.spell += 1
 | `getClip` | `(self: Player) -> (number, number, number, number)` | GetPlayerClip: the rectangle the player stays inside. Returns left, top, right, bottom. |
 | `forbidShot` | `boolean` | SetForbidPlayerShot / SetForbidPlayerSpell: the player cannot shoot / bomb while true (write-only). |
 | `forbidSpell` | `boolean` |  |
-| `canShoot` | `boolean` | IsPermitPlayerShot / IsPermitPlayerSpell: whether the player may shoot / bomb right now (read-only). |
-| `canBomb` | `boolean` |  |
+| `canShoot` | `boolean` | IsPermitPlayerShot: whether the player may shoot right now: not forbidden, and in play (read-only). |
+| `canBomb` | `boolean` | IsPermitPlayerSpell: whether the player may bomb right now: not forbidden, and in play or within the deathbomb window. It does not look at the stock or at a bomb that is going on (read-only). |
 | `isWaitingLastSpell` | `boolean` | IsPlayerLastSpellWait: the player has been hit and a bomb may still save them (read-only). |
 | `callBomb` | `(self: Player) -> boolean` | Calls a bomb as if the bomb key had been pressed: uses up one from the stock and starts the spell (the PlayerSpell event). False when it cannot be called now: bombing is forbidden, the player is not in play, a bomb is already active, or there is none left. |
 | `isSpellActive` | `boolean` | IsPlayerSpellActive: a bomb is going on (read-only). |
