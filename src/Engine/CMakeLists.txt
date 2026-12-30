@@ -177,13 +177,27 @@ add_library(DnhEngine STATIC
     Stage/ProgramRunner.hpp
     Stage/SheetReader.cpp
     Stage/SheetReader.hpp
-    Stage/Shot.cpp
-    Stage/Shot.hpp
     Stage/StageController.cpp
     Stage/StageController.hpp
     Stage/StageObject.hpp
     Stage/StageWorld.cpp
     Stage/StageWorld.hpp
+
+    Stage/Shot/CurveLaser.cpp
+    Stage/Shot/CurveLaser.hpp
+    Stage/Shot/Laser.cpp
+    Stage/Shot/Laser.hpp
+    Stage/Shot/NormalShot.cpp
+    Stage/Shot/NormalShot.hpp
+    Stage/Shot/PatternGenerator.cpp
+    Stage/Shot/PatternGenerator.hpp
+    Stage/Shot/ShotData.cpp
+    Stage/Shot/ShotData.hpp
+    Stage/Shot/ShotManager.cpp
+    Stage/Shot/ShotManager.hpp
+    Stage/Shot/ShotObject.cpp
+    Stage/Shot/ShotObject.hpp
+    Stage/Shot/ShotTargets.hpp
 
     Text/MarkupParser.hpp
     Text/Text.cpp

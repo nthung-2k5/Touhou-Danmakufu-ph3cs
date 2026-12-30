@@ -6,7 +6,7 @@
 #include "Stage/ItemKind.hpp"
 
 namespace danmakufu::stage {
-// #include "Stage/Shot.hpp"
+// #include "Stage/Shot/ShotData.hpp"
 
 class ShotVertexBufferContainer;
 

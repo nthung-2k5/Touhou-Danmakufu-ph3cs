@@ -4,6 +4,7 @@
 #include "Core/Exception.hpp"
 #include "Core/Log.hpp"
 #include "Stage/Enemy.hpp"
+#include "Stage/Shot/ShotObject.hpp"
 #include "Stage/StageController.hpp"
 
 using namespace danmakufu;

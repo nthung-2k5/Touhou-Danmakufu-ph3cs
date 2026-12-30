@@ -3,7 +3,7 @@
 #include "Stage/Enemy.hpp"
 #include "Stage/Intersection.hpp"
 #include "Stage/Player.hpp"
-#include "Stage/Shot.hpp"
+#include "Stage/Shot/ShotObject.hpp"
 #include "Stage/StageController.hpp"
 
 #include "Graphics/FrameRenderer.hpp"

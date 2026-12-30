@@ -13,7 +13,13 @@
 #include "Stage/Item.hpp"
 #include "Stage/Player.hpp"
 #include "Stage/Fire.hpp"
-#include "Stage/Shot.hpp"
+#include "Stage/Shot/ShotManager.hpp"
+#include "Stage/Shot/ShotData.hpp"
+#include "Stage/Shot/ShotObject.hpp"
+#include "Stage/Shot/NormalShot.hpp"
+#include "Stage/Shot/Laser.hpp"
+#include "Stage/Shot/CurveLaser.hpp"
+#include "Stage/Shot/PatternGenerator.hpp"
 #include "Engine.hpp"
 
 using namespace danmakufu;

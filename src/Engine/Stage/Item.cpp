@@ -6,6 +6,7 @@
 #include "Stage/Item.hpp"
 #include "Stage/Player.hpp"
 #include "Stage/SheetReader.hpp"
+#include "Stage/Shot/ShotData.hpp"
 #include "Stage/StageController.hpp"
 #include "Engine.hpp"
 

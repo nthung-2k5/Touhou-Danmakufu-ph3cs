@@ -1,6 +1,7 @@
 #include <numbers>
 #include "Input/Input.hpp"
 #include "Stage/Player.hpp"
+#include "Stage/Shot/ShotObject.hpp"
 #include "Stage/StageController.hpp"
 
 #include "Core/Exception.hpp"

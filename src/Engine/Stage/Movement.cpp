@@ -1,5 +1,6 @@
 
 #include "Stage/Movement.hpp"
+#include "Stage/Shot/ShotObject.hpp"
 #include "Stage/StageController.hpp"
 
 using namespace danmakufu;
