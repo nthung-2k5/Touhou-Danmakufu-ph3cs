@@ -33,17 +33,19 @@ build generates from assets are in [Use generated asset names in C#](assets.md).
 | --- | --- | --- |
 | DMK1001 | warning | an `.anim` file the engine refuses, with its line |
 | DMK1002 | warning | an `.anim` file's texture is not among the assets |
-| DMK1003 | warning | two graphics of a sheet have the same name |
 | DMK1004 | info | a generated name was numbered to keep it unique |
 | DMK1005 | warning | an `.anim` file is declared but cannot be read |
-| DMK1006 | warning | a sheet has a key the engine does not know, and skips |
+| DMK1006 | warning | a sheet has a key the engine does not know |
 | DMK1007 | warning | two graphics of a sheet have the same id |
-| DMK1008 | warning | a named graphic of a sheet has no id |
+| DMK1008 | warning | a graphic of a sheet has no id, or one the engine does not take |
 | DMK1009 | warning | a graphic of a sheet goes outside its picture |
+| DMK1010 | warning | a sheet is in the format of ph3, which the engine does not read |
+| DMK1011 | warning | anything else the engine refuses a sheet for, with its line: text that is not TOML, a value of the wrong kind |
 
 - DMK1001 applies the engine's own rules for [`.anim` files](../reference/anim-files.md).
-- DMK1006 is reported once per key and sheet. A sheet that keeps keys for another tool can turn it off: `<NoWarn>$(NoWarn);DMK1006</NoWarn>`.
-- DMK1007: the engine keeps the later graphic. DMK1008: the engine skips the graphic.
+- DMK1006, 1007, 1008 and 1011: **the engine does not load such a [sheet](../reference/shot-item-sheets.md#errors) at all.** DMK1006 is reported once per
+  key and sheet.
+- DMK1010: [convert the sheet](../reference/shot-item-sheets.md#convert-a-ph3-sheet).
 - DMK1009 needs the picture to be a `.png` or `.bmp` among the assets, given relative to the sheet (`./` or `../`).
 
 ## Common data diagnostics

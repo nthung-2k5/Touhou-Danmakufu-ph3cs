@@ -160,7 +160,7 @@ public static partial class Stage
     /// <exception cref="ArgumentException">No sheet that is loaded in this stage has the id.</exception>
     /// <example>
     /// <code>
-    /// Item.LoadItemData(ScriptDirectory + "items.txt");
+    /// Item.LoadItemData(ScriptDirectory + "items.toml");
     /// Stage.SetBonusItem(5);
     /// </code>
     /// </example>

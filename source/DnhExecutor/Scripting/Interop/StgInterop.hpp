@@ -23,9 +23,8 @@
 // A handle is a number and owns nothing: the stage deletes its objects, whatever a script still holds.
 //****************************************************************************
 
-// Loads a shot-data sheet (the classic #UserShotData format of LoadEnemyShotData/
-// LoadPlayerShotData) - must be called at least once before Stg_Fire so idShot resolves
-// to a real texture/hitbox. Returns 1 on success, 0 on failure (bad path or parse error).
+// Loads a shot-data sheet (a .toml file, read by Stg/StgSheet.hpp) - must be called at least once before Stg_Fire so idShot
+// resolves to a real texture/hitbox. Returns 1 on success, 0 on failure (bad path or a mistake in the sheet, which is logged).
 DNH_INTEROP_API int32_t Stg_LoadEnemyShotData(const char *pathUtf8);
 DNH_INTEROP_API int32_t Stg_LoadPlayerShotData(const char *pathUtf8);
 
@@ -231,13 +230,13 @@ DNH_INTEROP_API void Stg_Player_SetInvincibilityFrame(int32_t handle, int32_t fr
 DNH_INTEROP_API int32_t Stg_Input_GetVirtualKeyState(int32_t key);
 
 // --- Item (ObjItem) ---
-// Loads an item-data sheet (the classic #ItemData script format, same Scanner/Token lexer as
-// shot data - VM-independent) - needed before Stg_CreateItemU1; the engine loads the one of the built-in types itself.
+// Loads an item-data sheet (a .toml file, like the shot data) - needed before Stg_CreateItemU1; the engine loads the one of the
+// built-in types itself.
 DNH_INTEROP_API int32_t Stg_LoadItemData(const char *pathUtf8);
 
 // itemType matches danmakufu::ItemType's own encoding (Stg/StgItem.hpp) - not a small,
 // contiguous enum (e.g. OneUp = -256*256), so the managed side mirrors the exact native values
-// rather than remapping them. How each looks, moves and scores is in game/resource/stg/DefaultItems.txt.
+// rather than remapping them. How each looks, moves and scores is in game/resource/stg/DefaultItems.toml.
 // ItemType::ScoreText makes an item without a picture, as in the original (Stg_CreateItemScore makes the number).
 DNH_INTEROP_API int32_t Stg_CreateItemA1(int32_t itemType, float x, float y, int64_t score);
 

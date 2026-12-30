@@ -166,9 +166,9 @@ function Shot.fromHandle(handle: number): Shot return nil :: any end
 function Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot } return {} end
 --- Shot.fire for one bullet: the shot, or a dead one (isDeleted, every call does nothing) at the shot cap - never nil.
 function Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot return nil :: any end
---- Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
+--- Loads a shot-data sheet (a .toml file): call it once before shots refer to its ids.
 function Shot.loadEnemyShotData(path: string): boolean return true end
---- The same for player shots (#UserShotData sheets the player's shots refer to).
+--- The same for player shots (the sheet the player's shots refer to).
 function Shot.loadPlayerShotData(path: string): boolean return true end
 --- GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
 function Shot.all(owner: number?): { Shot } return {} end

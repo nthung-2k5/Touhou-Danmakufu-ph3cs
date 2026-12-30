@@ -398,7 +398,7 @@ GetShotIdInCircleA1/A2: the shots of `owner` inside a circle.
 public static bool LoadEnemyShotData(string path)
 ```
 
-LoadEnemyShotData: loads a shot-data sheet (the classic `#UserShotData` format, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](ds.md)). False if it could not be read.
+LoadEnemyShotData: loads a shot-data sheet (a `.toml` file, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](ds.md)). False if it could not be loaded; the log says why.
 
 <a id="shot-loadplayershotdata"></a>
 
@@ -408,7 +408,7 @@ LoadEnemyShotData: loads a shot-data sheet (the classic `#UserShotData` format, 
 public static bool LoadPlayerShotData(string path)
 ```
 
-LoadPlayerShotData: loads the shot-data sheet the player's shots take their graphics from. False if it could not be read.
+LoadPlayerShotData: loads the shot-data sheet the player's shots take their graphics from. False if it could not be loaded; the log says why.
 
 <a id="shot-nodes"></a>
 

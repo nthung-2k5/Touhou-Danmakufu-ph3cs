@@ -122,13 +122,13 @@ public sealed partial class Shot : StgObject
     internal static Shot FromHandle(int handle) => new(handle);
 
     /// <summary>
-    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#UserShotData</c> format, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before
+    /// LoadEnemyShotData: loads a shot-data sheet (a <c>.toml</c> file, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before
     /// firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet (<see cref="DS"/>). False if
-    /// it could not be read.
+    /// it could not be loaded; the log says why.
     /// </summary>
     public static bool LoadEnemyShotData(string path) => Stg_LoadEnemyShotData(path) != 0;
 
-    /// <summary>LoadPlayerShotData: loads the shot-data sheet the player's shots take their graphics from. False if it could not be read.</summary>
+    /// <summary>LoadPlayerShotData: loads the shot-data sheet the player's shots take their graphics from. False if it could not be loaded; the log says why.</summary>
     public static bool LoadPlayerShotData(string path) => Stg_LoadPlayerShotData(path) != 0;
 
     /// <summary>GetShotCount(TYPE_ALL): how many shots of either owner exist. The stage holds at most 10000; past that, fired shots are dead on arrival.</summary>

@@ -38,6 +38,16 @@ python -I tools/gen_bindings.py
 
 The test `interop_bindings` runs it with `--check`.
 
+## convert_sheet.py
+
+Writes TOML sheets from the shot and item sheets of ph3. Needs Python 3.11 or later and nothing else.
+
+```powershell
+python tools/convert_sheet.py path/to/a/game
+```
+
+See [Convert a ph3 sheet](../reference/shot-item-sheets.md#convert-a-ph3-sheet). The test `convert_sheet` covers it.
+
 ## LuauTypesCheck
 
 Checks Luau scripts against the type files, as the editor does. It is built with the tests.

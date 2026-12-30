@@ -131,7 +131,7 @@ private BurstFire _shot = null!;
 
 public override void Create()
 {
-    Shot.LoadPlayerShotData("script/player/aya/shots.txt");
+    Shot.LoadPlayerShotData("script/player/aya/shots.toml");
     Player = Player.Create();
     _shot = new BurstFire
     {
@@ -148,7 +148,7 @@ public override void Run(TaskManager tasks) => tasks.Add(_shot.Run(Player));
 
 ```lua
 local Parts = require("@std/playerparts")
-Shot.loadPlayerShotData("script/player/aya/shots.txt")
+Shot.loadPlayerShotData("script/player/aya/shots.toml")
 local shot = Parts.burst{
   period = 5,           -- a volley every 5 frames
   length = 30,          -- for 30 frames

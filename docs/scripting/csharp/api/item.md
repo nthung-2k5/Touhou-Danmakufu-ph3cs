@@ -173,7 +173,7 @@ GetItemIdInCircleA1/A2: the items inside a circle, of one type if `type` is give
 public static bool LoadItemData(string path)
 ```
 
-LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from. A block with the number of an [`ItemType`](itemtype.md) gives that built-in item another look and other rules, for this stage. False if it could not be read.
+LoadItemData: loads an item data sheet (a `.toml` file, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from. An item with the number of an [`ItemType`](itemtype.md) gives that built-in item another look and other rules, for this stage. False if it could not be loaded; the log says why.
 
 <a id="item-movetoplayer"></a>
 

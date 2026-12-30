@@ -63,13 +63,18 @@ bool casting = Boss.Anim.IsPlaying(BossAnim.Clips.Cast);
 
 ## Name shot graphics
 
-1. Give the blocks of the [sheet](../reference/shot-item-sheets.md) a `name`, a word or a string. The engine skips that key.
+1. Name the graphics of the [sheet](../reference/shot-item-sheets.md), here `assets/MyShots.toml`:
 
-    ```text
-    #UserShotData
-    shot_image = "./MyShots.png"
-    ShotData { id = 1  name = Needle     rect = (0, 0, 16, 16) }
-    ShotData { id = 2  name = "big ball" rect = (16, 0, 48, 32) }
+    ```toml
+    image = "./MyShots.png"
+
+    [shot.Needle]
+    id = 1
+    rect = [0, 0, 16, 16]
+
+    [shot."big ball"]
+    id = 2
+    rect = [16, 0, 48, 32]
     ```
 
 2. Load the sheet by its class, and use the names as ids.
@@ -80,7 +85,7 @@ bool casting = Boss.Anim.IsPlaying(BossAnim.Clips.Cast);
     Shot.Fire(x, y, MyShots.Big_ball, Motion.Linear(2, 90));
     ```
 
-A sheet without names gets no class. Its path is still in `Assets`.
+A graphic whose name is a number gets no constant, and a sheet with only such graphics no class. Its path is still in `Assets`.
 
 ## Declare files outside assets/
 

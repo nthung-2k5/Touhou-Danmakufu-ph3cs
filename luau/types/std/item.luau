@@ -44,7 +44,7 @@ Item.Type = Enums.ItemType
 
 --- The item behind an object handle (one an event or a native call gave you).
 function Item.fromHandle(handle: number): Item return nil :: any end
---- LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
+--- LoadItemData: loads an item data sheet (a .toml file); call it once before items refer to its ids. True if it loaded.
 function Item.loadData(path: string): boolean return true end
 --- CreateItemA1: a built-in item (an Enums.ItemType) at (x, y) worth `score` points, moving as items do by default. Nil if the item cap was reached or no stage is active.
 function Item.create(itemType: number, x: number, y: number, score: number?): Item? return nil end

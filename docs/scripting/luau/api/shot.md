@@ -25,8 +25,8 @@ does not: fireOne then returns a shot that is already deleted, fire the ones tha
 - `Shot.fromHandle(handle: number): Shot` - The shot behind an object handle (one an event or a native call gave you).
 - `Shot.fire(x: number, y: number, spec: BulletSpec.Spec): { Shot }` - Fires a bullet description from (x, y) in one native call, whatever the bullet count; returns the shots it made (fewer at the shot cap). Rng values are drawn per bullet, in shape order. Shot.fire(x, y, { style = DS.RICE_S_BLUE, delay = 30, shape = Shape.ring{ n = 24 }, motion = Motion.linear{ speed = 3 } })
 - `Shot.fireOne(x: number, y: number, spec: BulletSpec.Spec): Shot` - Shot.fire for one bullet: the shot, or a dead one (isDeleted, every call does nothing) at the shot cap - never nil.
-- `Shot.loadEnemyShotData(path: string): boolean` - Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
-- `Shot.loadPlayerShotData(path: string): boolean` - The same for player shots (#UserShotData sheets the player's shots refer to).
+- `Shot.loadEnemyShotData(path: string): boolean` - Loads a shot-data sheet (a .toml file): call it once before shots refer to its ids.
+- `Shot.loadPlayerShotData(path: string): boolean` - The same for player shots (the sheet the player's shots refer to).
 - `Shot.all(owner: number?): { Shot }` - GetAllShotID: every shot of `owner` (an Enums.ShotOwner; Both by default).
 - `Shot.count(): number` - Total live shots of both sides.
 - `Shot.inCircle(owner: number, x: number, y: number, radius: number): { Shot }` - The shots of `owner` (an Enums.ShotOwner) inside a circle (at most 2000), to steer or inspect.

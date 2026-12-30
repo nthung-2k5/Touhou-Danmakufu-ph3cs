@@ -232,7 +232,7 @@ Which item shots cleared from now on leave, in this stage: an item of a sheet th
 **Example:**
 
 ```csharp
-Item.LoadItemData(ScriptDirectory + "items.txt");
+Item.LoadItemData(ScriptDirectory + "items.toml");
 Stage.SetBonusItem(5);
 ```
 

@@ -20,7 +20,7 @@ Item.collectInCircle(player.x, player.y, 100)
 ## Functions
 
 - `Item.fromHandle(handle: number): Item` - The item behind an object handle (one an event or a native call gave you).
-- `Item.loadData(path: string): boolean` - LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
+- `Item.loadData(path: string): boolean` - LoadItemData: loads an item data sheet (a .toml file); call it once before items refer to its ids. True if it loaded.
 - `Item.create(itemType: number, x: number, y: number, score: number?): Item?` - CreateItemA1: a built-in item (an Enums.ItemType) at (x, y) worth `score` points, moving as items do by default. Nil if the item cap was reached or no stage is active.
 - `Item.createUser(imageId: number, x: number, y: number, score: number?, destX: number?, destY: number?): Item?` - CreateItemU1 / CreateItemU2: an item that shows picture `imageId` of the item data sheet. With `destX` and `destY` it flies to that point.
 - `Item.collectAll()` - CollectAllItems / CollectItemsInCircle / CancelCollectItems: send every item (or the ones inside a circle) to the player, or stop the ones on their way.

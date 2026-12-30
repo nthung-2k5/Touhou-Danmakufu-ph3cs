@@ -30,6 +30,7 @@ These need more than a translation:
 - **Shaders.** They were HLSL, and have to be written again in the [shader language](shaders.md).
 - **Scripts that read raw keys or the mouse** to decide something in the stage. That breaks replays here too; use
   [input actions](guides/players.md#read-and-rebind-input-actions).
+- **Shot and item sheets** (`#UserShotData`). [Convert them](reference/shot-item-sheets.md#convert-a-ph3-sheet) with a tool; nothing is written by hand.
 - **`.mqo` models.** [Convert them](guides/3d-backgrounds.md#convert-an-old-mqo-model).
 - **Scripts that send each other events** with `NotifyEvent`. Use [signals of your own](guides/events.md#make-your-own-signals).
 

@@ -47,7 +47,7 @@ Item.create(Enums.ItemType.OneUp, enemy.x, enemy.y, 0)
 - At the cap of 10000 items, the call returns null / nil.
 - For a number that floats up and fades, use `Item.CreateScore(1000, x, y)` / `Item.createScoreText(1000, x, y)`.
 - A single item can be scaled, turned, coloured and given a shader like any other object. To change how every item of a kind looks and what it
-  is worth, [write its block in a sheet of your own](../reference/shot-item-sheets.md#built-in-items).
+  is worth, [write it in a sheet of your own](../reference/shot-item-sheets.md#built-in-items).
 - Shots cleared "into items" leave bonus items, which are worth score. See [Choose what cleared shots leave](#choose-what-cleared-shots-leave).
 
 ## Make a custom item
@@ -78,26 +78,25 @@ An item is a stage object: it can also be moved with `Move` / `move`, own tasks,
 
 1. Describe the item in your sheet. `bonus_score` is its worth: here 500, and 2 more for each graze so far.
 
-```text
-ItemData {
-    id = 5
-    rect = (32, 0, 48, 16)
-    start_move = TO_PLAYER        // flies to the player at once
-    on_player_down = award        // not lost when the player is hit
-    get_event = false             // no ItemGet: a bomb can leave thousands
-    bonus_score = (500, 2)
-}
+```toml
+[item.Star]
+id = 5
+rect = [32, 0, 48, 16]
+start_move = "TO_PLAYER"          # flies to the player at once
+on_player_down = "award"          # not lost when the player is hit
+get_event = false                 # no ItemGet: a bomb can leave thousands
+bonus_score = { base = 500, per_graze = 2 }
 ```
 
 2. Load the sheet and name the item, in `Initialize` / `initialize`:
 
 ```csharp
-Item.LoadItemData(ScriptDirectory + "items.txt");
+Item.LoadItemData(ScriptDirectory + "items.toml");
 Stage.SetBonusItem(5);
 ```
 
 ```lua
-Item.loadData(script.directory() .. "items.txt")
+Item.loadData(script.directory() .. "items.toml")
 Stage.setBonusItem(5)
 ```
 
@@ -172,25 +171,22 @@ score is added all the same.
 
 ## Load an item sheet
 
-The pictures of custom items come from an [item sheet](../reference/shot-item-sheets.md#itemdata-keys), a text file beside your script:
+The pictures of custom items come from an [item sheet](../reference/shot-item-sheets.md#item-keys), a TOML file beside your script:
 
-```text
-#UserItemData
-item_image = "./items.png"
+```toml
+image = "./items.png"
 
-ItemData {
-    id = 1
-    type = 1
-    rect = (0, 0, 32, 32)
-}
+[item.Leaf]
+id = 1
+rect = [0, 0, 32, 32]
 ```
 
 ```csharp
-if (!Item.LoadItemData(ScriptDirectory + "items.txt")) Console.Error.WriteLine("items.txt could not be read");
+if (!Item.LoadItemData(ScriptDirectory + "items.toml")) Console.Error.WriteLine("items.toml could not be read");
 ```
 
 ```lua
-if not Item.loadData(script.directory() .. "items.txt") then warn("items.txt could not be read") end
+if not Item.loadData(script.directory() .. "items.toml") then warn("items.toml could not be read") end
 ```
 
 Load it in `Initialize` / `initialize`, before the first item is made.

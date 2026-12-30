@@ -159,18 +159,19 @@ local trail = ball:emit{
 The `DS` graphics are the engine's default sheet. To use your own, write a [shot sheet](../reference/shot-item-sheets.md) and load it before firing:
 
 ```csharp
-Shot.LoadEnemyShotData(ScriptDirectory + "myshots.txt");
+Shot.LoadEnemyShotData(ScriptDirectory + "myshots.toml");
 Shot.Fire(Boss.X, Boss.Y, 1, Motion.Linear(speed: 2), Shape.Ring(16));   // graphic 1 of the sheet
 ```
 
 ```lua
-Shot.loadEnemyShotData(script.directory() .. "myshots.txt")
+Shot.loadEnemyShotData(script.directory() .. "myshots.toml")
 Shot.fire(192, 60, { style = 1, motion = Motion.linear{ speed = 2 }, shape = Shape.ring{ n = 16 } })   -- graphic 1 of the sheet
 ```
 
 In C# the build can turn the sheet's names into constants: see
 [Name shot graphics](../csharp/assets.md#name-shot-graphics).
 
-A sheet that uses a number of the default sheet replaces that graphic. The call returns false if the file cannot be read.
+A sheet that uses a number of the default sheet replaces that graphic. The call returns false if the file has a mistake; the log then
+says which.
 
 See also [Fire lasers](lasers.md), [Build patterns with PatternShot](pattern-shots.md) and [Ways to move a bullet](../concepts/bullet-control.md).
