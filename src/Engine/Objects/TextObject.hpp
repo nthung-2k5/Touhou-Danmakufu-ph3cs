@@ -6,6 +6,7 @@
 #include "Graphics/Texture.hpp"
 #include "Objects/ColorMath.hpp"
 #include "Objects/ScriptObject.hpp"
+#include "Text/TextRenderer.hpp"
 #include "Text/Text.hpp"
 #include "Utility/Encoding.hpp"
 

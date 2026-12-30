@@ -214,9 +214,13 @@ add_library(DnhEngine STATIC
     Stage/Shot/ShotObject.hpp
     Stage/Shot/ShotTargets.hpp
 
+    Text/GlyphAtlas.cpp
+    Text/GlyphAtlas.hpp
     Text/MarkupParser.hpp
     Text/Text.cpp
     Text/Text.hpp
+    Text/TextRenderer.cpp
+    Text/TextRenderer.hpp
 
     Utility/Encoding.cpp
     Utility/Encoding.hpp

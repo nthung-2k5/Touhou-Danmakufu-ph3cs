@@ -2,11 +2,12 @@
 
 #include "Core/Log.hpp"
 #include "Engine.hpp"
-#include "Text/Text.hpp"
+#include "Text/GlyphAtlas.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Scripting/Luau/LuauBackend.hpp"
 #include "Stage/Events.hpp"
+#include "Text/TextRenderer.hpp"
 #ifdef DNH_WITH_DOTNET
   #include "Scripting/DotNet/DotNetBackend.hpp"
 #endif

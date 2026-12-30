@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Text/TextRenderer.hpp"
 #include "Text/Text.hpp"
 
 namespace danmakufu {
