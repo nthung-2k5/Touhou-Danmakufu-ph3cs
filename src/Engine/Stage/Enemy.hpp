@@ -2,6 +2,7 @@
 
 #include "Core/Sync.hpp"
 #include "Objects/ScriptObject.hpp"
+#include "Objects/PrimitiveObjects.hpp"
 #include "Stage/Movement.hpp"
 #include "Stage/Intersection.hpp"
 

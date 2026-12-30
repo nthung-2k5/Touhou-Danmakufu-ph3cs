@@ -21,6 +21,7 @@
 
 #include "File/FileManager.hpp"
 #include "Scripting/ScriptWorld.hpp"
+#include "Utility/RandProvider.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;

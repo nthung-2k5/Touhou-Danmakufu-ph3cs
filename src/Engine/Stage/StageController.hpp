@@ -13,6 +13,7 @@
 #include "Stage/Player.hpp"
 #include "Stage/ProgramRunner.hpp"
 #include "Stage/Shot/ShotManager.hpp"
+#include "Utility/RandProvider.hpp"
 
 namespace danmakufu::stage {
 class StageInfo;

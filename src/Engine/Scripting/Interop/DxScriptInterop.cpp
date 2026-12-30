@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cmath>
 
+#include "Objects/MeshObject.hpp"
+#include "Objects/TextObject.hpp"
 #include "Scripting/ScriptHost.hpp"
 #include "Scripting/ScriptWorld.hpp"
 

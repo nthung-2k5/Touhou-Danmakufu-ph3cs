@@ -6,7 +6,7 @@
 #include "Stage/StageController.hpp"
 
 #include "Graphics/Texture.hpp"
-#include "Objects/ScriptObject.hpp"
+#include "Objects/PrimitiveObjects.hpp"
 #include "Input/Input.hpp"
 
 #include <charconv>

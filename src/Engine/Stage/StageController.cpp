@@ -7,6 +7,7 @@
 #include "Stage/Item/ItemData.hpp"
 #include "Stage/StageController.hpp"
 #include "Engine.hpp"
+#include "Utility/RandProvider.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;

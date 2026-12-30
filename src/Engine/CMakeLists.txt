@@ -103,8 +103,16 @@ add_library(DnhEngine STATIC
     Objects/ColorMath.hpp
     Objects/DrawSequence.cpp
     Objects/DrawSequence.hpp
+    Objects/MeshObject.cpp
+    Objects/MeshObject.hpp
+    Objects/ObjectManager.cpp
+    Objects/ObjectManager.hpp
+    Objects/PrimitiveObjects.cpp
+    Objects/PrimitiveObjects.hpp
     Objects/ScriptObject.cpp
     Objects/ScriptObject.hpp
+    Objects/TextObject.cpp
+    Objects/TextObject.hpp
 
     Scene/Label.cpp
     Scene/Label.hpp

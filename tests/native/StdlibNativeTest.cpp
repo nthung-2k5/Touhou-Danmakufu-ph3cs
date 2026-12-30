@@ -6,6 +6,8 @@
 #include <lua.h>
 
 #include "Objects/ScriptObject.hpp"
+#include "Objects/PrimitiveObjects.hpp"
+#include "Objects/MeshObject.hpp"
 #include "ScriptLuau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 

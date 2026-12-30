@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Objects/ScriptObject.hpp"
+#include "Objects/PrimitiveObjects.hpp"
 #include "Stage/Movement.hpp"
 #include "Stage/Events.hpp"
 #include "Stage/Intersection.hpp"
