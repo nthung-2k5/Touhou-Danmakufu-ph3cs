@@ -193,6 +193,8 @@ if(TARGET DnhExecutor)
   dnh_add_stage_test(object_owner_check FOLDER scene STAGE ObjectOwnerCheck.lua FRAMES 240)
   # What the listeners of the stage's events are given, and the player's bomb called by a script
   dnh_add_stage_test(stage_event_check FOLDER scene STAGE StageEventCheck.lua FRAMES 600)
+  # The built-in items: how they move, look, are picked up and scored, and the bonus items of cleared shots
+  dnh_add_stage_test(item_check FOLDER scene STAGE ItemCheck.lua FRAMES 3000)
 
   # Every sample stage (luau/script/sample) runs for a while without a script error (tests/samples/RunSampleSmoke.cmake).
   add_test(
