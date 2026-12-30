@@ -18,7 +18,7 @@ include(configuration.cmake)
 # The engine
 # ---------------------------------------------------------------------------
 if(DNH_ENABLE_DOTNET)
-  # here, so that its variables reach both the engine and the game folder (cmake/GameFolder.cmake)
+  # here, so that its variables reach both the engine and the game folder (tools/cmake/GameFolder.cmake)
   add_subdirectory("${CMAKE_SOURCE_DIR}/external/Coral" "${CMAKE_BINARY_DIR}/external/Coral")
 endif()
 include(engine.cmake)

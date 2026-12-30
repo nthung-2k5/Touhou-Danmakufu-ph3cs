@@ -63,7 +63,7 @@ It lists the changes; `--write` makes them. See [Update scripts](../guides/updat
 Checks Luau scripts against the type files, as the editor does. It is built with the tests.
 
 ```powershell
-build/mingw-debug/tests/LuauTypesCheck.exe --defs data/game/types/native.d.luau --defs data/game/types/engine.d.luau --std data/game/types/std --game data/game/script game/script/hello/Hello.lua
+build/mingw-debug/tests/LuauTypesCheck.exe --defs data/game/types/native.d.luau --defs data/game/types/engine.d.luau --std data/game/types/std --game data/game/script data/game/script/hello/HelloSprite.lua
 ```
 
 | Option | Value |

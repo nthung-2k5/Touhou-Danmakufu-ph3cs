@@ -15,6 +15,25 @@ related: [rendering.md, asset-loading.md, stage-simulation.md, luau-runtime.md, 
 
 > **Developer scope.** This explains the engine's own code. A script author does not need it.
 
+## Folders
+
+The repository follows the [Pitchfork Layout](https://github.com/vector-of-bool/pitchfork).
+
+| Folder | What is there |
+| --- | --- |
+| `src/danmakufu/` | all C++ code. The folders follow the namespaces: `danmakufu::stage` is in `src/danmakufu/stage/`. A header is beside its source |
+| `src/*.cmake` | one file per library or program, with the list of its sources |
+| `data/game/` | what is copied into the game's folder: the Luau library, the bundled scripts, the pictures of the engine |
+| `data/icons/` | the program's icon |
+| `extras/dotnet/` | the C# half: the API and its tools (`src/`), tests, example scripts, the project template (`data/templates/`) |
+| `tests/` | the C++ tests, the test stages, replays and sheets |
+| `tools/` | scripts for work on the repository, the CMake modules (`cmake/`), ports and triplets for vcpkg (`vcpkg/`) |
+| `external/` | code of others |
+| `docs/` | this documentation |
+
+An `#include` of the project's own files starts at `src/`: `#include "danmakufu/stage/StageController.hpp"`. The test `include_directions` refuses one that is written
+otherwise, and one that points from a lower layer to a higher one. The rules are in `tools/check_includes.py`.
+
 ## Libraries and executables
 
 The repository makes three programs: the engine, a configuration tool and an archive tool. They share code, so most of it is in small static libraries.

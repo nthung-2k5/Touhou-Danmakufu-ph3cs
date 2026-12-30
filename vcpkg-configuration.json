@@ -1,5 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg-configuration.schema.json",
-  "overlay-ports": ["./vcpkg-ports"],
-  "overlay-triplets": ["./vcpkg-triplets"]
+  "overlay-ports": ["./tools/vcpkg/ports"],
+  "overlay-triplets": ["./tools/vcpkg/triplets"]
 }

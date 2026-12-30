@@ -23,7 +23,7 @@ include_directories(
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
 )
 
-# Each build tree has its own game folder: the executables, and what cmake/GameFolder.cmake copies beside them
+# Each build tree has its own game folder: the executables, and what tools/cmake/GameFolder.cmake copies beside them
 # (data/game/, the Luau scripts, local assets), so two builds never overwrite each other's files
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
@@ -62,13 +62,13 @@ if(WIN32)
     add_compile_definitions(NOMINMAX)
 endif()
 
-include(cmake/CPM.cmake)
-include(cmake/Dependencies.cmake)
-include(cmake/Optimization.cmake)
-include(cmake/PrecompiledHeaders.cmake)
-include(cmake/Utf8CodePage.cmake)
-include(cmake/Glad.cmake)
-list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
+include(tools/cmake/CPM.cmake)
+include(tools/cmake/Dependencies.cmake)
+include(tools/cmake/Optimization.cmake)
+include(tools/cmake/PrecompiledHeaders.cmake)
+include(tools/cmake/Utf8CodePage.cmake)
+include(tools/cmake/Glad.cmake)
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/tools/cmake/")
 
 # The .NET (C#) scripting backend, next to the Luau one: needs the .NET 11 SDK to build and the .NET 11 runtime to run.
 # Coral (external/Coral) hosts the runtime; the managed half is extras/dotnet/src/Danmakufu.Host.

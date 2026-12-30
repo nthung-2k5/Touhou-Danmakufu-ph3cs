@@ -39,7 +39,7 @@ Main loops are not started in this way. They begin with the next tick.
 
 ## The order of native work
 
-After the scripts, the engine moves the stage (`StgStageController::Work`):
+After the scripts, the engine moves the stage (`StageController::Work`):
 
 1. emitters fire
 2. bullet programs run

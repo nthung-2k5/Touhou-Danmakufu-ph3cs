@@ -13,7 +13,7 @@ related: [../concepts/determinism.md, ../reference/bullet-program-language.md]
 <!-- page: DOC-078 -->
 # How bullet programs are compiled and run
 
-> **Developer scope.** This explains `src/danmakufu/bullet` and `StgProgram`. To write a program, see [Give bullets a program](../bullet-programs.md).
+> **Developer scope.** This explains `src/danmakufu/bullet` and `ProgramRunner` in `src/danmakufu/stage`. To write a program, see [Give bullets a program](../bullet-programs.md).
 
 A script that moves 5000 bullets makes 5000 calls into the engine every frame. A bullet program turns this round: the engine runs the rule itself, over all bullets
 that share it.

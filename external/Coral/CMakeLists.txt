@@ -3,7 +3,7 @@
 # Coral.Native is a static library built here. Coral.Managed (the managed half it loads at run time) is a C# project that the
 # parent builds with `dotnet build` next to the executable: this file only says where it is (CORAL_MANAGED_PROJECT).
 
-include("${CMAKE_SOURCE_DIR}/cmake/DotNetHost.cmake")
+include("${CMAKE_SOURCE_DIR}/tools/cmake/DotNetHost.cmake")
 
 file(GLOB CORAL_NATIVE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Coral.Native/Source/Coral/*.cpp")
 

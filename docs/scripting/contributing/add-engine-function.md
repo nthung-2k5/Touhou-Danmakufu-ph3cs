@@ -47,7 +47,7 @@ The example is a real one: whether a bomb leaves a shot alone.
     ```
 
 > **Only these types can be used:** `int32_t`, `uint32_t`, `int64_t`, `float`, `double`, `const char *` for text, `void` as a result, and pointers to `int32_t`,
-> `uint32_t`, `uint8_t`, `float`, `double` or `StgEvent`. The generator stops at anything else. A yes or no is an `int32_t`.
+> `uint32_t`, `uint8_t`, `float`, `double` or `danmakufu::stage::Event`. The generator stops at anything else. A yes or no is an `int32_t`.
 
 - Every parameter needs a name.
 - Text is UTF-8. Text that you return must stay valid after the call.

@@ -1,7 +1,7 @@
 #pragma once
 
 // The engine's prelude: the vocabulary nearly every file uses. Engine files get it, core/Containers.hpp and
-// core/Ranges.hpp from the precompiled header (cmake/PrecompiledHeaders.cmake) without including them:
+// core/Ranges.hpp from the precompiled header (tools/cmake/PrecompiledHeaders.cmake) without including them:
 //   core/Containers.hpp  HashMap, BTreeMap, HashSet, BTreeSet, LinkedList, BitArray, findOptional
 //   core/Ranges.hpp      <algorithm>, <ranges>, and the ranges:: / views:: aliases
 // The rest lives in topic headers next to this one, each included by the files that use it:

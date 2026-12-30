@@ -11,8 +11,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND}
     -DDNH_SHADER_DIR=${DNH_BUILTIN_SHADER_DIR}
     -DDNH_OUTPUT_HEADER=${DNH_BUILTIN_SHADER_HEADER}
-    -P "${CMAKE_SOURCE_DIR}/cmake/EmbedBuiltinShaders.cmake"
-    DEPENDS ${DNH_BUILTIN_SHADER_SOURCES} "${CMAKE_SOURCE_DIR}/cmake/EmbedBuiltinShaders.cmake"
+    -P "${CMAKE_SOURCE_DIR}/tools/cmake/EmbedBuiltinShaders.cmake"
+    DEPENDS ${DNH_BUILTIN_SHADER_SOURCES} "${CMAKE_SOURCE_DIR}/tools/cmake/EmbedBuiltinShaders.cmake"
     COMMENT "Embedding built-in GLSL shaders into Builtin.hpp"
 )
 

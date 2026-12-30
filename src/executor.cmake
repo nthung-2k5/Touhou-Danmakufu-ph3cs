@@ -7,7 +7,7 @@ set_target_properties(DnhExecutor PROPERTIES
 
 # The icon and version information, from DnhExecutor.rc.in with the project's version
 if(WIN32)
-  set(DNH_EXECUTOR_ICON "${CMAKE_CURRENT_SOURCE_DIR}/danmakufu/apps/executor/th_dnh_ph3cs.ico")
+  set(DNH_EXECUTOR_ICON "${CMAKE_SOURCE_DIR}/data/icons/th_dnh_ph3cs.ico")
   configure_file(DnhExecutor.rc.in "${CMAKE_CURRENT_BINARY_DIR}/generated/DnhExecutor.rc" @ONLY)
   target_sources(DnhExecutor PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/DnhExecutor.rc")
 endif()
