@@ -57,8 +57,8 @@ They are source projects, under `managed/`.
 | Folder | What it is |
 | --- | --- |
 | `managed/Samples/HelloSprite` | the smallest script |
-| `managed/Scripts/ExRumia` | the ExRumia fight, stage and package |
-| `managed/Scripts/DefaultPlayer` | the default player |
+| `managed/Samples/ExRumia` | the ExRumia fight, stage and package |
+| `managed/Samples/DefaultPlayer` | the default player |
 
 The build puts the DLLs into `script/` of the engine's folder, if it was built with C#.
 

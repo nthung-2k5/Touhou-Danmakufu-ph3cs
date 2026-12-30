@@ -226,5 +226,5 @@ through a stage. A script built against an older minor version runs.
 ## Next
 
 Read [Tasks and frames](../concepts/tasks-and-frames.md) for how a script runs, then [Fire bullets](../guides/fire-bullets.md). A whole game written in C# is in
-the repository: `managed/Scripts/ExRumia/` (a boss stage and a package with title, replay and end screens) and
-`managed/Scripts/DefaultPlayer/` (the default player). Coming from the old language? See [Porting from Danmakufu](../porting-from-dnh.md).
+the repository: `managed/Samples/ExRumia/` (a boss stage and a package with title, replay and end screens) and
+`managed/Samples/DefaultPlayer/` (the default player). Coming from the old language? See [Porting from Danmakufu](../porting-from-dnh.md).
