@@ -295,6 +295,52 @@ local function checkLooks()
   end
 end
 
+-- What an item sheet can say of its items (item_kinds.txt)
+local function checkSheetKeys(player)
+  check("a sheet with an unknown word is refused", Item.loadData(script.directory() .. "item_kinds_broken.txt"), false)
+  check("the sheet is loaded", Item.loadData(script.directory() .. "item_kinds.txt"), true)
+
+  local function shown(id, y)
+    local item = Item.createUser(id, 100, y, 0)
+    item.moveType = MoveType.None
+    item.autoCollect = Enums.ItemAutoCollect.None
+    local seen = look(100, math.max(y, 0))
+    clear()
+    return seen
+  end
+  check("no scale: as large as its picture", shown(1, 100).width, 8)
+  check("scale = 2: twice that", shown(2, 100).width, 16)
+  -- (the picture is plain red, 255)
+  local function red(seen) return math.round(seen.red / (seen.width * seen.height)) end
+  check("out_from: not yet", red(shown(3, 21)), 255)
+  local out = shown(3, 19)
+  check("out_color", red(out), 100)
+  check("out_y", out.top, 8)
+  check("without them there is no such picture", hue(shown(1, -30)), "nothing")
+
+  for id, move in { [1] = MoveType.ToPosition, [4] = MoveType.Down, [5] = MoveType.ToPlayer, [6] = MoveType.None } do
+    check("start_move of " .. id, Item.createUser(id, 60, 60, 0).moveType, move)
+  end
+  check("a target of its own comes before start_move", Item.createUser(4, 60, 60, 0, 90, 90).moveType, MoveType.ToPosition)
+  clear()
+
+  for id, want in {
+    [1] = { score = 50, text = 1, event = true },
+    [7] = { score = 0, text = 1, event = true },
+    [8] = { score = 50, text = 0, event = true },
+    [9] = { score = 50, text = 1, event = false },
+  } do
+    take()
+    local score = Stage.getScore()
+    Item.createUser(id, player.x, player.y, 50)
+    yield()
+    check("item " .. id .. ": the score it adds", Stage.getScore() - score, want.score)
+    check("item " .. id .. ": score numbers", countOf(Type.ScoreText), want.text)
+    check("item " .. id .. ": events", take(), if want.event then "get:0" else "")
+    clear()
+  end
+end
+
 local function bullets(count)
   for i = 1, count do
     Shot.fireOne(60 + i * 20, 60, { style = DS.BALL_M_RED, motion = Motion.linear { speed = 0, angle = 90 } })
@@ -340,6 +386,7 @@ local function checkBonus(player)
   bullets(3)
   toItems()
   local point = still(Type.Point, 200, 60)
+  local awarded, kept = Item.createUser(10, 230, 60, 7), Item.createUser(1, 260, 60, 7)
   frames(2)
   point.movingToPlayer = true
   yield()
@@ -350,10 +397,12 @@ local function checkBonus(player)
   check("the player is hit", player.state ~= Enums.PlayerState.Normal, true)
   yield()
   check("player hit: bonus items are gone", countOf(Type.Bonus), 0)
-  check("player hit: their score is added", Stage.getScore() - score, 900)
-  check("player hit: a score number for each", countOf(Type.ScoreText), 3)
+  check("player hit: their score is added", Stage.getScore() - score, 907)
+  check("player hit: a score number for each", countOf(Type.ScoreText), 4)
+  check("on_player_down = award: taken", awarded.isDeleted, true)
+  check("without it: not", kept.isDeleted, false)
   check("player hit: the others stop", point.movingToPlayer, false)
-  check("player hit: and say so", take(), "cancel:" .. Type.Point .. ":" .. Enums.ItemCancelType.PlayerDead)
+  check("player hit: and say so", take(), "get:0 cancel:" .. Type.Point .. ":" .. Enums.ItemCancelType.PlayerDead)
   clear()
 end
 
@@ -378,6 +427,7 @@ return {
     checkCollecting()
     checkDeleteClip()
     checkLooks()
+    checkSheetKeys(player)
     checkBonus(player)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))

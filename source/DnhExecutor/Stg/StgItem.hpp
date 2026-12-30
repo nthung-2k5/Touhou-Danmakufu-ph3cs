@@ -124,6 +124,48 @@ public:
 };
 
 //*******************************************************************
+// StgMovePattern_Item
+//*******************************************************************
+class StgMovePattern_Item : public StgMovePattern {
+public:
+  enum class ItemMoveType {
+    None,
+    ToPosition, // Move to the specified target position
+    Down,       // Downwards, default
+    ToPlayer,   // Yeet to player
+    ScoreText,  // Yeet to player but score
+  };
+
+  ItemMoveType itemMoveType;
+
+protected:
+  int frame_;
+  bool toPlayerStarted_ = false; // the flight to the player begins at its own speed, whatever the item was doing before
+
+  double speed_;
+  double angDirection_;
+
+  Math::DVec2 posTo_;
+
+public:
+  StgMovePattern_Item(StgMoveObject *target);
+
+  StgMovePattern *Clone() const override { return new StgMovePattern_Item(*this); }
+
+  void Activate(StgMovePattern *src) override {}
+
+  void Move() override;
+
+  double GetSpeed() const override { return speed_; }
+
+  double GetDirectionAngle() const override { return angDirection_; }
+
+  MovePatternType GetType() const override { return MovePatternType::Item; }
+
+  void SetToPosition(const Math::DVec2 &pos) { posTo_ = pos; }
+};
+
+//*******************************************************************
 // StgItemDataList
 //*******************************************************************
 class StgItemDataList {
@@ -166,6 +208,24 @@ public:
   static rect LoadDestRect(irect *src);
 };
 
+// What a kind of item does and how it is drawn, beyond its pictures: the optional keys of an ItemData block. An item whose sheet
+// says nothing, or which has none, goes by these defaults.
+struct StgItemKind {
+  using MoveType = StgMovePattern_Item::ItemMoveType;
+
+  float scale{1.f};                // scale: of both pictures, before the scale a script gives the item
+  D3DCOLOR outColor{0xffffffff};   // out_color: multiplies the `out` picture
+  Option<float> outY;              // out_y: where the middle of the `out` picture is drawn; unset: against the top edge
+  Option<float> outFrom;           // out_from: the `out` picture shows from this y up; unset: once the item is out of sight
+  MoveType startMove{MoveType::ToPosition}; // start_move
+  bool addScore{true};             // add_score: picking it up adds its score
+  bool scoreText{true};            // score_text: and floats that score up
+  bool getEvent{true};             // get_event: and raises ItemGet
+  bool awardOnPlayerDown{false};   // on_player_down = award: picked up on the spot when the player is hit
+  double bonusBase{0};             // bonus_score = (base, per graze): its score when a cleared shot leaves it
+  double bonusPerGraze{0};
+};
+
 //*******************************************************************
 // StgItemData
 //*******************************************************************
@@ -185,8 +245,12 @@ private:
   Vec<StgItemDataFrame> listFrame_;
   size_t totalFrame_;
 
+  StgItemKind kind_;
+
 public:
   StgItemData(StgItemDataList *listItemData);
+
+  const StgItemKind &GetKind() const { return kind_; }
 
   // int GetItemType() { return typeItem_; }
   BlendMode GetRenderType() const { return typeRender_; }
@@ -198,48 +262,6 @@ public:
   StgItemDataFrame *GetFrame(size_t frame);
 
   size_t GetFrameCount() const { return listFrame_.size(); }
-};
-
-//*******************************************************************
-// StgMovePattern_Item
-//*******************************************************************
-class StgMovePattern_Item : public StgMovePattern {
-public:
-  enum class ItemMoveType {
-    None,
-    ToPosition, // Move to the specified target position
-    Down,       // Downwards, default
-    ToPlayer,   // Yeet to player
-    ScoreText,  // Yeet to player but score
-  };
-
-  ItemMoveType itemMoveType;
-
-protected:
-  int frame_;
-  bool toPlayerStarted_ = false; // the flight to the player begins at its own speed, whatever the item was doing before
-
-  double speed_;
-  double angDirection_;
-
-  Math::DVec2 posTo_;
-
-public:
-  StgMovePattern_Item(StgMoveObject *target);
-
-  StgMovePattern *Clone() const override { return new StgMovePattern_Item(*this); }
-
-  void Activate(StgMovePattern *src) override {}
-
-  void Move() override;
-
-  double GetSpeed() const override { return speed_; }
-
-  double GetDirectionAngle() const override { return angDirection_; }
-
-  MovePatternType GetType() const override { return MovePatternType::Item; }
-
-  void SetToPosition(const Math::DVec2 &pos) { posTo_ = pos; }
 };
 
 //*******************************************************************
@@ -407,6 +429,9 @@ public:
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
 
   void SetImageID(int id);
+
+  // What the item's sheet says of its kind
+  const StgItemKind &GetKind();
 
   int GetImageID() const { return idImage_; }
 };

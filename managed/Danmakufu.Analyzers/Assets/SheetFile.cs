@@ -49,7 +49,11 @@ internal sealed record SheetFile(
         "id", "name", "rect", "delay_id", "delay_color", "collision", "collision_capsule", "collision_rect", "render", "delay_render",
         "alpha", "angular_velocity", "fixed_angle", Animation,
     ];
-    private static readonly HashSet<string> ItemKeys = ["id", "name", "rect", "out", "render", "alpha", Animation];
+    private static readonly HashSet<string> ItemKeys = 
+    [
+        "id", "name", "rect", "out", "render", "alpha", "scale", "out_color", "out_y", "out_from", "start_move", "add_score", "score_text",
+        "get_event", "on_player_down", "bonus_score", Animation,
+    ];
     private static readonly HashSet<string> AnimationKeys = ["animation_data"];
 
     private enum Kind { Word, Number, Text, Symbol }

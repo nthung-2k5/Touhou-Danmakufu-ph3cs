@@ -1336,8 +1336,10 @@ int32_t Stg_CreateItemU2(
   const int32_t id = Stg_CreateItemU1(imageId, x, y, score);
   if (id < 0) return id;
 
-  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(currentStage()->GetMainObjectManager()->GetObject(id)))
+  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(currentStage()->GetMainObjectManager()->GetObject(id))) {
+    obj->SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition); // whatever the sheet's start_move says
     obj->SetToPosition(Math::DVec2{static_cast<double>(destX), static_cast<double>(destY)});
+  }
   return id;
 }
 
@@ -1390,7 +1392,7 @@ int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, co
   obj->score = score;
   obj->SetToPosition(Math::DVec2{static_cast<double>(x), static_cast<double>(y) - 128});
   obj->SetImageID(imageId);
-  obj->SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
+  obj->SetMoveType(obj->GetKind().startMove);
 
   return id;
 }

@@ -1,0 +1,15 @@
+#UserItemData
+// The sheet of ItemCheck.lua: one item for each key that says what an item does
+
+item_image = "./transparent_opaque.png"
+
+ItemData { id = 1 rect = (0, 0, 8, 8) }
+ItemData { id = 2 rect = (0, 0, 8, 8) scale = 2 }
+ItemData { id = 3 rect = (0, 0, 8, 8) out = (0, 0, 8, 8) out_color = (100, 0, 0) out_y = 12 out_from = 20 }
+ItemData { id = 4 rect = (0, 0, 8, 8) start_move = DOWN }
+ItemData { id = 5 rect = (0, 0, 8, 8) start_move = TO_PLAYER }
+ItemData { id = 6 rect = (0, 0, 8, 8) start_move = NONE }
+ItemData { id = 7 rect = (0, 0, 8, 8) add_score = false }
+ItemData { id = 8 rect = (0, 0, 8, 8) score_text = false }
+ItemData { id = 9 rect = (0, 0, 8, 8) get_event = false }
+ItemData { id = 10 rect = (0, 0, 8, 8) on_player_down = award }

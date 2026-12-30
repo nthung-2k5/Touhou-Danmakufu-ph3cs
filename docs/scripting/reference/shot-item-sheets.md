@@ -97,12 +97,23 @@ ShotData {
 
 ## ItemData keys
 
-| Key | Value |
-| --- | --- |
-| `id`, `rect`, `AnimationData`, `render`, `alpha`, `name` | as in `ShotData` |
-| `out = (left, top, right, bottom)` | the picture shown at the top edge while the item is above the playfield |
+| Key | Value | At first |
+| --- | --- | --- |
+| `id`, `rect`, `AnimationData`, `render`, `alpha`, `name` | as in `ShotData` | |
+| `scale` | the size it is drawn at, before the scale a script gives the item | 1 |
+| `out = (left, top, right, bottom)` | the picture shown at the top edge while the item is above the playfield | none |
+| `out_color = (r, g, b)` | the colour that picture is multiplied by | white |
+| `out_y` | the height of its centre | half the height of `rect` |
+| `out_from` | it shows while the item's `y` is this or less | when the item is out of sight |
+| `start_move` | how a new item moves: `TO_POSITION` (up, then it falls), `DOWN`, `TO_PLAYER`, `NONE` | `TO_POSITION` |
+| `add_score` | `false`: picking the item up adds no score | `true` |
+| `score_text` | `false`: the score does not float up | `true` |
+| `get_event` | `false`: picking the item up raises no `ItemGet` | `true` |
+| `on_player_down` | `award`: the player gets the item on the spot when hit; `keep`: nothing happens | `keep` |
+| `bonus_score = (base, per graze)` | what the item is worth when a cleared shot leaves it: `base`, and `per graze` more for each graze so far | 0 |
 
-The type of an item (power, point) is not in the sheet: the script gives it when it makes the item.
+The keys from `scale` on are this engine's own (`out` is ph3's). The type of a custom item (power, point) is not in the sheet: tell them apart
+by `id`.
 
 ## Errors
 

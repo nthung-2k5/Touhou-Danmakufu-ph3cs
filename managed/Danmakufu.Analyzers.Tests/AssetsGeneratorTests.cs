@@ -304,6 +304,10 @@ public class AssetsGeneratorTests
             item_image = "./items.png"
             ItemData { id = 1 name = A rect = (0, 0, 16, 16) out = (16, 0, 32, 16) render = ADD_ARGB alpha = 200 }
             ItemData { id = 2 collision = (3) }
+            ItemData {
+                id = 3 rect = (0, 0, 16, 16) scale = 0.75 out_color = (255, 0, 0) out_y = 6 out_from = 0 start_move = TO_PLAYER
+                add_score = false score_text = false get_event = false on_player_down = award bonus_score = (300, 0.25)
+            }
             """)]);
         Assert.Equal(["DMK1006@3 i.txt: collision is not a key of ItemData, so the engine skips it"], Reported(run));
         Assert.Contains("<c>A</c>, id 1: 16 x 16, ADD_ARGB.", run.Source);

@@ -460,6 +460,45 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
 
     i->itemData->typeRender_ = typeRender;
   };
+  auto readBoolean = [](Scanner &s) {
+    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
+    const String word = s.Next().element();
+    if (word != "true" && word != "false") throw Exception("Expected true or false, not " + word);
+    return word == "true";
+  };
+  auto readNumber = [](Scanner &s) {
+    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
+    return s.Next().asReal();
+  };
+  auto funcSetOutColor = [](Data *i, Scanner &s) {
+    Vec<String> list = s.GetArgumentList();
+    if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
+    const auto channel = [&](const size_t at) { return DxMath::ClampColorByte(static_cast<float>(atoi(list[at].c_str()))); };
+    i->itemData->kind_.outColor = D3DCOLOR_ARGB(255, channel(0), channel(1), channel(2));
+  };
+  auto funcSetStartMove = [](Data *i, Scanner &s) {
+    using MoveType = StgItemKind::MoveType;
+    static const HashMap<String, MoveType> mapMoveType = {
+        {"NONE", MoveType::None}, {"TO_POSITION", MoveType::ToPosition}, {"DOWN", MoveType::Down}, {"TO_PLAYER", MoveType::ToPlayer},
+    };
+    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
+    const String word = s.Next().element();
+    auto itr = mapMoveType.find(word);
+    if (itr == mapMoveType.end()) throw Exception("start_move is NONE, TO_POSITION, DOWN or TO_PLAYER, not " + word);
+    i->itemData->kind_.startMove = itr->second;
+  };
+  auto funcSetPlayerDown = [](Data *i, Scanner &s) {
+    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
+    const String word = s.Next().element();
+    if (word != "keep" && word != "award") throw Exception("on_player_down is keep or award, not " + word);
+    i->itemData->kind_.awardOnPlayerDown = word == "award";
+  };
+  auto funcSetBonusScore = [](Data *i, Scanner &s) {
+    Vec<String> list = s.GetArgumentList();
+    if (list.empty()) throw Exception("Invalid argument list size (expected 1 or 2)");
+    i->itemData->kind_.bonusBase = atof(list[0].c_str());
+    i->itemData->kind_.bonusPerGraze = list.size() > 1 ? atof(list[1].c_str()) : 0;
+  };
   auto funcLoadAnimation = [](Data *i, Scanner &s) {
     i->itemData->listFrame_.clear();
     i->itemData->totalFrame_ = 0;
@@ -475,6 +514,16 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
       {"out", funcSetOut},
       {"render", funcSetBlendType},
       {"AnimationData", funcLoadAnimation},
+      {"scale", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.scale = readNumber(s); }},
+      {"out_color", funcSetOutColor},
+      {"out_y", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.outY = readNumber(s); }},
+      {"out_from", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.outFrom = readNumber(s); }},
+      {"start_move", funcSetStartMove},
+      {"add_score", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.addScore = readBoolean(s); }},
+      {"score_text", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.scoreText = readBoolean(s); }},
+      {"get_event", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.getEvent = readBoolean(s); }},
+      {"on_player_down", funcSetPlayerDown},
+      {"bonus_score", funcSetBonusScore},
   };
 
 #undef LAMBDA_SETI
@@ -557,6 +606,7 @@ StgItemData::StgItemData(StgItemDataList *listItemData)
       typeRender_(BlendMode::ALPHA), alpha_(255), totalFrame_(0) {}
 
 StgItemDataFrame *StgItemData::GetFrame(size_t frame) {
+  if (listFrame_.empty()) return nullptr;
   if (totalFrame_ <= 1U) return &listFrame_[0];
 
   frame = frame % totalFrame_;
@@ -1006,10 +1056,28 @@ StgItemData *StgItemObject_User::_GetItemData() {
   return nullptr;
 }
 
+const StgItemKind &StgItemObject_User::GetKind() {
+  static const StgItemKind plain;
+  const StgItemData *data = _GetItemData();
+  return data ? data->GetKind() : plain;
+}
+
 void StgItemObject_User::Work() {
   StgItemObject::Work();
   ++frameWork_;
+
+  if (!IsDeleted() && GetKind().awardOnPlayerDown) {
+    const Rc<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
+    if (objPlayer && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) Intersect(nullptr, nullptr);
+  }
 }
+
+namespace {
+u8color4 multiply(const u8color4 a, const u8color4 b) {
+  const auto channel = [](const int x, const int y) { return static_cast<u8>((x * y + 127) / 255); };
+  return {channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()), channel(a.a(), b.a())};
+}
+} // namespace
 
 void StgItemObject_User::Render(BlendMode targetBlend) {
   StgItemManager *itemManager = stageController_->GetItemManager();
@@ -1025,19 +1093,20 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
   D3DCOLOR rColor;
 
   StgItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
+  if (itemFrame == nullptr) return;
   StgItemData *outData = itemData->GetOutData();
+  const StgItemKind &kind = itemData->GetKind();
 
   irect *rcSrc = itemFrame->GetSourceRect();
 
-  bool bOutY = false;
-  if (position_.y + rcSrc->height() / 2 <= 0) bOutY = true;
+  const bool bOutY = kind.outFrom ? position_.y <= *kind.outFrom : position_.y + rcSrc->height() / 2 <= 0;
 
   if (!bOutY) {
-    rScale = vec2(scale_);
+    rScale = vec2(scale_) * kind.scale;
     rAngle = vec2(cosf(angle_.z), sinf(angle_.z));
   } else {
-    rPos.y = static_cast<float>((rcSrc->bottom() - rcSrc->top()) / 2);
-    rScale = vec2(1, 1);
+    rPos.y = kind.outY ? *kind.outY : static_cast<float>((rcSrc->bottom() - rcSrc->top()) / 2);
+    rScale = vec2(kind.scale);
     rAngle = vec2(1, 0);
   }
 
@@ -1076,15 +1145,16 @@ void StgItemObject_User::Render(BlendMode targetBlend) {
     .sourceRect = targetFrame->rcSrc_,
     .destinationRect = targetFrame->rcDst_,
     .model = transform.toMatrix(),
-    .color = DxMath::ARGBToColor(rColor),
+    .color = bOutY ? multiply(DxMath::ARGBToColor(rColor), DxMath::ARGBToColor(kind.outColor)) : DxMath::ARGBToColor(rColor),
   });
 }
 
 void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  if (useDefaultScoreText) _CreateScoreItem();
-  stageController_->GetStageInformation()->AddScore(score);
+  const StgItemKind &kind = GetKind();
+  if (kind.scoreText && useDefaultScoreText) _CreateScoreItem();
+  if (kind.addScore) stageController_->GetStageInformation()->AddScore(score);
 
-  _NotifyItemGet();
+  if (kind.getEvent) _NotifyItemGet();
 
   auto objectManager = stageController_->GetMainObjectManager();
   objectManager->DeleteObject(this);
