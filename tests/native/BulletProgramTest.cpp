@@ -1,11 +1,11 @@
 #include <doctest/doctest.h>
 
-#include "BulletProgram/BulletMath.hpp"
-#include "BulletProgram/Compiler.hpp"
-#include "BulletProgram/Library.hpp"
-#include "BulletProgram/Movement.hpp"
-#include "BulletProgram/Random.hpp"
-#include "BulletProgram/Vm.hpp"
+#include "danmakufu/bullet/BulletMath.hpp"
+#include "danmakufu/bullet/Compiler.hpp"
+#include "danmakufu/bullet/Library.hpp"
+#include "danmakufu/bullet/Movement.hpp"
+#include "danmakufu/bullet/Random.hpp"
+#include "danmakufu/bullet/Vm.hpp"
 
 #include <bit>
 #include <cmath>

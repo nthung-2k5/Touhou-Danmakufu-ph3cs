@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Geometry/Intersect.hpp"
+#include "danmakufu/geometry/Intersect.hpp"
 
 #include <algorithm>
 

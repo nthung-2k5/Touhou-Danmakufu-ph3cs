@@ -8,7 +8,7 @@
 local AssetLoad = {}
 AssetLoad.__index = AssetLoad
 
--- PreloadState (Assets/PreloadList.hpp)
+-- PreloadState (assets/PreloadList.hpp)
 local LOADING, READY = 1, 2
 
 -- For the libraries: `state(path)` asks the engine how the load of `path` stands.

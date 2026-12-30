@@ -1,0 +1,16 @@
+add_library(DnhArchive_Common STATIC danmakufu/archive/CompressorStream.cpp danmakufu/archive/ArchiveEncryption.cpp)
+target_link_libraries(DnhArchive_Common PUBLIC DnhCore PRIVATE zstd::libzstd unofficial-sodium::sodium)
+target_optimize_binary(DnhArchive_Common)
+dnh_precompiled_headers(DnhArchive_Common OWN)
+
+add_library(DnhArchive_Reader STATIC danmakufu/archive/ArchiveFile.cpp)
+target_link_libraries(DnhArchive_Reader PUBLIC DnhArchive_Common)
+add_library(DnhArchive::Reader ALIAS DnhArchive_Reader)
+target_optimize_binary(DnhArchive_Reader)
+dnh_precompiled_headers(DnhArchive_Reader)
+
+add_library(DnhArchive_Writer STATIC danmakufu/archive/FileArchiver.cpp danmakufu/archive/CompressorStreamDeflate.cpp)
+target_link_libraries(DnhArchive_Writer PUBLIC DnhArchive_Common PRIVATE zstd::libzstd)
+add_library(DnhArchive::Writer ALIAS DnhArchive_Writer)
+target_optimize_binary(DnhArchive_Writer)
+dnh_precompiled_headers(DnhArchive_Writer REUSE_FROM DnhArchive_Common)

@@ -1,5 +1,5 @@
 -- What the engine adds to a script's world, for the editor (luau-lsp definition file). Keep in step with LuauTasks.cpp,
--- LuauFiles.cpp and LuauRuntime.cpp in src/ScriptLuau. (The engine-internal tables `stage` and `replay`, used by the library in
+-- LuauFiles.cpp and LuauRuntime.cpp in src/danmakufu/luau. (The engine-internal tables `stage` and `replay`, used by the library in
 -- script/stdlib, are left out on purpose: scripts use the library.)
 
 --

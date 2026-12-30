@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "ScriptCore/StageRunner.hpp"
+#include "danmakufu/script_core/StageRunner.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

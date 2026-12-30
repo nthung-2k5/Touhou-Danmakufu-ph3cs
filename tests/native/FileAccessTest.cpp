@@ -1,8 +1,8 @@
 #include <doctest/doctest.h>
 
-#include "Configuration/DnhConfiguration.hpp"
-#include "Core/Path.hpp"
-#include "ScriptCore/ScriptFiles.hpp"
+#include "danmakufu/configuration/DnhConfiguration.hpp"
+#include "danmakufu/core/Path.hpp"
+#include "danmakufu/script_core/ScriptFiles.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

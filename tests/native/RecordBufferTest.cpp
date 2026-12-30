@@ -2,9 +2,9 @@
 
 #include "TestSupport.hpp"
 
-#include "Configuration/RecordBuffer.hpp"
+#include "danmakufu/configuration/RecordBuffer.hpp"
 
-#include <Version.hpp>
+#include "danmakufu/Version.hpp"
 
 using namespace danmakufu;
 

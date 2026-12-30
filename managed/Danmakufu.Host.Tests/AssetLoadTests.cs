@@ -2,7 +2,7 @@ namespace Danmakufu.Host.Tests;
 
 public class AssetLoadTests
 {
-    // PreloadState (Assets/PreloadList.hpp)
+    // PreloadState (assets/PreloadList.hpp)
     private const int None = 0, Loading = 1, Ready = 2, Failed = 3;
 
     [Fact]

@@ -6,7 +6,7 @@ namespace Danmakufu.Analyzers.Assets;
 
 /// <summary>
 /// What a sprite animation file (.anim) gives a script: its clip names and the names of the values its rules read that the
-/// script sets. Parsed by the rules of AnimationAsset::parse (src/Engine/Stage/Animation.cpp), so a file the engine
+/// script sets. Parsed by the rules of AnimationAsset::parse (src/danmakufu/stage/Animation.cpp), so a file the engine
 /// refuses is reported here with the same line and reason.
 /// </summary>
 internal sealed record AnimationFile(

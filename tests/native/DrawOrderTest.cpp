@@ -1,10 +1,10 @@
 // What covers what within a draw layer: the sort of a sub-layer by DrawKey, and the ranks script::DrawSequence gives the objects scripts make.
 #include <doctest/doctest.h>
 
-#include "Graphics/RenderLayer.hpp"
-#include "Graphics/RenderObject.hpp"
-#include "Objects/DrawSequence.hpp"
-#include "Objects/ScriptObject.hpp"
+#include "danmakufu/graphics/RenderLayer.hpp"
+#include "danmakufu/graphics/RenderObject.hpp"
+#include "danmakufu/script/DrawSequence.hpp"
+#include "danmakufu/script/ScriptObject.hpp"
 
 using namespace danmakufu;
 

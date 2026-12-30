@@ -14,7 +14,7 @@ namespace Danmakufu;
 /// </summary>
 public sealed class AssetLoad
 {
-    // PreloadState (Assets/PreloadList.hpp)
+    // PreloadState (assets/PreloadList.hpp)
     private const int Loading = 1;
     private const int Ready = 2;
 

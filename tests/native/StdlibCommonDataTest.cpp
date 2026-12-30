@@ -5,7 +5,7 @@
 #include <lua.h>
 #include <lualib.h>
 
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 #include <map>

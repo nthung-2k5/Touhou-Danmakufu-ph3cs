@@ -20,8 +20,8 @@ related: [change-csharp-api.md, write-docs.md]
 **You need** a build that works ([Building](https://github.com/nthung-2k5/Touhou-Danmakufu-ph3cs#building)), with `DNH_ENABLE_DOTNET=ON` for the C# side.
 
 ```text
-                                        +-->  Luau/LuauBindings.g.cpp       the table `native`
- Interop/*.hpp  -- gen_bindings.py --+  +-->  DotNet/DotNetBindings.g.cpp   the addresses for .NET
+                                        +-->  luau/LuauBindings.g.cpp       the table `native`
+ interop/*.hpp  -- gen_bindings.py --+  +-->  dotnet/DotNetBindings.g.cpp   the addresses for .NET
  (you write this)                    |  +-->  managed/.../Native.g.cs       the C# methods
                                      +->+-->  game/types/native.d.luau      types for the editor
 ```
@@ -30,7 +30,7 @@ The example is a real one: whether a bomb leaves a shot alone.
 
 ## Declare it in an interop header
 
-1. Choose the header in `src/Engine/Scripting/Interop/`: each holds one subject (`ShotInterop.hpp`, `ObjectInterop.hpp`,
+1. Choose the header in `src/danmakufu/interop/`: each holds one subject (`ShotInterop.hpp`, `ObjectInterop.hpp`,
    `GraphicsInterop.hpp`, `AudioInterop.hpp`, ...). Declare the function, with its comment *before* it:
 
     ```cpp

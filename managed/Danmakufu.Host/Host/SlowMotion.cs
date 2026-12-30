@@ -2,7 +2,7 @@ namespace Danmakufu.Host;
 
 /// <summary>
 /// Which frames a slowed stage runs (StartSlow): of every 60, <c>fps</c> of them, spread evenly. The default value is normal speed.
-/// The same arithmetic as the engine's stage runner for Luau (ScriptCore/StageRunner.cpp).
+/// The same arithmetic as the engine's stage runner for Luau (script_core/StageRunner.cpp).
 /// </summary>
 internal struct SlowMotion(int fps)
 {

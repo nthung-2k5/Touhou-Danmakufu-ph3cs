@@ -1,7 +1,7 @@
 #include <doctest/doctest.h>
 
-#include "Core/DisplayScaling.hpp"
-#include "Core/Steering.hpp"
+#include "danmakufu/core/DisplayScaling.hpp"
+#include "danmakufu/core/Steering.hpp"
 
 #include <numbers>
 

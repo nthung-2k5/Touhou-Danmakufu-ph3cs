@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The managed half of the .NET scripting backend (src/Engine/Scripting/DotNet). The executor hosts the runtime
+    The managed half of the .NET scripting backend (src/danmakufu/scripting/dotnet). The executor hosts the runtime
     with Coral (external/Coral): this assembly is loaded once into a shared load context, and every script DLL goes into a
     load context of its own that resolves "Danmakufu.Host" from the shared one, so a script can be unloaded and reloaded.
 

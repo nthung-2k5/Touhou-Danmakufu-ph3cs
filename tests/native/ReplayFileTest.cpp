@@ -1,7 +1,7 @@
 #include <doctest/doctest.h>
 
-#include "ScriptCore/BinaryIO.hpp"
-#include "ScriptCore/ReplayFile.hpp"
+#include "danmakufu/script_core/BinaryIO.hpp"
+#include "danmakufu/script_core/ReplayFile.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

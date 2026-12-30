@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Stage/ProgramRunner.hpp"
+#include "danmakufu/stage/ProgramRunner.hpp"
 
 #include <format>
 

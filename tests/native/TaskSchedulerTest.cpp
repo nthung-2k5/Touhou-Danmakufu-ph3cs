@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "ScriptCore/TaskScheduler.hpp"
+#include "danmakufu/script_core/TaskScheduler.hpp"
 
 using namespace danmakufu;
 

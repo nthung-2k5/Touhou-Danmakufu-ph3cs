@@ -26,7 +26,7 @@ Two ways to write a string or a list appear below:
 
 ## Archive (.dat)
 
-Written by the File Archiver, read by the engine (`src/Archive`).
+Written by the File Archiver, read by the engine (`src/danmakufu/archive`).
 
 ```text
  offset  0        8     12      16            24        28        32                48                      72
@@ -68,7 +68,7 @@ The password is public, so this keeps honest people honest, and no more.
 
 ## Replay (.rpy)
 
-`replay/<name>_replay01.rpy` to `..._replay99.rpy`. Read and written by `src/ScriptCore/ReplayFile.cpp`. Strings have a LEB128 length.
+`replay/<name>_replay01.rpy` to `..._replay99.rpy`. Read and written by `src/danmakufu/script_core/ReplayFile.cpp`. Strings have a LEB128 length.
 
 | Part | Fields |
 | --- | --- |
@@ -86,7 +86,7 @@ A version 2 file written before bullet programs ends after the user data, and is
 
 ## config.dat
 
-The player's settings, from the configuration tool. A list of named values (`src/Configuration`, `RecordBuffer`).
+The player's settings, from the configuration tool. A list of named values (`src/danmakufu/configuration`, `RecordBuffer`).
 
 | Field | Type | |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ A replay keeps areas as the same bytes.
 
 ## Replay test report
 
-A JSON file that `--replay-test` writes (`src/ScriptCore/StageTrace.cpp`). It is compared as text, so its exact layout matters.
+A JSON file that `--replay-test` writes (`src/danmakufu/script_core/StageTrace.cpp`). It is compared as text, so its exact layout matters.
 
 | Field | |
 | --- | --- |

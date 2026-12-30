@@ -26,7 +26,7 @@ internal readonly record struct SheetProblem(int Line, string Message);
 
 /// <summary>
 /// A shot or item sheet: a .toml file with <c>[shot.Name]</c> or <c>[item.Name]</c> tables, as LoadEnemyShotData, LoadPlayerShotData
-/// and LoadItemData read them (the engine's reader is Stage/SheetReader.cpp; this one keeps to its rules). Each graphic with a name becomes a
+/// and LoadItemData read them (the engine's reader is stage/SheetReader.cpp; this one keeps to its rules). Each graphic with a name becomes a
 /// constant holding its id. The rest of what is read here is for the constants' comments and the warnings.
 /// </summary>
 internal sealed record SheetFile(
@@ -275,7 +275,7 @@ internal sealed record SheetFile(
                 return null;
             }
 
-            // An item sheet may give the built-in items (Stage/ItemKind.hpp, isBuiltInItem) another look
+            // An item sheet may give the built-in items (stage/ItemKind.hpp, isBuiltInItem) another look
             if (id >= 0 || !isShot && id is >= -65536 and <= -65527 and not -65528) return id;
             _missing.Add(new SheetMissingId(where, block.Line));
             return null;

@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Core/DisplayScaling.hpp"
+#include "danmakufu/core/DisplayScaling.hpp"
 
 using namespace danmakufu;
 

@@ -6,8 +6,8 @@
 #include <lua.h>
 #include <lualib.h>
 
-#include "ScriptCore/StageRunner.hpp"
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/script_core/StageRunner.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 #include <map>

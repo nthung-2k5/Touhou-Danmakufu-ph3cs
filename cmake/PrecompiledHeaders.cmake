@@ -1,4 +1,4 @@
-# The engine's precompiled header: Core/Std.hpp, Core/Containers.hpp, Core/Ranges.hpp and SDL3pp, used by most files.
+# The engine's precompiled header: core/Std.hpp, core/Containers.hpp, core/Ranges.hpp and SDL3pp, used by most files.
 # Engine files rely on it for them and do not include them; the rarer Core headers they include themselves. Coral keeps
 # its own.
 
@@ -8,7 +8,7 @@
 function(dnh_precompiled_headers target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "OWN" "REUSE_FROM" "")
     if(arg_OWN)
-        set(core "${PROJECT_SOURCE_DIR}/src/Core/include/Core")
+        set(core "${PROJECT_SOURCE_DIR}/src/danmakufu/core")
         target_precompile_headers(${target} PRIVATE
             "${core}/Std.hpp" "${core}/Containers.hpp" "${core}/Ranges.hpp" <SDL3pp/SDL3pp.h>)
     elseif(arg_REUSE_FROM)

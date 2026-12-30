@@ -10,7 +10,7 @@
 //   0 frames                                              the target at once
 #include <doctest/doctest.h>
 
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

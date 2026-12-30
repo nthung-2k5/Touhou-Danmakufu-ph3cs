@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "ScriptCore/ScriptHeader.hpp"
+#include "danmakufu/script_core/ScriptHeader.hpp"
 
 using namespace danmakufu;
 

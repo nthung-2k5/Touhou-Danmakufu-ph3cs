@@ -1,8 +1,8 @@
 #include <doctest/doctest.h>
 
-#include "ScriptCore/ScriptHeader.hpp"
-#include "ScriptLuau/LuauCatalog.hpp"
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/script_core/ScriptHeader.hpp"
+#include "danmakufu/luau/LuauCatalog.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 #include <set>

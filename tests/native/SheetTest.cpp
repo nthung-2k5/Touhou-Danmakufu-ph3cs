@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Stage/SheetReader.hpp"
+#include "danmakufu/stage/SheetReader.hpp"
 #include "TestSupport.hpp"
 
 #include <numbers>
@@ -8,7 +8,7 @@
 using namespace danmakufu;
 using namespace danmakufu::stage;
 
-// Shot and item sheets (Stage/SheetReader.hpp). That a stage draws and hits by them is checked through the executor
+// Shot and item sheets (stage/SheetReader.hpp). That a stage draws and hits by them is checked through the executor
 // (tests/stages/collision/ShapeCheck.lua, tests/stages/scene/ItemCheck.lua).
 
 namespace {

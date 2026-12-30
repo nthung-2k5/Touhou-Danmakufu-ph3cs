@@ -79,7 +79,7 @@ function Attempt:cancel()
   self.cancelled = true
 end
 
--- By PlayerDecision::Kind (Stage/Events.hpp)
+-- By PlayerDecision::Kind (stage/Events.hpp)
 local ATTEMPTS = { [0] = "playerHitting", [1] = "playerMissing", [2] = "playerBombing" }
 local CANCELLED = -1
 

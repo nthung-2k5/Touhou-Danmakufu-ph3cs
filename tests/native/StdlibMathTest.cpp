@@ -2,7 +2,7 @@
 // engine. The expected numbers are worked out by hand or with Python's math module, not read back from the code.
 #include <doctest/doctest.h>
 
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

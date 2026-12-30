@@ -1,13 +1,13 @@
 #include <doctest/doctest.h>
 
-#include "Stage/Fire.hpp"
+#include "danmakufu/stage/Fire.hpp"
 
 #include <vector>
 
 using namespace danmakufu;
 using namespace danmakufu::stage;
 
-// The flat description scripts send (Stage/Fire.hpp) is checked before anything is fired. That fired shots are the same as those
+// The flat description scripts send (stage/Fire.hpp) is checked before anything is fired. That fired shots are the same as those
 // of CreateShotA1 / A2 and AddPattern is checked through the real executor (tests/stages/fire/FireCheck.lua, the fire_check test): a
 // stage needs the graphics.
 namespace {

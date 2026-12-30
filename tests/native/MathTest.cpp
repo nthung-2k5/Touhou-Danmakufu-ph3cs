@@ -1,7 +1,7 @@
 #include <numbers>
 #include <doctest/doctest.h>
 
-#include "Core/Math.hpp"
+#include "danmakufu/core/Math.hpp"
 
 using namespace danmakufu;
 

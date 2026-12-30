@@ -71,7 +71,7 @@ public static class Rng
 /// </summary>
 public sealed class Motion
 {
-    // Kinds, as the engine numbers them (Stage/Fire.hpp)
+    // Kinds, as the engine numbers them (stage/Fire.hpp)
     internal enum Kind : byte { Linear = 0, Accel = 1, Reset = 2, Change = 3 }
 
     private const double Uncapped = 0x1000000;

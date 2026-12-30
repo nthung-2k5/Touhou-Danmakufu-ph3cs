@@ -3,7 +3,7 @@
 // checks the same for C#'s TaskHandle.Current.
 #include <doctest/doctest.h>
 
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

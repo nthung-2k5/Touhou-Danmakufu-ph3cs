@@ -1,4 +1,4 @@
-# Fills the game folder beside DnhExecutor. Included by src/Apps/Executor/CMakeLists.txt, in the scope that makes the target.
+# Fills the game folder beside DnhExecutor. Included by src/executor.cmake, in the scope that makes the target.
 
 # The rest of the game folder, copied next to the executable on every build so an edited file is what the next run loads:
 #  - local assets that are not in the repository (the ph3sx files the bundled scripts use: script/default_system, the ExRumia

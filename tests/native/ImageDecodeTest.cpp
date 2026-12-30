@@ -1,7 +1,7 @@
-// decodeImage (Graphics/ImageDecode.cpp) from several threads at once: background loads must not hold up a picture the game needs now.
+// decodeImage (graphics/ImageDecode.cpp) from several threads at once: background loads must not hold up a picture the game needs now.
 #include <doctest/doctest.h>
 
-#include "Graphics/ImageDecode.hpp"
+#include "danmakufu/graphics/ImageDecode.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>

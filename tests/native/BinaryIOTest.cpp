@@ -1,8 +1,8 @@
 #include <doctest/doctest.h>
 
-#include "Core/Stream.hpp"
-#include "ScriptCore/BinaryIO.hpp"
-#include "ScriptCore/Deflate.hpp"
+#include "danmakufu/core/Stream.hpp"
+#include "danmakufu/script_core/BinaryIO.hpp"
+#include "danmakufu/script_core/Deflate.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

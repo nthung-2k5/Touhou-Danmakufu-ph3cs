@@ -12,8 +12,8 @@
 
 #include <doctest/doctest.h>
 
-#include "Assets/AssetManager.hpp"
-#include "Assets/PreloadList.hpp"
+#include "danmakufu/assets/AssetManager.hpp"
+#include "danmakufu/assets/PreloadList.hpp"
 
 #include <chrono>
 #include <thread>

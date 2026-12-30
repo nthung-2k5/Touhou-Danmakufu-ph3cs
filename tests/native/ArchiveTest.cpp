@@ -2,8 +2,8 @@
 
 #include "TestSupport.hpp"
 
-#include "Archive/ArchiveFile.hpp"
-#include "Archive/FileArchiver.hpp"
+#include "danmakufu/archive/ArchiveFile.hpp"
+#include "danmakufu/archive/FileArchiver.hpp"
 
 using namespace danmakufu;
 

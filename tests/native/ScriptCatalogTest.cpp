@@ -1,9 +1,9 @@
-// What the script-select screen lists (Scene/ScriptListing.cpp), from real script files read by the Luau catalog.
+// What the script-select screen lists (scene/ScriptListing.cpp), from real script files read by the Luau catalog.
 #include <doctest/doctest.h>
 
-#include "Scene/ScriptCatalog.hpp"
-#include "ScriptCore/ScriptHeader.hpp"
-#include "ScriptLuau/LuauCatalog.hpp"
+#include "danmakufu/scene/ScriptCatalog.hpp"
+#include "danmakufu/script_core/ScriptHeader.hpp"
+#include "danmakufu/luau/LuauCatalog.hpp"
 #include "TestSupport.hpp"
 
 using namespace danmakufu;

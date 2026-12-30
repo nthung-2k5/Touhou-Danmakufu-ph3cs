@@ -2,8 +2,8 @@
 
 #include "TestSupport.hpp"
 
-#include "Archive/FileArchiver.hpp"
-#include "File/FileManager.hpp"
+#include "danmakufu/archive/FileArchiver.hpp"
+#include "danmakufu/file/FileManager.hpp"
 
 #include <thread>
 

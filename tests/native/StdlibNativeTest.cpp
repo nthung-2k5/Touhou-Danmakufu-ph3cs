@@ -5,10 +5,10 @@
 
 #include <lua.h>
 
-#include "Objects/ScriptObject.hpp"
-#include "Objects/PrimitiveObjects.hpp"
-#include "Objects/MeshObject.hpp"
-#include "ScriptLuau/LuauRuntime.hpp"
+#include "danmakufu/script/ScriptObject.hpp"
+#include "danmakufu/script/PrimitiveObjects.hpp"
+#include "danmakufu/script/MeshObject.hpp"
+#include "danmakufu/luau/LuauRuntime.hpp"
 #include "TestSupport.hpp"
 
 #include <format>

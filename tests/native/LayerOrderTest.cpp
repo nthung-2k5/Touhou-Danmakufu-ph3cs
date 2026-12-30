@@ -1,7 +1,7 @@
-// The order sub-layers are drawn in (Graphics/LayerOrder.hpp): the engine's own by number, defined ones where they were put.
+// The order sub-layers are drawn in (graphics/LayerOrder.hpp): the engine's own by number, defined ones where they were put.
 #include <doctest/doctest.h>
 
-#include "Graphics/LayerOrder.hpp"
+#include "danmakufu/graphics/LayerOrder.hpp"
 
 using namespace danmakufu;
 

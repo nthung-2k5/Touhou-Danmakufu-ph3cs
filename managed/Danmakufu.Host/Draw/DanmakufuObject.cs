@@ -39,7 +39,7 @@ public enum TextureFilter
     Anisotropic = 3,
 }
 
-/// <summary>Mirrors danmakufu::RenderLayer (Graphics/RenderLayer.hpp); scripts use named draw layers (<see cref="Layers"/>).</summary>
+/// <summary>Mirrors danmakufu::RenderLayer (graphics/RenderLayer.hpp); scripts use named draw layers (<see cref="Layers"/>).</summary>
 internal enum RenderLayer
 {
     Background = 0,

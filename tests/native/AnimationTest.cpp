@@ -1,11 +1,11 @@
 #include <doctest/doctest.h>
 
-#include "Stage/Animation.hpp"
+#include "danmakufu/stage/Animation.hpp"
 
 using namespace danmakufu;
 using namespace danmakufu::stage;
 
-// The sprite animation file (Stage/Animation.hpp). That the stage shows the right frames is checked through the executor
+// The sprite animation file (stage/Animation.hpp). That the stage shows the right frames is checked through the executor
 // (tests/stages/scene/AnimationCheck.lua): a stage needs the graphics.
 TEST_CASE("an animation file is read into frames, clips and rules") {
   const String text = R"(# Rumia

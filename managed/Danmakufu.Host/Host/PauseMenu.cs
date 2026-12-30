@@ -9,7 +9,7 @@ namespace Danmakufu.Host;
 /// </summary>
 internal sealed class PauseController
 {
-    // What StageScene reads from Dnh_SetSceneResult once the stage is over (see Scene/StageScene.cpp)
+    // What StageScene reads from Dnh_SetSceneResult once the stage is over (see scene/StageScene.cpp)
     private const int SceneLeave = 1;
     private const int SceneRetry = 2;
 

@@ -14,8 +14,8 @@ set(PROJECT_VERSION_VARIANT "100" CACHE STRING "Magic :)))")
 set(DNH_EXECUTOR_NAME "th_dnh_ph3cs" CACHE STRING "Name of the DnhExecutor executable")
 
 configure_file(
-    "${CMAKE_CURRENT_SOURCE_DIR}/Version.hpp.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/Version.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/Version.hpp.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/danmakufu/Version.hpp"
     @ONLY
 )
 

@@ -54,16 +54,16 @@ All are static, except `DnhMain`.
 
 | Target | Folder | What is in it | Uses |
 | --- | --- | --- | --- |
-| `DnhCore` | `src/Core` | types, log, paths, streams, maths | |
-| `DnhBulletProgram` | `src/BulletProgram` | compiler and interpreter of bullet programs | the standard library only |
-| `DnhArchive::Reader`, `DnhArchive::Writer` | `src/Archive` | `.dat` archives; the engine links only the reader | Core |
-| `DnhConfiguration` | `src/Configuration` | `config.dat`, `th_dnh.def` | Core |
-| `DnhInput` | `src/Input` | keyboard, controller, replayed keys | Core |
-| `DnhWindowing` | `src/Windowing` | the window, OpenGL, ImGui | Core |
-| `DnhScriptCore` | `src/ScriptCore` | tasks, stage runner, replay files, file rules | Core |
-| `DnhScriptLuau` | `src/ScriptLuau` | the Luau runtime | ScriptCore |
-| `DnhMain` | `src/Main` | the `main` function and application class (an object library) | Core |
-| `DnhEngine` | `src/Engine` | the engine itself, everything but its `Application` | all of the above |
+| `DnhCore` | `src/danmakufu/core` | types, log, paths, streams, maths | |
+| `DnhBulletProgram` | `src/danmakufu/bullet` | compiler and interpreter of bullet programs | the standard library only |
+| `DnhArchive::Reader`, `DnhArchive::Writer` | `src/danmakufu/archive` | `.dat` archives; the engine links only the reader | Core |
+| `DnhConfiguration` | `src/danmakufu/configuration` | `config.dat`, `th_dnh.def` | Core |
+| `DnhInput` | `src/danmakufu/input` | keyboard, controller, replayed keys | Core |
+| `DnhWindowing` | `src/danmakufu/windowing` | the window, OpenGL, ImGui | Core |
+| `DnhScriptCore` | `src/danmakufu/script_core` | tasks, stage runner, replay files, file rules | Core |
+| `DnhScriptLuau` | `src/danmakufu/luau` | the Luau runtime | ScriptCore |
+| `DnhMain` | `src/danmakufu/main` | the `main` function and application class (an object library) | Core |
+| `DnhEngine` | `src/danmakufu` | the engine itself, everything but its `Application` | all of the above |
 
 ## Executables and their output names
 

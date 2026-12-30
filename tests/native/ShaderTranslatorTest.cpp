@@ -1,6 +1,6 @@
 #include <doctest/doctest.h>
 
-#include "Graphics/ShaderTranslator.hpp"
+#include "danmakufu/graphics/ShaderTranslator.hpp"
 
 #include <sstream>
 

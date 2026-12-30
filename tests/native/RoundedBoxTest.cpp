@@ -2,7 +2,7 @@
 // laser tests and against a slower second way of working out the same answer.
 #include <doctest/doctest.h>
 
-#include "Geometry/Intersect.hpp"
+#include "danmakufu/geometry/Intersect.hpp"
 
 #include <algorithm>
 #include <limits>
