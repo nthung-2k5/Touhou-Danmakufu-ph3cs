@@ -27,10 +27,7 @@ internal static class Diagnostics
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "The texture of an .anim file is relative to the file; this one is in the assets' folder tree but no asset has that path.");
 
-    public static readonly DiagnosticDescriptor SheetDuplicateName = new(
-        "DMK1003", "Two graphics of a sheet have the same name",
-        "{0}: the name {1} is given to id {2} and to id {3}; the constant keeps id {2}",
-        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+    // (DMK1003 was a name given to two graphics of a sheet: TOML itself refuses that, DMK1011)
 
     public static readonly DiagnosticDescriptor NameRenamed = new(
         "DMK1004", "Generated name changed to keep it unique",
@@ -46,25 +43,38 @@ internal static class Diagnostics
 
     public static readonly DiagnosticDescriptor SheetUnknownKey = new(
         "DMK1006", "Unknown key in a sheet",
-        "{0}: {1} is not a key of {2}, so the engine skips it{3}",
+        "{0}: {1} is not a key of {2}, so the engine refuses the sheet{3}",
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
-        description: "The engine skips the keys it does not know without a word, so a misspelt one leaves the graphic with the default.");
+        description: "A sheet with a key the engine does not know is not loaded (the Load call returns false).");
 
     public static readonly DiagnosticDescriptor SheetRepeatedId = new(
         "DMK1007", "Two graphics of a sheet have the same id",
-        "{0}: the id {1} is already that of the graphic at line {2}; the engine keeps only the later one",
+        "{0}: the id {1} is already that of the graphic at line {2}, so the engine refuses the sheet",
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true);
 
     public static readonly DiagnosticDescriptor SheetMissingId = new(
-        "DMK1008", "A named graphic of a sheet has no id",
-        "{0}: {1} has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
-        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        "DMK1008", "A graphic of a sheet has no id",
+        "{0}: {1} has no id the engine takes (a whole number, 0 or more), so it refuses the sheet",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "An item sheet may also use the negative ids of the built-in items.");
 
     public static readonly DiagnosticDescriptor SheetRectOutside = new(
         "DMK1009", "A graphic of a sheet goes outside its picture",
         "{0}: {1} of id {2} goes outside {3}, which is {4}",
         Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
         description: "Checked for a .png or .bmp picture among the script's assets, given relative to the sheet (./ or ../).");
+
+    public static readonly DiagnosticDescriptor SheetOld = new(
+        "DMK1010", "Sheet in the old format",
+        "{0} is a sheet in the format of ph3, which the engine does not read: convert it with tools/convert_sheet.py",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "Shot and item sheets are TOML files. The converter is in the engine's repository and writes a .toml beside the .txt.");
+
+    public static readonly DiagnosticDescriptor SheetInvalid = new(
+        "DMK1011", "Sheet the engine refuses",
+        "{0}: {1}",
+        Assets, DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        description: "The engine does not load this sheet (the Load call returns false): it is not valid TOML, or a value is not what its key takes.");
 
     // ---- The common data generator
 

@@ -15,7 +15,7 @@ it), in a nested class per folder. It works everywhere, a player script and stat
     Sound.PlaySe(Assets.Sfx.Shot_wav);           // assets/sfx/shot.wav
 
 A sprite animation (`boss.anim`) also gets a class of its clips and values (`BossAnim.Path`, `BossAnim.Clips.Idle`,
-`BossAnim.Values.Spell`), and a shot or item sheet whose blocks have a `name = ...` gets the ids of those graphics
+`BossAnim.Values.Spell`), and a shot or item sheet (`.toml`) gets the ids of the graphics it names
 (`MyShots.Needle`). A file that is renamed or removed then fails the build where it is used, instead of failing to load in the
 engine. More in the engine's docs/scripting/csharp/assets.md.
 

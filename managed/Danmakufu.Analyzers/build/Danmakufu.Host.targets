@@ -8,7 +8,7 @@
     An asset is a DanmakufuAsset item, with the path it is served at next to the DLL:
       <DanmakufuAsset Include="art/boss.png" AssetPath="img/boss.png" />   Assets.Img.Boss_png = <DLL folder>img/boss.png
     Without AssetPath, its Link, else its file name. Danmakufu.Sdk declares everything under assets/ this way. The file only has to
-    exist for the generator to read it: .anim files and sheets (.txt) are read, everything else gives only its path.
+    exist for the generator to read it: .anim files and sheets (.toml) are read, everything else gives only its path.
     Optional: ClassName on an .anim or a sheet (the name of its class), DanmakufuAssetsClass for the Assets class itself.
   -->
   <ItemGroup>

@@ -18,7 +18,7 @@ namespace Danmakufu.Analyzers.Assets;
 /// <c>Assets.Title_png</c>, <c>Assets.Sfx.Shot_wav</c>.</item>
 /// <item>per sprite animation (.anim), a class of its clip names and of the values its rules read: <c>ExRumiaAnim.Clips.Calm</c>,
 /// <c>ExRumiaAnim.Values.Spell</c>.</item>
-/// <item>per shot or item sheet with named graphics, a class of their ids: <c>RumiaShots.Needle</c>.</item>
+/// <item>per shot or item sheet (.toml) with named graphics, a class of their ids: <c>RumiaShots.Needle</c>.</item>
 /// </list>
 /// </summary>
 [Generator(LanguageNames.CSharp)]
@@ -29,7 +29,7 @@ public sealed class AssetsGenerator : IIncrementalGenerator
     internal const string RootNamespaceProperty = "build_property.RootNamespace";
     internal const string AssetsClassProperty = "build_property.DanmakufuAssetsClass";
 
-    private enum AssetKind { File, Animation, Sheet }
+    private enum AssetKind { File, Animation, Sheet, OldSheet }
 
     private sealed record Asset(
         string Path,
@@ -77,11 +77,16 @@ public sealed class AssetsGenerator : IIncrementalGenerator
             return new Asset(path, text.Path, className, AssetKind.Animation, content is null ? null : AnimationFile.Parse(content), null, null, content is null);
         }
 
-        if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+        if (extension.Equals(".toml", StringComparison.OrdinalIgnoreCase))
         {
             string? content = TryGetText(text, ct);
             SheetFile? sheet = content is null ? null : SheetFile.Parse(content);
-            if (sheet is { IsSheet: true }) return new Asset(path, text.Path, className, AssetKind.Sheet, null, sheet, null, false);
+            if (sheet is not null) return new Asset(path, text.Path, className, AssetKind.Sheet, null, sheet, null, false);
+        }
+
+        if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase) && TryGetText(text, ct) is { } old && SheetFile.IsOldSheet(old))
+        {
+            return new Asset(path, text.Path, className, AssetKind.OldSheet, null, null, null, false);
         }
 
         return new Asset(path, text.Path, className, AssetKind.File, null, null, ImageSize.Of(text.Path), false);
@@ -202,6 +207,9 @@ public sealed class AssetsGenerator : IIncrementalGenerator
                 case AssetKind.Sheet:
                     CheckSheet(spc, asset, sizes);
                     WriteSheet(spc, sb, asset, accessors[asset.Path], types);
+                    break;
+                case AssetKind.OldSheet:
+                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetOld, LocationOf(asset, 1), asset.Path));
                     break;
             }
         }
@@ -329,6 +337,10 @@ public sealed class AssetsGenerator : IIncrementalGenerator
     private static void CheckSheet(SourceProductionContext spc, Asset asset, Dictionary<string, ImageSize> sizes)
     {
         SheetFile sheet = asset.Sheet!;
+        foreach (SheetProblem problem in sheet.Problems)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetInvalid, LocationOf(asset, problem.Line), asset.Path, problem.Message));
+        }
         foreach (SheetUnknownKey key in sheet.UnknownKeys)
         {
             string more = key.Count == 1 ? "" : " (" + key.Count + " times in this sheet)";
@@ -352,7 +364,7 @@ public sealed class AssetsGenerator : IIncrementalGenerator
             if (Math.Min(r.Left, r.Right) >= 0 && Math.Min(r.Top, r.Bottom) >= 0
                 && Math.Max(r.Left, r.Right) <= size.Width && Math.Max(r.Top, r.Bottom) <= size.Height) continue;
             spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetRectOutside, LocationOf(asset, r.Line), asset.Path,
-                $"({r.Left}, {r.Top}, {r.Right}, {r.Bottom})", r.Id, image, $"{size.Width} x {size.Height}"));
+                $"[{r.Left}, {r.Top}, {r.Right}, {r.Bottom}]", r.Id, image, $"{size.Width} x {size.Height}"));
         }
     }
 
@@ -379,19 +391,8 @@ public sealed class AssetsGenerator : IIncrementalGenerator
         sb.AppendLine("    /// <summary>The file's full path, for <c>Shot.LoadEnemyShotData</c>, <c>Shot.LoadPlayerShotData</c> or <c>Item.LoadItemData</c>.</summary>");
         sb.Append("    public static string ").Append(pathName).Append(" => ").Append(accessor).AppendLine(";");
 
-        var byName = new Dictionary<string, SheetEntry>(StringComparer.Ordinal);
         foreach (SheetEntry entry in sheet.Entries)
         {
-            if (byName.TryGetValue(entry.Name, out SheetEntry first))
-            {
-                if (first.Id != entry.Id)
-                {
-                    spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.SheetDuplicateName, LocationOf(asset, entry.Line), asset.Path, entry.Name, first.Id, entry.Id));
-                }
-                continue;
-            }
-            byName[entry.Name] = entry;
-
             string wantedMember = Identifiers.From(entry.Name);
             string member = scope.Claim(wantedMember, out bool memberRenamed);
             if (memberRenamed) ReportRenamed(spc, entry.Name + " of " + asset.Path, wantedMember, cls, member);

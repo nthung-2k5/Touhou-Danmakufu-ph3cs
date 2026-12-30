@@ -170,41 +170,30 @@ public class AssetsGeneratorTests
     }
 
     private const string Sheet = """
-        shot_image = "./Default_Player_RumiaShot.png"
+        image = "./Default_Player_RumiaShot.png"
 
-        ShotData
-        {
-            id = 1 // ID
-            name = Needle
-            rect = (1,1,31,31)
-            render = ADD_ARGB
-            alpha=64
-            collision = 16
-        }
+        [shot.Needle] # a comment
+        id = 1
+        rect = [1, 1, 31, 31]
+        render = "ADD_ARGB"
+        alpha = 64
+        collision = [ { circle = 16 } ]
 
-        /* a block without a name */
-        ShotData
-        {
-            id = 2
-            rect = (1,32,48,80)
-        }
+        # a graphic without a name
+        [shot.2]
+        rect = [1, 32, 48, 80]
 
-        ShotData
-        {
-            id = 3
-            name = "homing amulet"
-            AnimationData
-            {
-                animation_data = (4, 0, 0, 16, 16)
-                name = NotThisOne
-            }
-        }
+        [shot."homing amulet"]
+        id = 3
+        frames = [
+          { time = 4, rect = [0, 0, 16, 16] },
+        ]
         """;
 
     [Fact]
     public void ASheetGetsTheIdsOfItsNamedGraphics()
     {
-        var run = Harness.Generate([new("RumiaShotData.txt", Sheet)],
+        var run = Harness.Generate([new("RumiaShotData.toml", Sheet)],
             """
             namespace TestScript;
             static class Use
@@ -216,136 +205,159 @@ public class AssetsGeneratorTests
             """);
 
         Assert.Empty(run.Errors);
-        Diagnostic diagnostic = Assert.Single(run.GeneratorDiagnostics); // the name inside the AnimationData
-        Assert.Equal("DMK1006", diagnostic.Id);
-        Assert.Contains("name is not a key of AnimationData", diagnostic.GetMessage());
+        Assert.Empty(run.GeneratorDiagnostics);
         Assert.Contains("public const int Needle = 1;", run.Source);
         Assert.Contains("public const int Homing_amulet = 3;", run.Source);
-        Assert.DoesNotContain("NotThisOne", run.Source); // a name inside a nested block is the nested block's
+        Assert.DoesNotContain("= 2;", run.Source);
     }
 
     [Fact]
     public void ItemSheetsToo()
     {
-        var run = Harness.Generate([new("items.txt", "item_image = \"./items.png\"\nItemData { id = 7 name = BigPower rect = (0,0,16,16) }")],
+        var run = Harness.Generate([new("items.toml", "image = \"./items.png\"\n[item.BigPower]\nid = 7\nrect = [0, 0, 16, 16]\n")],
             "namespace TestScript; static class Use { const int P = Items.BigPower; }");
         Assert.Empty(run.Errors);
+        Assert.Empty(run.GeneratorDiagnostics);
     }
 
     [Fact]
     public void ASheetWithoutNamesHasNoClass()
     {
-        var run = Harness.Generate([new("ShotData.txt", "ShotData { id = 1 rect = (0,0,1,1) }")]);
+        var run = Harness.Generate([new("ShotData.toml", "image = \"a.png\"\n[shot.1]\nrect = [0, 0, 1, 1]\n")]);
         Assert.Empty(run.Errors);
+        Assert.Empty(run.GeneratorDiagnostics);
         Assert.DoesNotContain("class ShotData", run.Source);
-        Assert.Contains("ShotData_txt", run.Source); // its path is still there
+        Assert.Contains("ShotData_toml", run.Source); // its path is still there
     }
 
     [Fact]
-    public void TextThatIsNotASheetIsJustAFile()
+    public void AnyOtherTomlFileIsJustAFile()
     {
-        var run = Harness.Generate([new("readme.txt", "name = Needle\nid = 1\n")]);
+        var run = Harness.Generate([new("settings.toml", "shot = 3\ncolision = [\n"), new("readme.txt", "ShotData { is what a sheet held }")]);
         Assert.Empty(run.Errors);
-        Assert.DoesNotContain("class Readme", run.Source);
+        Assert.Empty(run.GeneratorDiagnostics);
+        Assert.DoesNotContain("class Settings", run.Source);
     }
 
     [Fact]
-    public void TwoGraphicsWithOneNameAreReported()
+    public void ASheetInTheOldFormatIsReported()
     {
-        var run = Harness.Generate([new("s.txt", "ShotData { id = 1 name = A }\nShotData { id = 2 name = A }")],
-            "namespace TestScript; static class Use { const int A = S.A; }");
+        var run = Harness.Generate([new("s.txt", "#UserShotData\nshot_image = \"./a.png\"\nShotData { id = 1 name = A rect = (0, 0, 8, 8) }")]);
         Assert.Empty(run.Errors);
-        Diagnostic diagnostic = Assert.Single(run.GeneratorDiagnostics);
-        Assert.Equal("DMK1003", diagnostic.Id);
-        Assert.Contains("public const int A = 1;", run.Source);
+        Assert.Equal(
+            ["DMK1010@1 s.txt is a sheet in the format of ph3, which the engine does not read: convert it with tools/convert_sheet.py"], Reported(run));
+        Assert.DoesNotContain("class S", run.Source);
+    }
+
+    [Fact]
+    public void NamesThatBecomeOneIdentifierGetTheirOwn()
+    {
+        var run = Harness.Generate([new("s.toml",
+            "image = \"a.png\"\n[shot.big-red]\nid = 1\nrect = [0, 0, 1, 1]\n[shot.big_red]\nid = 2\nrect = [0, 0, 1, 1]\n")],
+            "namespace TestScript; static class Use { const int A = S.Big_red + S.Big_red_2; }");
+        Assert.Empty(run.Errors);
+        Assert.Equal("DMK1004", Assert.Single(run.GeneratorDiagnostics).Id);
     }
 
     private static string[] Reported(Harness.GeneratorRun run) =>
         [.. run.GeneratorDiagnostics.Select(d => $"{d.Id}@{d.Location.GetLineSpan().StartLinePosition.Line + 1} {d.GetMessage()}")];
 
     [Fact]
-    public void KeysTheEngineSkipsAreReportedOnce()
+    public void KeysTheEngineDoesNotKnowAreReportedOnce()
     {
-        var run = Harness.Generate([new("s.txt", """
-            #UserShotData
-            shot_imag = "./shots.png"
+        var run = Harness.Generate([new("s.toml", """
+            image = "./shots.png"
             delay_id = 1
-            delay_color = (255, 128, 128)
-            ShotData {
-                id = 1
-                colision = (3)
-                collision = (2)
-                collision_capsule = (1, 0, -4, 0, 4)
-                collision_rect = (4, 8)
-                delay_id = 2 delay_color = (1, 2, 3) delay_render = ADD
-                render = ADD alpha = 128
-                angular_velocity = rand(-3, 3)
-                fixed_angle = true
-            }
-            ShotData {
-                id = 2
-                colision = 3
-                AnimationData { animation_data = (4, 0, 0, 8, 8) animation = (4, 0, 0, 8, 8) }
-            }
+            [shot.1]
+            rect = [0, 0, 8, 8]
+            colision = [ { circle = 3 } ]
+            [shot.2]
+            frames = [ { time = 4, rect = [0, 0, 8, 8], alpha = 3 } ]
+            colision = 3
             """)]);
         Assert.Empty(run.Errors);
         Assert.Equal(
         [
-            "DMK1006@2 s.txt: shot_imag is not a key of the sheet, so the engine skips it",
-            "DMK1006@7 s.txt: colision is not a key of ShotData, so the engine skips it (2 times in this sheet)",
-            "DMK1006@19 s.txt: animation is not a key of AnimationData, so the engine skips it",
+            "DMK1006@2 s.toml: delay_id is not a key of a shot sheet, so the engine refuses the sheet",
+            "DMK1006@5 s.toml: colision is not a key of a shot, so the engine refuses the sheet (2 times in this sheet)",
+            "DMK1006@7 s.toml: alpha is not a key of a frame, so the engine refuses the sheet",
         ], Reported(run));
-    }
-
-    [Fact]
-    public void AnItemSheetHasKeysOfItsOwn()
-    {
-        var run = Harness.Generate([new("i.txt", """
-            item_image = "./items.png"
-            ItemData { id = 1 name = A rect = (0, 0, 16, 16) out = (16, 0, 32, 16) render = ADD_ARGB alpha = 200 }
-            ItemData { id = 2 collision = (3) }
-            ItemData {
-                id = 3 rect = (0, 0, 16, 16) scale = 0.75 out_color = (255, 0, 0) out_y = 6 out_from = 0 start_move = TO_PLAYER
-                add_score = false score_text = false get_event = false on_player_down = award bonus_score = (300, 0.25)
-            }
-            """)]);
-        Assert.Equal(["DMK1006@3 i.txt: collision is not a key of ItemData, so the engine skips it"], Reported(run));
-        Assert.Contains("<c>A</c>, id 1: 16 x 16, ADD_ARGB.", run.Source);
     }
 
     [Fact]
     public void AnItemSheetMayHoldTheBuiltInItems()
     {
-        var run = Harness.Generate([new("i.txt", """
-            item_image = "./items.png"
-            ItemData { id = -65530 name = MyPoint rect = (0, 0, 16, 16) }
-            ItemData { id = -65528 name = Digits rect = (0, 0, 16, 16) }
-            ItemData { id = -5 name = Nothing rect = (0, 0, 16, 16) }
+        var run = Harness.Generate([new("i.toml", """
+            image = "./items.png"
+            [item.MyPoint]
+            id = -65530
+            rect = [0, 0, 16, 16]
+            [item.Digits]
+            id = -65528
+            rect = [0, 0, 16, 16]
+            [item.-5]
+            rect = [0, 0, 16, 16]
             """)]);
         Assert.Empty(run.Errors);
         Assert.Contains("-65530", run.Source);
-        Assert.Equal(["DMK1008@3", "DMK1008@4"], Reported(run).Select(line => line.Split(' ')[0]));
+        Assert.Equal(["DMK1008@5", "DMK1008@8"], Reported(run).Select(line => line.Split(' ')[0]));
     }
 
     [Fact]
-    public void AnIdGivenTwiceAndANameWithoutAnIdAreReported()
+    public void AnIdGivenTwiceAndAGraphicWithoutAnIdAreReported()
     {
-        var run = Harness.Generate([new("s.txt", """
-            ShotData { id = 1 }
-            ShotData {
-                id = 1
-            }
-            ShotData { name = Lost rect = (0, 0, 8, 8) }
-            ShotData { id = -1 name = Negative }
-            ShotData { rect = (0, 0, 8, 8) }
+        var run = Harness.Generate([new("s.toml", """
+            image = "./shots.png"
+            [shot.1]
+            rect = [0, 0, 8, 8]
+            [shot.Again]
+            id = 1
+            rect = [0, 0, 8, 8]
+            [shot.Lost]
+            rect = [0, 0, 8, 8]
             """)]);
         Assert.Equal(
         [
-            "DMK1007@3 s.txt: the id 1 is already that of the graphic at line 1; the engine keeps only the later one",
-            "DMK1008@5 s.txt: Lost has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
-            "DMK1008@6 s.txt: Negative has no id (a whole number, 0 or more), so the engine skips it and it gets no constant",
+            "DMK1007@4 s.toml: the id 1 is already that of the graphic at line 2, so the engine refuses the sheet",
+            "DMK1008@7 s.toml: shot.Lost has no id the engine takes (a whole number, 0 or more), so it refuses the sheet",
         ], Reported(run));
-        Assert.DoesNotContain("Lost", run.Source);
+        Assert.DoesNotContain("int Lost", run.Source);
+    }
+
+    // tests/sheets: the same files go through the engine's reader (tests/native/StgSheetTest.cpp)
+    private static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+
+    [Fact]
+    public void WhatTheEngineLoadsIsNotReported()
+    {
+        string[] files =
+        [
+            .. Directory.GetFiles(Path.Combine(Root, "tests", "sheets", "valid"), "*.toml"),
+            .. Directory.GetFiles(Path.Combine(Root, "game"), "*.toml", SearchOption.AllDirectories),
+        ];
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            var run = Harness.Generate([new("sheet.toml", File.ReadAllText(file))]);
+            Assert.True(run.GeneratorDiagnostics.IsEmpty, file + ": " + string.Join("; ", Reported(run)));
+            Assert.Empty(run.Errors);
+        }
+    }
+
+    [Fact]
+    public void WhatTheEngineRefusesIsReportedAtTheSameLine()
+    {
+        string[] files = Directory.GetFiles(Path.Combine(Root, "tests", "sheets", "refused"), "*.toml");
+        Assert.NotEmpty(files);
+        foreach (string file in files)
+        {
+            string text = File.ReadAllText(file);
+            string line = text.Split('\n')[0].Replace("# line ", "").Trim(); // the first line of each says where the mistake is
+            var run = Harness.Generate([new("sheet.toml", text)]);
+            string[] reported = Reported(run);
+            Assert.True(reported.Length == 1 && reported[0].Split(' ')[0].EndsWith("@" + line), file + ": " + string.Join("; ", reported));
+            Assert.Empty(run.Errors);
+        }
     }
 
     // The start of a 64 x 32 picture: all that is read of one
@@ -364,27 +376,32 @@ public class AssetsGeneratorTests
         try
         {
             string sheet = $$"""
-                shot_image = "../img/shots.{{extension}}"
-                ShotData { id = 1 rect = (0, 0, 64, 32) }
-                ShotData { id = 2 rect = (64, 32, 48, 16) }
-                ShotData { id = 3 rect = (48, 0, 65, 16) }
-                ShotData { id = 4 rect = (-1, 0, 16, 16) }
-                ShotData { id = 5 AnimationData {
-                    animation_data = (4, 0, 0, 16, 16)
-                    animation_data = (4, 0, 17, 16, 33)
-                } }
+                image = "../img/shots.{{extension}}"
+                [shot.1]
+                rect = [0, 0, 64, 32]
+                [shot.2]
+                rect = [64, 32, 48, 16]
+                [shot.3]
+                rect = [48, 0, 65, 16]
+                [shot.4]
+                rect = [-1, 0, 16, 16]
+                [shot.5]
+                frames = [
+                  { time = 4, rect = [0, 0, 16, 16] },
+                  { time = 4, rect = [0, 17, 16, 33] },
+                ]
                 """;
-            var run = Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.txt", sheet)]);
+            var run = Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.toml", sheet)]);
             Assert.Equal(
             [
-                $"DMK1009@4 data/s.txt: (48, 0, 65, 16) of id 3 goes outside ../img/shots.{extension}, which is 64 x 32",
-                $"DMK1009@5 data/s.txt: (-1, 0, 16, 16) of id 4 goes outside ../img/shots.{extension}, which is 64 x 32",
-                $"DMK1009@8 data/s.txt: (0, 17, 16, 33) of id 5 goes outside ../img/shots.{extension}, which is 64 x 32",
+                $"DMK1009@7 data/s.toml: [48, 0, 65, 16] of id 3 goes outside ../img/shots.{extension}, which is 64 x 32",
+                $"DMK1009@9 data/s.toml: [-1, 0, 16, 16] of id 4 goes outside ../img/shots.{extension}, which is 64 x 32",
+                $"DMK1009@13 data/s.toml: [0, 17, 16, 33] of id 5 goes outside ../img/shots.{extension}, which is 64 x 32",
             ], Reported(run));
 
             // a picture from the game folder, or one that is not an asset, is not known: nothing is said
-            Assert.Empty(Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.txt", sheet.Replace("../img", "img"))]).GeneratorDiagnostics);
-            Assert.Empty(Harness.Generate([new("data/s.txt", sheet)]).GeneratorDiagnostics);
+            Assert.Empty(Harness.Generate([new($"img/shots.{extension}", null, File: file), new("data/s.toml", sheet.Replace("../img", "img"))]).GeneratorDiagnostics);
+            Assert.Empty(Harness.Generate([new("data/s.toml", sheet)]).GeneratorDiagnostics);
         }
         finally
         {
@@ -393,28 +410,36 @@ public class AssetsGeneratorTests
     }
 
     [Theory]
-    [InlineData("rect = (0, 0, 16, 32) render = ADD collision = (3)", "16 x 32, ADD_RGB, hit circle of radius 3")]
-    [InlineData("rect = (0, 0, 30, 30)", "30 x 30, ALPHA, default hit circle of radius 7")]
-    [InlineData("rect = (0, 0, 16, 16) collision = (2, 0, -4) collision = 5", "16 x 16, ALPHA, hit circle of radius 2 at (0, -4), hit circle of radius 5")]
-    [InlineData("rect = (0, 0, 8, 40) collision_capsule = (2, 0, -16, 0, 16) collision_rect = (4, 30)",
+    [InlineData("rect = [0, 0, 16, 32]\nrender = \"ADD\"\ncollision = [ { circle = 3 } ]", "16 x 32, ADD_RGB, hit circle of radius 3")]
+    [InlineData("rect = [0, 0, 30, 30]", "30 x 30, ALPHA, default hit circle of radius 7")]
+    [InlineData("rect = [0, 0, 16, 16]\ncollision = [ { circle = 2, at = [0, -4.5] }, { circle = 5 } ]",
+        "16 x 16, ALPHA, hit circle of radius 2 at (0, -4.5), hit circle of radius 5")]
+    [InlineData("rect = [0, 0, 8, 40]\ncollision = [ { capsule = 2, from = [0, -16], to = [0, 16] }, { rect = [4, 30] } ]",
         "8 x 40, ALPHA, hit capsule of radius 2, hit rectangle of 4 x 30")]
-    [InlineData("AnimationData { animation_data = (4, 0, 0, 24, 24) animation_data = (4, 24, 0, 48, 24) } render = SUBTRACT",
+    [InlineData("frames = [ { time = 4, rect = [0, 0, 24, 24] }, { time = 4, rect = [24, 0, 48, 24] } ]\nrender = \"SUBTRACT\"",
         "24 x 24, 2 frames, SUBTRACT, default hit circle of radius 5")]
     public void AConstantSaysWhatTheGraphicIsLike(string keys, string look)
     {
-        var run = Harness.Generate([new("s.txt", "ShotData { id = 4 name = A " + keys + " }")]);
+        var run = Harness.Generate([new("s.toml", "image = \"a.png\"\n[shot.A]\nid = 4\n" + keys + "\n")]);
         Assert.Empty(run.GeneratorDiagnostics);
         Assert.Contains($"<c>A</c>, id 4: {look}.", run.Source);
     }
 
     [Theory]
-    [InlineData("ShotData {")]
-    [InlineData("ShotData { id =")]
-    [InlineData("ShotData { id = }")]
-    [InlineData("ShotData { rect = (0, 0")]
-    [InlineData("ShotData { id = 1 AnimationData { animation_data = (1, 2 } }")]
-    [InlineData("ShotData { = = ( ) } shot_image =")]
-    public void AnUnfinishedSheetIsRead(string sheet) => Assert.Empty(Harness.Generate([new("s.txt", sheet)]).Errors);
+    [InlineData("[shot.")]
+    [InlineData("[shot.A")]
+    [InlineData("[shot.A]\nid =")]
+    [InlineData("[shot.A]\nid = 1\nrect = [0, 0")]
+    [InlineData("[shot.A]\nid = 1\nframes = [ { time = 1, rect = ")]
+    [InlineData("[shot.A]\nid = \"\\")]
+    [InlineData("[shot.A]\nid = \"\"\"\\u12")]
+    [InlineData("[shot.\"A")]
+    public void AnUnfinishedSheetIsReported(string sheet)
+    {
+        var run = Harness.Generate([new("s.toml", "image = \"a.png\"\n" + sheet)]);
+        Assert.Empty(run.Errors);
+        Assert.Contains(run.GeneratorDiagnostics, d => d.Id == "DMK1011");
+    }
 
     [Fact]
     public void TheEngineAcceptsTheBundledAnimations()
