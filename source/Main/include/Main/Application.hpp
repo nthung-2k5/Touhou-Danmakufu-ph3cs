@@ -2,6 +2,7 @@
 
 #include <SDL3pp/SDL3pp_main_class.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -10,7 +11,8 @@ class Application final : public SDL::AppInterface {
   bool mRunning{true};
   bool mActive{true};
   static inline bool sRunUnfocused{false};
-  std::vector<std::string> mArgs; // argv[1..]
+  std::vector<std::string> mArgs; // argv[1..] up to "--"
+  static inline std::vector<std::string> sScriptArguments; // what follows "--"
 
 protected:
   bool initialize();
@@ -21,7 +23,12 @@ protected:
 public:
   Application() = default;
 
-  Application(const int argc, char *argv[]) : mArgs(argv + (argc > 0 ? 1 : 0), argv + (argc > 0 ? argc : 0)) {}
+  Application(const int argc, char *argv[]) : mArgs(argv + (argc > 0 ? 1 : 0), argv + (argc > 0 ? argc : 0)) {
+    if (const auto end = std::ranges::find(mArgs, "--"); end != mArgs.end()) {
+      sScriptArguments.assign(end + 1, mArgs.end());
+      mArgs.erase(end, mArgs.end());
+    }
+  }
   ~Application() override = default;
 
   Application(const Application &) = delete;
@@ -35,7 +42,12 @@ public:
   SDL::AppResult Event(const SDL::Event &ev) override;
   void quit(SDL::AppResult result) override;
 
+  // The engine's own flags
   const std::vector<std::string> &args() const { return mArgs; }
+
+  // The arguments after "--", which the engine leaves to the scripts. One command line for the process, so scripts can reach it
+  // without the application.
+  static const std::vector<std::string> &scriptArguments() { return sScriptArguments; }
 
   bool isActive() const { return this->mActive; }
 

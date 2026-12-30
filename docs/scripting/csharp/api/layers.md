@@ -39,6 +39,11 @@ public static void Define(string name, string? above = null, string? below = nul
 
 Makes the draw layer `name`, `above` or `below` an existing one (exactly one of the two), in that one's space. `camera` (frame only) says whether the 2D camera moves it; by default it does what the name it is put next to does. Defining a name again the same way does nothing (so every script that uses a name can define it); any other way is an error. The new layer is right next to the one given: of two put above the same one, the later is the lower.
 
+**Throws:**
+
+- `ArgumentException`: Neither or both of `above` and `below` are given, the neighbour does not exist, or `camera` is given for a layer outside the frame.
+- `InvalidOperationException`: The name is defined already, placed another way.
+
 <a id="layers-describe"></a>
 
 ### Describe
@@ -48,6 +53,10 @@ public static (LayerSpace Space, bool Camera) Describe(string name)
 ```
 
 The space of `name` and whether the 2D camera moves it; throws if there is no such name.
+
+**Throws:**
+
+- `ArgumentException`: The name is not defined.
 
 <a id="layers-has"></a>
 
@@ -68,3 +77,7 @@ public static bool IsBelow(string a, string b)
 ```
 
 True if `a` is drawn under `b` (both in the same space; throws otherwise). Names drawn together (enemies, items) are neither.
+
+**Throws:**
+
+- `ArgumentException`: One of the names is not defined, or the two are in different spaces.

@@ -12,6 +12,15 @@ public sealed class Primitive3D : PrimitiveBase, IObject3D
 
 A shape of vertices drawn in the 3D scene (`ObjPrim3D`).
 
+**Example:**
+
+```csharp
+var floor = new Primitive3D { PrimitiveType = PrimitiveType.TriangleStrip, VertexCount = 4, DrawLayer = Layers.Default.Background };
+floor.Positions.Set([new(-200, 0, -200), new(200, 0, -200), new(-200, 0, 200), new(200, 0, 200)]);
+floor.Normals.Fill(new(0, 1, 0));
+floor.CullingMode = CullMode.None;
+```
+
 ## Constructors
 
 <a id="primitive3d-primitive3d"></a>

@@ -11,6 +11,9 @@
 -- objects use the 3D camera, `camera` is about the 2D one) and "screen" (over everything, screen pixels). The engine's names, bottom
 -- to top: backdrop, panel, panel.text (background); background .. background.top, player and magiccircle, enemies and items, bullets, effects,
 -- effects.top (moved by the 2D camera), hud, hud.top (not moved) (frame); overlay, menu, menu.highlight, transition (screen).
+--
+-- Errors: define raises an error for a name defined already in another place, without a neighbour (or with two), and for `camera`
+-- outside the frame; describe, isBelow and a range do for a name that is not defined.
 
 export type Space = "background" | "frame" | "screen"
 

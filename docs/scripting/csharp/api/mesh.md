@@ -12,6 +12,13 @@ public sealed class Mesh : DanmakufuObject, IObject3D
 
 A 3D model (the old `ObjMesh_*` functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads; Metasequoia .mqo files are not read (convert them, for example with the engine's `tools/mqo2obj.py`). Its textures come from the model file, so it has no `SetTexture`.
 
+**Example:**
+
+```csharp
+var temple = new Mesh { Position = new(0, 0, 300), Scale = new(10, 10, 10), DrawLayer = Layers.Default.Background };
+if (!temple.Load(ScriptDirectory + "temple.glb")) temple.Delete();   // the reason is in the log
+```
+
 ## Constructors
 
 <a id="mesh-mesh"></a>

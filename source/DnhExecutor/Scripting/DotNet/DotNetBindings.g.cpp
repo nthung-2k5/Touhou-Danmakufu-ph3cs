@@ -119,6 +119,8 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Window_SetTitle", reinterpret_cast<void *>(&Dnh_Window_SetTitle));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_SetUnfocusedProcessing", reinterpret_cast<void *>(&Dnh_System_SetUnfocusedProcessing));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_CopyGameName", reinterpret_cast<void *>(&Dnh_System_CopyGameName));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_GetArgumentLength", reinterpret_cast<void *>(&Dnh_System_GetArgumentLength));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_CopyArgument", reinterpret_cast<void *>(&Dnh_System_CopyArgument));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Input_GetKeyState", reinterpret_cast<void *>(&Dnh_Input_GetKeyState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Input_GetMouseState", reinterpret_cast<void *>(&Dnh_Input_GetMouseState));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_Input_GetMouseX", reinterpret_cast<void *>(&Dnh_Input_GetMouseX));

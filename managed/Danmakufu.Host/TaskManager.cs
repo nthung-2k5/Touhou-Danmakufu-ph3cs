@@ -16,6 +16,18 @@ namespace Danmakufu.Host;
 /// <c>Initialize</c> (or a player's <c>Create</c> and <c>Run</c>). A task the engine adds (a main loop, a started script or scene) is
 /// queued and first runs at the next <see cref="Tick"/>.
 /// </summary>
+/// <example>
+/// <code>
+/// var tasks = new TaskManager();
+/// tasks.Add(BigBall(0, 135));
+/// while (tasks.Count &gt; 0)
+/// {
+///     tasks.Tick();   // one step of each task, in the order they were added
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
+/// <remarks>Not thread-safe: a task, and everything it calls, runs on the engine's thread. Two tasks never run at the same moment, so what they share needs no lock.</remarks>
 public sealed class TaskManager
 {
     /// <summary>What a task does after one of its yields has been taken in.</summary>

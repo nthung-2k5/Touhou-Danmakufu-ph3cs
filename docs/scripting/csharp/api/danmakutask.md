@@ -33,6 +33,8 @@ A task that is stopped (its owner deleted, [`TaskHandle.Stop`](taskhandle.md#tas
 
 A DanmakuTask runs once: running it a second time throws.
 
+Only for the engine's own waits: a `DanmakuTask` cannot await a `Task`, and must not be used from another thread.
+
 ## Constructors
 
 <a id="danmakutask-danmakutask"></a>
@@ -86,6 +88,10 @@ public IEnumerator<Yield> GetEnumerator()
 ```
 
 Runs it as an iterator routine (what `AddTask` and `yield return` do with it). Throws if it already ran.
+
+**Throws:**
+
+- `InvalidOperationException`: The task has run before: it runs once.
 
 ## Operators
 

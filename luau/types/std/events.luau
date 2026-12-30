@@ -2,6 +2,9 @@
 -- The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a
 -- boss step (the old language's @Event). Listeners are called in the order they connected; one that fails is reported.
 -- Every connection is dropped when a stage starts, so listeners never outlive their stage.
+--
+--     Events.playerShootdown:connect(function() Sound.playSe(script.directory() .. "down.wav") end)
+--     Flow.await(Events.playerSpell)   -- a task waits for the next bomb
 local Signal = require("@std/signal")
 
 --- What a listener of playerHitting, playerMissing and playerBombing gets. It is asked on the spot: it cannot wait first.

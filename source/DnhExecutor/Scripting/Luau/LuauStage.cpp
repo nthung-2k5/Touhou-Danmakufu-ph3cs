@@ -4,6 +4,7 @@
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
 #include "LuauBackend.hpp"
+#include "Main/Application.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
@@ -357,6 +358,20 @@ int stageGameName(lua_State *L) {
   return 1;
 }
 
+// stage.arguments(): the list of arguments after "--" on the engine's command line. Not for a stage, whose replay would not know them.
+int stageArguments(lua_State *L) {
+  if (engine().scriptWorld().activeScope() == ResourceScope::Stage) {
+    luaL_error(L, "a stage cannot read the command line, as its replay would not know it: read it in the package and carry the value over");
+  }
+  const Vec<String> &arguments = Application::scriptArguments();
+  lua_createtable(L, static_cast<int>(arguments.size()), 0);
+  for (usize i = 0; i < arguments.size(); ++i) {
+    lua_pushlstring(L, arguments[i].data(), arguments[i].size());
+    lua_rawseti(L, -2, static_cast<int>(i) + 1);
+  }
+  return 1;
+}
+
 // stage.encodeImage(name, left, top, right, bottom, useRect, format): texture `name` ("" for the screen) encoded as an image file, as a
 // string of bytes, or nil if there is no such texture (Dnh_Image_Encode). @std/texture writes it with fs, under the file rules.
 int stageEncodeImage(lua_State *L) {
@@ -648,6 +663,7 @@ const NativeEntry STAGE_NATIVES[] = {
   {"isReplay", stageIsReplay},
   {"configWindowTitle", stageConfigWindowTitle},
   {"gameName", stageGameName},
+  {"arguments", stageArguments},
   {"encodeImage", stageEncodeImage},
   {"setReplayCommonData", stageSetReplayCommonData},
   {"getReplayCommonData", stageGetReplayCommonData},

@@ -12,6 +12,23 @@ public sealed class Sound : IDisposable
 
 A sound the script controls (the old `ObjSound_*` functions): play, pause, loop, seek and fade one file. Several [`Sound`](sound.md)s may play the same file at once; the file is loaded once. For music or an effect that only has to start, use the static [`PlayBgm`](#sound-playbgm) and [`PlaySe`](#sound-playse). [`Dispose`](#sound-dispose) stops and frees it.
 
+Only usable on the engine's thread. A player belongs to the scope it was made in (the stage, the package or its HUD) and goes with it; a preloaded file stays until [`Unload`](#sound-unload), or until the package closes.
+
+**Example:**
+
+```csharp
+Sound.PlaySe(ScriptDirectory + "shot.wav");                       // once, nothing to keep
+Sound? bgm = Sound.Create(ScriptDirectory + "stage.ogg", SoundDivision.Bgm);
+if (bgm != null)
+{
+    bgm.Loop = true;
+    bgm.SetLoopTime(12.5f, 97);
+    bgm.Play();
+    yield return Boss.Deleted;
+    bgm.Stop(fadeMs: 2000);
+}
+```
+
 ## Properties
 
 <a id="sound-bytespersample"></a>

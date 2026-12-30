@@ -12,6 +12,24 @@ public sealed class ParticleList2D : ParticleListBase, IObject2D
 
 Many copies of one quad drawn in 2D in one go, each with its own colour, position, scale and angle (`ObjParticleList`, 2D).
 
+**Example:**
+
+```csharp
+var snow = new ParticleList2D { DrawLayer = Layers.Default.Background };
+snow.SetTexture(ScriptDirectory + "flake.png");
+snow.SourceRect = new RectF(0, 0, 16, 16);
+snow.DestRect = new RectF(-8, -8, 16, 16);
+while (true)
+{
+    snow.ClearInstance();
+    for (int i = 0; i < 500; i++)
+    {
+        snow.AddInstance(Rgba.White, new(i * 37 % 384, (i * 53 + Stage.CurrentFrame) % 448, 0, 0), new(1, 1, 1, 0), default);
+    }
+    yield return Wait.Frame;
+}
+```
+
 ## Constructors
 
 <a id="particlelist2d-particlelist2d"></a>

@@ -84,6 +84,10 @@ Runs the tween as a task of its own in the scheduler of the task running now: it
 
 - `owner`: For a value tween: the object it belongs to.
 
+**Throws:**
+
+- `InvalidOperationException`: No task is running.
+
 <a id="tween-1-yoyo"></a>
 
 ### Yoyo

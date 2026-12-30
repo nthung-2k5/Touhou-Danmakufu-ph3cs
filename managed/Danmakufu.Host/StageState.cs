@@ -6,6 +6,11 @@ namespace Danmakufu.Host;
 /// (<c>run.EndState with { Life = 3 }</c>), or make one from nothing, for a practice mode: what is not set is what a stage starts with
 /// when nothing is carried over.
 /// </summary>
+/// <example>
+/// <code>
+/// StageRun run = StartStage(new StageOne(), carry: new StageState { Life = 5, Spell = 2, Power = 3 });
+/// </code>
+/// </example>
 public sealed record StageState
 {
     /// <summary>The score (<see cref="Stage.Score"/>).</summary>

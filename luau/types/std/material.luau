@@ -7,6 +7,8 @@
 --     glow:set("strength", 0.8)
 --     sprite:setMaterial(glow)
 --     boss:setMaterial(glow:duplicate())
+--
+-- Errors: Material.new returns nil and a message if the shader does not compile; a value of the wrong kind raises an error.
 export type Material = {
   handle: number,
   --- The shader it draws with.

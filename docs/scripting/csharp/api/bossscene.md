@@ -12,6 +12,13 @@ public sealed class BossScene
 
 ObjEnemyBossScene: runs boss steps one after another (several steps with the same group number are fought together in order, then the next group), keeps the spell-card timer, applies the capture-bonus rules and feeds the HUD (boss life bar, timer, spell announcements). Add it to a script with `AddTask(scene.Run())`.
 
+**Example:**
+
+```csharp
+IReadOnlyList<StepResult> results = await BossScene.Fight(new Attack(), new Spell());
+if (results.All(step => !step.Spell || step.Captured)) Stage.AddScore(1000000);
+```
+
 ## Constructors
 
 <a id="bossscene-bossscene"></a>

@@ -7,6 +7,12 @@ namespace Danmakufu.Host;
 /// Metasequoia .mqo files are not read (convert them, for example with the engine's <c>tools/mqo2obj.py</c>). Its textures come from
 /// the model file, so it has no <c>SetTexture</c>.
 /// </summary>
+/// <example>
+/// <code>
+/// var temple = new Mesh { Position = new(0, 0, 300), Scale = new(10, 10, 10), DrawLayer = Layers.Default.Background };
+/// if (!temple.Load(ScriptDirectory + "temple.glb")) temple.Delete();   // the reason is in the log
+/// </code>
+/// </example>
 public sealed partial class Mesh : DanmakufuObject
 {
     /// <summary>ObjMesh_Create: makes an empty mesh; load a model into it.</summary>

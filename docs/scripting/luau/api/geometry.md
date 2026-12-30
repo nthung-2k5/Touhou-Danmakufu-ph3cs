@@ -11,6 +11,10 @@ order: a point is x, y; a circle x, y, radius; an ellipse x, y, radiusX, radiusY
 is a plain segment); a regular polygon x, y, radius, sides, angle (degrees: where the first corner is); a polygon is a list of
 corners, each {x, y} or {x = x, y = y}. Plus the distances and headings between objects.
 
+```lua
+if Geometry.circleCircle(player.x, player.y, 4, boss.x, boss.y, 32) then player:kill() end
+```
+
 ## Functions
 
 - `Geometry.pointPolygon(px: number, py: number, polygon: { any }): boolean` - IsIntersected_Point_Polygon: is the point inside the polygon?

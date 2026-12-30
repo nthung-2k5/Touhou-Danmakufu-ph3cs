@@ -1,5 +1,8 @@
 --!strict
 -- The effects stage scripts commonly use (a port of script/default_system/Default_Effect.txt).
+--
+--     task.spawn(Effects.explosionA, boss.x, boss.y, 8, 0.1)
+--     boss:delete()
 local Effects = {}
 
 --- A white flash that grows and fades at (x, y). `dAlpha` is how much brightness is lost per frame (of 255), `dScale` how much it

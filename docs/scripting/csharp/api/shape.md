@@ -100,6 +100,10 @@ public static Shape Ring(int n, double angle = 0, double radius = 0, int stack =
 
 `n` bullets evenly around a circle, the first at `angle`.
 
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `n` or `stack` is below 1.
+
 <a id="shape-single"></a>
 
 ### Single
@@ -119,3 +123,7 @@ public static Shape Spread(int n, double arc, double angle = 0, double radius = 
 ```
 
 `n` bullets fanned over `arc` degrees, centred on `angle`.
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `n` or `stack` is below 1.

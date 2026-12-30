@@ -18,6 +18,12 @@ sprite.DestRect = GameSystem.ScreenRect;               // the whole screen (on a
 sprite.SourceRect = RectF.FromSize(32, 32).Offset(32 * frameIndex, 0);   // one frame of a strip
 ```
 
+**Example:**
+
+```csharp
+var cell = new RectF(64, 0, 32, 48);   // x, y, width and height, not right and bottom
+```
+
 ## Constructors
 
 <a id="rectf-rectf"></a>
@@ -34,6 +40,12 @@ public RectF(float X, float Y, float Width, float Height)
 - `Y`: Top edge.
 - `Width`: Width.
 - `Height`: Height.
+
+**Example:**
+
+```csharp
+var cell = new RectF(64, 0, 32, 48);   // x, y, width and height, not right and bottom
+```
 
 ## Properties
 

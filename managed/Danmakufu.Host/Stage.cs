@@ -3,6 +3,16 @@ using System.Runtime.InteropServices;
 namespace Danmakufu.Host;
 
 /// <summary>Stage-wide queries: the playfield rectangle and the replay-safe random generator.</summary>
+/// <example>
+/// <code>
+/// Stage.Shake(4, 4);
+/// Stage.AddScore(1000);
+/// double angle = Stage.Rand(0, 360);   // the only random numbers a replay repeats
+/// Stage.StartSlow(30);                 // half speed
+/// yield return Wait.Frames(60);
+/// Stage.StopSlow();
+/// </code>
+/// </example>
 public static partial class Stage
 {
     /// <summary>The STG frame (the playfield) in screen pixels.</summary>
@@ -123,6 +133,7 @@ public static partial class Stage
     /// The draw layers of enemy and player shots, and of items, made from now on (SetShotRenderPriority / SetItemRenderPriority); both
     /// frame names. At first shots are on "bullets" and items on "items".
     /// </summary>
+    /// <exception cref="ArgumentException">A name is not defined, or is not a frame layer.</exception>
     public static void SetShotDrawLayers(string shots, string items)
     {
         if (Layers.Describe(shots).Space != LayerSpace.Frame || Layers.Describe(items).Space != LayerSpace.Frame)

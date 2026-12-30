@@ -12,6 +12,25 @@ public abstract class BossStep : DanmakufuScript
 
 One step of a boss fight - what the old language called a Single script run inside an `ObjEnemyBossScene` (a non-spell attack, a spell card ...). The scene asks it for its life, timer and spell data (the old `@Event EV_REQUEST_*` answers, here plain virtual properties), creates the boss [`Enemy`](enemy.md) objects for it, then runs its [`DanmakufuScript.Initialize`](danmakufuscript.md#danmakufuscript-initialize)/[`DanmakufuScript.MainLoop`](danmakufuscript.md#danmakufuscript-mainloop) like any script. The step ends when its boss(es) are down and the script has deleted them; the scene then moves on.
 
+**Example:**
+
+```csharp
+[Script(ScriptType.Single, Id = "spell", Title = "Spell card", Text = "")]
+public sealed class Spell : BossStep
+{
+    public override double Life => 2000;
+    public override double TimerSeconds => 60;
+    public override bool IsSpell => true;
+    public override long SpellScore => 1000000;
+
+    public override IEnumerable<Yield> MainLoop()
+    {
+        yield return Boss.Defeated;   // by shots, or because the time ran out
+        Boss.Delete();                // the step ends once the boss is gone
+    }
+}
+```
+
 ## Constructors
 
 <a id="bossstep-bossstep"></a>

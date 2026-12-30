@@ -12,6 +12,16 @@ public readonly struct CommonDataArea
 
 One area of [`CommonData`](commondata.md), from `CommonData.Areas["name"]`. It is only the area's name: it stays valid whatever happens to the area, and sees changes made through any other copy.
 
+**Example:**
+
+```csharp
+CommonDataArea settings = CommonData.Areas["settings"];
+settings.Load();
+bool hints = settings.Get("hints", true);
+settings.Set("hints", !hints);
+settings.Save();
+```
+
 ## Properties
 
 <a id="commondataarea-exists"></a>
@@ -135,3 +145,7 @@ public void Set(string key, object value)
 ```
 
 SetAreaCommonData: sets `key` to a number, enum, bool, string, or an array or list of those (`int[]`, `List<string>`, `object[]` mixing kinds, arrays of arrays ...); makes the area if needed. What is stored is a copy. Numbers are kept exactly: a whole number of any integer type as a 64-bit integer (`Int64`, or `UInt64` past `Int64.MaxValue`), a `Decimal` as it is, `Single` and `Double` as a double; an enum as its number. Read as `object` (or in an `object[]`), a number comes back in that form.
+
+**Throws:**
+
+- `ArgumentException`: `value` is null (an `ArgumentNullException`), of a type common data does not hold, or an array nested too deeply.

@@ -12,6 +12,15 @@ public sealed class Item : StgObject
 
 An item the player picks up (the old `ObjItem_*` and `CreateItem*` functions), a stage object like [`Shot`](shot.md). Once made it moves, draws, flies to the player when collected and deletes itself off screen by itself; what picking it up does is the script's, through [`Events.ItemGet`](events.md#events-itemget).
 
+**Example:**
+
+```csharp
+Item? life = Item.CreateA1(ItemType.OneUp, Boss.X, Boss.Y, score: 1000);
+yield return Wait.Frames(120);
+life?.MoveToPlayer();
+if (Player.Current is { } player) Item.CollectInCircle(player.X, player.Y, 100);
+```
+
 ## Properties
 
 <a id="item-imageid"></a>
@@ -164,7 +173,7 @@ GetItemIdInCircleA1/A2: the items inside a circle, of one type if `type` is give
 public static bool LoadItemData(string path)
 ```
 
-LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see "Shot and item sheets" in docs/scripting/engine.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.
+LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.
 
 <a id="item-movetoplayer"></a>
 

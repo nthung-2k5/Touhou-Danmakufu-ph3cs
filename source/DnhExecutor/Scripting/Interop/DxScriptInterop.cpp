@@ -1381,6 +1381,20 @@ int32_t Dnh_System_CopyGameName(uint8_t *out, const int32_t capacity) {
   return static_cast<int32_t>(count);
 }
 
+int32_t Dnh_System_GetArgumentLength(const int32_t index) {
+  if (engine().scriptWorld().activeScope() == ResourceScope::Stage) return -2;
+  const Vec<String> &arguments = Application::scriptArguments();
+  if (index < 0 || static_cast<usize>(index) >= arguments.size()) return -1;
+  return static_cast<int32_t>(arguments[static_cast<usize>(index)].size());
+}
+
+int32_t Dnh_System_CopyArgument(const int32_t index, uint8_t *out, const int32_t capacity) {
+  const int32_t count = std::min(Dnh_System_GetArgumentLength(index), capacity);
+  if (!out || count <= 0) return 0;
+  std::memcpy(out, Application::scriptArguments()[static_cast<usize>(index)].data(), static_cast<usize>(count));
+  return count;
+}
+
 int32_t Dnh_Image_CopyEncoded(uint8_t *out, const int32_t capacity) {
   Vec<u8> &bytes = encodedImage();
   if (!out || capacity <= 0) return 0;

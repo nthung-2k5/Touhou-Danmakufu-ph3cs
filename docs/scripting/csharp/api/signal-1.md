@@ -20,6 +20,8 @@ yield return Events.PlayerHit.Next(by);                                  // a ta
 
 A listener that throws is logged and does not stop the others. Listeners connected while a fire runs are first called on the next fire.
 
+Only usable on the engine's thread.
+
 ## Constructors
 
 <a id="signal-1-signal"></a>
@@ -29,6 +31,8 @@ A listener that throws is logged and does not stop the others. Listeners connect
 ```csharp
 public Signal(string? name = null)
 ```
+
+Only usable on the engine's thread.
 
 ## Properties
 

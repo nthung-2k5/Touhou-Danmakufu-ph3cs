@@ -8,6 +8,34 @@ namespace Danmakufu.Host;
 /// <c>@Initialize</c>/<c>@MainLoop</c> script events. Mark the subclass with <see cref="ScriptAttribute"/> so the
 /// script-select screen lists it.
 /// </summary>
+/// <example>
+/// <code>
+/// [Script(ScriptType.Single, Id = "ring", Title = "Ring", Text = "A ring of bullets every second")]
+/// public sealed class RingAttack : BossStep
+/// {
+///     public override double Life =&gt; 1500;
+///     public override double TimerSeconds =&gt; 40;
+///
+///     public override void Initialize() =&gt; Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
+///
+///     public override IEnumerable&lt;Yield&gt; MainLoop()
+///     {
+///         AddTask(Work(), owner: Boss);   // ends with the boss
+///         yield return Boss.Defeated;
+///         Boss.Delete();
+///     }
+///
+///     private IEnumerable&lt;Yield&gt; Work()
+///     {
+///         while (true)
+///         {
+///             Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, Motion.Linear(speed: 3), Shape.Ring(24));
+///             yield return Wait.Frames(60);
+///         }
+///     }
+/// }
+/// </code>
+/// </example>
 public abstract class DanmakufuScript
 {
     private TaskManager? _tasks;
@@ -36,6 +64,7 @@ public abstract class DanmakufuScript
     /// started without any is shown from the next stage on. Null (the default): every stage has a HUD of its own.
     /// <para>For scripts that are no stage (<c>[Script(..., Stage = false)]</c>); setting it in a stage throws.</para>
     /// </summary>
+    /// <exception cref="InvalidOperationException">The script is a stage: only a package script has a HUD to set.</exception>
     protected Hud? Hud
     {
         get => _hud;
@@ -73,6 +102,7 @@ public abstract class DanmakufuScript
     /// <code>AddTask(Work(), owner: Boss);</code>
     /// </para>
     /// </summary>
+    /// <exception cref="InvalidOperationException">The script is not running yet (in its constructor, say).</exception>
     protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null) => AttachedTasks.Add(routine, owner);
 
     private TaskManager AttachedTasks => _tasks ?? throw new InvalidOperationException(
@@ -148,6 +178,7 @@ public abstract class DanmakufuScript
     /// back put them back.
     /// </para>
     /// </summary>
+    /// <exception cref="InvalidOperationException">The player script cannot be loaded, the replay cannot be played (one of its bullet programs has changed), or a carried area is too big for a replay.</exception>
     protected StageRun StartStage(
         DanmakufuScript main, StageReplay? replay = null, PlayerChoice? player = null, bool holdWhenOver = false,
         int transitionFade = 0, StageState? carry = null, IEnumerable<string>? carryAreas = null, TransitionArea? transitionArea = null)
@@ -302,6 +333,13 @@ public abstract class DanmakufuScript
 }
 
 /// <summary>A script started by another one (<see cref="DanmakufuScript.StartScript"/>).</summary>
+/// <example>
+/// <code>
+/// ChildScript child = StartScript(new PauseMenu());
+/// yield return Wait.Frames(600);
+/// if (!child.IsClosed) child.Close();   // ends its tasks now
+/// </code>
+/// </example>
 public sealed class ChildScript
 {
     private readonly TaskManager _tasks;

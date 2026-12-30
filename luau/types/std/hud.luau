@@ -18,6 +18,8 @@
 --
 -- What a HUD makes in its functions belongs to it: no stage's end takes it away. Make objects there, not in new(). A HUD only shows:
 -- changing the stage from it, or using the stage's random numbers, would make replays drift.
+--
+-- Errors: spawn raises an error in new(): start tasks from create() on.
 local BossScene = require("@std/bossscene")
 local Types = require("@std/types")
 

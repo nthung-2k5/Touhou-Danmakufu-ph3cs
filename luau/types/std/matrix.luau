@@ -1,6 +1,9 @@
 --!strict
 -- 4x4 matrices as the old language had them (Direct3D's): a list of 16 numbers, row by row, used with row vectors (v * M), so the
 -- translation is in the last row. Every function returns a new matrix and leaves its arguments alone.
+--
+--     local turned = Matrix.rotate(Matrix.identity(), 0, 90, 0)
+--     local point = Matrix.transformVector(Types.vec3(1, 0, 0), turned)
 local Types = require("@std/types")
 
 export type Matrix4 = { number }

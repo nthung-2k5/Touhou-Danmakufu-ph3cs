@@ -10,6 +10,7 @@ namespace Danmakufu.Host;
 /// A listener that throws is logged and does not stop the others. Listeners connected while a fire runs are first called on the next
 /// fire.
 /// </summary>
+/// <remarks>Only usable on the engine's thread.</remarks>
 public sealed class Signal<T>(string? name = null)
 {
     private readonly List<Connection> _connections = [];
@@ -256,6 +257,13 @@ public sealed class Signal(string? name = null)
 /// <see cref="StgObject.IsDeleted"/> before relying on one. Every connection is dropped when a stage starts, so listeners never
 /// outlive their stage: a player connects in <c>Create</c>, a stage script in <c>Initialize</c>.
 /// </summary>
+/// <example>
+/// <code>
+/// Events.PlayerShootdown.Connect(() =&gt; Sound.PlaySe(ScriptDirectory + "down.wav"));
+/// Events.ItemGet.Connect(got =&gt; Stage.AddScore(got.Type == ItemType.OneUp ? 1000 : 10), owner: Boss);
+/// yield return Events.PlayerSpell.Next();   // a task waits for the next bomb
+/// </code>
+/// </example>
 public static class Events
 {
     /// <summary>

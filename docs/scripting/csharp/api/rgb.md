@@ -219,6 +219,10 @@ public static Rgb Parse(string hex)
 
 A colour from text: "#RRGGBB" or the short "#RGB" (each digit doubled, "#f80" is "#ff8800"); the '#' may be left out, the case of the letters does not matter. Throws `FormatException` for anything else.
 
+**Throws:**
+
+- `FormatException`: `hex` is not a colour.
+
 <a id="rgb-tohex"></a>
 
 ### ToHex

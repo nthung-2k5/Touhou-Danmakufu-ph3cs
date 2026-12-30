@@ -17,7 +17,7 @@ it), in a nested class per folder. It works everywhere, a player script and stat
 A sprite animation (`boss.anim`) also gets a class of its clips and values (`BossAnim.Path`, `BossAnim.Clips.Idle`,
 `BossAnim.Values.Spell`), and a shot or item sheet whose blocks have a `name = ...` gets the ids of those graphics
 (`MyShots.Needle`). A file that is renamed or removed then fails the build where it is used, instead of failing to load in the
-engine. More in the engine's docs/scripting/csharp/build-checks.md.
+engine. More in the engine's docs/scripting/csharp/assets.md.
 
 `ScriptDirectory + "boss.png"` still works in a script, a stage or a boss step.
 

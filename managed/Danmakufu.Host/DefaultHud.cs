@@ -9,6 +9,14 @@ namespace Danmakufu.Host;
 /// coordinates), the boss part in frame space (inside the stage frame, frame-local coordinates).
 /// </para>
 /// </summary>
+/// <example>
+/// <code>
+/// public sealed class QuietHud : DefaultHud
+/// {
+///     protected override void OnSpellGained(long bonus) { }   // no "Spell card bonus" text
+/// }
+/// </code>
+/// </example>
 public class DefaultHud : Hud
 {
     private const string Dir = StageFramework.DefaultSystemDirectory + "img/";

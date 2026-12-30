@@ -55,6 +55,10 @@ public T? Result { get; }
 
 What [`Play`](#scene-1-play) returned. Throws if it has not (yet).
 
+**Throws:**
+
+- `InvalidOperationException`: The scene has no result: it has not ended, or was closed.
+
 ## Methods
 
 <a id="scene-1-mainloop"></a>

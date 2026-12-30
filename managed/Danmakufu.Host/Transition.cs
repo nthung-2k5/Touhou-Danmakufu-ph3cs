@@ -14,6 +14,14 @@ public enum TransitionArea
 /// Scene transitions (the old <c>RenderSceneToTransitionTexture</c>): the picture on screen is kept, to be drawn over what comes next
 /// and faded away.
 /// </summary>
+/// <example>
+/// <code>
+/// Transition.Capture();                 // the screen as it is
+/// Transition.Hold();                    // it stays while the next screen is built
+/// yield return Wait.Frames(2);
+/// Transition.Release(fadeFrames: 30);   // and fades away
+/// </code>
+/// </example>
 public static class Transition
 {
     /// <summary>The name of the kept picture, for <see cref="TexturedObject.SetTexture"/> (GetTransitionRenderTargetName).</summary>

@@ -40,6 +40,10 @@ A whole number in `range`, its end left out as everywhere in C#: `random.Next(0.
 - `random`: The generator.
 - `range`: Where the number lies: `start..end`, end left out.
 
+**Throws:**
+
+- `ArgumentException`: The range is empty, or counts from the end (`^`).
+
 <a id="randomextensions-nextdouble"></a>
 
 ### NextDouble
@@ -87,6 +91,10 @@ A whole number in `range`, its end included: `random.NextInc(1..6)` is a die.
 - `random`: The generator.
 - `range`: Where the number lies: `start..end`, end included; it counts from the start.
 
+**Throws:**
+
+- `ArgumentException`: The range is empty, or counts from the end (`^`).
+
 <a id="randomextensions-nextinc-2"></a>
 
 ### NextInc
@@ -118,6 +126,10 @@ A whole number from `min` to `max`, both included (Next leaves the maximum out).
 - `min`: The smallest number it can give.
 - `max`: The largest number it can give; not below `min`.
 
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `min` is greater than `max`.
+
 <a id="randomextensions-nextinc-3"></a>
 
 ### NextInc
@@ -133,6 +145,10 @@ A whole number from `min` to `max`, both included.
 - `random`: The generator.
 - `min`: The smallest number it can give.
 - `max`: The largest number it can give; not below `min`.
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `min` is greater than `max`.
 
 <a id="randomextensions-nextsingle"></a>
 

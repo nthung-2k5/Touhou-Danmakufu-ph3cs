@@ -9,6 +9,12 @@
 The stage's one player object, created and driven by the stage: it moves with the arrow keys and slow-move key by itself. Firing and
 bombing are left to the script: poll @std/actions for shot and bomb and make shots yourself.
 
+```lua
+local me = Player.current()
+me:setInvincibilityFrame(180)
+me.spell += 1
+```
+
 ## Functions
 
 - `Player.create(): Player` - Creates the stage's player object. There is only one meaningful player per stage.

@@ -12,6 +12,35 @@ public abstract class DanmakufuScript
 
 Base class every precompiled script implements - the C# equivalent of the old Danmakufu language's `@Initialize`/`@MainLoop` script events. Mark the subclass with [`ScriptAttribute`](scriptattribute.md) so the script-select screen lists it.
 
+**Example:**
+
+```csharp
+[Script(ScriptType.Single, Id = "ring", Title = "Ring", Text = "A ring of bullets every second")]
+public sealed class RingAttack : BossStep
+{
+    public override double Life => 1500;
+    public override double TimerSeconds => 40;
+
+    public override void Initialize() => Boss.Collider(hurtbox: Collider.Circle(32), body: Collider.Circle(24));
+
+    public override IEnumerable<Yield> MainLoop()
+    {
+        AddTask(Work(), owner: Boss);   // ends with the boss
+        yield return Boss.Defeated;
+        Boss.Delete();
+    }
+
+    private IEnumerable<Yield> Work()
+    {
+        while (true)
+        {
+            Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, Motion.Linear(speed: 3), Shape.Ring(24));
+            yield return Wait.Frames(60);
+        }
+    }
+}
+```
+
 ## Constructors
 
 <a id="danmakufuscript-danmakufuscript"></a>
@@ -35,6 +64,10 @@ protected Hud? Hud { get; set; }
 The package's HUD, on screen from stage to stage: `public MyPackage() => Hud = new MyHud();`. It takes the place of the one the stages this script starts ([`StartStage`](#danmakufuscript-startstage)) would get, and is shown while one of them plays or is held. A stage with [`ScriptAttribute.CustomHud`](scriptattribute.md#scriptattribute-customhud) hides it. Another one can take its place at any time; one set in the middle of a stage that started without any is shown from the next stage on. Null (the default): every stage has a HUD of its own.
 
 For scripts that are no stage (`[Script(..., Stage = false)]`); setting it in a stage throws.
+
+**Throws:**
+
+- `InvalidOperationException`: The script is a stage: only a package script has a HUD to set.
 
 <a id="danmakufuscript-scriptdirectory"></a>
 
@@ -73,6 +106,10 @@ With an `owner` the task belongs to that object (a stage or drawn object, or any
 ```csharp
 AddTask(Work(), owner: Boss);
 ```
+
+**Throws:**
+
+- `InvalidOperationException`: The script is not running yet (in its constructor, say).
 
 <a id="danmakufuscript-closescript"></a>
 
@@ -201,3 +238,7 @@ With `transitionFade` &gt; 0, the engine captures and holds the previous screen 
 A stage starts afresh, unless `carry` says what it goes on from: score, graze, points, lives, bombs, power and the place of the player, usually the [`StageRun.EndState`](stagerun.md#stagerun-endstate) of the stage before. It goes over what the player script gives its player. A recording keeps it ([`StageReplay.Start`](stagereplay.md#stagereplay-start)), and a stage that plays a replay back starts with what the recorded one did instead.
 
 `carryAreas` names the [`CommonData`](commondata.md) areas that go from stage to stage (a gauge, collected items ...). They are there for every stage anyway; naming them makes a recording keep them as they are when the stage starts, and playing it back put them back.
+
+**Throws:**
+
+- `InvalidOperationException`: The player script cannot be loaded, the replay cannot be played (one of its bullet programs has changed), or a carried area is too big for a replay.

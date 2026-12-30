@@ -12,6 +12,13 @@ public static class Rng
 
 Random numbers inside a bullet description, drawn per bullet: `Motion.Linear(speed: Rng.Range(0.5f, 1.5f), angle: Rng.Angle())`.
 
+**Example:**
+
+```csharp
+// Every bullet of the ring gets a speed of its own, from the stage's random generator
+Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_RED, Motion.Linear(speed: Rng.Range(1, 3), angle: Rng.Angle()), Shape.Ring(12));
+```
+
 ## Methods
 
 <a id="rng-angle"></a>

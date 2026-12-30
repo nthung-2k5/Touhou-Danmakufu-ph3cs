@@ -28,6 +28,8 @@ return { hud = MyHud.new(), mainLoop = function() ... end }
 What a HUD makes in its functions belongs to it: no stage's end takes it away. Make objects there, not in new(). A HUD only shows:
 changing the stage from it, or using the stage's random numbers, would make replays drift.
 
+Errors: spawn raises an error in new(): start tasks from create() on.
+
 ## Functions
 
 - `Hud.define(base: any?): any` - A HUD class built on `base` (one that draws nothing when left out), with a new() that makes one. (Typed loosely: the editor cannot follow the functions added to it.)

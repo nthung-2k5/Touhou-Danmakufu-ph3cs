@@ -25,6 +25,9 @@ deleted; stopping a tween leaves the value where it is; a repeating tween whose 
 round it is on. Drawn objects take any property that holds a number, a vector, a colour
 or a rectangle; stage objects take alpha, color, scale (a number or {x, y}) and angleZ.
 
+Errors: a property that cannot be tweened or read back, or a start and target of different kinds, raises an error when the tween
+is made.
+
 ## Functions
 
 - `Tween.to(target: any, props: { [string]: any }, frames: number, options: Options?): Types.Task` - Changes the properties of `target` (a drawn or stage object) to `props` over `frames` frames, as a task of its own that belongs to the object. Returns the task: wait for it with Flow.await, cancel() stops it where it is.

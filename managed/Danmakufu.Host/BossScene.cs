@@ -7,6 +7,24 @@ namespace Danmakufu.Host;
 /// for it, then runs its <see cref="DanmakufuScript.Initialize"/>/<see cref="DanmakufuScript.MainLoop"/> like any
 /// script. The step ends when its boss(es) are down and the script has deleted them; the scene then moves on.
 /// </summary>
+/// <example>
+/// <code>
+/// [Script(ScriptType.Single, Id = "spell", Title = "Spell card", Text = "")]
+/// public sealed class Spell : BossStep
+/// {
+///     public override double Life =&gt; 2000;
+///     public override double TimerSeconds =&gt; 60;
+///     public override bool IsSpell =&gt; true;
+///     public override long SpellScore =&gt; 1000000;
+///
+///     public override IEnumerable&lt;Yield&gt; MainLoop()
+///     {
+///         yield return Boss.Defeated;   // by shots, or because the time ran out
+///         Boss.Delete();                // the step ends once the boss is gone
+///     }
+/// }
+/// </code>
+/// </example>
 public abstract class BossStep : DanmakufuScript
 {
     /// <summary>EV_REQUEST_LIFE for a single boss.</summary>
@@ -74,6 +92,12 @@ public abstract class BossStep : DanmakufuScript
 /// in order, then the next group), keeps the spell-card timer, applies the capture-bonus rules and feeds the HUD
 /// (boss life bar, timer, spell announcements). Add it to a script with <c>AddTask(scene.Run())</c>.
 /// </summary>
+/// <example>
+/// <code>
+/// IReadOnlyList&lt;StepResult&gt; results = await BossScene.Fight(new Attack(), new Spell());
+/// if (results.All(step =&gt; !step.Spell || step.Captured)) Stage.AddScore(1000000);
+/// </code>
+/// </example>
 public sealed class BossScene
 {
     private const int StandardFps = 60;
@@ -399,4 +423,12 @@ public sealed class BossScene
 /// <param name="Spell">Whether it was a spell card.</param>
 /// <param name="Captured">Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).</param>
 /// <param name="Bonus">The bonus added to the score; 0 when not captured.</param>
+/// <example>
+/// <code>
+/// foreach (StepResult step in await BossScene.Fight(new Attack(), new Spell()))
+/// {
+///     if (step is { Spell: true, Captured: true }) Stage.AddScore(step.Bonus);
+/// }
+/// </code>
+/// </example>
 public sealed record StepResult(BossStep Step, bool Spell, bool Captured, long Bonus);

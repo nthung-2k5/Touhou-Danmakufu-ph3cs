@@ -1,6 +1,11 @@
 --!strict
 -- Base of everything created inside the stage (shots, enemies, items, the player): a handle into the stage's own object space plus the
 -- movement every such object shares - the old ObjMove_* functions. Enemies and the player also have the sprite members of @std/stgsprite.
+--
+--     boss.speed = 2
+--     boss.directionAngle = 90                          -- down
+--     Flow.await(boss:moveTo(192, 120, 60))             -- there after 60 frames
+--     Flow.await(boss:move(Motion.accel { speed = 0, accel = 0.05, max = 2 }))
 local Types = require("@std/types")
 local BulletSpec = require("@std/bulletspec")
 local Motion = require("@std/motion")

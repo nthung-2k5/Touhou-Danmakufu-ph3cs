@@ -7,6 +7,22 @@ namespace Danmakufu.Host;
 /// (the members of <see cref="DanmakufuObject"/>) and the rectangles, call <see cref="AddVertex"/> to add a quad there, repeat, then
 /// <see cref="CloseVertex"/> if you like.
 /// </summary>
+/// <example>
+/// <code>
+/// var stars = new SpriteList2D { DrawLayer = Layers.Default.Background, AutoClearVertices = true };
+/// stars.SetTexture(ScriptDirectory + "star.png");
+/// stars.SetDestCenter();
+/// while (true)
+/// {
+///     for (int i = 0; i &lt; 100; i++)
+///     {
+///         stars.Position = new(i * 37 % 384, (i * 53 + Stage.CurrentFrame) % 448);
+///         stars.AddVertex();   // a quad as the object is set now
+///     }
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public sealed partial class SpriteList2D : QuadObject
 {
     /// <summary>ObjPrim_Create(OBJ_SPRITE_LIST_2D): makes an empty list of quads drawn in one go.</summary>

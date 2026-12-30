@@ -118,6 +118,8 @@ declare native: {
   Dnh_Window_SetTitle: (titleUtf8: string) -> (),
   Dnh_System_SetUnfocusedProcessing: (enable: number) -> (),
   Dnh_System_CopyGameName: (capacity: number) -> {number},
+  Dnh_System_GetArgumentLength: (index: number) -> number,
+  Dnh_System_CopyArgument: (index: number, capacity: number) -> {number},
   Dnh_Input_GetKeyState: (scancode: number) -> number,
   Dnh_Input_GetMouseState: (button: number) -> number,
   Dnh_Input_GetMouseX: () -> number,

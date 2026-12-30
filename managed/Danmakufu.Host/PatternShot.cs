@@ -60,13 +60,13 @@ public enum TransformType
     /// <summary>(frames) pause the transform list.</summary>
     Wait = 0,
 
-    /// <summary>(frames, delay, acceleration, angular velocity).</summary>
+    /// <summary>(frames, delay, acceleration, angular velocity): from <c>delay</c> frames on, accelerate and turn for that many frames.</summary>
     AddSpeedAngle,
 
-    /// <summary>(frames, angular velocity, speed...) - travel along an arc.</summary>
+    /// <summary>(frames, angular velocity, spin): travel along an arc for that many frames; <c>spin</c> turns the bullet's picture by that many degrees a frame.</summary>
     AngularMove,
 
-    /// <summary>(frames, ...) decelerate in n steps, then change.</summary>
+    /// <summary>(frames, times, kind, speed, angle): that many times, slow down to a stop over the frames, then go on at the speed. The kind says what the angle is: 0 a direction, 1 added to the heading, 2 at most this far to either side of the player, 3 from the line to the player, 4 any direction; another kind keeps the heading.</summary>
     NDecelChange,
 
     /// <summary>(shot graphic).</summary>
@@ -75,7 +75,7 @@ public enum TransformType
     /// <summary>(blend mode).</summary>
     BlendChange,
 
-    /// <summary>(frames, speed, angle) ease to a new speed / angle.</summary>
+    /// <summary>(frames, speed, angle): change evenly to that speed and heading over the frames. <see cref="StgObject.NoChange"/> keeps one of them.</summary>
     ToSpeedAngle,
 
     /// <summary>(frames, speed, angle): after that many frames, move at that speed and angle, as ObjMove_AddPatternA1. <see cref="StgObject.NoChange"/> keeps a value.</summary>
@@ -96,6 +96,20 @@ public enum TransformType
 /// A pattern shot generator (<c>ObjPatternShot</c>): configure the pattern once, then <see cref="Fire"/> it as often as
 /// you like. All angles are degrees, as in the old script API. Delete it when the script no longer needs it.
 /// </summary>
+/// <example>
+/// <code>
+/// if (PatternShot.Create() is { } pattern)
+/// {
+///     pattern.Graphic = DS.BALL_S_RED;
+///     pattern.Pattern = PatternType.RingAimed;
+///     pattern.SetShotCount(way: 16, stack: 3);
+///     pattern.SetSpeed(2, 4);
+///     pattern.Parent = Boss;
+///     pattern.Fire();
+///     pattern.Delete();   // the pattern object, not its shots
+/// }
+/// </code>
+/// </example>
 public sealed partial class PatternShot
 {
     /// <summary>Base-point value meaning "use the parent object's position" (BASEPOINT_RESET).</summary>

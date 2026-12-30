@@ -9,6 +9,15 @@
 The 3D camera that 3D objects of the world layer are seen through: it orbits a focus point at a radius. The stage puts it back to
 its defaults when it ends.
 
+```lua
+Camera.set(Types.vec3(0, 0, 0), 400, 30, -90)   -- focus, radius, elevation, azimuth
+Fog.set(400, 1500, 16, 16, 48)
+while true do
+  Camera.setAzimuthAngle(Camera.getAzimuthAngle() + 0.2)
+  yield()
+end
+```
+
 ## Functions
 
 - `Camera.set(focus: Types.Vec3, radius: number, elevationDegrees: number, azimuthDegrees: number)` - Sets everything at once: the focus {x, y, z}, the distance from it, and the two angles in degrees.

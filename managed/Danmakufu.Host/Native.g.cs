@@ -691,6 +691,18 @@ internal static unsafe partial class Native
     {
         return Fn_Dnh_System_CopyGameName(@out, capacity);
     }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_System_GetArgumentLength;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_System_GetArgumentLength(int index)
+    {
+        return Fn_Dnh_System_GetArgumentLength(index);
+    }
+    private static delegate* unmanaged[Cdecl]<int, byte*, int, int> Fn_Dnh_System_CopyArgument;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Dnh_System_CopyArgument(int index, byte* @out, int capacity)
+    {
+        return Fn_Dnh_System_CopyArgument(index, @out, capacity);
+    }
     private static delegate* unmanaged[Cdecl]<int, int> Fn_Dnh_Input_GetKeyState;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Dnh_Input_GetKeyState(int scancode)

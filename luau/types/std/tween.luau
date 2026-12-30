@@ -15,6 +15,9 @@
 -- deleted; stopping a tween leaves the value where it is; a repeating tween whose task is asked to stop (requestStop) ends after the
 -- round it is on. Drawn objects take any property that holds a number, a vector, a colour
 -- or a rectangle; stage objects take alpha, color, scale (a number or {x, y}) and angleZ.
+--
+-- Errors: a property that cannot be tweened or read back, or a start and target of different kinds, raises an error when the tween
+-- is made.
 local Types = require("@std/types")
 local Ease = require("@std/ease")
 

@@ -49,6 +49,14 @@ internal interface IDroppableWait
 }
 
 /// <summary>The common waits, as ready-made <see cref="Yield"/> values.</summary>
+/// <example>
+/// <code>
+/// yield return Wait.Frame;                                  // until the next frame
+/// yield return Wait.Frames(60);                             // 60 frames
+/// yield return Wait.Until(() =&gt; Boss.Life &lt; 500);           // until it holds, asked once a frame
+/// yield return Wait.Any(Boss.Defeated, Wait.Frames(600));   // whichever comes first
+/// </code>
+/// </example>
 public static class Wait
 {
     /// <summary>Resume next frame.</summary>
@@ -73,9 +81,11 @@ public static class Wait
     /// If two would end in the same frame, the one listed first wins, and the branches after the winner do not run that frame (one
     /// that had not started never does). Pass a <see cref="Result{T}"/> first to learn which one won.
     /// </summary>
+    /// <exception cref="ArgumentException">There are no branches.</exception>
     public static Yield Any(params ReadOnlySpan<Yield> branches) => FirstOf(branches, null);
 
     /// <summary>Like Any without it, and leaves the position of the branch that ended (0 is the first) in <paramref name="winner"/>.</summary>
+    /// <exception cref="ArgumentException">There are no branches.</exception>
     public static Yield Any(Result<int> winner, params ReadOnlySpan<Yield> branches) => FirstOf(branches, winner);
 
     private static Yield FirstOf(ReadOnlySpan<Yield> branches, Result<int>? winner)

@@ -12,6 +12,12 @@ public static class IceMountainBackground
 
 The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain range scrolling towards the camera through fog, seen from a 3D camera. During a spell card the mountains disappear after a moment and two scrolling textures take over. Everything lives in the frame's draw layers from "background" to "background.top" ([`Band`](#icemountainbackground-band)), which is what a script applying an effect to "the background" renders into a texture.
 
+**Example:**
+
+```csharp
+AddTask(IceMountainBackground.Run());   // draws the background as long as the task runs
+```
+
 ## Fields
 
 <a id="icemountainbackground-spelllayer"></a>

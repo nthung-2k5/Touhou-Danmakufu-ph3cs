@@ -11,6 +11,18 @@ and HUD around the stage script. Only one stage can run at a time. The stage is 
 follows that script: pausing the package's own tasks pauses it, and unloading the package ends it. With holdWhenOver an ended stage
 stays on screen, frozen, until run:close(); run:continue(lives) brings back a player who went out.
 
+```lua
+local run = Stages.start("script/MyGame/stage1.lua", { holdWhenOver = true })
+while not run:isFinished() do
+  if run:isHeld() and not run:continue(2) then run:close() end   -- out of lives: go on, or leave
+  yield()
+end
+Stages.play("script/MyGame/stage2.lua", { carry = run:endState() })
+```
+
+Errors: start raises an error if the script or its player cannot be loaded, or an option is not right; endState does while the
+stage still runs.
+
 ## Functions
 
 - `Stages.start(scriptPath: string, options: StartOptions?): StageRun` - Starts the stage script at `scriptPath` (relative to the game folder).

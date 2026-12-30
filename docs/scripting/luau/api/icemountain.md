@@ -7,3 +7,7 @@
 `require("@std/icemountain")`
 
 The default ice-mountain background of the stage framework. Scripts only need the draw layers it uses.
+
+```lua
+RenderTexture.setVisible(IceMountain.BAND, false)   -- hide the default background
+```

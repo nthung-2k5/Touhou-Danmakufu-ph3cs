@@ -9,6 +9,17 @@
 A single bullet, laser or player shot, created and driven by the stage. Movement, drawing, leaving the screen and collisions all
 happen natively once it is made: nothing here has to be called every frame to keep it alive.
 
+```lua
+local ring = Shot.fire(boss.x, boss.y, { style = DS.RICE_S_BLUE, shape = Shape.ring { n = 24 }, motion = Motion.linear { speed = 3 } })
+local aimed = Shot.fireOne(boss.x, boss.y, { style = DS.BALL_M_RED, motion = Motion.linear { speed = 4, aim = true } })
+task.wait(60)
+for _, bullet in ring do bullet:fadeDelete() end   -- a deleted one ignores it
+if not aimed.isDeleted then aimed.speed = 1 end
+```
+
+Errors: a description that is not right (no motion, an unknown uniform) raises an error. Firing at a full stage (10000 shots)
+does not: fireOne then returns a shot that is already deleted, fire the ones that fit.
+
 ## Functions
 
 - `Shot.fromHandle(handle: number): Shot` - The shot behind an object handle (one an event or a native call gave you).

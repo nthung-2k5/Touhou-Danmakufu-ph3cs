@@ -3,8 +3,7 @@
 <!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->
 
 The standard library, `require("@std/<module>")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,
-`fs`, `io`, `yield`, ...) are in [the Luau guide](../guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of
-`Default_ShotConst.txt` without the prefix.
+`fs`, `io`, `yield`, ...) need no `require`: they are in [Luau globals](globals.md).
 
 | Module | What it is |
 | --- | --- |
@@ -13,16 +12,19 @@ The standard library, `require("@std/<module>")`, as the editor sees it: a page 
 | [bossscene](bossscene.md) | ObjEnemyBossScene and the boss steps it plays. |
 | [bulletspec](bulletspec.md) | (internal) Turns a bullet description into the flat array the engine reads. |
 | [camera](camera.md) | The 3D camera that 3D objects of the world layer are seen through: it orbits a focus point at a radius. |
+| [class](class.md) | Classes with properties, for the standard library and for scripts that want the same style. |
 | [collider](collider.md) | Hit shapes to attach to an enemy or the player (enemy:collider{...}, player:collider{...}). |
 | [color](color.md) | Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed form. |
 | [commondata](commondata.md) | Common data: named values that outlive a script and are seen by every script of the run - a package hands the difficulty and the score to its stages, a stage tells the next one what the player did (the old SetCommonData / GetAreaCommonData family). |
 | [deg](deg.md) | The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their maths. |
+| [ds](ds.md) | The default shot graphics of script/default_system/Default_ShotData.txt: the DS_* constants of Default_ShotConst.txt without the prefix (DS.BALL_S_RED). |
 | [ease](ease.md) | Easing curves: functions of a fraction t (0 at the start, 1 at the end) that bend it, so that a change speeds up, slows down, overshoots or bounces. |
 | [effects](effects.md) | The effects stage scripts commonly use (a port of script/default_system/Default_Effect.txt). |
 | [enemy](enemy.md) | An enemy, created and driven by the stage. |
 | [enums](enums.md) | The numbers the engine's interface uses, by name. |
 | [events](events.md) | The stage's events as signals (@std/signal): connect to them, or wait for them with Flow.await, from any script, the player or a boss step (the old language's @Event). |
 | [flow](flow.md) | Waiting for things, inside a task: a number of frames, another task, a signal, a condition, or the first or all of several. |
+| [framework_state](framework_state.md) | What the stage framework keeps for the length of a stage: how often the player was hit or bombed (the boss scene's capture rules), and the running player script. |
 | [geometry](geometry.md) | Do two shapes overlap? The tests of the old language's IsIntersected_&lt;shape>_&lt;shape> functions, with the same arguments in the same order: a point is x, y; a circle x, y, radius; an ellipse x, y, radiusX, radiusY; a line x1, y1, x2, y2, width (a width of 1 or less is a plain segment); a regular polygon x, y, radius, sides, angle (degrees: where the first corner is); a polygon is a list of corners, each {x, y} or {x = x, y = y}. |
 | [hud](hud.md) | The heads-up display of a package: one HUD that stays on screen while the package swaps stages. |
 | [icemountain](icemountain.md) | The default ice-mountain background of the stage framework. |

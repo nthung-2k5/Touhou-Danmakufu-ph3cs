@@ -18,6 +18,7 @@ public sealed class Result<T>
     public bool HasValue { get; private set; }
 
     /// <summary>The answer. Throws an <see cref="InvalidOperationException"/> if there is none, rather than giving a made-up default.</summary>
+    /// <exception cref="InvalidOperationException">No result was set.</exception>
     public T Value => HasValue ? _value : throw new InvalidOperationException($"No result was set (Result<{typeof(T).Name}>).");
 
     /// <summary>The answer, or <paramref name="fallback"/> if there is none.</summary>

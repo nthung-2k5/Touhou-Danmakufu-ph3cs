@@ -12,6 +12,13 @@ public readonly record struct LaserNode : IEquatable<LaserNode>
 
 One node of a curve laser: a point of the trail, the heading the laser had there (degrees), how wide it is there (1 = as drawn) and its colour.
 
+**Example:**
+
+```csharp
+Shot? laser = Shot.CreateCurveLaser(Boss.X, Boss.Y, 3, 90, length: 60, width: 16, DS.BEAM_RED, delay: 10);
+if (laser?.GetNode(0) is { } head) Shot.FireOne(head.X, head.Y, DS.BALL_S_RED, Motion.Linear(2, head.Angle));
+```
+
 ## Constructors
 
 <a id="lasernode-lasernode"></a>
@@ -29,6 +36,13 @@ public LaserNode(float X, float Y, double Angle, float WidthScale, Rgba Color)
 - `Angle`: The laser's heading there, in degrees.
 - `WidthScale`: The width there, as a fraction of the laser's width.
 - `Color`: The colour there.
+
+**Example:**
+
+```csharp
+Shot? laser = Shot.CreateCurveLaser(Boss.X, Boss.Y, 3, 90, length: 60, width: 16, DS.BEAM_RED, delay: 10);
+if (laser?.GetNode(0) is { } head) Shot.FireOne(head.X, head.Y, DS.BALL_S_RED, Motion.Linear(2, head.Angle));
+```
 
 ## Properties
 

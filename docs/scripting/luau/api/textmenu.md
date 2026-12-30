@@ -8,6 +8,16 @@
 
 The menus of the engine's own screens: a vertical text menu, and the arrow keys as a cursor.
 
+```lua
+local menu = TextMenu.new({ "Start", "Replay", "Quit" }, 260, 240)
+local chosen: number?
+repeat
+  yield()
+  chosen = menu:update()
+until chosen
+menu:delete()
+```
+
 ## Functions
 
 - `TextMenu.makeText(content: string, x: number, y: number, size: number, borderWidth: number?): Objects.Text` - A line of text in the look of the engine's menus: blue letters with a white border, on the stage layer.

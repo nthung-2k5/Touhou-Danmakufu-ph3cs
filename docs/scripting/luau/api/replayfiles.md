@@ -10,6 +10,16 @@ Replays as objects: what one stage recorded (a stage replay), and a saved or to-
 played, when, and the stages). The engine holds the data; these are handles to it. Release what you no longer need; a stage replay
 must outlive the stage that records into it.
 
+```lua
+local recording = Replay.newStage()
+Flow.await(Stages.start("script/MyGame/stage1.lua", { replay = recording }))
+local file = Replay.newFile("Me")
+file:addStage(recording)
+if file:canSave() then file:save("MyGame", 1, "ANON") end
+```
+
+Errors: save returns nil and a message when it cannot write; Replay.load returns nil for a slot that is empty or cannot be read.
+
 ## Functions
 
 - `Replay.newStage(): StageReplay` - An empty stage replay, to start a stage with so that it records.

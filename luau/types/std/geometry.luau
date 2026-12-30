@@ -3,6 +3,8 @@
 -- order: a point is x, y; a circle x, y, radius; an ellipse x, y, radiusX, radiusY; a line x1, y1, x2, y2, width (a width of 1 or less
 -- is a plain segment); a regular polygon x, y, radius, sides, angle (degrees: where the first corner is); a polygon is a list of
 -- corners, each {x, y} or {x = x, y = y}. Plus the distances and headings between objects.
+--
+--     if Geometry.circleCircle(player.x, player.y, 4, boss.x, boss.y, 32) then player:kill() end
 local Geometry = {}
 
 --- IsIntersected_Point_Polygon: is the point inside the polygon?

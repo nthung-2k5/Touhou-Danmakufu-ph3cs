@@ -8,6 +8,14 @@ namespace Danmakufu.Host;
 /// 1/2) held on every one of its frames. A stage is deterministic given those two, so playing them back reproduces the
 /// stage exactly. Pass an empty one to <see cref="DanmakufuScript.StartStage"/> to record, or a loaded one to play it back.
 /// </summary>
+/// <example>
+/// <code>
+/// var recording = new StageReplay();
+/// StageRun run = StartStage(new StageOne(), recording);
+/// await run;
+/// StageRun again = StartStage(new StageOne(), recording);   // it has been recorded, so this plays it back
+/// </code>
+/// </example>
 public sealed class StageReplay
 {
     /// <summary>The seed of the stage's random generator at the start.</summary>
@@ -59,6 +67,15 @@ public sealed class StageReplay
 }
 
 /// <summary>One saved replay: who played, what the result was, and the recording of each stage played.</summary>
+/// <example>
+/// <code>
+/// var recording = new StageReplay();
+/// await StartStage(new StageOne(), recording);
+/// var file = new ReplayFile { UserName = "ANON", PlayerName = "Me", TotalScore = recording.Score };
+/// file.Stages.Add(recording);
+/// if (file.CanSave) new ReplayStore("MyGame").Save(file, index: 1);
+/// </code>
+/// </example>
 public sealed class ReplayFile
 {
     private const string Magic = "DNHR";
@@ -120,6 +137,7 @@ public sealed class ReplayFile
     /// <summary>Writes the replay to <paramref name="path"/> in this engine's replay format, making the folder if needed. Throws an
     /// <see cref="IOException"/> if it cannot write, and an <see cref="InvalidOperationException"/> if it cannot be saved
     /// (<see cref="CanSave"/>).</summary>
+    /// <exception cref="InvalidOperationException">A stage of the replay was continued (<see cref="CanSave"/> is false).</exception>
     public void Save(string path)
     {
         if (!CanSave) throw new InvalidOperationException("A stage of the replay was continued: it cannot be played back, so it is not saved.");
@@ -316,6 +334,13 @@ public sealed class ReplayFile
 /// executable, like the original's.
 /// </summary>
 /// <param name="name">The script's name, which the files are named after.</param>
+/// <example>
+/// <code>
+/// var store = new ReplayStore("MyGame");
+/// foreach (ReplayFile saved in store.LoadAll()) Console.WriteLine($"{saved.Index}: {saved.UserName} {saved.TotalScore}");
+/// ReplayFile? first = store.Load(ReplayStore.FirstIndex);   // null: there is none, or it cannot be read
+/// </code>
+/// </example>
 public sealed class ReplayStore(string name)
 {
     /// <summary>The first slot number.</summary>

@@ -9,6 +9,18 @@
 A player bomb's damage area (the old ObjSpell): invisible; hurts the enemies it overlaps and, unless told otherwise, erases the enemy
 shots there. The circle has to be set again every frame. Draw the bomb's looks with ordinary objects.
 
+```lua
+local blast = SpellArea.create()
+if blast then
+  blast.damage = 8
+  for frame = 0, 59 do
+    blast:setCircle(player.x, player.y, frame * 4)   -- the shape holds for one frame
+    yield()
+  end
+  blast:delete()
+end
+```
+
 ## Functions
 
 - `SpellArea.create(): SpellArea?` - nil if the stage cannot make another.

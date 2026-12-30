@@ -10,6 +10,11 @@ The stage's events as signals (@std/signal): connect to them, or wait for them w
 boss step (the old language's @Event). Listeners are called in the order they connected; one that fails is reported.
 Every connection is dropped when a stage starts, so listeners never outlive their stage.
 
+```lua
+Events.playerShootdown:connect(function() Sound.playSe(script.directory() .. "down.wav") end)
+Flow.await(Events.playerSpell)   -- a task waits for the next bomb
+```
+
 ## Functions
 
 - `Events.reset()` - Called by the stage framework when a stage starts: drops every connection.

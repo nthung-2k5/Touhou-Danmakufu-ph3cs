@@ -15,12 +15,12 @@ The changes a pattern's shots go through after they are fired (the old `TRANSFOR
 | Name | Value | Description |
 | --- | ---: | --- |
 | <a id="transformtype-wait"></a>`Wait` | `0` | (frames) pause the transform list. |
-| <a id="transformtype-addspeedangle"></a>`AddSpeedAngle` | `1` | (frames, delay, acceleration, angular velocity). |
-| <a id="transformtype-angularmove"></a>`AngularMove` | `2` | (frames, angular velocity, speed...) - travel along an arc. |
-| <a id="transformtype-ndecelchange"></a>`NDecelChange` | `3` | (frames, ...) decelerate in n steps, then change. |
+| <a id="transformtype-addspeedangle"></a>`AddSpeedAngle` | `1` | (frames, delay, acceleration, angular velocity): from `delay` frames on, accelerate and turn for that many frames. |
+| <a id="transformtype-angularmove"></a>`AngularMove` | `2` | (frames, angular velocity, spin): travel along an arc for that many frames; `spin` turns the bullet's picture by that many degrees a frame. |
+| <a id="transformtype-ndecelchange"></a>`NDecelChange` | `3` | (frames, times, kind, speed, angle): that many times, slow down to a stop over the frames, then go on at the speed. The kind says what the angle is: 0 a direction, 1 added to the heading, 2 at most this far to either side of the player, 3 from the line to the player, 4 any direction; another kind keeps the heading. |
 | <a id="transformtype-graphicchange"></a>`GraphicChange` | `4` | (shot graphic). |
 | <a id="transformtype-blendchange"></a>`BlendChange` | `5` | (blend mode). |
-| <a id="transformtype-tospeedangle"></a>`ToSpeedAngle` | `6` | (frames, speed, angle) ease to a new speed / angle. |
+| <a id="transformtype-tospeedangle"></a>`ToSpeedAngle` | `6` | (frames, speed, angle): change evenly to that speed and heading over the frames. [`StgObject.NoChange`](stgobject.md#stgobject-nochange) keeps one of them. |
 | <a id="transformtype-addpatterna1"></a>`AddPatternA1` | `7` | (frames, speed, angle): after that many frames, move at that speed and angle, as ObjMove_AddPatternA1. [`StgObject.NoChange`](stgobject.md#stgobject-nochange) keeps a value. |
 | <a id="transformtype-addpatterna2"></a>`AddPatternA2` | `8` | (frames, speed, angle, acceleration, max speed, angular velocity, graphic, relative object): as ObjMove_AddPatternA2. |
 | <a id="transformtype-addpatternb1"></a>`AddPatternB1` | `9` | (frames, x speed, y speed): move along the axes, as ObjMove_AddPatternB1. |

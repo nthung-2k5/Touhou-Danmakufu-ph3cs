@@ -12,6 +12,15 @@ public sealed class TextMenu
 
 The package's vertical text menu: up/down (with hold-repeat) moves, OK picks; the selected entry glows.
 
+**Example:**
+
+```csharp
+var menu = new TextMenu(["Start", "Replay", "Quit"], 260, 240);
+int chosen;
+while ((chosen = menu.Update()) < 0) yield return Wait.Frame;
+menu.Delete();
+```
+
 ## Constructors
 
 <a id="textmenu-textmenu"></a>

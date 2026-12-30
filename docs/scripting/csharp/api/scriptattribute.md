@@ -12,6 +12,19 @@ public sealed class ScriptAttribute : Attribute
 
 Marks a [`DanmakufuScript`](danmakufuscript.md) subclass as a script the engine's script-select screen lists, the equivalent of the old `#TouhouDanmakufu[..] #Title[..] #Text[..] #Image[..]` script header. The engine reads this straight from the assembly's metadata ([`ScriptCatalog`](scriptcatalog.md)) WITHOUT loading or running the DLL, so every argument must be a compile-time constant. One DLL may contain several scripts.
 
+**Example:**
+
+```csharp
+[Script(ScriptType.Stage, Id = "forest", Title = "Forest", Text = "The first stage", ReplayName = "Forest")]
+public sealed class Forest : DanmakufuScript
+{
+    public override IEnumerable<Yield> MainLoop()
+    {
+        yield return Wait.Frames(120);
+    }
+}
+```
+
 ## Constructors
 
 <a id="scriptattribute-scriptattribute"></a>
@@ -26,6 +39,19 @@ public ScriptAttribute(ScriptType type)
 
 - `type`: What kind of script it is.
 
+**Example:**
+
+```csharp
+[Script(ScriptType.Stage, Id = "forest", Title = "Forest", Text = "The first stage", ReplayName = "Forest")]
+public sealed class Forest : DanmakufuScript
+{
+    public override IEnumerable<Yield> MainLoop()
+    {
+        yield return Wait.Frames(120);
+    }
+}
+```
+
 ## Properties
 
 <a id="scriptattribute-background"></a>
@@ -36,7 +62,7 @@ public ScriptAttribute(ScriptType type)
 public string Background { get; init; }
 ```
 
-Optional background / system script paths (#Background, #System) - only metadata for now.
+The stage's background (`#Background`). A value with "IceMountain" in it, in any case, draws the engine's built-in ice mountains ([`IceMountainBackground`](icemountainbackground.md)); anything else draws nothing.
 
 <a id="scriptattribute-customhud"></a>
 

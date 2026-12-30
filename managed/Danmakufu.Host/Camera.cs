@@ -16,6 +16,17 @@ public enum CameraMode
 /// <c>SetCameraElevationAngle</c> and <c>SetCameraAzimuthAngle</c>): it orbits <see cref="Focus"/> at <see cref="Radius"/>.
 /// The stage puts it back to its defaults when it ends. See <see cref="Camera2D"/> for the camera of the 2D playfield.
 /// </summary>
+/// <example>
+/// <code>
+/// Camera.Set(focus: new(0, 0, 0), radius: 400, elevationDegrees: 30, azimuthDegrees: -90);
+/// Camera.SetPerspectiveClip(10, 3000);
+/// while (true)
+/// {
+///     Camera.AzimuthAngle += 0.2f;   // around the focus
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public static partial class Camera
 {
     private static readonly Vector3 DefaultFocus = Vector3.Zero;
@@ -161,6 +172,13 @@ public static partial class Camera
 /// everything drawn on the frame's draw layers that follow the camera (<see cref="Layers.Describe"/>); the rest, like the HUD, stays put.
 /// It starts again with every stage: looking at the middle of the frame, not turned, at ratio 1.
 /// </summary>
+/// <example>
+/// <code>
+/// Camera2D.Ratio = new(1.5f, 1.5f);   // closer
+/// yield return Wait.Frames(60);
+/// Camera2D.Reset();
+/// </code>
+/// </example>
 public static partial class Camera2D
 {
     private readonly record struct State(float X, float Y, float Angle, float RatioX, float RatioY);
@@ -209,6 +227,13 @@ public static partial class Camera2D
 }
 
 /// <summary>Linear fog for 3D objects: the colour fades in between <c>start</c> and <c>end</c> (the old <c>SetFogParam</c>).</summary>
+/// <example>
+/// <code>
+/// Fog.Set(start: 400, end: 1500, red: 16, green: 16, blue: 48);
+/// yield return Wait.Frames(600);
+/// Fog.Disable();
+/// </code>
+/// </example>
 public static partial class Fog
 {
     /// <summary>SetFogParam: turns fog on, from <paramref name="start"/> to <paramref name="end"/> (distances from the camera), in that colour.</summary>

@@ -1,13 +1,20 @@
+<!-- page: DOC-090 -->
 # Touhou Danmakufu ph3cs
+
+<!-- TODO(visual): a screenshot of a stage, for example ExRumia's first spell card -->
 
 # WARNING: It's not finished yet. It builds on Windows (MinGW and MSVC), Linux and macOS, and CI builds and tests it on all four, in Debug and Release, but expect rough edges.
 # SECOND WARNING: This project is a supervised vibe-coding project. If you don't like it, you can exit now.
+
+## What this is
+
+An engine for bullet hell games in the style of Touhou, and for the scripts that make them. You write stages, bosses and players in C# or Luau; the engine moves and draws the bullets.
 
 Don't ask what the "cs" stands for, I don't even know myself. It's just a name.
 
 This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of Touhou Danmakufu ph3.
 
-## Okay, but why?
+## Why it exists
 
 - **Cross-platform support.** ph3sx is Windows-only, and I want to be able to run it on Linux and macOS too.
 - **Modern codebase.** Danmakufu is basically a palimpsest of old code, with new code being added on top of it without much refactoring throughout 20 years. I want to clean it up and make it more maintainable.
@@ -21,13 +28,17 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
   - Windowing + Input: Windows native Win32 API and DirectInput → SDL3
   - Rendering: DirectX 9 → OpenGL 4.6
   - Audio: DirectSound → SDL3_mixer
-  - Scripting: Custom DNH scripting language → C# on .NET 11, compiled to a `.dll` per script and hosted in the engine through [Coral](https://github.com/StudioCherno/Coral), with tasks written as coroutines over a C# 15 union (see [Getting started with C#](docs/scripting/csharp/getting-started.md)). Luau is the secondary backend: scripts loaded from source, each in its own sandbox, run as coroutines driven by the engine (see [Scripting in Luau](docs/scripting/luau/guide.md)). The [scripting documentation](docs/scripting/README.md) covers both.
+  - Scripting: Custom DNH scripting language → C# on .NET 11, compiled to a `.dll` per script and hosted in the engine through [Coral](https://github.com/StudioCherno/Coral), with tasks written as coroutines over a C# 15 union (see [Getting started with C#](docs/scripting/csharp/getting-started.md)). Luau is the secondary backend: scripts loaded from source, each in its own sandbox, run as coroutines driven by the engine (see [Getting started with Luau](docs/scripting/luau/getting-started.md)). The [scripting documentation](docs/scripting/README.md) covers both.
   - File archiving: Custom .dat format → Custom .dat format with better encryption and compression
   - Compression: Zlib's DEFLATE algorithm → Zstd
-  - Encryption: Custom XOR-based encryption → ChaCha20-Poly1305 AEAD encryption
+  - Encryption: Custom XOR-based encryption → XChaCha20-Poly1305 AEAD encryption; the format is described in [File formats](docs/scripting/contributing/file-formats.md#archive-dat)
   - Project build system: Visual Studio solution files → CMake
   - Package management: Manual acquisition and linking of dependencies → vcpkg + CPM
-## What's the current status?
+
+## Status
+
+**Played** on Windows, and on Fedora 43 under WSL with software OpenGL. **Only built and tested**, not played yet: Linux with a real graphics card, and macOS. C# stages have been played on Windows only.
+
 - [x] Engine structure, `DnhConfig` and `FileArchiver` builds.
 - [x] SDL3 window, keyboard and gamepad input.
 - [x] OpenGL 4.6 core renderer (layered frame renderer, render-to-texture, 3D camera and fog, Assimp meshes).
@@ -41,10 +52,20 @@ This is a derivative of Touhou Danmakufu ph3sx, which itself is a derivative of 
 - [x] The ph3sx sample scripts, ExRumia (a stage and a whole package) and the default player, ported to Luau.
 - [x] Builds on every platform: Windows with LLVM-MinGW (clang) and with MSVC, Linux (GCC 14+) and macOS (Apple silicon, Homebrew LLVM). The game has been played on Windows and on Fedora 43 (WSL2/WSLg, software OpenGL); on Linux with a real GPU and on macOS it builds and passes the tests but has not been played yet. See [Building](#building).
 - [x] Automated tests: native (doctest), a check of the generated script bindings, a type check of the bundled Luau scripts against the editor definitions, and headless replay regressions for both backends. GitHub Actions builds all four platforms on every push and runs the tests that need no GL context there.
-- [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to scripts through a typed event queue (`onGraze`, `onPlayerHit`, ...).
-- [x] Script hot reload (save a script or a module while its stage runs, or press F5) and editor support for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp): completion, hover docs and type checking for the engine and the library. See the [scripting documentation](docs/scripting/README.md), including a guide to porting `.dnh` scripts.
+- [x] The old Danmakufu script VM is gone; the stage reports hits, grazes, items and bombs to scripts as [signals](docs/scripting/reference/stage-events.md) (`Events.Graze`, `Events.PlayerHit`, ...).
+- [x] Script hot reload (save a script or a module while its stage runs, or press F5) and editor support for [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp): completion, hover docs and type checking for the engine and the library. See the [scripting documentation](docs/scripting/README.md), including a guide to [porting `.dnh` scripts](docs/scripting/porting-from-dnh.md).
 - [x] A game folder can start a package by itself (`package.scriptPath` in `th_dnh.def`).
 - [x] The C# backend on every platform: CI builds it on all four and runs the managed host's tests (xUnit). C# stages have been played, and the C# replay test run, on Windows (MinGW) only so far.
+
+## Links to scripting, building and testing
+
+| I want to | Go to |
+| --- | --- |
+| write scripts | the [scripting documentation](docs/scripting/README.md) |
+| build the engine | [Building](#building), and [CMake presets, options and targets](docs/scripting/contributing/cmake.md) |
+| run the tests | [Tests](#tests), and [Run and update the tests](docs/scripting/contributing/tests.md) |
+| work on the engine | [How the engine is put together](docs/scripting/contributing/architecture.md) |
+| write documentation | [Write and check documentation](docs/scripting/contributing/write-docs.md) |
 
 ## Building
 
@@ -91,7 +112,7 @@ ctest --test-dir build/mingw-debug         # also the replay regression tests (n
 dotnet test managed/Danmakufu.Host.Tests   # the C# host's tests
 ```
 
-The replay tests play `tests/replays/exrumia_synthetic.rpy` through the game (in Luau, and in C# with the .NET backend) and compare the result with a recorded report, so any change to gameplay shows up. A second run of the same replay keeps the player invincible so that it reaches Rumia's first spell card.
+The replay tests play `tests/replays/exrumia_synthetic.rpy` through the game (in Luau, and in C# with the .NET backend) and compare the result with a recorded report, so any change to gameplay shows up. A second run of the same replay keeps the player invincible so that it reaches Rumia's first spell card. More: [Run and update the tests](docs/scripting/contributing/tests.md).
 
 ## Original ph3sx README:
 

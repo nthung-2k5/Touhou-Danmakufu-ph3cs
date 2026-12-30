@@ -12,6 +12,15 @@ public sealed class Primitive2D : PrimitiveBase, IObject2D
 
 A shape of vertices drawn in 2D (`ObjPrim2D`).
 
+**Example:**
+
+```csharp
+var triangle = new Primitive2D { PrimitiveType = PrimitiveType.TriangleList, VertexCount = 3, DrawLayer = "effects" };
+triangle.Positions.Set([new(0, -40, 0), new(40, 40, 0), new(-40, 40, 0)]);
+triangle.Colors.Fill(new Rgba(255, 0, 0, 128));
+triangle.Position = new(192, 224);
+```
+
 ## Constructors
 
 <a id="primitive2d-primitive2d"></a>

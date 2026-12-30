@@ -12,6 +12,18 @@ public sealed class DirectionPad
 
 The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held. A single counter serves all four directions, as in the original menus.
 
+**Example:**
+
+```csharp
+var pad = new DirectionPad(delay: 20, interval: 6);
+int column = 0;
+while (!Actions.Ok.IsPressed)
+{
+    column += pad.Update().X;   // -1, 0 or 1; repeats while the key is held
+    yield return Wait.Frame;
+}
+```
+
 ## Constructors
 
 <a id="directionpad-directionpad"></a>
@@ -26,6 +38,18 @@ public DirectionPad(int delay = 20, int interval = 10)
 
 - `delay`: Frames held before it repeats.
 - `interval`: Frames between repeats.
+
+**Example:**
+
+```csharp
+var pad = new DirectionPad(delay: 20, interval: 6);
+int column = 0;
+while (!Actions.Ok.IsPressed)
+{
+    column += pad.Update().X;   // -1, 0 or 1; repeats while the key is held
+    yield return Wait.Frame;
+}
+```
 
 ## Methods
 

@@ -12,6 +12,8 @@ public static class ScriptCatalog
 
 Finds [Script] classes in script assemblies by reading PE/CLI metadata directly (System.Reflection.Metadata) - nothing is loaded into the runtime, no static constructor runs and no file stays locked.
 
+Safe to call from any thread: it keeps no state. A DLL that cannot be read, or that is not .NET, has no scripts; it is not an error.
+
 ## Methods
 
 <a id="scriptcatalog-enumerate"></a>

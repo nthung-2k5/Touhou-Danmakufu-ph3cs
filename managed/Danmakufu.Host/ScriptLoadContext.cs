@@ -14,6 +14,7 @@ namespace Danmakufu.Host;
 /// Assemblies are loaded from a copy of their bytes, never from the file, so rebuilding a script while the engine runs
 /// does not hit a locked file - that is what makes hot reload possible on Windows.
 /// </summary>
+/// <remarks>Only used on the engine's thread, from <see cref="HostEntry"/>. It is collectible: an assembly stays loaded for as long as anything still refers to it.</remarks>
 public sealed class ScriptLoadContext : AssemblyLoadContext
 {
     // A stream-loaded assembly has no Location; this remembers where each one came from.

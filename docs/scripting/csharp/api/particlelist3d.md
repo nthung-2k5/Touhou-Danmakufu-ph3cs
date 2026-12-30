@@ -12,6 +12,16 @@ public sealed class ParticleList3D : ParticleListBase, IObject3D
 
 Many copies of one quad drawn in the 3D scene in one go (`ObjParticleList`, 3D).
 
+**Example:**
+
+```csharp
+var sparks = new ParticleList3D { DrawLayer = Layers.Default.Background, BlendMode = BlendMode.AddArgb };
+sparks.SetTexture(ScriptDirectory + "spark.png");
+sparks.SourceRect = new RectF(0, 0, 16, 16);
+sparks.DestRect = new RectF(-8, -8, 16, 16);
+sparks.AddInstance(Rgba.White, new(0, 50, 0, 0), new(1, 1, 1, 0), default);
+```
+
 ## Constructors
 
 <a id="particlelist3d-particlelist3d"></a>

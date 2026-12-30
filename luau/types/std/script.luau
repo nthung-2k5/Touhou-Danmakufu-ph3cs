@@ -1,5 +1,13 @@
 --!strict
 -- Running scripts from scripts.
+--
+--     local child = Script.start {
+--       mainLoop = function()
+--         while true do yield() end
+--       end,
+--     }
+--     task.wait(600)
+--     if not child:isClosed() then child:close() end
 
 --- A script started with Script.start.
 export type ChildScript = {

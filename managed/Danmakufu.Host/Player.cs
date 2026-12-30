@@ -72,6 +72,16 @@ public enum PlayerState
 /// <see cref="VirtualKey.SlowMove"/> is held; firing and bombing are the player script's: read <see cref="Actions.Shot"/> and
 /// <see cref="Actions.Bomb"/> and make shots with <see cref="Shot.CreatePlayerShot"/> (or a <see cref="BurstFire"/>).
 /// </summary>
+/// <example>
+/// <code>
+/// if (Player.Current is { } player)
+/// {
+///     player.SetInvincibilityFrame(180);
+///     player.Spell += 1;
+///     if (player.State == PlayerState.Normal) Shot.FireOne(player.X, 0, DS.BALL_M_RED, Motion.Linear(2, 90));
+/// }
+/// </code>
+/// </example>
 public sealed partial class Player : StgSpriteObject
 {
     private Player(int handle) : base(handle) { }

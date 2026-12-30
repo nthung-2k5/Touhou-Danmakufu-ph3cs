@@ -41,6 +41,23 @@ public abstract partial class ParticleListBase : QuadObject
 }
 
 /// <summary>Many copies of one quad drawn in 2D in one go, each with its own colour, position, scale and angle (<c>ObjParticleList</c>, 2D).</summary>
+/// <example>
+/// <code>
+/// var snow = new ParticleList2D { DrawLayer = Layers.Default.Background };
+/// snow.SetTexture(ScriptDirectory + "flake.png");
+/// snow.SourceRect = new RectF(0, 0, 16, 16);
+/// snow.DestRect = new RectF(-8, -8, 16, 16);
+/// while (true)
+/// {
+///     snow.ClearInstance();
+///     for (int i = 0; i &lt; 500; i++)
+///     {
+///         snow.AddInstance(Rgba.White, new(i * 37 % 384, (i * 53 + Stage.CurrentFrame) % 448, 0, 0), new(1, 1, 1, 0), default);
+///     }
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public sealed partial class ParticleList2D : ParticleListBase
 {
     /// <summary>ObjParticleList_Create(OBJ_PARTICLE_LIST_2D): makes an empty 2D particle list.</summary>
@@ -48,6 +65,15 @@ public sealed partial class ParticleList2D : ParticleListBase
 }
 
 /// <summary>Many copies of one quad drawn in the 3D scene in one go (<c>ObjParticleList</c>, 3D).</summary>
+/// <example>
+/// <code>
+/// var sparks = new ParticleList3D { DrawLayer = Layers.Default.Background, BlendMode = BlendMode.AddArgb };
+/// sparks.SetTexture(ScriptDirectory + "spark.png");
+/// sparks.SourceRect = new RectF(0, 0, 16, 16);
+/// sparks.DestRect = new RectF(-8, -8, 16, 16);
+/// sparks.AddInstance(Rgba.White, new(0, 50, 0, 0), new(1, 1, 1, 0), default);
+/// </code>
+/// </example>
 public sealed partial class ParticleList3D : ParticleListBase
 {
     /// <summary>ObjParticleList_Create(OBJ_PARTICLE_LIST_3D): makes an empty 3D particle list.</summary>

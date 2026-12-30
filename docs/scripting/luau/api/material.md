@@ -17,6 +17,8 @@ sprite:setMaterial(glow)
 boss:setMaterial(glow:duplicate())
 ```
 
+Errors: Material.new returns nil and a message if the shader does not compile; a value of the wrong kind raises an error.
+
 ## Functions
 
 - `Material.new(shader: string | { path: string }): (Material?, string?)` - A material drawing with `shader` (a path, "builtin:&lt;name>", or a Shader). Nil and why if it cannot load.

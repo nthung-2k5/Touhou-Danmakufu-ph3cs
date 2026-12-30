@@ -12,6 +12,17 @@ public abstract class StgObject : IEquatable<StgObject>, ITaskOwner
 
 What touches what (the old `ObjCol_*`), for shots, enemies, the player and bomb areas.
 
+Only usable on the engine's thread. The engine owns the object: dropping the variable does not delete it. Calls on a deleted object do nothing.
+
+**Example:**
+
+```csharp
+Boss.Speed = 2;
+Boss.DirectionAngle = 90;                  // down
+yield return Boss.MoveTo(192, 120, 60);    // there after 60 frames
+yield return Boss.Move(Motion.Accel(speed: 0, angle: 0, accel: 0.05f, max: 2));
+```
+
 ## Constructors
 
 <a id="stgobject-stgobject"></a>
@@ -203,6 +214,10 @@ Fires a description from this object's position every `every` frames, `times` ti
 ```csharp
 ball.Emit(small, Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle()), times: 300);
 ```
+
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `every` is below 1.
 
 <a id="stgobject-equals"></a>
 

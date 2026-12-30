@@ -8,6 +8,13 @@
 
 Scene transitions: the picture on screen when the transition is started is kept and drawn over whatever comes next, fading away.
 
+```lua
+Transition.capture()     -- the screen as it is
+Transition.hold()        -- it stays while the next screen is built
+task.wait(2)
+Transition.release(30)   -- and fades away
+```
+
 ## Functions
 
 - `Transition.capture()` - Keeps the picture that is on screen now (the last frame drawn: whatever is made before the next frame is not in it).

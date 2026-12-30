@@ -175,6 +175,8 @@ public static class Layers
     /// it); any other way is an error. The new layer is right next to the one given: of two put above the same one, the later is the
     /// lower.
     /// </summary>
+    /// <exception cref="ArgumentException">Neither or both of <paramref name="above"/> and <paramref name="below"/> are given, the neighbour does not exist, or <paramref name="camera"/> is given for a layer outside the frame.</exception>
+    /// <exception cref="InvalidOperationException">The name is defined already, placed another way.</exception>
     public static void Define(string name, string? above = null, string? below = null, bool? camera = null)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -215,6 +217,7 @@ public static class Layers
     public static bool Has(string name) => s_named.ContainsKey(name);
 
     /// <summary>The space of <paramref name="name"/> and whether the 2D camera moves it; throws if there is no such name.</summary>
+    /// <exception cref="ArgumentException">The name is not defined.</exception>
     public static (LayerSpace Space, bool Camera) Describe(string name)
     {
         var entry = Lookup(name);
@@ -225,6 +228,7 @@ public static class Layers
     /// True if <paramref name="a"/> is drawn under <paramref name="b"/> (both in the same space; throws otherwise). Names drawn together
     /// (enemies, items) are neither.
     /// </summary>
+    /// <exception cref="ArgumentException">One of the names is not defined, or the two are in different spaces.</exception>
     public static bool IsBelow(string a, string b)
     {
         Entry first = Lookup(a), second = Lookup(b);
@@ -279,6 +283,13 @@ public static class Layers
 /// <param name="From">The lowest layer of the run; null for the bottom of the space.</param>
 /// <param name="To">The highest layer of the run; null for the top of the space.</param>
 /// <param name="Space">The space, when neither end names a layer.</param>
+/// <example>
+/// <code>
+/// RenderTexture.SetVisible("effects", false);   // one layer
+/// RenderTexture.SetVisible(LayerRange.Between("background", "bullets"), true);
+/// RenderTexture.SetVisible(LayerRange.All(LayerSpace.Screen), true);
+/// </code>
+/// </example>
 public readonly record struct LayerRange(string? From, string? To, LayerSpace? Space = null)
 {
     /// <summary>That draw layer alone.</summary>

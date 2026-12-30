@@ -8,6 +8,11 @@ namespace Danmakufu.Host;
 /// after a moment and two scrolling textures take over. Everything lives in the frame's draw layers from "background" to
 /// "background.top" (<see cref="Band"/>), which is what a script applying an effect to "the background" renders into a texture.
 /// </summary>
+/// <example>
+/// <code>
+/// AddTask(IceMountainBackground.Run());   // draws the background as long as the task runs
+/// </code>
+/// </example>
 public static class IceMountainBackground
 {
     /// <summary>The draw layers a script treats as "the background" (the original's priorities 20-28).</summary>

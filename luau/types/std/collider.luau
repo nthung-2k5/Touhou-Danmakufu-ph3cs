@@ -1,6 +1,11 @@
 --!strict
 -- Hit shapes to attach to an enemy or the player (enemy:collider{...}, player:collider{...}). Attached once, they follow the object
 -- as it moves (they do not turn with it): nothing has to be registered again every frame. Offsets are from the object's position.
+--
+--     boss:collider { hurtbox = Collider.circle(32), body = Collider.circle(24) }
+--     player:collider { hitbox = Collider.circle(1), graze = 20 }
+--
+-- Errors: a shape of an unknown kind raises an error; so does a player hitbox that is not a circle.
 
 export type Shape = {
   kind: string,

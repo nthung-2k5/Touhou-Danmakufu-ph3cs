@@ -3,6 +3,17 @@
 --
 -- Targets are named textures the size of the render area - the three reserved ones (RenderTexture.reserved) are free to use. Pass a
 -- name to setTexture like a file path. Requests are carried out at the end of the frame, in order, before the layers are drawn.
+--
+--     RenderTexture.create("mirror", 384, 448)
+--     local mirror = Objects.Sprite2D.new { drawLayer = "hud", position = Types.vec2(192, 224) }
+--     mirror:setTexture("mirror")
+--     mirror:setDestCenter()
+--     while true do
+--       RenderTexture.render("mirror", { from = "background", to = "effects" })
+--       yield()
+--     end
+--
+-- Errors: a layer name that is not defined, or a range over two spaces, raises an error.
 local Objects = require("@std/objects")
 local Layers = require("@std/layers")
 

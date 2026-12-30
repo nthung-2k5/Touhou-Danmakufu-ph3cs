@@ -24,6 +24,7 @@ public sealed class TaskHandle : ITaskOwner
     /// The task running now (inside <c>Wait.All</c> or <c>Wait.Any</c>, the branch running now, which ends with the
     /// wait). Throws outside a task.
     /// </summary>
+    /// <exception cref="InvalidOperationException">No task is running.</exception>
     public static TaskHandle Current => new(TaskManager.Running ??
         throw new InvalidOperationException("TaskHandle.Current can only be used inside a task"));
 

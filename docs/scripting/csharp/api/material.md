@@ -24,6 +24,8 @@ boss.SetMaterial(blue);                    // shots, items of an item data sheet
 
 A value a material does not set is the shader file's, else the one the GLSL source initialises it with, else zero. Numbers fill a uniform by its declared type (float, int, bool, uint, vectors, mat2-mat4 column by column, arrays of them); fewer numbers than it holds set its first elements. Objects with different materials are drawn in different batches, so share one material between the many shots that look alike. A material stays usable until [`Release`](#material-release) or the end of the stage; objects keep theirs either way.
 
+Only usable on the engine's thread. It stays usable until [`Release`](#material-release) or the end of the stage; the objects drawn with it keep it either way.
+
 ## Properties
 
 <a id="material-shaderpath"></a>
@@ -67,6 +69,10 @@ public Material Duplicate()
 ```
 
 A new material with the same shader and a copy of these values (Godot's duplicate()).
+
+**Throws:**
+
+- `InvalidOperationException`: The material was released.
 
 <a id="material-get"></a>
 

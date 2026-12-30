@@ -37,6 +37,17 @@ public enum TextAlignment
 /// and <see cref="TotalHeight"/> measure the result. It draws its letters, so it has no <c>SetTexture</c>;
 /// <see cref="DanmakufuObject.SetShader"/> works.
 /// </summary>
+/// <example>
+/// <code>
+/// var score = new Text { Content = "1000", FontSize = 20, Position = new(320, 40), DrawLayer = Layers.Default.Hud };
+/// score.FontColorTop = new Rgb(255, 255, 255);
+/// score.FontColorBottom = new Rgb(128, 128, 255);
+/// score.FontBorderType = TextBorderType.Full;
+/// score.FontBorderWidth = 2;
+/// score.FontBorderColor = new Rgb(0, 0, 64);
+/// int width = score.TotalWidth;   // measured now, before it is drawn
+/// </code>
+/// </example>
 public sealed partial class Text : DanmakufuObject
 {
     /// <summary>ObjText_Create: makes an empty text.</summary>

@@ -7,6 +7,8 @@
 --
 -- What can be waited for: a number (frames), a Task (until it has ended), a Signal (its next fire), a signal's stream (each fire in turn), a function (until it returns a
 -- true value) or a table with poll() (Types.Waitable). Each check happens once a frame, when the waiting task runs.
+--
+-- Errors: await raises an error for something that cannot be waited for, race for no branches at all.
 
 local Flow = {}
 --- Waits until `waitable` is done; returns its values (a signal's fire, a poll's extra results).

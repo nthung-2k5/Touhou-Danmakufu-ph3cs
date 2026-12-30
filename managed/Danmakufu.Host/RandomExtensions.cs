@@ -24,6 +24,7 @@ public static class RandomExtensions
     /// <param name="random">The generator.</param>
     /// <param name="min">The smallest number it can give.</param>
     /// <param name="max">The largest number it can give; not below <paramref name="min"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="min"/> is greater than <paramref name="max"/>.</exception>
     public static int NextInc(this Random random, int min, int max)
     {
         ArgumentNullException.ThrowIfNull(random);
@@ -40,6 +41,7 @@ public static class RandomExtensions
     /// <param name="random">The generator.</param>
     /// <param name="min">The smallest number it can give.</param>
     /// <param name="max">The largest number it can give; not below <paramref name="min"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="min"/> is greater than <paramref name="max"/>.</exception>
     public static long NextInc(this Random random, long min, long max)
     {
         ArgumentNullException.ThrowIfNull(random);
@@ -58,6 +60,7 @@ public static class RandomExtensions
     /// </summary>
     /// <param name="random">The generator.</param>
     /// <param name="range">Where the number lies: <c>start..end</c>, end left out.</param>
+    /// <exception cref="ArgumentException">The range is empty, or counts from the end (<c>^</c>).</exception>
     public static int Next(this Random random, Range range)
     {
         (int start, int end) = Bounds(range);
@@ -68,6 +71,7 @@ public static class RandomExtensions
     /// <summary>A whole number in <paramref name="range"/>, its end included: <c>random.NextInc(1..6)</c> is a die.</summary>
     /// <param name="random">The generator.</param>
     /// <param name="range">Where the number lies: <c>start..end</c>, end included; it counts from the start.</param>
+    /// <exception cref="ArgumentException">The range is empty, or counts from the end (<c>^</c>).</exception>
     public static int NextInc(this Random random, Range range)
     {
         (int start, int end) = Bounds(range);

@@ -12,6 +12,22 @@ public sealed class SpellArea : StgObject
 
 A player bomb's damage area (the old `ObjSpell`): invisible; hurts enemies it overlaps and, unless told otherwise, erases the enemy shots there. The circle has to be set again every frame. Draw the bomb's looks with ordinary objects.
 
+**Example:**
+
+```csharp
+if (SpellArea.Create() is { } blast && Player.Current is { } player)
+{
+    blast.Damage = 8;
+    blast.EraseShot = true;
+    for (int frame = 0; frame < 60; frame++)
+    {
+        blast.SetCircle(player.X, player.Y, frame * 4);   // the shape holds for one frame
+        yield return Wait.Frame;
+    }
+    blast.Delete();
+}
+```
+
 ## Properties
 
 <a id="spellarea-damage"></a>

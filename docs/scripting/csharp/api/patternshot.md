@@ -12,6 +12,21 @@ public sealed class PatternShot
 
 A pattern shot generator (`ObjPatternShot`): configure the pattern once, then [`Fire`](#patternshot-fire) it as often as you like. All angles are degrees, as in the old script API. Delete it when the script no longer needs it.
 
+**Example:**
+
+```csharp
+if (PatternShot.Create() is { } pattern)
+{
+    pattern.Graphic = DS.BALL_S_RED;
+    pattern.Pattern = PatternType.RingAimed;
+    pattern.SetShotCount(way: 16, stack: 3);
+    pattern.SetSpeed(2, 4);
+    pattern.Parent = Boss;
+    pattern.Fire();
+    pattern.Delete();   // the pattern object, not its shots
+}
+```
+
 ## Fields
 
 <a id="patternshot-basepointreset"></a>

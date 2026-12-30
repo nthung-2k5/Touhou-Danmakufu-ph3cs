@@ -12,6 +12,14 @@ public sealed class ReplayStore
 
 The replay slots of one script (a package): `replay/<name>_replay01.rpy` ... `_replay99.rpy` next to the executable, like the original's.
 
+**Example:**
+
+```csharp
+var store = new ReplayStore("MyGame");
+foreach (ReplayFile saved in store.LoadAll()) Console.WriteLine($"{saved.Index}: {saved.UserName} {saved.TotalScore}");
+ReplayFile? first = store.Load(ReplayStore.FirstIndex);   // null: there is none, or it cannot be read
+```
+
 ## Constructors
 
 <a id="replaystore-replaystore"></a>
@@ -25,6 +33,14 @@ public ReplayStore(string name)
 **Parameters:**
 
 - `name`: The script's name, which the files are named after.
+
+**Example:**
+
+```csharp
+var store = new ReplayStore("MyGame");
+foreach (ReplayFile saved in store.LoadAll()) Console.WriteLine($"{saved.Index}: {saved.UserName} {saved.TotalScore}");
+ReplayFile? first = store.Load(ReplayStore.FirstIndex);   // null: there is none, or it cannot be read
+```
 
 ## Fields
 

@@ -9,6 +9,9 @@
 --
 -- A value is a number, a boolean, a string or a list of values. What is stored is a copy. The data lives as long as a script of the run
 -- does (it starts empty with every run).
+--
+-- Errors: a value that is not a number, boolean, string or list of those raises an error, as does nil; load and save return false
+-- and a message instead.
 
 --- A value common data holds.
 export type CommonValue = number | boolean | string | { CommonValue }

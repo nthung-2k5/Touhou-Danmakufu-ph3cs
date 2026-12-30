@@ -1,6 +1,15 @@
 namespace Danmakufu.Host;
 
 /// <summary>What touches what (the old <c>ObjCol_*</c>), for shots, enemies, the player and bomb areas.</summary>
+/// <example>
+/// <code>
+/// Boss.Speed = 2;
+/// Boss.DirectionAngle = 90;                  // down
+/// yield return Boss.MoveTo(192, 120, 60);    // there after 60 frames
+/// yield return Boss.Move(Motion.Accel(speed: 0, angle: 0, accel: 0.05f, max: 2));
+/// </code>
+/// </example>
+/// <remarks>Only usable on the engine's thread. The engine owns the object: dropping the variable does not delete it. Calls on a deleted object do nothing.</remarks>
 public abstract partial class StgObject
 {
     /// <summary>ObjCol_IsIntersected: whether something touched this object last frame.</summary>

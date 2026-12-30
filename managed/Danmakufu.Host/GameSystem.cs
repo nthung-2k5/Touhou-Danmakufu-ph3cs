@@ -4,6 +4,17 @@ namespace Danmakufu.Host;
 /// The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a
 /// replay, so use it for what is shown and logged, never for what a stage decides.
 /// </summary>
+/// <example>
+/// <code>
+/// GameSystem.SetWindowTitle("My game");
+/// var fps = new Text { FontSize = 12, Position = new(560, 460), DrawLayer = Layers.Default.Overlay };
+/// while (true)
+/// {
+///     fps.Content = $"{GameSystem.RenderFps} fps";   // to show, never to decide by
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public static class GameSystem
 {
     /// <summary>GetScreenWidth / GetScreenHeight: the size of the picture the game draws (640 x 480 by default).</summary>
@@ -69,6 +80,32 @@ public static class GameSystem
     /// </summary>
     public static bool SaveSnapshot(string path, (int Left, int Top, int Right, int Bottom)? rect = null, ImageFormat? format = null) =>
         Texture.Save("", path, rect, format);
+
+    /// <summary>
+    /// What was written after <c>--</c> on the engine's command line, for the game's own use: <c>th_dnh_ph3sx -- stage=2 debug</c> gives
+    /// "stage=2" and "debug". Empty without any. Not for a stage: its replay does not know them, so read them in the package and give the
+    /// stage what it needs through <c>carry</c> or <c>carryAreas</c>.
+    /// </summary>
+    /// <remarks>Players can pass arguments as well: a shortcut for testing is one for them too.</remarks>
+    /// <exception cref="InvalidOperationException">Read by a stage or its player.</exception>
+    public static unsafe IReadOnlyList<string> Arguments
+    {
+        get
+        {
+            var arguments = new List<string>();
+            while (true)
+            {
+                int length = Dnh_System_GetArgumentLength(arguments.Count);
+                if (length == -2)
+                    throw new InvalidOperationException("A stage cannot read the command line, as its replay would not know it: read it in the package and carry the value over.");
+                if (length < 0) return arguments;
+
+                var bytes = new byte[length];
+                fixed (byte* p = bytes) Dnh_System_CopyArgument(arguments.Count, p, length);
+                arguments.Add(System.Text.Encoding.UTF8.GetString(bytes));
+            }
+        }
+    }
 
     /// <summary>IsEngineFastMode: the fast-forward key is held.</summary>
     public static bool IsFastMode => Stg_IsFastMode() != 0;

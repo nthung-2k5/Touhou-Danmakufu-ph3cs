@@ -9,6 +9,11 @@
 The replay screens: picking a saved replay to watch and saving the run that just ended (choosing a slot, then entering a name).
 Each is one function that waits as it goes: call it from a task and it returns when the screen is done.
 
+```lua
+local file = ReplayScenes.select("MyGame", script.directory() .. "menu.png")
+if file then Flow.await(Stages.start("script/MyGame/stage1.lua", { replay = file:stage(1) })) end
+```
+
 ## Functions
 
 - `ReplayScenes.select(storeName: string, background: string?): Replay.ReplayFile?` - Lists the replays saved under `storeName` and returns the one the player picks, or nil when they cancel. The others are released.

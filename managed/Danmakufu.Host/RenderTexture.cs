@@ -9,6 +9,19 @@ namespace Danmakufu.Host;
 /// to use. Pass names to <see cref="TexturedObject.SetTexture"/> like file paths. Requests are carried out at the end
 /// of the frame, in order, before the layers are drawn.
 /// </summary>
+/// <example>
+/// <code>
+/// RenderTexture.Create("mirror", 384, 448);
+/// var mirror = new Sprite2D { DrawLayer = Layers.Default.Hud, Position = new(192, 224) };
+/// mirror.SetTexture("mirror");
+/// mirror.SetDestCenter();
+/// while (true)
+/// {
+///     RenderTexture.Render("mirror", LayerRange.Between("background", "effects"));
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public static partial class RenderTexture
 {
     /// <summary>The name of reserved render target <paramref name="index"/> (0-2) - GetReservedRenderTargetName.</summary>

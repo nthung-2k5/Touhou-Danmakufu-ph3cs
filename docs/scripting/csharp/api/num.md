@@ -12,6 +12,15 @@ public readonly record struct Num : IEquatable<Num>
 
 A number in a bullet description: a constant (a plain `float` converts to one) or a range each bullet draws its own number from when it is fired ([`Rng.Range`](rng.md#rng-range)), from the stage's random generator, so replays stay the same.
 
+**Example:**
+
+```csharp
+Num speed = 3;                 // the same for every bullet
+Num scattered = Rng.Range(2, 4);   // drawn anew for each bullet
+Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_RED, Motion.Linear(speed), Shape.Ring(8));
+Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_BLUE, Motion.Linear(scattered), Shape.Ring(8));
+```
+
 ## Operators
 
 <a id="num-implicit-operator-2"></a>

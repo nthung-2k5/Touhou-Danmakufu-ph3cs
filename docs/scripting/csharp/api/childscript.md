@@ -12,6 +12,14 @@ public sealed class ChildScript
 
 A script started by another one ([`DanmakufuScript.StartScript`](danmakufuscript.md#danmakufuscript-startscript)).
 
+**Example:**
+
+```csharp
+ChildScript child = StartScript(new PauseMenu());
+yield return Wait.Frames(600);
+if (!child.IsClosed) child.Close();   // ends its tasks now
+```
+
 ## Properties
 
 <a id="childscript-isclosed"></a>

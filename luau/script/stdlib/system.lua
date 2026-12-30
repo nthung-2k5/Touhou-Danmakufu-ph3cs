@@ -48,6 +48,11 @@ function System.saveSnapshot(path, rect, format)
   return require("@std/texture").save("", path, rect, format)
 end
 
+-- What was written after "--" on the engine's command line, for the game's own use: `th_dnh_ph3sx -- stage=2 debug` gives
+-- { "stage=2", "debug" }. Not for a stage (an error): its replay does not know them, so read them in the package and give the stage what
+-- it needs through `carry` or `carryAreas`. Players can pass arguments as well.
+function System.arguments() return stage.arguments() end
+
 -- IsEngineFastMode: the fast-forward key is held.
 function System.isFastMode() return native.Stg_IsFastMode() ~= 0 end
 

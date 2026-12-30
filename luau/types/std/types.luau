@@ -1,5 +1,9 @@
 --!strict
 -- Plain value helpers: rectangles, colours and 3D vectors are tables with named fields.
+--
+--     sprite.position = Types.vec2(192, 224)
+--     sprite.color = Types.rgb(255, 128, 64)
+--     sprite.sourceRect = Types.rect(0, 0, 32, 32)   -- x, y, width, height
 export type Rect = { x: number, y: number, width: number, height: number }
 export type Rgb = { r: number, g: number, b: number }
 --- A colour with alpha (0 invisible, 255 opaque).

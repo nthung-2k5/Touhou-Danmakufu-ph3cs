@@ -35,6 +35,21 @@ public enum SoundFormat
 /// <see cref="Sound"/>s may play the same file at once; the file is loaded once. For music or an effect that only has to start, use
 /// the static <see cref="PlayBgm"/> and <see cref="PlaySe"/>. <see cref="Dispose"/> stops and frees it.
 /// </summary>
+/// <example>
+/// <code>
+/// Sound.PlaySe(ScriptDirectory + "shot.wav");                       // once, nothing to keep
+/// Sound? bgm = Sound.Create(ScriptDirectory + "stage.ogg", SoundDivision.Bgm);
+/// if (bgm != null)
+/// {
+///     bgm.Loop = true;
+///     bgm.SetLoopTime(12.5f, 97);
+///     bgm.Play();
+///     yield return Boss.Deleted;
+///     bgm.Stop(fadeMs: 2000);
+/// }
+/// </code>
+/// </example>
+/// <remarks>Only usable on the engine's thread. A player belongs to the scope it was made in (the stage, the package or its HUD) and goes with it; a preloaded file stays until <see cref="Unload"/>, or until the package closes.</remarks>
 public sealed partial class Sound : IDisposable
 {
     private int _handle;

@@ -12,6 +12,17 @@ public static class Stage
 
 Stage-wide queries: the playfield rectangle and the replay-safe random generator.
 
+**Example:**
+
+```csharp
+Stage.Shake(4, 4);
+Stage.AddScore(1000);
+double angle = Stage.Rand(0, 360);   // the only random numbers a replay repeats
+Stage.StartSlow(30);                 // half speed
+yield return Wait.Frames(60);
+Stage.StopSlow();
+```
+
 ## Properties
 
 <a id="stage-currentframe"></a>
@@ -215,6 +226,10 @@ public static void SetShotDrawLayers(string shots, string items)
 ```
 
 The draw layers of enemy and player shots, and of items, made from now on (SetShotRenderPriority / SetItemRenderPriority); both frame names. At first shots are on "bullets" and items on "items".
+
+**Throws:**
+
+- `ArgumentException`: A name is not defined, or is not a frame layer.
 
 <a id="stage-shake"></a>
 

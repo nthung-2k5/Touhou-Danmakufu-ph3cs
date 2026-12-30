@@ -192,6 +192,7 @@ public sealed class Tween<T> : IEnumerable<Yield> where T : struct
     /// task: <see cref="TaskHandle.Stop"/> leaves the value where it is. Throws outside a task.
     /// </summary>
     /// <param name="owner">For a value tween: the object it belongs to.</param>
+    /// <exception cref="InvalidOperationException">No task is running.</exception>
     public TaskHandle Start(ITaskOwner? owner = null)
     {
         TaskManager tasks = TaskManager.Current ??

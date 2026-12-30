@@ -8,6 +8,14 @@
 
 Textures kept ready: loading a picture before the first sprite that shows it, so that sprite does not stall the frame.
 
+```lua
+local load = Texture.loadAsync(script.directory() .. "boss.png")
+Flow.await(load)
+if not load:succeeded() then warn("no boss picture") end
+```
+
+Errors: a file that cannot be loaded raises no error: load returns false, and the log says why.
+
 ## Functions
 
 - `Texture.load(path: string): boolean` - LoadTexture: loads a picture now and keeps it until it is unloaded; true if it loaded.

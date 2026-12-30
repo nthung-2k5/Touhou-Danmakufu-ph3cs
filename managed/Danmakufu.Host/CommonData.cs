@@ -14,6 +14,16 @@ namespace Danmakufu.Host;
 /// The file is this engine's own (a "DNHC" header, a version and tagged values), not the original's: saved data of the
 /// classic engine was never compatible with it.
 /// </remarks>
+/// <example>
+/// <code>
+/// CommonData.SetDefault("difficulty", 2);
+/// int difficulty = CommonData.GetDefault("difficulty", 1);   // 1 if there is no such key
+/// CommonDataArea scores = CommonData.Areas["scores"];
+/// scores.Load();                                             // false if there is no file yet
+/// scores.Set("best", Math.Max(Stage.Score, scores.Get("best", 0L)));
+/// scores.Save();
+/// </code>
+/// </example>
 public static class CommonData
 {
     /// <summary>The name of the area the <c>...Default</c> functions work on.</summary>
@@ -85,6 +95,7 @@ public static class CommonData
     // ---- The default area: the old SetCommonData(key, value) family, which has no area argument ----
 
     /// <summary>SetCommonData: sets <paramref name="key"/> of the default area to a number, enum, bool, string, or an array or list of those (see <see cref="CommonDataArea.Set"/>).</summary>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is null (an <see cref="ArgumentNullException"/>), of a type common data does not hold, or an array nested too deeply.</exception>
     public static void SetDefault(string key, object value) => Areas[DefaultArea].Set(key, value);
 
     /// <summary>GetCommonData: the value of <paramref name="key"/> as a <typeparamref name="T"/>, or <paramref name="fallback"/> if it is missing or of another type (see <see cref="CommonDataArea.Get{T}"/>).</summary>
@@ -384,6 +395,15 @@ public readonly struct CommonDataAreas
 /// One area of <see cref="CommonData"/>, from <c>CommonData.Areas["name"]</c>. It is only the area's name: it stays valid whatever
 /// happens to the area, and sees changes made through any other copy.
 /// </summary>
+/// <example>
+/// <code>
+/// CommonDataArea settings = CommonData.Areas["settings"];
+/// settings.Load();
+/// bool hints = settings.Get("hints", true);
+/// settings.Set("hints", !hints);
+/// settings.Save();
+/// </code>
+/// </example>
 public readonly struct CommonDataArea
 {
     internal CommonDataArea(string name) => Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -403,6 +423,7 @@ public readonly struct CommonDataArea
     /// past <see cref="long.MaxValue"/>), a <see cref="decimal"/> as it is, <see cref="float"/> and <see cref="double"/> as a double;
     /// an enum as its number. Read as <c>object</c> (or in an <c>object[]</c>), a number comes back in that form.
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is null (an <see cref="ArgumentNullException"/>), of a type common data does not hold, or an array nested too deeply.</exception>
     public void Set(string key, object value)
     {
         CommonData.Validate(value);

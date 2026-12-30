@@ -12,6 +12,14 @@ public sealed class Trajectory3D : TexturedObject, IObject3D
 
 A trail in 3D (the old `ObjTrajectory3D_*` functions): it records where the object is once a frame (relative to [`DanmakufuObject.RelativeObject`](danmakufuobject.md#danmakufuobject-relativeobject) if it has one) and draws a ribbon through those points, smoothed by [`ComplementCount`](#trajectory3d-complementcount) and fading towards its tail by [`AlphaVariation`](#trajectory3d-alphavariation).
 
+**Example:**
+
+```csharp
+var trail = new Trajectory3D { RelativeObject = sprite, AlphaVariation = 1, ComplementCount = 4 };
+trail.SetTexture(ScriptDirectory + "trail.png");
+trail.SetInitialLine(new(0, -4, 0), new(0, 4, 0));
+```
+
 ## Constructors
 
 <a id="trajectory3d-trajectory3d"></a>

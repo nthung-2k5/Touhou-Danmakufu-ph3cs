@@ -6,6 +6,14 @@ namespace Danmakufu.Host;
 /// A number in a bullet description: a constant (a plain <c>float</c> converts to one) or a range each bullet draws its own number
 /// from when it is fired (<see cref="Rng.Range"/>), from the stage's random generator, so replays stay the same.
 /// </summary>
+/// <example>
+/// <code>
+/// Num speed = 3;                 // the same for every bullet
+/// Num scattered = Rng.Range(2, 4);   // drawn anew for each bullet
+/// Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_RED, Motion.Linear(speed), Shape.Ring(8));
+/// Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_BLUE, Motion.Linear(scattered), Shape.Ring(8));
+/// </code>
+/// </example>
 public readonly record struct Num
 {
     internal enum Kind : byte { Constant = 0, Random = 1, Unset = 2 }
@@ -39,6 +47,12 @@ public readonly record struct Num
 }
 
 /// <summary>Random numbers inside a bullet description, drawn per bullet: <c>Motion.Linear(speed: Rng.Range(0.5f, 1.5f), angle: Rng.Angle())</c>.</summary>
+/// <example>
+/// <code>
+/// // Every bullet of the ring gets a speed of its own, from the stage's random generator
+/// Shot.Fire(Boss.X, Boss.Y, DS.BALL_S_RED, Motion.Linear(speed: Rng.Range(1, 3), angle: Rng.Angle()), Shape.Ring(12));
+/// </code>
+/// </example>
 public static class Rng
 {
     /// <summary>A number in [min, max], drawn per bullet.</summary>
@@ -106,6 +120,8 @@ public sealed class Motion
     /// <see cref="Linear"/> there zeroes everything it does not set; <see cref="Accel"/> sets all five numbers; <see cref="Change"/>
     /// only what it gives.
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="frames"/> is negative.</exception>
+    /// <exception cref="ArgumentException"><paramref name="motion"/> has changes of its own.</exception>
     public Motion After(int frames, Motion motion)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(frames);
@@ -176,10 +192,12 @@ public readonly record struct Shape
         new() { ShapeKind = Kind.Single, Ways = 1, Angle = angle, Radius = radius, Stack = 1 };
 
     /// <summary><paramref name="n"/> bullets evenly around a circle, the first at <paramref name="angle"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="n"/> or <paramref name="stack"/> is below 1.</exception>
     public static Shape Ring(int n, double angle = 0, double radius = 0, int stack = 1, double stackSpeed = 0) =>
         Make(Kind.Ring, n, 0, angle, radius, stack, stackSpeed);
 
     /// <summary><paramref name="n"/> bullets fanned over <paramref name="arc"/> degrees, centred on <paramref name="angle"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="n"/> or <paramref name="stack"/> is below 1.</exception>
     public static Shape Spread(int n, double arc, double angle = 0, double radius = 0, int stack = 1, double stackSpeed = 0) =>
         Make(Kind.Spread, n, arc, angle, radius, stack, stackSpeed);
 
@@ -200,6 +218,12 @@ public readonly record struct Shape
 /// <summary>How a bullet looks: a graphic of the loaded shot sheet and the frames of its spawn effect. A bare graphic id converts to one.</summary>
 /// <param name="Graphic">The graphic id in the loaded shot sheet (<see cref="DS"/> for the default one).</param>
 /// <param name="Delay">Frames of spawn effect before the bullet acts (0: none).</param>
+/// <example>
+/// <code>
+/// BulletStyle small = DS.BALL_S_RED;                 // a graphic, no delay
+/// Shot.FireOne(Boss.X, Boss.Y, small.WithDelay(10), Motion.Linear(2, 90));
+/// </code>
+/// </example>
 public readonly record struct BulletStyle(int Graphic, int Delay = 0)
 {
     /// <summary>A graphic with no spawn effect: <c>DS.BALL_M_RED</c> wherever a style is asked for.</summary>
@@ -232,6 +256,14 @@ internal static class BulletSpec
 }
 
 /// <summary>Fires a description from an object on its own, natively: see <see cref="StgObject.Emit"/>.</summary>
+/// <example>
+/// <code>
+/// Shot ball = Shot.FireOne(Boss.X, Boss.Y, DS.BALL_L_RED, Motion.Linear(2, 90));
+/// Emitter trail = ball.Emit(DS.BALL_S_RED, Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle()), every: 3);
+/// yield return Wait.Frames(120);
+/// trail.Stop();   // the ball flies on
+/// </code>
+/// </example>
 public sealed class Emitter
 {
     internal Emitter(int id) => Id = id;
@@ -275,8 +307,9 @@ public sealed partial class Shot
     /// Fires bullets a bullet program drives (in place of the motion's later changes): <paramref name="motion"/> is how they start
     /// (at rest if left out), <paramref name="uniforms"/> the program's batch uniforms for this fire, <paramref name="group"/> a
     /// group whose group uniforms they read (a new one of their own by default).
-    /// <code>Shot.Fire(x, y, DS.RICE_S_BLUE, wave, Shape.Ring(24), uniforms: new() { { "amplitude", 40 } });</code>
+    /// <code>Shot.Fire(x, y, DS.RICE_S_BLUE, wave, Shape.Ring(24), uniforms: new() { { "amplitude", 40.0 } });</code>
     /// </summary>
+    /// <exception cref="ArgumentException">A uniform the program does not have, or one that belongs to the group.</exception>
     public static unsafe Shot[] Fire(float x, float y, BulletStyle style, BulletProgram program, Shape shape = default,
                                      Motion? motion = null, ProgramUniforms? uniforms = null, ProgramGroup? group = null,
                                      ShotOwner owner = ShotOwner.Enemy)
@@ -317,6 +350,7 @@ public abstract partial class StgObject
     /// after the scripts. Called from a task, the emitter counts as that task's work: the script is not over while it still fires.
     /// <code>ball.Emit(small, Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle()), times: 300);</code>
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="every"/> is below 1.</exception>
     public unsafe Emitter Emit(BulletStyle style, Motion motion, Shape shape = default, int every = 1, int times = 0, ShotOwner owner = ShotOwner.Enemy)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(every, 1);

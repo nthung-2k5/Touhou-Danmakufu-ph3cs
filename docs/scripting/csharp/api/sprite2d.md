@@ -12,6 +12,16 @@ public sealed class Sprite2D : QuadObject, IObject2D
 
 A rectangle of a picture drawn in 2D (the old `ObjSprite2D_*` functions): give it a texture and place it with the members of [`DanmakufuObject`](danmakufuobject.md). [`QuadObject.SourceRect`](quadobject.md#quadobject-sourcerect) picks a part of the texture, [`QuadObject.DestRect`](quadobject.md#quadobject-destrect) the place and size it is drawn at.
 
+**Example:**
+
+```csharp
+using var sprite = new Sprite2D { Position = new(192, 224), DrawLayer = "effects" };
+sprite.SetTexture(ScriptDirectory + "star.png");
+sprite.SourceRect = new RectF(0, 0, 32, 32);   // the part of the picture
+sprite.SetDestCenter();                        // as big as that, centred on the position
+yield return sprite.TweenScale(new(2, 2), 30);
+```
+
 ## Constructors
 
 <a id="sprite2d-sprite2d"></a>

@@ -34,7 +34,7 @@ The values its animation rules read, by name.
 public bool Animate(string path)
 ```
 
-Animates the object (an enemy or the player) with a sprite animation file: frames, clips, and the rules that pick the clip from its movement and from [`Anim`](#stgspriteobject-anim). The stage then shows the right frame every frame, by itself. False if the file is missing or malformed (logged). See "Sprite animations" in docs/scripting/engine.md.
+Animates the object (an enemy or the player) with a sprite animation file: frames, clips, and the rules that pick the clip from its movement and from [`Anim`](#stgspriteobject-anim). The stage then shows the right frame every frame, by itself. False if the file is missing or malformed (logged). See docs/scripting/reference/anim-files.md.
 
 ```csharp
 Boss.Animate(ScriptDirectory + "ExRumia.anim");

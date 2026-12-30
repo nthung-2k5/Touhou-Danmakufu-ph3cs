@@ -2,6 +2,10 @@
 -- LuauFiles.cpp and LuauRuntime.cpp in source/ScriptLuau. (The engine-internal tables `stage` and `replay`, used by the library in
 -- script/stdlib, are left out on purpose: scripts use the library.)
 
+--
+-- docs/scripting/luau/api/globals.md is written from this file (tools/gen_bindings.py): the comment above a declaration is its text, and
+-- lines indented by three spaces or more in it are an example.
+
 -- A group of tasks that run and end together (see task.newGroup)
 type TaskGroup = number
 
@@ -20,6 +24,22 @@ type Task = {
   whenStopRequested: (self: Task) -> { poll: () -> boolean },
 }
 
+-- Tasks: functions that run next to each other, one step a frame, each going on where it waited.
+--
+--     local aim = task.spawn(function()
+--       while true do
+--         Shot.fireOne(boss.x, boss.y, { style = DS.BALL_S_RED, motion = Motion.linear { speed = 3, aim = true } })
+--         task.wait(30)
+--       end
+--     end)
+--     task.wait(300)
+--     aim:cancel()
+--
+-- Errors: wait, setOwner and current raise an error outside a task. An error inside a task ends that task alone; it goes
+-- to the log with the line it came from.
+--
+-- Safety: tasks take turns on the engine's thread and only give way at a wait, so what they share needs no lock. A task that makes
+-- too many calls and loop turns in one frame (scripting.instructionBudget) is stopped with an error.
 declare task: {
   -- A new task running f(...) next to the others; it runs at once up to its first wait (before the handle is returned: use
   -- task.current() inside), then the caller carries on. A task spawned by a task that belongs to an object or a task belongs to
@@ -55,8 +75,20 @@ declare task: {
 }
 
 -- Wait one frame; the same as task.wait(1).
+--
+--     while true do
+--       sprite.angleZ += 2
+--       yield()
+--     end
+--
+-- It takes no number: yield(60) still waits one frame. Use task.wait(60).
 declare function yield(): ()
 
+-- The running script: its file, and the way to end it.
+--
+--     sprite:setTexture(script.directory() .. "star.png")
+--     Flow.await(boss.defeated)
+--     script.close()
 declare script: {
   -- Ends this script (every task it started stops at the end of the frame).
   close: () -> (),
@@ -71,6 +103,12 @@ type DirectoryEntry = { name: string, isDirectory: boolean, size: number }
 
 -- Files, as far as th_dnh.def's scripting.fileAccess ("sandbox", "game" or "full") allows. A refused or failed call returns nil and a
 -- message instead of raising an error.
+--
+--     local text, why = fs.read(script.directory() .. "lines.txt")
+--     if not text then warn("no lines: " .. tostring(why)) end
+--
+-- Safety: every path is resolved first, `..` and symbolic links included, and what counts is where it leads. While a replay plays, every
+-- write is refused.
 declare fs: {
   -- What the script was granted: "sandbox", "game" or "full".
   level: string,
@@ -103,6 +141,15 @@ type ScriptFile = {
   close: (self: ScriptFile) -> boolean?,
 }
 
+-- Reading and writing a file piece by piece, with the same access as `fs`.
+--
+--     local file = io.open("data/notes.txt", "r")
+--     if file then
+--       for line in file:lines() do print(line) end
+--       file:close()
+--     end
+--
+-- Errors: open returns nil and a message; io.lines, and any use of a closed file, raises an error.
 declare io: {
   -- mode: "r" (default), "w" or "a", optionally followed by "b" or "t".
   open: (path: string, mode: string?) -> (ScriptFile?, string?),
@@ -110,10 +157,13 @@ declare io: {
   lines: (path: string) -> () -> string?,
 }
 
--- Prints to the engine's log. A replay plays back only if the stage does the same every time: use Stage.rand rather than math.random
--- (removed), and math.fround(x) rounds to a 32-bit float where a port of float code must give the same answers.
+-- Prints to the engine's log.
 declare function print(...: any): ()
+-- Prints to the engine's log as a warning.
 declare function warn(...: any): ()
 
--- math.fround(x): x rounded to the nearest 32-bit float, as a number (math.random is not there: see Stage.rand).
+-- Luau's own math library, with one function more and one less. math.fround(x) is x rounded to the nearest 32-bit float: a port of float
+-- code needs it where it must give the same answers. math.random is not there, since a replay could not repeat it: use Stage.rand.
+--
+--     local step = math.fround(0.1)   -- 0.10000000149011612
 declare math: typeof(math) & { fround: (x: number) -> number }

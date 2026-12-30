@@ -278,6 +278,12 @@ public enum MouseButton
 /// stage that decides anything by it plays back differently. Use virtual keys for that, with <see cref="AddReplayTarget"/> for your own.
 /// </para>
 /// </summary>
+/// <example>
+/// <code>
+/// if (Input.KeyState(Key.F5) == KeyState.Push) Console.WriteLine("F5");   // not recorded in a replay
+/// Input.Bind(VirtualKey.Shot, Key.Z, GamepadButton.South);
+/// </code>
+/// </example>
 public static class Input
 {
     /// <summary>GetKeyState: a key of the keyboard itself. Not recorded in replays.</summary>

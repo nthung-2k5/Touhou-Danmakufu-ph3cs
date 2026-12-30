@@ -12,6 +12,14 @@ public static class Events
 
 The stage's events (the old language's `@Event`): connect to them, or wait for them, from any script, the player or a boss step. Listeners are called in the order they connected; one that throws is logged and the others still run. The stage drains the native event queue once a frame, before the scripts' tasks, so the objects an event names may already be deleted: check [`StgObject.IsDeleted`](stgobject.md#stgobject-isdeleted) before relying on one. Every connection is dropped when a stage starts, so listeners never outlive their stage: a player connects in `Create`, a stage script in `Initialize`.
 
+**Example:**
+
+```csharp
+Events.PlayerShootdown.Connect(() => Sound.PlaySe(ScriptDirectory + "down.wav"));
+Events.ItemGet.Connect(got => Stage.AddScore(got.Type == ItemType.OneUp ? 1000 : 10), owner: Boss);
+yield return Events.PlayerSpell.Next();   // a task waits for the next bomb
+```
+
 ## Properties
 
 <a id="events-graze"></a>

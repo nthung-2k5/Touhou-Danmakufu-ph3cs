@@ -9,6 +9,12 @@ namespace Danmakufu.Host;
 /// <param name="Angle">The laser's heading there, in degrees.</param>
 /// <param name="WidthScale">The width there, as a fraction of the laser's width.</param>
 /// <param name="Color">The colour there.</param>
+/// <example>
+/// <code>
+/// Shot? laser = Shot.CreateCurveLaser(Boss.X, Boss.Y, 3, 90, length: 60, width: 16, DS.BEAM_RED, delay: 10);
+/// if (laser?.GetNode(0) is { } head) Shot.FireOne(head.X, head.Y, DS.BALL_S_RED, Motion.Linear(2, head.Angle));
+/// </code>
+/// </example>
 public readonly record struct LaserNode(float X, float Y, double Angle, float WidthScale, Rgba Color);
 
 /// <summary>The laser side of <see cref="Shot"/>. These do nothing on a shot that is not the kind of laser they are for.</summary>

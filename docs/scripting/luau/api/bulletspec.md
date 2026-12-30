@@ -8,6 +8,13 @@
 
 (internal) Turns a bullet description into the flat array the engine reads. Used by Shot.fire and obj:emit.
 
+```lua
+local values, count = BulletSpec.encode({ style = DS.BALL_S_RED, motion = Motion.linear { speed = 3 } })
+```
+
+Errors: an unknown program, a motion or shape that is not one, and uniforms or a group without a program raise an error at the
+caller.
+
 ## Functions
 
 - `BulletSpec.encode(spec: Spec, level: number?): ({ number }, number)` - The array, and how many bullets one fire makes.

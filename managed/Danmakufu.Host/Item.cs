@@ -72,13 +72,21 @@ public enum ItemType
 /// Once made it moves, draws, flies to the player when collected and deletes itself off screen by itself; what picking it up does
 /// is the script's, through <see cref="Events.ItemGet"/>.
 /// </summary>
+/// <example>
+/// <code>
+/// Item? life = Item.CreateA1(ItemType.OneUp, Boss.X, Boss.Y, score: 1000);
+/// yield return Wait.Frames(120);
+/// life?.MoveToPlayer();
+/// if (Player.Current is { } player) Item.CollectInCircle(player.X, player.Y, 100);
+/// </code>
+/// </example>
 public sealed partial class Item : StgObject
 {
     private Item(int handle) : base(handle) { }
 
     internal static Item FromHandle(int handle) => new(handle);
 
-    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#UserItemData</c> format, see "Shot and item sheets" in docs/scripting/engine.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
+    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#UserItemData</c> format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
     public static bool LoadItemData(string path) => Stg_LoadItemData(path) != 0;
 
     /// <summary>CreateItemA1: makes a built-in item worth <paramref name="score"/> at (<paramref name="x"/>, <paramref name="y"/>); null at the item cap. <see cref="ItemType.Bonus"/> and <see cref="ItemType.ScoreText"/> come out as plain custom items: use <see cref="CreateScore"/> for a score number.</summary>

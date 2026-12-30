@@ -10,6 +10,19 @@ An enemy, created and driven by the stage. It has no behaviour of its own beyond
 what happens when it dies are up to the script. An enemy has no hitbox at all until enemy:collider{...} attaches one, and its life
 starts at 0 - set it after create().
 
+```lua
+local fairy = Enemy.create()
+fairy:setTexture(script.directory() .. "fairy.png")
+fairy:setSourceRect(Types.rect(0, 0, 32, 32))
+fairy:setDestCenter()
+fairy.x, fairy.y = 192, -16
+fairy.life = 30
+fairy:collider { both = Collider.circle(16) }
+fairy:moveToAtSpeed(192, 100, 2)
+Flow.await(fairy.defeated)
+fairy:delete()   -- an enemy stays until its script deletes it
+```
+
 ## Functions
 
 - `Enemy.fromHandle(handle: number): Enemy` - The enemy behind an object handle (one an event or a native call gave you).

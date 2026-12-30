@@ -10,6 +10,13 @@ Items: what the player picks up - power, points, extra lives, bombs, and items o
 and driven by the stage; the script hears about it through the item events (Events.itemGet, itemCollect, itemCancel). The built-in
 kinds are Enums.ItemType; a User item shows a picture of an item data sheet (Item.loadData).
 
+```lua
+local life = Item.create(Item.Type.OneUp, boss.x, boss.y, 1000)
+task.wait(120)
+if life then life:moveToPlayer() end   -- nil: the stage holds no more items
+Item.collectInCircle(player.x, player.y, 100)
+```
+
 ## Functions
 
 - `Item.fromHandle(handle: number): Item` - The item behind an object handle (one an event or a native call gave you).

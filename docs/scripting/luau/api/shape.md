@@ -13,6 +13,8 @@ and `stack` copies of each, each `stackSpeed` faster.
 Shape.ring{ n = 24 }   Shape.spread{ n = 5, arc = 60 }   Shape.ring{ n = 12, stack = 3, stackSpeed = 0.5, radius = 16 }
 ```
 
+Errors: an `n` or `stack` that is not a whole number of at least 1 raises an error.
+
 ## Functions
 
 - `Shape.single(options: Options?): Shape` - One bullet (the default), turned by `angle`.

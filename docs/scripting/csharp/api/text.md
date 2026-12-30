@@ -12,6 +12,18 @@ public sealed class Text : DanmakufuObject, IObject2D
 
 Text drawn on screen (the old `ObjText_*` functions): `new Text { Content = "Spell Card", FontSize = 24 }`. Its look is set by the `Font...` properties, its layout by [`MaxWidth`](#text-maxwidth), the pitches and the alignments; [`TotalWidth`](#text-totalwidth) and [`TotalHeight`](#text-totalheight) measure the result. It draws its letters, so it has no `SetTexture`; [`DanmakufuObject.SetShader`](danmakufuobject.md#danmakufuobject-setshader) works.
 
+**Example:**
+
+```csharp
+var score = new Text { Content = "1000", FontSize = 20, Position = new(320, 40), DrawLayer = Layers.Default.Hud };
+score.FontColorTop = new Rgb(255, 255, 255);
+score.FontColorBottom = new Rgb(128, 128, 255);
+score.FontBorderType = TextBorderType.Full;
+score.FontBorderWidth = 2;
+score.FontBorderColor = new Rgb(0, 0, 64);
+int width = score.TotalWidth;   // measured now, before it is drawn
+```
+
 ## Constructors
 
 <a id="text-text"></a>

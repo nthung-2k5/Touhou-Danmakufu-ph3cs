@@ -14,6 +14,15 @@ The engine's own HUD, a port of script/default_system/Default_System.txt. It has
 
 Everything is drawn with ordinary render objects on named draw layers ([`Layers`](layers.md)): the panel in background space (screen coordinates), the boss part in frame space (inside the stage frame, frame-local coordinates).
 
+**Example:**
+
+```csharp
+public sealed class QuietHud : DefaultHud
+{
+    protected override void OnSpellGained(long bonus) { }   // no "Spell card bonus" text
+}
+```
+
 ## Constructors
 
 <a id="defaulthud-defaulthud"></a>

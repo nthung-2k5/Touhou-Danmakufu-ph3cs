@@ -23,6 +23,7 @@ public abstract class Scene<T> : DanmakufuScript
     public bool HasResult { get; private set; }
 
     /// <summary>What <see cref="Play"/> returned. Throws if it has not (yet).</summary>
+    /// <exception cref="InvalidOperationException">The scene has no result: it has not ended, or was closed.</exception>
     public T Result => HasResult ? _result : throw new InvalidOperationException($"The scene {GetType().Name} has no result: it has not finished.");
 
     /// <summary>The scene: what it does, and what it ends with.</summary>
@@ -39,6 +40,16 @@ public abstract class Scene<T> : DanmakufuScript
 }
 
 /// <summary>A scene that is running (<see cref="DanmakufuScript.StartScene{T}"/>): await it for its result, ask it, or close it.</summary>
+/// <example>
+/// <code>
+/// SceneRun&lt;StageResult&gt; ending = StartScene(new Ending());
+/// while (!ending.IsDone)
+/// {
+///     if (Actions.Cancel.IsPressed) ending.Close();   // it then has no result
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public sealed class SceneRun<T>
 {
     private readonly TaskManager _tasks;

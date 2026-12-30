@@ -84,6 +84,16 @@ public enum CullMode
 /// <c>CullingMode</c>) are only on the objects drawn in 3D.
 /// </para>
 /// </summary>
+/// <example>
+/// <code>
+/// var title = new Sprite2D { Position = new(320, 120), DrawLayer = Layers.Default.Menu, Alpha = 0 };
+/// title.SetTexture(ScriptDirectory + "title.png");
+/// title.SetDestCenter();
+/// yield return title.TweenAlpha(255, 30);
+/// title.Delete();
+/// </code>
+/// </example>
+/// <remarks>Only usable on the engine's thread. The script owns the object: it stays until <see cref="Delete"/> (or <c>using</c>) or the end of the scope it was made in (the stage, the package or its HUD). Calls on a deleted object do nothing.</remarks>
 public abstract partial class DanmakufuObject : ITaskOwner, IDisposable
 {
     /// <summary>The engine's number for the object (the old object ID).</summary>

@@ -33,6 +33,7 @@ namespace Danmakufu.Host;
 /// </para>
 /// A DanmakuTask runs once: running it a second time throws.
 /// </summary>
+/// <remarks>Only for the engine's own waits: a <c>DanmakuTask</c> cannot await a <see cref="System.Threading.Tasks.Task"/>, and must not be used from another thread.</remarks>
 [AsyncMethodBuilder(typeof(DanmakuTaskBuilder))]
 public class DanmakuTask : IEnumerable<Yield>
 {
@@ -119,6 +120,7 @@ public class DanmakuTask : IEnumerable<Yield>
     }
 
     /// <summary>Runs it as an iterator routine (what <c>AddTask</c> and <c>yield return</c> do with it). Throws if it already ran.</summary>
+    /// <exception cref="InvalidOperationException">The task has run before: it runs once.</exception>
     public IEnumerator<Yield> GetEnumerator()
     {
         if (_started) throw new InvalidOperationException("A DanmakuTask runs once: call its method again for another run.");

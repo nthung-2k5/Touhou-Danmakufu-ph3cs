@@ -52,6 +52,10 @@ public T? Value { get; }
 
 The answer. Throws an `InvalidOperationException` if there is none, rather than giving a made-up default.
 
+**Throws:**
+
+- `InvalidOperationException`: No result was set.
+
 ## Methods
 
 <a id="result-1-set"></a>

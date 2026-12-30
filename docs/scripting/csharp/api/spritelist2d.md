@@ -12,6 +12,23 @@ public sealed class SpriteList2D : QuadObject, IObject2D
 
 Many 2D quads of one texture drawn in one go (the old `ObjSpriteList2D_*` functions): set the position, angle, scale and colour (the members of [`DanmakufuObject`](danmakufuobject.md)) and the rectangles, call [`AddVertex`](#spritelist2d-addvertex) to add a quad there, repeat, then [`CloseVertex`](#spritelist2d-closevertex) if you like.
 
+**Example:**
+
+```csharp
+var stars = new SpriteList2D { DrawLayer = Layers.Default.Background, AutoClearVertices = true };
+stars.SetTexture(ScriptDirectory + "star.png");
+stars.SetDestCenter();
+while (true)
+{
+    for (int i = 0; i < 100; i++)
+    {
+        stars.Position = new(i * 37 % 384, (i * 53 + Stage.CurrentFrame) % 448);
+        stars.AddVertex();   // a quad as the object is set now
+    }
+    yield return Wait.Frame;
+}
+```
+
 ## Constructors
 
 <a id="spritelist2d-spritelist2d"></a>

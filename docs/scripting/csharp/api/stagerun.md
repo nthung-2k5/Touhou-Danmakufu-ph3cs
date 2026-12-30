@@ -14,6 +14,18 @@ One stage being played: a script together with the stage framework around it (de
 
 The framework state is process-wide, so only one stage can run at a time.
 
+**Example:**
+
+```csharp
+StageRun run = StartStage(new StageOne(), holdWhenOver: true);
+while (!run.IsFinished)
+{
+    if (run.IsHeld && !run.Continue(lives: 2)) run.Close();   // out of lives: go on, or leave
+    yield return Wait.Frame;
+}
+if (run.Result == StageResult.Cleared) StartStage(new StageTwo(), carry: run.EndState);
+```
+
 ## Fields
 
 <a id="stagerun-enddelayframes"></a>
@@ -47,6 +59,10 @@ public StageState EndState { get; }
 ```
 
 What the stage ended with (score, lives, bombs, power ...), to carry into the next one: `StartStage(next, carry: run.EndState)`. It stays after the stage is torn down. Throws an `InvalidOperationException` while the stage still goes on.
+
+**Throws:**
+
+- `InvalidOperationException`: The stage has not ended yet.
 
 <a id="stagerun-isfinished"></a>
 

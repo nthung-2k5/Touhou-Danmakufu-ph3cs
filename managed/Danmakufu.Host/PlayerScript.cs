@@ -5,6 +5,37 @@ namespace Danmakufu.Host;
 /// pose, shots, bombs, effects. Mark the subclass with <see cref="ScriptAttribute"/> (<see cref="ScriptType.Player"/>) so the
 /// player-select screen lists it; the stage loads the chosen one next to the stage script.
 /// </summary>
+/// <example>
+/// <code>
+/// [Script(ScriptType.Player, Id = "me", Title = "Me", Text = "A player of its own", ReplayName = "Me")]
+/// public sealed class Me : PlayerScript
+/// {
+///     public override void Create()
+///     {
+///         Player = Player.Create();
+///         Player.SetTexture(StageFramework.DefaultSystemDirectory + "Me.png");
+///         Player.SetSourceRect(new RectF(0, 0, 32, 48));
+///         Player.SetDestCenter();
+///         Player.WalkSpeed = (4, 1.6);
+///         Player.Collider(Collider.Circle(1), graze: 20);
+///     }
+///
+///     public override void Run(TaskManager tasks)
+///     {
+///         tasks.Add(Fire());
+///     }
+///
+///     private IEnumerable&lt;Yield&gt; Fire()
+///     {
+///         while (true)
+///         {
+///             if (Actions.Shot.IsDown &amp;&amp; Player.CanShoot) Shot.CreatePlayerShot(Player.X, Player.Y, 15, 270, 3, 1, 1);
+///             yield return Wait.Frames(5);
+///         }
+///     }
+/// }
+/// </code>
+/// </example>
 public abstract class PlayerScript
 {
     /// <summary>The player object; valid after <see cref="Create"/>.</summary>
@@ -36,6 +67,11 @@ public abstract class PlayerScript
 /// <summary>Which player script a stage uses: the DLL (relative to the executable) and the class inside it.</summary>
 /// <param name="AssemblyPath">The player script's DLL, relative to the executable.</param>
 /// <param name="TypeName">The full name of the <see cref="PlayerScript"/> class in it.</param>
+/// <example>
+/// <code>
+/// var choice = new PlayerChoice("script/MyGame/MyGame.dll", "MyGame.Me");
+/// </code>
+/// </example>
 public sealed record PlayerChoice(string AssemblyPath, string TypeName)
 {
     /// <summary>The player a stage gets when none was chosen (the original's Default_Player_Rumia).</summary>

@@ -5,6 +5,13 @@ namespace Danmakufu.Host;
 /// The package's replay screens: picking a saved replay to watch (ExRumia_Package_ReplaySelectScene.txt) and saving the
 /// run that just ended (Default_ReplaySaveScene.txt) - choosing a slot, then entering a name on a character grid.
 /// </summary>
+/// <example>
+/// <code>
+/// ReplayFile? picked = null;
+/// yield return ReplayScenes.Select(new ReplayStore("MyGame"), ScriptDirectory + "menu.png", file =&gt; picked = file);
+/// if (picked != null) StartStage(new StageOne(), picked.Stages[0]);
+/// </code>
+/// </example>
 public static class ReplayScenes
 {
     // ----------------------------------------------------------------------------------------------------------------

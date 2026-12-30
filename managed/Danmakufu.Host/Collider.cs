@@ -94,6 +94,7 @@ public sealed partial class Player
     /// The player's hit circle and the graze ring <paramref name="graze"/> pixels beyond it, attached once (they replace the ones there
     /// were). <c>Collider(Collider.Circle(1), graze: 20)</c>.
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="hitbox"/> is not a circle.</exception>
     public void Collider(Collider hitbox, float graze)
     {
         if (hitbox.Kind != Host.Collider.ShapeKind.Circle) throw new ArgumentException("A player's hitbox is a circle.", nameof(hitbox));

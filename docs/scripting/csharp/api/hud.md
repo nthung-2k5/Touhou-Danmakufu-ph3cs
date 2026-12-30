@@ -14,6 +14,20 @@ The heads-up display of a package: one HUD that stays on screen while the packag
 
 What a HUD makes in the methods below belongs to it: no stage's end takes it away. Make objects in [`Create`](#hud-create), not in a constructor or a field initializer. A HUD only shows: changing the stage from it, or using the stage's random numbers, would make replays drift.
 
+**Example:**
+
+```csharp
+public sealed class SmallHud : Hud
+{
+    private Text? _score;
+
+    protected override void Create() =>
+        _score = new Text { FontSize = 18, Position = new(440, 40), DrawLayer = Layers.Default.PanelText };
+
+    protected override void Update(HudState state) => _score!.Content = state.Score.ToString("N0");
+}
+```
+
 ## Constructors
 
 <a id="hud-hud"></a>
@@ -57,6 +71,10 @@ protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = nul
 ```
 
 Adds a task to the HUD's own, which go on from stage to stage; it starts at once, as [`DanmakufuScript.AddTask`](danmakufuscript.md#danmakufuscript-addtask). Also when a stage's event adds it, what it makes belongs to the HUD.
+
+**Throws:**
+
+- `InvalidOperationException`: Called in the HUD's constructor; add tasks from [`Create`](#hud-create) on.
 
 <a id="hud-create"></a>
 

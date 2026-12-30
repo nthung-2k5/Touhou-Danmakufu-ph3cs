@@ -2,6 +2,8 @@
 -- How a bullet moves, as a value: built once, fired as often as you like (Shot.fire, obj:emit). It starts as `linear` or `accel` and
 -- may change later with `:after(frames, ...)`, counting from when the bullet is fired. Any number may be an Rng.range.
 --   Motion.accel{ speed = 5, angle = 90, accel = -0.08, max = 0 }:after(60, Motion.linear{ speed = 5, angle = 135 })
+--
+-- Errors: a speed or angle that is neither a number nor a range raises an error; so does a motion with changes given to :after.
 local Rng = require("@std/rng")
 
 export type Num = number | Rng.Range

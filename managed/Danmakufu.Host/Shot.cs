@@ -40,6 +40,11 @@ public enum ShotDeleteType
 /// <param name="AngularVelocityMin">Its spin range, low end, in degrees a frame.</param>
 /// <param name="AngularVelocityMax">Its spin range, high end.</param>
 /// <param name="HitCircles">Its hit circles, from its centre.</param>
+/// <example>
+/// <code>
+/// if (Shot.DataInfo(DS.BALL_S_RED) is { } info) Console.WriteLine($"{info.FrameCount} frames, {info.HitCircles.Length} hit circles");
+/// </code>
+/// </example>
 public sealed record ShotDataInfo(
     (int Left, int Top, int Right, int Bottom) SourceRect,
     BlendMode Blend,
@@ -70,6 +75,16 @@ public enum ShotDeleteEffect
 /// <see cref="Fire(float, float, BulletStyle, Motion, Shape, ShotOwner)"/> or <see cref="FireOne"/>; the static members also find,
 /// count and delete shots.
 /// </summary>
+/// <example>
+/// <code>
+/// Shot[] ring = Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, Motion.Linear(speed: 3), Shape.Ring(24));
+/// Shot aimed = Shot.FireOne(Boss.X, Boss.Y, DS.BALL_M_RED, Motion.Linear(speed: 4, aim: true));
+/// yield return Wait.Frames(60);
+/// foreach (Shot bullet in ring) bullet.FadeDelete();   // a deleted one ignores it
+/// if (!aimed.IsDeleted) aimed.Speed = 1;
+/// </code>
+/// </example>
+/// <remarks>A stage holds at most 10000 shots. A pattern fired at a full stage gives the shots that fit; <see cref="FireOne"/> then returns one that is already deleted, never null.</remarks>
 public sealed partial class Shot : StgObject
 {
     private Shot(int handle) : base(handle) { }
@@ -107,7 +122,7 @@ public sealed partial class Shot : StgObject
     internal static Shot FromHandle(int handle) => new(handle);
 
     /// <summary>
-    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#UserShotData</c> format, see "Shot and item sheets" in docs/scripting/engine.md) that enemy shot graphics come from. Load one before
+    /// LoadEnemyShotData: loads a shot-data sheet (the classic <c>#UserShotData</c> format, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before
     /// firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet (<see cref="DS"/>). False if
     /// it could not be read.
     /// </summary>

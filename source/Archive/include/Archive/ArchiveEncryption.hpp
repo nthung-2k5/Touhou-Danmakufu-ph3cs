@@ -30,11 +30,11 @@ void generateNonce(Span<byte, ARCHIVE_NONCE_SIZE> nonce);
 // Fill salt with ARCHIVE_SALT_SIZE random bytes.
 void generateSalt(Span<byte, ARCHIVE_SALT_SIZE> salt);
 
-// Encrypt srcLen bytes of src into dst using ChaCha20-Poly1305.
+// Encrypt srcLen bytes of src into dst using XSalsa20-Poly1305.
 // dst must be at least srcLen + ARCHIVE_MAC_SIZE bytes.
 bool encrypt(Span<byte> dst, ReadOnlySpan<byte> src, ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> key);
 
-// Decrypt srcLen bytes of src into dst using ChaCha20-Poly1305.
+// Decrypt srcLen bytes of src into dst using XSalsa20-Poly1305.
 // dst must be at least srcLen - ARCHIVE_MAC_SIZE bytes.
 // Returns false if authentication tag verification fails.
 bool decrypt(Span<byte> dst, ReadOnlySpan<byte> src, ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> key);

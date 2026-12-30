@@ -12,6 +12,14 @@ public static class ReplayScenes
 
 The package's replay screens: picking a saved replay to watch (ExRumia_Package_ReplaySelectScene.txt) and saving the run that just ended (Default_ReplaySaveScene.txt) - choosing a slot, then entering a name on a character grid.
 
+**Example:**
+
+```csharp
+ReplayFile? picked = null;
+yield return ReplayScenes.Select(new ReplayStore("MyGame"), ScriptDirectory + "menu.png", file => picked = file);
+if (picked != null) StartStage(new StageOne(), picked.Stages[0]);
+```
+
 ## Methods
 
 <a id="replayscenes-save"></a>

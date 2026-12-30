@@ -12,6 +12,14 @@ public sealed class Sprite3D : QuadObject, IObject3D
 
 A rectangle of a picture drawn in the 3D scene, optionally always facing the camera (the old `ObjSprite3D_*` functions).
 
+**Example:**
+
+```csharp
+var ground = new Sprite3D { DrawLayer = Layers.Default.Background, Angle = new(90, 0, 0), ZWrite = true };
+ground.SetTexture(ScriptDirectory + "grass.png");
+ground.SetSourceDestRect(new RectF(-512, -512, 1024, 1024));
+```
+
 ## Constructors
 
 <a id="sprite3d-sprite3d"></a>

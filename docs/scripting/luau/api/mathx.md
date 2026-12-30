@@ -10,6 +10,12 @@ The maths of the old script language that Luau's own math library does not have:
 interpolation, a few special functions and a random generator that replays do not depend on. Angles are in degrees (the old
 language's convention); the functions that also exist for radians have a `Rad` twin. A lerp type is an Enums.LerpType.
 
+```lua
+local angle = Mathx.angleBetween(boss.x, boss.y, player.x, player.y)
+local turn = Mathx.angularDistance(boss.directionAngle, angle)   -- the short way round
+boss.directionAngle = Mathx.normalizeAngle(boss.directionAngle + turn * 0.1)
+```
+
 ## Functions
 
 - `Mathx.normalizeAngle(angle: number): number` - NormalizeAngle: the angle in [0, 360).

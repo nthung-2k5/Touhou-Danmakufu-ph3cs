@@ -12,6 +12,13 @@ public static class DefaultEffects
 
 Port of script/default_system/Default_Effect.txt - the effects stage scripts commonly use.
 
+**Example:**
+
+```csharp
+AddTask(DefaultEffects.ExplosionA(Boss.X, Boss.Y, dAlpha: 8, dScale: 0.1f));
+Boss.Delete();
+```
+
 ## Methods
 
 <a id="defaulteffects-explosiona"></a>

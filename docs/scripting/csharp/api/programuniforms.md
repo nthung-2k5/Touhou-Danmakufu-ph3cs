@@ -10,7 +10,7 @@ public sealed class ProgramUniforms : IEnumerable<(string, double[])>
 
 **Class** · implements `IEnumerable<(string, double[])>`
 
-The batch uniforms of one fire, by name: `new() { { "amplitude", 40 }, { "direction", 1, 0 }, { "mirrored", true } }`.
+The batch uniforms of one fire, by name: `new() { { "amplitude", 40.0 }, { "direction", 1, 0 }, { "mirrored", true } }`.
 
 ## Constructors
 

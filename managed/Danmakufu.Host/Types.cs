@@ -52,6 +52,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
     /// A colour from text: "#RRGGBB" or the short "#RGB" (each digit doubled, "#f80" is "#ff8800"); the '#' may be left out, the case
     /// of the letters does not matter. Throws <see cref="FormatException"/> for anything else.
     /// </summary>
+    /// <exception cref="FormatException"><paramref name="hex"/> is not a colour.</exception>
     public static Rgb Parse(string hex) =>
         TryParse(hex, out Rgb color) ? color : throw new FormatException($"\"{hex}\" is not a colour (#RGB or #RRGGBB).");
 
@@ -155,6 +156,7 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A)
     /// A colour from text: "#RRGGBBAA", "#RRGGBB" (opaque), or the short "#RGBA" and "#RGB"; the '#' may be left out, the case of the
     /// letters does not matter. Throws <see cref="FormatException"/> for anything else.
     /// </summary>
+    /// <exception cref="FormatException"><paramref name="hex"/> is not a colour.</exception>
     public static Rgba Parse(string hex) =>
         TryParse(hex, out Rgba color) ? color : throw new FormatException($"\"{hex}\" is not a colour (#RGB, #RGBA, #RRGGBB or #RRGGBBAA).");
 
@@ -235,6 +237,11 @@ file static class Hex
 /// <param name="Y">Top edge.</param>
 /// <param name="Width">Width.</param>
 /// <param name="Height">Height.</param>
+/// <example>
+/// <code>
+/// var cell = new RectF(64, 0, 32, 48);   // x, y, width and height, not right and bottom
+/// </code>
+/// </example>
 public readonly record struct RectF(float X, float Y, float Width, float Height)
 {
     /// <summary>The old script API's rect convention: left, top, right, bottom (the new one is x, y, width, height).</summary>

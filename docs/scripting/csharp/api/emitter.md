@@ -12,6 +12,15 @@ public sealed class Emitter
 
 Fires a description from an object on its own, natively: see [`StgObject.Emit`](stgobject.md#stgobject-emit).
 
+**Example:**
+
+```csharp
+Shot ball = Shot.FireOne(Boss.X, Boss.Y, DS.BALL_L_RED, Motion.Linear(2, 90));
+Emitter trail = ball.Emit(DS.BALL_S_RED, Motion.Linear(speed: Rng.Range(0.5, 1.5), angle: Rng.Angle()), every: 3);
+yield return Wait.Frames(120);
+trail.Stop();   // the ball flies on
+```
+
 ## Properties
 
 <a id="emitter-done"></a>

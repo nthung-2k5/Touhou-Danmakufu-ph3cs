@@ -255,6 +255,11 @@ DNH_INTEROP_API void Dnh_System_SetUnfocusedProcessing(int32_t enable);
 // The name the game's saves go under (data/<name>/), from the folder of the script that was started: copies up to `capacity` bytes of
 // it (UTF-8, no zero at the end) into out; returns how many.
 DNH_INTEROP_API int32_t Dnh_System_CopyGameName(uint8_t *out, int32_t capacity);
+// How many bytes argument `index` (from 0) of those after "--" on the engine's command line has; -1 if there is no such argument, -2 from
+// a stage, whose replay would not know it.
+DNH_INTEROP_API int32_t Dnh_System_GetArgumentLength(int32_t index);
+// Copies up to `capacity` bytes of it (UTF-8, no zero at the end) into out; returns how many, 0 where there is no length.
+DNH_INTEROP_API int32_t Dnh_System_CopyArgument(int32_t index, uint8_t *out, int32_t capacity);
 
 // ---- input ----
 // GetKeyState: the state (0 free, 1 push, 2 pull, 3 hold) of a keyboard key, by scancode (the USB HID usage: A is 4, Space 44, Left Ctrl

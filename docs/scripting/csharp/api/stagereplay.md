@@ -12,6 +12,15 @@ public sealed class StageReplay
 
 What it takes to replay one stage: the random seed it started with and the keys (arrows, shot, bomb, slow move, user 1/2) held on every one of its frames. A stage is deterministic given those two, so playing them back reproduces the stage exactly. Pass an empty one to [`DanmakufuScript.StartStage`](danmakufuscript.md#danmakufuscript-startstage) to record, or a loaded one to play it back.
 
+**Example:**
+
+```csharp
+var recording = new StageReplay();
+StageRun run = StartStage(new StageOne(), recording);
+await run;
+StageRun again = StartStage(new StageOne(), recording);   // it has been recorded, so this plays it back
+```
+
 ## Constructors
 
 <a id="stagereplay-stagereplay"></a>

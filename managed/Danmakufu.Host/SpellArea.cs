@@ -6,6 +6,21 @@ namespace Danmakufu.Host;
 /// A player bomb's damage area (the old <c>ObjSpell</c>): invisible; hurts enemies it overlaps and, unless told otherwise,
 /// erases the enemy shots there. The circle has to be set again every frame. Draw the bomb's looks with ordinary objects.
 /// </summary>
+/// <example>
+/// <code>
+/// if (SpellArea.Create() is { } blast &amp;&amp; Player.Current is { } player)
+/// {
+///     blast.Damage = 8;
+///     blast.EraseShot = true;
+///     for (int frame = 0; frame &lt; 60; frame++)
+///     {
+///         blast.SetCircle(player.X, player.Y, frame * 4);   // the shape holds for one frame
+///         yield return Wait.Frame;
+///     }
+///     blast.Delete();
+/// }
+/// </code>
+/// </example>
 public sealed partial class SpellArea : StgObject
 {
     private SpellArea(int handle) : base(handle) { }

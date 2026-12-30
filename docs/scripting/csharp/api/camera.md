@@ -12,6 +12,18 @@ public static class Camera
 
 The 3D camera 3D objects of the world layer are seen through (the old `SetCameraFocusX/Y/Z`, `SetCameraRadius`, `SetCameraElevationAngle` and `SetCameraAzimuthAngle`): it orbits [`Focus`](#camera-focus) at [`Radius`](#camera-radius). The stage puts it back to its defaults when it ends. See [`Camera2D`](camera2d.md) for the camera of the 2D playfield.
 
+**Example:**
+
+```csharp
+Camera.Set(focus: new(0, 0, 0), radius: 400, elevationDegrees: 30, azimuthDegrees: -90);
+Camera.SetPerspectiveClip(10, 3000);
+while (true)
+{
+    Camera.AzimuthAngle += 0.2f;   // around the focus
+    yield return Wait.Frame;
+}
+```
+
 ## Properties
 
 <a id="camera-azimuthangle"></a>

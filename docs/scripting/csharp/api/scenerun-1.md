@@ -12,6 +12,17 @@ public sealed class SceneRun<T>
 
 A scene that is running ([`DanmakufuScript.StartScene`](danmakufuscript.md#danmakufuscript-startscene)): await it for its result, ask it, or close it.
 
+**Example:**
+
+```csharp
+SceneRun<StageResult> ending = StartScene(new Ending());
+while (!ending.IsDone)
+{
+    if (Actions.Cancel.IsPressed) ending.Close();   // it then has no result
+    yield return Wait.Frame;
+}
+```
+
 ## Properties
 
 <a id="scenerun-1-done"></a>

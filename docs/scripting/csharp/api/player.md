@@ -12,6 +12,17 @@ public sealed class Player : StgSpriteObject
 
 The stage's one player object (the old `ObjPlayer_*` and `GetPlayer*` functions). It is a stage object like [`Shot`](shot.md), not a [`DanmakufuObject`](danmakufuobject.md). It moves by itself with the arrow keys, slowly while [`VirtualKey.SlowMove`](virtualkey.md#virtualkey-slowmove) is held; firing and bombing are the player script's: read [`Actions.Shot`](actions.md#actions-shot) and [`Actions.Bomb`](actions.md#actions-bomb) and make shots with [`Shot.CreatePlayerShot`](shot.md#shot-createplayershot) (or a [`BurstFire`](burstfire.md)).
 
+**Example:**
+
+```csharp
+if (Player.Current is { } player)
+{
+    player.SetInvincibilityFrame(180);
+    player.Spell += 1;
+    if (player.State == PlayerState.Normal) Shot.FireOne(player.X, 0, DS.BALL_M_RED, Motion.Linear(2, 90));
+}
+```
+
 ## Properties
 
 <a id="player-canbomb"></a>
@@ -165,6 +176,10 @@ public void Collider(Collider hitbox, float graze)
 ```
 
 The player's hit circle and the graze ring `graze` pixels beyond it, attached once (they replace the ones there were). `Collider(Collider.Circle(1), graze: 20)`.
+
+**Throws:**
+
+- `ArgumentException`: `hitbox` is not a circle.
 
 <a id="player-create"></a>
 

@@ -12,6 +12,8 @@ public sealed class ScriptLoadContext : AssemblyLoadContext
 
 A collectible `AssemblyLoadContext` per loaded script DLL - lets an individual script be unloaded ([`Retire`](#scriptloadcontext-retire): `AssemblyLoadContext.Unload` + drop every reference + a GC pass) without restarting the whole CoreCLR host - the managed counterpart of the old engine's per-script `script_machine` lifecycle. Assemblies are loaded from a copy of their bytes, never from the file, so rebuilding a script while the engine runs does not hit a locked file - that is what makes hot reload possible on Windows.
 
+Only used on the engine's thread, from [`HostEntry`](hostentry.md). It is collectible: an assembly stays loaded for as long as anything still refers to it.
+
 ## Constructors
 
 <a id="scriptloadcontext-scriptloadcontext"></a>

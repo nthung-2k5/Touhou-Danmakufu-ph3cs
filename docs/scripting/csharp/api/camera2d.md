@@ -12,6 +12,14 @@ public static class Camera2D
 
 The camera of the 2D playfield (the old `Set2DCamera...`): it looks at a point of the stage frame, turns and scales, and moves everything drawn on the frame's draw layers that follow the camera ([`Layers.Describe`](layers.md#layers-describe)); the rest, like the HUD, stays put. It starts again with every stage: looking at the middle of the frame, not turned, at ratio 1.
 
+**Example:**
+
+```csharp
+Camera2D.Ratio = new(1.5f, 1.5f);   // closer
+yield return Wait.Frames(60);
+Camera2D.Reset();
+```
+
 ## Properties
 
 <a id="camera2d-anglez"></a>

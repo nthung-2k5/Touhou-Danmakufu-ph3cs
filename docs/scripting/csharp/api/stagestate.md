@@ -12,6 +12,12 @@ public sealed record StageState : IEquatable<StageState>
 
 What a stage hands on to the next one: the stage's numbers and its player's. A package gets it from [`StageRun.EndState`](stagerun.md#stagerun-endstate) and gives it to [`DanmakufuScript.StartStage`](danmakufuscript.md#danmakufuscript-startstage) as `carry`. Change some of it with `with` (`run.EndState with { Life = 3 }`), or make one from nothing, for a practice mode: what is not set is what a stage starts with when nothing is carried over.
 
+**Example:**
+
+```csharp
+StageRun run = StartStage(new StageOne(), carry: new StageState { Life = 5, Spell = 2, Power = 3 });
+```
+
 ## Constructors
 
 <a id="stagestate-stagestate"></a>

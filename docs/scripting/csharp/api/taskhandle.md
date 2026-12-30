@@ -36,6 +36,10 @@ public static TaskHandle Current { get; }
 
 The task running now (inside `Wait.All` or `Wait.Any`, the branch running now, which ends with the wait). Throws outside a task.
 
+**Throws:**
+
+- `InvalidOperationException`: No task is running.
+
 <a id="taskhandle-isdone"></a>
 
 ### IsDone

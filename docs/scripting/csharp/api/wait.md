@@ -12,6 +12,15 @@ public static class Wait
 
 The common waits, as ready-made [`Yield`](yield.md) values.
 
+**Example:**
+
+```csharp
+yield return Wait.Frame;                                  // until the next frame
+yield return Wait.Frames(60);                             // 60 frames
+yield return Wait.Until(() => Boss.Life < 500);           // until it holds, asked once a frame
+yield return Wait.Any(Boss.Defeated, Wait.Frames(600));   // whichever comes first
+```
+
 ## Properties
 
 <a id="wait-frame"></a>
@@ -46,6 +55,10 @@ public static Yield Any(params ReadOnlySpan<Yield> branches)
 
 Runs the branches side by side and resumes as soon as one of them ends; the others are stopped right then, running their `using` and `finally` blocks: `yield return Wait.Any(Attack(), Wait.Until(() => boss.Life <= 0), Wait.Frames(600));`. If two would end in the same frame, the one listed first wins, and the branches after the winner do not run that frame (one that had not started never does). Pass a [`Result<T>`](result-1.md) first to learn which one won.
 
+**Throws:**
+
+- `ArgumentException`: There are no branches.
+
 <a id="wait-any-2"></a>
 
 ### Any
@@ -55,6 +68,10 @@ public static Yield Any(Result<int> winner, params ReadOnlySpan<Yield> branches)
 ```
 
 Like Any without it, and leaves the position of the branch that ended (0 is the first) in `winner`.
+
+**Throws:**
+
+- `ArgumentException`: There are no branches.
 
 <a id="wait-frames"></a>
 

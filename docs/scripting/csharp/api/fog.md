@@ -12,6 +12,14 @@ public static class Fog
 
 Linear fog for 3D objects: the colour fades in between `start` and `end` (the old `SetFogParam`).
 
+**Example:**
+
+```csharp
+Fog.Set(start: 400, end: 1500, red: 16, green: 16, blue: 48);
+yield return Wait.Frames(600);
+Fog.Disable();
+```
+
 ## Methods
 
 <a id="fog-disable"></a>

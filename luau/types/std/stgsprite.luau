@@ -1,6 +1,10 @@
 --!strict
 -- A stage object drawn as a sprite of its own picture: an enemy or the player (shots and items take theirs from a shot or item sheet).
 -- Give it a texture and its rectangles, or let a sprite animation file pick them (animate).
+--
+--     boss:setTexture(script.directory() .. "boss.png")
+--     boss:setSourceRect(Types.rect(0, 0, 64, 64))
+--     boss:setDestCenter()
 local StgObject = require("@std/stgobject")
 local Types = require("@std/types")
 

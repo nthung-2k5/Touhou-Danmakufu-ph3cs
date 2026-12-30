@@ -23,6 +23,17 @@ public enum StageResult
 /// <c>InitializeStageScene</c> / <c>StartStageScene</c> / <c>GetStageSceneState</c>).
 /// </summary>
 /// <remarks>The framework state is process-wide, so only one stage can run at a time.</remarks>
+/// <example>
+/// <code>
+/// StageRun run = StartStage(new StageOne(), holdWhenOver: true);
+/// while (!run.IsFinished)
+/// {
+///     if (run.IsHeld &amp;&amp; !run.Continue(lives: 2)) run.Close();   // out of lives: go on, or leave
+///     yield return Wait.Frame;
+/// }
+/// if (run.Result == StageResult.Cleared) StartStage(new StageTwo(), carry: run.EndState);
+/// </code>
+/// </example>
 public sealed class StageRun
 {
     /// <summary>Frames the stage stays up after the script itself has finished (the original's <c>loop(300){yield;}</c>).</summary>
@@ -52,6 +63,7 @@ public sealed class StageRun
     /// What the stage ended with (score, lives, bombs, power ...), to carry into the next one: <c>StartStage(next, carry: run.EndState)</c>.
     /// It stays after the stage is torn down. Throws an <see cref="InvalidOperationException"/> while the stage still goes on.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The stage has not ended yet.</exception>
     public StageState EndState =>
         _endState ?? throw new InvalidOperationException("The stage has not ended yet: it has no end state.");
 

@@ -8,6 +8,15 @@
 
 Stage-wide queries: the playfield rectangle, the score counters and the replay-safe random generator.
 
+```lua
+local angle = Stage.rand(0, 360)   -- the only random numbers a replay repeats
+Stage.shake(4, 4)
+Stage.addScore(1000)
+Stage.startSlow(30)   -- half speed
+task.wait(60)
+Stage.stopSlow()
+```
+
 ## Functions
 
 - `Stage.frame(): Types.Rect` - The playfield (the STG frame) in screen pixels, as a rectangle {x, y, width, height}.

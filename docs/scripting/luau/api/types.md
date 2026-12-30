@@ -8,6 +8,12 @@
 
 Plain value helpers: rectangles, colours and 3D vectors are tables with named fields.
 
+```lua
+sprite.position = Types.vec2(192, 224)
+sprite.color = Types.rgb(255, 128, 64)
+sprite.sourceRect = Types.rect(0, 0, 32, 32)   -- x, y, width, height
+```
+
 ## Functions
 
 - `Types.rect(x: number, y: number, width: number, height: number): Rect` - A rectangle {x, y, width, height}.

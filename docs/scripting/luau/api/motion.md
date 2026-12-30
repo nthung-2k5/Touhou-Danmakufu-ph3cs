@@ -13,6 +13,8 @@ may change later with `:after(frames, ...)`, counting from when the bullet is fi
 Motion.accel{ speed = 5, angle = 90, accel = -0.08, max = 0 }:after(60, Motion.linear{ speed = 5, angle = 135 })
 ```
 
+Errors: a speed or angle that is neither a number nor a range raises an error; so does a motion with changes given to :after.
+
 ## Functions
 
 - `Motion.linear(options: Options): Motion` - Straight on at `speed` toward `angle` (degrees, 0 = right, clockwise).

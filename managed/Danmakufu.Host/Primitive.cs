@@ -136,6 +136,14 @@ public abstract partial class PrimitiveBase : TexturedObject
 }
 
 /// <summary>A shape of vertices drawn in 2D (<c>ObjPrim2D</c>).</summary>
+/// <example>
+/// <code>
+/// var triangle = new Primitive2D { PrimitiveType = PrimitiveType.TriangleList, VertexCount = 3, DrawLayer = "effects" };
+/// triangle.Positions.Set([new(0, -40, 0), new(40, 40, 0), new(-40, 40, 0)]);
+/// triangle.Colors.Fill(new Rgba(255, 0, 0, 128));
+/// triangle.Position = new(192, 224);
+/// </code>
+/// </example>
 public sealed partial class Primitive2D : PrimitiveBase
 {
     /// <summary>ObjPrim_Create(OBJ_PRIMITIVE_2D): makes an empty 2D primitive.</summary>
@@ -143,6 +151,14 @@ public sealed partial class Primitive2D : PrimitiveBase
 }
 
 /// <summary>A shape of vertices drawn in the 3D scene (<c>ObjPrim3D</c>).</summary>
+/// <example>
+/// <code>
+/// var floor = new Primitive3D { PrimitiveType = PrimitiveType.TriangleStrip, VertexCount = 4, DrawLayer = Layers.Default.Background };
+/// floor.Positions.Set([new(-200, 0, -200), new(200, 0, -200), new(-200, 0, 200), new(200, 0, 200)]);
+/// floor.Normals.Fill(new(0, 1, 0));
+/// floor.CullingMode = CullMode.None;
+/// </code>
+/// </example>
 public sealed partial class Primitive3D : PrimitiveBase
 {
     /// <summary>ObjPrim_Create(OBJ_PRIMITIVE_3D): makes an empty 3D primitive.</summary>

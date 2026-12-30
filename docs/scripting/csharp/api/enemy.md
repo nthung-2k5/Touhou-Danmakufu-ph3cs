@@ -12,6 +12,22 @@ public sealed class Enemy : StgSpriteObject
 
 An enemy or a boss (the old `ObjEnemy_*` functions), a stage object like [`Shot`](shot.md) and [`Item`](item.md). Apart from its life, damage and hits it does nothing by itself: the script moves it ([`StgObject.MoveTo`](stgobject.md#stgobject-moveto), [`StgObject.Move`](stgobject.md#stgobject-move), [`StgObject.Speed`](stgobject.md#stgobject-speed)) and fires its shots. [`Life`](#enemy-life) is 0 until set, and an enemy hits nothing until [`Collider`](#enemy-collider) attaches its shapes. A boss step gets its bosses made for it ([`BossStep.Bosses`](bossstep.md#bossstep-bosses)).
 
+**Example:**
+
+```csharp
+Enemy fairy = Enemy.Create();
+fairy.SetTexture(ScriptDirectory + "fairy.png");
+fairy.SetSourceRect(new RectF(0, 0, 32, 32));
+fairy.SetDestCenter();
+fairy.X = 192;
+fairy.Y = -16;
+fairy.Life = 30;
+fairy.Collider(both: Collider.Circle(16));
+fairy.MoveToAtSpeed(192, 100, 2);
+yield return fairy.Defeated;
+fairy.Delete();   // an enemy stays until its script deletes it
+```
+
 ## Properties
 
 <a id="enemy-damagerate"></a>

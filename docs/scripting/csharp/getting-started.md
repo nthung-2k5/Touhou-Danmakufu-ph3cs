@@ -1,6 +1,6 @@
 # Getting started with C#
 
-C# is the engine's main scripting language; Luau scripts run beside C# ones ([Scripting in Luau](../luau/guide.md)). A C# script is a
+C# is the engine's main scripting language; Luau scripts run beside C# ones ([Getting started with Luau](../luau/getting-started.md)). A C# script is a
 small project that `dotnet build` turns into a `.dll`; the engine loads it into a load context of its own and reloads it when you
 build again. The script-select screen lists C# and Luau scripts side by side, and a stage may use a player of its own kind only (a C#
 stage lists the C# players).
@@ -9,12 +9,13 @@ The rest of the C# documentation:
 
 | Page | What is there |
 | --- | --- |
-| [Scripts and tasks](scripts-and-tasks.md) | `[Script]`, tasks and `Yield`, `Wait.All` / `Wait.Any`, stopping a task, tasks that belong to an object, `Result<T>`, `async DanmakuTask`, scenes, cleaning up |
-| [The stage](the-stage.md) | stage objects, firing bullets and emitters, events, boss events, pausing, players, common data, textures, fonts, sound, degrees |
+| [Tasks and frames](../concepts/tasks-and-frames.md), [Run, stop and combine tasks](../guides/tasks.md) | how a script runs, tasks and `Yield`, waiting, stopping a task, `Result<T>`, `async DanmakuTask` |
+| [Scenes and packages](../concepts/scenes-and-packages.md), [Object lifetime](../concepts/object-lifetime.md) | the kinds of script, results of scenes, cleaning up |
+| [Fire bullets](../guides/fire-bullets.md), [Stage events](../guides/events.md), [Boss fights](../guides/boss-fights.md), [Players](../guides/players.md) | what happens in a stage; the sidebar and the [overview](../README.md) list the other guides |
 | [Assets and build checks](build-checks.md) | the generated `Assets` class (and the classes of `.anim` files and named sheets), and what the build reports: frame-task and replay mistakes |
 | [Hosting](hosting.md) | how the engine runs .NET, working on the engine's own C# side, the replay tests, limits |
 | [API reference (C#)](api/README.md) | every public type and member of `Danmakufu.Host` (the same documentation the editor shows) |
-| [The engine](../engine.md) | what C# and Luau share: coordinates, draw layers, `.anim` files, hit areas, the stage events, replays, `th_dnh.def`, script errors |
+| [Coordinates](../concepts/coordinates.md), [Draw layers](../concepts/draw-layers.md), [Determinism and replays](../concepts/determinism.md), [`th_dnh.def`](../reference/th-dnh-def.md) | what C# and Luau share |
 | [Shaders](../shaders.md) | shaders and materials, and the engine's shader language |
 
 ## What you need
@@ -59,7 +60,7 @@ dotnet run                                                               # build
 | `single` (default) | a boss attack (`BossStep`): a ring of shots aimed at the player | from the script list, as a stage |
 | `plural` | one boss scene that plays a normal attack and then a spell card (timer, spell bonus) | from the script list, as a stage |
 | `stage` | a stage whose timeline fires falling lines of shots and ends itself | from the script list |
-| `package` | a title screen (Start / Quit), one stage, and an end screen (Retry / Title / Quit); no replays or pause (see ExRumia's package for those) | from the script list, or as the `[package]` of a game folder's [`th_dnh.def`](../engine.md#the-game-folder-th_dnhdef) |
+| `package` | a title screen (Start / Quit), one stage, and an end screen (Retry / Title / Quit); no replays or pause (see ExRumia's package for those) | from the script list, or as the `[package]` of a game folder's [`th_dnh.def`](../reference/th-dnh-def.md) |
 | `player` | a character: three shots forward and a bomb that clears the screen; borrows the default player's picture and shot sheet | it appears in the player-select screen of every C# stage |
 
 A player script reports its bombs and misses with `StageFramework.CountBomb()` and `CountShootdown()` (the template does): a spell
@@ -207,7 +208,7 @@ may underline `Yield` although the build is fine. The editor settings were check
 depend on your editor version, so if one does not attach, use **Attach to Process** manually and choose the CoreCLR debugger.
 
 An exception in your script ends the task it was raised in and shows on screen and in the log: see
-[Script errors](../engine.md#script-errors).
+[Script errors](../guides/script-errors.md).
 
 ## Hot reload
 
@@ -224,6 +225,6 @@ through a stage. A script built against an older minor version runs.
 
 ## Next
 
-Read [Scripts and tasks](scripts-and-tasks.md) for how a script runs, then [The stage](the-stage.md). A whole game written in C# is in
+Read [Tasks and frames](../concepts/tasks-and-frames.md) for how a script runs, then [Fire bullets](../guides/fire-bullets.md). A whole game written in C# is in
 the repository: `managed/Scripts/ExRumia/` (a boss stage and a package with title, replay and end screens) and
 `managed/Scripts/DefaultPlayer/` (the default player). Coming from the old language? See [Porting from Danmakufu](../porting-from-dnh.md).

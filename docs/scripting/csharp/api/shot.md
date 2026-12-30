@@ -12,6 +12,18 @@ public sealed class Shot : StgObject
 
 A bullet or laser (the old `ObjShot_*`, `ObjLaser_*` and `CreateShot*` functions), a stage object: once made it moves, draws, hits and deletes itself off screen by itself, with nothing to call every frame. Fire bullets with [`Fire`](#shot-fire) or [`FireOne`](#shot-fireone); the static members also find, count and delete shots.
 
+A stage holds at most 10000 shots. A pattern fired at a full stage gives the shots that fit; [`FireOne`](#shot-fireone) then returns one that is already deleted, never null.
+
+**Example:**
+
+```csharp
+Shot[] ring = Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, Motion.Linear(speed: 3), Shape.Ring(24));
+Shot aimed = Shot.FireOne(Boss.X, Boss.Y, DS.BALL_M_RED, Motion.Linear(speed: 4, aim: true));
+yield return Wait.Frames(60);
+foreach (Shot bullet in ring) bullet.FadeDelete();   // a deleted one ignores it
+if (!aimed.IsDeleted) aimed.Speed = 1;
+```
+
 ## Properties
 
 <a id="shot-collisionenabled"></a>
@@ -341,8 +353,12 @@ public static Shot[] Fire(float x, float y, BulletStyle style, BulletProgram pro
 Fires bullets a bullet program drives (in place of the motion's later changes): `motion` is how they start (at rest if left out), `uniforms` the program's batch uniforms for this fire, `group` a group whose group uniforms they read (a new one of their own by default).
 
 ```csharp
-Shot.Fire(x, y, DS.RICE_S_BLUE, wave, Shape.Ring(24), uniforms: new() { { "amplitude", 40 } });
+Shot.Fire(x, y, DS.RICE_S_BLUE, wave, Shape.Ring(24), uniforms: new() { { "amplitude", 40.0 } });
 ```
+
+**Throws:**
+
+- `ArgumentException`: A uniform the program does not have, or one that belongs to the group.
 
 <a id="shot-fireone"></a>
 
@@ -382,7 +398,7 @@ GetShotIdInCircleA1/A2: the shots of `owner` inside a circle.
 public static bool LoadEnemyShotData(string path)
 ```
 
-LoadEnemyShotData: loads a shot-data sheet (the classic `#UserShotData` format, see "Shot and item sheets" in docs/scripting/engine.md) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](ds.md)). False if it could not be read.
+LoadEnemyShotData: loads a shot-data sheet (the classic `#UserShotData` format, see docs/scripting/reference/shot-item-sheets.md) that enemy shot graphics come from. Load one before firing, so that a graphic id names a picture and hit area; the stage framework loads the default sheet ([`DS`](ds.md)). False if it could not be read.
 
 <a id="shot-loadplayershotdata"></a>
 

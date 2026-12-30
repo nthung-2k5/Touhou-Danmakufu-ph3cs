@@ -12,6 +12,15 @@ public static class Transition
 
 Scene transitions (the old `RenderSceneToTransitionTexture`): the picture on screen is kept, to be drawn over what comes next and faded away.
 
+**Example:**
+
+```csharp
+Transition.Capture();                 // the screen as it is
+Transition.Hold();                    // it stays while the next screen is built
+yield return Wait.Frames(2);
+Transition.Release(fadeFrames: 30);   // and fades away
+```
+
 ## Fields
 
 <a id="transition-texture"></a>

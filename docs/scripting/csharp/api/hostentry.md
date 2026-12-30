@@ -12,6 +12,8 @@ public static class HostEntry
 
 The engine's way into the C# host. Not for scripts.
 
+Called through Coral by the engine, on the engine's thread except where a method says otherwise. No exception crosses back into the engine: a method that can fail logs why and returns its empty value (an empty string, 0).
+
 ## Methods
 
 <a id="hostentry-abortreplaytest"></a>

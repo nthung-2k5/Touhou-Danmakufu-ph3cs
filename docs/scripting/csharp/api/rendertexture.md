@@ -12,6 +12,20 @@ public static class RenderTexture
 
 Render-to-texture (the old `RenderToTextureA1/B1`) and hiding draw layers (`SetInvalidRenderPriorityA1`), by [`LayerRange`](layerrange.md): a name, `LayerRange.Between("background", "background.top")` or `LayerRange.All(LayerSpace.Frame)`. Targets are named textures the size of the render area - the three reserved ones ([`Reserved`](#rendertexture-reserved)) are free to use. Pass names to [`TexturedObject.SetTexture`](texturedobject.md#texturedobject-settexture) like file paths. Requests are carried out at the end of the frame, in order, before the layers are drawn.
 
+**Example:**
+
+```csharp
+RenderTexture.Create("mirror", 384, 448);
+var mirror = new Sprite2D { DrawLayer = Layers.Default.Hud, Position = new(192, 224) };
+mirror.SetTexture("mirror");
+mirror.SetDestCenter();
+while (true)
+{
+    RenderTexture.Render("mirror", LayerRange.Between("background", "effects"));
+    yield return Wait.Frame;
+}
+```
+
 ## Methods
 
 <a id="rendertexture-clear"></a>

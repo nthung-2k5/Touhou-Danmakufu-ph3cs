@@ -16,6 +16,17 @@ A named area is reached through the indexer of [`Areas`](#commondata-areas): `Co
 
 The file is this engine's own (a "DNHC" header, a version and tagged values), not the original's: saved data of the classic engine was never compatible with it.
 
+**Example:**
+
+```csharp
+CommonData.SetDefault("difficulty", 2);
+int difficulty = CommonData.GetDefault("difficulty", 1);   // 1 if there is no such key
+CommonDataArea scores = CommonData.Areas["scores"];
+scores.Load();                                             // false if there is no file yet
+scores.Set("best", Math.Max(Stage.Score, scores.Get("best", 0L)));
+scores.Save();
+```
+
 ## Fields
 
 <a id="commondata-defaultarea"></a>
@@ -131,3 +142,7 @@ public static void SetDefault(string key, object value)
 ```
 
 SetCommonData: sets `key` of the default area to a number, enum, bool, string, or an array or list of those (see [`CommonDataArea.Set`](commondataarea.md#commondataarea-set)).
+
+**Throws:**
+
+- `ArgumentException`: `value` is null (an `ArgumentNullException`), of a type common data does not hold, or an array nested too deeply.

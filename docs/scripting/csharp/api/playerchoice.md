@@ -12,6 +12,12 @@ public sealed record PlayerChoice : IEquatable<PlayerChoice>
 
 Which player script a stage uses: the DLL (relative to the executable) and the class inside it.
 
+**Example:**
+
+```csharp
+var choice = new PlayerChoice("script/MyGame/MyGame.dll", "MyGame.Me");
+```
+
 ## Constructors
 
 <a id="playerchoice-playerchoice"></a>
@@ -26,6 +32,12 @@ public PlayerChoice(string AssemblyPath, string TypeName)
 
 - `AssemblyPath`: The player script's DLL, relative to the executable.
 - `TypeName`: The full name of the [`PlayerScript`](playerscript.md) class in it.
+
+**Example:**
+
+```csharp
+var choice = new PlayerChoice("script/MyGame/MyGame.dll", "MyGame.Me");
+```
 
 ## Properties
 

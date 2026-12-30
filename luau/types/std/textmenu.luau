@@ -1,5 +1,13 @@
 --!strict
 -- The menus of the engine's own screens: a vertical text menu, and the arrow keys as a cursor.
+--
+--     local menu = TextMenu.new({ "Start", "Replay", "Quit" }, 260, 240)
+--     local chosen: number?
+--     repeat
+--       yield()
+--       chosen = menu:update()
+--     until chosen
+--     menu:delete()
 local Objects = require("@std/objects")
 
 --- A vertical menu: up and down (with hold-repeat) move, OK picks; the selected entry glows.

@@ -12,6 +12,14 @@ public readonly record struct LayerRange : IEquatable<LayerRange>
 
 A run of draw layers in one space, for [`RenderTexture`](rendertexture.md): one name (`"background"`), from one name to another ([`Between`](#layerrange-between); either end may be left out for the bottom or the top of the space) or all of a space ([`All`](#layerrange-all)).
 
+**Example:**
+
+```csharp
+RenderTexture.SetVisible("effects", false);   // one layer
+RenderTexture.SetVisible(LayerRange.Between("background", "bullets"), true);
+RenderTexture.SetVisible(LayerRange.All(LayerSpace.Screen), true);
+```
+
 ## Constructors
 
 <a id="layerrange-layerrange"></a>
@@ -27,6 +35,14 @@ public LayerRange(string? From, string? To, LayerSpace? Space = null)
 - `From`: The lowest layer of the run; null for the bottom of the space.
 - `To`: The highest layer of the run; null for the top of the space.
 - `Space`: The space, when neither end names a layer.
+
+**Example:**
+
+```csharp
+RenderTexture.SetVisible("effects", false);   // one layer
+RenderTexture.SetVisible(LayerRange.Between("background", "bullets"), true);
+RenderTexture.SetVisible(LayerRange.All(LayerSpace.Screen), true);
+```
 
 ## Properties
 

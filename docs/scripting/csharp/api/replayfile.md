@@ -12,6 +12,16 @@ public sealed class ReplayFile
 
 One saved replay: who played, what the result was, and the recording of each stage played.
 
+**Example:**
+
+```csharp
+var recording = new StageReplay();
+await StartStage(new StageOne(), recording);
+var file = new ReplayFile { UserName = "ANON", PlayerName = "Me", TotalScore = recording.Score };
+file.Stages.Add(recording);
+if (file.CanSave) new ReplayStore("MyGame").Save(file, index: 1);
+```
+
 ## Constructors
 
 <a id="replayfile-replayfile"></a>
@@ -155,6 +165,10 @@ public void Save(string path)
 ```
 
 Writes the replay to `path` in this engine's replay format, making the folder if needed. Throws an `IOException` if it cannot write, and an `InvalidOperationException` if it cannot be saved ([`CanSave`](#replayfile-cansave)).
+
+**Throws:**
+
+- `InvalidOperationException`: A stage of the replay was continued ([`CanSave`](#replayfile-cansave) is false).
 
 <a id="replayfile-setuserdata"></a>
 

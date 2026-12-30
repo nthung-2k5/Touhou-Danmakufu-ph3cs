@@ -8,6 +8,13 @@ namespace Danmakufu.Host;
 /// <see cref="DanmakufuObject.RelativeObject"/> if it has one) and draws a ribbon through those points, smoothed by
 /// <see cref="ComplementCount"/> and fading towards its tail by <see cref="AlphaVariation"/>.
 /// </summary>
+/// <example>
+/// <code>
+/// var trail = new Trajectory3D { RelativeObject = sprite, AlphaVariation = 1, ComplementCount = 4 };
+/// trail.SetTexture(ScriptDirectory + "trail.png");
+/// trail.SetInitialLine(new(0, -4, 0), new(0, 4, 0));
+/// </code>
+/// </example>
 public sealed partial class Trajectory3D : TexturedObject
 {
     /// <summary>ObjTrajectory3D_Create: makes an empty trail.</summary>

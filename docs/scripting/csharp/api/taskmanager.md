@@ -12,6 +12,20 @@ public sealed class TaskManager
 
 One script's cooperative multitasking scheduler - the managed equivalent of the old VM's thread list and its `yield()`/`resume()` pair. Each task is a C# iterator method (`IEnumerable<Yield>`); [`Tick`](#taskmanager-tick) advances every active one once per frame, in FIFO creation order - the running order of original Danmakufu for concurrently spawned tasks (a script's `MainLoop` is task #1; whatever it spawns with [`DanmakufuScript.AddTask`](danmakufuscript.md#danmakufuscript-addtask) is appended after, in call order). What a task yields says when it wants to run again (see [`Yield`](yield.md)). A routine it yields runs as part of the same task until it ends, then the task carries on. A task added by script code starts at once, as every task call of original Danmakufu did: it runs up to its first wait inside the call, then the code that added it carries on, the same frame; from the next frame on it takes its place in the running order after the tasks that were there before. Script code is any task (of any scheduler, so an event listener too) and a script's `Initialize` (or a player's `Create` and `Run`). A task the engine adds (a main loop, a started script or scene) is queued and first runs at the next [`Tick`](#taskmanager-tick).
 
+Not thread-safe: a task, and everything it calls, runs on the engine's thread. Two tasks never run at the same moment, so what they share needs no lock.
+
+**Example:**
+
+```csharp
+var tasks = new TaskManager();
+tasks.Add(BigBall(0, 135));
+while (tasks.Count > 0)
+{
+    tasks.Tick();   // one step of each task, in the order they were added
+    yield return Wait.Frame;
+}
+```
+
 ## Constructors
 
 <a id="taskmanager-taskmanager"></a>

@@ -14,6 +14,13 @@ The keyboard, the mouse and the virtual keys behind them (the old `GetKeyState`,
 
 A virtual key is a button of the game - the arrows, Shot, Bomb ... - that a keyboard key and a gamepad button stand for. What the keyboard and mouse say directly ([`KeyState`](#input-keystate), [`MousePosition`](#input-mouseposition)) is **not recorded in replays** : a stage that decides anything by it plays back differently. Use virtual keys for that, with [`AddReplayTarget`](#input-addreplaytarget) for your own.
 
+**Example:**
+
+```csharp
+if (Input.KeyState(Key.F5) == KeyState.Push) Console.WriteLine("F5");   // not recorded in a replay
+Input.Bind(VirtualKey.Shot, Key.Z, GamepadButton.South);
+```
+
 ## Properties
 
 <a id="input-mouseposition"></a>

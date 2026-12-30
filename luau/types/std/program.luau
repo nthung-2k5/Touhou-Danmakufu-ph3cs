@@ -3,6 +3,9 @@
 -- with it (Shot.fire's program, uniforms and group).
 --   local Wave = Program.load("program/wave.bullet")
 --   Shot.fire(x, y, { style = DS.RICE_S_BLUE, shape = Shape.ring{ n = 24 }, program = Wave, uniforms = { amplitude = 40 } })
+--
+-- Errors: load and source raise an error if the program does not compile (the message holds the errors); fire and drive do for a
+-- uniform the program does not have.
 local Style = require("@std/style")
 
 export type DriveOptions = {

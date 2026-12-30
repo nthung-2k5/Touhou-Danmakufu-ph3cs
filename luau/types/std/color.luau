@@ -4,6 +4,12 @@
 --
 -- Also colour tables, as the C# Rgb and Rgba have them: named colours (Color.red ...), hex (Color.parse("#ff8000")), HSV 0 to 1
 -- (Color.fromHsv), Color.lerp, Color.scale and Color.withAlpha.
+--
+--     sprite.color = Color.parse("#FF8040")
+--     sprite.color = Color.lerp(Color.white, Color.red, 0.5)
+--     local packed = Color.argbToHex(255, 255, 128, 64)   -- 0xFFFF8040
+--
+-- Errors: Color.parse and Color.parseRgba raise an error for text that is not a colour; the try forms return nil.
 local Types = require("@std/types")
 
 export type Hsv = {

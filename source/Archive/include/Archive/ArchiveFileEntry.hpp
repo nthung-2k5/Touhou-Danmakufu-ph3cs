@@ -16,7 +16,7 @@ struct ArchiveFileHeader {
   int64_t headerOffset;                           // file offset of the encrypted entry table
   uint32_t headerSizeEncrypted;                   // encrypted size (compressed + MAC)
   uint32_t headerSizeOriginal;                    // original (pre-compression) size
-  Array<uint8_t, ARCHIVE_SALT_SIZE> salt;         // 16 bytes — BLAKE2b salt for key derivation
+  Array<uint8_t, ARCHIVE_SALT_SIZE> salt;         // 16 bytes — Argon2id salt for key derivation
   Array<uint8_t, ARCHIVE_NONCE_SIZE> headerNonce; // 24 bytes — nonce for header decryption
 };
 

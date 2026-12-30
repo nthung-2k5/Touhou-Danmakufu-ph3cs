@@ -9,6 +9,21 @@ namespace Danmakufu.Host;
 /// <see cref="Collider(Host.Collider?, Host.Collider?, Host.Collider?)"/> attaches its shapes. A boss step gets its bosses made for it
 /// (<see cref="BossStep.Bosses"/>).
 /// </summary>
+/// <example>
+/// <code>
+/// Enemy fairy = Enemy.Create();
+/// fairy.SetTexture(ScriptDirectory + "fairy.png");
+/// fairy.SetSourceRect(new RectF(0, 0, 32, 32));
+/// fairy.SetDestCenter();
+/// fairy.X = 192;
+/// fairy.Y = -16;
+/// fairy.Life = 30;
+/// fairy.Collider(both: Collider.Circle(16));
+/// fairy.MoveToAtSpeed(192, 100, 2);
+/// yield return fairy.Defeated;
+/// fairy.Delete();   // an enemy stays until its script deletes it
+/// </code>
+/// </example>
 public sealed partial class Enemy : StgSpriteObject
 {
     private Enemy(int handle) : base(handle) { }

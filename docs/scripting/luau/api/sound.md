@@ -8,6 +8,21 @@
 
 Fire-and-forget music and sound effects, and sound objects (the old ObjSound_*) that a script can steer.
 
+```lua
+Sound.playSe(script.directory() .. "shot.wav")   -- once, nothing to keep
+local bgm = Sound.create(script.directory() .. "stage.ogg", Sound.Division.Bgm)
+if bgm then
+  bgm.loop = true
+  bgm:setLoopTime(12.5, 97)
+  bgm:play()
+  Flow.await(boss.deleted)
+  bgm:stop(2000)
+end
+```
+
+Errors: a file that is missing or cannot be read raises no error: create returns nil and the other calls false, and the log says
+why.
+
 ## Functions
 
 - `Sound.preload(path: string): boolean` - Preloads a file so playing it later does not read the disk; true if it loaded. It stays loaded until unload() or until the script closes (a stage that a package started may end meanwhile).

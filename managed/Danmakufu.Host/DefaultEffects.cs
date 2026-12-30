@@ -1,6 +1,12 @@
 namespace Danmakufu.Host;
 
 /// <summary>Port of script/default_system/Default_Effect.txt - the effects stage scripts commonly use.</summary>
+/// <example>
+/// <code>
+/// AddTask(DefaultEffects.ExplosionA(Boss.X, Boss.Y, dAlpha: 8, dScale: 0.1f));
+/// Boss.Delete();
+/// </code>
+/// </example>
 public static class DefaultEffects
 {
     /// <summary>

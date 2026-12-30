@@ -10,7 +10,8 @@ writes
   luau/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
   luau/types/std/ds.luau                                          the shot-graphic constants of luau/script/stdlib/ds.lua, as a typed stub
   docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in luau/types/std:
-                                                                  an index (README.md) and one page per module
+                                                                  an index (README.md) and one page per module, and globals.md from
+                                                                  luau/types/engine.d.luau
 so a signature exists in one place only and cannot drift.
 
     gen_bindings.py            rewrite the generated files, and delete the reference pages of modules that are gone
@@ -203,6 +204,7 @@ BUFFERS: dict[str, dict[str, tuple]] = {
     "Stg_Enemy_GetHitPositions": {"out": ("list", "max", 2, 1 << 12)},
     "Dnh_Texture_GetSize": {"out": ("out", 2)},
     "Dnh_System_CopyGameName": {"out": ("list", "capacity", 1, 1 << 12)},
+    "Dnh_System_CopyArgument": {"out": ("list", "capacity", 1, 1 << 16)},
     "Dnh_Image_CopyEncoded": {"out": ("list", "capacity", 1, 1 << 26)},
 }
 
@@ -398,6 +400,8 @@ def render_ds_types() -> str:
         "--!strict",
         "-- The default shot graphics of script/default_system/Default_ShotData.txt: the DS_* constants of Default_ShotConst.txt without",
         "-- the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from luau/script/stdlib/ds.lua - do not edit by hand.",
+        "--",
+        "--     Shot.fireOne(boss.x, boss.y, { style = DS.BALL_S_RED, motion = Motion.linear { speed = 3, angle = 90 } })",
         "local DS = {",
     ]
     out += [f"  {name} = {value}," for name, value in constants]
@@ -603,6 +607,10 @@ def render_module_doc(path: Path) -> str:
             docs = []
         i += 1
 
+    if name == "ds":
+        constants = [line.strip().rstrip(",") for line in lines[lines.index("local DS = {") + 1:lines.index("}")]]
+        out += ["| Name | Id |", "| --- | --- |", *("| `{}` | {} |".format(*c.split(" = ")) for c in constants), ""]
+
     if name == "enums":
         body = "\n".join(lines[lines.index("local Enums = {") + 1:lines.index("}")])
         out += ["```lua", "Enums = {", body, "}", "```", ""]
@@ -632,16 +640,64 @@ def render_module_doc(path: Path) -> str:
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-API_HIDDEN = {"ds", "framework_state", "class"}
+ENGINE_TYPES = ROOT / "luau" / "types" / "engine.d.luau"
 API_DOC_MARKER = "<!-- Written by tools/gen_bindings.py from the typed stubs in luau/types/std - do not edit by hand; edit the stubs. -->"
+
+
+def render_globals_doc() -> str:
+    """The page of what the engine adds to a script's world, from the definition file of the editor: a section per declaration, with the
+    comment above it, and the members of a table with theirs."""
+    lines = ENGINE_TYPES.read_text(encoding="utf-8").splitlines()
+    out = ["# Luau globals", "", API_DOC_MARKER.replace("typed stubs in luau/types/std", "definition file luau/types/engine.d.luau")
+           .replace("edit the stubs", "edit that file"), "", "[Luau API reference](README.md)", "",
+           "What the engine adds to the language, there in every script without a `require`.", ""]
+    globals_, types, comments = [], [], []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        table = re.match(r"(?:declare (\w+): |type (\w+) = )\{$", line)
+        simple = re.match(r"(?:declare function (\w+)(\(.*)|declare (\w+): (.+)|type (\w+) = (.+))$", line)
+        if line.startswith("--"):
+            comments.append(line[2:])
+        elif table:
+            members, docs = [], []
+            i += 1
+            while lines[i] != "}":
+                body = lines[i].strip()
+                if body.startswith("--"):
+                    docs.append(body[2:].strip())
+                elif m := re.match(r"(\w+): (.*?),?$", body):
+                    members.append((m.group(1), m.group(2), _escape_prose(" ".join(docs))))
+                    docs = []
+                i += 1
+            (globals_ if table.group(1) else types).append((table.group(1) or table.group(2), "", comments, members))
+            comments = []
+        elif simple:
+            function, call, value, value_type, name, of = simple.groups()
+            declaration = function + call if function else f"{value}: {value_type}" if value else f"type {name} = {of}"
+            (types if name else globals_).append((function or value or name, declaration, comments, []))
+            comments = []
+        elif not line.strip():
+            comments = []
+        i += 1
+    for kind, items in (("", globals_), ("Type ", types)):
+        for name, declaration, docs, members in items:
+            out += [f"## {kind}`{name}`", ""]
+            if declaration:
+                out += ["```lua", declaration, "```", ""]
+            if docs:
+                out += [_render_blocks(_comment_blocks(docs)), ""]
+            if members:
+                out += ["| name | type | |", "| --- | --- | --- |"]
+                out += [f"| `{member}` | `{kind_.replace('|', chr(92) + '|')}` | {doc} |" for member, kind_, doc in members]
+                out.append("")
+    return "\n".join(out).rstrip("\n") + "\n"
 
 
 def undocumented_functions() -> list[str]:
     """Every library function of the reference has a `---` line above it: the editor's tooltip and the reference come from it."""
     problems = []
     for path in sorted(STUBS.glob("*.luau")):
-        if path.stem in API_HIDDEN:
-            continue
         lines = path.read_text(encoding="utf-8").splitlines()
         for number, line in enumerate(lines, 1):
             if line.startswith("function ") and (number < 2 or not lines[number - 2].startswith("---")):
@@ -661,19 +717,17 @@ def render_api_docs() -> list[tuple[Path, str]]:
         API_DOC_MARKER,
         "",
         "The standard library, `require(\"@std/<module>\")`, as the editor sees it: a page per module. The engine's own globals (`task`, `script`,",
-        "`fs`, `io`, `yield`, ...) are in [the Luau guide](../guide.md); the shot graphics (`@std/ds`) are the `DS_*` names of",
-        "`Default_ShotConst.txt` without the prefix.",
+        "`fs`, `io`, `yield`, ...) need no `require`: they are in [Luau globals](globals.md).",
         "",
         "| Module | What it is |",
         "| --- | --- |",
     ]
     pages = []
     for path in sorted(STUBS.glob("*.luau")):
-        if path.stem in API_HIDDEN:
-            continue
         summary = first_sentence(module_intro(path.read_text(encoding="utf-8").splitlines())).replace("|", "\\|")
         index.append(f"| [{path.stem}]({path.stem}.md) | {summary} |")
         pages.append((API_DOC_FOLDER / f"{path.stem}.md", render_module_doc(path)))
+    pages.append((API_DOC_FOLDER / "globals.md", render_globals_doc()))
     return [(API_DOC_FOLDER / "README.md", "\n".join(index) + "\n"), *pages]
 
 

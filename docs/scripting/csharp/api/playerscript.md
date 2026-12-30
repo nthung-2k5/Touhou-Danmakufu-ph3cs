@@ -12,6 +12,38 @@ public abstract class PlayerScript
 
 A playable character (the old `#TouhouDanmakufu[Player]` scripts): creates the stage's player object and drives it - pose, shots, bombs, effects. Mark the subclass with [`ScriptAttribute`](scriptattribute.md) ([`ScriptType.Player`](scripttype.md#scripttype-player)) so the player-select screen lists it; the stage loads the chosen one next to the stage script.
 
+**Example:**
+
+```csharp
+[Script(ScriptType.Player, Id = "me", Title = "Me", Text = "A player of its own", ReplayName = "Me")]
+public sealed class Me : PlayerScript
+{
+    public override void Create()
+    {
+        Player = Player.Create();
+        Player.SetTexture(StageFramework.DefaultSystemDirectory + "Me.png");
+        Player.SetSourceRect(new RectF(0, 0, 32, 48));
+        Player.SetDestCenter();
+        Player.WalkSpeed = (4, 1.6);
+        Player.Collider(Collider.Circle(1), graze: 20);
+    }
+
+    public override void Run(TaskManager tasks)
+    {
+        tasks.Add(Fire());
+    }
+
+    private IEnumerable<Yield> Fire()
+    {
+        while (true)
+        {
+            if (Actions.Shot.IsDown && Player.CanShoot) Shot.CreatePlayerShot(Player.X, Player.Y, 15, 270, 3, 1, 1);
+            yield return Wait.Frames(5);
+        }
+    }
+}
+```
+
 ## Constructors
 
 <a id="playerscript-playerscript"></a>

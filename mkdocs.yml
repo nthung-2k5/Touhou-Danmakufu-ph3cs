@@ -12,7 +12,7 @@ dev_addr: localhost:8137
 
 theme:
   name: material
-  font: false # the reader's own fonts, nothing fetched from outside
+  font: false # the reader's own fonts (only pages with a diagram fetch something from outside: mermaid.js, from unpkg.com)
   features:
     - navigation.sections
     - navigation.indexes
@@ -36,22 +36,94 @@ theme:
 
 nav:
   - Overview: README.md
-  - C#:
-      - Getting started: csharp/getting-started.md
-      - Scripts and tasks: csharp/scripts-and-tasks.md
-      - The stage: csharp/the-stage.md
-      - Assets and build checks: csharp/build-checks.md
-      - Hosting: csharp/hosting.md
-      - API reference: csharp/api/ # a page per type, listed from the folder
-  - Luau:
-      - Getting started: luau/getting-started.md
-      - Guide: luau/guide.md
-      - API reference: luau/api/ # a page per module, likewise
-  - Both languages:
-      - The engine: engine.md
+  - Start:
+      - C#, getting started: csharp/getting-started.md
+      - C#, set up a project: csharp/project-setup.md
+      - C#, debug a script: csharp/debugging.md
+      - Luau, getting started: luau/getting-started.md
+      - Luau, set up an editor: luau/editor-setup.md
+      - Port a .dnh script: porting-from-dnh.md
+      - Sample scripts: reference/samples.md
+  - Concepts:
+      - Scripts, tasks and frames: concepts/tasks-and-frames.md
+      - What happens in one frame: concepts/frame-lifecycle.md
+      - Coordinates and angles: concepts/coordinates.md
+      - Object lifetime: concepts/object-lifetime.md
+      - Scenes and packages: concepts/scenes-and-packages.md
+      - Draw layers: concepts/draw-layers.md
+      - Ways to move a bullet: concepts/bullet-control.md
+      - The 3D scene: concepts/3d-scene.md
+      - Determinism and replays: concepts/determinism.md
+      - What scripts are trusted with: concepts/script-trust.md
+  - Guides, the stage:
+      - Fire bullets: guides/fire-bullets.md
+      - Fire lasers: guides/lasers.md
+      - PatternShot: guides/pattern-shots.md
       - Bullet programs: bullet-programs.md
+      - Tasks: guides/tasks.md
+      - Stage events: guides/events.md
+      - Boss fights: guides/boss-fights.md
+      - Players: guides/players.md
+      - Items: guides/items.md
+      - Hit areas: guides/hit-areas.md
+  - Guides, looks and sound:
+      - Sprites: guides/sprites.md
+      - Move and tween: guides/move-and-tween.md
+      - Text and fonts: guides/text-and-fonts.md
+      - Draw layers and order: guides/draw-layers.md
+      - Primitives: guides/primitives.md
+      - 3D backgrounds: guides/3d-backgrounds.md
+      - Draw into a texture: guides/render-to-texture.md
       - Shaders: shaders.md
-      - Porting from .dnh: porting-from-dnh.md
+      - Materials: guides/materials.md
+      - Music and sound: guides/sound.md
+  - Guides, whole games:
+      - Play stages from a package: guides/play-stages.md
+      - One HUD across stages: guides/hud.md
+      - Transitions: guides/transitions.md
+      - Load files without stalling: guides/preload-files.md
+      - Save data: guides/save-data.md
+      - Replays: guides/replays.md
+      - Luau modules and classes: luau/modules.md
+      - C# asset names: csharp/assets.md
+      - Script errors: guides/script-errors.md
+      - Find slow frames: guides/performance.md
+      - A standalone game: shipping/standalone-game.md
+      - Archives: shipping/archives.md
+  - Reference:
+      - Waits: reference/waits.md
+      - Stage events: reference/stage-events.md
+      - Drawn objects: reference/drawn-objects.md
+      - Draw layers: reference/draw-layers.md
+      - Shot and item sheets: reference/shot-item-sheets.md
+      - .anim files: reference/anim-files.md
+      - Bullet program language: reference/bullet-program-language.md
+      - Shader language: reference/shader-language.md
+      - Raw GLSL shaders: reference/glsl-contract.md
+      - th_dnh.def: reference/th-dnh-def.md
+      - Command line: reference/command-line.md
+      - Configuration tool: reference/configuration-tool.md
+      - Luau script files: luau/script-files.md
+      - C# project settings: csharp/project-settings.md
+      - C# build diagnostics: csharp/build-checks.md
+      - Old functions (.dnh): reference/dnh-functions.md
+  - C# API: csharp/api/ # a page per type, listed from the folder
+  - Luau API: luau/api/ # a page per module, likewise
+  - Work on the engine:
+      - Architecture: contributing/architecture.md
+      - Rendering: contributing/rendering.md
+      - Asset loading: contributing/asset-loading.md
+      - Stage simulation: contributing/stage-simulation.md
+      - Luau runtime: contributing/luau-runtime.md
+      - C# hosting: csharp/hosting.md
+      - Bullet program compiler: contributing/bullet-program-vm.md
+      - File formats: contributing/file-formats.md
+      - CMake: contributing/cmake.md
+      - Tests: contributing/tests.md
+      - Add an engine function: contributing/add-engine-function.md
+      - Change the C# API: contributing/change-csharp-api.md
+      - Developer tools: contributing/tools.md
+      - Write documentation: contributing/write-docs.md
 
 plugins:
   - search
@@ -67,4 +139,8 @@ markdown_extensions:
         kwds:
           case: lower
   - pymdownx.highlight
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences: # diagrams: GitHub draws the same blocks by itself
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

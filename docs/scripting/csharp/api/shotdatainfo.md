@@ -12,6 +12,12 @@ public sealed record ShotDataInfo : IEquatable<ShotDataInfo>
 
 What GetShotDataInfoA1 tells about a graphic of a shot sheet: the first frame's source rectangle (left, top, right, bottom), its blend modes, alpha, delay colour and delay graphic, how many frames it has, whether its angle is fixed, its spin range (degrees per frame) and its hit circles.
 
+**Example:**
+
+```csharp
+if (Shot.DataInfo(DS.BALL_S_RED) is { } info) Console.WriteLine($"{info.FrameCount} frames, {info.HitCircles.Length} hit circles");
+```
+
 ## Constructors
 
 <a id="shotdatainfo-shotdatainfo"></a>
@@ -35,6 +41,12 @@ public ShotDataInfo((int Left, int Top, int Right, int Bottom) SourceRect, Blend
 - `AngularVelocityMin`: Its spin range, low end, in degrees a frame.
 - `AngularVelocityMax`: Its spin range, high end.
 - `HitCircles`: Its hit circles, from its centre.
+
+**Example:**
+
+```csharp
+if (Shot.DataInfo(DS.BALL_S_RED) is { } info) Console.WriteLine($"{info.FrameCount} frames, {info.HitCircles.Length} hit circles");
+```
 
 ## Properties
 

@@ -19,6 +19,7 @@ namespace Danmakufu.Host;
 /// holds set its first elements. Objects with different materials are drawn in different batches, so share one material between the
 /// many shots that look alike. A material stays usable until <see cref="Release"/> or the end of the stage; objects keep theirs either way.
 /// </summary>
+/// <remarks>Only usable on the engine's thread. It stays usable until <see cref="Release"/> or the end of the stage; the objects drawn with it keep it either way.</remarks>
 public sealed class Material
 {
     private Material(int handle, string shaderPath)
@@ -43,6 +44,7 @@ public sealed class Material
     public static Material? Create(Shader shader) => Create(shader.Path);
 
     /// <summary>A new material with the same shader and a copy of these values (Godot's duplicate()).</summary>
+    /// <exception cref="InvalidOperationException">The material was released.</exception>
     public Material Duplicate()
     {
         int handle = Dnh_Material_Duplicate(Handle);

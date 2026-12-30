@@ -12,6 +12,15 @@ public sealed record StepResult : IEquatable<StepResult>
 
 How a step of a boss fight ended: was it a spell card, was it captured, and the bonus that added (0 when not captured).
 
+**Example:**
+
+```csharp
+foreach (StepResult step in await BossScene.Fight(new Attack(), new Spell()))
+{
+    if (step is { Spell: true, Captured: true }) Stage.AddScore(step.Bonus);
+}
+```
+
 ## Constructors
 
 <a id="stepresult-stepresult"></a>
@@ -28,6 +37,15 @@ public StepResult(BossStep Step, bool Spell, bool Captured, long Bonus)
 - `Spell`: Whether it was a spell card.
 - `Captured`: Whether the spell card was captured: no bomb and no miss during it, and not timed out (a durable spell may be).
 - `Bonus`: The bonus added to the score; 0 when not captured.
+
+**Example:**
+
+```csharp
+foreach (StepResult step in await BossScene.Fight(new Attack(), new Spell()))
+{
+    if (step is { Spell: true, Captured: true }) Stage.AddScore(step.Bonus);
+}
+```
 
 ## Properties
 

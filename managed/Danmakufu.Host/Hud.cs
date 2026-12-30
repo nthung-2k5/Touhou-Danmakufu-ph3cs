@@ -57,6 +57,19 @@ public sealed record HudState
 /// replays drift.
 /// </para>
 /// </summary>
+/// <example>
+/// <code>
+/// public sealed class SmallHud : Hud
+/// {
+///     private Text? _score;
+///
+///     protected override void Create() =&gt;
+///         _score = new Text { FontSize = 18, Position = new(440, 40), DrawLayer = Layers.Default.PanelText };
+///
+///     protected override void Update(HudState state) =&gt; _score!.Content = state.Score.ToString("N0");
+/// }
+/// </code>
+/// </example>
 public abstract class Hud
 {
     // The scopes of Dnh_World_SetScope: who owns what is made
@@ -91,6 +104,7 @@ public abstract class Hud
     /// Adds a task to the HUD's own, which go on from stage to stage; it starts at once, as <see cref="DanmakufuScript.AddTask(IEnumerable{Yield}, ITaskOwner?)"/>.
     /// Also when a stage's event adds it, what it makes belongs to the HUD.
     /// </summary>
+    /// <exception cref="InvalidOperationException">Called in the HUD's constructor; add tasks from <see cref="Create"/> on.</exception>
     protected TaskHandle AddTask(IEnumerable<Yield> routine, ITaskOwner? owner = null)
     {
         TaskManager tasks = _tasks ?? throw new InvalidOperationException("A HUD adds tasks from Create on, not in its constructor.");

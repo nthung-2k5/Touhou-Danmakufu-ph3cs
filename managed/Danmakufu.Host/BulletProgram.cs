@@ -10,6 +10,16 @@ namespace Danmakufu.Host;
 /// (<see cref="Shot.Fire(float, float, BulletStyle, BulletProgram, Shape, Motion?, ProgramUniforms?, ProgramGroup?, ShotOwner)"/>).
 /// Programs name shot styles by the <see cref="DS"/> names (<c>style BALL_S_RED</c>); <see cref="DefineStyle"/> adds others.
 /// </summary>
+/// <example>
+/// <code>
+/// BulletProgram wave = BulletProgram.Source("""
+///     uniform amplitude = 30
+///     fn update()
+///         ANGLE += amplitude * 0.1 * cos(AGE * 6)
+///     """);
+/// Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, wave, Shape.Ring(24), Motion.Linear(speed: 2), new() { { "amplitude", 40.0 } });
+/// </code>
+/// </example>
 public sealed class BulletProgram
 {
     static BulletProgram()
@@ -46,9 +56,11 @@ public sealed class BulletProgram
 
 
     /// <summary>A program file, loaded once: loading it again gives the same program.</summary>
+    /// <exception cref="InvalidOperationException">The file is missing or does not compile; the message holds the errors.</exception>
     public static BulletProgram Load(string path) => Wrap(Stg_Program_Load(path), path);
 
     /// <summary>A program from its text.</summary>
+    /// <exception cref="InvalidOperationException">The text does not compile; the message holds the errors.</exception>
     public static BulletProgram Source(string text) => Wrap(Stg_Program_Source(text), "<inline>");
 
     /// <summary>
@@ -74,6 +86,8 @@ public sealed class BulletProgram
     /// (<c>Shot.CreateStraightLaser</c> / <c>Shot.CreateLooseLaser</c>), a motion program any other shot but a curvy laser. The
     /// program starts over on it (AGE 0, spawn() next frame). Throws if the program cannot drive that shot (the reason is logged).
     /// </summary>
+    /// <exception cref="InvalidOperationException">The program cannot drive that shot (the reason is in the log).</exception>
+    /// <exception cref="ArgumentException">A uniform the program does not have, or one that belongs to the group.</exception>
     public unsafe void Drive(Shot shot, ProgramUniforms? uniforms = null, ProgramGroup? group = null)
     {
         ArgumentNullException.ThrowIfNull(shot);
@@ -110,7 +124,7 @@ public sealed class BulletProgram
 }
 
 /// <summary>
-/// The batch uniforms of one fire, by name: <c>new() { { "amplitude", 40 }, { "direction", 1, 0 }, { "mirrored", true } }</c>.
+/// The batch uniforms of one fire, by name: <c>new() { { "amplitude", 40.0 }, { "direction", 1, 0 }, { "mirrored", true } }</c>.
 /// </summary>
 public sealed class ProgramUniforms : IEnumerable<(string Name, double[] Values)>
 {

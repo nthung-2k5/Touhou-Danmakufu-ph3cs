@@ -12,6 +12,17 @@ public sealed class BulletProgram
 
 A bullet program (docs/scripting/bullet-programs.md): a small program in its own language that runs natively on every bullet it drives, each frame, with no script call per bullet. Load it once, then fire bullets with it ([`Shot.Fire`](shot.md#shot-fire-2)). Programs name shot styles by the [`DS`](ds.md) names (`style BALL_S_RED`); [`DefineStyle`](#bulletprogram-definestyle) adds others.
 
+**Example:**
+
+```csharp
+BulletProgram wave = BulletProgram.Source("""
+    uniform amplitude = 30
+    fn update()
+        ANGLE += amplitude * 0.1 * cos(AGE * 6)
+    """);
+Shot.Fire(Boss.X, Boss.Y, DS.RICE_S_BLUE, wave, Shape.Ring(24), Motion.Linear(speed: 2), new() { { "amplitude", 40.0 } });
+```
+
 ## Properties
 
 <a id="bulletprogram-bulletcount"></a>
@@ -76,6 +87,11 @@ public void Drive(Shot shot, ProgramUniforms? uniforms = null, ProgramGroup? gro
 
 Drives a shot that already exists with this program from now on: a laser program a straight or loose laser (`Shot.CreateStraightLaser` / `Shot.CreateLooseLaser`), a motion program any other shot but a curvy laser. The program starts over on it (AGE 0, spawn() next frame). Throws if the program cannot drive that shot (the reason is logged).
 
+**Throws:**
+
+- `InvalidOperationException`: The program cannot drive that shot (the reason is in the log).
+- `ArgumentException`: A uniform the program does not have, or one that belongs to the group.
+
 <a id="bulletprogram-load"></a>
 
 ### Load
@@ -86,6 +102,10 @@ public static BulletProgram Load(string path)
 
 A program file, loaded once: loading it again gives the same program.
 
+**Throws:**
+
+- `InvalidOperationException`: The file is missing or does not compile; the message holds the errors.
+
 <a id="bulletprogram-source"></a>
 
 ### Source
@@ -95,3 +115,7 @@ public static BulletProgram Source(string text)
 ```
 
 A program from its text.
+
+**Throws:**
+
+- `InvalidOperationException`: The text does not compile; the message holds the errors.

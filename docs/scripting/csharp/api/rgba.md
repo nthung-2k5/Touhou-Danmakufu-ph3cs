@@ -163,6 +163,10 @@ public static Rgba Parse(string hex)
 
 A colour from text: "#RRGGBBAA", "#RRGGBB" (opaque), or the short "#RGBA" and "#RGB"; the '#' may be left out, the case of the letters does not matter. Throws `FormatException` for anything else.
 
+**Throws:**
+
+- `FormatException`: `hex` is not a colour.
+
 <a id="rgba-tohex"></a>
 
 ### ToHex

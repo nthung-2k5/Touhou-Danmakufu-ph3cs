@@ -3,6 +3,14 @@ using System.Numerics;
 namespace Danmakufu.Host;
 
 /// <summary>The package's vertical text menu: up/down (with hold-repeat) moves, OK picks; the selected entry glows.</summary>
+/// <example>
+/// <code>
+/// var menu = new TextMenu(["Start", "Replay", "Quit"], 260, 240);
+/// int chosen;
+/// while ((chosen = menu.Update()) &lt; 0) yield return Wait.Frame;
+/// menu.Delete();
+/// </code>
+/// </example>
 public sealed class TextMenu
 {
     private readonly Text[] _items;
@@ -86,6 +94,17 @@ public sealed class TextMenu
 /// </summary>
 /// <param name="delay">Frames held before it repeats.</param>
 /// <param name="interval">Frames between repeats.</param>
+/// <example>
+/// <code>
+/// var pad = new DirectionPad(delay: 20, interval: 6);
+/// int column = 0;
+/// while (!Actions.Ok.IsPressed)
+/// {
+///     column += pad.Update().X;   // -1, 0 or 1; repeats while the key is held
+///     yield return Wait.Frame;
+/// }
+/// </code>
+/// </example>
 public sealed class DirectionPad(int delay = 20, int interval = 10)
 {
     private static readonly (InputAction Action, int X, int Y)[] Directions =

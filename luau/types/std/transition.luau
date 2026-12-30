@@ -1,5 +1,10 @@
 --!strict
 -- Scene transitions: the picture on screen when the transition is started is kept and drawn over whatever comes next, fading away.
+--
+--     Transition.capture()     -- the screen as it is
+--     Transition.hold()        -- it stays while the next screen is built
+--     task.wait(2)
+--     Transition.release(30)   -- and fades away
 local Transition = {}
 
 --- The name the engine keeps the picture under; a sprite can show it with sprite:setTexture(Transition.TEXTURE).

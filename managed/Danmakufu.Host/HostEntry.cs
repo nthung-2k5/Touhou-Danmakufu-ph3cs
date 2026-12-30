@@ -4,6 +4,10 @@ namespace Danmakufu.Host;
 
 // Static entry points the executor calls through Coral (see Scripting/DotNet/DotNetBackend.cpp).
 /// <summary>The engine's way into the C# host. Not for scripts.</summary>
+/// <remarks>
+/// Called through Coral by the engine, on the engine's thread except where a method says otherwise. No exception crosses back into the
+/// engine: a method that can fail logs why and returns its empty value (an empty string, 0).
+/// </remarks>
 public static class HostEntry
 {
     /// <summary>

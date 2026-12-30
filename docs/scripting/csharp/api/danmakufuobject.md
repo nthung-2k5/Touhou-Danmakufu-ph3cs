@@ -16,6 +16,18 @@ It stays until [`Delete`](#danmakufuobject-delete) or the end of the stage; lett
 
 What only some of them take is on the classes between: [`TexturedObject`](texturedobject.md) (a texture: all but [`Text`](text.md) and [`Mesh`](mesh.md)) and [`QuadObject`](quadobject.md) (the rectangles of quads). The depth settings (`ZWrite`, `ZTest`, `CullingMode`) are only on the objects drawn in 3D.
 
+Only usable on the engine's thread. The script owns the object: it stays until [`Delete`](#danmakufuobject-delete) (or `using`) or the end of the scope it was made in (the stage, the package or its HUD). Calls on a deleted object do nothing.
+
+**Example:**
+
+```csharp
+var title = new Sprite2D { Position = new(320, 120), DrawLayer = Layers.Default.Menu, Alpha = 0 };
+title.SetTexture(ScriptDirectory + "title.png");
+title.SetDestCenter();
+yield return title.TweenAlpha(255, 30);
+title.Delete();
+```
+
 ## Constructors
 
 <a id="danmakufuobject-danmakufuobject"></a>

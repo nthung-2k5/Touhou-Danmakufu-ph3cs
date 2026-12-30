@@ -12,7 +12,35 @@ public static class GameSystem
 
 The machine the game runs on: the window and the picture, how fast the game is going, and the clock. None of it is recorded in a replay, so use it for what is shown and logged, never for what a stage decides.
 
+**Example:**
+
+```csharp
+GameSystem.SetWindowTitle("My game");
+var fps = new Text { FontSize = 12, Position = new(560, 460), DrawLayer = Layers.Default.Overlay };
+while (true)
+{
+    fps.Content = $"{GameSystem.RenderFps} fps";   // to show, never to decide by
+    yield return Wait.Frame;
+}
+```
+
 ## Properties
+
+<a id="gamesystem-arguments"></a>
+
+### Arguments
+
+```csharp
+public static IReadOnlyList<string> Arguments { get; }
+```
+
+What was written after `--` on the engine's command line, for the game's own use: `th_dnh_ph3sx -- stage=2 debug` gives "stage=2" and "debug". Empty without any. Not for a stage: its replay does not know them, so read them in the package and give the stage what it needs through `carry` or `carryAreas`.
+
+Players can pass arguments as well: a shortcut for testing is one for them too.
+
+**Throws:**
+
+- `InvalidOperationException`: Read by a stage or its player.
 
 <a id="gamesystem-isfastmode"></a>
 

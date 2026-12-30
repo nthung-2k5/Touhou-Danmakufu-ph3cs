@@ -17,6 +17,8 @@ if Actions.pressed("bomb") then ... end     -- pressed this frame
 
 The menu keys (ok, cancel, pause and the four directions) are actions too. Input.virtualKeyState reads a virtual key itself.
 
+Errors: an action name that does not exist raises an error at the caller.
+
 ## Functions
 
 - `Actions.state(action: string): number` - The state of the key behind `action` this frame, as an Enums.KeyState (Free, Push, Hold, Pull).

@@ -9,6 +9,11 @@
 The numbers the engine's interface uses, by name. They mirror the native enums, so a value here is a value there.
 
 ```lua
+sprite.blendMode = Enums.BlendMode.AddArgb
+Shot.deleteInCircle(Enums.ShotDeleteType.All, Enums.ShotDeleteEffect.Fade, Enums.ShotOwner.Enemy, 192, 224, 100)
+```
+
+```lua
 Enums = {
   BlendMode = { None = 0, Alpha = 1, AddRgb = 2, AddArgb = 3, Multiply = 4, Subtract = 5, Shadow = 6, InvDestRgb = 7, AlphaInv = 8 },
   CullMode = { None = 0, Clockwise = 1, CounterClockwise = 2 },

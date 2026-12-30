@@ -12,6 +12,13 @@ public readonly record struct BulletStyle : IEquatable<BulletStyle>
 
 How a bullet looks: a graphic of the loaded shot sheet and the frames of its spawn effect. A bare graphic id converts to one.
 
+**Example:**
+
+```csharp
+BulletStyle small = DS.BALL_S_RED;                 // a graphic, no delay
+Shot.FireOne(Boss.X, Boss.Y, small.WithDelay(10), Motion.Linear(2, 90));
+```
+
 ## Constructors
 
 <a id="bulletstyle-bulletstyle"></a>
@@ -26,6 +33,13 @@ public BulletStyle(int Graphic, int Delay = 0)
 
 - `Graphic`: The graphic id in the loaded shot sheet ([`DS`](ds.md) for the default one).
 - `Delay`: Frames of spawn effect before the bullet acts (0: none).
+
+**Example:**
+
+```csharp
+BulletStyle small = DS.BALL_S_RED;                 // a graphic, no delay
+Shot.FireOne(Boss.X, Boss.Y, small.WithDelay(10), Motion.Linear(2, 90));
+```
 
 ## Properties
 

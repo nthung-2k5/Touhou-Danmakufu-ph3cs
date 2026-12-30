@@ -40,6 +40,11 @@ public Motion After(int frames, Motion motion)
 
 A copy that changes to `motion``frames` frames after the bullet is fired. A [`Linear`](#motion-linear) there zeroes everything it does not set; [`Accel`](#motion-accel) sets all five numbers; [`Change`](#motion-change) only what it gives.
 
+**Throws:**
+
+- `ArgumentOutOfRangeException`: `frames` is negative.
+- `ArgumentException`: `motion` has changes of its own.
+
 <a id="motion-change"></a>
 
 ### Change

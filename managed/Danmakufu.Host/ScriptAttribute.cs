@@ -22,6 +22,18 @@ public enum ScriptType
 /// every argument must be a compile-time constant. One DLL may contain several scripts.
 /// </summary>
 /// <param name="type">What kind of script it is.</param>
+/// <example>
+/// <code>
+/// [Script(ScriptType.Stage, Id = "forest", Title = "Forest", Text = "The first stage", ReplayName = "Forest")]
+/// public sealed class Forest : DanmakufuScript
+/// {
+///     public override IEnumerable&lt;Yield&gt; MainLoop()
+///     {
+///         yield return Wait.Frames(120);
+///     }
+/// }
+/// </code>
+/// </example>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class ScriptAttribute(ScriptType type) : Attribute
 {
@@ -49,7 +61,10 @@ public sealed class ScriptAttribute(ScriptType type) : Attribute
     /// </summary>
     public bool Stage { get; init; } = true;
 
-    /// <summary>Optional background / system script paths (#Background, #System) - only metadata for now.</summary>
+    /// <summary>
+    /// The stage's background (<c>#Background</c>). A value with "IceMountain" in it, in any case, draws the engine's built-in ice
+    /// mountains (<see cref="IceMountainBackground"/>); anything else draws nothing.
+    /// </summary>
     public string Background { get; init; } = "";
 
     /// <summary>The system script it asks for (#System); kept as information, not used yet.</summary>

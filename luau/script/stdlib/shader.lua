@@ -1,5 +1,5 @@
 -- Shader programs of a script's own (the old ObjShader_*). A file that starts with `shader_type canvas_item;` or `shader_type spatial;` is
--- in the engine's Godot-style shader language (see docs/scripting/shaders.md, "The shader language"). Otherwise it is
+-- in the engine's Godot-style shader language (see docs/scripting/reference/shader-language.md). Otherwise it is
 -- a GLSL file that follows the contract at the top of the engine's
 -- Graphics/shaders/sprite2d.glsl (the engine compiles it as a vertex and a fragment shader from the one file: stage code goes between
 -- `#ifdef VERTEX_SHADER` and `#ifdef FRAGMENT_SHADER`, and there is no #version line). Values the script gives it are `uniform`s of the
