@@ -8,6 +8,7 @@
 #include "Scripting/Interop/StgInterop.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
+#include "Stg/StgEvents.hpp"
 
 using namespace danmakufu;
 
@@ -70,6 +71,11 @@ void LuauBackend::tick() {
       if (!loaded.script->running()) unloadScript(handle); // done once its main loop and every task it started have finished
     }
   }
+}
+
+double LuauBackend::decidePlayer(const PlayerDecision &decision) {
+  LuauStage *stage = LuauStage::current();
+  return stage ? stage->decidePlayer(decision) : decision.cost;
 }
 
 int32_t LuauBackend::loadScript(const ScriptRef &script, const ScriptRef &player) {

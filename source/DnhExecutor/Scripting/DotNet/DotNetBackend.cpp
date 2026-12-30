@@ -5,6 +5,7 @@
 #include "Core/Path.hpp"
 #include "DotNetBindings.hpp"
 #include "../../Scene/ScriptErrorOverlay.hpp"
+#include "Stg/StgEvents.hpp"
 
 #include <Coral/GC.hpp>
 
@@ -177,6 +178,16 @@ void DotNetBackend::tick() {
     }
     if (alive == 0) unloadScript(handle); // done once its main loop and every task it started have finished
   }
+}
+
+double DotNetBackend::decidePlayer(const PlayerDecision &decision) {
+  if (!mReady || mScripts.empty()) return decision.cost;
+
+  const std::scoped_lock lock{mManaged};
+  return mEntryType->InvokeStaticMethod<double, int32_t, int32_t, int32_t, double>(
+    "DecidePlayer", static_cast<int32_t>(decision.kind), static_cast<int32_t>(decision.hitObject),
+    static_cast<int32_t>(decision.hitType), static_cast<double>(decision.cost)
+  );
 }
 
 int32_t DotNetBackend::loadScript(const ScriptRef &script, const ScriptRef &player) {

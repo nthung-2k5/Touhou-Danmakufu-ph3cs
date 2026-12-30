@@ -74,6 +74,16 @@ public static Signal PauseLeave { get; }
 
 The player chose to carry on and the stage runs again (not sent when the pause menu stops or restarts it). The limits of [`PauseEnter`](#events-pauseenter) apply.
 
+<a id="events-playerbombing"></a>
+
+### PlayerBombing
+
+```csharp
+public static Signal<BombAttempt> PlayerBombing { get; }
+```
+
+A bomb is called, by the key or [`Player.CallBomb`](player.md#player-callbomb), even with none in stock: with [`BombAttempt.Cost`](bombattempt.md#bombattempt-cost) 0 it goes off all the same. Not asked while bombing is forbidden or a bomb is active. Cancelled after a hit, the deathbomb window runs on. Asked before it happens, like [`PlayerHitting`](#events-playerhitting).
+
 <a id="events-playerhit"></a>
 
 ### PlayerHit
@@ -83,6 +93,26 @@ public static Signal<StgObject?> PlayerHit { get; }
 ```
 
 The player was hit (a bomb may still save them); the value is the shot or enemy that did it, or null.
+
+<a id="events-playerhitting"></a>
+
+### PlayerHitting
+
+```csharp
+public static Signal<HitAttempt> PlayerHitting { get; }
+```
+
+Something is about to hit the player: [`PlayerAttempt.Cancel`](playerattempt.md#playerattempt-cancel) and it does not. The shot is still erased as after any touch ([`Player.SetEraseShotOnHit`](player.md#player-seteraseshotonhit)). Called every frame while something that stays (a laser, an enemy) touches the player; not while the player is invincible. Unlike the other events this is asked before it happens, in the middle of the frame.
+
+<a id="events-playermissing"></a>
+
+### PlayerMissing
+
+```csharp
+public static Signal<MissAttempt> PlayerMissing { get; }
+```
+
+The deathbomb window ran out and the player is about to go down. With [`MissAttempt.LifeCost`](missattempt.md#missattempt-lifecost) 0 it goes down but keeps the life (a last spell); cancelled, it plays on where it is. Asked before it happens, like [`PlayerHitting`](#events-playerhitting).
 
 <a id="events-playerrebirth"></a>
 

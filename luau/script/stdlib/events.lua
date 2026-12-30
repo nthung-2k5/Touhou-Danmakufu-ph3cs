@@ -18,6 +18,16 @@
 --   itemCollect(item, type, collectType, parameter)
 --   itemCancel(item, type, cancelType)
 --
+-- Three more are asked before the thing happens, not told afterwards. The listener gets an attempt: attempt:cancel() stops it, and
+-- where it costs something `cost` says how much. They are called on the spot, so the listener cannot wait, and awaiting one is too late
+-- to change it.
+--
+--   playerHitting(attempt)    something touches the player: attempt.by (a Shot, an Enemy or nil)
+--   playerMissing(attempt)    the deathbomb window ran out: attempt.cost lives (1)
+--   playerBombing(attempt)    a bomb is called, even with none in stock: attempt.cost bombs (1)
+--
+--   Events.playerMissing:connect(function(miss) miss.cost = 0 end, boss)   -- goes down, but keeps the life
+--
 -- Every connection is dropped when a stage starts, so listeners never outlive their stage: a player connects in create(), a stage
 -- script in initialize().
 local Signal = require("@std/signal")
@@ -26,7 +36,7 @@ local Events = {}
 
 local NAMES = {
   "shotDeleted", "playerShotDeleted", "graze", "playerHit", "playerShootdown", "playerRebirth", "playerSpell", "itemGet",
-  "itemCollect", "itemCancel",
+  "itemCollect", "itemCancel", "playerHitting", "playerMissing", "playerBombing",
 }
 
 for _, name in ipairs(NAMES) do Events[name] = Signal.new() end

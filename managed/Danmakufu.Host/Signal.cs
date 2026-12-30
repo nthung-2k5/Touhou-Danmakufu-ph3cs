@@ -282,6 +282,26 @@ public static class Events
     /// <summary>The Bomb key made the player use a bomb (stock already reduced, a deathbomb already honoured). The player script performs it and calls <see cref="Player.EndSpell"/> when it is over.</summary>
     public static Signal PlayerSpell { get; } = new("Events.PlayerSpell");
 
+    /// <summary>
+    /// Something is about to hit the player: <see cref="PlayerAttempt.Cancel"/> and it does not. The shot is still erased as after any
+    /// touch (<see cref="Player.SetEraseShotOnHit"/>). Called every frame while something that stays (a laser, an enemy) touches the
+    /// player; not while the player is invincible. Unlike the other events this is asked before it happens, in the middle of the frame.
+    /// </summary>
+    public static Signal<HitAttempt> PlayerHitting { get; } = new("Events.PlayerHitting");
+
+    /// <summary>
+    /// The deathbomb window ran out and the player is about to go down. With <see cref="MissAttempt.LifeCost"/> 0 it goes down but keeps
+    /// the life (a last spell); cancelled, it plays on where it is. Asked before it happens, like <see cref="PlayerHitting"/>.
+    /// </summary>
+    public static Signal<MissAttempt> PlayerMissing { get; } = new("Events.PlayerMissing");
+
+    /// <summary>
+    /// A bomb is called, by the key or <see cref="Player.CallBomb"/>, even with none in stock: with <see cref="BombAttempt.Cost"/> 0 it
+    /// goes off all the same. Not asked while bombing is forbidden or a bomb is active. Cancelled after a hit, the deathbomb window runs
+    /// on. Asked before it happens, like <see cref="PlayerHitting"/>.
+    /// </summary>
+    public static Signal<BombAttempt> PlayerBombing { get; } = new("Events.PlayerBombing");
+
     /// <summary>The player touched an item; it is being used up.</summary>
     public static Signal<(Item Item, ItemType Type, float X, float Y)> ItemGet { get; } = new("Events.ItemGet");
 
@@ -311,11 +331,54 @@ public static class Events
         PlayerShootdown.DisconnectAll();
         PlayerRebirth.DisconnectAll();
         PlayerSpell.DisconnectAll();
+        PlayerHitting.DisconnectAll();
+        PlayerMissing.DisconnectAll();
+        PlayerBombing.DisconnectAll();
         ItemGet.DisconnectAll();
         ItemCollect.DisconnectAll();
         ItemCancel.DisconnectAll();
         PauseEnter.DisconnectAll();
         PauseLeave.DisconnectAll();
+    }
+
+    // How many attempts are being asked about: the engine is in the middle of the stage's frame, so the stage cannot be torn down
+    private static int s_deciding;
+
+    internal static void ThrowIfDeciding()
+    {
+        if (s_deciding > 0)
+            throw new InvalidOperationException("A stage cannot be ended from a PlayerHitting, PlayerMissing or PlayerBombing listener: do it in a task, after a wait.");
+    }
+
+    // The engine asks before something happens to the player (kind: PlayerDecision::Kind): what it costs, or -1 for cancelled
+    internal static double Decide(int kind, int hitObject, int hitType, double cost)
+    {
+        switch (kind)
+        {
+            case 0 when PlayerHitting.ListenerCount > 0:
+                return Ask(PlayerHitting, new HitAttempt(StgObject.FromEvent(hitObject, (StageObjectKind)hitType)), _ => cost);
+            case 1 when PlayerMissing.ListenerCount > 0:
+                return Ask(PlayerMissing, new MissAttempt(cost), miss => miss.LifeCost);
+            case 2 when PlayerBombing.ListenerCount > 0:
+                return Ask(PlayerBombing, new BombAttempt(cost), bomb => bomb.Cost);
+            default:
+                return cost;
+        }
+    }
+
+    private static double Ask<T>(Signal<T> signal, T attempt, Func<T, double> cost) where T : PlayerAttempt
+    {
+        s_deciding++;
+        try
+        {
+            TaskManager.RunScriptCode(() => signal.Fire(attempt)); // tasks a listener adds start at once, as in any listener
+        }
+        finally
+        {
+            s_deciding--;
+            attempt.Close();
+        }
+        return attempt.IsCancelled ? -1 : cost(attempt);
     }
 
     // For each queued event

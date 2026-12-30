@@ -90,6 +90,8 @@ protected:
   double rebirthX_;
   double rebirthY_;
 
+  bool deciding_[PlayerDecision::KIND_COUNT]{}; // the scripts are being asked about this right now
+
   void _InitializeRebirth();
   void _Move();
   void _AddIntersection();
@@ -115,6 +117,10 @@ public:
   void SendGrazeEvent();
 
 private:
+  // Asks the scripts about something that is about to happen: what it costs, or PlayerDecision::CANCELLED. The scripts may do
+  // anything to the player meanwhile, so check its state again afterwards. A script that causes the same thing while it is asked
+  // about it (kills the player in a PlayerHitting listener) is not asked again: that one is cancelled.
+  double _Decide(PlayerDecision::Kind kind, double cost, int hitObj = ID_INVALID);
   // Queues an event at the player's position (see StgEvents.hpp).
   void _PushEvent(StgEventType type, int objectId = ID_INVALID, int a = 0, int b = 0, uint16_t hitType = 0);
 

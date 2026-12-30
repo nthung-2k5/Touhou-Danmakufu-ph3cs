@@ -11,6 +11,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [Actions](actions.md) | The actions of a game: shoot, bomb, focus, the four directions, and the menu keys. |
 | [AnimationValues](animationvalues.md) | The values an object's sprite animation rules read ([`StgSpriteObject.Anim`](stgspriteobject.md#stgspriteobject-anim)): `Boss.Anim["concentrate"] = 1;` or `Boss.Anim.Set("concentrate", true);`. |
 | [AssetLoad](assetload.md) | A file being loaded in the background: what [`Texture.PreloadAsync`](texture.md#texture-preloadasync), [`Sound.PreloadAsync`](sound.md#sound-preloadasync) and [`Mesh.PreloadAsync`](mesh.md#mesh-preloadasync) return. |
+| [BombAttempt](bombattempt.md) | A bomb is called ([`Events.PlayerBombing`](events.md#events-playerbombing)). |
 | [BossScene](bossscene.md) | ObjEnemyBossScene: runs boss steps one after another (several steps with the same group number are fought together in order, then the next group), keeps the spell-card timer, applies the capture-bonus rules and feeds the HUD (boss life bar, timer, spell announcements). |
 | [BossStep](bossstep.md) | One step of a boss fight - what the old language called a Single script run inside an `ObjEnemyBossScene` (a non-spell attack, a spell card ...). |
 | [BulletProgram](bulletprogram.md) | A bullet program (docs/scripting/bullet-programs.md): a small program in its own language that runs natively on every bullet it drives, each frame, with no script call per bullet. |
@@ -36,6 +37,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [Events](events.md) | The stage's events (the old language's `@Event`): connect to them, or wait for them, from any script, the player or a boss step. |
 | [Fog](fog.md) | Linear fog for 3D objects: the colour fades in between `start` and `end` (the old `SetFogParam`). |
 | [GameSystem](gamesystem.md) | The machine the game runs on: the window and the picture, how fast the game is going, and the clock. |
+| [HitAttempt](hitattempt.md) | Something touches the player ([`Events.PlayerHitting`](events.md#events-playerhitting)). |
 | [HostEntry](hostentry.md) | The engine's way into the C# host. |
 | [Hud](hud.md) | The heads-up display of a package: one HUD that stays on screen while the package swaps stages. |
 | [IceMountainBackground](icemountainbackground.md) | The default stage background (script/default_system/Default_Background_IceMountain.txt): three copies of a mountain range scrolling towards the camera through fog, seen from a 3D camera. |
@@ -47,6 +49,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [Material](material.md) | A shader with values of its own (Godot's ShaderMaterial). |
 | [MathDeg](mathdeg.md) | Trigonometry in degrees, on `Single`: what the engine itself works in (`Position`, `AngleZ`, speeds), so there is nothing to cast. |
 | [Mesh](mesh.md) | A 3D model (the old `ObjMesh_*` functions), loaded from glTF (.gltf, .glb), FBX, OBJ and the other formats Assimp reads; Metasequoia .mqo files are not read (convert them, for example with the engine's `tools/mqo2obj.py`). |
+| [MissAttempt](missattempt.md) | The player is about to go down ([`Events.PlayerMissing`](events.md#events-playermissing)). |
 | [Motion](motion.md) | How a bullet moves, as a value: built once, fired as often as you like ([`Shot.Fire`](shot.md#shot-fire), [`StgObject.Emit`](stgobject.md#stgobject-emit)). |
 | [NextFrame](nextframe.md) | Carries on with the next frame: `yield return Wait.Frame;` (the old language's `yield;`). |
 | [ParticleList2D](particlelist2d.md) | Many copies of one quad drawn in 2D in one go, each with its own colour, position, scale and angle (`ObjParticleList`, 2D). |
@@ -56,6 +59,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [PauseScreen](pausescreen.md) | The pause screen of Default_Pause.txt: the stage area dims and a menu offers to carry on, stop the stage, or start again. |
 | [PlacementTweens](placementtweens.md) | The tweens of [`IObject2D.Position`](iobject2d.md#iobject2d-position) and [`IObject2D.Scale`](iobject2d.md#iobject2d-scale) (and their 3D twins): like the other tweens of a drawn object ([`DanmakufuObject.TweenAlpha`](danmakufuobject.md#danmakufuobject-tweenalpha)), they belong to the object and the latest of a property wins. |
 | [Player](player.md) | The stage's one player object (the old `ObjPlayer_*` and `GetPlayer*` functions). |
+| [PlayerAttempt](playerattempt.md) | Something that is about to happen to the player, which a listener may stop: what [`Events.PlayerHitting`](events.md#events-playerhitting), [`Events.PlayerMissing`](events.md#events-playermissing) and [`Events.PlayerBombing`](events.md#events-playerbombing) carry. |
 | [PlayerScript](playerscript.md) | A playable character (the old `#TouhouDanmakufu[Player]` scripts): creates the stage's player object and drives it - pose, shots, bombs, effects. |
 | [Primitive2D](primitive2d.md) | A shape of vertices drawn in 2D (`ObjPrim2D`). |
 | [Primitive3D](primitive3d.md) | A shape of vertices drawn in the 3D scene (`ObjPrim3D`). |

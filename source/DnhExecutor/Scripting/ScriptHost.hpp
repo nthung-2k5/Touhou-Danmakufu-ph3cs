@@ -39,6 +39,9 @@ public:
   // Advances every available backend by one frame.
   void tick();
 
+  // See IScriptBackend::decidePlayer. A backend without a stage leaves the cost as it is.
+  [[nodiscard]] double decidePlayer(PlayerDecision decision);
+
   [[nodiscard]] int32_t loadScript(const ScriptRef &script, const ScriptRef &player = {});
 
   [[nodiscard]] int32_t loadReplayTest(

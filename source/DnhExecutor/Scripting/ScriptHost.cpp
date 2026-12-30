@@ -6,6 +6,7 @@
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/Graphics.hpp"
 #include "Luau/LuauBackend.hpp"
+#include "Stg/StgEvents.hpp"
 #ifdef DNH_WITH_DOTNET
   #include "DotNet/DotNetBackend.hpp"
 #endif
@@ -51,6 +52,15 @@ void ScriptHost::tick() {
   for (IScriptBackend *backend : mBackends) {
     if (backend->isInitialized()) backend->tick();
   }
+}
+
+double ScriptHost::decidePlayer(PlayerDecision decision) {
+  for (IScriptBackend *backend : mBackends) {
+    if (!backend->isInitialized()) continue;
+    decision.cost = backend->decidePlayer(decision);
+    if (decision.cost < 0) return PlayerDecision::CANCELLED;
+  }
+  return decision.cost;
 }
 
 IScriptBackend *ScriptHost::backendFor(const String &path) const {

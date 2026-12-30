@@ -157,6 +157,10 @@ public:
 
   void unload(LuauScript *script);
 
+  // Calls method `name` of the table `script`'s file returned with numbers, now, as code of that script (what it spawns joins the
+  // script's tasks), and gives the number it returns. It cannot wait. None if it failed (reported) or returned something else.
+  [[nodiscard]] Option<double> callMethod(LuauScript &script, const char *name, Span<const double> arguments);
+
   [[nodiscard]] usize scriptCount() const { return mScripts.size(); }
 
   [[nodiscard]] const String &lastError() const { return mLastError; }

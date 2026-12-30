@@ -44,6 +44,16 @@ public static int ConnectLog()
 
 Called once the engine's functions are bound: from then on the host's messages and what scripts print go to the engine log, script errors show on screen (see `ScriptLog`), and common data is saved under the game's name. Always returns 1 (Coral wants a result to marshal).
 
+<a id="hostentry-decideplayer"></a>
+
+### DecidePlayer
+
+```csharp
+public static double DecidePlayer(int kind, int hitObject, int hitType, double cost)
+```
+
+Asks the listeners of [`Events.PlayerHitting`](events.md#events-playerhitting) (`kind` 0), [`Events.PlayerMissing`](events.md#events-playermissing) (1) or [`Events.PlayerBombing`](events.md#events-playerbombing) (2) about what is about to happen: what it costs, or -1 if one cancelled it. Called in the middle of the stage's frame, or inside a script's own call into the engine.
+
 <a id="hostentry-enumeratescripts"></a>
 
 ### EnumerateScripts

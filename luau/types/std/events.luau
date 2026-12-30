@@ -4,6 +4,18 @@
 -- Every connection is dropped when a stage starts, so listeners never outlive their stage.
 local Signal = require("@std/signal")
 
+--- What a listener of playerHitting, playerMissing and playerBombing gets. It is asked on the spot: it cannot wait first.
+export type PlayerAttempt = {
+  --- playerHitting: the Shot or Enemy that touches the player, or nil if it is unknown.
+  by: any,
+  --- playerMissing: the lives it costs; playerBombing: the bombs (1 unless a listener changes it, 0 or more).
+  cost: number,
+  --- Whether a listener cancelled it (read-only; use cancel).
+  cancelled: boolean,
+  --- It does not happen, costs nothing and sends no event.
+  cancel: (self: PlayerAttempt) -> (),
+}
+
 local Events = {}
 --- (effect, shotDataId, x, y): an enemy shot was deleted; effect is an Enums.ShotDeleteEffect.
 Events.shotDeleted = Signal.new()
@@ -25,6 +37,15 @@ Events.itemGet = Signal.new()
 Events.itemCollect = Signal.new()
 --- (item: Item, type, cancelType)
 Events.itemCancel = Signal.new()
+--- (attempt: PlayerAttempt): something is about to hit the player. Cancelled, the player is not hit; the shot is still erased as
+--- after any touch, unless eraseShotsOnHit is false. Called every frame while something that stays (a laser, an enemy) touches it.
+Events.playerHitting = Signal.new()
+--- (attempt: PlayerAttempt): the deathbomb window ran out, the player is about to go down. With cost 0 it goes down and keeps the
+--- life; cancelled, it plays on where it is.
+Events.playerMissing = Signal.new()
+--- (attempt: PlayerAttempt): a bomb is called, by the key or callBomb, even with none in stock: with cost 0 it goes off all the same.
+--- Not called while bombing is forbidden or a bomb is active.
+Events.playerBombing = Signal.new()
 --- Called by the stage framework when a stage starts: drops every connection.
 function Events.reset(): () end
 return Events

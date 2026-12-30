@@ -8,6 +8,7 @@
 #include "ScriptLuau/LuauCatalog.hpp"
 #include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Scripting/Interop/StgInterop.hpp"
+#include "Stg/StgEvents.hpp"
 #include "Stg/StgProgram.hpp"
 
 #include <format>
@@ -155,6 +156,18 @@ void LuauStage::tick() {
   ScriptWorld::ScopedOwner stageScope(engine().scriptWorld(), ResourceScope::Stage);
   mRunner->tick();
   if (mPauseMenu) mPauseMenu->tick(); // not part of the stage's frames: it runs while the stage is held
+}
+
+double LuauStage::decidePlayer(const PlayerDecision &decision) {
+  if (!mFramework) return decision.cost; // still loading: nothing listens yet
+
+  const double arguments[] = {
+    static_cast<double>(decision.kind), static_cast<double>(decision.hitObject), static_cast<double>(decision.hitType), decision.cost
+  };
+  ++sDeciding;
+  const Option<double> answer = mRuntime.callMethod(*mFramework, "decidePlayer", arguments);
+  --sDeciding;
+  return answer.value_or(decision.cost);
 }
 
 void LuauStage::release(const bool resetStage) {
@@ -557,8 +570,16 @@ int stageStageEndState(lua_State *L) {
   return 1;
 }
 
+// Ending a stage tears it down, which cannot be done under the engine's feet
+void refuseWhileDeciding(lua_State *L) {
+  if (LuauStage::isDeciding()) {
+    luaL_error(L, "a stage cannot be ended from a playerHitting, playerMissing or playerBombing listener; do it in a task, after a wait");
+  }
+}
+
 // stage.terminateStage(stage): ends it right now (the old TerminateStageScene)
 int stageTerminateStage(lua_State *L) {
+  refuseWhileDeciding(L);
   packageStageArg(L, 1).runner().terminate();
   return 0;
 }
@@ -614,6 +635,7 @@ int stageStagePlayerName(lua_State *L) {
 
 // stage.releaseStage(stage): stops it if it still goes, takes its scripts down, forgets it
 int stageReleaseStage(lua_State *L) {
+  refuseWhileDeciding(L);
   engine().scriptHost().luau().releasePackageStage(static_cast<int32_t>(luaL_checkinteger(L, 1)));
   return 0;
 }

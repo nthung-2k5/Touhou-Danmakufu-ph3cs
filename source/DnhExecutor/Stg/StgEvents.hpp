@@ -49,6 +49,24 @@ struct StgEvent {
 };
 static_assert(sizeof(StgEvent) == 28, "StgEvent is read field by field by the generated script bindings");
 
+// What is about to happen to the player. Unlike an event, which tells the scripts afterwards, this asks them on the spot
+// (ScriptHost::decidePlayer): they may cancel it or change what it costs.
+struct PlayerDecision {
+  // The numbers are part of the contract with the managed host (HostEntry.DecidePlayer) and framework.lua
+  enum class Kind : int32_t {
+    Hitting,  // something touched the player
+    Missing,  // the deathbomb window ran out; cost = lives
+    Bombing,  // the bomb key (or a script) calls a bomb; cost = bombs
+  };
+  static constexpr size_t KIND_COUNT = 3;
+  static constexpr double CANCELLED = -1; // the answer instead of a cost
+
+  Kind kind{};
+  int32_t hitObject{-1}; // Hitting: what touched it, -1 when unknown
+  uint16_t hitType{0};   // its TypeObject
+  double cost{0};        // what it costs unless a script says otherwise
+};
+
 class StgEventQueue {
   // A script that never drains the queue must not grow it without bound
   static constexpr size_t MAX_PENDING = 1U << 16;

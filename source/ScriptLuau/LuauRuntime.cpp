@@ -299,6 +299,31 @@ LuauScript *LuauRuntime::loadSource(const String &name, const Str source, const 
   return mScripts.back().get();
 }
 
+Option<double> LuauRuntime::callMethod(LuauScript &script, const char *name, const Span<const double> arguments) {
+  // A thread of its own: this may be called while another one runs
+  lua_State *thread = lua_newthread(mState);
+  const int threadRef = lua_ref(mState, -1);
+  lua_pop(mState, 1);
+  ThreadContext context{&script, nullptr};
+  lua_setthreaddata(thread, &context);
+
+  Option<double> result;
+  script.pushTable(thread);
+  if (lua_istable(thread, -1) && lua_getfield(thread, -1, name) == LUA_TFUNCTION) {
+    lua_pushvalue(thread, -2); // self
+    for (const double argument : arguments) lua_pushnumber(thread, argument);
+    if (callProtected(thread, static_cast<int>(arguments.size()) + 1, 1) != LUA_OK) {
+      reportError(popError(thread));
+    } else if (lua_type(thread, -1) == LUA_TNUMBER) {
+      result = lua_tonumber(thread, -1);
+    }
+  }
+
+  lua_setthreaddata(thread, nullptr);
+  lua_unref(mState, threadRef);
+  return result;
+}
+
 namespace {
 // A task group a script made: nothing keeps it but the runtime
 class PlainGroup final : public TaskGroup {

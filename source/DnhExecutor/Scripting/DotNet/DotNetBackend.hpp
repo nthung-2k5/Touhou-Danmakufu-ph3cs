@@ -45,6 +45,8 @@ public:
 
   void tick() override;
 
+  [[nodiscard]] double decidePlayer(const PlayerDecision &decision) override;
+
   [[nodiscard]] int32_t loadScript(const ScriptRef &script, const ScriptRef &player) override;
 
   [[nodiscard]] int32_t loadReplayTest(
@@ -80,7 +82,8 @@ private:
   void forgetScriptsIfIdle();
 
   bool mReady{false};
-  mutable std::mutex mManaged; // guards every call into managed code
+  // guards every call into managed code (recursive: a script's own call into the engine can ask the scripts, see decidePlayer)
+  mutable std::recursive_mutex mManaged;
   Coral::HostInstance mHost;
   Coral::AssemblyLoadContext mSharedContext; // Danmakufu.Host, never unloaded
   Coral::ManagedAssembly *mHostAssembly{nullptr};

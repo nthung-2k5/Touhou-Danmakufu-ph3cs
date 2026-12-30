@@ -4,6 +4,8 @@
 #include "ScriptCore/StageRunner.hpp"
 #include "ScriptLuau/LuauRuntime.hpp"
 
+struct PlayerDecision; // Stg/StgEvents.hpp
+
 namespace danmakufu {
 // What starts a stage.
 struct LuauStageParams {
@@ -89,6 +91,12 @@ public:
   // player script has made its player, and before anything else runs.
   void applyCarry();
 
+  // Asks the framework (its decidePlayer), which asks the listeners of @std/events; see IScriptBackend::decidePlayer.
+  [[nodiscard]] double decidePlayer(const PlayerDecision &decision);
+
+  // True while listeners are being asked: the engine is in the middle of the stage's frame, so the stage cannot be torn down.
+  [[nodiscard]] static bool isDeciding() { return sDeciding > 0; }
+
   // Stops the stage without a result (the script being dropped mid-stage) and takes its scripts down.
   void release(bool resetStage);
 
@@ -129,6 +137,7 @@ private:
   [[nodiscard]] bool isBossStep() const { return mParams.header.kind == ScriptHeaderKind::Single; }
 
   static inline LuauStage *sCurrent = nullptr;
+  static inline int sDeciding = 0; // nested: a bomb called while the scripts are asked about a hit
 
   LuauRuntime &mRuntime;
   LuauStageParams mParams;

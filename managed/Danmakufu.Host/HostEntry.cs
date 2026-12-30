@@ -18,6 +18,24 @@ public static class HostEntry
     }
 
     /// <summary>
+    /// Asks the listeners of <see cref="Events.PlayerHitting"/> (<paramref name="kind"/> 0), <see cref="Events.PlayerMissing"/> (1) or
+    /// <see cref="Events.PlayerBombing"/> (2) about what is about to happen: what it costs, or -1 if one cancelled it. Called in the middle
+    /// of the stage's frame, or inside a script's own call into the engine.
+    /// </summary>
+    public static double DecidePlayer(int kind, int hitObject, int hitType, double cost)
+    {
+        try
+        {
+            return Events.Decide(kind, hitObject, hitType, cost);
+        }
+        catch (Exception ex)
+        {
+            ScriptLog.Error("Asking the player's listeners", ex);
+            return cost;
+        }
+    }
+
+    /// <summary>
     /// The scripts under <paramref name="directory"/>, as the flat table the script catalog parses (see
     /// <see cref="ScriptCatalog.Serialize"/>). Reads PE metadata only: nothing is loaded or run. Called from a worker thread.
     /// </summary>

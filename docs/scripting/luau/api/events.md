@@ -13,3 +13,14 @@ Every connection is dropped when a stage starts, so listeners never outlive thei
 ## Functions
 
 - `Events.reset()` - Called by the stage framework when a stage starts: drops every connection.
+
+## Type `PlayerAttempt`
+
+What a listener of playerHitting, playerMissing and playerBombing gets. It is asked on the spot: it cannot wait first.
+
+| field | type | |
+| --- | --- | --- |
+| `by` | `any` | playerHitting: the Shot or Enemy that touches the player, or nil if it is unknown. |
+| `cost` | `number` | playerMissing: the lives it costs; playerBombing: the bombs (1 unless a listener changes it, 0 or more). |
+| `cancelled` | `boolean` | Whether a listener cancelled it (read-only; use cancel). |
+| `cancel` | `(self: PlayerAttempt) -> ()` | It does not happen, costs nothing and sends no event. |

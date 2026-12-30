@@ -376,6 +376,7 @@ public sealed class StageRun
     /// <summary>Ends the stage right now (the old <c>TerminateStageScene</c>), and tears it down, held or not.</summary>
     public void Terminate()
     {
+        Events.ThrowIfDeciding();
         if (_heldOver)
         {
             Close();
@@ -389,6 +390,7 @@ public sealed class StageRun
     public void Close()
     {
         if (!_heldOver) return;
+        Events.ThrowIfDeciding();
         _heldOver = false;
         Stg_SetPaused(0);
         TearDown();

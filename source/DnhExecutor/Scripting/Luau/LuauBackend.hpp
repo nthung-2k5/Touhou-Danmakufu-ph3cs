@@ -42,6 +42,8 @@ public:
 
   void tick() override;
 
+  [[nodiscard]] double decidePlayer(const PlayerDecision &decision) override;
+
   [[nodiscard]] int32_t loadScript(const ScriptRef &script, const ScriptRef &player) override;
 
   [[nodiscard]] int32_t loadReplayTest(

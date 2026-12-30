@@ -4,6 +4,9 @@
 #include "StgStageController.hpp"
 
 #include "Core/Exception.hpp"
+#include "Engine.hpp"
+#include "Scripting/ScriptHost.hpp"
+#include "Scripting/ScriptWorld.hpp"
 
 //*******************************************************************
 // StgPlayerObject
@@ -103,8 +106,17 @@ void StgPlayerObject::Work() {
 
     frameState_--;
     if (frameState_ < 0) {
+      const double cost = _Decide(PlayerDecision::Kind::Missing, 1);
+      if (state_ != STATE_HIT) break;
+      if (cost < 0) {
+        // Saved by a script: back in play where it is, as after a deathbomb
+        frameState_ = 0;
+        state_ = STATE_NORMAL;
+        break;
+      }
+
       // Player is killed
-      infoPlayer_->life_--;
+      infoPlayer_->life_ -= cost;
 
       // Reset deathbomb frame
       infoPlayer_->frameRebirth_ = frameRebirthMax_;
@@ -221,11 +233,15 @@ bool StgPlayerObject::CallSpell() {
   if (!_IsValidSpell()) return false;
   if (!IsPermitSpell()) return false;
 
+  // Asked before the stock is looked at: a script may make the bomb free
+  const double cost = _Decide(PlayerDecision::Kind::Bombing, 1);
+  if (cost < 0 || !_IsValidSpell() || !IsPermitSpell()) return false;
+
   auto objectManager = stageController_->GetMainObjectManager();
 
   // A bomb in stock is used up here; the managed player script performs it when it sees the PlayerSpell event.
-  if (GetSpell() < 1) return false;
-  SetSpell(GetSpell() - 1);
+  if (cost > 0 && GetSpell() < cost) return false;
+  SetSpell(GetSpell() - cost);
 
   objSpell_.reset(new StgPlayerSpellManageObject(stageController_));
   objectManager->AddObject(objSpell_);
@@ -247,7 +263,9 @@ void StgPlayerObject::EndSpell() {
 }
 
 void StgPlayerObject::KillSelf(int hitObj) {
-  if (state_ == STATE_NORMAL && frameInvincibility_ <= 0) {
+  const auto canBeHit = [this] { return state_ == STATE_NORMAL && frameInvincibility_ <= 0; };
+  // (canBeHit again: a script that was asked may have made the player invincible)
+  if (canBeHit() && _Decide(PlayerDecision::Kind::Hitting, 0, hitObj) >= 0 && canBeHit()) {
     state_ = STATE_HIT;
     frameState_ = infoPlayer_->frameRebirth_;
 
@@ -274,6 +292,23 @@ void StgPlayerObject::SendGrazeEvent() {
     });
   }
   listGrazedShot_.clear();
+}
+
+double StgPlayerObject::_Decide(const PlayerDecision::Kind kind, const double cost, const int hitObj) {
+  bool &deciding = deciding_[static_cast<size_t>(kind)];
+  if (deciding) return PlayerDecision::CANCELLED;
+
+  // What the scripts make here is the stage's, though this may run outside their tick
+  const ScriptWorld::ScopedOwner stageScope(engine().scriptWorld(), ResourceScope::Stage);
+  deciding = true;
+  const double answer = engine().scriptHost().decidePlayer({
+    .kind = kind,
+    .hitObject = hitObj,
+    .hitType = hitObj == ID_INVALID ? uint16_t{0} : stageController_->GetEventObjectType(hitObj),
+    .cost = cost,
+  });
+  deciding = false;
+  return answer;
 }
 
 void StgPlayerObject::_PushEvent(

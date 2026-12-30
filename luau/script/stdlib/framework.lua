@@ -62,6 +62,19 @@ local function fireSignal(event)
   if signal:hasConnections() then signal:fire(entry[2](event)) end
 end
 
+-- What a listener of playerHitting, playerMissing and playerBombing gets
+local Attempt = {}
+Attempt.__index = Attempt
+
+function Attempt:cancel()
+  if self._decided then error("too late to cancel: listen with connect, and call cancel in the listener without waiting first", 2) end
+  self.cancelled = true
+end
+
+-- By PlayerDecision::Kind (Stg/StgEvents.hpp)
+local ATTEMPTS = { [0] = "playerHitting", [1] = "playerMissing", [2] = "playerBombing" }
+local CANCELLED = -1
+
 -- Fires the signals of the stage's events (hits, grazes, items, bombs ...). It is a task of the framework, so a task a listener spawns
 -- starts at once (in the framework's tasks), as one started by an event of the original did.
 local function dispatchEvents()
@@ -88,6 +101,29 @@ local function spawnNextFrame(fn, ...)
 end
 
 return {
+  -- The engine asks before something happens to the player: returns what it costs, or CANCELLED. (LuauStage::decidePlayer)
+  decidePlayer = function(_, kind, hitObjectId, hitType, cost)
+    local name = ATTEMPTS[kind]
+    local signal = Events[name]
+    if not signal:hasConnections() then return cost end
+
+    local attempt = setmetatable({ cancelled = false }, Attempt)
+    if name == "playerHitting" then
+      attempt.by = hitObject({ hitType = hitType, b = hitObjectId })
+    else
+      attempt.cost = cost
+    end
+    signal:fire(attempt)
+    attempt._decided = true
+
+    if attempt.cancelled then return CANCELLED end
+    if name == "playerHitting" then return cost end
+    local asked = attempt.cost
+    if type(asked) == "number" and asked >= 0 and asked < math.huge then return asked end
+    warn(name .. ": cost must be a number of 0 or more, not " .. tostring(asked))
+    return cost
+  end,
+
   initialize = function()
     State.reset()
     Events.reset() -- no listener outlives its stage
