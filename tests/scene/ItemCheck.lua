@@ -303,6 +303,7 @@ end
 -- What an item sheet can say of its items (item_kinds.toml)
 local function checkSheetKeys(player)
   check("a sheet with an unknown word is refused", Item.loadData(script.directory() .. "item_kinds_broken.toml"), false)
+  check("a sheet of ph3 is refused", Item.loadData(script.directory() .. "items.txt"), false)
   check("the sheet is loaded", Item.loadData(script.directory() .. "item_kinds.toml"), true)
 
   local function shown(id, y)

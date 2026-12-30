@@ -270,6 +270,11 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
+  if (PathProperty::GetFileExtension(path) != ".toml") {
+    DNH_LOG_ERROR("Failed to load shot data: {} is an old sheet: convert it with tools/convert_sheet.py", pathReduce);
+    return false;
+  }
+
   Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) throw Exception("AddShotDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
@@ -277,52 +282,18 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
   stream->read(fileBuffer);
   String source(reinterpret_cast<const char *>(fileBuffer.data()), fileBuffer.size());
 
+  stg::ShotSheet sheet;
+  if (String error; !stg::ShotSheet::parse(source, sheet, &error)) {
+    DNH_LOG_ERROR("Failed to load shot data: {}: {}", pathReduce, error);
+    return false;
+  }
+
   bool res = false;
-  Scanner scanner(source);
   try {
     BTreeMap<int, Box<StgShotData>> mapData;
-    String pathImage;
+    _AddSheet(sheet, mapData);
 
-    stg::ShotSheet sheet;
-    const bool isToml = PathProperty::GetFileExtension(path) == ".toml";
-    if (isToml) {
-      String error;
-      if (!stg::ShotSheet::parse(source, sheet, &error)) {
-        DNH_LOG_ERROR("Failed to load shot data: {}: {}", pathReduce, error);
-        return false;
-      }
-      _AddSheet(sheet, mapData);
-      pathImage = sheet.image;
-    }
-
-    while (!isToml && scanner.HasNext()) {
-      Token &tok = scanner.Next();
-      if (tok.type() == Token::Type::TK_EOF)
-        break;
-      else if (tok.type() == Token::Type::TK_ID) {
-        String element = tok.element();
-        if (element == "ShotData") {
-          _ScanShot(mapData, scanner);
-        } else if (element == "shot_image") {
-          scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          pathImage = scanner.Next().asString();
-        } else if (element == "delay_id") {
-          scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          defaultDelayData_ = scanner.Next().asInteger();
-        } else if (element == "delay_color") {
-          Vec<String> list = scanner.GetArgumentList();
-
-          if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
-
-          defaultDelayColor_ = D3DCOLOR_ARGB(255, atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()));
-        }
-
-        if (scanner.HasNext()) tok = scanner.Next();
-      }
-    }
-
-    if (pathImage.size() == 0) throw Exception("Shot texture must be set.");
-    pathImage = PathProperty::ResolveFrom(path, pathImage);
+    const String pathImage = PathProperty::ResolveFrom(path, sheet.image);
 
     Rc<Texture> texture = TextureManager::instance().createFromFile(pathImage, false);
     if (texture == nullptr || texture->state() == AssetState::Error) {
@@ -350,23 +321,15 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
     }
 
     _LoadVertexBuffers(path, texture, listAddData);
-    if (isToml) {
-      defaultDelayData_ = sheet.delayId.value_or(defaultDelayData_);
-      defaultDelayColor_ = sheet.delayColor.value_or(defaultDelayColor_);
-    }
+    defaultDelayData_ = sheet.delayId.value_or(defaultDelayData_);
+    defaultDelayColor_ = sheet.delayColor.value_or(defaultDelayColor_);
 
     DNH_LOG_INFO("Loaded shot data: {}", pathReduce.c_str());
     res = true;
   } catch (Exception &e) {
-    String log = std::format("Failed to load shot data: {}\r\n\t[Line={}] ({})", pathReduce,
-                              scanner.GetCurrentLine(), e.what());
-    DNH_LOG_ERROR("{}", log);
-    res = false;
+    DNH_LOG_ERROR("Failed to load shot data: {}: {}", pathReduce, e.what());
   } catch (...) {
-    String log = std::format("Failed to load shot data: {}\r\n\t[Line={}] (Unknown error.)",
-                              pathReduce, scanner.GetCurrentLine());
-    DNH_LOG_ERROR("{}", log);
-    res = false;
+    DNH_LOG_ERROR("Failed to load shot data: {}: unknown error", pathReduce);
   }
 
   return res;
@@ -397,198 +360,6 @@ void StgShotDataList::_AddSheet(const stg::ShotSheet &sheet, BTreeMap<int, Box<S
     data->angularVelocityMax_ = shot.angularVelocityMax;
     data->bFixedAngle_ = shot.fixedAngle;
     mapData[shot.id] = std::move(data);
-  }
-}
-
-void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner) {
-  Token &tok = scanner.Next();
-  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
-  scanner.CheckType(tok, Token::Type::TK_OPENC);
-
-  struct Data {
-    StgShotData *shotData;
-    int id = -1;
-  } data;
-
-  data.shotData = new StgShotData(this);
-  data.shotData->idDefaultDelay_ = defaultDelayData_;
-  data.shotData->colorDelay_ = defaultDelayColor_;
-
-  //--------------------------------------------------------------
-
-#define LAMBDA_SETV(m, f)                                                                                              \
-  [](Data *i, Scanner &s) {                                                                                            \
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);                                                                      \
-    i->m = s.Next().f();                                                                                               \
-  }
-  auto funcSetRect = [](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-
-    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
-
-    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
-                                 atoi(list[3].c_str()));
-
-    StgShotDataFrame dFrame;
-    dFrame.rcSrc_ = rect;
-    dFrame.rcDst_ = StgShotDataFrame::LoadDestRect(&rect);
-
-    i->shotData->listFrame_ = {dFrame};
-    i->shotData->totalFrame_ = 1;
-  };
-  auto funcSetDelayID = [](Data *i, Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    i->shotData->idDefaultDelay_ = s.Next().asInteger();
-  };
-  auto funcSetDelayColor = [](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-
-    if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
-
-    i->shotData->colorDelay_ = D3DCOLOR_ARGB(255, atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()));
-  };
-
-  static const HashMap<String, BlendMode> mapBlendType = {
-      {"ADD", BlendMode::ADD_RGB},         {"ADD_RGB", BlendMode::ADD_RGB},   {"ADD_ARGB", BlendMode::ADD_ARGB},
-      {"MULTIPLY", BlendMode::MULTIPLY},   {"SUBTRACT", BlendMode::SUBTRACT}, {"SHADOW", BlendMode::SHADOW},
-      {"ALPHA_INV", BlendMode::ALPHA_INV},
-  };
-#define LAMBDA_SETBLEND(m)                                                                                             \
-  [](Data *i, Scanner &s) {                                                                                            \
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);                                                                      \
-    BlendMode typeRender = BlendMode::ALPHA;                                                                           \
-    auto itr = mapBlendType.find(s.Next().element());                                                               \
-    if (itr != mapBlendType.end()) typeRender = itr->second;                                                           \
-    i->shotData->m = typeRender;                                                                                       \
-  }
-  auto funcSetCollision = [](Data *i, Scanner &s) {
-    DxCircle circle;
-    Vec<String> list = s.GetArgumentList();
-    if (list.size() == 1) {
-      circle.SetR(static_cast<float>(atof(list[0].c_str())));
-    } else if (list.size() == 3) {
-      circle.SetR(static_cast<float>(atof(list[0].c_str())));
-      circle.SetX(static_cast<float>(atof(list[1].c_str())));
-      circle.SetY(static_cast<float>(atof(list[2].c_str())));
-    }
-    i->shotData->listCol_.push_back(circle);
-  };
-  // collision_capsule = (radius, x1, y1, x2, y2)
-  auto funcSetCollisionCapsule = [](Data *i, Scanner &s) {
-    const Vec<String> list = s.GetArgumentList();
-    if (list.size() != 5) throw Exception("Invalid argument list size (expected 5)");
-    const auto value = [&list](const size_t at) { return static_cast<float>(atof(list[at].c_str())); };
-    i->shotData->listBox_.push_back(DxRoundedBox::Capsule(value(1), value(2), value(3), value(4), value(0)));
-  };
-  // collision_rect = (width, height[, x, y[, angle in degrees[, corner radius]]])
-  auto funcSetCollisionRect = [](Data *i, Scanner &s) {
-    const Vec<String> list = s.GetArgumentList();
-    if (list.size() != 2 && (list.size() < 4 || list.size() > 6))
-      throw Exception("Invalid argument list size (expected 2, 4, 5 or 6)");
-    const auto value = [&list](const size_t at) { return at < list.size() ? static_cast<float>(atof(list[at].c_str())) : 0.f; };
-    i->shotData->listBox_.push_back(DxRoundedBox::Rect(value(2), value(3), value(0), value(1),
-                                                       static_cast<float>(Math::DegreeToRadian(value(4))), value(5)));
-  };
-  auto funcSetAngularVel = [](Data *i, Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    Token &tok = s.Next();
-    if (tok.element() == "rand") {
-      Vec<String> list = s.GetArgumentList(false);
-      if (list.size() == 2) {
-        i->shotData->angularVelocityMin_ = Math::DegreeToRadian(atof(list[0].c_str()));
-        i->shotData->angularVelocityMax_ = Math::DegreeToRadian(atof(list[1].c_str()));
-      }
-    } else {
-      i->shotData->angularVelocityMin_ = Math::DegreeToRadian(tok.asReal());
-      i->shotData->angularVelocityMax_ = i->shotData->angularVelocityMin_;
-    }
-  };
-  auto funcLoadAnimation = [](Data *i, Scanner &s) {
-    i->shotData->listFrame_.clear();
-    i->shotData->totalFrame_ = 0;
-    _ScanAnimation(i->shotData, s);
-  };
-
-  // Do NOT use [&] lambdas
-  static const HashMap<String, std::function<void(Data *, Scanner &)>> mapFunc = {
-      {"id", LAMBDA_SETV(id, asInteger)},
-      {"rect", funcSetRect},
-      {"delay_id", funcSetDelayID},
-      {"delay_color", funcSetDelayColor},
-      {"collision", funcSetCollision},
-      {"collision_capsule", funcSetCollisionCapsule},
-      {"collision_rect", funcSetCollisionRect},
-      {"render", LAMBDA_SETBLEND(typeRender_)},
-      {"delay_render", LAMBDA_SETBLEND(typeDelayRender_)},
-      {"alpha", LAMBDA_SETV(shotData->alpha_, asInteger)},
-      {"angular_velocity", funcSetAngularVel},
-      {"fixed_angle", LAMBDA_SETV(shotData->bFixedAngle_, asBoolean)},
-      {"AnimationData", funcLoadAnimation},
-  };
-
-#undef LAMBDA_SETV
-#undef LAMBDA_CREATELIST
-#undef LAMBDA_SETBLEND
-
-  //--------------------------------------------------------------
-
-  while (true) {
-    tok = scanner.Next();
-    if (tok.type() == Token::Type::TK_CLOSEC) {
-      break;
-    } else if (tok.type() == Token::Type::TK_ID) {
-      String element = tok.element();
-
-      auto itrFind = mapFunc.find(element);
-      if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
-    }
-  }
-
-  if (data.id >= 0) {
-    // a graphic given no hit area at all gets a circle made from its size
-    if (data.shotData->listCol_.size() == 0 && data.shotData->listBox_.size() == 0) {
-      float r = 0;
-      if (data.shotData->listFrame_.size() > 0) {
-        irect &rect = data.shotData->listFrame_[0].rcSrc_;
-        r = std::min(std::abs(rect.width()), std::abs(rect.height())) / 3.0f - 3.0f;
-      }
-      data.shotData->listCol_.push_back(DxCircle(0, 0, r));
-    }
-
-    mapData[data.id] = Box<StgShotData>(data.shotData);
-  }
-}
-
-void StgShotDataList::_ScanAnimation(StgShotData *shotData, Scanner &scanner) {
-  Token &tok = scanner.Next();
-  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
-  scanner.CheckType(tok, Token::Type::TK_OPENC);
-
-  while (true) {
-    tok = scanner.Next();
-    if (tok.type() == Token::Type::TK_CLOSEC) {
-      break;
-    } else if (tok.type() == Token::Type::TK_ID) {
-      String element = tok.element();
-
-      if (element == "animation_data") {
-        Vec<String> list = scanner.GetArgumentList();
-
-        if (list.size() < 5) throw Exception("Invalid argument list size (expected 5)");
-
-        int frame = atoi(list[0].c_str());
-        irect rect = irect::fromLTRB(atoi(list[1].c_str()), atoi(list[2].c_str()), atoi(list[3].c_str()),
-                                     atoi(list[4].c_str()));
-
-        StgShotDataFrame dFrame;
-        dFrame.frame_ = frame;
-        dFrame.rcSrc_ = rect;
-        dFrame.rcDst_ = StgShotDataFrame::LoadDestRect(&rect);
-
-        shotData->listFrame_.push_back(dFrame);
-        shotData->totalFrame_ += frame;
-      }
-    }
   }
 }
 

@@ -318,6 +318,11 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
 
   String pathReduce = PathProperty::ReduceModuleDirectory(path);
 
+  if (PathProperty::GetFileExtension(path) != ".toml") {
+    DNH_LOG_ERROR("Failed to load item data: {} is an old sheet: convert it with tools/convert_sheet.py", pathReduce);
+    return false;
+  }
+
   Rc<Stream> stream = engine().files().getFileStream(path);
   if (!stream) throw Exception("AddItemDataList: " + ErrorUtility::GetFileNotFoundErrorMessage(pathReduce, true));
 
@@ -325,43 +330,18 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
   stream->read(fileBuffer);
   String source(reinterpret_cast<const char *>(fileBuffer.data()), fileBuffer.size());
 
+  stg::ItemSheet sheet;
+  if (String error; !stg::ItemSheet::parse(source, sheet, &error)) {
+    DNH_LOG_ERROR("Failed to load item data: {}: {}", pathReduce, error);
+    return false;
+  }
+
   bool res = false;
-  Scanner scanner(source);
   try {
     BTreeMap<int, Box<StgItemData>> mapData;
-    String pathImage = "";
+    _AddSheet(sheet, mapData);
 
-    const bool isToml = PathProperty::GetFileExtension(path) == ".toml";
-    if (isToml) {
-      stg::ItemSheet sheet;
-      String error;
-      if (!stg::ItemSheet::parse(source, sheet, &error)) {
-        DNH_LOG_ERROR("Failed to load item data: {}: {}", pathReduce, error);
-        return false;
-      }
-      _AddSheet(sheet, mapData);
-      pathImage = sheet.image;
-    }
-
-    while (!isToml && scanner.HasNext()) {
-      Token &tok = scanner.Next();
-      if (tok.type() == Token::Type::TK_EOF)
-        break;
-      else if (tok.type() == Token::Type::TK_ID) {
-        String element = tok.element();
-        if (element == "ItemData") {
-          _ScanItem(mapData, scanner);
-        } else if (element == "item_image") {
-          scanner.CheckType(scanner.Next(), Token::Type::TK_EQUAL);
-          pathImage = scanner.Next().asString();
-        }
-
-        if (scanner.HasNext()) tok = scanner.Next();
-      }
-    }
-
-    if (pathImage.size() == 0) throw Exception("Item texture must be set.");
-    pathImage = PathProperty::ResolveFrom(path, pathImage);
+    const String pathImage = PathProperty::ResolveFrom(path, sheet.image);
 
     Rc<Texture> texture = TextureManager::instance().createFromFile(pathImage, false);
     if (texture == nullptr || texture->state() == AssetState::Error) {
@@ -402,15 +382,9 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
     DNH_LOG_INFO("Loaded item data: {}", pathReduce.c_str());
     res = true;
   } catch (Exception &e) {
-    String log = std::format("Failed to load item data: {}\r\n\t[Line={}] ({})", pathReduce,
-                              scanner.GetCurrentLine(), e.what());
-    DNH_LOG_ERROR("{}", log);
-    res = false;
+    DNH_LOG_ERROR("Failed to load item data: {}: {}", pathReduce, e.what());
   } catch (...) {
-    String log = std::format("Failed to load item data: {}\r\n\t[Line={}] (Unknown error.)",
-                              pathReduce, scanner.GetCurrentLine());
-    DNH_LOG_ERROR("{}", log);
-    res = false;
+    DNH_LOG_ERROR("Failed to load item data: {}: unknown error", pathReduce);
   }
 
   return res;
@@ -437,201 +411,6 @@ void StgItemDataList::_AddSheet(const stg::ItemSheet &sheet, BTreeMap<int, Box<S
       addFrame(*data->dataOut_, 1, *item.out, false);
     }
     mapData[item.id] = std::move(data);
-  }
-}
-
-void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner) {
-  Token &tok = scanner.Next();
-  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
-  scanner.CheckType(tok, Token::Type::TK_OPENC);
-
-  StgItemDataList *ptrThis = this;
-
-  struct Data {
-    Box<StgItemData> itemData;
-    Option<int> id;
-    // int typeItem = -1;
-  } data;
-
-  data.itemData = std::make_unique<StgItemData>(this);
-
-  //--------------------------------------------------------------
-
-#define LAMBDA_SETI(m)                                                                                                 \
-  [](Data *i, Scanner &s) {                                                                                            \
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);                                                                      \
-    i->m = s.Next().asInteger();                                                                                      \
-  }
-  auto funcSetRect = [](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-
-    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
-
-    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
-                                 atoi(list[3].c_str()));
-
-    StgItemDataFrame dFrame;
-    dFrame.rcSrc_ = rect;
-    dFrame.rcDst_ = StgItemDataFrame::LoadDestRect(&rect);
-
-    i->itemData->listFrame_ = {dFrame};
-    i->itemData->totalFrame_ = 1;
-  };
-  auto funcSetOut = [&ptrThis](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-
-    if (list.size() < 4) throw Exception("Invalid argument list size (expected 4)");
-
-    irect rect = irect::fromLTRB(atoi(list[0].c_str()), atoi(list[1].c_str()), atoi(list[2].c_str()),
-                                 atoi(list[3].c_str()));
-
-    StgItemDataFrame dFrame;
-    dFrame.rcSrc_ = rect;
-    dFrame.rcDst_ = StgItemDataFrame::LoadDestRect(&rect);
-
-    StgItemData *out = new StgItemData(ptrThis);
-    out->listFrame_ = {dFrame};
-    out->totalFrame_ = 1;
-    i->itemData->dataOut_.reset(out);
-  };
-  auto funcSetBlendType = [](Data *i, Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-
-    static const HashMap<String, BlendMode> mapBlendType = {
-        {"ADD", BlendMode::ADD_RGB},         {"ADD_RGB", BlendMode::ADD_RGB},   {"ADD_ARGB", BlendMode::ADD_ARGB},
-        {"MULTIPLY", BlendMode::MULTIPLY},   {"SUBTRACT", BlendMode::SUBTRACT}, {"SHADOW", BlendMode::SHADOW},
-        {"ALPHA_INV", BlendMode::ALPHA_INV},
-    };
-
-    BlendMode typeRender = BlendMode::ALPHA;
-    auto itr = mapBlendType.find(s.Next().element());
-    if (itr != mapBlendType.end()) typeRender = itr->second;
-
-    i->itemData->typeRender_ = typeRender;
-  };
-  auto readBoolean = [](Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    const String word = s.Next().element();
-    if (word != "true" && word != "false") throw Exception("Expected true or false, not " + word);
-    return word == "true";
-  };
-  auto readNumber = [](Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    return s.Next().asReal();
-  };
-  auto funcSetOutColor = [](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-    if (list.size() < 3) throw Exception("Invalid argument list size (expected 3)");
-    const auto channel = [&](const size_t at) { return DxMath::ClampColorByte(static_cast<float>(atoi(list[at].c_str()))); };
-    i->itemData->kind_.outColor = D3DCOLOR_ARGB(255, channel(0), channel(1), channel(2));
-  };
-  auto funcSetStartMove = [](Data *i, Scanner &s) {
-    using MoveType = StgItemKind::MoveType;
-    static const HashMap<String, MoveType> mapMoveType = {
-        {"NONE", MoveType::None}, {"TO_POSITION", MoveType::ToPosition}, {"DOWN", MoveType::Down}, {"TO_PLAYER", MoveType::ToPlayer},
-    };
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    const String word = s.Next().element();
-    auto itr = mapMoveType.find(word);
-    if (itr == mapMoveType.end()) throw Exception("start_move is NONE, TO_POSITION, DOWN or TO_PLAYER, not " + word);
-    i->itemData->kind_.startMove = itr->second;
-  };
-  auto funcSetPlayerDown = [](Data *i, Scanner &s) {
-    s.CheckType(s.Next(), Token::Type::TK_EQUAL);
-    const String word = s.Next().element();
-    if (word != "keep" && word != "award") throw Exception("on_player_down is keep or award, not " + word);
-    i->itemData->kind_.awardOnPlayerDown = word == "award";
-  };
-  auto funcSetBonusScore = [](Data *i, Scanner &s) {
-    Vec<String> list = s.GetArgumentList();
-    if (list.empty()) throw Exception("Invalid argument list size (expected 1 or 2)");
-    i->itemData->kind_.bonusBase = atof(list[0].c_str());
-    i->itemData->kind_.bonusPerGraze = list.size() > 1 ? atof(list[1].c_str()) : 0;
-  };
-  auto funcLoadAnimation = [](Data *i, Scanner &s) {
-    i->itemData->listFrame_.clear();
-    i->itemData->totalFrame_ = 0;
-    _ScanAnimation(i->itemData.get(), s);
-  };
-
-  // Do NOT use [&] lambdas
-  static const HashMap<String, std::function<void(Data *, Scanner &)>> mapFunc = {
-      {"id", LAMBDA_SETI(id)},
-      //{ "type", LAMBDA_SETI(typeItem) },
-      {"alpha", LAMBDA_SETI(itemData->alpha_)},
-      {"rect", funcSetRect},
-      {"out", funcSetOut},
-      {"render", funcSetBlendType},
-      {"AnimationData", funcLoadAnimation},
-      {"scale", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.scale = readNumber(s); }},
-      {"out_color", funcSetOutColor},
-      {"out_y", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.outY = readNumber(s); }},
-      {"out_from", [readNumber](Data *i, Scanner &s) { i->itemData->kind_.outFrom = readNumber(s); }},
-      {"start_move", funcSetStartMove},
-      {"add_score", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.addScore = readBoolean(s); }},
-      {"score_text", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.scoreText = readBoolean(s); }},
-      {"get_event", [readBoolean](Data *i, Scanner &s) { i->itemData->kind_.getEvent = readBoolean(s); }},
-      {"on_player_down", funcSetPlayerDown},
-      {"bonus_score", funcSetBonusScore},
-  };
-
-#undef LAMBDA_SETI
-#undef LAMBDA_CREATELIST
-
-  //--------------------------------------------------------------
-
-  while (true) {
-    tok = scanner.Next();
-    if (tok.type() == Token::Type::TK_CLOSEC) {
-      break;
-    } else if (tok.type() == Token::Type::TK_ID) {
-      String element = tok.element();
-
-      auto itrFind = mapFunc.find(element);
-      if (itrFind != mapFunc.end()) itrFind->second(&data, scanner);
-    }
-  }
-
-  if (data.id && (*data.id >= 0 || isBuiltInItem(*data.id))) {
-    // TODO: WTF did this do??
-    /*if (data.typeItem < 0)
-            data.typeItem = data.id;
-    data.itemData->typeItem_ = data.typeItem;*/
-
-    mapData[*data.id] = std::move(data.itemData);
-  }
-}
-
-void StgItemDataList::_ScanAnimation(StgItemData *itemData, Scanner &scanner) {
-  Token &tok = scanner.Next();
-  if (tok.type() == Token::Type::TK_NEWLINE) tok = scanner.Next();
-  scanner.CheckType(tok, Token::Type::TK_OPENC);
-
-  while (true) {
-    tok = scanner.Next();
-    if (tok.type() == Token::Type::TK_CLOSEC) {
-      break;
-    } else if (tok.type() == Token::Type::TK_ID) {
-      String element = tok.element();
-
-      if (element == "animation_data") {
-        Vec<String> list = scanner.GetArgumentList();
-
-        if (list.size() < 5) throw Exception("Invalid argument list size (expected 5)");
-
-        int frame = atoi(list[0].c_str());
-        irect rect = irect::fromLTRB(atoi(list[1].c_str()), atoi(list[2].c_str()), atoi(list[3].c_str()),
-                                     atoi(list[4].c_str()));
-
-        StgItemDataFrame dFrame;
-        dFrame.frame_ = frame;
-        dFrame.rcSrc_ = rect;
-        dFrame.rcDst_ = StgItemDataFrame::LoadDestRect(&rect);
-
-        itemData->listFrame_.push_back(dFrame);
-        itemData->totalFrame_ += frame;
-      }
-    }
   }
 }
 

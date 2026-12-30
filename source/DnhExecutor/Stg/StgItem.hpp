@@ -170,8 +170,6 @@ private:
   HashMap<int, Box<StgItemData>> mapData_; // by id: 0 and up, or a built-in item's
 
   void _AddSheet(const danmakufu::stg::ItemSheet &sheet, BTreeMap<int, Box<StgItemData>> &mapData);
-  void _ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner);
-  static void _ScanAnimation(StgItemData *itemData, Scanner &scanner);
 
   void _LoadVertexBuffers(const String &name, Rc<Texture> texture, const Vec<StgItemData *> &listAddData);
 
