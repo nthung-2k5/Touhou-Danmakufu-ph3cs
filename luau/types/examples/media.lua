@@ -32,7 +32,7 @@ return {
     end
     Sound.setDivisionVolume(Sound.Division.Se, 0.8)
 
-    if Item.loadData("script/demo/items.txt") then
+    if Item.loadData("script/demo/items.toml") then
       local drop = Item.createUser(1, 192, 100, 500, 192, 300)
       if drop then drop:moveToPlayer() end
     end

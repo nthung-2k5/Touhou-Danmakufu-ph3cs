@@ -1,6 +1,0 @@
-#UserItemData
-// A sheet with a word start_move does not know: refused, with the line in the log
-
-item_image = "./transparent_opaque.png"
-
-ItemData { id = 1 rect = (0, 0, 8, 8) start_move = SIDEWAYS }

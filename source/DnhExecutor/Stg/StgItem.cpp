@@ -5,6 +5,7 @@
 #include "Core/Log.hpp"
 #include "StgItem.hpp"
 #include "StgPlayer.hpp"
+#include "StgSheet.hpp"
 #include "StgStageController.hpp"
 #include "Engine.hpp"
 
@@ -31,7 +32,7 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
   filterMag_ = D3DTEXF_LINEAR;
 
   // The built-in items are a sheet like any other. The stage goes on without it: its built-in items are not seen then.
-  const String pathDefault = PathProperty::GetUnique(PathProperty::GetModuleDirectory() + "resource/stg/DefaultItems.txt");
+  const String pathDefault = PathProperty::GetUnique(PathProperty::GetModuleDirectory() + "resource/stg/DefaultItems.toml");
   bool loaded = false;
   try {
     loaded = LoadItemData(pathDefault);
@@ -330,7 +331,19 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
     BTreeMap<int, Box<StgItemData>> mapData;
     String pathImage = "";
 
-    while (scanner.HasNext()) {
+    const bool isToml = PathProperty::GetFileExtension(path) == ".toml";
+    if (isToml) {
+      stg::ItemSheet sheet;
+      String error;
+      if (!stg::ItemSheet::parse(source, sheet, &error)) {
+        DNH_LOG_ERROR("Failed to load item data: {}: {}", pathReduce, error);
+        return false;
+      }
+      _AddSheet(sheet, mapData);
+      pathImage = sheet.image;
+    }
+
+    while (!isToml && scanner.HasNext()) {
       Token &tok = scanner.Next();
       if (tok.type() == Token::Type::TK_EOF)
         break;
@@ -401,6 +414,30 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
   }
 
   return res;
+}
+
+void StgItemDataList::_AddSheet(const stg::ItemSheet &sheet, BTreeMap<int, Box<StgItemData>> &mapData) {
+  for (const auto &item : sheet.items) {
+    auto data = std::make_unique<StgItemData>(this);
+    data->typeRender_ = item.render;
+    data->alpha_ = item.alpha;
+    data->kind_ = item.kind;
+
+    const auto addFrame = [](StgItemData &to, const int time, const irect &rect, const bool animated) {
+      StgItemDataFrame frame;
+      frame.frame_ = animated ? time : 0;
+      frame.rcSrc_ = rect;
+      frame.rcDst_ = StgItemDataFrame::LoadDestRect(&frame.rcSrc_);
+      to.listFrame_.push_back(frame);
+      to.totalFrame_ += time;
+    };
+    for (const auto &[time, rect] : item.frames) addFrame(*data, time, rect, item.animated);
+    if (item.out) {
+      data->dataOut_ = std::make_unique<StgItemData>(this);
+      addFrame(*data->dataOut_, 1, *item.out, false);
+    }
+    mapData[item.id] = std::move(data);
+  }
 }
 
 void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner) {

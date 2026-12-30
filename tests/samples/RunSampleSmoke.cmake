@@ -13,7 +13,7 @@ foreach(required EXE WORKDIR REPLAY REPORT_DIR MAX_FRAMES)
 endforeach()
 
 foreach(needed
-    "${WORKDIR}/script/default_system/Default_ShotData.txt"
+    "${WORKDIR}/script/default_system/Default_ShotData.toml"
     "${WORKDIR}/script/player/default_player/RumiaPlayer.lua"
     "${WORKDIR}/script/sample")
   if(NOT EXISTS "${needed}")

@@ -137,7 +137,7 @@ return {
     local playerModule = require(info.playerPath)
 
     -- The default enemy shot sheet; the DS ids refer to it
-    Shot.loadEnemyShotData(DEFAULT_SYSTEM .. "Default_ShotData.txt")
+    Shot.loadEnemyShotData(DEFAULT_SYSTEM .. "Default_ShotData.toml")
 
     local player = playerModule.new()
     State.player = player

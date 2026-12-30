@@ -1,0 +1,6 @@
+image = "./../sheets/../knife.png"
+
+[item.950]
+rect = [0, 0, 32, 48]
+render = "ALPHA"
+out = [0, 0, 32, 48]

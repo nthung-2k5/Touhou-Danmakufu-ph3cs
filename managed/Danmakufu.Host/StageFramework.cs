@@ -72,7 +72,7 @@ public static class StageFramework
         Events.Reset(); // no listener outlives its stage
 
         // The default enemy shot sheet (Default_ShotConst.txt's LoadEnemyShotData); DS.* ids refer to it.
-        Shot.LoadEnemyShotData(DefaultSystemDirectory + "Default_ShotData.txt");
+        Shot.LoadEnemyShotData(DefaultSystemDirectory + "Default_ShotData.toml");
 
         Player = player;
         Player.Attach(framework);

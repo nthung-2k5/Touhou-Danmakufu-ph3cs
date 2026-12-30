@@ -1,0 +1,26 @@
+image = "../items.png"
+
+[item.Plain]
+id = 0
+rect = [0, 0, 8, 8]
+
+[item.Point]
+id = -65530
+frames = [ { time = 1, rect = [0, 0, 8, 8] } ]
+render = "ALPHA_INV"
+alpha = 0
+scale = 0.75
+out = [113, 1, 126, 10]
+out_color = [236, 0, 236]
+out_y = 6
+out_from = -0.5
+start_move = "NONE"
+add_score = false
+score_text = false
+get_event = true
+on_player_down = "award"
+bonus_score = { base = 300, per_graze = 0.25 }
+
+[item.-65529]
+rect = [0, 0, 8, 8]
+bonus_score = {}

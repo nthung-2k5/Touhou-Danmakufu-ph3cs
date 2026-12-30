@@ -1,0 +1,7 @@
+# line 6
+image = "./a.png"
+[shot.A]
+id = 1
+rect = [0, 0, 8, 8]
+delay = { id = 3,
+  color = [1, 2, 3] }

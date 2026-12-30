@@ -98,6 +98,7 @@ add_library(DnhEngine STATIC
     Stg/StgIntersection.hpp
     Stg/StgItem.cpp
     Stg/StgItem.hpp
+    Stg/StgItemKind.hpp
     Stg/StgObjectBase.hpp
     Stg/StgObjectManager.cpp
     Stg/StgObjectManager.hpp
@@ -107,6 +108,8 @@ add_library(DnhEngine STATIC
     Stg/StgProgram.hpp
     Stg/StgAnimation.cpp
     Stg/StgFire.cpp
+    Stg/StgSheet.cpp
+    Stg/StgSheet.hpp
     Stg/StgShot.cpp
     Stg/StgShot.hpp
     Stg/StgStageController.cpp
@@ -155,6 +158,8 @@ target_link_libraries(DnhEngine PUBLIC
     Taskflow::Taskflow
     ctre::ctre
     assimp::assimp
+  PRIVATE
+    tomlplusplus::tomlplusplus # the shot and item sheets (Stg/StgSheet.cpp)
 )
 
 # The executable: the entry point (DnhMain), the application loop and the Windows resources, over the engine.

@@ -6,7 +6,7 @@
 
 `require("@std/ds")`
 
-The default shot graphics of script/default_system/Default_ShotData.txt: the DS_* constants of Default_ShotConst.txt without
+The default shot graphics of script/default_system/Default_ShotData.toml: the DS_* constants of Default_ShotConst.txt without
 the prefix (DS.BALL_S_RED). Written by tools/gen_bindings.py from luau/script/stdlib/ds.lua - do not edit by hand.
 
 ```lua

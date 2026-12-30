@@ -1,9 +1,9 @@
 namespace Danmakufu.Host;
 
 /// <summary>
-/// The default shot graphics of script/default_system/Default_ShotData.txt - a straight port of the 250
+/// The default shot graphics of script/default_system/Default_ShotData.toml - a straight port of the 250
 /// <c>DS_*</c> constants from Default_ShotConst.txt (names without the DS_ prefix: <c>DS.BALL_S_RED</c>).
-/// Call <c>Shot.LoadEnemyShotData("script/default_system/Default_ShotData.txt")</c> once (the stage framework
+/// Call <c>Shot.LoadEnemyShotData("script/default_system/Default_ShotData.toml")</c> once (the stage framework
 /// does) before using them.
 /// </summary>
 public static class DS

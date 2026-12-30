@@ -15,13 +15,13 @@
 
   <!--
     Its assets, for the Assets class: the CMake build puts them next to the DLL (the .anim from luau/script/player/default_player,
-    the pictures and the shot sheet from the local game-assets folder). Only the .anim is read when the files may be missing (CI):
-    the sheet is read too when it is there, but it names none of its graphics.
+    the shot sheet from game/, the pictures from the local game-assets folder, which may be missing: CI has none). The sheet names
+    none of its graphics.
   -->
   <ItemGroup>
     <DanmakufuAsset Include="..\..\..\luau\script\player\default_player\Rumia.anim" />
     <DanmakufuAsset Include="..\..\..\game-assets\script\player\default_player\Default_Player_Rumia.png" />
-    <DanmakufuAsset Include="..\..\..\game-assets\script\player\default_player\Default_Player_RumiaShotData.txt" />
+    <DanmakufuAsset Include="..\..\..\game\script\player\default_player\Default_Player_RumiaShotData.toml" />
     <DanmakufuAsset Include="..\..\..\game-assets\script\player\default_player\Default_Player_MagicCircle.png" />
     <DanmakufuAsset Include="..\..\..\game-assets\script\player\default_player\Default_Player_RumiaSpell.png" />
   </ItemGroup>

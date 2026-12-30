@@ -1,0 +1,49 @@
+# The sheet of ItemCheck.lua: one item for each key that says what an item does
+
+image = "./transparent_opaque.png"
+
+[item.1]
+rect = [0, 0, 8, 8]
+
+[item.2]
+rect = [0, 0, 8, 8]
+scale = 2
+
+[item.3]
+rect = [0, 0, 8, 8]
+out = [0, 0, 8, 8]
+out_color = [100, 0, 0]
+out_y = 12
+out_from = 20
+
+[item.4]
+rect = [0, 0, 8, 8]
+start_move = "DOWN"
+
+[item.5]
+rect = [0, 0, 8, 8]
+start_move = "TO_PLAYER"
+
+[item.6]
+rect = [0, 0, 8, 8]
+start_move = "NONE"
+
+[item.7]
+rect = [0, 0, 8, 8]
+add_score = false
+
+[item.8]
+rect = [0, 0, 8, 8]
+score_text = false
+
+[item.9]
+rect = [0, 0, 8, 8]
+get_event = false
+
+[item.10]
+rect = [0, 0, 8, 8]
+on_player_down = "award"
+
+[item.11]
+rect = [0, 0, 8, 8]
+bonus_score = { base = 50, per_graze = 2 }

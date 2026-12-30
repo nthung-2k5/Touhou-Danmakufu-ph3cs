@@ -17,7 +17,7 @@ The standard library, `require("@std/<module>")`, as the editor sees it: a page 
 | [color](color.md) | Colours as the old language handled them: packed ARGB integers (0xAARRGGBB), and conversions between RGB, HSV and the packed form. |
 | [commondata](commondata.md) | Common data: named values that outlive a script and are seen by every script of the run - a package hands the difficulty and the score to its stages, a stage tells the next one what the player did (the old SetCommonData / GetAreaCommonData family). |
 | [deg](deg.md) | The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their maths. |
-| [ds](ds.md) | The default shot graphics of script/default_system/Default_ShotData.txt: the DS_* constants of Default_ShotConst.txt without the prefix (DS.BALL_S_RED). |
+| [ds](ds.md) | The default shot graphics of script/default_system/Default_ShotData.toml: the DS_* constants of Default_ShotConst.txt without the prefix (DS.BALL_S_RED). |
 | [ease](ease.md) | Easing curves: functions of a fraction t (0 at the start, 1 at the end) that bend it, so that a change speeds up, slows down, overshoots or bounces. |
 | [effects](effects.md) | The effects stage scripts commonly use (a port of script/default_system/Default_Effect.txt). |
 | [enemy](enemy.md) | An enemy, created and driven by the stage. |

@@ -54,7 +54,7 @@ function RumiaPlayer.new()
 end
 
 function RumiaPlayer:create()
-  Shot.loadPlayerShotData(DIR .. "Default_Player_RumiaShotData.txt")
+  Shot.loadPlayerShotData(DIR .. "Default_Player_RumiaShotData.toml")
 
   local player = Player.create()
   self.player = player

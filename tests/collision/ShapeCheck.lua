@@ -29,10 +29,10 @@ end
 
 return {
   mainLoop = function()
-    check("shot sheet loads", Shot.loadEnemyShotData(script.directory() .. "KnifeShotData.txt"), true)
+    check("shot sheet loads", Shot.loadEnemyShotData(script.directory() .. "KnifeShotData.toml"), true)
     -- sheets whose picture is in the folder above theirs
-    check("shot sheet finds ../ picture", Shot.loadEnemyShotData(script.directory() .. "sheets/ParentShotData.txt"), true)
-    check("item sheet finds ./../ picture", Item.loadData(script.directory() .. "sheets/ParentItemData.txt"), true)
+    check("shot sheet finds ../ picture", Shot.loadEnemyShotData(script.directory() .. "sheets/ParentShotData.toml"), true)
+    check("item sheet finds ./../ picture", Item.loadData(script.directory() .. "sheets/ParentItemData.toml"), true)
     local player = Player.current()
     player.forbidSpell = true
     player.eraseShotsOnHit = false -- a test bullet that hits is used again

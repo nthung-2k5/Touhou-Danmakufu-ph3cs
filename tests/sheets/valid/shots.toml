@@ -1,0 +1,35 @@
+# Every key of a shot sheet, and the ways TOML has to write a value
+image = './shots.png'
+delay.id = 0
+delay.color = [255, 0x80, 1_28]
+
+[shot.Needle]
+id = 1
+rect = [0, 0, 16, 16,] # a comma after the last one
+render = "ADD"
+alpha = 64
+delay = { id = -1, color = [1, 2, 3], render = "MULTIPLY" }
+angular_velocity = { min = -3, max = 3.5e0 }
+fixed_angle = true
+collision = [
+  { circle = 4 }, # the tip
+  { circle = 2.5, at = [1, -2] },
+
+  { capsule = 3, from = [0, 0], to = [0, 18] },
+  { rect = [6, 12] },
+  { rect = [24, 8], at = [10, 10], angle = 45, corner = 4 },
+]
+
+[shot.2]
+frames = [ { time = 4, rect = [16, 0, 32, 16] }, { time = 6, rect = [32, 0, 48, 16] } ]
+angular_velocity = +4
+
+[shot."\u5927\u5f3e 1"]
+"id" = 3
+rect = [
+  0, 0,
+  16, 16 ]
+
+[ shot . '大弾 2' ]
+id = 4
+rect = [48, 16, 0, 0]

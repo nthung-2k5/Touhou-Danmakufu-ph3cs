@@ -1,0 +1,8 @@
+# line 6
+image = "./a.png"
+[shot.A]
+id = 1
+rect = [0, 0, 8, 8]
+[shot.2]
+rect = [0, 0, 8, 8]
+frames = [ { time = 1, rect = [0, 0, 8, 8] } ]

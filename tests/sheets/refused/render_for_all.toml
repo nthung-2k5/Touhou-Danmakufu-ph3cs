@@ -1,0 +1,5 @@
+# line 3
+image = "./a.png"
+delay = { render = "ADD" }
+[shot.1]
+rect = [0, 0, 8, 8]

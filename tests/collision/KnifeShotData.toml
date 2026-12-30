@@ -1,0 +1,33 @@
+image = "./knife.png"
+
+# only a capsule, from the centre toward the tip (y is the top of the graphic)
+[shot.900]
+rect = [0, 0, 32, 48]
+render = "ALPHA"
+collision = [ { capsule = 3, from = [0, 0], to = [0, 18] } ]
+
+# only a small square on the graphic's right, where the yellow mark is
+[shot.901]
+rect = [0, 0, 32, 48]
+render = "ALPHA"
+collision = [ { rect = [6, 6], at = [13, 0] } ]
+
+# a circle in the middle and a bar across the bottom of the handle
+[shot.902]
+rect = [0, 0, 32, 48]
+render = "ALPHA"
+collision = [
+  { circle = 4 },
+  { rect = [20, 4], at = [0, -16] },
+]
+
+# a rounded rectangle turned 45 degrees toward the top right
+[shot.903]
+rect = [0, 0, 32, 48]
+render = "ALPHA"
+collision = [ { rect = [24, 8], at = [10, 10], angle = 45, corner = 4 } ]
+
+# no hit area given: the default circle (32 / 3 - 3)
+[shot.904]
+rect = [0, 0, 32, 48]
+render = "ALPHA"

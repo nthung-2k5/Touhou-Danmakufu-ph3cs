@@ -22,7 +22,7 @@ public sealed class MyPlayer : PlayerScript
 
     public override void Create()
     {
-        Shot.LoadPlayerShotData(DefaultPlayerFolder + "Default_Player_RumiaShotData.txt");
+        Shot.LoadPlayerShotData(DefaultPlayerFolder + "Default_Player_RumiaShotData.toml");
 
         Player = Player.Create();
         Player.SetTexture(DefaultPlayerFolder + "Default_Player_Rumia.png");

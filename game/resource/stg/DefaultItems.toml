@@ -1,0 +1,98 @@
+# The items built into the engine (ItemType in C#, Enums.ItemType in Luau). Their ids are the numbers of those enums. Every key is
+# described in docs/scripting/reference/shot-item-sheets.md.
+#
+# What an item gives the player (a life, a bomb, power) is not here: a script does that when the item is picked up (ItemGet).
+
+image = "./../img/System_Stg_Item.png"
+
+# OneUp, OneUpSmall
+[item.OneUp]
+id = -65536
+rect = [1, 1, 16, 16]
+out = [113, 1, 126, 10]
+out_color = [236, 0, 236]
+out_y = 6
+out_from = 0
+add_score = false
+score_text = false
+
+[item.OneUpSmall]
+id = -65535
+rect = [1, 1, 16, 16]
+scale = 0.75
+out = [113, 1, 126, 10]
+out_color = [236, 0, 236]
+out_y = 6
+out_from = 0
+add_score = false
+score_text = false
+
+# Spell, SpellSmall
+[item.Spell]
+id = -65534
+rect = [20, 1, 35, 16]
+out = [113, 1, 126, 10]
+out_color = [0, 160, 0]
+out_y = 6
+out_from = 0
+add_score = false
+score_text = false
+
+[item.SpellSmall]
+id = -65533
+rect = [20, 1, 35, 16]
+scale = 0.75
+out = [113, 1, 126, 10]
+out_color = [0, 160, 0]
+out_y = 6
+out_from = 0
+add_score = false
+score_text = false
+
+# Power, PowerSmall
+[item.Power]
+id = -65532
+rect = [40, 1, 55, 16]
+out = [113, 1, 126, 10]
+out_color = [209, 0, 0]
+out_y = 6
+out_from = 0
+
+[item.PowerSmall]
+id = -65531
+rect = [40, 1, 55, 16]
+scale = 0.75
+out = [113, 1, 126, 10]
+out_color = [209, 0, 0]
+out_y = 6
+out_from = 0
+
+# Point, PointSmall
+[item.Point]
+id = -65530
+rect = [1, 20, 16, 35]
+out = [113, 1, 126, 10]
+out_color = [0, 0, 160]
+out_y = 6
+out_from = 0
+
+[item.PointSmall]
+id = -65529
+rect = [1, 20, 16, 35]
+scale = 0.75
+out = [113, 1, 126, 10]
+out_color = [0, 0, 160]
+out_y = 6
+out_from = 0
+
+# (-65528 is ScoreText, the number that floats up: the engine draws it from System_Stg_Digit.png)
+
+# Bonus: what a shot cleared into an item leaves
+[item.Bonus]
+id = -65527
+rect = [20, 20, 35, 35]
+scale = 0.75
+start_move = "TO_PLAYER"
+get_event = false
+on_player_down = "award"
+bonus_score = { base = 300, per_graze = 0.25 }

@@ -46,6 +46,7 @@ add_executable(DnhTests
     native/StgAnimationTest.cpp
     native/StgFireTest.cpp
     native/StgProgramReplayTest.cpp
+    native/StgSheetTest.cpp
     native/StdlibMathTest.cpp
     native/StdlibStagesTest.cpp
     native/StdlibTweenTest.cpp
@@ -57,6 +58,9 @@ add_executable(DnhTests
 
 # A replay file the first (managed) host wrote, read back by the native ReplayFile.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_REPLAYS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/replays")
+# Shot and item sheets: samples the C# analyzer's tests read too, and those of the game folder.
+target_compile_definitions(DnhTests PRIVATE DNH_TEST_SHEETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/sheets"
+  DNH_TEST_GAME_DIR="${CMAKE_SOURCE_DIR}/game")
 # The bundled Luau library, for the tests of its pure-Luau modules.
 target_compile_definitions(DnhTests PRIVATE DNH_TEST_STDLIB_DIR="${CMAKE_SOURCE_DIR}/luau/script/stdlib")
 dnh_precompiled_headers(DnhTests OWN)

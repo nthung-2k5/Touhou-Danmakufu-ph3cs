@@ -130,6 +130,10 @@ public:
   bool IsDeleteEventEnable(TypeDelete bit) { return listDeleteEventEnable_[(int)bit]; }
 };
 
+namespace danmakufu::stg {
+struct ShotSheet;
+}
+
 //*******************************************************************
 // StgShotDataList
 //*******************************************************************
@@ -141,6 +145,7 @@ protected:
   int defaultDelayData_;
   D3DCOLOR defaultDelayColor_;
 
+  void _AddSheet(const danmakufu::stg::ShotSheet &sheet, BTreeMap<int, Box<StgShotData>> &mapData);
   void _ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgShotData *shotData, Scanner &scanner);
 

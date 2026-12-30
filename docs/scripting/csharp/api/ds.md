@@ -10,7 +10,7 @@ public static class DS
 
 **Static class**
 
-The default shot graphics of script/default_system/Default_ShotData.txt - a straight port of the 250 `DS_*` constants from Default_ShotConst.txt (names without the DS_ prefix: `DS.BALL_S_RED`). Call `Shot.LoadEnemyShotData("script/default_system/Default_ShotData.txt")` once (the stage framework does) before using them.
+The default shot graphics of script/default_system/Default_ShotData.toml - a straight port of the 250 `DS_*` constants from Default_ShotConst.txt (names without the DS_ prefix: `DS.BALL_S_RED`). Call `Shot.LoadEnemyShotData("script/default_system/Default_ShotData.toml")` once (the stage framework does) before using them.
 
 ## Constants
 

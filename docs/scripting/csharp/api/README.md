@@ -29,7 +29,7 @@ Every public type of `Danmakufu.Host`, the assembly C# scripts compile against. 
 | [DefaultHud](defaulthud.md) | The engine's own HUD, a port of script/default_system/Default_System.txt. |
 | [Deg](deg.md) | The old script language works in degrees; these mirror its sin/cos/tan/atan2 so ported scripts keep their math. |
 | [DirectionPad](directionpad.md) | The arrow keys as a menu cursor: one step on the press, then (after a delay) a step every few frames while held. |
-| [DS](ds.md) | The default shot graphics of script/default_system/Default_ShotData.txt - a straight port of the 250 `DS_*` constants from Default_ShotConst.txt (names without the DS_ prefix: `DS.BALL_S_RED`). |
+| [DS](ds.md) | The default shot graphics of script/default_system/Default_ShotData.toml - a straight port of the 250 `DS_*` constants from Default_ShotConst.txt (names without the DS_ prefix: `DS.BALL_S_RED`). |
 | [Ease](ease.md) | Easing curves, for tweens ([`Tween`](tween.md)) and anything that blends by a fraction: `yield return title.TweenAlpha(0, 30, Ease.OutCubic); float x = startX + (endX - startX) * Ease.InOutSine(frame / 60f);` `In` curves start slowly, `Out` curves end slowly, `InOut` do both. |
 | [Emitter](emitter.md) | Fires a description from an object on its own, natively: see [`StgObject.Emit`](stgobject.md#stgobject-emit). |
 | [EndScene](endscene.md) | What comes up when a script run from the script list is over (the original's Default_EndScene.txt): the last picture of the stage (the engine keeps it as the background layer's backdrop) dimmed behind three choices - save a replay, stop, or play it again. |

@@ -7,6 +7,7 @@
 #include "StgItem.hpp"
 #include "StgShot.hpp"
 #include "StgProgram.hpp"
+#include "StgSheet.hpp"
 #include "StgStageController.hpp"
 #include "Engine.hpp"
 
@@ -282,7 +283,19 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
     BTreeMap<int, Box<StgShotData>> mapData;
     String pathImage;
 
-    while (scanner.HasNext()) {
+    stg::ShotSheet sheet;
+    const bool isToml = PathProperty::GetFileExtension(path) == ".toml";
+    if (isToml) {
+      String error;
+      if (!stg::ShotSheet::parse(source, sheet, &error)) {
+        DNH_LOG_ERROR("Failed to load shot data: {}: {}", pathReduce, error);
+        return false;
+      }
+      _AddSheet(sheet, mapData);
+      pathImage = sheet.image;
+    }
+
+    while (!isToml && scanner.HasNext()) {
       Token &tok = scanner.Next();
       if (tok.type() == Token::Type::TK_EOF)
         break;
@@ -337,6 +350,10 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
     }
 
     _LoadVertexBuffers(path, texture, listAddData);
+    if (isToml) {
+      defaultDelayData_ = sheet.delayId.value_or(defaultDelayData_);
+      defaultDelayColor_ = sheet.delayColor.value_or(defaultDelayColor_);
+    }
 
     DNH_LOG_INFO("Loaded shot data: {}", pathReduce.c_str());
     res = true;
@@ -353,6 +370,34 @@ bool StgShotDataList::AddShotDataList(const String &path, bool bReload) {
   }
 
   return res;
+}
+
+void StgShotDataList::_AddSheet(const stg::ShotSheet &sheet, BTreeMap<int, Box<StgShotData>> &mapData) {
+  for (const auto &shot : sheet.shots) {
+    auto data = std::make_unique<StgShotData>(this);
+    data->typeRender_ = shot.render;
+    data->typeDelayRender_ = shot.delayRender.value_or(data->typeDelayRender_);
+    data->alpha_ = shot.alpha;
+    // the shot's own, else the sheet's, else that of the sheet loaded before it
+    data->idDefaultDelay_ = shot.delayId.value_or(sheet.delayId.value_or(defaultDelayData_));
+    data->colorDelay_ = shot.delayColor.value_or(sheet.delayColor.value_or(defaultDelayColor_));
+
+    for (const auto &[time, rect] : shot.frames) {
+      StgShotDataFrame frame;
+      frame.frame_ = shot.animated ? time : 0;
+      frame.rcSrc_ = rect;
+      frame.rcDst_ = StgShotDataFrame::LoadDestRect(&frame.rcSrc_);
+      data->listFrame_.push_back(frame);
+      data->totalFrame_ += time;
+    }
+
+    data->listCol_ = shot.circles;
+    data->listBox_ = shot.boxes;
+    data->angularVelocityMin_ = shot.angularVelocityMin;
+    data->angularVelocityMax_ = shot.angularVelocityMax;
+    data->bFixedAngle_ = shot.fixedAngle;
+    mapData[shot.id] = std::move(data);
+  }
 }
 
 void StgShotDataList::_ScanShot(BTreeMap<int, Box<StgShotData>> &mapData, Scanner &scanner) {

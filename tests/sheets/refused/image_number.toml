@@ -1,0 +1,4 @@
+# line 2
+image = 3
+[shot.1]
+rect = [0, 0, 8, 8]

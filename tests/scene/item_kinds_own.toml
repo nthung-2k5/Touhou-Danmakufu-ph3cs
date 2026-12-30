@@ -1,0 +1,8 @@
+# A sheet that gives a built-in item (-65529, PointSmall) another look and other rules
+
+image = "./transparent_opaque.png"
+
+[item.-65529]
+rect = [0, 0, 8, 8]
+scale = 2
+score_text = false

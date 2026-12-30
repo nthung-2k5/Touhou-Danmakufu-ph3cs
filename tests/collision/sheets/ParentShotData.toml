@@ -1,0 +1,5 @@
+image = "../knife.png"
+
+[shot.950]
+rect = [0, 0, 32, 48]
+render = "ALPHA"

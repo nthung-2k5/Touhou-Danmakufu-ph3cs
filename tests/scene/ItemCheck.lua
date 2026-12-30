@@ -300,10 +300,10 @@ local function checkLooks()
   end
 end
 
--- What an item sheet can say of its items (item_kinds.txt)
+-- What an item sheet can say of its items (item_kinds.toml)
 local function checkSheetKeys(player)
-  check("a sheet with an unknown word is refused", Item.loadData(script.directory() .. "item_kinds_broken.txt"), false)
-  check("the sheet is loaded", Item.loadData(script.directory() .. "item_kinds.txt"), true)
+  check("a sheet with an unknown word is refused", Item.loadData(script.directory() .. "item_kinds_broken.toml"), false)
+  check("the sheet is loaded", Item.loadData(script.directory() .. "item_kinds.toml"), true)
 
   local function shown(id, y)
     local item = Item.createUser(id, 100, y, 0)
@@ -366,7 +366,7 @@ local function checkBuiltInAsSheet(player)
   check("a built-in item keeps its picture", item.imageId, Type.PointSmall)
   clear()
 
-  check("a sheet with a built-in item is loaded", Item.loadData(script.directory() .. "item_kinds_own.txt"), true)
+  check("a sheet with a built-in item is loaded", Item.loadData(script.directory() .. "item_kinds_own.toml"), true)
   still(Type.PointSmall, 100, 100)
   check("a built-in item with a look of the script's", look(100, 100).width, 16)
   clear()

@@ -17,7 +17,7 @@ end
 
 function Shot.fromHandle(handle) return StgObject.wrap(Shot, handle) end
 
--- Loads a shot-data sheet (the classic #UserShotData format): call it once before shots refer to its ids.
+-- Loads a shot-data sheet (a .toml file): call it once before shots refer to its ids.
 function Shot.loadEnemyShotData(path) return native.Stg_LoadEnemyShotData(path) ~= 0 end
 function Shot.loadPlayerShotData(path) return native.Stg_LoadPlayerShotData(path) ~= 0 end
 

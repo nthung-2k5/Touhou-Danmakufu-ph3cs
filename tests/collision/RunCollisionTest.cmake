@@ -16,10 +16,10 @@ foreach(required EXE WORKDIR SOURCE NAME STAGE REPLAY REPORT MAX_FRAMES)
 endforeach()
 
 foreach(needed
-    "${WORKDIR}/script/default_system/Default_ShotData.txt"
+    "${WORKDIR}/script/default_system/Default_ShotData.toml"
     "${WORKDIR}/script/default_system/img/Default_Shot.png"
     "${WORKDIR}/script/player/default_player/RumiaPlayer.lua"
-    "${WORKDIR}/script/player/default_player/Default_Player_RumiaShotData.txt")
+    "${WORKDIR}/script/player/default_player/Default_Player_RumiaShotData.toml")
   if(NOT EXISTS "${needed}")
     message("SKIP: ${needed} is not built or copied next to the executable")
     return()
@@ -28,7 +28,7 @@ endforeach()
 
 set(folder "${WORKDIR}/script/_test_${NAME}")
 file(REMOVE_RECURSE "${folder}")
-file(COPY "${SOURCE}/" DESTINATION "${folder}" FILES_MATCHING PATTERN "*.lua" PATTERN "*.txt" PATTERN "*.png"
+file(COPY "${SOURCE}/" DESTINATION "${folder}" FILES_MATCHING PATTERN "*.lua" PATTERN "*.txt" PATTERN "*.toml" PATTERN "*.png"
      PATTERN "*.bullet" PATTERN "*.wav" PATTERN "*.obj" PATTERN "*.mtl" PATTERN "*.glb")
 
 file(REMOVE "${REPORT}")

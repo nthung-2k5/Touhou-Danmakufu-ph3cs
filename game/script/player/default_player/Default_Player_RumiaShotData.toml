@@ -1,0 +1,13 @@
+image = "./Default_Player_RumiaShot.png"
+
+[shot.1]
+rect = [1, 1, 31, 31]
+render = "ADD_ARGB"
+alpha = 64
+collision = [ { circle = 16 } ]
+
+[shot.2]
+rect = [1, 32, 48, 80]
+render = "ADD_ARGB"
+alpha = 64
+collision = [ { circle = 24 } ]

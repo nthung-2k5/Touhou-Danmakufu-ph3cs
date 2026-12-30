@@ -35,7 +35,7 @@ public sealed class RumiaPlayer : PlayerScript
     public override void Create()
     {
         Layers.Define(BombLayer, below: "effects");
-        Shot.LoadPlayerShotData(Assets.Default_Player_RumiaShotData_txt);
+        Shot.LoadPlayerShotData(Assets.Default_Player_RumiaShotData_toml);
 
         Player = Player.Create();
         Player.Animate(RumiaAnim.Path); // the sprite and its lean

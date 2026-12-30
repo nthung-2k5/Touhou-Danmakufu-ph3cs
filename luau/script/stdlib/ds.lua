@@ -1,4 +1,4 @@
--- The default shot graphics of script/default_system/Default_ShotData.txt: the 250 DS_* constants of Default_ShotConst.txt,
+-- The default shot graphics of script/default_system/Default_ShotData.toml: the 250 DS_* constants of Default_ShotConst.txt,
 -- without the DS_ prefix (DS.BALL_S_RED). The stage framework loads that shot sheet, so a stage script can use them as they are.
 --
 --   local DS = require("@std/ds")
