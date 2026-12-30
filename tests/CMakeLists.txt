@@ -260,6 +260,12 @@ add_test(
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/gen_bindings.py" --check
 )
 
+# The engine's folders include each other in one direction only (the rules are in the script)
+add_test(
+  NAME include_directions
+  COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_SOURCE_DIR}/tools/check_includes.py"
+)
+
 # The converter of ph3's shot and item sheets (tools/convert_sheet.py)
 add_test(
   NAME convert_sheet
