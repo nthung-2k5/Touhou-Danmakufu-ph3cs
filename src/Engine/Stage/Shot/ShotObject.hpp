@@ -196,7 +196,7 @@ protected:
 
   // Draws shotFrame's picture (its source and destination rectangles, on its sheet's texture) at the given place, turn and scale,
   // through the shot manager's batches (QuadBatchPool). The curve laser's body is a mesh of its own instead.
-  inline void _DefaultShotRender(
+  void _DefaultShotRender(
     ShotData *shotData, ShotDataFrame *shotFrame, float posX, float posY, float angleZ, float scaleX,
     float scaleY, ArgbColor color, BlendMode blend
   );
