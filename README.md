@@ -4,7 +4,7 @@
 <!-- TODO(visual): a screenshot of a stage, for example ExRumia's first spell card -->
 
 # WARNING: It's not finished yet. It builds on Windows (MinGW and MSVC), Linux and macOS, and CI builds and tests it on all four, in Debug and Release, but expect rough edges.
-# SECOND WARNING: This project is a supervised vibe-coding project. If you don't like it, you can exit now.
+# SECOND WARNING: This project is heavily AI-assisted (written with coding agents under human direction and automated tests). If that's not your thing, you can exit now.
 
 ## What this is
 
