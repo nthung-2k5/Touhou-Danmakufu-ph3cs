@@ -3,6 +3,7 @@
 #include "Audio/Audio.hpp"
 #include "Engine.hpp"
 #include "Graphics/FrameRenderer.hpp"
+#include "Scripting/Interop/GraphicsInterop.hpp"
 
 using namespace danmakufu;
 

@@ -144,11 +144,29 @@ add_library(DnhEngine STATIC
 
     Scripting/Interop/AudioInterop.cpp
     Scripting/Interop/AudioInterop.hpp
-    Scripting/Interop/DxScriptInterop.cpp
-    Scripting/Interop/DxScriptInterop.hpp
+    Scripting/Interop/GraphicsInterop.cpp
+    Scripting/Interop/GraphicsInterop.hpp
     Scripting/Interop/Interop.hpp
-    Scripting/Interop/StgInterop.cpp
-    Scripting/Interop/StgInterop.hpp
+    Scripting/Interop/InteropSupport.hpp
+    Scripting/Interop/ItemInterop.cpp
+    Scripting/Interop/ItemInterop.hpp
+    Scripting/Interop/MeshInterop.cpp
+    Scripting/Interop/MeshInterop.hpp
+    Scripting/Interop/MovementInterop.cpp
+    Scripting/Interop/MovementInterop.hpp
+    Scripting/Interop/ObjectInterop.cpp
+    Scripting/Interop/ObjectInterop.hpp
+    Scripting/Interop/PrimitiveInterop.cpp
+    Scripting/Interop/PrimitiveInterop.hpp
+    Scripting/Interop/ShotInterop.cpp
+    Scripting/Interop/ShotInterop.hpp
+    Scripting/Interop/StageInterop.cpp
+    Scripting/Interop/StageInterop.hpp
+    Scripting/Interop/StageSupport.hpp
+    Scripting/Interop/SystemInterop.cpp
+    Scripting/Interop/SystemInterop.hpp
+    Scripting/Interop/TextInterop.cpp
+    Scripting/Interop/TextInterop.hpp
 
     Scripting/Luau/LuauBackend.cpp
     Scripting/Luau/LuauBackend.hpp

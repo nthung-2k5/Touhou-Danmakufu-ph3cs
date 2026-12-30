@@ -28,7 +28,7 @@ class TextureManager;
 //	cached asset (like Texture), but a danmakufu::RenderObject carries per-instance
 //	transform/material state that must not be shared across instances of the same file (same
 //	class of bug stage::ItemManager's SpriteList2D once had). script::MeshObject::SetMesh()
-//	copies each bucket into its own private MeshPrimitive3D - see Objects/ScriptObject.cpp.
+//	copies each bucket into its own private MeshPrimitive3D - see Objects/MeshObject.cpp.
 //****************************************************************************
 struct MeshBucket {
   Vec<Vertex3D> vertices;

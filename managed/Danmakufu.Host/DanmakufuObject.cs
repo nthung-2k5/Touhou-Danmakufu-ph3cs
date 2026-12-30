@@ -58,7 +58,7 @@ public enum CullMode
     CounterClockwise = 2,
 }
 
-// Maintainer notes: DanmakufuObject is the base class for every wrapper over a DxScriptInterop.hpp handle: it holds the handle and what
+// Maintainer notes: DanmakufuObject is the base class for every wrapper over an ObjectInterop.hpp handle: it holds the handle and what
 // every drawn object takes. What only some take sits lower: TexturedObject (a texture and its filter: not Text or Mesh), QuadObject
 // (the source and destination rectangles of the quads) and, for the 3D objects only, the depth settings of Depth.cs (2D objects are
 // drawn without depth). Subclasses provide their own constructor (each maps to a different native factory function) and their own

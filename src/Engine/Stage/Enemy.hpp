@@ -115,7 +115,7 @@ public:
   // Was `SetX(double)`/`SetY(double)` with no `override` - same genuine pre-existing bug as
   // PlayerObject's equivalent (see its class comment, Stage/Player.hpp): a `double`
   // parameter doesn't actually override the base script::DrawableObject::SetX/SetY (which take
-  // `float`), so calling through a base pointer - as Scripting/Interop/StgInterop.cpp's generic
+  // `float`), so calling through a base pointer - as Scripting/Interop/MovementInterop.cpp's generic
   // Stg_Object_SetX/SetY does - would silently desync position (movement) from position_
   // (render). Retyped to `float` + `override`.
   void SetX(float x) override {

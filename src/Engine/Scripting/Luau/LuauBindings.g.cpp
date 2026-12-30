@@ -6,8 +6,16 @@
 
 #include "LuauBindingSupport.hpp"
 #include "Scripting/Interop/AudioInterop.hpp"
-#include "Scripting/Interop/DxScriptInterop.hpp"
-#include "Scripting/Interop/StgInterop.hpp"
+#include "Scripting/Interop/GraphicsInterop.hpp"
+#include "Scripting/Interop/ItemInterop.hpp"
+#include "Scripting/Interop/MeshInterop.hpp"
+#include "Scripting/Interop/MovementInterop.hpp"
+#include "Scripting/Interop/ObjectInterop.hpp"
+#include "Scripting/Interop/PrimitiveInterop.hpp"
+#include "Scripting/Interop/ShotInterop.hpp"
+#include "Scripting/Interop/StageInterop.hpp"
+#include "Scripting/Interop/SystemInterop.hpp"
+#include "Scripting/Interop/TextInterop.hpp"
 
 // The engine's C ABI as the Luau table `native`: native.Stg_GetShotCountAll() and so on. Numbers in, numbers out;
 // pointer parameters become tables or extra results (see tools/gen_bindings.py BUFFERS).
@@ -273,6 +281,1078 @@ static int l_Dnh_Sound_GetDivisionVolume(lua_State *L) {
   return 1;
 }
 
+static int l_Dnh_Shader_Load(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Shader_Load(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Shader_SetFloats(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
+  Dnh_Shader_SetFloats(pathUtf8, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
+  return 0;
+}
+
+static int l_Dnh_Shader_SetTexture(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const char *texturePathUtf8 = luau::checkCString(L, 3);
+  Dnh_Shader_SetTexture(pathUtf8, name, texturePathUtf8);
+  return 0;
+}
+
+static int l_Dnh_ClearShaders(lua_State *L) {
+  Dnh_ClearShaders();
+  return 0;
+}
+
+static int l_Dnh_Shader_GetFloats(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
+  std::vector<float> out(capacityUnits * 1);
+  const int32_t result = Dnh_Shader_GetFloats(pathUtf8, name, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Shader_Reset(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  Dnh_Shader_Reset(pathUtf8, name);
+  return 0;
+}
+
+static int l_Dnh_Material_Create(lua_State *L) {
+  const char *shaderPathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Material_Create(shaderPathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Material_Duplicate(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Material_Duplicate(material);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Material_SetFloats(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
+  Dnh_Material_SetFloats(material, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
+  return 0;
+}
+
+static int l_Dnh_Material_SetTexture(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const char *texturePathUtf8 = luau::checkCString(L, 3);
+  Dnh_Material_SetTexture(material, name, texturePathUtf8);
+  return 0;
+}
+
+static int l_Dnh_Material_Reset(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  Dnh_Material_Reset(material, name);
+  return 0;
+}
+
+static int l_Dnh_Material_GetFloats(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
+  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
+  std::vector<float> out(capacityUnits * 1);
+  const int32_t result = Dnh_Material_GetFloats(material, name, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Material_Release(lua_State *L) {
+  const int32_t material = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Material_Release(material);
+  return 0;
+}
+
+static int l_Dnh_Texture_Preload(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Texture_Preload(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Texture_PreloadAsync(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Texture_PreloadAsync(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Texture_PreloadState(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Texture_PreloadState(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Texture_PreloadPending(lua_State *L) {
+  const int32_t result = Dnh_Texture_PreloadPending();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Texture_Unload(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  Dnh_Texture_Unload(pathUtf8);
+  return 0;
+}
+
+static int l_Dnh_Texture_GetSize(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  int32_t out[2] = {};
+  const int32_t result = Dnh_Texture_GetSize(pathUtf8, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  return 3;
+}
+
+static int l_Dnh_Graphics_CaptureTransition(lua_State *L) {
+  Dnh_Graphics_CaptureTransition();
+  return 0;
+}
+
+static int l_Dnh_Graphics_HoldTransition(lua_State *L) {
+  const int32_t area = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Graphics_HoldTransition(area);
+  return 0;
+}
+
+static int l_Dnh_Graphics_ReleaseTransition(lua_State *L) {
+  const int32_t fadeFrames = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Graphics_ReleaseTransition(fadeFrames);
+  return 0;
+}
+
+static int l_Dnh_Graphics_ClearTransition(lua_State *L) {
+  Dnh_Graphics_ClearTransition();
+  return 0;
+}
+
+static int l_Dnh_World_SetScope(lua_State *L) {
+  const int32_t scope = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_World_SetScope(scope);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_World_SetHudVisible(lua_State *L) {
+  const int32_t visible = luau::checkInteger<int32_t>(L, 1);
+  Dnh_World_SetHudVisible(visible);
+  return 0;
+}
+
+static int l_Dnh_World_ClearHud(lua_State *L) {
+  Dnh_World_ClearHud();
+  return 0;
+}
+
+static int l_Dnh_Graphics_GetRenderWidth(lua_State *L) {
+  const int32_t result = Dnh_Graphics_GetRenderWidth();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_GetRenderHeight(lua_State *L) {
+  const int32_t result = Dnh_Graphics_GetRenderHeight();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_GetWindowWidth(lua_State *L) {
+  const int32_t result = Dnh_Graphics_GetWindowWidth();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_GetWindowHeight(lua_State *L) {
+  const int32_t result = Dnh_Graphics_GetWindowHeight();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_IsFullscreen(lua_State *L) {
+  const int32_t result = Dnh_Graphics_IsFullscreen();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_IsWindowFocused(lua_State *L) {
+  const int32_t result = Dnh_Graphics_IsWindowFocused();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Graphics_GetMonitorSize(lua_State *L) {
+  int32_t out[2] = {};
+  const int32_t result = Dnh_Graphics_GetMonitorSize(out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  return 3;
+}
+
+static int l_Dnh_Window_SetTitle(lua_State *L) {
+  const char *titleUtf8 = luau::checkCString(L, 1);
+  Dnh_Window_SetTitle(titleUtf8);
+  return 0;
+}
+
+static int l_Dnh_RenderToTexture(lua_State *L) {
+  const char *target = luau::checkCString(L, 1);
+  const int32_t layer = luau::checkInteger<int32_t>(L, 2);
+  const int32_t priorityMin = luau::checkInteger<int32_t>(L, 3);
+  const int32_t priorityMax = luau::checkInteger<int32_t>(L, 4);
+  const int32_t clear = luau::checkInteger<int32_t>(L, 5);
+  Dnh_RenderToTexture(target, layer, priorityMin, priorityMax, clear);
+  return 0;
+}
+
+static int l_Dnh_RenderObjectToTexture(lua_State *L) {
+  const char *target = luau::checkCString(L, 1);
+  const int32_t objectHandle = luau::checkInteger<int32_t>(L, 2);
+  const int32_t clear = luau::checkInteger<int32_t>(L, 3);
+  Dnh_RenderObjectToTexture(target, objectHandle, clear);
+  return 0;
+}
+
+static int l_Dnh_RenderTarget_Create(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t width = luau::checkInteger<int32_t>(L, 2);
+  const int32_t height = luau::checkInteger<int32_t>(L, 3);
+  const int32_t result = Dnh_RenderTarget_Create(name, width, height);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_RenderTarget_Clear(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t red = luau::checkInteger<int32_t>(L, 2);
+  const int32_t green = luau::checkInteger<int32_t>(L, 3);
+  const int32_t blue = luau::checkInteger<int32_t>(L, 4);
+  const int32_t alpha = luau::checkInteger<int32_t>(L, 5);
+  const int32_t left = luau::checkInteger<int32_t>(L, 6);
+  const int32_t top = luau::checkInteger<int32_t>(L, 7);
+  const int32_t right = luau::checkInteger<int32_t>(L, 8);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 9);
+  const int32_t useRect = luau::checkInteger<int32_t>(L, 10);
+  Dnh_RenderTarget_Clear(name, red, green, blue, alpha, left, top, right, bottom, useRect);
+  return 0;
+}
+
+static int l_Dnh_Image_Encode(lua_State *L) {
+  const char *name = luau::checkCString(L, 1);
+  const int32_t left = luau::checkInteger<int32_t>(L, 2);
+  const int32_t top = luau::checkInteger<int32_t>(L, 3);
+  const int32_t right = luau::checkInteger<int32_t>(L, 4);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 5);
+  const int32_t useRect = luau::checkInteger<int32_t>(L, 6);
+  const int32_t format = luau::checkInteger<int32_t>(L, 7);
+  const int32_t result = Dnh_Image_Encode(name, left, top, right, bottom, useRect, format);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Image_CopyEncoded(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 67108864);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_Image_CopyEncoded(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Dnh_Camera_Set(lua_State *L) {
+  const float focusX = static_cast<float>(luaL_checknumber(L, 1));
+  const float focusY = static_cast<float>(luaL_checknumber(L, 2));
+  const float focusZ = static_cast<float>(luaL_checknumber(L, 3));
+  const float radius = static_cast<float>(luaL_checknumber(L, 4));
+  const float elevationDegrees = static_cast<float>(luaL_checknumber(L, 5));
+  const float azimuthDegrees = static_cast<float>(luaL_checknumber(L, 6));
+  Dnh_Camera_Set(focusX, focusY, focusZ, radius, elevationDegrees, azimuthDegrees);
+  return 0;
+}
+
+static int l_Dnh_Fog_Set(lua_State *L) {
+  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
+  const float start = static_cast<float>(luaL_checknumber(L, 2));
+  const float end = static_cast<float>(luaL_checknumber(L, 3));
+  const int32_t red = luau::checkInteger<int32_t>(L, 4);
+  const int32_t green = luau::checkInteger<int32_t>(L, 5);
+  const int32_t blue = luau::checkInteger<int32_t>(L, 6);
+  Dnh_Fog_Set(enable, start, end, red, green, blue);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetYaw(lua_State *L) {
+  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
+  Dnh_Camera_SetYaw(degrees);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetPitch(lua_State *L) {
+  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
+  Dnh_Camera_SetPitch(degrees);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetRoll(lua_State *L) {
+  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
+  Dnh_Camera_SetRoll(degrees);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetMode(lua_State *L) {
+  const int32_t mode = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Camera_SetMode(mode);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetLookAt(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  const float z = static_cast<float>(luaL_checknumber(L, 3));
+  Dnh_Camera_SetLookAt(x, y, z);
+  return 0;
+}
+
+static int l_Dnh_Camera_SetPerspectiveClip(lua_State *L) {
+  const float nearPlane = static_cast<float>(luaL_checknumber(L, 1));
+  const float farPlane = static_cast<float>(luaL_checknumber(L, 2));
+  Dnh_Camera_SetPerspectiveClip(nearPlane, farPlane);
+  return 0;
+}
+
+static int l_Dnh_Camera_GetPosition(lua_State *L) {
+  float out[3] = {};
+  const int32_t result = Dnh_Camera_GetPosition(out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  return 4;
+}
+
+static int l_Dnh_Camera_GetAngles(lua_State *L) {
+  float out[3] = {};
+  const int32_t result = Dnh_Camera_GetAngles(out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  return 4;
+}
+
+static int l_Dnh_Camera_GetMatrix(lua_State *L) {
+  const int32_t which = luau::checkInteger<int32_t>(L, 1);
+  float out[16] = {};
+  const int32_t result = Dnh_Camera_GetMatrix(which, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  lua_pushnumber(L, static_cast<double>(out[7]));
+  lua_pushnumber(L, static_cast<double>(out[8]));
+  lua_pushnumber(L, static_cast<double>(out[9]));
+  lua_pushnumber(L, static_cast<double>(out[10]));
+  lua_pushnumber(L, static_cast<double>(out[11]));
+  lua_pushnumber(L, static_cast<double>(out[12]));
+  lua_pushnumber(L, static_cast<double>(out[13]));
+  lua_pushnumber(L, static_cast<double>(out[14]));
+  lua_pushnumber(L, static_cast<double>(out[15]));
+  return 17;
+}
+
+static int l_Dnh_Camera2D_Set(lua_State *L) {
+  const float focusX = static_cast<float>(luaL_checknumber(L, 1));
+  const float focusY = static_cast<float>(luaL_checknumber(L, 2));
+  const float angleDegrees = static_cast<float>(luaL_checknumber(L, 3));
+  const float ratioX = static_cast<float>(luaL_checknumber(L, 4));
+  const float ratioY = static_cast<float>(luaL_checknumber(L, 5));
+  Dnh_Camera2D_Set(focusX, focusY, angleDegrees, ratioX, ratioY);
+  return 0;
+}
+
+static int l_Dnh_Camera2D_Get(lua_State *L) {
+  float out[5] = {};
+  const int32_t result = Dnh_Camera2D_Get(out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  return 6;
+}
+
+static int l_Dnh_Camera2D_Reset(lua_State *L) {
+  Dnh_Camera2D_Reset();
+  return 0;
+}
+
+static int l_Dnh_Camera2D_GetMatrix(lua_State *L) {
+  float out[16] = {};
+  const int32_t result = Dnh_Camera2D_GetMatrix(out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  lua_pushnumber(L, static_cast<double>(out[7]));
+  lua_pushnumber(L, static_cast<double>(out[8]));
+  lua_pushnumber(L, static_cast<double>(out[9]));
+  lua_pushnumber(L, static_cast<double>(out[10]));
+  lua_pushnumber(L, static_cast<double>(out[11]));
+  lua_pushnumber(L, static_cast<double>(out[12]));
+  lua_pushnumber(L, static_cast<double>(out[13]));
+  lua_pushnumber(L, static_cast<double>(out[14]));
+  lua_pushnumber(L, static_cast<double>(out[15]));
+  return 17;
+}
+
+static int l_Dnh_ResetCameraAndFog(lua_State *L) {
+  Dnh_ResetCameraAndFog();
+  return 0;
+}
+
+static int l_Stg_LoadItemData(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Stg_LoadItemData(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_CreateItemA1(lua_State *L) {
+  const int32_t itemType = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const int64_t score = luau::checkInteger<int64_t>(L, 4);
+  const int32_t result = Stg_CreateItemA1(itemType, x, y, score);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_CreateItemU1(lua_State *L) {
+  const int32_t imageId = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const int64_t score = luau::checkInteger<int64_t>(L, 4);
+  const int32_t result = Stg_CreateItemU1(imageId, x, y, score);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_CreateItemU2(lua_State *L) {
+  const int32_t imageId = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float destX = static_cast<float>(luaL_checknumber(L, 4));
+  const float destY = static_cast<float>(luaL_checknumber(L, 5));
+  const int64_t score = luau::checkInteger<int64_t>(L, 6);
+  const int32_t result = Stg_CreateItemU2(imageId, x, y, destX, destY, score);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetRenderScoreEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetRenderScoreEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_SetDefaultBonusItemEnable(lua_State *L) {
+  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
+  Stg_SetDefaultBonusItemEnable(enable);
+  return 0;
+}
+
+static int l_Stg_SetBonusItem(lua_State *L) {
+  const int32_t id = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_SetBonusItem(id);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetScale(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float scale = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Item_SetScale(handle, scale);
+  return 0;
+}
+
+static int l_Stg_Item_SetAngleZ(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float degrees = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Item_SetAngleZ(handle, degrees);
+  return 0;
+}
+
+static int l_Stg_Item_MoveToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Item_MoveToPlayer(handle);
+  return 0;
+}
+
+static int l_Stg_CreateItemScore(lua_State *L) {
+  const int64_t score = luau::checkInteger<int64_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const int32_t result = Stg_CreateItemScore(score, x, y);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_CollectItemsAll(lua_State *L) {
+  Stg_CollectItemsAll();
+  return 0;
+}
+
+static int l_Stg_CollectItemsInCircle(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  const float radius = static_cast<float>(luaL_checknumber(L, 3));
+  Stg_CollectItemsInCircle(x, y, radius);
+  return 0;
+}
+
+static int l_Stg_CancelCollectItems(lua_State *L) {
+  Stg_CancelCollectItems();
+  return 0;
+}
+
+static int l_Stg_SetItemAutoDeleteClip(lua_State *L) {
+  const int32_t left = luau::checkInteger<int32_t>(L, 1);
+  const int32_t top = luau::checkInteger<int32_t>(L, 2);
+  const int32_t right = luau::checkInteger<int32_t>(L, 3);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
+  Stg_SetItemAutoDeleteClip(left, top, right, bottom);
+  return 0;
+}
+
+static int l_Stg_GetAllItemId(lua_State *L) {
+  const int32_t max = luau::checkInteger<int32_t>(L, 1);
+  const usize maxUnits = luau::clampBuffer(max, 65536);
+  std::vector<int32_t> out(maxUnits * 1);
+  const int32_t result = Stg_GetAllItemId(out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_GetItemIdInCircle(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  const float radius = static_cast<float>(luaL_checknumber(L, 3));
+  const int32_t itemType = luau::checkInteger<int32_t>(L, 4);
+  const int32_t hasType = luau::checkInteger<int32_t>(L, 5);
+  const int32_t max = luau::checkInteger<int32_t>(L, 6);
+  const usize maxUnits = luau::clampBuffer(max, 65536);
+  std::vector<int32_t> out(maxUnits * 1);
+  const int32_t result = Stg_GetItemIdInCircle(x, y, radius, itemType, hasType, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_SetItemTextureFilter(lua_State *L) {
+  const int32_t minFilter = luau::checkInteger<int32_t>(L, 1);
+  const int32_t magFilter = luau::checkInteger<int32_t>(L, 2);
+  Stg_SetItemTextureFilter(minFilter, magFilter);
+  return 0;
+}
+
+static int l_Stg_Item_SetImageId(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t imageId = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetImageId(handle, imageId);
+  return 0;
+}
+
+static int l_Stg_Item_GetImageId(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetImageId(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetMoveType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t moveType = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetMoveType(handle, moveType);
+  return 0;
+}
+
+static int l_Stg_Item_GetMoveType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetMoveType(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetAutoCollectFlags(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t flags = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetAutoCollectFlags(handle, flags);
+  return 0;
+}
+
+static int l_Stg_Item_SetIntersectionRadius(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t radius = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetIntersectionRadius(handle, radius);
+  return 0;
+}
+
+static int l_Stg_Item_SetIntersectionEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetIntersectionEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_GetIntersectionEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_GetIntersectionEnable(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_SetMoveToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetMoveToPlayer(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_IsMoveToPlayer(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Item_IsMoveToPlayer(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Item_Collect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Item_Collect(handle);
+  return 0;
+}
+
+static int l_Stg_Item_SetAutoDelete(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetAutoDelete(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_SetDefaultCollectMovement(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetDefaultCollectMovement(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Item_SetPositionRounding(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Item_SetPositionRounding(handle, enable);
+  return 0;
+}
+
+static int l_Dnh_Mesh_Preload(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Mesh_Preload(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_PreloadAsync(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Mesh_PreloadAsync(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_PreloadState(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const int32_t result = Dnh_Mesh_PreloadState(pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_Unload(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  Dnh_Mesh_Unload(pathUtf8);
+  return 0;
+}
+
+static int l_Dnh_Mesh_Create(lua_State *L) {
+  const int32_t result = Dnh_Mesh_Create();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_Load(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Dnh_Mesh_Load(handle, pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Mesh_SetCoordinate2D(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Mesh_SetCoordinate2D(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Animation_Attach(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Stg_Animation_Attach(handle, pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Animation_Detach(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Animation_Detach(handle);
+  return 0;
+}
+
+static int l_Stg_Animation_Set(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const double value = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Animation_Set(handle, name, value);
+  return 0;
+}
+
+static int l_Stg_Animation_IsPlaying(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *name = luau::checkCString(L, 2);
+  const int32_t result = Stg_Animation_IsPlaying(handle, name);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_Delete(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Object_Delete(handle);
+  return 0;
+}
+
+static int l_Stg_Object_GetX(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float result = Stg_Object_GetX(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_GetY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float result = Stg_Object_GetY(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_SetX(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Object_SetX(handle, x);
+  return 0;
+}
+
+static int l_Stg_Object_SetY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Object_SetY(handle, y);
+  return 0;
+}
+
+static int l_Stg_Object_SetTexture(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  Stg_Object_SetTexture(handle, pathUtf8);
+  return 0;
+}
+
+static int l_Stg_Object_SetAlpha(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t alpha = luau::checkInteger<int32_t>(L, 2);
+  Stg_Object_SetAlpha(handle, alpha);
+  return 0;
+}
+
+static int l_Stg_Object_SetColor(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t r = luau::checkInteger<int32_t>(L, 2);
+  const int32_t g = luau::checkInteger<int32_t>(L, 3);
+  const int32_t b = luau::checkInteger<int32_t>(L, 4);
+  Stg_Object_SetColor(handle, r, g, b);
+  return 0;
+}
+
+static int l_Stg_Object_SetVisible(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t visible = luau::checkInteger<int32_t>(L, 2);
+  Stg_Object_SetVisible(handle, visible);
+  return 0;
+}
+
+static int l_Stg_Object_SetScale(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  Stg_Object_SetScale(handle, x, y);
+  return 0;
+}
+
+static int l_Stg_Object_SetAngleZ(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float degrees = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_Object_SetAngleZ(handle, degrees);
+  return 0;
+}
+
+static int l_Stg_Object_GetLooks(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  double out[7] = {};
+  const int32_t result = Stg_Object_GetLooks(handle, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  lua_pushnumber(L, static_cast<double>(out[2]));
+  lua_pushnumber(L, static_cast<double>(out[3]));
+  lua_pushnumber(L, static_cast<double>(out[4]));
+  lua_pushnumber(L, static_cast<double>(out[5]));
+  lua_pushnumber(L, static_cast<double>(out[6]));
+  return 8;
+}
+
+static int l_Stg_Object_SetBlendMode(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t mode = luau::checkInteger<int32_t>(L, 2);
+  Stg_Object_SetBlendMode(handle, mode);
+  return 0;
+}
+
+static int l_Stg_Object_GetType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Object_GetType(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_GetExistFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Object_GetExistFrame(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_SetSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double speed = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Object_SetSpeed(handle, speed);
+  return 0;
+}
+
+static int l_Stg_Object_SetDirectionAngle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double angleDegrees = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Object_SetDirectionAngle(handle, angleDegrees);
+  return 0;
+}
+
+static int l_Stg_Object_GetSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Object_GetSpeed(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_IsDeleted(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Object_IsDeleted(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_GetDirectionAngle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Object_GetDirectionAngle(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Move_SetDestAtFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double x = static_cast<double>(luaL_checknumber(L, 2));
+  const double y = static_cast<double>(luaL_checknumber(L, 3));
+  const int32_t frames = luau::checkInteger<int32_t>(L, 4);
+  const int32_t lerpType = luau::checkInteger<int32_t>(L, 5);
+  Stg_Move_SetDestAtFrame(handle, x, y, frames, lerpType);
+  return 0;
+}
+
+static int l_Stg_Move_SetAcceleration(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double acceleration = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetAcceleration(handle, acceleration);
+  return 0;
+}
+
+static int l_Stg_Move_SetMaxSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetMaxSpeed(handle, maxSpeed);
+  return 0;
+}
+
+static int l_Stg_Move_SetAngularVelocity(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetAngularVelocity(handle, degrees);
+  return 0;
+}
+
+static int l_Stg_Move_SetAngularAcceleration(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetAngularAcceleration(handle, degrees);
+  return 0;
+}
+
+static int l_Stg_Move_SetAngularMaxVelocity(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetAngularMaxVelocity(handle, degrees);
+  return 0;
+}
+
+static int l_Stg_Move_SetSpeedX(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double speedX = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetSpeedX(handle, speedX);
+  return 0;
+}
+
+static int l_Stg_Move_SetSpeedY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double speedY = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Move_SetSpeedY(handle, speedY);
+  return 0;
+}
+
+static int l_Stg_Move_SetSpeedXY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double speedX = static_cast<double>(luaL_checknumber(L, 2));
+  const double speedY = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Move_SetSpeedXY(handle, speedX, speedY);
+  return 0;
+}
+
+static int l_Stg_Move_GetSpeedX(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Move_GetSpeedX(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Move_GetSpeedY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Move_GetSpeedY(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Move_SetDestAtSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double x = static_cast<double>(luaL_checknumber(L, 2));
+  const double y = static_cast<double>(luaL_checknumber(L, 3));
+  const double speed = static_cast<double>(luaL_checknumber(L, 4));
+  Stg_Move_SetDestAtSpeed(handle, x, y, speed);
+  return 0;
+}
+
+static int l_Stg_Move_SetDestAtWeight(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double x = static_cast<double>(luaL_checknumber(L, 2));
+  const double y = static_cast<double>(luaL_checknumber(L, 3));
+  const double weight = static_cast<double>(luaL_checknumber(L, 4));
+  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 5));
+  Stg_Move_SetDestAtWeight(handle, x, y, weight, maxSpeed);
+  return 0;
+}
+
+static int l_Stg_Move_SetMotion(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const std::vector<double> motionValues = luau::readNumberArray<double>(L, 2, 4096);
+  const int32_t result = Stg_Move_SetMotion(handle, motionValues.empty() ? nullptr : motionValues.data(), static_cast<int32_t>(motionValues.size()));
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Move_SetProcessMovement(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Move_SetProcessMovement(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Move_GetProcessMovement(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Move_GetProcessMovement(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_SetShader(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *pathUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Stg_Object_SetShader(handle, pathUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Object_ResetShader(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Object_ResetShader(handle);
+  return 0;
+}
+
+static int l_Stg_Object_SetMaterial(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t material = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_Object_SetMaterial(handle, material);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
 static int l_Dnh_Object_Delete(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   Dnh_Object_Delete(handle);
@@ -461,106 +1541,6 @@ static int l_Dnh_Object_ResetShader(lua_State *L) {
   return 0;
 }
 
-static int l_Dnh_Shader_Load(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Shader_Load(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Shader_SetFloats(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
-  Dnh_Shader_SetFloats(pathUtf8, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
-  return 0;
-}
-
-static int l_Dnh_Shader_SetTexture(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const char *texturePathUtf8 = luau::checkCString(L, 3);
-  Dnh_Shader_SetTexture(pathUtf8, name, texturePathUtf8);
-  return 0;
-}
-
-static int l_Dnh_ClearShaders(lua_State *L) {
-  Dnh_ClearShaders();
-  return 0;
-}
-
-static int l_Dnh_Shader_GetFloats(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
-  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
-  std::vector<float> out(capacityUnits * 1);
-  const int32_t result = Dnh_Shader_GetFloats(pathUtf8, name, out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Dnh_Shader_Reset(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  Dnh_Shader_Reset(pathUtf8, name);
-  return 0;
-}
-
-static int l_Dnh_Material_Create(lua_State *L) {
-  const char *shaderPathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Material_Create(shaderPathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Material_Duplicate(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Material_Duplicate(material);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Material_SetFloats(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const std::vector<float> valuesValues = luau::readNumberArray<float>(L, 3, 1024);
-  Dnh_Material_SetFloats(material, name, valuesValues.empty() ? nullptr : valuesValues.data(), static_cast<int32_t>(valuesValues.size()));
-  return 0;
-}
-
-static int l_Dnh_Material_SetTexture(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const char *texturePathUtf8 = luau::checkCString(L, 3);
-  Dnh_Material_SetTexture(material, name, texturePathUtf8);
-  return 0;
-}
-
-static int l_Dnh_Material_Reset(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  Dnh_Material_Reset(material, name);
-  return 0;
-}
-
-static int l_Dnh_Material_GetFloats(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 3);
-  const usize capacityUnits = luau::clampBuffer(capacity, 1024);
-  std::vector<float> out(capacityUnits * 1);
-  const int32_t result = Dnh_Material_GetFloats(material, name, out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Dnh_Material_Release(lua_State *L) {
-  const int32_t material = luau::checkInteger<int32_t>(L, 1);
-  Dnh_Material_Release(material);
-  return 0;
-}
-
 static int l_Dnh_Object_SetMaterial(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t material = luau::checkInteger<int32_t>(L, 2);
@@ -573,281 +1553,6 @@ static int l_Dnh_Object_SetTexture(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const char *pathUtf8 = luau::checkCString(L, 2);
   Dnh_Object_SetTexture(handle, pathUtf8);
-  return 0;
-}
-
-static int l_Dnh_Texture_Preload(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Texture_Preload(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_Preload(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Mesh_Preload(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_PreloadAsync(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Mesh_PreloadAsync(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_PreloadState(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Mesh_PreloadState(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_Unload(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  Dnh_Mesh_Unload(pathUtf8);
-  return 0;
-}
-
-static int l_Dnh_Texture_PreloadAsync(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Texture_PreloadAsync(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Texture_PreloadState(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Dnh_Texture_PreloadState(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Texture_PreloadPending(lua_State *L) {
-  const int32_t result = Dnh_Texture_PreloadPending();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Texture_Unload(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  Dnh_Texture_Unload(pathUtf8);
-  return 0;
-}
-
-static int l_Dnh_Texture_GetSize(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  int32_t out[2] = {};
-  const int32_t result = Dnh_Texture_GetSize(pathUtf8, out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  return 3;
-}
-
-static int l_Dnh_Graphics_CaptureTransition(lua_State *L) {
-  Dnh_Graphics_CaptureTransition();
-  return 0;
-}
-
-static int l_Dnh_Graphics_HoldTransition(lua_State *L) {
-  const int32_t area = luau::checkInteger<int32_t>(L, 1);
-  Dnh_Graphics_HoldTransition(area);
-  return 0;
-}
-
-static int l_Dnh_Graphics_ReleaseTransition(lua_State *L) {
-  const int32_t fadeFrames = luau::checkInteger<int32_t>(L, 1);
-  Dnh_Graphics_ReleaseTransition(fadeFrames);
-  return 0;
-}
-
-static int l_Dnh_Graphics_ClearTransition(lua_State *L) {
-  Dnh_Graphics_ClearTransition();
-  return 0;
-}
-
-static int l_Dnh_World_SetScope(lua_State *L) {
-  const int32_t scope = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_World_SetScope(scope);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_World_SetHudVisible(lua_State *L) {
-  const int32_t visible = luau::checkInteger<int32_t>(L, 1);
-  Dnh_World_SetHudVisible(visible);
-  return 0;
-}
-
-static int l_Dnh_World_ClearHud(lua_State *L) {
-  Dnh_World_ClearHud();
-  return 0;
-}
-
-static int l_Dnh_Graphics_GetRenderWidth(lua_State *L) {
-  const int32_t result = Dnh_Graphics_GetRenderWidth();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_GetRenderHeight(lua_State *L) {
-  const int32_t result = Dnh_Graphics_GetRenderHeight();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_GetWindowWidth(lua_State *L) {
-  const int32_t result = Dnh_Graphics_GetWindowWidth();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_GetWindowHeight(lua_State *L) {
-  const int32_t result = Dnh_Graphics_GetWindowHeight();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_IsFullscreen(lua_State *L) {
-  const int32_t result = Dnh_Graphics_IsFullscreen();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_IsWindowFocused(lua_State *L) {
-  const int32_t result = Dnh_Graphics_IsWindowFocused();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_System_GetTimeMilliseconds(lua_State *L) {
-  const int64_t result = Dnh_System_GetTimeMilliseconds();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_System_GetTimeNanoseconds(lua_State *L) {
-  const int64_t result = Dnh_System_GetTimeNanoseconds();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Graphics_GetMonitorSize(lua_State *L) {
-  int32_t out[2] = {};
-  const int32_t result = Dnh_Graphics_GetMonitorSize(out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  return 3;
-}
-
-static int l_Dnh_Window_SetTitle(lua_State *L) {
-  const char *titleUtf8 = luau::checkCString(L, 1);
-  Dnh_Window_SetTitle(titleUtf8);
-  return 0;
-}
-
-static int l_Dnh_System_SetUnfocusedProcessing(lua_State *L) {
-  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
-  Dnh_System_SetUnfocusedProcessing(enable);
-  return 0;
-}
-
-static int l_Dnh_System_CopyGameName(lua_State *L) {
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
-  const usize capacityUnits = luau::clampBuffer(capacity, 4096);
-  std::vector<uint8_t> out(capacityUnits * 1);
-  const int32_t result = Dnh_System_CopyGameName(out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Dnh_System_GetArgumentLength(lua_State *L) {
-  const int32_t index = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_System_GetArgumentLength(index);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_System_CopyArgument(lua_State *L) {
-  const int32_t index = luau::checkInteger<int32_t>(L, 1);
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 2);
-  const usize capacityUnits = luau::clampBuffer(capacity, 65536);
-  std::vector<uint8_t> out(capacityUnits * 1);
-  const int32_t result = Dnh_System_CopyArgument(index, out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Dnh_Input_GetKeyState(lua_State *L) {
-  const int32_t scancode = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Input_GetKeyState(scancode);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_GetMouseState(lua_State *L) {
-  const int32_t button = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Input_GetMouseState(button);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_GetMouseX(lua_State *L) {
-  const float result = Dnh_Input_GetMouseX();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_GetMouseY(lua_State *L) {
-  const float result = Dnh_Input_GetMouseY();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_GetMouseMoveZ(lua_State *L) {
-  const float result = Dnh_Input_GetMouseMoveZ();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_SetVirtualKeyState(lua_State *L) {
-  const int32_t key = luau::checkInteger<int32_t>(L, 1);
-  const int32_t state = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Input_SetVirtualKeyState(key, state);
-  return 0;
-}
-
-static int l_Dnh_Input_GetVirtualKeyMapping(lua_State *L) {
-  const int32_t key = luau::checkInteger<int32_t>(L, 1);
-  int32_t out[2] = {};
-  const int32_t result = Dnh_Input_GetVirtualKeyMapping(key, out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  return 3;
-}
-
-static int l_Dnh_Input_AddVirtualKey(lua_State *L) {
-  const int32_t key = luau::checkInteger<int32_t>(L, 1);
-  const int32_t scancode = luau::checkInteger<int32_t>(L, 2);
-  const int32_t padButton = luau::checkInteger<int32_t>(L, 3);
-  Dnh_Input_AddVirtualKey(key, scancode, padButton);
-  return 0;
-}
-
-static int l_Dnh_Input_AddReplayTargetVirtualKey(lua_State *L) {
-  const int32_t key = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Input_AddReplayTargetVirtualKey(key);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Input_SetSkipModeKey(lua_State *L) {
-  const int32_t scancode = luau::checkInteger<int32_t>(L, 1);
-  Dnh_Input_SetSkipModeKey(scancode);
   return 0;
 }
 
@@ -872,6 +1577,30 @@ static int l_Dnh_Object_GetExistFrame(lua_State *L) {
   const int32_t result = Dnh_Object_GetExistFrame(handle);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
+}
+
+static int l_Dnh_Layer_Define(lua_State *L) {
+  const int32_t layer = luau::checkInteger<int32_t>(L, 1);
+  const int32_t id = luau::checkInteger<int32_t>(L, 2);
+  const int32_t reference = luau::checkInteger<int32_t>(L, 3);
+  const int32_t above = luau::checkInteger<int32_t>(L, 4);
+  const int32_t followsCamera = luau::checkInteger<int32_t>(L, 5);
+  Dnh_Layer_Define(layer, id, reference, above, followsCamera);
+  return 0;
+}
+
+static int l_Dnh_SetRenderPriorityVisible(lua_State *L) {
+  const int32_t layer = luau::checkInteger<int32_t>(L, 1);
+  const int32_t priorityMin = luau::checkInteger<int32_t>(L, 2);
+  const int32_t priorityMax = luau::checkInteger<int32_t>(L, 3);
+  const int32_t visible = luau::checkInteger<int32_t>(L, 4);
+  Dnh_SetRenderPriorityVisible(layer, priorityMin, priorityMax, visible);
+  return 0;
+}
+
+static int l_Dnh_ClearRenderPriorityVisibility(lua_State *L) {
+  Dnh_ClearRenderPriorityVisibility();
+  return 0;
 }
 
 static int l_Dnh_Primitive_GetVertex(lua_State *L) {
@@ -1148,260 +1877,6 @@ static int l_Dnh_SpriteList2D_SetAutoClearVertexCount(lua_State *L) {
   return 0;
 }
 
-static int l_Dnh_Layer_Define(lua_State *L) {
-  const int32_t layer = luau::checkInteger<int32_t>(L, 1);
-  const int32_t id = luau::checkInteger<int32_t>(L, 2);
-  const int32_t reference = luau::checkInteger<int32_t>(L, 3);
-  const int32_t above = luau::checkInteger<int32_t>(L, 4);
-  const int32_t followsCamera = luau::checkInteger<int32_t>(L, 5);
-  Dnh_Layer_Define(layer, id, reference, above, followsCamera);
-  return 0;
-}
-
-static int l_Dnh_RenderToTexture(lua_State *L) {
-  const char *target = luau::checkCString(L, 1);
-  const int32_t layer = luau::checkInteger<int32_t>(L, 2);
-  const int32_t priorityMin = luau::checkInteger<int32_t>(L, 3);
-  const int32_t priorityMax = luau::checkInteger<int32_t>(L, 4);
-  const int32_t clear = luau::checkInteger<int32_t>(L, 5);
-  Dnh_RenderToTexture(target, layer, priorityMin, priorityMax, clear);
-  return 0;
-}
-
-static int l_Dnh_RenderObjectToTexture(lua_State *L) {
-  const char *target = luau::checkCString(L, 1);
-  const int32_t objectHandle = luau::checkInteger<int32_t>(L, 2);
-  const int32_t clear = luau::checkInteger<int32_t>(L, 3);
-  Dnh_RenderObjectToTexture(target, objectHandle, clear);
-  return 0;
-}
-
-static int l_Dnh_SetRenderPriorityVisible(lua_State *L) {
-  const int32_t layer = luau::checkInteger<int32_t>(L, 1);
-  const int32_t priorityMin = luau::checkInteger<int32_t>(L, 2);
-  const int32_t priorityMax = luau::checkInteger<int32_t>(L, 3);
-  const int32_t visible = luau::checkInteger<int32_t>(L, 4);
-  Dnh_SetRenderPriorityVisible(layer, priorityMin, priorityMax, visible);
-  return 0;
-}
-
-static int l_Dnh_ClearRenderPriorityVisibility(lua_State *L) {
-  Dnh_ClearRenderPriorityVisibility();
-  return 0;
-}
-
-static int l_Dnh_RenderTarget_Create(lua_State *L) {
-  const char *name = luau::checkCString(L, 1);
-  const int32_t width = luau::checkInteger<int32_t>(L, 2);
-  const int32_t height = luau::checkInteger<int32_t>(L, 3);
-  const int32_t result = Dnh_RenderTarget_Create(name, width, height);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_RenderTarget_Clear(lua_State *L) {
-  const char *name = luau::checkCString(L, 1);
-  const int32_t red = luau::checkInteger<int32_t>(L, 2);
-  const int32_t green = luau::checkInteger<int32_t>(L, 3);
-  const int32_t blue = luau::checkInteger<int32_t>(L, 4);
-  const int32_t alpha = luau::checkInteger<int32_t>(L, 5);
-  const int32_t left = luau::checkInteger<int32_t>(L, 6);
-  const int32_t top = luau::checkInteger<int32_t>(L, 7);
-  const int32_t right = luau::checkInteger<int32_t>(L, 8);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 9);
-  const int32_t useRect = luau::checkInteger<int32_t>(L, 10);
-  Dnh_RenderTarget_Clear(name, red, green, blue, alpha, left, top, right, bottom, useRect);
-  return 0;
-}
-
-static int l_Dnh_Image_Encode(lua_State *L) {
-  const char *name = luau::checkCString(L, 1);
-  const int32_t left = luau::checkInteger<int32_t>(L, 2);
-  const int32_t top = luau::checkInteger<int32_t>(L, 3);
-  const int32_t right = luau::checkInteger<int32_t>(L, 4);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 5);
-  const int32_t useRect = luau::checkInteger<int32_t>(L, 6);
-  const int32_t format = luau::checkInteger<int32_t>(L, 7);
-  const int32_t result = Dnh_Image_Encode(name, left, top, right, bottom, useRect, format);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Image_CopyEncoded(lua_State *L) {
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
-  const usize capacityUnits = luau::clampBuffer(capacity, 67108864);
-  std::vector<uint8_t> out(capacityUnits * 1);
-  const int32_t result = Dnh_Image_CopyEncoded(out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Dnh_Camera_Set(lua_State *L) {
-  const float focusX = static_cast<float>(luaL_checknumber(L, 1));
-  const float focusY = static_cast<float>(luaL_checknumber(L, 2));
-  const float focusZ = static_cast<float>(luaL_checknumber(L, 3));
-  const float radius = static_cast<float>(luaL_checknumber(L, 4));
-  const float elevationDegrees = static_cast<float>(luaL_checknumber(L, 5));
-  const float azimuthDegrees = static_cast<float>(luaL_checknumber(L, 6));
-  Dnh_Camera_Set(focusX, focusY, focusZ, radius, elevationDegrees, azimuthDegrees);
-  return 0;
-}
-
-static int l_Dnh_Fog_Set(lua_State *L) {
-  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
-  const float start = static_cast<float>(luaL_checknumber(L, 2));
-  const float end = static_cast<float>(luaL_checknumber(L, 3));
-  const int32_t red = luau::checkInteger<int32_t>(L, 4);
-  const int32_t green = luau::checkInteger<int32_t>(L, 5);
-  const int32_t blue = luau::checkInteger<int32_t>(L, 6);
-  Dnh_Fog_Set(enable, start, end, red, green, blue);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetYaw(lua_State *L) {
-  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
-  Dnh_Camera_SetYaw(degrees);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetPitch(lua_State *L) {
-  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
-  Dnh_Camera_SetPitch(degrees);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetRoll(lua_State *L) {
-  const float degrees = static_cast<float>(luaL_checknumber(L, 1));
-  Dnh_Camera_SetRoll(degrees);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetMode(lua_State *L) {
-  const int32_t mode = luau::checkInteger<int32_t>(L, 1);
-  Dnh_Camera_SetMode(mode);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetLookAt(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float z = static_cast<float>(luaL_checknumber(L, 3));
-  Dnh_Camera_SetLookAt(x, y, z);
-  return 0;
-}
-
-static int l_Dnh_Camera_SetPerspectiveClip(lua_State *L) {
-  const float nearPlane = static_cast<float>(luaL_checknumber(L, 1));
-  const float farPlane = static_cast<float>(luaL_checknumber(L, 2));
-  Dnh_Camera_SetPerspectiveClip(nearPlane, farPlane);
-  return 0;
-}
-
-static int l_Dnh_Camera_GetPosition(lua_State *L) {
-  float out[3] = {};
-  const int32_t result = Dnh_Camera_GetPosition(out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  return 4;
-}
-
-static int l_Dnh_Camera_GetAngles(lua_State *L) {
-  float out[3] = {};
-  const int32_t result = Dnh_Camera_GetAngles(out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  return 4;
-}
-
-static int l_Dnh_Camera_GetMatrix(lua_State *L) {
-  const int32_t which = luau::checkInteger<int32_t>(L, 1);
-  float out[16] = {};
-  const int32_t result = Dnh_Camera_GetMatrix(which, out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  lua_pushnumber(L, static_cast<double>(out[3]));
-  lua_pushnumber(L, static_cast<double>(out[4]));
-  lua_pushnumber(L, static_cast<double>(out[5]));
-  lua_pushnumber(L, static_cast<double>(out[6]));
-  lua_pushnumber(L, static_cast<double>(out[7]));
-  lua_pushnumber(L, static_cast<double>(out[8]));
-  lua_pushnumber(L, static_cast<double>(out[9]));
-  lua_pushnumber(L, static_cast<double>(out[10]));
-  lua_pushnumber(L, static_cast<double>(out[11]));
-  lua_pushnumber(L, static_cast<double>(out[12]));
-  lua_pushnumber(L, static_cast<double>(out[13]));
-  lua_pushnumber(L, static_cast<double>(out[14]));
-  lua_pushnumber(L, static_cast<double>(out[15]));
-  return 17;
-}
-
-static int l_Dnh_Camera2D_Set(lua_State *L) {
-  const float focusX = static_cast<float>(luaL_checknumber(L, 1));
-  const float focusY = static_cast<float>(luaL_checknumber(L, 2));
-  const float angleDegrees = static_cast<float>(luaL_checknumber(L, 3));
-  const float ratioX = static_cast<float>(luaL_checknumber(L, 4));
-  const float ratioY = static_cast<float>(luaL_checknumber(L, 5));
-  Dnh_Camera2D_Set(focusX, focusY, angleDegrees, ratioX, ratioY);
-  return 0;
-}
-
-static int l_Dnh_Camera2D_Get(lua_State *L) {
-  float out[5] = {};
-  const int32_t result = Dnh_Camera2D_Get(out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  lua_pushnumber(L, static_cast<double>(out[3]));
-  lua_pushnumber(L, static_cast<double>(out[4]));
-  return 6;
-}
-
-static int l_Dnh_Camera2D_Reset(lua_State *L) {
-  Dnh_Camera2D_Reset();
-  return 0;
-}
-
-static int l_Dnh_Camera2D_GetMatrix(lua_State *L) {
-  float out[16] = {};
-  const int32_t result = Dnh_Camera2D_GetMatrix(out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  lua_pushnumber(L, static_cast<double>(out[3]));
-  lua_pushnumber(L, static_cast<double>(out[4]));
-  lua_pushnumber(L, static_cast<double>(out[5]));
-  lua_pushnumber(L, static_cast<double>(out[6]));
-  lua_pushnumber(L, static_cast<double>(out[7]));
-  lua_pushnumber(L, static_cast<double>(out[8]));
-  lua_pushnumber(L, static_cast<double>(out[9]));
-  lua_pushnumber(L, static_cast<double>(out[10]));
-  lua_pushnumber(L, static_cast<double>(out[11]));
-  lua_pushnumber(L, static_cast<double>(out[12]));
-  lua_pushnumber(L, static_cast<double>(out[13]));
-  lua_pushnumber(L, static_cast<double>(out[14]));
-  lua_pushnumber(L, static_cast<double>(out[15]));
-  return 17;
-}
-
-static int l_Dnh_ResetCameraAndFog(lua_State *L) {
-  Dnh_ResetCameraAndFog();
-  return 0;
-}
-
-static int l_Dnh_SetSceneResult(lua_State *L) {
-  const int32_t result = luau::checkInteger<int32_t>(L, 1);
-  Dnh_SetSceneResult(result);
-  return 0;
-}
-
 static int l_Dnh_Primitive_SetVertexUVT(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t index = luau::checkInteger<int32_t>(L, 2);
@@ -1475,27 +1950,6 @@ static int l_Dnh_ParticleList_AddInstance(lua_State *L) {
   return 0;
 }
 
-static int l_Dnh_Mesh_Create(lua_State *L) {
-  const int32_t result = Dnh_Mesh_Create();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_Load(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *pathUtf8 = luau::checkCString(L, 2);
-  const int32_t result = Dnh_Mesh_Load(handle, pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Mesh_SetCoordinate2D(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Mesh_SetCoordinate2D(handle, enable);
-  return 0;
-}
-
 static int l_Dnh_Trajectory3D_Create(lua_State *L) {
   const int32_t result = Dnh_Trajectory3D_Create();
   lua_pushnumber(L, static_cast<double>(result));
@@ -1533,227 +1987,6 @@ static int l_Dnh_Trajectory3D_SetComplementCount(lua_State *L) {
   const int32_t count = luau::checkInteger<int32_t>(L, 2);
   Dnh_Trajectory3D_SetComplementCount(handle, count);
   return 0;
-}
-
-static int l_Dnh_Font_Load(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const char *aliasUtf8 = luau::checkCString(L, 2);
-  const int32_t result = Dnh_Font_Load(pathUtf8, aliasUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Text_Create(lua_State *L) {
-  const int32_t result = Dnh_Text_Create();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Text_SetText(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *textUtf8 = luau::checkCString(L, 2);
-  Dnh_Text_SetText(handle, textUtf8);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontSize(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t size = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontSize(handle, size);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontFamily(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *familyUtf8 = luau::checkCString(L, 2);
-  const int32_t result = Dnh_Text_SetFontFamily(handle, familyUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Script_Log(lua_State *L) {
-  const int32_t level = luau::checkInteger<int32_t>(L, 1);
-  const char *messageUtf8 = luau::checkCString(L, 2);
-  Dnh_Script_Log(level, messageUtf8);
-  return 0;
-}
-
-static int l_Dnh_Script_ShowError(lua_State *L) {
-  const char *textUtf8 = luau::checkCString(L, 1);
-  Dnh_Script_ShowError(textUtf8);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontBold(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t bold = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontBold(handle, bold);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontItalic(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t italic = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontItalic(handle, italic);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontUnderline(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t underline = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontUnderline(handle, underline);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontColorTop(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t r = luau::checkInteger<int32_t>(L, 2);
-  const int32_t g = luau::checkInteger<int32_t>(L, 3);
-  const int32_t b = luau::checkInteger<int32_t>(L, 4);
-  Dnh_Text_SetFontColorTop(handle, r, g, b);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontColorBottom(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t r = luau::checkInteger<int32_t>(L, 2);
-  const int32_t g = luau::checkInteger<int32_t>(L, 3);
-  const int32_t b = luau::checkInteger<int32_t>(L, 4);
-  Dnh_Text_SetFontColorBottom(handle, r, g, b);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontBorderWidth(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t width = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontBorderWidth(handle, width);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontBorderType(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t type = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetFontBorderType(handle, type);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFontBorderColor(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t r = luau::checkInteger<int32_t>(L, 2);
-  const int32_t g = luau::checkInteger<int32_t>(L, 3);
-  const int32_t b = luau::checkInteger<int32_t>(L, 4);
-  Dnh_Text_SetFontBorderColor(handle, r, g, b);
-  return 0;
-}
-
-static int l_Dnh_Text_SetMaxWidth(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t width = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetMaxWidth(handle, width);
-  return 0;
-}
-
-static int l_Dnh_Text_SetMaxHeight(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t height = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetMaxHeight(handle, height);
-  return 0;
-}
-
-static int l_Dnh_Text_SetLinePitch(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float pitch = static_cast<float>(luaL_checknumber(L, 2));
-  Dnh_Text_SetLinePitch(handle, pitch);
-  return 0;
-}
-
-static int l_Dnh_Text_SetSidePitch(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float pitch = static_cast<float>(luaL_checknumber(L, 2));
-  Dnh_Text_SetSidePitch(handle, pitch);
-  return 0;
-}
-
-static int l_Dnh_Text_SetFixedWidth(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float width = static_cast<float>(luaL_checknumber(L, 2));
-  Dnh_Text_SetFixedWidth(handle, width);
-  return 0;
-}
-
-static int l_Dnh_Text_SetHorizontalAlignment(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t alignment = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetHorizontalAlignment(handle, alignment);
-  return 0;
-}
-
-static int l_Dnh_Text_SetVerticalAlignment(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t alignment = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetVerticalAlignment(handle, alignment);
-  return 0;
-}
-
-static int l_Dnh_Text_SetSyntacticAnalysis(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetSyntacticAnalysis(handle, enable);
-  return 0;
-}
-
-static int l_Dnh_Text_SetVertexColor(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t r = luau::checkInteger<int32_t>(L, 2);
-  const int32_t g = luau::checkInteger<int32_t>(L, 3);
-  const int32_t b = luau::checkInteger<int32_t>(L, 4);
-  const int32_t a = luau::checkInteger<int32_t>(L, 5);
-  Dnh_Text_SetVertexColor(handle, r, g, b, a);
-  return 0;
-}
-
-static int l_Dnh_Text_SetTransCenter(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  Dnh_Text_SetTransCenter(handle, x, y);
-  return 0;
-}
-
-static int l_Dnh_Text_SetAutoTransCenter(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Dnh_Text_SetAutoTransCenter(handle, enable);
-  return 0;
-}
-
-static int l_Dnh_Text_GetLineCount(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Text_GetLineCount(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Text_GetLineLength(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t line = luau::checkInteger<int32_t>(L, 2);
-  const int32_t result = Dnh_Text_GetLineLength(handle, line);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Text_GetTotalWidth(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Text_GetTotalWidth(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Dnh_Text_GetTotalHeight(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Dnh_Text_GetTotalHeight(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
 }
 
 static int l_Stg_LoadEnemyShotData(lua_State *L) {
@@ -1796,36 +2029,6 @@ static int l_Stg_Emitter_Stop(lua_State *L) {
   const int32_t id = luau::checkInteger<int32_t>(L, 1);
   Stg_Emitter_Stop(id);
   return 0;
-}
-
-static int l_Stg_Animation_Attach(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *pathUtf8 = luau::checkCString(L, 2);
-  const int32_t result = Stg_Animation_Attach(handle, pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Animation_Detach(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Animation_Detach(handle);
-  return 0;
-}
-
-static int l_Stg_Animation_Set(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const double value = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Animation_Set(handle, name, value);
-  return 0;
-}
-
-static int l_Stg_Animation_IsPlaying(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *name = luau::checkCString(L, 2);
-  const int32_t result = Stg_Animation_IsPlaying(handle, name);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
 }
 
 static int l_Stg_Emitter_IsActive(lua_State *L) {
@@ -2034,40 +2237,6 @@ static int l_Stg_CreateCurveLaserA1(lua_State *L) {
   return 1;
 }
 
-static int l_Stg_Object_Delete(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Object_Delete(handle);
-  return 0;
-}
-
-static int l_Stg_Object_GetX(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float result = Stg_Object_GetX(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_GetY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float result = Stg_Object_GetY(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_SetX(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_Object_SetX(handle, x);
-  return 0;
-}
-
-static int l_Stg_Object_SetY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_Object_SetY(handle, y);
-  return 0;
-}
-
 static int l_Stg_GetShotCountAll(lua_State *L) {
   const int32_t result = Stg_GetShotCountAll();
   lua_pushnumber(L, static_cast<double>(result));
@@ -2084,66 +2253,6 @@ static int l_Stg_DeleteShotInCircle(lua_State *L) {
   const int32_t hasRadius = luau::checkInteger<int32_t>(L, 7);
   Stg_DeleteShotInCircle(typeDelete, typeTo, ownerType, cx, cy, radius, hasRadius);
   return 0;
-}
-
-static int l_Stg_Object_SetTexture(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *pathUtf8 = luau::checkCString(L, 2);
-  Stg_Object_SetTexture(handle, pathUtf8);
-  return 0;
-}
-
-static int l_Stg_Object_SetAlpha(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t alpha = luau::checkInteger<int32_t>(L, 2);
-  Stg_Object_SetAlpha(handle, alpha);
-  return 0;
-}
-
-static int l_Stg_Object_SetColor(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t r = luau::checkInteger<int32_t>(L, 2);
-  const int32_t g = luau::checkInteger<int32_t>(L, 3);
-  const int32_t b = luau::checkInteger<int32_t>(L, 4);
-  Stg_Object_SetColor(handle, r, g, b);
-  return 0;
-}
-
-static int l_Stg_Object_SetVisible(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t visible = luau::checkInteger<int32_t>(L, 2);
-  Stg_Object_SetVisible(handle, visible);
-  return 0;
-}
-
-static int l_Stg_Object_SetScale(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  Stg_Object_SetScale(handle, x, y);
-  return 0;
-}
-
-static int l_Stg_Object_SetAngleZ(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float degrees = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_Object_SetAngleZ(handle, degrees);
-  return 0;
-}
-
-static int l_Stg_Object_GetLooks(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  double out[7] = {};
-  const int32_t result = Stg_Object_GetLooks(handle, out);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out[0]));
-  lua_pushnumber(L, static_cast<double>(out[1]));
-  lua_pushnumber(L, static_cast<double>(out[2]));
-  lua_pushnumber(L, static_cast<double>(out[3]));
-  lua_pushnumber(L, static_cast<double>(out[4]));
-  lua_pushnumber(L, static_cast<double>(out[5]));
-  lua_pushnumber(L, static_cast<double>(out[6]));
-  return 8;
 }
 
 static int l_Stg_Shot_SetIntersectionEnable(lua_State *L) {
@@ -2167,157 +2276,6 @@ static int l_Stg_Laser_SetSourceEnable(lua_State *L) {
   return 0;
 }
 
-static int l_Stg_Object_SetBlendMode(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t mode = luau::checkInteger<int32_t>(L, 2);
-  Stg_Object_SetBlendMode(handle, mode);
-  return 0;
-}
-
-static int l_Stg_CreatePlayer(lua_State *L) {
-  const int32_t result = Stg_CreatePlayer();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Sprite_SetSourceRect(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const float w = static_cast<float>(luaL_checknumber(L, 4));
-  const float h = static_cast<float>(luaL_checknumber(L, 5));
-  Stg_Sprite_SetSourceRect(handle, x, y, w, h);
-  return 0;
-}
-
-static int l_Stg_Sprite_SetDestRect(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const float w = static_cast<float>(luaL_checknumber(L, 4));
-  const float h = static_cast<float>(luaL_checknumber(L, 5));
-  Stg_Sprite_SetDestRect(handle, x, y, w, h);
-  return 0;
-}
-
-static int l_Stg_Player_GetLife(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Player_GetLife(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetLife(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double life = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Player_SetLife(handle, life);
-  return 0;
-}
-
-static int l_Stg_Player_GetSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Player_GetSpell(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double spell = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Player_SetSpell(handle, spell);
-  return 0;
-}
-
-static int l_Stg_Player_GetPower(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Player_GetPower(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetPower(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double power = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Player_SetPower(handle, power);
-  return 0;
-}
-
-static int l_Stg_Player_GetInvincibilityFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_GetInvincibilityFrame(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_EndSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Player_EndSpell(handle);
-  return 0;
-}
-
-static int l_Stg_Spell_Create(lua_State *L) {
-  const int32_t result = Stg_Spell_Create();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Spell_SetDamage(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double damage = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Spell_SetDamage(handle, damage);
-  return 0;
-}
-
-static int l_Stg_Spell_SetEraseShot(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t erase = luau::checkInteger<int32_t>(L, 2);
-  Stg_Spell_SetEraseShot(handle, erase);
-  return 0;
-}
-
-static int l_Stg_Spell_SetIntersectionCircle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const float radius = static_cast<float>(luaL_checknumber(L, 4));
-  Stg_Spell_SetIntersectionCircle(handle, x, y, radius);
-  return 0;
-}
-
-static int l_Stg_Spell_SetIntersectionRect(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const float width = static_cast<float>(luaL_checknumber(L, 4));
-  const float height = static_cast<float>(luaL_checknumber(L, 5));
-  const float angle = static_cast<float>(luaL_checknumber(L, 6));
-  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
-  Stg_Spell_SetIntersectionRect(handle, x, y, width, height, angle, cornerRadius);
-  return 0;
-}
-
-static int l_Stg_Spell_SetIntersectionCapsule(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
-  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
-  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
-  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
-  const float radius = static_cast<float>(luaL_checknumber(L, 6));
-  Stg_Spell_SetIntersectionCapsule(handle, x1, y1, x2, y2, radius);
-  return 0;
-}
-
-static int l_Stg_GetEnemyIntersectionPosition(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  float out2[2] = {};
-  const int32_t result = Stg_GetEnemyIntersectionPosition(x, y, out2);
-  lua_pushnumber(L, static_cast<double>(result));
-  lua_pushnumber(L, static_cast<double>(out2[0]));
-  lua_pushnumber(L, static_cast<double>(out2[1]));
-  return 3;
-}
-
 static int l_Stg_GetShotIdInCircle(lua_State *L) {
   const int32_t owner = luau::checkInteger<int32_t>(L, 1);
   const float x = static_cast<float>(luaL_checknumber(L, 2));
@@ -2328,36 +2286,6 @@ static int l_Stg_GetShotIdInCircle(lua_State *L) {
   std::vector<int32_t> out(maxUnits * 1);
   const int32_t result = Stg_GetShotIdInCircle(owner, x, y, radius, out.data(), static_cast<int32_t>(maxUnits));
   luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_GetEnemyIntersectionPositions(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const int32_t count = luau::checkInteger<int32_t>(L, 3);
-  const usize countUnits = luau::clampBuffer(count, 4096);
-  std::vector<float> out(countUnits * 2);
-  const int32_t result = Stg_GetEnemyIntersectionPositions(x, y, static_cast<int32_t>(countUnits), out.data());
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 2);
-  return 1;
-}
-
-static int l_Stg_SetWorldShake(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_SetWorldShake(x, y);
-  return 0;
-}
-
-static int l_Stg_SetHitboxDisplay(lua_State *L) {
-  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
-  Stg_SetHitboxDisplay(enable);
-  return 0;
-}
-
-static int l_Stg_GetHitboxDisplay(lua_State *L) {
-  const int32_t result = Stg_GetHitboxDisplay();
-  lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
@@ -2379,628 +2307,6 @@ static int l_Stg_SetShotAutoDeleteClip(lua_State *L) {
 
 static int l_Stg_TakePlayerShotHits(lua_State *L) {
   const int32_t result = Stg_TakePlayerShotHits();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_SetPaused(lua_State *L) {
-  const int32_t paused = luau::checkInteger<int32_t>(L, 1);
-  Stg_SetPaused(paused);
-  return 0;
-}
-
-static int l_Stg_GetPaused(lua_State *L) {
-  const int32_t result = Stg_GetPaused();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_GetState(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_GetState(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_Continue(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double life = static_cast<double>(luaL_checknumber(L, 2));
-  const int32_t result = Stg_Player_Continue(handle, life);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetInvincibilityFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetInvincibilityFrame(handle, frame);
-  return 0;
-}
-
-static int l_Stg_Input_GetVirtualKeyState(lua_State *L) {
-  const int32_t key = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Input_GetVirtualKeyState(key);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_LoadItemData(lua_State *L) {
-  const char *pathUtf8 = luau::checkCString(L, 1);
-  const int32_t result = Stg_LoadItemData(pathUtf8);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateItemA1(lua_State *L) {
-  const int32_t itemType = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const int64_t score = luau::checkInteger<int64_t>(L, 4);
-  const int32_t result = Stg_CreateItemA1(itemType, x, y, score);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateItemU1(lua_State *L) {
-  const int32_t imageId = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const int64_t score = luau::checkInteger<int64_t>(L, 4);
-  const int32_t result = Stg_CreateItemU1(imageId, x, y, score);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateItemU2(lua_State *L) {
-  const int32_t imageId = luau::checkInteger<int32_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const float destX = static_cast<float>(luaL_checknumber(L, 4));
-  const float destY = static_cast<float>(luaL_checknumber(L, 5));
-  const int64_t score = luau::checkInteger<int64_t>(L, 6);
-  const int32_t result = Stg_CreateItemU2(imageId, x, y, destX, destY, score);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Item_SetRenderScoreEnable(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetRenderScoreEnable(handle, enable);
-  return 0;
-}
-
-static int l_Stg_SetDefaultBonusItemEnable(lua_State *L) {
-  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
-  Stg_SetDefaultBonusItemEnable(enable);
-  return 0;
-}
-
-static int l_Stg_SetBonusItem(lua_State *L) {
-  const int32_t id = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_SetBonusItem(id);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Item_SetScale(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float scale = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_Item_SetScale(handle, scale);
-  return 0;
-}
-
-static int l_Stg_Item_SetAngleZ(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float degrees = static_cast<float>(luaL_checknumber(L, 2));
-  Stg_Item_SetAngleZ(handle, degrees);
-  return 0;
-}
-
-static int l_Stg_Item_MoveToPlayer(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Item_MoveToPlayer(handle);
-  return 0;
-}
-
-static int l_Stg_CreateItemScore(lua_State *L) {
-  const int64_t score = luau::checkInteger<int64_t>(L, 1);
-  const float x = static_cast<float>(luaL_checknumber(L, 2));
-  const float y = static_cast<float>(luaL_checknumber(L, 3));
-  const int32_t result = Stg_CreateItemScore(score, x, y);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_GetType(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Object_GetType(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_GetExistFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Object_GetExistFrame(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_SetSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double speed = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Object_SetSpeed(handle, speed);
-  return 0;
-}
-
-static int l_Stg_Object_SetDirectionAngle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double angleDegrees = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Object_SetDirectionAngle(handle, angleDegrees);
-  return 0;
-}
-
-static int l_Stg_Object_GetSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Object_GetSpeed(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CreateEnemy(lua_State *L) {
-  const int32_t isBoss = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_CreateEnemy(isBoss);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Enemy_AddColliderCircle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t route = luau::checkInteger<int32_t>(L, 2);
-  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
-  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
-  const float radius = static_cast<float>(luaL_checknumber(L, 5));
-  Stg_Enemy_AddColliderCircle(handle, route, offsetX, offsetY, radius);
-  return 0;
-}
-
-static int l_Stg_Enemy_AddColliderRect(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t route = luau::checkInteger<int32_t>(L, 2);
-  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
-  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
-  const float width = static_cast<float>(luaL_checknumber(L, 5));
-  const float height = static_cast<float>(luaL_checknumber(L, 6));
-  const float angle = static_cast<float>(luaL_checknumber(L, 7));
-  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 8));
-  Stg_Enemy_AddColliderRect(handle, route, offsetX, offsetY, width, height, angle, cornerRadius);
-  return 0;
-}
-
-static int l_Stg_Enemy_AddColliderCapsule(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t route = luau::checkInteger<int32_t>(L, 2);
-  const float x1 = static_cast<float>(luaL_checknumber(L, 3));
-  const float y1 = static_cast<float>(luaL_checknumber(L, 4));
-  const float x2 = static_cast<float>(luaL_checknumber(L, 5));
-  const float y2 = static_cast<float>(luaL_checknumber(L, 6));
-  const float radius = static_cast<float>(luaL_checknumber(L, 7));
-  Stg_Enemy_AddColliderCapsule(handle, route, x1, y1, x2, y2, radius);
-  return 0;
-}
-
-static int l_Stg_Enemy_ClearColliders(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Enemy_ClearColliders(handle);
-  return 0;
-}
-
-static int l_Stg_Enemy_GetLife(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Enemy_GetLife(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Enemy_SetLife(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double life = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Enemy_SetLife(handle, life);
-  return 0;
-}
-
-static int l_Stg_Enemy_AddLife(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double delta = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Enemy_AddLife(handle, delta);
-  return 0;
-}
-
-static int l_Stg_Enemy_GetLifeDelta(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Enemy_GetLifeDelta(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Enemy_SetAutoDelete(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Enemy_SetAutoDelete(handle, enable);
-  return 0;
-}
-
-static int l_Stg_GetPlayerObjectID(lua_State *L) {
-  const int32_t result = Stg_GetPlayerObjectID();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_GetStgFrame(lua_State *L) {
-  int32_t out4[4] = {};
-  Stg_GetStgFrame(out4);
-  lua_pushnumber(L, static_cast<double>(out4[0]));
-  lua_pushnumber(L, static_cast<double>(out4[1]));
-  lua_pushnumber(L, static_cast<double>(out4[2]));
-  lua_pushnumber(L, static_cast<double>(out4[3]));
-  return 4;
-}
-
-static int l_Stg_SetStgFrame(lua_State *L) {
-  const int32_t left = luau::checkInteger<int32_t>(L, 1);
-  const int32_t top = luau::checkInteger<int32_t>(L, 2);
-  const int32_t right = luau::checkInteger<int32_t>(L, 3);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
-  Stg_SetStgFrame(left, top, right, bottom);
-  return 0;
-}
-
-static int l_Stg_ResetStage(lua_State *L) {
-  Stg_ResetStage();
-  return 0;
-}
-
-static int l_Stg_Rand_GetSeed(lua_State *L) {
-  const uint32_t result = Stg_Rand_GetSeed();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Rand_SetSeed(lua_State *L) {
-  const uint32_t seed = luau::checkInteger<uint32_t>(L, 1);
-  Stg_Rand_SetSeed(seed);
-  return 0;
-}
-
-static int l_Stg_Replay_Start(lua_State *L) {
-  const int32_t mode = luau::checkInteger<int32_t>(L, 1);
-  const std::vector<uint32_t> framesValues = luau::readNumberArray<uint32_t>(L, 2, 16777216);
-  Stg_Replay_Start(mode, framesValues.empty() ? nullptr : framesValues.data(), static_cast<int32_t>(framesValues.size()));
-  return 0;
-}
-
-static int l_Stg_Replay_GetFrameCount(lua_State *L) {
-  const int32_t result = Stg_Replay_GetFrameCount();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Replay_CopyFrames(lua_State *L) {
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
-  const usize capacityUnits = luau::clampBuffer(capacity, 16777216);
-  std::vector<uint32_t> out(capacityUnits * 1);
-  const int32_t result = Stg_Replay_CopyFrames(out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_Replay_IsExhausted(lua_State *L) {
-  const int32_t result = Stg_Replay_IsExhausted();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Replay_ProgramRecordLength(lua_State *L) {
-  const int32_t result = Stg_Replay_ProgramRecordLength();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Replay_CopyProgramRecord(lua_State *L) {
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
-  const usize capacityUnits = luau::clampBuffer(capacity, 16777216);
-  std::vector<uint8_t> out(capacityUnits * 1);
-  const int32_t result = Stg_Replay_CopyProgramRecord(out.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_Replay_CheckPrograms(lua_State *L) {
-  const std::vector<uint8_t> recordValues = luau::readNumberArray<uint8_t>(L, 1, 16777216);
-  const int32_t hasRecord = luau::checkInteger<int32_t>(L, 2);
-  const char *stage = luau::checkCString(L, 3);
-  const int32_t result = Stg_Replay_CheckPrograms(recordValues.empty() ? nullptr : recordValues.data(), static_cast<int32_t>(recordValues.size()), hasRecord, stage);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_IsDeleted(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Object_IsDeleted(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Object_GetDirectionAngle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Object_GetDirectionAngle(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Rand(lua_State *L) {
-  const double min = static_cast<double>(luaL_checknumber(L, 1));
-  const double max = static_cast<double>(luaL_checknumber(L, 2));
-  const double result = Stg_Rand(min, max);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_RandInt(lua_State *L) {
-  const int32_t min = luau::checkInteger<int32_t>(L, 1);
-  const int32_t max = luau::checkInteger<int32_t>(L, 2);
-  const int32_t result = Stg_RandInt(min, max);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Move_SetDestAtFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double x = static_cast<double>(luaL_checknumber(L, 2));
-  const double y = static_cast<double>(luaL_checknumber(L, 3));
-  const int32_t frames = luau::checkInteger<int32_t>(L, 4);
-  const int32_t lerpType = luau::checkInteger<int32_t>(L, 5);
-  Stg_Move_SetDestAtFrame(handle, x, y, frames, lerpType);
-  return 0;
-}
-
-static int l_Stg_Move_SetAcceleration(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double acceleration = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetAcceleration(handle, acceleration);
-  return 0;
-}
-
-static int l_Stg_Move_SetMaxSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetMaxSpeed(handle, maxSpeed);
-  return 0;
-}
-
-static int l_Stg_Move_SetAngularVelocity(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetAngularVelocity(handle, degrees);
-  return 0;
-}
-
-static int l_Stg_Move_SetAngularAcceleration(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetAngularAcceleration(handle, degrees);
-  return 0;
-}
-
-static int l_Stg_Move_SetAngularMaxVelocity(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double degrees = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetAngularMaxVelocity(handle, degrees);
-  return 0;
-}
-
-static int l_Stg_Move_SetSpeedX(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double speedX = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetSpeedX(handle, speedX);
-  return 0;
-}
-
-static int l_Stg_Move_SetSpeedY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double speedY = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Move_SetSpeedY(handle, speedY);
-  return 0;
-}
-
-static int l_Stg_Move_SetSpeedXY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double speedX = static_cast<double>(luaL_checknumber(L, 2));
-  const double speedY = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Move_SetSpeedXY(handle, speedX, speedY);
-  return 0;
-}
-
-static int l_Stg_Move_GetSpeedX(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Move_GetSpeedX(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Move_GetSpeedY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double result = Stg_Move_GetSpeedY(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Move_SetDestAtSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double x = static_cast<double>(luaL_checknumber(L, 2));
-  const double y = static_cast<double>(luaL_checknumber(L, 3));
-  const double speed = static_cast<double>(luaL_checknumber(L, 4));
-  Stg_Move_SetDestAtSpeed(handle, x, y, speed);
-  return 0;
-}
-
-static int l_Stg_Move_SetDestAtWeight(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double x = static_cast<double>(luaL_checknumber(L, 2));
-  const double y = static_cast<double>(luaL_checknumber(L, 3));
-  const double weight = static_cast<double>(luaL_checknumber(L, 4));
-  const double maxSpeed = static_cast<double>(luaL_checknumber(L, 5));
-  Stg_Move_SetDestAtWeight(handle, x, y, weight, maxSpeed);
-  return 0;
-}
-
-static int l_Stg_Move_SetMotion(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const std::vector<double> motionValues = luau::readNumberArray<double>(L, 2, 4096);
-  const int32_t result = Stg_Move_SetMotion(handle, motionValues.empty() ? nullptr : motionValues.data(), static_cast<int32_t>(motionValues.size()));
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Move_SetProcessMovement(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Move_SetProcessMovement(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Move_GetProcessMovement(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Move_GetProcessMovement(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Enemy_SetDamageRate(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double rateShot = static_cast<double>(luaL_checknumber(L, 2));
-  const double rateSpell = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Enemy_SetDamageRate(handle, rateShot, rateSpell);
-  return 0;
-}
-
-static int l_Stg_Info_GetScore(lua_State *L) {
-  const int64_t result = Stg_Info_GetScore();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Info_SetScore(lua_State *L) {
-  const int64_t value = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_SetScore(value);
-  return 0;
-}
-
-static int l_Stg_Info_AddScore(lua_State *L) {
-  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_AddScore(delta);
-  return 0;
-}
-
-static int l_Stg_Info_GetGraze(lua_State *L) {
-  const int64_t result = Stg_Info_GetGraze();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Info_SetGraze(lua_State *L) {
-  const int64_t value = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_SetGraze(value);
-  return 0;
-}
-
-static int l_Stg_Info_AddGraze(lua_State *L) {
-  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_AddGraze(delta);
-  return 0;
-}
-
-static int l_Stg_Info_GetPoint(lua_State *L) {
-  const int64_t result = Stg_Info_GetPoint();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Info_SetPoint(lua_State *L) {
-  const int64_t value = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_SetPoint(value);
-  return 0;
-}
-
-static int l_Stg_Info_AddPoint(lua_State *L) {
-  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
-  Stg_Info_AddPoint(delta);
-  return 0;
-}
-
-static int l_Stg_Player_AddIntersectionCircle(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const float offsetX = static_cast<float>(luaL_checknumber(L, 2));
-  const float offsetY = static_cast<float>(luaL_checknumber(L, 3));
-  const float hitRadius = static_cast<float>(luaL_checknumber(L, 4));
-  const float grazeRadius = static_cast<float>(luaL_checknumber(L, 5));
-  Stg_Player_AddIntersectionCircle(handle, offsetX, offsetY, hitRadius, grazeRadius);
-  return 0;
-}
-
-static int l_Stg_Player_ClearIntersection(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Player_ClearIntersection(handle);
-  return 0;
-}
-
-static int l_Stg_Player_SetRebirthFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetRebirthFrame(handle, frame);
-  return 0;
-}
-
-static int l_Stg_Player_GetRebirthFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_GetRebirthFrame(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetItemCollectY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t y = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetItemCollectY(handle, y);
-  return 0;
-}
-
-static int l_Stg_SetSlowSkip(lua_State *L) {
-  const int32_t skip = luau::checkInteger<int32_t>(L, 1);
-  Stg_SetSlowSkip(skip);
-  return 0;
-}
-
-static int l_Stg_GetCurrentFps(lua_State *L) {
-  const int32_t result = Stg_GetCurrentFps();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_GetCurrentRenderFps(lua_State *L) {
-  const int32_t result = Stg_GetCurrentRenderFps();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_IsFastMode(lua_State *L) {
-  const int32_t result = Stg_IsFastMode();
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_GetStageFrame(lua_State *L) {
-  const int32_t result = Stg_GetStageFrame();
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
@@ -3325,23 +2631,6 @@ static int l_Stg_Shot_SetDelayScaling(lua_State *L) {
   return 0;
 }
 
-static int l_Stg_Player_SetClip(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t left = luau::checkInteger<int32_t>(L, 2);
-  const int32_t top = luau::checkInteger<int32_t>(L, 3);
-  const int32_t right = luau::checkInteger<int32_t>(L, 4);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 5);
-  Stg_Player_SetClip(handle, left, top, right, bottom);
-  return 0;
-}
-
-static int l_Stg_Player_SetRebirthLossFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetRebirthLossFrame(handle, frame);
-  return 0;
-}
-
 static int l_Stg_Laser_Configure(lua_State *L) {
   const int32_t handle = luau::checkInteger<int32_t>(L, 1);
   const int32_t length = luau::checkInteger<int32_t>(L, 2);
@@ -3350,50 +2639,6 @@ static int l_Stg_Laser_Configure(lua_State *L) {
   const double angleDegrees = static_cast<double>(luaL_checknumber(L, 5));
   Stg_Laser_Configure(handle, length, renderWidth, hitWidth, angleDegrees);
   return 0;
-}
-
-static int l_Stg_Col_IsIntersected(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Col_IsIntersected(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Col_GetIntersectedCount(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Col_GetIntersectedCount(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Col_GetIntersectedEnemies(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t max = luau::checkInteger<int32_t>(L, 2);
-  const usize maxUnits = luau::clampBuffer(max, 65536);
-  std::vector<int32_t> out(maxUnits * 1);
-  const int32_t result = Stg_Col_GetIntersectedEnemies(handle, out.data(), static_cast<int32_t>(maxUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_Col_GetIntersectedShots(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t owner = luau::checkInteger<int32_t>(L, 2);
-  const int32_t max = luau::checkInteger<int32_t>(L, 3);
-  const usize maxUnits = luau::clampBuffer(max, 65536);
-  std::vector<int32_t> out(maxUnits * 1);
-  const int32_t result = Stg_Col_GetIntersectedShots(handle, owner, out.data(), static_cast<int32_t>(maxUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_Col_AreIntersecting(lua_State *L) {
-  const int32_t handleA = luau::checkInteger<int32_t>(L, 1);
-  const int32_t handleB = luau::checkInteger<int32_t>(L, 2);
-  const int32_t all = luau::checkInteger<int32_t>(L, 3);
-  const int32_t result = Stg_Col_AreIntersecting(handleA, handleB, all);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
 }
 
 static int l_Stg_CrLaser_GetNodeCount(lua_State *L) {
@@ -3487,187 +2732,6 @@ static int l_Stg_CrLaser_SetTipCapping(lua_State *L) {
   return 0;
 }
 
-static int l_Stg_Player_SetSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double fast = static_cast<double>(luaL_checknumber(L, 2));
-  const double slow = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Player_SetSpeed(handle, fast, slow);
-  return 0;
-}
-
-static int l_Stg_Player_SetForbidShot(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t forbid = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetForbidShot(handle, forbid);
-  return 0;
-}
-
-static int l_Stg_Player_SetForbidSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t forbid = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetForbidSpell(handle, forbid);
-  return 0;
-}
-
-static int l_Stg_Player_IsPermitShot(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_IsPermitShot(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_IsPermitSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_IsPermitSpell(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_IsWaitLastSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_IsWaitLastSpell(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_IsSpellActive(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_IsSpellActive(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_CallSpell(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_CallSpell(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_SetItemScope(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double radius = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Player_SetItemScope(handle, radius);
-  return 0;
-}
-
-static int l_Stg_Player_SetInvincibleGraze(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetInvincibleGraze(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Player_SetEraseShotOnHit(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetEraseShotOnHit(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Player_SetStateEndEnable(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetStateEndEnable(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Player_SetShootdownEventEnable(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetShootdownEventEnable(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Player_SetRebirthPosition(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double x = static_cast<double>(luaL_checknumber(L, 2));
-  const double y = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Player_SetRebirthPosition(handle, x, y);
-  return 0;
-}
-
-static int l_Stg_Player_Kill(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Player_Kill(handle);
-  return 0;
-}
-
-static int l_Stg_Player_SetDownStateFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frames = luau::checkInteger<int32_t>(L, 2);
-  Stg_Player_SetDownStateFrame(handle, frames);
-  return 0;
-}
-
-static int l_Stg_Player_GetItemCollectY(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Player_GetItemCollectY(handle);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_GetSpeed(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t slow = luau::checkInteger<int32_t>(L, 2);
-  const double result = Stg_Player_GetSpeed(handle, slow);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_Player_GetClip(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t side = luau::checkInteger<int32_t>(L, 2);
-  const int32_t result = Stg_Player_GetClip(handle, side);
-  lua_pushnumber(L, static_cast<double>(result));
-  return 1;
-}
-
-static int l_Stg_CollectItemsAll(lua_State *L) {
-  Stg_CollectItemsAll();
-  return 0;
-}
-
-static int l_Stg_CollectItemsInCircle(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float radius = static_cast<float>(luaL_checknumber(L, 3));
-  Stg_CollectItemsInCircle(x, y, radius);
-  return 0;
-}
-
-static int l_Stg_CancelCollectItems(lua_State *L) {
-  Stg_CancelCollectItems();
-  return 0;
-}
-
-static int l_Stg_SetItemAutoDeleteClip(lua_State *L) {
-  const int32_t left = luau::checkInteger<int32_t>(L, 1);
-  const int32_t top = luau::checkInteger<int32_t>(L, 2);
-  const int32_t right = luau::checkInteger<int32_t>(L, 3);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
-  Stg_SetItemAutoDeleteClip(left, top, right, bottom);
-  return 0;
-}
-
-static int l_Stg_SetEnemyAutoDeleteClip(lua_State *L) {
-  const int32_t left = luau::checkInteger<int32_t>(L, 1);
-  const int32_t top = luau::checkInteger<int32_t>(L, 2);
-  const int32_t right = luau::checkInteger<int32_t>(L, 3);
-  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
-  Stg_SetEnemyAutoDeleteClip(left, top, right, bottom);
-  return 0;
-}
-
-static int l_Stg_GetAllEnemyId(lua_State *L) {
-  const int32_t max = luau::checkInteger<int32_t>(L, 1);
-  const usize maxUnits = luau::clampBuffer(max, 65536);
-  std::vector<int32_t> out(maxUnits * 1);
-  const int32_t result = Stg_GetAllEnemyId(out.data(), static_cast<int32_t>(maxUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
 static int l_Stg_GetAllShotId(lua_State *L) {
   const int32_t owner = luau::checkInteger<int32_t>(L, 1);
   const int32_t max = luau::checkInteger<int32_t>(L, 2);
@@ -3676,65 +2740,6 @@ static int l_Stg_GetAllShotId(lua_State *L) {
   const int32_t result = Stg_GetAllShotId(owner, out.data(), static_cast<int32_t>(maxUnits));
   luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
   return 1;
-}
-
-static int l_Stg_GetAllItemId(lua_State *L) {
-  const int32_t max = luau::checkInteger<int32_t>(L, 1);
-  const usize maxUnits = luau::clampBuffer(max, 65536);
-  std::vector<int32_t> out(maxUnits * 1);
-  const int32_t result = Stg_GetAllItemId(out.data(), static_cast<int32_t>(maxUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_GetItemIdInCircle(lua_State *L) {
-  const float x = static_cast<float>(luaL_checknumber(L, 1));
-  const float y = static_cast<float>(luaL_checknumber(L, 2));
-  const float radius = static_cast<float>(luaL_checknumber(L, 3));
-  const int32_t itemType = luau::checkInteger<int32_t>(L, 4);
-  const int32_t hasType = luau::checkInteger<int32_t>(L, 5);
-  const int32_t max = luau::checkInteger<int32_t>(L, 6);
-  const usize maxUnits = luau::clampBuffer(max, 65536);
-  std::vector<int32_t> out(maxUnits * 1);
-  const int32_t result = Stg_GetItemIdInCircle(x, y, radius, itemType, hasType, out.data(), static_cast<int32_t>(maxUnits));
-  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
-  return 1;
-}
-
-static int l_Stg_Enemy_SetDeleteFrame(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t frames = luau::checkInteger<int32_t>(L, 2);
-  Stg_Enemy_SetDeleteFrame(handle, frames);
-  return 0;
-}
-
-static int l_Stg_Enemy_SetMaximumDamage(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double damage = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Enemy_SetMaximumDamage(handle, damage);
-  return 0;
-}
-
-static int l_Stg_Enemy_AddLifeEx(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const double delta = static_cast<double>(luaL_checknumber(L, 2));
-  Stg_Enemy_AddLifeEx(handle, delta);
-  return 0;
-}
-
-static int l_Stg_Enemy_SetDamageRateByShotData(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 2);
-  const double rate = static_cast<double>(luaL_checknumber(L, 3));
-  Stg_Enemy_SetDamageRateByShotData(handle, shotDataId, rate);
-  return 0;
-}
-
-static int l_Stg_Enemy_SetIntersectionPositionFetching(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Enemy_SetIntersectionPositionFetching(handle, enable);
-  return 0;
 }
 
 static int l_Stg_CreatePlayerShotA1(lua_State *L) {
@@ -3981,13 +2986,6 @@ static int l_Stg_SetShotTextureFilter(lua_State *L) {
   return 0;
 }
 
-static int l_Stg_SetItemTextureFilter(lua_State *L) {
-  const int32_t minFilter = luau::checkInteger<int32_t>(L, 1);
-  const int32_t magFilter = luau::checkInteger<int32_t>(L, 2);
-  Stg_SetItemTextureFilter(minFilter, magFilter);
-  return 0;
-}
-
 static int l_Stg_GetShotDataInfo(lua_State *L) {
   const int32_t shotDataId = luau::checkInteger<int32_t>(L, 1);
   const int32_t player = luau::checkInteger<int32_t>(L, 2);
@@ -4020,6 +3018,711 @@ static int l_Stg_GetShotDataCircles(lua_State *L) {
   const int32_t result = Stg_GetShotDataCircles(shotDataId, player, out.data(), static_cast<int32_t>(maxUnits));
   luau::pushNumbers(L, out, static_cast<usize>(result) * 3);
   return 1;
+}
+
+static int l_Stg_CreatePlayer(lua_State *L) {
+  const int32_t result = Stg_CreatePlayer();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Sprite_SetSourceRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float w = static_cast<float>(luaL_checknumber(L, 4));
+  const float h = static_cast<float>(luaL_checknumber(L, 5));
+  Stg_Sprite_SetSourceRect(handle, x, y, w, h);
+  return 0;
+}
+
+static int l_Stg_Sprite_SetDestRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float w = static_cast<float>(luaL_checknumber(L, 4));
+  const float h = static_cast<float>(luaL_checknumber(L, 5));
+  Stg_Sprite_SetDestRect(handle, x, y, w, h);
+  return 0;
+}
+
+static int l_Stg_Player_GetLife(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Player_GetLife(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetLife(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double life = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Player_SetLife(handle, life);
+  return 0;
+}
+
+static int l_Stg_Player_GetSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Player_GetSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double spell = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Player_SetSpell(handle, spell);
+  return 0;
+}
+
+static int l_Stg_Player_GetPower(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Player_GetPower(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetPower(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double power = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Player_SetPower(handle, power);
+  return 0;
+}
+
+static int l_Stg_Player_GetInvincibilityFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_GetInvincibilityFrame(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_EndSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Player_EndSpell(handle);
+  return 0;
+}
+
+static int l_Stg_Spell_Create(lua_State *L) {
+  const int32_t result = Stg_Spell_Create();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Spell_SetDamage(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double damage = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Spell_SetDamage(handle, damage);
+  return 0;
+}
+
+static int l_Stg_Spell_SetEraseShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t erase = luau::checkInteger<int32_t>(L, 2);
+  Stg_Spell_SetEraseShot(handle, erase);
+  return 0;
+}
+
+static int l_Stg_Spell_SetIntersectionCircle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float radius = static_cast<float>(luaL_checknumber(L, 4));
+  Stg_Spell_SetIntersectionCircle(handle, x, y, radius);
+  return 0;
+}
+
+static int l_Stg_Spell_SetIntersectionRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  const float width = static_cast<float>(luaL_checknumber(L, 4));
+  const float height = static_cast<float>(luaL_checknumber(L, 5));
+  const float angle = static_cast<float>(luaL_checknumber(L, 6));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Spell_SetIntersectionRect(handle, x, y, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Spell_SetIntersectionCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 2));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 4));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float radius = static_cast<float>(luaL_checknumber(L, 6));
+  Stg_Spell_SetIntersectionCapsule(handle, x1, y1, x2, y2, radius);
+  return 0;
+}
+
+static int l_Stg_GetEnemyIntersectionPosition(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  float out2[2] = {};
+  const int32_t result = Stg_GetEnemyIntersectionPosition(x, y, out2);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out2[0]));
+  lua_pushnumber(L, static_cast<double>(out2[1]));
+  return 3;
+}
+
+static int l_Stg_GetEnemyIntersectionPositions(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  const int32_t count = luau::checkInteger<int32_t>(L, 3);
+  const usize countUnits = luau::clampBuffer(count, 4096);
+  std::vector<float> out(countUnits * 2);
+  const int32_t result = Stg_GetEnemyIntersectionPositions(x, y, static_cast<int32_t>(countUnits), out.data());
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 2);
+  return 1;
+}
+
+static int l_Stg_SetWorldShake(lua_State *L) {
+  const float x = static_cast<float>(luaL_checknumber(L, 1));
+  const float y = static_cast<float>(luaL_checknumber(L, 2));
+  Stg_SetWorldShake(x, y);
+  return 0;
+}
+
+static int l_Stg_SetHitboxDisplay(lua_State *L) {
+  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
+  Stg_SetHitboxDisplay(enable);
+  return 0;
+}
+
+static int l_Stg_GetHitboxDisplay(lua_State *L) {
+  const int32_t result = Stg_GetHitboxDisplay();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_SetPaused(lua_State *L) {
+  const int32_t paused = luau::checkInteger<int32_t>(L, 1);
+  Stg_SetPaused(paused);
+  return 0;
+}
+
+static int l_Stg_GetPaused(lua_State *L) {
+  const int32_t result = Stg_GetPaused();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_GetState(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_GetState(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_Continue(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double life = static_cast<double>(luaL_checknumber(L, 2));
+  const int32_t result = Stg_Player_Continue(handle, life);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetInvincibilityFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetInvincibilityFrame(handle, frame);
+  return 0;
+}
+
+static int l_Stg_CreateEnemy(lua_State *L) {
+  const int32_t isBoss = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_CreateEnemy(isBoss);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_AddColliderCircle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
+  const float radius = static_cast<float>(luaL_checknumber(L, 5));
+  Stg_Enemy_AddColliderCircle(handle, route, offsetX, offsetY, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddColliderRect(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 3));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 4));
+  const float width = static_cast<float>(luaL_checknumber(L, 5));
+  const float height = static_cast<float>(luaL_checknumber(L, 6));
+  const float angle = static_cast<float>(luaL_checknumber(L, 7));
+  const float cornerRadius = static_cast<float>(luaL_checknumber(L, 8));
+  Stg_Enemy_AddColliderRect(handle, route, offsetX, offsetY, width, height, angle, cornerRadius);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddColliderCapsule(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t route = luau::checkInteger<int32_t>(L, 2);
+  const float x1 = static_cast<float>(luaL_checknumber(L, 3));
+  const float y1 = static_cast<float>(luaL_checknumber(L, 4));
+  const float x2 = static_cast<float>(luaL_checknumber(L, 5));
+  const float y2 = static_cast<float>(luaL_checknumber(L, 6));
+  const float radius = static_cast<float>(luaL_checknumber(L, 7));
+  Stg_Enemy_AddColliderCapsule(handle, route, x1, y1, x2, y2, radius);
+  return 0;
+}
+
+static int l_Stg_Enemy_ClearColliders(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Enemy_ClearColliders(handle);
+  return 0;
+}
+
+static int l_Stg_Enemy_GetLife(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Enemy_GetLife(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_SetLife(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double life = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Enemy_SetLife(handle, life);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddLife(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double delta = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Enemy_AddLife(handle, delta);
+  return 0;
+}
+
+static int l_Stg_Enemy_GetLifeDelta(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double result = Stg_Enemy_GetLifeDelta(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_SetAutoDelete(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Enemy_SetAutoDelete(handle, enable);
+  return 0;
+}
+
+static int l_Stg_GetPlayerObjectID(lua_State *L) {
+  const int32_t result = Stg_GetPlayerObjectID();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_GetStgFrame(lua_State *L) {
+  int32_t out4[4] = {};
+  Stg_GetStgFrame(out4);
+  lua_pushnumber(L, static_cast<double>(out4[0]));
+  lua_pushnumber(L, static_cast<double>(out4[1]));
+  lua_pushnumber(L, static_cast<double>(out4[2]));
+  lua_pushnumber(L, static_cast<double>(out4[3]));
+  return 4;
+}
+
+static int l_Stg_SetStgFrame(lua_State *L) {
+  const int32_t left = luau::checkInteger<int32_t>(L, 1);
+  const int32_t top = luau::checkInteger<int32_t>(L, 2);
+  const int32_t right = luau::checkInteger<int32_t>(L, 3);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
+  Stg_SetStgFrame(left, top, right, bottom);
+  return 0;
+}
+
+static int l_Stg_ResetStage(lua_State *L) {
+  Stg_ResetStage();
+  return 0;
+}
+
+static int l_Stg_Rand_GetSeed(lua_State *L) {
+  const uint32_t result = Stg_Rand_GetSeed();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Rand_SetSeed(lua_State *L) {
+  const uint32_t seed = luau::checkInteger<uint32_t>(L, 1);
+  Stg_Rand_SetSeed(seed);
+  return 0;
+}
+
+static int l_Stg_Rand(lua_State *L) {
+  const double min = static_cast<double>(luaL_checknumber(L, 1));
+  const double max = static_cast<double>(luaL_checknumber(L, 2));
+  const double result = Stg_Rand(min, max);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_RandInt(lua_State *L) {
+  const int32_t min = luau::checkInteger<int32_t>(L, 1);
+  const int32_t max = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_RandInt(min, max);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Enemy_SetDamageRate(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double rateShot = static_cast<double>(luaL_checknumber(L, 2));
+  const double rateSpell = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Enemy_SetDamageRate(handle, rateShot, rateSpell);
+  return 0;
+}
+
+static int l_Stg_Info_GetScore(lua_State *L) {
+  const int64_t result = Stg_Info_GetScore();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Info_SetScore(lua_State *L) {
+  const int64_t value = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_SetScore(value);
+  return 0;
+}
+
+static int l_Stg_Info_AddScore(lua_State *L) {
+  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_AddScore(delta);
+  return 0;
+}
+
+static int l_Stg_Info_GetGraze(lua_State *L) {
+  const int64_t result = Stg_Info_GetGraze();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Info_SetGraze(lua_State *L) {
+  const int64_t value = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_SetGraze(value);
+  return 0;
+}
+
+static int l_Stg_Info_AddGraze(lua_State *L) {
+  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_AddGraze(delta);
+  return 0;
+}
+
+static int l_Stg_Info_GetPoint(lua_State *L) {
+  const int64_t result = Stg_Info_GetPoint();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Info_SetPoint(lua_State *L) {
+  const int64_t value = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_SetPoint(value);
+  return 0;
+}
+
+static int l_Stg_Info_AddPoint(lua_State *L) {
+  const int64_t delta = luau::checkInteger<int64_t>(L, 1);
+  Stg_Info_AddPoint(delta);
+  return 0;
+}
+
+static int l_Stg_Player_AddIntersectionCircle(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float offsetX = static_cast<float>(luaL_checknumber(L, 2));
+  const float offsetY = static_cast<float>(luaL_checknumber(L, 3));
+  const float hitRadius = static_cast<float>(luaL_checknumber(L, 4));
+  const float grazeRadius = static_cast<float>(luaL_checknumber(L, 5));
+  Stg_Player_AddIntersectionCircle(handle, offsetX, offsetY, hitRadius, grazeRadius);
+  return 0;
+}
+
+static int l_Stg_Player_ClearIntersection(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Player_ClearIntersection(handle);
+  return 0;
+}
+
+static int l_Stg_Player_SetRebirthFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetRebirthFrame(handle, frame);
+  return 0;
+}
+
+static int l_Stg_Player_GetRebirthFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_GetRebirthFrame(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetItemCollectY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t y = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetItemCollectY(handle, y);
+  return 0;
+}
+
+static int l_Stg_GetStageFrame(lua_State *L) {
+  const int32_t result = Stg_GetStageFrame();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetClip(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t left = luau::checkInteger<int32_t>(L, 2);
+  const int32_t top = luau::checkInteger<int32_t>(L, 3);
+  const int32_t right = luau::checkInteger<int32_t>(L, 4);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 5);
+  Stg_Player_SetClip(handle, left, top, right, bottom);
+  return 0;
+}
+
+static int l_Stg_Player_SetRebirthLossFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t frame = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetRebirthLossFrame(handle, frame);
+  return 0;
+}
+
+static int l_Stg_Col_IsIntersected(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Col_IsIntersected(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Col_GetIntersectedCount(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Col_GetIntersectedCount(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Col_GetIntersectedEnemies(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t max = luau::checkInteger<int32_t>(L, 2);
+  const usize maxUnits = luau::clampBuffer(max, 65536);
+  std::vector<int32_t> out(maxUnits * 1);
+  const int32_t result = Stg_Col_GetIntersectedEnemies(handle, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Col_GetIntersectedShots(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t owner = luau::checkInteger<int32_t>(L, 2);
+  const int32_t max = luau::checkInteger<int32_t>(L, 3);
+  const usize maxUnits = luau::clampBuffer(max, 65536);
+  std::vector<int32_t> out(maxUnits * 1);
+  const int32_t result = Stg_Col_GetIntersectedShots(handle, owner, out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Col_AreIntersecting(lua_State *L) {
+  const int32_t handleA = luau::checkInteger<int32_t>(L, 1);
+  const int32_t handleB = luau::checkInteger<int32_t>(L, 2);
+  const int32_t all = luau::checkInteger<int32_t>(L, 3);
+  const int32_t result = Stg_Col_AreIntersecting(handleA, handleB, all);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double fast = static_cast<double>(luaL_checknumber(L, 2));
+  const double slow = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Player_SetSpeed(handle, fast, slow);
+  return 0;
+}
+
+static int l_Stg_Player_SetForbidShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t forbid = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetForbidShot(handle, forbid);
+  return 0;
+}
+
+static int l_Stg_Player_SetForbidSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t forbid = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetForbidSpell(handle, forbid);
+  return 0;
+}
+
+static int l_Stg_Player_IsPermitShot(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_IsPermitShot(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_IsPermitSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_IsPermitSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_IsWaitLastSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_IsWaitLastSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_IsSpellActive(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_IsSpellActive(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_CallSpell(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_CallSpell(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_SetItemScope(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double radius = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Player_SetItemScope(handle, radius);
+  return 0;
+}
+
+static int l_Stg_Player_SetInvincibleGraze(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetInvincibleGraze(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Player_SetEraseShotOnHit(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetEraseShotOnHit(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Player_SetStateEndEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetStateEndEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Player_SetShootdownEventEnable(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetShootdownEventEnable(handle, enable);
+  return 0;
+}
+
+static int l_Stg_Player_SetRebirthPosition(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double x = static_cast<double>(luaL_checknumber(L, 2));
+  const double y = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Player_SetRebirthPosition(handle, x, y);
+  return 0;
+}
+
+static int l_Stg_Player_Kill(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  Stg_Player_Kill(handle);
+  return 0;
+}
+
+static int l_Stg_Player_SetDownStateFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t frames = luau::checkInteger<int32_t>(L, 2);
+  Stg_Player_SetDownStateFrame(handle, frames);
+  return 0;
+}
+
+static int l_Stg_Player_GetItemCollectY(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Player_GetItemCollectY(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_GetSpeed(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t slow = luau::checkInteger<int32_t>(L, 2);
+  const double result = Stg_Player_GetSpeed(handle, slow);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Player_GetClip(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t side = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Stg_Player_GetClip(handle, side);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_SetEnemyAutoDeleteClip(lua_State *L) {
+  const int32_t left = luau::checkInteger<int32_t>(L, 1);
+  const int32_t top = luau::checkInteger<int32_t>(L, 2);
+  const int32_t right = luau::checkInteger<int32_t>(L, 3);
+  const int32_t bottom = luau::checkInteger<int32_t>(L, 4);
+  Stg_SetEnemyAutoDeleteClip(left, top, right, bottom);
+  return 0;
+}
+
+static int l_Stg_GetAllEnemyId(lua_State *L) {
+  const int32_t max = luau::checkInteger<int32_t>(L, 1);
+  const usize maxUnits = luau::clampBuffer(max, 65536);
+  std::vector<int32_t> out(maxUnits * 1);
+  const int32_t result = Stg_GetAllEnemyId(out.data(), static_cast<int32_t>(maxUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Enemy_SetDeleteFrame(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t frames = luau::checkInteger<int32_t>(L, 2);
+  Stg_Enemy_SetDeleteFrame(handle, frames);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetMaximumDamage(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double damage = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Enemy_SetMaximumDamage(handle, damage);
+  return 0;
+}
+
+static int l_Stg_Enemy_AddLifeEx(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const double delta = static_cast<double>(luaL_checknumber(L, 2));
+  Stg_Enemy_AddLifeEx(handle, delta);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetDamageRateByShotData(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t shotDataId = luau::checkInteger<int32_t>(L, 2);
+  const double rate = static_cast<double>(luaL_checknumber(L, 3));
+  Stg_Enemy_SetDamageRateByShotData(handle, shotDataId, rate);
+  return 0;
+}
+
+static int l_Stg_Enemy_SetIntersectionPositionFetching(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Stg_Enemy_SetIntersectionPositionFetching(handle, enable);
+  return 0;
 }
 
 static int l_Stg_Enemy_GetHitPositions(lua_State *L) {
@@ -4056,121 +3759,227 @@ static int l_Stg_Enemy_GetShotHitCount(lua_State *L) {
   return 1;
 }
 
-static int l_Stg_Item_SetImageId(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t imageId = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetImageId(handle, imageId);
-  return 0;
+static int l_Stg_DrainEvents(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 65536);
+  std::vector<danmakufu::stage::Event> buffer(capacityUnits * 1);
+  const int32_t result = Stg_DrainEvents(buffer.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushEvents(L, buffer, static_cast<usize>(result) * 1);
+  return 1;
 }
 
-static int l_Stg_Item_GetImageId(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Item_GetImageId(handle);
+static int l_Dnh_System_GetTimeMilliseconds(lua_State *L) {
+  const int64_t result = Dnh_System_GetTimeMilliseconds();
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
-static int l_Stg_Item_SetMoveType(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t moveType = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetMoveType(handle, moveType);
-  return 0;
-}
-
-static int l_Stg_Item_GetMoveType(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Item_GetMoveType(handle);
+static int l_Dnh_System_GetTimeNanoseconds(lua_State *L) {
+  const int64_t result = Dnh_System_GetTimeNanoseconds();
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
-static int l_Stg_Item_SetAutoCollectFlags(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t flags = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetAutoCollectFlags(handle, flags);
+static int l_Dnh_System_SetUnfocusedProcessing(lua_State *L) {
+  const int32_t enable = luau::checkInteger<int32_t>(L, 1);
+  Dnh_System_SetUnfocusedProcessing(enable);
   return 0;
 }
 
-static int l_Stg_Item_SetIntersectionRadius(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t radius = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetIntersectionRadius(handle, radius);
-  return 0;
+static int l_Dnh_System_CopyGameName(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 4096);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_System_CopyGameName(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
 }
 
-static int l_Stg_Item_SetIntersectionEnable(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetIntersectionEnable(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Item_GetIntersectionEnable(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Item_GetIntersectionEnable(handle);
+static int l_Dnh_System_GetArgumentLength(lua_State *L) {
+  const int32_t index = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_System_GetArgumentLength(index);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
-static int l_Stg_Item_SetMoveToPlayer(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetMoveToPlayer(handle, enable);
-  return 0;
+static int l_Dnh_System_CopyArgument(lua_State *L) {
+  const int32_t index = luau::checkInteger<int32_t>(L, 1);
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 2);
+  const usize capacityUnits = luau::clampBuffer(capacity, 65536);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Dnh_System_CopyArgument(index, out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
 }
 
-static int l_Stg_Item_IsMoveToPlayer(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t result = Stg_Item_IsMoveToPlayer(handle);
+static int l_Dnh_Input_GetKeyState(lua_State *L) {
+  const int32_t scancode = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Input_GetKeyState(scancode);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
-static int l_Stg_Item_Collect(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Item_Collect(handle);
-  return 0;
-}
-
-static int l_Stg_Item_SetAutoDelete(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetAutoDelete(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Item_SetDefaultCollectMovement(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetDefaultCollectMovement(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Item_SetPositionRounding(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
-  Stg_Item_SetPositionRounding(handle, enable);
-  return 0;
-}
-
-static int l_Stg_Object_SetShader(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const char *pathUtf8 = luau::checkCString(L, 2);
-  const int32_t result = Stg_Object_SetShader(handle, pathUtf8);
+static int l_Dnh_Input_GetMouseState(lua_State *L) {
+  const int32_t button = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Input_GetMouseState(button);
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
-static int l_Stg_Object_ResetShader(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  Stg_Object_ResetShader(handle);
+static int l_Dnh_Input_GetMouseX(lua_State *L) {
+  const float result = Dnh_Input_GetMouseX();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Input_GetMouseY(lua_State *L) {
+  const float result = Dnh_Input_GetMouseY();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Input_GetMouseMoveZ(lua_State *L) {
+  const float result = Dnh_Input_GetMouseMoveZ();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Input_SetVirtualKeyState(lua_State *L) {
+  const int32_t key = luau::checkInteger<int32_t>(L, 1);
+  const int32_t state = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Input_SetVirtualKeyState(key, state);
   return 0;
 }
 
-static int l_Stg_Object_SetMaterial(lua_State *L) {
-  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
-  const int32_t material = luau::checkInteger<int32_t>(L, 2);
-  const int32_t result = Stg_Object_SetMaterial(handle, material);
+static int l_Dnh_Input_GetVirtualKeyMapping(lua_State *L) {
+  const int32_t key = luau::checkInteger<int32_t>(L, 1);
+  int32_t out[2] = {};
+  const int32_t result = Dnh_Input_GetVirtualKeyMapping(key, out);
+  lua_pushnumber(L, static_cast<double>(result));
+  lua_pushnumber(L, static_cast<double>(out[0]));
+  lua_pushnumber(L, static_cast<double>(out[1]));
+  return 3;
+}
+
+static int l_Dnh_Input_AddVirtualKey(lua_State *L) {
+  const int32_t key = luau::checkInteger<int32_t>(L, 1);
+  const int32_t scancode = luau::checkInteger<int32_t>(L, 2);
+  const int32_t padButton = luau::checkInteger<int32_t>(L, 3);
+  Dnh_Input_AddVirtualKey(key, scancode, padButton);
+  return 0;
+}
+
+static int l_Dnh_Input_AddReplayTargetVirtualKey(lua_State *L) {
+  const int32_t key = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Input_AddReplayTargetVirtualKey(key);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Input_SetSkipModeKey(lua_State *L) {
+  const int32_t scancode = luau::checkInteger<int32_t>(L, 1);
+  Dnh_Input_SetSkipModeKey(scancode);
+  return 0;
+}
+
+static int l_Dnh_SetSceneResult(lua_State *L) {
+  const int32_t result = luau::checkInteger<int32_t>(L, 1);
+  Dnh_SetSceneResult(result);
+  return 0;
+}
+
+static int l_Dnh_Script_Log(lua_State *L) {
+  const int32_t level = luau::checkInteger<int32_t>(L, 1);
+  const char *messageUtf8 = luau::checkCString(L, 2);
+  Dnh_Script_Log(level, messageUtf8);
+  return 0;
+}
+
+static int l_Dnh_Script_ShowError(lua_State *L) {
+  const char *textUtf8 = luau::checkCString(L, 1);
+  Dnh_Script_ShowError(textUtf8);
+  return 0;
+}
+
+static int l_Stg_Input_GetVirtualKeyState(lua_State *L) {
+  const int32_t key = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Stg_Input_GetVirtualKeyState(key);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Replay_Start(lua_State *L) {
+  const int32_t mode = luau::checkInteger<int32_t>(L, 1);
+  const std::vector<uint32_t> framesValues = luau::readNumberArray<uint32_t>(L, 2, 16777216);
+  Stg_Replay_Start(mode, framesValues.empty() ? nullptr : framesValues.data(), static_cast<int32_t>(framesValues.size()));
+  return 0;
+}
+
+static int l_Stg_Replay_GetFrameCount(lua_State *L) {
+  const int32_t result = Stg_Replay_GetFrameCount();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Replay_CopyFrames(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 16777216);
+  std::vector<uint32_t> out(capacityUnits * 1);
+  const int32_t result = Stg_Replay_CopyFrames(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Replay_IsExhausted(lua_State *L) {
+  const int32_t result = Stg_Replay_IsExhausted();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Replay_ProgramRecordLength(lua_State *L) {
+  const int32_t result = Stg_Replay_ProgramRecordLength();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_Replay_CopyProgramRecord(lua_State *L) {
+  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
+  const usize capacityUnits = luau::clampBuffer(capacity, 16777216);
+  std::vector<uint8_t> out(capacityUnits * 1);
+  const int32_t result = Stg_Replay_CopyProgramRecord(out.data(), static_cast<int32_t>(capacityUnits));
+  luau::pushNumbers(L, out, static_cast<usize>(result) * 1);
+  return 1;
+}
+
+static int l_Stg_Replay_CheckPrograms(lua_State *L) {
+  const std::vector<uint8_t> recordValues = luau::readNumberArray<uint8_t>(L, 1, 16777216);
+  const int32_t hasRecord = luau::checkInteger<int32_t>(L, 2);
+  const char *stage = luau::checkCString(L, 3);
+  const int32_t result = Stg_Replay_CheckPrograms(recordValues.empty() ? nullptr : recordValues.data(), static_cast<int32_t>(recordValues.size()), hasRecord, stage);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_SetSlowSkip(lua_State *L) {
+  const int32_t skip = luau::checkInteger<int32_t>(L, 1);
+  Stg_SetSlowSkip(skip);
+  return 0;
+}
+
+static int l_Stg_GetCurrentFps(lua_State *L) {
+  const int32_t result = Stg_GetCurrentFps();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_GetCurrentRenderFps(lua_State *L) {
+  const int32_t result = Stg_GetCurrentRenderFps();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Stg_IsFastMode(lua_State *L) {
+  const int32_t result = Stg_IsFastMode();
   lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
@@ -4187,12 +3996,211 @@ static int l_Stg_GetLastFrameRenderMs(lua_State *L) {
   return 1;
 }
 
-static int l_Stg_DrainEvents(lua_State *L) {
-  const int32_t capacity = luau::checkInteger<int32_t>(L, 1);
-  const usize capacityUnits = luau::clampBuffer(capacity, 65536);
-  std::vector<danmakufu::stage::Event> buffer(capacityUnits * 1);
-  const int32_t result = Stg_DrainEvents(buffer.data(), static_cast<int32_t>(capacityUnits));
-  luau::pushEvents(L, buffer, static_cast<usize>(result) * 1);
+static int l_Dnh_Font_Load(lua_State *L) {
+  const char *pathUtf8 = luau::checkCString(L, 1);
+  const char *aliasUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Dnh_Font_Load(pathUtf8, aliasUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_Create(lua_State *L) {
+  const int32_t result = Dnh_Text_Create();
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_SetText(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *textUtf8 = luau::checkCString(L, 2);
+  Dnh_Text_SetText(handle, textUtf8);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontSize(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t size = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontSize(handle, size);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontFamily(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const char *familyUtf8 = luau::checkCString(L, 2);
+  const int32_t result = Dnh_Text_SetFontFamily(handle, familyUtf8);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_SetFontBold(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t bold = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontBold(handle, bold);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontItalic(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t italic = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontItalic(handle, italic);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontUnderline(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t underline = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontUnderline(handle, underline);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontColorTop(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t r = luau::checkInteger<int32_t>(L, 2);
+  const int32_t g = luau::checkInteger<int32_t>(L, 3);
+  const int32_t b = luau::checkInteger<int32_t>(L, 4);
+  Dnh_Text_SetFontColorTop(handle, r, g, b);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontColorBottom(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t r = luau::checkInteger<int32_t>(L, 2);
+  const int32_t g = luau::checkInteger<int32_t>(L, 3);
+  const int32_t b = luau::checkInteger<int32_t>(L, 4);
+  Dnh_Text_SetFontColorBottom(handle, r, g, b);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontBorderWidth(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t width = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontBorderWidth(handle, width);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontBorderType(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t type = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetFontBorderType(handle, type);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFontBorderColor(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t r = luau::checkInteger<int32_t>(L, 2);
+  const int32_t g = luau::checkInteger<int32_t>(L, 3);
+  const int32_t b = luau::checkInteger<int32_t>(L, 4);
+  Dnh_Text_SetFontBorderColor(handle, r, g, b);
+  return 0;
+}
+
+static int l_Dnh_Text_SetMaxWidth(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t width = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetMaxWidth(handle, width);
+  return 0;
+}
+
+static int l_Dnh_Text_SetMaxHeight(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t height = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetMaxHeight(handle, height);
+  return 0;
+}
+
+static int l_Dnh_Text_SetLinePitch(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float pitch = static_cast<float>(luaL_checknumber(L, 2));
+  Dnh_Text_SetLinePitch(handle, pitch);
+  return 0;
+}
+
+static int l_Dnh_Text_SetSidePitch(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float pitch = static_cast<float>(luaL_checknumber(L, 2));
+  Dnh_Text_SetSidePitch(handle, pitch);
+  return 0;
+}
+
+static int l_Dnh_Text_SetFixedWidth(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float width = static_cast<float>(luaL_checknumber(L, 2));
+  Dnh_Text_SetFixedWidth(handle, width);
+  return 0;
+}
+
+static int l_Dnh_Text_SetHorizontalAlignment(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t alignment = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetHorizontalAlignment(handle, alignment);
+  return 0;
+}
+
+static int l_Dnh_Text_SetVerticalAlignment(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t alignment = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetVerticalAlignment(handle, alignment);
+  return 0;
+}
+
+static int l_Dnh_Text_SetSyntacticAnalysis(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetSyntacticAnalysis(handle, enable);
+  return 0;
+}
+
+static int l_Dnh_Text_SetVertexColor(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t r = luau::checkInteger<int32_t>(L, 2);
+  const int32_t g = luau::checkInteger<int32_t>(L, 3);
+  const int32_t b = luau::checkInteger<int32_t>(L, 4);
+  const int32_t a = luau::checkInteger<int32_t>(L, 5);
+  Dnh_Text_SetVertexColor(handle, r, g, b, a);
+  return 0;
+}
+
+static int l_Dnh_Text_SetTransCenter(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const float x = static_cast<float>(luaL_checknumber(L, 2));
+  const float y = static_cast<float>(luaL_checknumber(L, 3));
+  Dnh_Text_SetTransCenter(handle, x, y);
+  return 0;
+}
+
+static int l_Dnh_Text_SetAutoTransCenter(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t enable = luau::checkInteger<int32_t>(L, 2);
+  Dnh_Text_SetAutoTransCenter(handle, enable);
+  return 0;
+}
+
+static int l_Dnh_Text_GetLineCount(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Text_GetLineCount(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_GetLineLength(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t line = luau::checkInteger<int32_t>(L, 2);
+  const int32_t result = Dnh_Text_GetLineLength(handle, line);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_GetTotalWidth(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Text_GetTotalWidth(handle);
+  lua_pushnumber(L, static_cast<double>(result));
+  return 1;
+}
+
+static int l_Dnh_Text_GetTotalHeight(lua_State *L) {
+  const int32_t handle = luau::checkInteger<int32_t>(L, 1);
+  const int32_t result = Dnh_Text_GetTotalHeight(handle);
+  lua_pushnumber(L, static_cast<double>(result));
   return 1;
 }
 
@@ -4234,6 +4242,144 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Sound_StopAll", l_Dnh_Sound_StopAll},
   {"Dnh_Sound_SetDivisionVolume", l_Dnh_Sound_SetDivisionVolume},
   {"Dnh_Sound_GetDivisionVolume", l_Dnh_Sound_GetDivisionVolume},
+  {"Dnh_Shader_Load", l_Dnh_Shader_Load},
+  {"Dnh_Shader_SetFloats", l_Dnh_Shader_SetFloats},
+  {"Dnh_Shader_SetTexture", l_Dnh_Shader_SetTexture},
+  {"Dnh_ClearShaders", l_Dnh_ClearShaders},
+  {"Dnh_Shader_GetFloats", l_Dnh_Shader_GetFloats},
+  {"Dnh_Shader_Reset", l_Dnh_Shader_Reset},
+  {"Dnh_Material_Create", l_Dnh_Material_Create},
+  {"Dnh_Material_Duplicate", l_Dnh_Material_Duplicate},
+  {"Dnh_Material_SetFloats", l_Dnh_Material_SetFloats},
+  {"Dnh_Material_SetTexture", l_Dnh_Material_SetTexture},
+  {"Dnh_Material_Reset", l_Dnh_Material_Reset},
+  {"Dnh_Material_GetFloats", l_Dnh_Material_GetFloats},
+  {"Dnh_Material_Release", l_Dnh_Material_Release},
+  {"Dnh_Texture_Preload", l_Dnh_Texture_Preload},
+  {"Dnh_Texture_PreloadAsync", l_Dnh_Texture_PreloadAsync},
+  {"Dnh_Texture_PreloadState", l_Dnh_Texture_PreloadState},
+  {"Dnh_Texture_PreloadPending", l_Dnh_Texture_PreloadPending},
+  {"Dnh_Texture_Unload", l_Dnh_Texture_Unload},
+  {"Dnh_Texture_GetSize", l_Dnh_Texture_GetSize},
+  {"Dnh_Graphics_CaptureTransition", l_Dnh_Graphics_CaptureTransition},
+  {"Dnh_Graphics_HoldTransition", l_Dnh_Graphics_HoldTransition},
+  {"Dnh_Graphics_ReleaseTransition", l_Dnh_Graphics_ReleaseTransition},
+  {"Dnh_Graphics_ClearTransition", l_Dnh_Graphics_ClearTransition},
+  {"Dnh_World_SetScope", l_Dnh_World_SetScope},
+  {"Dnh_World_SetHudVisible", l_Dnh_World_SetHudVisible},
+  {"Dnh_World_ClearHud", l_Dnh_World_ClearHud},
+  {"Dnh_Graphics_GetRenderWidth", l_Dnh_Graphics_GetRenderWidth},
+  {"Dnh_Graphics_GetRenderHeight", l_Dnh_Graphics_GetRenderHeight},
+  {"Dnh_Graphics_GetWindowWidth", l_Dnh_Graphics_GetWindowWidth},
+  {"Dnh_Graphics_GetWindowHeight", l_Dnh_Graphics_GetWindowHeight},
+  {"Dnh_Graphics_IsFullscreen", l_Dnh_Graphics_IsFullscreen},
+  {"Dnh_Graphics_IsWindowFocused", l_Dnh_Graphics_IsWindowFocused},
+  {"Dnh_Graphics_GetMonitorSize", l_Dnh_Graphics_GetMonitorSize},
+  {"Dnh_Window_SetTitle", l_Dnh_Window_SetTitle},
+  {"Dnh_RenderToTexture", l_Dnh_RenderToTexture},
+  {"Dnh_RenderObjectToTexture", l_Dnh_RenderObjectToTexture},
+  {"Dnh_RenderTarget_Create", l_Dnh_RenderTarget_Create},
+  {"Dnh_RenderTarget_Clear", l_Dnh_RenderTarget_Clear},
+  {"Dnh_Image_Encode", l_Dnh_Image_Encode},
+  {"Dnh_Image_CopyEncoded", l_Dnh_Image_CopyEncoded},
+  {"Dnh_Camera_Set", l_Dnh_Camera_Set},
+  {"Dnh_Fog_Set", l_Dnh_Fog_Set},
+  {"Dnh_Camera_SetYaw", l_Dnh_Camera_SetYaw},
+  {"Dnh_Camera_SetPitch", l_Dnh_Camera_SetPitch},
+  {"Dnh_Camera_SetRoll", l_Dnh_Camera_SetRoll},
+  {"Dnh_Camera_SetMode", l_Dnh_Camera_SetMode},
+  {"Dnh_Camera_SetLookAt", l_Dnh_Camera_SetLookAt},
+  {"Dnh_Camera_SetPerspectiveClip", l_Dnh_Camera_SetPerspectiveClip},
+  {"Dnh_Camera_GetPosition", l_Dnh_Camera_GetPosition},
+  {"Dnh_Camera_GetAngles", l_Dnh_Camera_GetAngles},
+  {"Dnh_Camera_GetMatrix", l_Dnh_Camera_GetMatrix},
+  {"Dnh_Camera2D_Set", l_Dnh_Camera2D_Set},
+  {"Dnh_Camera2D_Get", l_Dnh_Camera2D_Get},
+  {"Dnh_Camera2D_Reset", l_Dnh_Camera2D_Reset},
+  {"Dnh_Camera2D_GetMatrix", l_Dnh_Camera2D_GetMatrix},
+  {"Dnh_ResetCameraAndFog", l_Dnh_ResetCameraAndFog},
+  {"Stg_LoadItemData", l_Stg_LoadItemData},
+  {"Stg_CreateItemA1", l_Stg_CreateItemA1},
+  {"Stg_CreateItemU1", l_Stg_CreateItemU1},
+  {"Stg_CreateItemU2", l_Stg_CreateItemU2},
+  {"Stg_Item_SetRenderScoreEnable", l_Stg_Item_SetRenderScoreEnable},
+  {"Stg_SetDefaultBonusItemEnable", l_Stg_SetDefaultBonusItemEnable},
+  {"Stg_SetBonusItem", l_Stg_SetBonusItem},
+  {"Stg_Item_SetScale", l_Stg_Item_SetScale},
+  {"Stg_Item_SetAngleZ", l_Stg_Item_SetAngleZ},
+  {"Stg_Item_MoveToPlayer", l_Stg_Item_MoveToPlayer},
+  {"Stg_CreateItemScore", l_Stg_CreateItemScore},
+  {"Stg_CollectItemsAll", l_Stg_CollectItemsAll},
+  {"Stg_CollectItemsInCircle", l_Stg_CollectItemsInCircle},
+  {"Stg_CancelCollectItems", l_Stg_CancelCollectItems},
+  {"Stg_SetItemAutoDeleteClip", l_Stg_SetItemAutoDeleteClip},
+  {"Stg_GetAllItemId", l_Stg_GetAllItemId},
+  {"Stg_GetItemIdInCircle", l_Stg_GetItemIdInCircle},
+  {"Stg_SetItemTextureFilter", l_Stg_SetItemTextureFilter},
+  {"Stg_Item_SetImageId", l_Stg_Item_SetImageId},
+  {"Stg_Item_GetImageId", l_Stg_Item_GetImageId},
+  {"Stg_Item_SetMoveType", l_Stg_Item_SetMoveType},
+  {"Stg_Item_GetMoveType", l_Stg_Item_GetMoveType},
+  {"Stg_Item_SetAutoCollectFlags", l_Stg_Item_SetAutoCollectFlags},
+  {"Stg_Item_SetIntersectionRadius", l_Stg_Item_SetIntersectionRadius},
+  {"Stg_Item_SetIntersectionEnable", l_Stg_Item_SetIntersectionEnable},
+  {"Stg_Item_GetIntersectionEnable", l_Stg_Item_GetIntersectionEnable},
+  {"Stg_Item_SetMoveToPlayer", l_Stg_Item_SetMoveToPlayer},
+  {"Stg_Item_IsMoveToPlayer", l_Stg_Item_IsMoveToPlayer},
+  {"Stg_Item_Collect", l_Stg_Item_Collect},
+  {"Stg_Item_SetAutoDelete", l_Stg_Item_SetAutoDelete},
+  {"Stg_Item_SetDefaultCollectMovement", l_Stg_Item_SetDefaultCollectMovement},
+  {"Stg_Item_SetPositionRounding", l_Stg_Item_SetPositionRounding},
+  {"Dnh_Mesh_Preload", l_Dnh_Mesh_Preload},
+  {"Dnh_Mesh_PreloadAsync", l_Dnh_Mesh_PreloadAsync},
+  {"Dnh_Mesh_PreloadState", l_Dnh_Mesh_PreloadState},
+  {"Dnh_Mesh_Unload", l_Dnh_Mesh_Unload},
+  {"Dnh_Mesh_Create", l_Dnh_Mesh_Create},
+  {"Dnh_Mesh_Load", l_Dnh_Mesh_Load},
+  {"Dnh_Mesh_SetCoordinate2D", l_Dnh_Mesh_SetCoordinate2D},
+  {"Stg_Animation_Attach", l_Stg_Animation_Attach},
+  {"Stg_Animation_Detach", l_Stg_Animation_Detach},
+  {"Stg_Animation_Set", l_Stg_Animation_Set},
+  {"Stg_Animation_IsPlaying", l_Stg_Animation_IsPlaying},
+  {"Stg_Object_Delete", l_Stg_Object_Delete},
+  {"Stg_Object_GetX", l_Stg_Object_GetX},
+  {"Stg_Object_GetY", l_Stg_Object_GetY},
+  {"Stg_Object_SetX", l_Stg_Object_SetX},
+  {"Stg_Object_SetY", l_Stg_Object_SetY},
+  {"Stg_Object_SetTexture", l_Stg_Object_SetTexture},
+  {"Stg_Object_SetAlpha", l_Stg_Object_SetAlpha},
+  {"Stg_Object_SetColor", l_Stg_Object_SetColor},
+  {"Stg_Object_SetVisible", l_Stg_Object_SetVisible},
+  {"Stg_Object_SetScale", l_Stg_Object_SetScale},
+  {"Stg_Object_SetAngleZ", l_Stg_Object_SetAngleZ},
+  {"Stg_Object_GetLooks", l_Stg_Object_GetLooks},
+  {"Stg_Object_SetBlendMode", l_Stg_Object_SetBlendMode},
+  {"Stg_Object_GetType", l_Stg_Object_GetType},
+  {"Stg_Object_GetExistFrame", l_Stg_Object_GetExistFrame},
+  {"Stg_Object_SetSpeed", l_Stg_Object_SetSpeed},
+  {"Stg_Object_SetDirectionAngle", l_Stg_Object_SetDirectionAngle},
+  {"Stg_Object_GetSpeed", l_Stg_Object_GetSpeed},
+  {"Stg_Object_IsDeleted", l_Stg_Object_IsDeleted},
+  {"Stg_Object_GetDirectionAngle", l_Stg_Object_GetDirectionAngle},
+  {"Stg_Move_SetDestAtFrame", l_Stg_Move_SetDestAtFrame},
+  {"Stg_Move_SetAcceleration", l_Stg_Move_SetAcceleration},
+  {"Stg_Move_SetMaxSpeed", l_Stg_Move_SetMaxSpeed},
+  {"Stg_Move_SetAngularVelocity", l_Stg_Move_SetAngularVelocity},
+  {"Stg_Move_SetAngularAcceleration", l_Stg_Move_SetAngularAcceleration},
+  {"Stg_Move_SetAngularMaxVelocity", l_Stg_Move_SetAngularMaxVelocity},
+  {"Stg_Move_SetSpeedX", l_Stg_Move_SetSpeedX},
+  {"Stg_Move_SetSpeedY", l_Stg_Move_SetSpeedY},
+  {"Stg_Move_SetSpeedXY", l_Stg_Move_SetSpeedXY},
+  {"Stg_Move_GetSpeedX", l_Stg_Move_GetSpeedX},
+  {"Stg_Move_GetSpeedY", l_Stg_Move_GetSpeedY},
+  {"Stg_Move_SetDestAtSpeed", l_Stg_Move_SetDestAtSpeed},
+  {"Stg_Move_SetDestAtWeight", l_Stg_Move_SetDestAtWeight},
+  {"Stg_Move_SetMotion", l_Stg_Move_SetMotion},
+  {"Stg_Move_SetProcessMovement", l_Stg_Move_SetProcessMovement},
+  {"Stg_Move_GetProcessMovement", l_Stg_Move_GetProcessMovement},
+  {"Stg_Object_SetShader", l_Stg_Object_SetShader},
+  {"Stg_Object_ResetShader", l_Stg_Object_ResetShader},
+  {"Stg_Object_SetMaterial", l_Stg_Object_SetMaterial},
   {"Dnh_Object_Delete", l_Dnh_Object_Delete},
   {"Dnh_Object_IsDeleted", l_Dnh_Object_IsDeleted},
   {"Dnh_Object_SetPosition", l_Dnh_Object_SetPosition},
@@ -4260,65 +4406,14 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_Object_ResetRelativeObject", l_Dnh_Object_ResetRelativeObject},
   {"Dnh_Object_SetShader", l_Dnh_Object_SetShader},
   {"Dnh_Object_ResetShader", l_Dnh_Object_ResetShader},
-  {"Dnh_Shader_Load", l_Dnh_Shader_Load},
-  {"Dnh_Shader_SetFloats", l_Dnh_Shader_SetFloats},
-  {"Dnh_Shader_SetTexture", l_Dnh_Shader_SetTexture},
-  {"Dnh_ClearShaders", l_Dnh_ClearShaders},
-  {"Dnh_Shader_GetFloats", l_Dnh_Shader_GetFloats},
-  {"Dnh_Shader_Reset", l_Dnh_Shader_Reset},
-  {"Dnh_Material_Create", l_Dnh_Material_Create},
-  {"Dnh_Material_Duplicate", l_Dnh_Material_Duplicate},
-  {"Dnh_Material_SetFloats", l_Dnh_Material_SetFloats},
-  {"Dnh_Material_SetTexture", l_Dnh_Material_SetTexture},
-  {"Dnh_Material_Reset", l_Dnh_Material_Reset},
-  {"Dnh_Material_GetFloats", l_Dnh_Material_GetFloats},
-  {"Dnh_Material_Release", l_Dnh_Material_Release},
   {"Dnh_Object_SetMaterial", l_Dnh_Object_SetMaterial},
   {"Dnh_Object_SetTexture", l_Dnh_Object_SetTexture},
-  {"Dnh_Texture_Preload", l_Dnh_Texture_Preload},
-  {"Dnh_Mesh_Preload", l_Dnh_Mesh_Preload},
-  {"Dnh_Mesh_PreloadAsync", l_Dnh_Mesh_PreloadAsync},
-  {"Dnh_Mesh_PreloadState", l_Dnh_Mesh_PreloadState},
-  {"Dnh_Mesh_Unload", l_Dnh_Mesh_Unload},
-  {"Dnh_Texture_PreloadAsync", l_Dnh_Texture_PreloadAsync},
-  {"Dnh_Texture_PreloadState", l_Dnh_Texture_PreloadState},
-  {"Dnh_Texture_PreloadPending", l_Dnh_Texture_PreloadPending},
-  {"Dnh_Texture_Unload", l_Dnh_Texture_Unload},
-  {"Dnh_Texture_GetSize", l_Dnh_Texture_GetSize},
-  {"Dnh_Graphics_CaptureTransition", l_Dnh_Graphics_CaptureTransition},
-  {"Dnh_Graphics_HoldTransition", l_Dnh_Graphics_HoldTransition},
-  {"Dnh_Graphics_ReleaseTransition", l_Dnh_Graphics_ReleaseTransition},
-  {"Dnh_Graphics_ClearTransition", l_Dnh_Graphics_ClearTransition},
-  {"Dnh_World_SetScope", l_Dnh_World_SetScope},
-  {"Dnh_World_SetHudVisible", l_Dnh_World_SetHudVisible},
-  {"Dnh_World_ClearHud", l_Dnh_World_ClearHud},
-  {"Dnh_Graphics_GetRenderWidth", l_Dnh_Graphics_GetRenderWidth},
-  {"Dnh_Graphics_GetRenderHeight", l_Dnh_Graphics_GetRenderHeight},
-  {"Dnh_Graphics_GetWindowWidth", l_Dnh_Graphics_GetWindowWidth},
-  {"Dnh_Graphics_GetWindowHeight", l_Dnh_Graphics_GetWindowHeight},
-  {"Dnh_Graphics_IsFullscreen", l_Dnh_Graphics_IsFullscreen},
-  {"Dnh_Graphics_IsWindowFocused", l_Dnh_Graphics_IsWindowFocused},
-  {"Dnh_System_GetTimeMilliseconds", l_Dnh_System_GetTimeMilliseconds},
-  {"Dnh_System_GetTimeNanoseconds", l_Dnh_System_GetTimeNanoseconds},
-  {"Dnh_Graphics_GetMonitorSize", l_Dnh_Graphics_GetMonitorSize},
-  {"Dnh_Window_SetTitle", l_Dnh_Window_SetTitle},
-  {"Dnh_System_SetUnfocusedProcessing", l_Dnh_System_SetUnfocusedProcessing},
-  {"Dnh_System_CopyGameName", l_Dnh_System_CopyGameName},
-  {"Dnh_System_GetArgumentLength", l_Dnh_System_GetArgumentLength},
-  {"Dnh_System_CopyArgument", l_Dnh_System_CopyArgument},
-  {"Dnh_Input_GetKeyState", l_Dnh_Input_GetKeyState},
-  {"Dnh_Input_GetMouseState", l_Dnh_Input_GetMouseState},
-  {"Dnh_Input_GetMouseX", l_Dnh_Input_GetMouseX},
-  {"Dnh_Input_GetMouseY", l_Dnh_Input_GetMouseY},
-  {"Dnh_Input_GetMouseMoveZ", l_Dnh_Input_GetMouseMoveZ},
-  {"Dnh_Input_SetVirtualKeyState", l_Dnh_Input_SetVirtualKeyState},
-  {"Dnh_Input_GetVirtualKeyMapping", l_Dnh_Input_GetVirtualKeyMapping},
-  {"Dnh_Input_AddVirtualKey", l_Dnh_Input_AddVirtualKey},
-  {"Dnh_Input_AddReplayTargetVirtualKey", l_Dnh_Input_AddReplayTargetVirtualKey},
-  {"Dnh_Input_SetSkipModeKey", l_Dnh_Input_SetSkipModeKey},
   {"Dnh_Object_SetTextureFilter", l_Dnh_Object_SetTextureFilter},
   {"Dnh_Object_GetType", l_Dnh_Object_GetType},
   {"Dnh_Object_GetExistFrame", l_Dnh_Object_GetExistFrame},
+  {"Dnh_Layer_Define", l_Dnh_Layer_Define},
+  {"Dnh_SetRenderPriorityVisible", l_Dnh_SetRenderPriorityVisible},
+  {"Dnh_ClearRenderPriorityVisibility", l_Dnh_ClearRenderPriorityVisibility},
   {"Dnh_Primitive_GetVertex", l_Dnh_Primitive_GetVertex},
   {"Dnh_Sprite2D_Create", l_Dnh_Sprite2D_Create},
   {"Dnh_Sprite2D_SetSourceRect", l_Dnh_Sprite2D_SetSourceRect},
@@ -4351,32 +4446,6 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_SpriteList2D_CloseVertex", l_Dnh_SpriteList2D_CloseVertex},
   {"Dnh_SpriteList2D_ClearVertexCount", l_Dnh_SpriteList2D_ClearVertexCount},
   {"Dnh_SpriteList2D_SetAutoClearVertexCount", l_Dnh_SpriteList2D_SetAutoClearVertexCount},
-  {"Dnh_Layer_Define", l_Dnh_Layer_Define},
-  {"Dnh_RenderToTexture", l_Dnh_RenderToTexture},
-  {"Dnh_RenderObjectToTexture", l_Dnh_RenderObjectToTexture},
-  {"Dnh_SetRenderPriorityVisible", l_Dnh_SetRenderPriorityVisible},
-  {"Dnh_ClearRenderPriorityVisibility", l_Dnh_ClearRenderPriorityVisibility},
-  {"Dnh_RenderTarget_Create", l_Dnh_RenderTarget_Create},
-  {"Dnh_RenderTarget_Clear", l_Dnh_RenderTarget_Clear},
-  {"Dnh_Image_Encode", l_Dnh_Image_Encode},
-  {"Dnh_Image_CopyEncoded", l_Dnh_Image_CopyEncoded},
-  {"Dnh_Camera_Set", l_Dnh_Camera_Set},
-  {"Dnh_Fog_Set", l_Dnh_Fog_Set},
-  {"Dnh_Camera_SetYaw", l_Dnh_Camera_SetYaw},
-  {"Dnh_Camera_SetPitch", l_Dnh_Camera_SetPitch},
-  {"Dnh_Camera_SetRoll", l_Dnh_Camera_SetRoll},
-  {"Dnh_Camera_SetMode", l_Dnh_Camera_SetMode},
-  {"Dnh_Camera_SetLookAt", l_Dnh_Camera_SetLookAt},
-  {"Dnh_Camera_SetPerspectiveClip", l_Dnh_Camera_SetPerspectiveClip},
-  {"Dnh_Camera_GetPosition", l_Dnh_Camera_GetPosition},
-  {"Dnh_Camera_GetAngles", l_Dnh_Camera_GetAngles},
-  {"Dnh_Camera_GetMatrix", l_Dnh_Camera_GetMatrix},
-  {"Dnh_Camera2D_Set", l_Dnh_Camera2D_Set},
-  {"Dnh_Camera2D_Get", l_Dnh_Camera2D_Get},
-  {"Dnh_Camera2D_Reset", l_Dnh_Camera2D_Reset},
-  {"Dnh_Camera2D_GetMatrix", l_Dnh_Camera2D_GetMatrix},
-  {"Dnh_ResetCameraAndFog", l_Dnh_ResetCameraAndFog},
-  {"Dnh_SetSceneResult", l_Dnh_SetSceneResult},
   {"Dnh_Primitive_SetVertexUVT", l_Dnh_Primitive_SetVertexUVT},
   {"Dnh_ParticleList2D_Create", l_Dnh_ParticleList2D_Create},
   {"Dnh_ParticleList3D_Create", l_Dnh_ParticleList3D_Create},
@@ -4384,53 +4453,16 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Dnh_ParticleList_SetDestRect", l_Dnh_ParticleList_SetDestRect},
   {"Dnh_ParticleList_ClearInstance", l_Dnh_ParticleList_ClearInstance},
   {"Dnh_ParticleList_AddInstance", l_Dnh_ParticleList_AddInstance},
-  {"Dnh_Mesh_Create", l_Dnh_Mesh_Create},
-  {"Dnh_Mesh_Load", l_Dnh_Mesh_Load},
-  {"Dnh_Mesh_SetCoordinate2D", l_Dnh_Mesh_SetCoordinate2D},
   {"Dnh_Trajectory3D_Create", l_Dnh_Trajectory3D_Create},
   {"Dnh_Trajectory3D_SetInitialLine", l_Dnh_Trajectory3D_SetInitialLine},
   {"Dnh_Trajectory3D_SetAlphaVariation", l_Dnh_Trajectory3D_SetAlphaVariation},
   {"Dnh_Trajectory3D_GetPointCount", l_Dnh_Trajectory3D_GetPointCount},
   {"Dnh_Trajectory3D_SetComplementCount", l_Dnh_Trajectory3D_SetComplementCount},
-  {"Dnh_Font_Load", l_Dnh_Font_Load},
-  {"Dnh_Text_Create", l_Dnh_Text_Create},
-  {"Dnh_Text_SetText", l_Dnh_Text_SetText},
-  {"Dnh_Text_SetFontSize", l_Dnh_Text_SetFontSize},
-  {"Dnh_Text_SetFontFamily", l_Dnh_Text_SetFontFamily},
-  {"Dnh_Script_Log", l_Dnh_Script_Log},
-  {"Dnh_Script_ShowError", l_Dnh_Script_ShowError},
-  {"Dnh_Text_SetFontBold", l_Dnh_Text_SetFontBold},
-  {"Dnh_Text_SetFontItalic", l_Dnh_Text_SetFontItalic},
-  {"Dnh_Text_SetFontUnderline", l_Dnh_Text_SetFontUnderline},
-  {"Dnh_Text_SetFontColorTop", l_Dnh_Text_SetFontColorTop},
-  {"Dnh_Text_SetFontColorBottom", l_Dnh_Text_SetFontColorBottom},
-  {"Dnh_Text_SetFontBorderWidth", l_Dnh_Text_SetFontBorderWidth},
-  {"Dnh_Text_SetFontBorderType", l_Dnh_Text_SetFontBorderType},
-  {"Dnh_Text_SetFontBorderColor", l_Dnh_Text_SetFontBorderColor},
-  {"Dnh_Text_SetMaxWidth", l_Dnh_Text_SetMaxWidth},
-  {"Dnh_Text_SetMaxHeight", l_Dnh_Text_SetMaxHeight},
-  {"Dnh_Text_SetLinePitch", l_Dnh_Text_SetLinePitch},
-  {"Dnh_Text_SetSidePitch", l_Dnh_Text_SetSidePitch},
-  {"Dnh_Text_SetFixedWidth", l_Dnh_Text_SetFixedWidth},
-  {"Dnh_Text_SetHorizontalAlignment", l_Dnh_Text_SetHorizontalAlignment},
-  {"Dnh_Text_SetVerticalAlignment", l_Dnh_Text_SetVerticalAlignment},
-  {"Dnh_Text_SetSyntacticAnalysis", l_Dnh_Text_SetSyntacticAnalysis},
-  {"Dnh_Text_SetVertexColor", l_Dnh_Text_SetVertexColor},
-  {"Dnh_Text_SetTransCenter", l_Dnh_Text_SetTransCenter},
-  {"Dnh_Text_SetAutoTransCenter", l_Dnh_Text_SetAutoTransCenter},
-  {"Dnh_Text_GetLineCount", l_Dnh_Text_GetLineCount},
-  {"Dnh_Text_GetLineLength", l_Dnh_Text_GetLineLength},
-  {"Dnh_Text_GetTotalWidth", l_Dnh_Text_GetTotalWidth},
-  {"Dnh_Text_GetTotalHeight", l_Dnh_Text_GetTotalHeight},
   {"Stg_LoadEnemyShotData", l_Stg_LoadEnemyShotData},
   {"Stg_LoadPlayerShotData", l_Stg_LoadPlayerShotData},
   {"Stg_Fire", l_Stg_Fire},
   {"Stg_Emitter_Create", l_Stg_Emitter_Create},
   {"Stg_Emitter_Stop", l_Stg_Emitter_Stop},
-  {"Stg_Animation_Attach", l_Stg_Animation_Attach},
-  {"Stg_Animation_Detach", l_Stg_Animation_Detach},
-  {"Stg_Animation_Set", l_Stg_Animation_Set},
-  {"Stg_Animation_IsPlaying", l_Stg_Animation_IsPlaying},
   {"Stg_Emitter_IsActive", l_Stg_Emitter_IsActive},
   {"Stg_Program_Load", l_Stg_Program_Load},
   {"Stg_Program_Source", l_Stg_Program_Source},
@@ -4456,135 +4488,15 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_CreateLooseLaserA1", l_Stg_CreateLooseLaserA1},
   {"Stg_CreateStraightLaserA1", l_Stg_CreateStraightLaserA1},
   {"Stg_CreateCurveLaserA1", l_Stg_CreateCurveLaserA1},
-  {"Stg_Object_Delete", l_Stg_Object_Delete},
-  {"Stg_Object_GetX", l_Stg_Object_GetX},
-  {"Stg_Object_GetY", l_Stg_Object_GetY},
-  {"Stg_Object_SetX", l_Stg_Object_SetX},
-  {"Stg_Object_SetY", l_Stg_Object_SetY},
   {"Stg_GetShotCountAll", l_Stg_GetShotCountAll},
   {"Stg_DeleteShotInCircle", l_Stg_DeleteShotInCircle},
-  {"Stg_Object_SetTexture", l_Stg_Object_SetTexture},
-  {"Stg_Object_SetAlpha", l_Stg_Object_SetAlpha},
-  {"Stg_Object_SetColor", l_Stg_Object_SetColor},
-  {"Stg_Object_SetVisible", l_Stg_Object_SetVisible},
-  {"Stg_Object_SetScale", l_Stg_Object_SetScale},
-  {"Stg_Object_SetAngleZ", l_Stg_Object_SetAngleZ},
-  {"Stg_Object_GetLooks", l_Stg_Object_GetLooks},
   {"Stg_Shot_SetIntersectionEnable", l_Stg_Shot_SetIntersectionEnable},
   {"Stg_Shot_SetDeleteFrame", l_Stg_Shot_SetDeleteFrame},
   {"Stg_Laser_SetSourceEnable", l_Stg_Laser_SetSourceEnable},
-  {"Stg_Object_SetBlendMode", l_Stg_Object_SetBlendMode},
-  {"Stg_CreatePlayer", l_Stg_CreatePlayer},
-  {"Stg_Sprite_SetSourceRect", l_Stg_Sprite_SetSourceRect},
-  {"Stg_Sprite_SetDestRect", l_Stg_Sprite_SetDestRect},
-  {"Stg_Player_GetLife", l_Stg_Player_GetLife},
-  {"Stg_Player_SetLife", l_Stg_Player_SetLife},
-  {"Stg_Player_GetSpell", l_Stg_Player_GetSpell},
-  {"Stg_Player_SetSpell", l_Stg_Player_SetSpell},
-  {"Stg_Player_GetPower", l_Stg_Player_GetPower},
-  {"Stg_Player_SetPower", l_Stg_Player_SetPower},
-  {"Stg_Player_GetInvincibilityFrame", l_Stg_Player_GetInvincibilityFrame},
-  {"Stg_Player_EndSpell", l_Stg_Player_EndSpell},
-  {"Stg_Spell_Create", l_Stg_Spell_Create},
-  {"Stg_Spell_SetDamage", l_Stg_Spell_SetDamage},
-  {"Stg_Spell_SetEraseShot", l_Stg_Spell_SetEraseShot},
-  {"Stg_Spell_SetIntersectionCircle", l_Stg_Spell_SetIntersectionCircle},
-  {"Stg_Spell_SetIntersectionRect", l_Stg_Spell_SetIntersectionRect},
-  {"Stg_Spell_SetIntersectionCapsule", l_Stg_Spell_SetIntersectionCapsule},
-  {"Stg_GetEnemyIntersectionPosition", l_Stg_GetEnemyIntersectionPosition},
   {"Stg_GetShotIdInCircle", l_Stg_GetShotIdInCircle},
-  {"Stg_GetEnemyIntersectionPositions", l_Stg_GetEnemyIntersectionPositions},
-  {"Stg_SetWorldShake", l_Stg_SetWorldShake},
-  {"Stg_SetHitboxDisplay", l_Stg_SetHitboxDisplay},
-  {"Stg_GetHitboxDisplay", l_Stg_GetHitboxDisplay},
   {"Stg_SetShotRenderPriorities", l_Stg_SetShotRenderPriorities},
   {"Stg_SetShotAutoDeleteClip", l_Stg_SetShotAutoDeleteClip},
   {"Stg_TakePlayerShotHits", l_Stg_TakePlayerShotHits},
-  {"Stg_SetPaused", l_Stg_SetPaused},
-  {"Stg_GetPaused", l_Stg_GetPaused},
-  {"Stg_Player_GetState", l_Stg_Player_GetState},
-  {"Stg_Player_Continue", l_Stg_Player_Continue},
-  {"Stg_Player_SetInvincibilityFrame", l_Stg_Player_SetInvincibilityFrame},
-  {"Stg_Input_GetVirtualKeyState", l_Stg_Input_GetVirtualKeyState},
-  {"Stg_LoadItemData", l_Stg_LoadItemData},
-  {"Stg_CreateItemA1", l_Stg_CreateItemA1},
-  {"Stg_CreateItemU1", l_Stg_CreateItemU1},
-  {"Stg_CreateItemU2", l_Stg_CreateItemU2},
-  {"Stg_Item_SetRenderScoreEnable", l_Stg_Item_SetRenderScoreEnable},
-  {"Stg_SetDefaultBonusItemEnable", l_Stg_SetDefaultBonusItemEnable},
-  {"Stg_SetBonusItem", l_Stg_SetBonusItem},
-  {"Stg_Item_SetScale", l_Stg_Item_SetScale},
-  {"Stg_Item_SetAngleZ", l_Stg_Item_SetAngleZ},
-  {"Stg_Item_MoveToPlayer", l_Stg_Item_MoveToPlayer},
-  {"Stg_CreateItemScore", l_Stg_CreateItemScore},
-  {"Stg_Object_GetType", l_Stg_Object_GetType},
-  {"Stg_Object_GetExistFrame", l_Stg_Object_GetExistFrame},
-  {"Stg_Object_SetSpeed", l_Stg_Object_SetSpeed},
-  {"Stg_Object_SetDirectionAngle", l_Stg_Object_SetDirectionAngle},
-  {"Stg_Object_GetSpeed", l_Stg_Object_GetSpeed},
-  {"Stg_CreateEnemy", l_Stg_CreateEnemy},
-  {"Stg_Enemy_AddColliderCircle", l_Stg_Enemy_AddColliderCircle},
-  {"Stg_Enemy_AddColliderRect", l_Stg_Enemy_AddColliderRect},
-  {"Stg_Enemy_AddColliderCapsule", l_Stg_Enemy_AddColliderCapsule},
-  {"Stg_Enemy_ClearColliders", l_Stg_Enemy_ClearColliders},
-  {"Stg_Enemy_GetLife", l_Stg_Enemy_GetLife},
-  {"Stg_Enemy_SetLife", l_Stg_Enemy_SetLife},
-  {"Stg_Enemy_AddLife", l_Stg_Enemy_AddLife},
-  {"Stg_Enemy_GetLifeDelta", l_Stg_Enemy_GetLifeDelta},
-  {"Stg_Enemy_SetAutoDelete", l_Stg_Enemy_SetAutoDelete},
-  {"Stg_GetPlayerObjectID", l_Stg_GetPlayerObjectID},
-  {"Stg_GetStgFrame", l_Stg_GetStgFrame},
-  {"Stg_SetStgFrame", l_Stg_SetStgFrame},
-  {"Stg_ResetStage", l_Stg_ResetStage},
-  {"Stg_Rand_GetSeed", l_Stg_Rand_GetSeed},
-  {"Stg_Rand_SetSeed", l_Stg_Rand_SetSeed},
-  {"Stg_Replay_Start", l_Stg_Replay_Start},
-  {"Stg_Replay_GetFrameCount", l_Stg_Replay_GetFrameCount},
-  {"Stg_Replay_CopyFrames", l_Stg_Replay_CopyFrames},
-  {"Stg_Replay_IsExhausted", l_Stg_Replay_IsExhausted},
-  {"Stg_Replay_ProgramRecordLength", l_Stg_Replay_ProgramRecordLength},
-  {"Stg_Replay_CopyProgramRecord", l_Stg_Replay_CopyProgramRecord},
-  {"Stg_Replay_CheckPrograms", l_Stg_Replay_CheckPrograms},
-  {"Stg_Object_IsDeleted", l_Stg_Object_IsDeleted},
-  {"Stg_Object_GetDirectionAngle", l_Stg_Object_GetDirectionAngle},
-  {"Stg_Rand", l_Stg_Rand},
-  {"Stg_RandInt", l_Stg_RandInt},
-  {"Stg_Move_SetDestAtFrame", l_Stg_Move_SetDestAtFrame},
-  {"Stg_Move_SetAcceleration", l_Stg_Move_SetAcceleration},
-  {"Stg_Move_SetMaxSpeed", l_Stg_Move_SetMaxSpeed},
-  {"Stg_Move_SetAngularVelocity", l_Stg_Move_SetAngularVelocity},
-  {"Stg_Move_SetAngularAcceleration", l_Stg_Move_SetAngularAcceleration},
-  {"Stg_Move_SetAngularMaxVelocity", l_Stg_Move_SetAngularMaxVelocity},
-  {"Stg_Move_SetSpeedX", l_Stg_Move_SetSpeedX},
-  {"Stg_Move_SetSpeedY", l_Stg_Move_SetSpeedY},
-  {"Stg_Move_SetSpeedXY", l_Stg_Move_SetSpeedXY},
-  {"Stg_Move_GetSpeedX", l_Stg_Move_GetSpeedX},
-  {"Stg_Move_GetSpeedY", l_Stg_Move_GetSpeedY},
-  {"Stg_Move_SetDestAtSpeed", l_Stg_Move_SetDestAtSpeed},
-  {"Stg_Move_SetDestAtWeight", l_Stg_Move_SetDestAtWeight},
-  {"Stg_Move_SetMotion", l_Stg_Move_SetMotion},
-  {"Stg_Move_SetProcessMovement", l_Stg_Move_SetProcessMovement},
-  {"Stg_Move_GetProcessMovement", l_Stg_Move_GetProcessMovement},
-  {"Stg_Enemy_SetDamageRate", l_Stg_Enemy_SetDamageRate},
-  {"Stg_Info_GetScore", l_Stg_Info_GetScore},
-  {"Stg_Info_SetScore", l_Stg_Info_SetScore},
-  {"Stg_Info_AddScore", l_Stg_Info_AddScore},
-  {"Stg_Info_GetGraze", l_Stg_Info_GetGraze},
-  {"Stg_Info_SetGraze", l_Stg_Info_SetGraze},
-  {"Stg_Info_AddGraze", l_Stg_Info_AddGraze},
-  {"Stg_Info_GetPoint", l_Stg_Info_GetPoint},
-  {"Stg_Info_SetPoint", l_Stg_Info_SetPoint},
-  {"Stg_Info_AddPoint", l_Stg_Info_AddPoint},
-  {"Stg_Player_AddIntersectionCircle", l_Stg_Player_AddIntersectionCircle},
-  {"Stg_Player_ClearIntersection", l_Stg_Player_ClearIntersection},
-  {"Stg_Player_SetRebirthFrame", l_Stg_Player_SetRebirthFrame},
-  {"Stg_Player_GetRebirthFrame", l_Stg_Player_GetRebirthFrame},
-  {"Stg_Player_SetItemCollectY", l_Stg_Player_SetItemCollectY},
-  {"Stg_SetSlowSkip", l_Stg_SetSlowSkip},
-  {"Stg_GetCurrentFps", l_Stg_GetCurrentFps},
-  {"Stg_GetCurrentRenderFps", l_Stg_GetCurrentRenderFps},
-  {"Stg_IsFastMode", l_Stg_IsFastMode},
-  {"Stg_GetStageFrame", l_Stg_GetStageFrame},
   {"Stg_Shot_GetHitCount", l_Stg_Shot_GetHitCount},
   {"Stg_Shot_GetImageId", l_Stg_Shot_GetImageId},
   {"Stg_Shot_SetIntersectionCircle", l_Stg_Shot_SetIntersectionCircle},
@@ -4628,14 +4540,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Shot_SetDelayColor", l_Stg_Shot_SetDelayColor},
   {"Stg_Shot_SetDelayColoring", l_Stg_Shot_SetDelayColoring},
   {"Stg_Shot_SetDelayScaling", l_Stg_Shot_SetDelayScaling},
-  {"Stg_Player_SetClip", l_Stg_Player_SetClip},
-  {"Stg_Player_SetRebirthLossFrame", l_Stg_Player_SetRebirthLossFrame},
   {"Stg_Laser_Configure", l_Stg_Laser_Configure},
-  {"Stg_Col_IsIntersected", l_Stg_Col_IsIntersected},
-  {"Stg_Col_GetIntersectedCount", l_Stg_Col_GetIntersectedCount},
-  {"Stg_Col_GetIntersectedEnemies", l_Stg_Col_GetIntersectedEnemies},
-  {"Stg_Col_GetIntersectedShots", l_Stg_Col_GetIntersectedShots},
-  {"Stg_Col_AreIntersecting", l_Stg_Col_AreIntersecting},
   {"Stg_CrLaser_GetNodeCount", l_Stg_CrLaser_GetNodeCount},
   {"Stg_CrLaser_GetNode", l_Stg_CrLaser_GetNode},
   {"Stg_CrLaser_SetNode", l_Stg_CrLaser_SetNode},
@@ -4646,39 +4551,7 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_CrLaser_AddNode", l_Stg_CrLaser_AddNode},
   {"Stg_CrLaser_SetTipDecrement", l_Stg_CrLaser_SetTipDecrement},
   {"Stg_CrLaser_SetTipCapping", l_Stg_CrLaser_SetTipCapping},
-  {"Stg_Player_SetSpeed", l_Stg_Player_SetSpeed},
-  {"Stg_Player_SetForbidShot", l_Stg_Player_SetForbidShot},
-  {"Stg_Player_SetForbidSpell", l_Stg_Player_SetForbidSpell},
-  {"Stg_Player_IsPermitShot", l_Stg_Player_IsPermitShot},
-  {"Stg_Player_IsPermitSpell", l_Stg_Player_IsPermitSpell},
-  {"Stg_Player_IsWaitLastSpell", l_Stg_Player_IsWaitLastSpell},
-  {"Stg_Player_IsSpellActive", l_Stg_Player_IsSpellActive},
-  {"Stg_Player_CallSpell", l_Stg_Player_CallSpell},
-  {"Stg_Player_SetItemScope", l_Stg_Player_SetItemScope},
-  {"Stg_Player_SetInvincibleGraze", l_Stg_Player_SetInvincibleGraze},
-  {"Stg_Player_SetEraseShotOnHit", l_Stg_Player_SetEraseShotOnHit},
-  {"Stg_Player_SetStateEndEnable", l_Stg_Player_SetStateEndEnable},
-  {"Stg_Player_SetShootdownEventEnable", l_Stg_Player_SetShootdownEventEnable},
-  {"Stg_Player_SetRebirthPosition", l_Stg_Player_SetRebirthPosition},
-  {"Stg_Player_Kill", l_Stg_Player_Kill},
-  {"Stg_Player_SetDownStateFrame", l_Stg_Player_SetDownStateFrame},
-  {"Stg_Player_GetItemCollectY", l_Stg_Player_GetItemCollectY},
-  {"Stg_Player_GetSpeed", l_Stg_Player_GetSpeed},
-  {"Stg_Player_GetClip", l_Stg_Player_GetClip},
-  {"Stg_CollectItemsAll", l_Stg_CollectItemsAll},
-  {"Stg_CollectItemsInCircle", l_Stg_CollectItemsInCircle},
-  {"Stg_CancelCollectItems", l_Stg_CancelCollectItems},
-  {"Stg_SetItemAutoDeleteClip", l_Stg_SetItemAutoDeleteClip},
-  {"Stg_SetEnemyAutoDeleteClip", l_Stg_SetEnemyAutoDeleteClip},
-  {"Stg_GetAllEnemyId", l_Stg_GetAllEnemyId},
   {"Stg_GetAllShotId", l_Stg_GetAllShotId},
-  {"Stg_GetAllItemId", l_Stg_GetAllItemId},
-  {"Stg_GetItemIdInCircle", l_Stg_GetItemIdInCircle},
-  {"Stg_Enemy_SetDeleteFrame", l_Stg_Enemy_SetDeleteFrame},
-  {"Stg_Enemy_SetMaximumDamage", l_Stg_Enemy_SetMaximumDamage},
-  {"Stg_Enemy_AddLifeEx", l_Stg_Enemy_AddLifeEx},
-  {"Stg_Enemy_SetDamageRateByShotData", l_Stg_Enemy_SetDamageRateByShotData},
-  {"Stg_Enemy_SetIntersectionPositionFetching", l_Stg_Enemy_SetIntersectionPositionFetching},
   {"Stg_CreatePlayerShotA1", l_Stg_CreatePlayerShotA1},
   {"Stg_PatternShot_Create", l_Stg_PatternShot_Create},
   {"Stg_PatternShot_Clone", l_Stg_PatternShot_Clone},
@@ -4711,33 +4584,168 @@ const NativeEntry INTEROP_NATIVES[] = {
   {"Stg_Laser_GetIntersectionWidth", l_Stg_Laser_GetIntersectionWidth},
   {"Stg_SetShotDeleteEventEnable", l_Stg_SetShotDeleteEventEnable},
   {"Stg_SetShotTextureFilter", l_Stg_SetShotTextureFilter},
-  {"Stg_SetItemTextureFilter", l_Stg_SetItemTextureFilter},
   {"Stg_GetShotDataInfo", l_Stg_GetShotDataInfo},
   {"Stg_GetShotDataCircles", l_Stg_GetShotDataCircles},
+  {"Stg_CreatePlayer", l_Stg_CreatePlayer},
+  {"Stg_Sprite_SetSourceRect", l_Stg_Sprite_SetSourceRect},
+  {"Stg_Sprite_SetDestRect", l_Stg_Sprite_SetDestRect},
+  {"Stg_Player_GetLife", l_Stg_Player_GetLife},
+  {"Stg_Player_SetLife", l_Stg_Player_SetLife},
+  {"Stg_Player_GetSpell", l_Stg_Player_GetSpell},
+  {"Stg_Player_SetSpell", l_Stg_Player_SetSpell},
+  {"Stg_Player_GetPower", l_Stg_Player_GetPower},
+  {"Stg_Player_SetPower", l_Stg_Player_SetPower},
+  {"Stg_Player_GetInvincibilityFrame", l_Stg_Player_GetInvincibilityFrame},
+  {"Stg_Player_EndSpell", l_Stg_Player_EndSpell},
+  {"Stg_Spell_Create", l_Stg_Spell_Create},
+  {"Stg_Spell_SetDamage", l_Stg_Spell_SetDamage},
+  {"Stg_Spell_SetEraseShot", l_Stg_Spell_SetEraseShot},
+  {"Stg_Spell_SetIntersectionCircle", l_Stg_Spell_SetIntersectionCircle},
+  {"Stg_Spell_SetIntersectionRect", l_Stg_Spell_SetIntersectionRect},
+  {"Stg_Spell_SetIntersectionCapsule", l_Stg_Spell_SetIntersectionCapsule},
+  {"Stg_GetEnemyIntersectionPosition", l_Stg_GetEnemyIntersectionPosition},
+  {"Stg_GetEnemyIntersectionPositions", l_Stg_GetEnemyIntersectionPositions},
+  {"Stg_SetWorldShake", l_Stg_SetWorldShake},
+  {"Stg_SetHitboxDisplay", l_Stg_SetHitboxDisplay},
+  {"Stg_GetHitboxDisplay", l_Stg_GetHitboxDisplay},
+  {"Stg_SetPaused", l_Stg_SetPaused},
+  {"Stg_GetPaused", l_Stg_GetPaused},
+  {"Stg_Player_GetState", l_Stg_Player_GetState},
+  {"Stg_Player_Continue", l_Stg_Player_Continue},
+  {"Stg_Player_SetInvincibilityFrame", l_Stg_Player_SetInvincibilityFrame},
+  {"Stg_CreateEnemy", l_Stg_CreateEnemy},
+  {"Stg_Enemy_AddColliderCircle", l_Stg_Enemy_AddColliderCircle},
+  {"Stg_Enemy_AddColliderRect", l_Stg_Enemy_AddColliderRect},
+  {"Stg_Enemy_AddColliderCapsule", l_Stg_Enemy_AddColliderCapsule},
+  {"Stg_Enemy_ClearColliders", l_Stg_Enemy_ClearColliders},
+  {"Stg_Enemy_GetLife", l_Stg_Enemy_GetLife},
+  {"Stg_Enemy_SetLife", l_Stg_Enemy_SetLife},
+  {"Stg_Enemy_AddLife", l_Stg_Enemy_AddLife},
+  {"Stg_Enemy_GetLifeDelta", l_Stg_Enemy_GetLifeDelta},
+  {"Stg_Enemy_SetAutoDelete", l_Stg_Enemy_SetAutoDelete},
+  {"Stg_GetPlayerObjectID", l_Stg_GetPlayerObjectID},
+  {"Stg_GetStgFrame", l_Stg_GetStgFrame},
+  {"Stg_SetStgFrame", l_Stg_SetStgFrame},
+  {"Stg_ResetStage", l_Stg_ResetStage},
+  {"Stg_Rand_GetSeed", l_Stg_Rand_GetSeed},
+  {"Stg_Rand_SetSeed", l_Stg_Rand_SetSeed},
+  {"Stg_Rand", l_Stg_Rand},
+  {"Stg_RandInt", l_Stg_RandInt},
+  {"Stg_Enemy_SetDamageRate", l_Stg_Enemy_SetDamageRate},
+  {"Stg_Info_GetScore", l_Stg_Info_GetScore},
+  {"Stg_Info_SetScore", l_Stg_Info_SetScore},
+  {"Stg_Info_AddScore", l_Stg_Info_AddScore},
+  {"Stg_Info_GetGraze", l_Stg_Info_GetGraze},
+  {"Stg_Info_SetGraze", l_Stg_Info_SetGraze},
+  {"Stg_Info_AddGraze", l_Stg_Info_AddGraze},
+  {"Stg_Info_GetPoint", l_Stg_Info_GetPoint},
+  {"Stg_Info_SetPoint", l_Stg_Info_SetPoint},
+  {"Stg_Info_AddPoint", l_Stg_Info_AddPoint},
+  {"Stg_Player_AddIntersectionCircle", l_Stg_Player_AddIntersectionCircle},
+  {"Stg_Player_ClearIntersection", l_Stg_Player_ClearIntersection},
+  {"Stg_Player_SetRebirthFrame", l_Stg_Player_SetRebirthFrame},
+  {"Stg_Player_GetRebirthFrame", l_Stg_Player_GetRebirthFrame},
+  {"Stg_Player_SetItemCollectY", l_Stg_Player_SetItemCollectY},
+  {"Stg_GetStageFrame", l_Stg_GetStageFrame},
+  {"Stg_Player_SetClip", l_Stg_Player_SetClip},
+  {"Stg_Player_SetRebirthLossFrame", l_Stg_Player_SetRebirthLossFrame},
+  {"Stg_Col_IsIntersected", l_Stg_Col_IsIntersected},
+  {"Stg_Col_GetIntersectedCount", l_Stg_Col_GetIntersectedCount},
+  {"Stg_Col_GetIntersectedEnemies", l_Stg_Col_GetIntersectedEnemies},
+  {"Stg_Col_GetIntersectedShots", l_Stg_Col_GetIntersectedShots},
+  {"Stg_Col_AreIntersecting", l_Stg_Col_AreIntersecting},
+  {"Stg_Player_SetSpeed", l_Stg_Player_SetSpeed},
+  {"Stg_Player_SetForbidShot", l_Stg_Player_SetForbidShot},
+  {"Stg_Player_SetForbidSpell", l_Stg_Player_SetForbidSpell},
+  {"Stg_Player_IsPermitShot", l_Stg_Player_IsPermitShot},
+  {"Stg_Player_IsPermitSpell", l_Stg_Player_IsPermitSpell},
+  {"Stg_Player_IsWaitLastSpell", l_Stg_Player_IsWaitLastSpell},
+  {"Stg_Player_IsSpellActive", l_Stg_Player_IsSpellActive},
+  {"Stg_Player_CallSpell", l_Stg_Player_CallSpell},
+  {"Stg_Player_SetItemScope", l_Stg_Player_SetItemScope},
+  {"Stg_Player_SetInvincibleGraze", l_Stg_Player_SetInvincibleGraze},
+  {"Stg_Player_SetEraseShotOnHit", l_Stg_Player_SetEraseShotOnHit},
+  {"Stg_Player_SetStateEndEnable", l_Stg_Player_SetStateEndEnable},
+  {"Stg_Player_SetShootdownEventEnable", l_Stg_Player_SetShootdownEventEnable},
+  {"Stg_Player_SetRebirthPosition", l_Stg_Player_SetRebirthPosition},
+  {"Stg_Player_Kill", l_Stg_Player_Kill},
+  {"Stg_Player_SetDownStateFrame", l_Stg_Player_SetDownStateFrame},
+  {"Stg_Player_GetItemCollectY", l_Stg_Player_GetItemCollectY},
+  {"Stg_Player_GetSpeed", l_Stg_Player_GetSpeed},
+  {"Stg_Player_GetClip", l_Stg_Player_GetClip},
+  {"Stg_SetEnemyAutoDeleteClip", l_Stg_SetEnemyAutoDeleteClip},
+  {"Stg_GetAllEnemyId", l_Stg_GetAllEnemyId},
+  {"Stg_Enemy_SetDeleteFrame", l_Stg_Enemy_SetDeleteFrame},
+  {"Stg_Enemy_SetMaximumDamage", l_Stg_Enemy_SetMaximumDamage},
+  {"Stg_Enemy_AddLifeEx", l_Stg_Enemy_AddLifeEx},
+  {"Stg_Enemy_SetDamageRateByShotData", l_Stg_Enemy_SetDamageRateByShotData},
+  {"Stg_Enemy_SetIntersectionPositionFetching", l_Stg_Enemy_SetIntersectionPositionFetching},
   {"Stg_Enemy_GetHitPositions", l_Stg_Enemy_GetHitPositions},
   {"Stg_Enemy_GetDamageRateShot", l_Stg_Enemy_GetDamageRateShot},
   {"Stg_Enemy_GetDamageRateSpell", l_Stg_Enemy_GetDamageRateSpell},
   {"Stg_Enemy_GetShotHitCount", l_Stg_Enemy_GetShotHitCount},
-  {"Stg_Item_SetImageId", l_Stg_Item_SetImageId},
-  {"Stg_Item_GetImageId", l_Stg_Item_GetImageId},
-  {"Stg_Item_SetMoveType", l_Stg_Item_SetMoveType},
-  {"Stg_Item_GetMoveType", l_Stg_Item_GetMoveType},
-  {"Stg_Item_SetAutoCollectFlags", l_Stg_Item_SetAutoCollectFlags},
-  {"Stg_Item_SetIntersectionRadius", l_Stg_Item_SetIntersectionRadius},
-  {"Stg_Item_SetIntersectionEnable", l_Stg_Item_SetIntersectionEnable},
-  {"Stg_Item_GetIntersectionEnable", l_Stg_Item_GetIntersectionEnable},
-  {"Stg_Item_SetMoveToPlayer", l_Stg_Item_SetMoveToPlayer},
-  {"Stg_Item_IsMoveToPlayer", l_Stg_Item_IsMoveToPlayer},
-  {"Stg_Item_Collect", l_Stg_Item_Collect},
-  {"Stg_Item_SetAutoDelete", l_Stg_Item_SetAutoDelete},
-  {"Stg_Item_SetDefaultCollectMovement", l_Stg_Item_SetDefaultCollectMovement},
-  {"Stg_Item_SetPositionRounding", l_Stg_Item_SetPositionRounding},
-  {"Stg_Object_SetShader", l_Stg_Object_SetShader},
-  {"Stg_Object_ResetShader", l_Stg_Object_ResetShader},
-  {"Stg_Object_SetMaterial", l_Stg_Object_SetMaterial},
+  {"Stg_DrainEvents", l_Stg_DrainEvents},
+  {"Dnh_System_GetTimeMilliseconds", l_Dnh_System_GetTimeMilliseconds},
+  {"Dnh_System_GetTimeNanoseconds", l_Dnh_System_GetTimeNanoseconds},
+  {"Dnh_System_SetUnfocusedProcessing", l_Dnh_System_SetUnfocusedProcessing},
+  {"Dnh_System_CopyGameName", l_Dnh_System_CopyGameName},
+  {"Dnh_System_GetArgumentLength", l_Dnh_System_GetArgumentLength},
+  {"Dnh_System_CopyArgument", l_Dnh_System_CopyArgument},
+  {"Dnh_Input_GetKeyState", l_Dnh_Input_GetKeyState},
+  {"Dnh_Input_GetMouseState", l_Dnh_Input_GetMouseState},
+  {"Dnh_Input_GetMouseX", l_Dnh_Input_GetMouseX},
+  {"Dnh_Input_GetMouseY", l_Dnh_Input_GetMouseY},
+  {"Dnh_Input_GetMouseMoveZ", l_Dnh_Input_GetMouseMoveZ},
+  {"Dnh_Input_SetVirtualKeyState", l_Dnh_Input_SetVirtualKeyState},
+  {"Dnh_Input_GetVirtualKeyMapping", l_Dnh_Input_GetVirtualKeyMapping},
+  {"Dnh_Input_AddVirtualKey", l_Dnh_Input_AddVirtualKey},
+  {"Dnh_Input_AddReplayTargetVirtualKey", l_Dnh_Input_AddReplayTargetVirtualKey},
+  {"Dnh_Input_SetSkipModeKey", l_Dnh_Input_SetSkipModeKey},
+  {"Dnh_SetSceneResult", l_Dnh_SetSceneResult},
+  {"Dnh_Script_Log", l_Dnh_Script_Log},
+  {"Dnh_Script_ShowError", l_Dnh_Script_ShowError},
+  {"Stg_Input_GetVirtualKeyState", l_Stg_Input_GetVirtualKeyState},
+  {"Stg_Replay_Start", l_Stg_Replay_Start},
+  {"Stg_Replay_GetFrameCount", l_Stg_Replay_GetFrameCount},
+  {"Stg_Replay_CopyFrames", l_Stg_Replay_CopyFrames},
+  {"Stg_Replay_IsExhausted", l_Stg_Replay_IsExhausted},
+  {"Stg_Replay_ProgramRecordLength", l_Stg_Replay_ProgramRecordLength},
+  {"Stg_Replay_CopyProgramRecord", l_Stg_Replay_CopyProgramRecord},
+  {"Stg_Replay_CheckPrograms", l_Stg_Replay_CheckPrograms},
+  {"Stg_SetSlowSkip", l_Stg_SetSlowSkip},
+  {"Stg_GetCurrentFps", l_Stg_GetCurrentFps},
+  {"Stg_GetCurrentRenderFps", l_Stg_GetCurrentRenderFps},
+  {"Stg_IsFastMode", l_Stg_IsFastMode},
   {"Stg_GetLastFrameUpdateMs", l_Stg_GetLastFrameUpdateMs},
   {"Stg_GetLastFrameRenderMs", l_Stg_GetLastFrameRenderMs},
-  {"Stg_DrainEvents", l_Stg_DrainEvents},
+  {"Dnh_Font_Load", l_Dnh_Font_Load},
+  {"Dnh_Text_Create", l_Dnh_Text_Create},
+  {"Dnh_Text_SetText", l_Dnh_Text_SetText},
+  {"Dnh_Text_SetFontSize", l_Dnh_Text_SetFontSize},
+  {"Dnh_Text_SetFontFamily", l_Dnh_Text_SetFontFamily},
+  {"Dnh_Text_SetFontBold", l_Dnh_Text_SetFontBold},
+  {"Dnh_Text_SetFontItalic", l_Dnh_Text_SetFontItalic},
+  {"Dnh_Text_SetFontUnderline", l_Dnh_Text_SetFontUnderline},
+  {"Dnh_Text_SetFontColorTop", l_Dnh_Text_SetFontColorTop},
+  {"Dnh_Text_SetFontColorBottom", l_Dnh_Text_SetFontColorBottom},
+  {"Dnh_Text_SetFontBorderWidth", l_Dnh_Text_SetFontBorderWidth},
+  {"Dnh_Text_SetFontBorderType", l_Dnh_Text_SetFontBorderType},
+  {"Dnh_Text_SetFontBorderColor", l_Dnh_Text_SetFontBorderColor},
+  {"Dnh_Text_SetMaxWidth", l_Dnh_Text_SetMaxWidth},
+  {"Dnh_Text_SetMaxHeight", l_Dnh_Text_SetMaxHeight},
+  {"Dnh_Text_SetLinePitch", l_Dnh_Text_SetLinePitch},
+  {"Dnh_Text_SetSidePitch", l_Dnh_Text_SetSidePitch},
+  {"Dnh_Text_SetFixedWidth", l_Dnh_Text_SetFixedWidth},
+  {"Dnh_Text_SetHorizontalAlignment", l_Dnh_Text_SetHorizontalAlignment},
+  {"Dnh_Text_SetVerticalAlignment", l_Dnh_Text_SetVerticalAlignment},
+  {"Dnh_Text_SetSyntacticAnalysis", l_Dnh_Text_SetSyntacticAnalysis},
+  {"Dnh_Text_SetVertexColor", l_Dnh_Text_SetVertexColor},
+  {"Dnh_Text_SetTransCenter", l_Dnh_Text_SetTransCenter},
+  {"Dnh_Text_SetAutoTransCenter", l_Dnh_Text_SetAutoTransCenter},
+  {"Dnh_Text_GetLineCount", l_Dnh_Text_GetLineCount},
+  {"Dnh_Text_GetLineLength", l_Dnh_Text_GetLineLength},
+  {"Dnh_Text_GetTotalWidth", l_Dnh_Text_GetTotalWidth},
+  {"Dnh_Text_GetTotalHeight", l_Dnh_Text_GetTotalHeight},
 };
 } // namespace
 

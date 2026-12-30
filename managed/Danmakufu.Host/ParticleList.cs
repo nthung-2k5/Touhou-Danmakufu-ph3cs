@@ -9,7 +9,7 @@ namespace Danmakufu.Host;
 /// scale/angle. Unlike <see cref="PrimitiveBase"/>, ParticleList2D and ParticleList3D (Graphics/
 /// RenderObject.hpp) are unrelated concrete classes with no common base sharing method
 /// signatures, so the native side discriminates with an explicit is3D flag rather than virtual
-/// dispatch - see GcLib/DxScriptInterop.hpp's Dnh_ParticleList_* comment.
+/// dispatch - see PrimitiveInterop.hpp's Dnh_ParticleList_* comment.
 /// </summary>
 public abstract partial class ParticleListBase : QuadObject
 {

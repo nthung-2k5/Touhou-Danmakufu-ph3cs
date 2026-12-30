@@ -10,7 +10,7 @@ public abstract class ParticleListBase : QuadObject
 
 **Abstract class** · base [`QuadObject`](quadobject.md) · derived [`ParticleList2D`](particlelist2d.md), [`ParticleList3D`](particlelist3d.md)
 
-Shared base for [`ParticleList2D`](particlelist2d.md)/[`ParticleList3D`](particlelist3d.md) (`ObjParticleList`) - a hardware-instanced quad drawn `InstanceCount` times with per-instance color/position/ scale/angle. Unlike [`PrimitiveBase`](primitivebase.md), ParticleList2D and ParticleList3D (Graphics/ RenderObject.hpp) are unrelated concrete classes with no common base sharing method signatures, so the native side discriminates with an explicit is3D flag rather than virtual dispatch - see GcLib/DxScriptInterop.hpp's Dnh_ParticleList_\* comment.
+Shared base for [`ParticleList2D`](particlelist2d.md)/[`ParticleList3D`](particlelist3d.md) (`ObjParticleList`) - a hardware-instanced quad drawn `InstanceCount` times with per-instance color/position/ scale/angle. Unlike [`PrimitiveBase`](primitivebase.md), ParticleList2D and ParticleList3D (Graphics/ RenderObject.hpp) are unrelated concrete classes with no common base sharing method signatures, so the native side discriminates with an explicit is3D flag rather than virtual dispatch - see PrimitiveInterop.hpp's Dnh_ParticleList_\* comment.
 
 ## Constructors
 

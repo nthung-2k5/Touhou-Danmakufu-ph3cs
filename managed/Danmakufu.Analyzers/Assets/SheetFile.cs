@@ -275,7 +275,7 @@ internal sealed record SheetFile(
                 return null;
             }
 
-            // An item sheet may give the built-in items (Stage/Item.hpp, isBuiltInItem) another look
+            // An item sheet may give the built-in items (Stage/ItemKind.hpp, isBuiltInItem) another look
             if (id >= 0 || !isShot && id is >= -65536 and <= -65527 and not -65528) return id;
             _missing.Add(new SheetMissingId(where, block.Line));
             return null;

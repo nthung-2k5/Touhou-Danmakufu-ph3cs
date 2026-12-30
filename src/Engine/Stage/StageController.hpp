@@ -22,7 +22,7 @@ class StageInfo;
 // StageController
 //	One running stage: the object manager and the enemy/shot/item/intersection managers around it, plus the numbers a
 //	stage keeps (score, graze, point, the random generator, the stage frame). Scripts drive it through the stage
-//	interop (StgInterop.hpp) and hear back through the event queue (Events.hpp); nothing in here knows about scripts.
+//	interop (Scripting/Interop) and hear back through the event queue (Events.hpp); nothing in here knows about scripts.
 //*******************************************************************
 class StageController {
 private:

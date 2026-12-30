@@ -196,7 +196,7 @@ public:
 //	absolute positions, SetRenderState() is overridden to skip the generic position_/angle_/
 //	scale_/relativeMatrix transform sync entirely (it would double-apply on top of what's
 //	already baked into the points) - mirrors stage::CurveLaserObject's identical precedent
-//	(Stage/Shot.cpp).
+//	(Stage/Shot/CurveLaser.cpp).
 //****************************************************************************
 class TrajectoryObject3D : public PrimitiveObject {
 protected:

@@ -3,7 +3,6 @@
 #include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
 #include "Core/Path.hpp"
-#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Input/Input.hpp"
 #include "Scripting/ScriptHost.hpp"
 #include "Stage/StageController.hpp"

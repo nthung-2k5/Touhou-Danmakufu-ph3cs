@@ -30,8 +30,8 @@ The example is a real one: whether a bomb leaves a shot alone.
 
 ## Declare it in an interop header
 
-1. Choose the header in `src/Engine/Scripting/Interop/`: `StgInterop.hpp` for the stage, `DxScriptInterop.hpp` for drawing and files, `AudioInterop.hpp` for
-   sound. Declare the function, with its comment *before* it:
+1. Choose the header in `src/Engine/Scripting/Interop/`: each holds one subject (`ShotInterop.hpp`, `ObjectInterop.hpp`,
+   `GraphicsInterop.hpp`, `AudioInterop.hpp`, ...). Declare the function, with its comment *before* it:
 
     ```cpp
     // ObjShot_SetSpellResist: a bomb does not clear the shot.
@@ -42,7 +42,7 @@ The example is a real one: whether a bomb leaves a shot alone.
 
     ```cpp
     void Stg_Shot_SetSpellResist(const int32_t handle, const int32_t enable) {
-      if (StgShotObject *shot = getStgShot(handle)) shot->SetSpellResist(enable != 0);
+      if (ShotObject *shot = getStgShot(handle)) shot->SetSpellResist(enable != 0);
     }
     ```
 

@@ -128,7 +128,7 @@ public:
   // base script::DrawableObject::SetX/SetY take `float`, a `double` parameter doesn't actually
   // override them (no `override` keyword means this silently compiled anyway, as an unrelated
   // hiding declaration). Calling SetX/SetY through a script::DrawableObject* (as the interop layer
-  // does, Scripting/Interop/StgInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
+  // does, Scripting/Interop/MovementInterop.cpp's Stg_Object_SetX/SetY) would then only reach the base's
   // position_ (render position) and never update position (movement position), desyncing the two
   // the moment _Move() next ran. Retyped to `float` + `override` so both stay in sync regardless
   // of which pointer type the call comes through.

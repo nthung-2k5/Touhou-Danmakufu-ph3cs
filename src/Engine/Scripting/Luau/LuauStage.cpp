@@ -7,8 +7,11 @@
 #include "Main/Application.hpp"
 #include "ScriptCore/ReplayFile.hpp"
 #include "ScriptLuau/LuauCatalog.hpp"
-#include "Scripting/Interop/DxScriptInterop.hpp"
-#include "Scripting/Interop/StgInterop.hpp"
+#include "Scripting/Interop/GraphicsInterop.hpp"
+#include "Scripting/Interop/SystemInterop.hpp"
+#include "Scripting/Interop/StageInterop.hpp"
+#include "Scripting/Interop/ShotInterop.hpp"
+#include "Scripting/Interop/MovementInterop.hpp"
 #include "Stage/Events.hpp"
 #include "Stage/ProgramRunner.hpp"
 

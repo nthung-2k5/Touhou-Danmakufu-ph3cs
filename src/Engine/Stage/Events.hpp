@@ -5,7 +5,7 @@ namespace danmakufu::stage {
 // Event / EventQueue
 //	What the stage tells the scripts about: a shot of the player hit something, the player grazed, an item was picked
 //	up ... The gameplay code pushes plain records here while it runs; the managed host drains the queue once per frame
-//	(Stg_DrainEvents, Scripting/Interop/StgInterop.hpp) and turns them into calls on the running script and player.
+//	(Stg_DrainEvents, Scripting/Interop/StageInterop.hpp) and turns them into calls on the running script and player.
 //
 //	The layout is part of the interop contract: the Luau bindings read it field for field (tools/gen_bindings.py, Event).
 //****************************************************************************

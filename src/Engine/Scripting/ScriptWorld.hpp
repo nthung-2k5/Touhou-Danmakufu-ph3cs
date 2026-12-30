@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Scripting/Interop/AudioInterop.hpp"
-#include "Scripting/Interop/DxScriptInterop.hpp"
+#include "Scripting/Interop/ObjectInterop.hpp"
 #include "Stage/StageWorld.hpp"
 #include "Stage/ProgramRunner.hpp"
 

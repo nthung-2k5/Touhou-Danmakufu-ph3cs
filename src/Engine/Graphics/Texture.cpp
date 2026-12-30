@@ -258,7 +258,7 @@ Rc<Texture>
 TextureManager::createAnonymousFromPixels(String debugName, const u32 width, const u32 height, Vec<u8> pixels) {
   // Deliberately bypasses getOrCreate()/the name->asset cache: callers with a
   // high-cardinality or one-shot name (e.g. one texture per rendered glyph, see
-  // Text/Text.cpp) would otherwise grow mCache by one dead entry per call, since
+  // Text/GlyphAtlas.cpp) would otherwise grow mCache by one dead entry per call, since
   // nothing else ever looks the name back up. The caller is the only owner.
   Rc<Texture> asset = std::make_shared<Texture>(MOVE(debugName));
   Texture::PixelLoader loader(asset, width, height, MOVE(pixels));

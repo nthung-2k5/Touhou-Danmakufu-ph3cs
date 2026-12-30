@@ -14,7 +14,6 @@
 #include "Assets/AssetRegistry.hpp"
 #include "Scripting/ScriptWorld.hpp"
 #include "Core/Log.hpp"
-#include "Scripting/Interop/DxScriptInterop.hpp"
 #include "Text/GlyphAtlas.hpp"
 #include "Graphics/FrameRenderer.hpp"
 #include "Graphics/RenderObject.hpp"
