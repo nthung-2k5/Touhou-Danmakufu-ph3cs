@@ -60,6 +60,8 @@ The version is in `managed/Danmakufu.Version.props`. It is the version of the AP
 
 > **A break needs a new major version.** With the old number the engine would accept the script, which then fails in the middle of a stage with a missing method.
 
+The change of the namespace on 2026-12-30 was an exception: it kept 1.0.0, because the engine was not stable yet. The script catalog recognises such a script instead.
+
 1. Change `DanmakufuApiVersion`.
 2. Change the same number in the template: `managed/Templates/danmakufu-script`, the `Sdk` attribute of its `.csproj`. A test compares the two.
 

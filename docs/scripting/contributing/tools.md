@@ -34,7 +34,7 @@ python -I tools/gen_bindings.py
 | --- | --- |
 | `src/Engine/Scripting/Interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Host/Native.g.cs`, `game/types/native.d.luau` |
 | `game/script/stdlib/bullets/ds.lua` | `game/types/std/bullets/ds.luau` |
-| `game/types/std/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
+| `game/types/std/**/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
 
 The test `interop_bindings` runs it with `--check`.
 
@@ -47,6 +47,16 @@ python tools/convert_sheet.py path/to/a/game
 ```
 
 See [Convert a ph3 sheet](../reference/shot-item-sheets.md#convert-a-ph3-sheet). The test `convert_sheet` covers it.
+
+## migrate_api.py
+
+Changes scripts from before 2026-12-30 to the API's new names. Needs Python 3 and nothing else.
+
+```powershell
+python tools/migrate_api.py path/to/a/game
+```
+
+It lists the changes; `--write` makes them. See [Update scripts](../guides/update-scripts.md). The test `migrate_api` covers it.
 
 ## LuauTypesCheck
 

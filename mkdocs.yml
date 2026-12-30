@@ -44,6 +44,7 @@ nav:
       - Luau, set up an editor: luau/editor-setup.md
       - Port a .dnh script: porting-from-dnh.md
       - Sample scripts: reference/samples.md
+      - Update older scripts: guides/update-scripts.md
   - Concepts:
       - Scripts, tasks and frames: concepts/tasks-and-frames.md
       - What happens in one frame: concepts/frame-lifecycle.md

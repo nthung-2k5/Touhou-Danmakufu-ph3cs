@@ -272,6 +272,12 @@ add_test(
   COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/tools/convert_sheet_test.py"
 )
 
+# The script that changes older scripts to the API's names of 2026-12-30 (tools/migrate_api.py)
+add_test(
+  NAME migrate_api
+  COMMAND "${Python_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/tools/migrate_api_test.py"
+)
+
 # The editor support for Luau scripts (game/types): definition files for the engine's globals and typed stubs of the standard library.
 # LuauTypesCheck type-checks scripts against them the way luau-lsp does, so the declarations cannot drift from the real library:
 # the sample scripts of the game folder must check cleanly (nonstrict, as a script written without annotations would).
