@@ -19,7 +19,8 @@ function Item.fromHandle(handle) return StgObject.wrap(Item, handle) end
 
 Item.Type = Enums.ItemType
 
--- LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded.
+-- LoadItemData: loads an item data sheet (#UserItemData format); call it once before items refer to its ids. True if it loaded. A
+-- block with the number of an Enums.ItemType gives that built-in item another look and other rules, for this stage.
 function Item.loadData(path) return native.Stg_LoadItemData(path) ~= 0 end
 
 -- CreateItemA1: a built-in item (an Enums.ItemType) at (x, y) worth `score` points, moving as items do by default. Nil if the item

@@ -86,10 +86,10 @@ public sealed partial class Item : StgObject
 
     internal static Item FromHandle(int handle) => new(handle);
 
-    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#UserItemData</c> format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.</summary>
+    /// <summary>LoadItemData: loads an item data sheet (the classic <c>#UserItemData</c> format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from. A block with the number of an <see cref="ItemType"/> gives that built-in item another look and other rules, for this stage. False if it could not be read.</summary>
     public static bool LoadItemData(string path) => Stg_LoadItemData(path) != 0;
 
-    /// <summary>CreateItemA1: makes a built-in item worth <paramref name="score"/> at (<paramref name="x"/>, <paramref name="y"/>); null at the item cap. <see cref="ItemType.Bonus"/> and <see cref="ItemType.ScoreText"/> come out as plain custom items: use <see cref="CreateScore"/> for a score number.</summary>
+    /// <summary>CreateItemA1: makes a built-in item worth <paramref name="score"/> at (<paramref name="x"/>, <paramref name="y"/>); null at the item cap. Use <see cref="CreateScore"/> for a score number: <see cref="ItemType.ScoreText"/> comes out as an item without a picture.</summary>
     public static Item? CreateA1(ItemType type, float x, float y, long score)
     {
         int handle = Stg_CreateItemA1((int)type, x, y, score);
@@ -219,11 +219,10 @@ public sealed partial class Item : StgObject
     public static void SetTextureFilter(TextureFilter min, TextureFilter mag) => Stg_SetItemTextureFilter((int)min, (int)mag);
 
     /// <summary>
-    /// An item scales evenly: <paramref name="y"/> is ignored in favour of <paramref name="x"/>. Custom items only: the built-in
-    /// kinds are always drawn the same way.
+    /// An item scales evenly: <paramref name="y"/> is ignored in favour of <paramref name="x"/>.
     /// </summary>
     public override void SetScale(float x, float y) => Stg_Item_SetScale(Handle, x);
 
-    /// <summary>Spins the item's picture about its own centre, in degrees. Custom items only.</summary>
+    /// <summary>Spins the item's picture about its own centre, in degrees.</summary>
     public override void SetAngleZ(float degrees) => Stg_Item_SetAngleZ(Handle, degrees);
 }

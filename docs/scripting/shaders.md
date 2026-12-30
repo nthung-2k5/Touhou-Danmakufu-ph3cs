@@ -70,7 +70,8 @@ sprite:setShader(script.directory() .. "wave.gdshader")
 sprite:resetShader()                                     -- back to normal
 ```
 
-It works on everything a script draws, and on shots, custom items, enemies and the player. Built-in items cannot have one.
+It works on everything a script draws, and on shots, items, enemies and the player. The numbers that float up when an item is
+picked up cannot have one.
 
 If the shader has a mistake, the object is drawn as before, and the log says what is wrong. In a message such as `0(12) : error`, 12 is the line in your file.
 

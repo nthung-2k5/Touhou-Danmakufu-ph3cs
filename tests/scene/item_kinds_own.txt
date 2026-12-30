@@ -1,0 +1,7 @@
+#UserItemData
+// A sheet that gives a built-in item (-65529, PointSmall) another look and other rules
+
+item_image = "./transparent_opaque.png"
+
+ItemData { id = -65529 rect = (0, 0, 8, 8) scale = 2 score_text = false }
+ItemData { id = -5 rect = (0, 0, 8, 8) }

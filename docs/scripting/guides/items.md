@@ -46,7 +46,8 @@ Item.create(Enums.ItemType.OneUp, enemy.x, enemy.y, 0)
 
 - At the cap of 10000 items, the call returns null / nil.
 - For a number that floats up and fades, use `Item.CreateScore(1000, x, y)` / `Item.createScoreText(1000, x, y)`.
-- **Built-in items always look the same.** Only their visibility can be changed. For your own look, make a custom item.
+- A single item can be scaled, turned, coloured and given a shader like any other object. To change how every item of a kind looks and what it
+  is worth, [write its block in a sheet of your own](../reference/shot-item-sheets.md#built-in-items).
 - Shots cleared "into items" leave the engine's own bonus items, which are worth score. To make your own, call `Stage.SetDefaultBonusItems(false)` /
   `Stage.setDefaultBonusItems(false)` and drop them from `Events.ShotDeleted`.
 

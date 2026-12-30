@@ -215,7 +215,8 @@ internal sealed record SheetFile(
             }
             _at++; // the }
 
-            if (id is not >= 0)
+            // An item sheet may give the built-in items (Stg/StgItem.hpp, isBuiltInItem) another look
+            if (id is not >= 0 && (isShot || id is not (>= -65536 and <= -65527 and not -65528)))
             {
                 if (name is not null) _missing.Add(new SheetMissingId(name, nameLine));
                 return;

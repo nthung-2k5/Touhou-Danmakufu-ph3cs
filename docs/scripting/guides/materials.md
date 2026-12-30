@@ -61,7 +61,7 @@ sprite:resetShader()                         -- takes it off again
 
 If the shader cannot be used, you get null / nil. The log says why.
 
-A material works on everything a shader works on: drawn objects, shots, custom items, enemies and the player.
+A material works on everything a shader works on: drawn objects, shots, items, enemies and the player.
 
 ## Set values and colours
 

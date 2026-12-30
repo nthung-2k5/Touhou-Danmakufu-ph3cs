@@ -760,15 +760,7 @@ void StgShotObject::_NotifyShotDeleted(TypeDelete type, double x, double y, bool
     .y = static_cast<float>(y),
   });
 
-  StgItemManager *itemManager = stageController_->GetItemManager();
-  if (!bMakeItem || type != TypeDelete::Item || !itemManager->useDefaultBonusItem) return;
-  if (itemManager->GetItemCount() >= StgItemManager::ITEM_MAX) return;
-
-  Rc<StgItemObject> obj(new StgItemObject_Bonus(stageController_));
-  if (stageController_->GetMainObjectManager()->AddObject(obj) != ID_INVALID) {
-    itemManager->AddItem(obj);
-    obj->position = {x, y};
-  }
+  if (bMakeItem && type == TypeDelete::Item) stageController_->GetItemManager()->DropBonusItem(x, y);
 }
 
 void StgShotObject::_DeleteInAutoClip() {

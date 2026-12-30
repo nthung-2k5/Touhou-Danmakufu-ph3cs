@@ -115,6 +115,22 @@ ShotData {
 The keys from `scale` on are this engine's own (`out` is ph3's). The type of a custom item (power, point) is not in the sheet: tell them apart
 by `id`.
 
+### Built-in items
+
+The built-in items are such a sheet themselves: `resource/stg/DefaultItems.txt` in the engine's folder. A block with one of their numbers in your
+own sheet replaces theirs for the stage that loads it. Copy the block from that file and change what you want; `item_image` is then your
+sheet's.
+
+| `id` | Item | `id` | Item |
+| --- | --- | --- | --- |
+| -65536 | `OneUp` | -65531 | `PowerSmall` |
+| -65535 | `OneUpSmall` | -65530 | `Point` |
+| -65534 | `Spell` | -65529 | `PointSmall` |
+| -65533 | `SpellSmall` | -65527 | `Bonus` |
+| -65532 | `Power` | | |
+
+Blocks with any other negative number are skipped.
+
 ## Errors
 
 - A sheet that cannot be read is logged with the line it stopped at, and the call returns `false`.

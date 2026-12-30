@@ -71,11 +71,9 @@ end
 
 local TARGET = "item_check"
 
--- What the items' layer shows in the box of 40 x 40 pixels around (x, y) of the playfield: the drawn part's width and height, its top
+-- What the target holds of the box of 40 x 40 pixels around (x, y) of the playfield: the drawn part's width and height, its top
 -- edge in the playfield, and the sums of its red, green and blue
-local function look(x, y)
-  RenderTexture.render(TARGET, "items", true)
-  frames(2)
+local function seenAt(x, y)
   local frame = Stage.frame()
   local left, top = frame.x + x - 20, frame.y + math.max(y - 20, 0)
   local rect = { left = left, top = top, right = left + 40, bottom = top + 40 }
@@ -97,6 +95,13 @@ local function look(x, y)
     end
   end
   return { width = x1 - x0 + 1, height = y1 - y0 + 1, top = y0 + top - frame.y, red = red, green = green, blue = blue }
+end
+
+-- The same of what the items' layer shows now
+local function look(x, y)
+  RenderTexture.render(TARGET, "items", true)
+  frames(2)
+  return seenAt(x, y)
 end
 
 local function hue(seen)
@@ -341,6 +346,43 @@ local function checkSheetKeys(player)
   end
 end
 
+-- The built-in items are sheet items too: they take what a script gives them, and a sheet may give them another look
+local function checkBuiltInAsSheet(player)
+  local big = still(Type.Point, 100, 100)
+  big:setScale(2)
+  check("a built-in item can be scaled", math.abs(look(100, 100).width - 30) <= 1, true)
+  big:setScale(1)
+  big:setColor(0, 0, 255)
+  check("and coloured", look(100, 100).red, 0)
+  check("and given a shader", big:setShader("builtin:sprite2d"), true)
+  big.alpha = 0
+  check("and faded", hue(look(100, 100)), "nothing")
+  clear()
+  check("a score number takes no shader", (Item.createScoreText(1, 100, 100) :: any):setShader("builtin:sprite2d"), false)
+  clear()
+
+  local item = still(Type.PointSmall, 100, 100)
+  item.imageId = 1
+  check("a built-in item keeps its picture", item.imageId, Type.PointSmall)
+  clear()
+
+  check("a sheet with a built-in item is loaded", Item.loadData(script.directory() .. "item_kinds_own.txt"), true)
+  still(Type.PointSmall, 100, 100)
+  check("a built-in item with a look of the script's", look(100, 100).width, 16)
+  clear()
+  take()
+  local score = Stage.getScore()
+  Item.create(Type.PointSmall, player.x, player.y, 60)
+  yield()
+  check("and rules of the script's", countOf(Type.ScoreText), 0)
+  check("it still adds its score", Stage.getScore() - score, 60)
+  check("and says what it is", take(), "get:" .. Type.PointSmall)
+  clear()
+  still(Type.Point, 100, 100)
+  check("the others stay", math.abs(look(100, 100).width - 15) <= 1, true)
+  clear()
+end
+
 local function bullets(count)
   for i = 1, count do
     Shot.fireOne(60 + i * 20, 60, { style = DS.BALL_M_RED, motion = Motion.linear { speed = 0, angle = 90 } })
@@ -353,6 +395,19 @@ local function toItems()
 end
 
 local function checkBonus(player)
+  -- Drawn where the shot was, from its first frame on (nothing in the corner before it moves). A shot erased by another one becomes an
+  -- item after everything has moved this frame, unlike those a script clears.
+  Shot.fireOne(100, 100, { style = DS.BALL_M_RED, motion = Motion.linear { speed = 0, angle = 90 } })
+  frames(3)
+  local eraser = Shot.createPlayerShot(100, 100, 0, 270, 1, 1000, 1)
+  eraser.eraseShots = true
+  RenderTexture.render(TARGET, "items", true)
+  frames(2)
+  check("a new bonus item is drawn where the shot was", seenAt(100, 100).width > 8, true)
+  check("and not in the corner", hue(seenAt(20, 20)), "nothing")
+  eraser:delete()
+  clear()
+
   -- 300 points, and 10 more for every 40 grazes; to the player at once, without an ItemGet
   for _, case in { { 0, 300 }, { 39, 309 }, { 42, 310 }, { 400, 400 } } do
     Stage.setGraze(case[1])
@@ -428,6 +483,7 @@ return {
     checkDeleteClip()
     checkLooks()
     checkSheetKeys(player)
+    checkBuiltInAsSheet(player)
     checkBonus(player)
 
     print(string.format("SHAPES %d passed, %d failed", passed, failed))

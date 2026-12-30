@@ -19,12 +19,6 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
   const String dir = PathProperty::GetModuleDirectory() + "resource/img/";
 
   {
-    listSpriteItem_.reset(new SpriteList2D());
-
-    String pathItem = PathProperty::GetUnique(dir + "System_Stg_Item.png");
-    listSpriteItem_->material.texture = TextureManager::instance().createFromFile(pathItem, false);
-  }
-  {
     listSpriteDigit_.reset(new SpriteList2D());
 
     String pathDigit = PathProperty::GetUnique(dir + "System_Stg_Digit.png");
@@ -35,6 +29,16 @@ StgItemManager::StgItemManager(StgStageController *stageController) {
 
   filterMin_ = D3DTEXF_LINEAR;
   filterMag_ = D3DTEXF_LINEAR;
+
+  // The built-in items are a sheet like any other. The stage goes on without it: its built-in items are not seen then.
+  const String pathDefault = PathProperty::GetUnique(PathProperty::GetModuleDirectory() + "resource/stg/DefaultItems.txt");
+  bool loaded = false;
+  try {
+    loaded = LoadItemData(pathDefault);
+  } catch (Exception &e) {
+    DNH_LOG_ERROR("{}", e.what());
+  }
+  if (!loaded) DNH_LOG_ERROR("The built-in items have no pictures or rules: [{}] could not be loaded", pathDefault);
 
   bCancelToPlayer_ = false;
   bAllItemToPlayer_ = false;
@@ -156,36 +160,36 @@ Array<BlendMode, StgItemManager::BLEND_COUNT> StgItemManager::blendTypeRenderOrd
     BlendMode::SUBTRACT, BlendMode::INV_DESTRGB, BlendMode::ALPHA,  BlendMode::ALPHA_INV,
 };
 
-// Built-in items (1UP/Bomb/Power/Point/Bonus/ScoreText) all batch into the two shared
-// listSpriteItem_/listSpriteDigit_ SpriteList2Ds, drawn as exactly 2 enqueues regardless of how
-// many sub-layers items are actually spread across - unlike the QuadBatchPool that shots and
-// StgItemObject_User draw through, a single shared SpriteList2D can't be safely rebuilt-then-enqueued
-// once per sub-layer within one frame (the collect pass enqueues a pointer, not a snapshot, so a
-// later sub-layer's rebuild would corrupt an earlier sub-layer's already-queued draw). So this
-// batch is built and enqueued exactly once per frame, here in LoadRenderQueue() (called once
-// before the per-sub-layer Render() walk begins), at the stage's configured item sub-layer -
-// matching the old code's behavior of these being drawn via 2 fixed, priority-independent calls.
+// The score numbers all go into the one listSpriteDigit_, enqueued exactly once per frame: unlike the QuadBatchPool the items draw
+// through, a SpriteList2D can't be rebuilt and enqueued again for the next sub-layer within a frame (the collect pass enqueues a
+// pointer, not a snapshot). So they are drawn here, before the per-sub-layer Render() walk, at the stage's item sub-layer.
 void StgItemManager::LoadRenderQueue() {
   quadBatches_.reset();
 
   for (size_t i = 0; i < listRenderQueue_.size(); ++i) {
     listRenderQueue_[i].count = 0;
+    listRenderQueue_[i].blends = 0;
   }
 
   listSpriteDigit_->clear();
-  listSpriteItem_->clear();
 
   for (auto &obj : listObj_) {
     if (obj->IsDeleted() || !obj->IsActive() || !obj->IsVisible()) continue;
 
-    obj->RenderOnItemManager();
+    obj->RenderDigits();
+
+    StgItemData *data = obj->_GetItemData();
+    if (data == nullptr) continue;
+    obj->renderData_ = data;
+    obj->renderBlend_ = obj->GetBlendType() == BlendMode::NONE ? data->GetRenderType() : obj->GetBlendType();
 
     const size_t subLayer = obj->GetRenderSubLayer();
     if (subLayer >= listRenderQueue_.size()) listRenderQueue_.resize(subLayer + 1);
-    auto &[count, listItem] = listRenderQueue_[subLayer];
+    auto &[count, blends, listItem] = listRenderQueue_[subLayer];
 
     if (count >= listItem.size()) listItem.resize(std::max<size_t>(32, listItem.size() * 2));
     listItem[count++] = obj.get();
+    blends |= 1U << (static_cast<uint32_t>(obj->renderBlend_) & 31U);
   }
 
   u16 itemSubLayer = stageController_->GetStageInformation()->GetItemObjectSubLayer();
@@ -194,23 +198,16 @@ void StgItemManager::LoadRenderQueue() {
   listSpriteDigit_->layer = RenderLayer::World;
   listSpriteDigit_->subLayer = itemSubLayer;
   engine().frameRenderer().layers().enqueue(*listSpriteDigit_);
-
-  listSpriteItem_->blendMode = BlendMode::ALPHA;
-  listSpriteItem_->layer = RenderLayer::World;
-  listSpriteItem_->subLayer = itemSubLayer;
-  engine().frameRenderer().layers().enqueue(*listSpriteItem_);
 }
 
-// Only StgItemObject_User (custom-graphic items) actually draws anything here - the base
-// StgItemObject::Render(BlendMode) is a no-op and the 5 built-in subclasses never override it
-// (they already enqueued via RenderOnItemManager()/LoadRenderQueue() above).
 void StgItemManager::Render(const u16 subLayer) {
   if (subLayer >= listRenderQueue_.size()) return;
 
-  const auto &[count, renderItems] = listRenderQueue_[subLayer];
+  const auto &[count, blends, renderItems] = listRenderQueue_[subLayer];
   if (count == 0) return;
 
   for (auto blend : blendTypeRenderOrder) {
+    if (!(blends & (1U << static_cast<uint32_t>(blend)))) continue;
     for (size_t i = 0; i < count; ++i) {
       StgItemObject *pItem = renderItems[i];
       pItem->Render(blend);
@@ -223,31 +220,31 @@ bool StgItemManager::LoadItemData(const String &path, bool bReload) {
 }
 
 Rc<StgItemObject> StgItemManager::CreateItem(ItemType type) {
-  Rc<StgItemObject> res;
-  switch (type) {
-  case ItemType::OneUp:
-  case ItemType::OneUpSmall:
-    res.reset(new StgItemObject_1UP(stageController_));
-    break;
-  case ItemType::Spell:
-  case ItemType::SpellSmall:
-    res.reset(new StgItemObject_Bomb(stageController_));
-    break;
-  case ItemType::Power:
-  case ItemType::PowerSmall:
-    res.reset(new StgItemObject_Power(stageController_));
-    break;
-  case ItemType::Point:
-  case ItemType::PointSmall:
-    res.reset(new StgItemObject_Point(stageController_));
-    break;
-  default:
-    res.reset(new StgItemObject_User(stageController_));
-    break;
+  auto res = std::make_shared<StgItemObject>(stageController_);
+  if (isBuiltInItem(static_cast<int>(type))) {
+    res->SetImageID(static_cast<int>(type));
+    res->SetMoveType(res->GetKind().startMove);
   }
   res->itemType = type;
 
   return res;
+}
+
+void StgItemManager::DropBonusItem(const double x, const double y) {
+  if (!useDefaultBonusItem || GetItemCount() >= ITEM_MAX) return;
+
+  Rc<StgItemObject> obj = CreateItem(ItemType::Bonus);
+  if (stageController_->GetMainObjectManager()->AddObject(obj) == ID_INVALID) return;
+  AddItem(obj);
+
+  // (both positions: it is drawn this frame, before it first moves)
+  obj->SetX(static_cast<float>(x));
+  obj->SetY(static_cast<float>(y));
+  obj->position = {x, y};
+  obj->SetToPosition(Math::DVec2{x, y - 128});
+
+  const StgItemKind &kind = obj->GetKind();
+  obj->score = static_cast<int64_t>(kind.bonusBase + static_cast<double>(stageController_->GetStageInformation()->GetGraze()) * kind.bonusPerGraze);
 }
 
 void StgItemManager::CollectItemsAll() { bAllItemToPlayer_ = true; }
@@ -356,10 +353,10 @@ bool StgItemDataList::AddItemDataList(const String &path, bool bReload) {
         countFrame += data->GetFrameCount();
 
         listAddData.push_back(data.get());
-        if (listData_.size() <= id) listData_.resize(id + 1);
-        listData_[id] = std::move(data); // Moves Box object, do not use mapData after this point
+        auto &kept = mapData_[id];
+        kept = std::move(data); // Moves Box object, do not use mapData after this point
 
-        if (auto &dataOut = listData_[id]->dataOut_) {
+        if (auto &dataOut = kept->dataOut_) {
           // Item data has an out frame
 
           dataOut->listFrame_[0].listItemData_ = this;
@@ -399,12 +396,12 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
   StgItemDataList *ptrThis = this;
 
   struct Data {
-    StgItemData *itemData;
-    int id = -1;
+    Box<StgItemData> itemData;
+    Option<int> id;
     // int typeItem = -1;
   } data;
 
-  data.itemData = new StgItemData(this);
+  data.itemData = std::make_unique<StgItemData>(this);
 
   //--------------------------------------------------------------
 
@@ -502,7 +499,7 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
   auto funcLoadAnimation = [](Data *i, Scanner &s) {
     i->itemData->listFrame_.clear();
     i->itemData->totalFrame_ = 0;
-    _ScanAnimation(i->itemData, s);
+    _ScanAnimation(i->itemData.get(), s);
   };
 
   // Do NOT use [&] lambdas
@@ -543,13 +540,13 @@ void StgItemDataList::_ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanne
     }
   }
 
-  if (data.id >= 0) {
+  if (data.id && (*data.id >= 0 || isBuiltInItem(*data.id))) {
     // TODO: WTF did this do??
     /*if (data.typeItem < 0)
             data.typeItem = data.id;
     data.itemData->typeItem_ = data.typeItem;*/
 
-    mapData[data.id] = Box<StgItemData>(data.itemData);
+    mapData[*data.id] = std::move(data.itemData);
   }
 }
 
@@ -623,15 +620,16 @@ StgItemDataFrame *StgItemData::GetFrame(size_t frame) {
 // StgItemObject
 //*******************************************************************
 StgItemObject::StgItemObject(StgStageController *stageController)
-    : StgMoveObject(stageController), frameWork_(0), itemType(ItemType::User), score(0), useDefaultScoreText(true),
+    : StgMoveObject(stageController), frameWork_(0), idImage_(-1), itemType(ItemType::User), score(0), useDefaultScoreText(true),
       isMovingToPlayer(false), moveToPlayerFlags(MoveToPlayerFlag_All), canAutoDelete(true), isIntersectEnable(true),
       itemIntersectRadius(16 * 16), isDefaultCollectionMove(true), isRoundingPosition(false) {
   typeObject_ = TypeObject::Item;
 
   pattern_.reset(new StgMovePattern_Item(this));
+  SetMoveType(StgMovePattern_Item::ItemMoveType::Down);
   color_ = D3DCOLOR_ARGB(255, 255, 255, 255);
 
-  // Like a shot: no blend type of its own, so a user item draws with the `render=` of its ItemData until a script sets one.
+  // Like a shot: no blend type of its own, so an item draws with the `render=` of its ItemData until a script sets one.
   SetBlendType(BlendMode::NONE);
 
   SetRenderLayer(RenderLayer::World);
@@ -641,9 +639,26 @@ StgItemObject::StgItemObject(StgStageController *stageController)
 void StgItemObject::Clone(DxScriptObjectBase *_src) {
   DxScriptShaderObject::Clone(_src);
 
-  // auto src = (StgItemObject*)_src;
+  auto src = (StgItemObject *)_src;
+  StgMoveObject::Copy((StgMoveObject *)src);
+  StgIntersectionObject::Copy((StgIntersectionObject *)src);
 
-  throw Exception("Object cannot be cloned: ObjItem (non-user-defined)");
+  itemType = src->itemType;
+  frameWork_ = src->frameWork_;
+  score = src->score;
+
+  isMovingToPlayer = src->isMovingToPlayer;
+  moveToPlayerFlags = src->moveToPlayerFlags;
+
+  useDefaultScoreText = src->useDefaultScoreText;
+  canAutoDelete = src->canAutoDelete;
+  isIntersectEnable = src->isIntersectEnable;
+  itemIntersectRadius = src->itemIntersectRadius;
+  isDefaultCollectionMove = src->isDefaultCollectionMove;
+  isRoundingPosition = src->isRoundingPosition;
+
+  idImage_ = src->idImage_;
+  renderTarget_ = src->renderTarget_;
 }
 
 void StgItemObject::Work() {
@@ -667,126 +682,116 @@ void StgItemObject::Work() {
 
   _DeleteInAutoClip();
 
-  ++frameWork_;
+  // Twice, as custom items always did: the frames of their AnimationData go by at double speed
+  frameWork_ += 2;
+
+  if (!IsDeleted() && GetKind().awardOnPlayerDown) {
+    const Rc<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
+    if (objPlayer && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) Intersect(nullptr, nullptr);
+  }
 }
 
-void StgItemObject::RenderOnItemManager() {
+void StgItemObject::SetImageID(int id) {
+  if (!isBuiltInItem(static_cast<int>(itemType))) idImage_ = id;
+}
+
+StgItemData *StgItemObject::_GetItemData() {
   StgItemManager *itemManager = stageController_->GetItemManager();
-  SpriteList2D *renderer =
-      itemType == ItemType::ScoreText ? itemManager->GetDigitRenderer() : itemManager->GetItemRenderer();
 
-  auto spos = position;
-  if (isRoundingPosition) {
-    spos = {
-        round(spos[0]),
-        round(spos[1]),
-    };
+  if (auto dataList = itemManager->GetItemDataList()) {
+    return dataList->GetData(idImage_);
   }
+  return nullptr;
+}
 
-  if (itemType != ItemType::ScoreText) {
-    float scale;
-    switch (itemType) {
-    case ItemType::OneUp:
-    case ItemType::Spell:
-    case ItemType::Power:
-    case ItemType::Point:
-      scale = 1.0f;
-      break;
-    case ItemType::OneUpSmall:
-    case ItemType::SpellSmall:
-    case ItemType::PowerSmall:
-    case ItemType::PointSmall:
-    case ItemType::Bonus:
-      scale = 0.75f;
-      break;
-    default:
-      scale = 0.75f;
-    }
+const StgItemKind &StgItemObject::GetKind() {
+  static const StgItemKind plain;
+  const StgItemData *data = _GetItemData();
+  return data ? data->GetKind() : plain;
+}
 
-    irect rcSrc;
-    switch (itemType) {
-    case ItemType::OneUp:
-    case ItemType::OneUpSmall:
-      rcSrc = irect::fromLTRB(1, 1, 16, 16);
-      break;
-    case ItemType::Spell:
-    case ItemType::SpellSmall:
-      rcSrc = irect::fromLTRB(20, 1, 35, 16);
-      break;
-    case ItemType::Power:
-    case ItemType::PowerSmall:
-      rcSrc = irect::fromLTRB(40, 1, 55, 16);
-      break;
-    case ItemType::Point:
-    case ItemType::PointSmall:
-      rcSrc = irect::fromLTRB(1, 20, 16, 35);
-      break;
-    default:
-      rcSrc = irect::fromLTRB(20, 20, 35, 35);
-    }
+namespace {
+u8color4 multiply(const u8color4 a, const u8color4 b) {
+  const auto channel = [](const int x, const int y) { return static_cast<u8>((x * y + 127) / 255); };
+  return {channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()), channel(a.a(), b.a())};
+}
+} // namespace
 
-    D3DCOLOR color = D3DCOLOR_ARGB(255, 255, 255, 255);
-    if (spos[1] <= 0) {
-      D3DCOLOR colorOver;
-      switch (itemType) {
-      case ItemType::OneUp:
-      case ItemType::OneUpSmall:
-        colorOver = D3DCOLOR_ARGB(255, 236, 0, 236);
-        break;
-      case ItemType::Spell:
-      case ItemType::SpellSmall:
-        colorOver = D3DCOLOR_ARGB(255, 0, 160, 0);
-        break;
-      case ItemType::Power:
-      case ItemType::PowerSmall:
-        colorOver = D3DCOLOR_ARGB(255, 209, 0, 0);
-        break;
-      case ItemType::Point:
-      case ItemType::PointSmall:
-        colorOver = D3DCOLOR_ARGB(255, 0, 0, 160);
-        break;
-      default:
-        colorOver = D3DCOLOR_ARGB(255, 255, 255, 255);
-      }
+void StgItemObject::Render(BlendMode targetBlend) {
+  StgItemManager *itemManager = stageController_->GetItemManager();
 
-      if (color != colorOver) {
-        rcSrc = irect::fromLTRB(113, 1, 126, 10);
-        spos[1] = 6;
-      }
-      color = colorOver;
-    }
+  if (renderBlend_ != targetBlend) return;
+  StgItemData *itemData = renderData_;
 
-    renderer->spriteColor(DxMath::ARGBToColor(color));
-    renderer->sourceRect(rect{rcSrc});
-    renderer->destinationCenter();
-    renderer->addSprite(vec3(static_cast<float>(spos[0]), static_cast<float>(spos[1]), 0.f), 0.f, vec3(scale));
+  vec2 rPos(position_), rScale, rAngle;
+  D3DCOLOR rColor;
+
+  StgItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
+  if (itemFrame == nullptr) return;
+  StgItemData *outData = itemData->GetOutData();
+  const StgItemKind &kind = itemData->GetKind();
+
+  irect *rcSrc = itemFrame->GetSourceRect();
+
+  const bool bOutY = kind.outFrom ? position_.y <= *kind.outFrom : position_.y + rcSrc->height() / 2 <= 0;
+
+  if (!bOutY) {
+    rScale = vec2(scale_) * kind.scale;
+    rAngle = vec2(cosf(angle_.z), sinf(angle_.z));
   } else {
-    renderer->spriteColor(DxMath::ARGBToColor(color_));
-
-    auto score2 = score;
-
-    Vec<int> listNum;
-    while (true) {
-      listNum.push_back(score2 % 10);
-
-      score2 /= 10;
-      if (score2 == 0) break;
-    }
-
-    for (int iNum = static_cast<int>(listNum.size()) - 1; iNum >= 0; iNum--) {
-      constexpr int fontSize = 14;
-
-      irect rcSrc = irect::fromLTRB(listNum[iNum] * 36, 0, (listNum[iNum] + 1) * 36 - 1, 31);
-      rect rcDest = rect::fromLTRB(static_cast<float>(spos[0] + (listNum.size() - 1 - iNum) * fontSize / 2),
-                                   static_cast<float>(spos[1]),
-                                   static_cast<float>(spos[0] + (listNum.size() - iNum) * fontSize / 2),
-                                   static_cast<float>(spos[1] + fontSize));
-
-      renderer->sourceRect(rect{rcSrc});
-      renderer->destinationRect(rcDest);
-      renderer->addSprite(vec3(0.f), 0.f, vec3(1.f));
-    }
+    rPos.y = kind.outY ? *kind.outY : static_cast<float>((rcSrc->bottom() - rcSrc->top()) / 2);
+    rScale = vec2(kind.scale);
+    rAngle = vec2(1, 0);
   }
+
+  if (isRoundingPosition) {
+    rPos.x = roundf(rPos.x);
+    rPos.y = roundf(rPos.y);
+  }
+
+  rColor = color_;
+  {
+    float alphaRate = itemData->GetAlpha() / 255.0f;
+    byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
+    rColor = (rColor & 0x00ffffff) | (alpha << 24);
+  }
+
+  StgItemDataFrame *targetFrame = bOutY ? (outData ? outData->GetFrame(0) : nullptr) : itemFrame;
+  if (targetFrame == nullptr) return;
+
+  StgShotVertexBufferContainer *pVB = targetFrame->GetVertexBufferContainer();
+  if (pVB == nullptr) return;
+
+  // Drawn like the shots, many to a draw call
+  Transform transform;
+  transform.position = vec3(rPos.x, rPos.y, position_.z);
+  transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
+  transform.scale = vec3(rScale.x, rScale.y, 1.f);
+
+  itemManager->GetQuadBatches().draw(engine().frameRenderer().layers(), {
+    .texture = pVB->GetTexture(),
+    .shader = shader_,
+    .blend = targetBlend,
+    .minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
+    .magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
+    .layer = layer_,
+    .subLayer = subLayer_,
+    .sourceRect = targetFrame->rcSrc_,
+    .destinationRect = targetFrame->rcDst_,
+    .model = transform.toMatrix(),
+    .color = bOutY ? multiply(DxMath::ARGBToColor(rColor), DxMath::ARGBToColor(kind.outColor)) : DxMath::ARGBToColor(rColor),
+  });
+}
+
+void StgItemObject::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
+  const StgItemKind &kind = GetKind();
+  if (kind.scoreText && useDefaultScoreText) _CreateScoreItem();
+  if (kind.addScore) stageController_->GetStageInformation()->AddScore(score);
+
+  if (kind.getEvent) _NotifyItemGet();
+
+  auto objectManager = stageController_->GetMainObjectManager();
+  objectManager->DeleteObject(this);
 }
 
 void StgItemObject::_DeleteInAutoClip() {
@@ -888,99 +893,10 @@ void StgItemObject::NotifyItemCancelEvent(CancelType type) {
   });
 }
 
-// StgItemObject_1UP
-StgItemObject_1UP::StgItemObject_1UP(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::OneUp;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
-}
-
-void StgItemObject_1UP::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  _NotifyItemGet();
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
-
-// StgItemObject_Bomb
-StgItemObject_Bomb::StgItemObject_Bomb(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::Spell;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
-}
-
-void StgItemObject_Bomb::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  _NotifyItemGet();
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
-
-// StgItemObject_Power
-StgItemObject_Power::StgItemObject_Power(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::Power;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
-
-  score = 10;
-}
-
-void StgItemObject_Power::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  if (useDefaultScoreText) _CreateScoreItem();
-  stageController_->GetStageInformation()->AddScore(score);
-
-  _NotifyItemGet();
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
-
-// StgItemObject_Point
-StgItemObject_Point::StgItemObject_Point(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::Point;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition);
-}
-
-void StgItemObject_Point::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  if (useDefaultScoreText) _CreateScoreItem();
-  stageController_->GetStageInformation()->AddScore(score);
-
-  _NotifyItemGet();
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
-
-// StgItemObject_Bonus
-StgItemObject_Bonus::StgItemObject_Bonus(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::Bonus;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::ToPlayer);
-
-  int graze = static_cast<int>(stageController->GetStageInformation()->GetGraze());
-  score = static_cast<int64_t>(graze / 40.0 * 10 + 300);
-}
-
-void StgItemObject_Bonus::Work() {
-  StgItemObject::Work();
-
-  Rc<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
-  if (objPlayer != nullptr && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) {
-    _CreateScoreItem();
-    stageController_->GetStageInformation()->AddScore(score);
-
-    auto objectManager = stageController_->GetMainObjectManager();
-    objectManager->DeleteObject(this);
-  }
-}
-
-void StgItemObject_Bonus::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  _CreateScoreItem();
-  stageController_->GetStageInformation()->AddScore(score);
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
-
 // StgItemObject_ScoreText
 StgItemObject_ScoreText::StgItemObject_ScoreText(StgStageController *stageController) : StgItemObject(stageController) {
   itemType = ItemType::ScoreText;
+  idImage_ = static_cast<int>(ItemType::ScoreText);
 
   SetMoveType(StgMovePattern_Item::ItemMoveType::ScoreText);
 
@@ -989,6 +905,8 @@ StgItemObject_ScoreText::StgItemObject_ScoreText(StgStageController *stageContro
 
   frameDelete_ = 0;
 }
+
+void StgItemObject_ScoreText::Clone(DxScriptObjectBase *src) { throw Exception("Object cannot be cloned: a score number"); }
 
 void StgItemObject_ScoreText::Work() {
   StgItemObject::Work();
@@ -1002,163 +920,45 @@ void StgItemObject_ScoreText::Work() {
   ++frameDelete_;
 }
 
-void StgItemObject_ScoreText::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {}
+void StgItemObject_ScoreText::RenderDigits() {
+  SpriteList2D *renderer = stageController_->GetItemManager()->GetDigitRenderer();
 
-// StgItemObject_User
-StgItemObject_User::StgItemObject_User(StgStageController *stageController) : StgItemObject(stageController) {
-  itemType = ItemType::User;
-  SetMoveType(StgMovePattern_Item::ItemMoveType::Down);
-
-  idImage_ = -1;
-  useDefaultScoreText = true;
-}
-
-void StgItemObject_User::Clone(DxScriptObjectBase *_src) {
-  DxScriptShaderObject::Clone(_src);
-
-  auto src = (StgItemObject_User *)_src;
-  StgMoveObject::Copy((StgMoveObject *)src);
-  StgIntersectionObject::Copy((StgIntersectionObject *)src);
-
-  itemType = src->itemType;
-  frameWork_ = src->frameWork_;
-  score = src->score;
-
-  isMovingToPlayer = src->isMovingToPlayer;
-  moveToPlayerFlags = src->moveToPlayerFlags;
-
-  useDefaultScoreText = src->useDefaultScoreText;
-  canAutoDelete = src->canAutoDelete;
-  isIntersectEnable = src->isIntersectEnable;
-  itemIntersectRadius = src->itemIntersectRadius;
-  isDefaultCollectionMove = src->isDefaultCollectionMove;
-  isRoundingPosition = src->isRoundingPosition;
-
-  idImage_ = src->idImage_;
-  renderTarget_ = src->renderTarget_;
-}
-
-void StgItemObject_User::SetImageID(int id) {
-  idImage_ = id;
-
-  // TODO: WTF did this do??
-  /*if (auto data = _GetItemData()) {
-          itemType = data->GetItemType();
-  }*/
-}
-
-StgItemData *StgItemObject_User::_GetItemData() {
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  if (auto dataList = itemManager->GetItemDataList()) {
-    return dataList->GetData(idImage_);
-  }
-  return nullptr;
-}
-
-const StgItemKind &StgItemObject_User::GetKind() {
-  static const StgItemKind plain;
-  const StgItemData *data = _GetItemData();
-  return data ? data->GetKind() : plain;
-}
-
-void StgItemObject_User::Work() {
-  StgItemObject::Work();
-  ++frameWork_;
-
-  if (!IsDeleted() && GetKind().awardOnPlayerDown) {
-    const Rc<StgPlayerObject> objPlayer = stageController_->GetPlayerObject();
-    if (objPlayer && objPlayer->GetState() != StgPlayerObject::STATE_NORMAL) Intersect(nullptr, nullptr);
-  }
-}
-
-namespace {
-u8color4 multiply(const u8color4 a, const u8color4 b) {
-  const auto channel = [](const int x, const int y) { return static_cast<u8>((x * y + 127) / 255); };
-  return {channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()), channel(a.a(), b.a())};
-}
-} // namespace
-
-void StgItemObject_User::Render(BlendMode targetBlend) {
-  StgItemManager *itemManager = stageController_->GetItemManager();
-
-  StgItemData *itemData = _GetItemData();
-  if (itemData == nullptr) return;
-
-  BlendMode objBlendType = GetBlendType();
-  objBlendType = objBlendType == BlendMode::NONE ? itemData->GetRenderType() : objBlendType;
-  if (objBlendType != targetBlend) return;
-
-  vec2 rPos(position_), rScale, rAngle;
-  D3DCOLOR rColor;
-
-  StgItemDataFrame *itemFrame = itemData->GetFrame(frameWork_);
-  if (itemFrame == nullptr) return;
-  StgItemData *outData = itemData->GetOutData();
-  const StgItemKind &kind = itemData->GetKind();
-
-  irect *rcSrc = itemFrame->GetSourceRect();
-
-  const bool bOutY = kind.outFrom ? position_.y <= *kind.outFrom : position_.y + rcSrc->height() / 2 <= 0;
-
-  if (!bOutY) {
-    rScale = vec2(scale_) * kind.scale;
-    rAngle = vec2(cosf(angle_.z), sinf(angle_.z));
-  } else {
-    rPos.y = kind.outY ? *kind.outY : static_cast<float>((rcSrc->bottom() - rcSrc->top()) / 2);
-    rScale = vec2(kind.scale);
-    rAngle = vec2(1, 0);
-  }
-
+  auto spos = position;
   if (isRoundingPosition) {
-    rPos.x = roundf(rPos.x);
-    rPos.y = roundf(rPos.y);
+    spos = {
+        round(spos[0]),
+        round(spos[1]),
+    };
   }
 
-  rColor = color_;
-  {
-    float alphaRate = itemData->GetAlpha() / 255.0f;
-    byte alpha = DxMath::ClampColorByte(((rColor >> 24) & 0xff) * alphaRate);
-    rColor = (rColor & 0x00ffffff) | (alpha << 24);
+  renderer->spriteColor(DxMath::ARGBToColor(color_));
+
+  auto score2 = score;
+
+  Vec<int> listNum;
+  while (true) {
+    listNum.push_back(score2 % 10);
+
+    score2 /= 10;
+    if (score2 == 0) break;
   }
 
-  StgItemDataFrame *targetFrame = bOutY ? (outData ? outData->GetFrame(0) : nullptr) : itemFrame;
-  if (targetFrame == nullptr) return;
+  for (int iNum = static_cast<int>(listNum.size()) - 1; iNum >= 0; iNum--) {
+    constexpr int fontSize = 14;
 
-  StgShotVertexBufferContainer *pVB = targetFrame->GetVertexBufferContainer();
-  if (pVB == nullptr) return;
+    irect rcSrc = irect::fromLTRB(listNum[iNum] * 36, 0, (listNum[iNum] + 1) * 36 - 1, 31);
+    rect rcDest = rect::fromLTRB(static_cast<float>(spos[0] + (listNum.size() - 1 - iNum) * fontSize / 2),
+                                 static_cast<float>(spos[1]),
+                                 static_cast<float>(spos[0] + (listNum.size() - iNum) * fontSize / 2),
+                                 static_cast<float>(spos[1] + fontSize));
 
-  // Drawn like the shots, many to a draw call (QuadBatchPool); built-in items are in the manager's two sprite lists instead
-  Transform transform;
-  transform.position = vec3(rPos.x, rPos.y, position_.z);
-  transform.angle = vec3(0.f, 0.f, atan2f(rAngle.y, rAngle.x));
-  transform.scale = vec3(rScale.x, rScale.y, 1.f);
-
-  itemManager->GetQuadBatches().draw(engine().frameRenderer().layers(), {
-    .texture = pVB->GetTexture(),
-    .shader = shader_,
-    .blend = targetBlend,
-    .minFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMin()),
-    .magFilter = DxMath::ToTextureFilter(itemManager->GetTextureFilterMag()),
-    .layer = layer_,
-    .subLayer = subLayer_,
-    .sourceRect = targetFrame->rcSrc_,
-    .destinationRect = targetFrame->rcDst_,
-    .model = transform.toMatrix(),
-    .color = bOutY ? multiply(DxMath::ARGBToColor(rColor), DxMath::ARGBToColor(kind.outColor)) : DxMath::ARGBToColor(rColor),
-  });
+    renderer->sourceRect(rect{rcSrc});
+    renderer->destinationRect(rcDest);
+    renderer->addSprite(vec3(0.f), 0.f, vec3(1.f));
+  }
 }
 
-void StgItemObject_User::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {
-  const StgItemKind &kind = GetKind();
-  if (kind.scoreText && useDefaultScoreText) _CreateScoreItem();
-  if (kind.addScore) stageController_->GetStageInformation()->AddScore(score);
-
-  if (kind.getEvent) _NotifyItemGet();
-
-  auto objectManager = stageController_->GetMainObjectManager();
-  objectManager->DeleteObject(this);
-}
+void StgItemObject_ScoreText::Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) {}
 
 //*******************************************************************
 // StgMovePattern_Item

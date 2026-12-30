@@ -314,6 +314,20 @@ public class AssetsGeneratorTests
     }
 
     [Fact]
+    public void AnItemSheetMayHoldTheBuiltInItems()
+    {
+        var run = Harness.Generate([new("i.txt", """
+            item_image = "./items.png"
+            ItemData { id = -65530 name = MyPoint rect = (0, 0, 16, 16) }
+            ItemData { id = -65528 name = Digits rect = (0, 0, 16, 16) }
+            ItemData { id = -5 name = Nothing rect = (0, 0, 16, 16) }
+            """)]);
+        Assert.Empty(run.Errors);
+        Assert.Contains("-65530", run.Source);
+        Assert.Equal(["DMK1008@3", "DMK1008@4"], Reported(run).Select(line => line.Split(' ')[0]));
+    }
+
+    [Fact]
     public void AnIdGivenTwiceAndANameWithoutAnIdAreReported()
     {
         var run = Harness.Generate([new("s.txt", """

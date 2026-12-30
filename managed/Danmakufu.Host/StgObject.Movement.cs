@@ -71,8 +71,7 @@ public abstract partial class StgObject
     private protected StageObjectKind NativeKind => (StageObjectKind)Stg_Object_GetType(Handle);
 
     // ---- how the object is drawn (the engine cannot report these back) ----
-    // The engine draws the built-in kinds of item (power, point ...) all the same way: of these, only SetVisible works on them.
-    // Custom items (Item.CreateCustomA1/A2) take them all.
+    // Of these, only SetVisible works on a score number (Item.CreateScore).
 
     /// <summary>ObjRender_SetAlpha: 0 invisible to 255 opaque.</summary>
     public void SetAlpha(int alpha) => Stg_Object_SetAlpha(Handle, alpha);

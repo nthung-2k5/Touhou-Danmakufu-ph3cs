@@ -232,18 +232,16 @@ DNH_INTEROP_API int32_t Stg_Input_GetVirtualKeyState(int32_t key);
 
 // --- Item (ObjItem) ---
 // Loads an item-data sheet (the classic #ItemData script format, same Scanner/Token lexer as
-// shot data - VM-independent) - only needed before Stg_CreateItemU1 (built-in types render via a
-// hardcoded sprite sheet baked into StgItemManager, no data file required).
+// shot data - VM-independent) - needed before Stg_CreateItemU1; the engine loads the one of the built-in types itself.
 DNH_INTEROP_API int32_t Stg_LoadItemData(const char *pathUtf8);
 
 // itemType matches danmakufu::ItemType's own encoding (Stg/StgItem.hpp) - not a small,
 // contiguous enum (e.g. OneUp = -256*256), so the managed side mirrors the exact native values
-// rather than remapping them. As in the original, ItemType::Bonus/ScoreText both fall through
-// StgItemManager::CreateItem()'s switch to the StgItemObject_User branch instead of their own
-// dedicated subclasses.
+// rather than remapping them. How each looks, moves and scores is in game/resource/stg/DefaultItems.txt.
+// ItemType::ScoreText makes an item without a picture, as in the original (Stg_CreateItemScore makes the number).
 DNH_INTEROP_API int32_t Stg_CreateItemA1(int32_t itemType, float x, float y, int64_t score);
 
-// Custom-graphic item (StgItemObject_User) - imageId indexes the sheet loaded via
+// Custom-graphic item - imageId indexes the sheet loaded via
 // Stg_LoadItemData, same relationship shots have to Stg_LoadEnemyShotData/idShot.
 DNH_INTEROP_API int32_t Stg_CreateItemU1(int32_t imageId, float x, float y, int64_t score);
 
@@ -691,11 +689,11 @@ DNH_INTEROP_API void Stg_Item_SetPositionRounding(int32_t handle, int32_t enable
 
 // ObjRender_SetShaderO / ObjShader_ResetShader on a shot or an item: the shader it is drawn with (a GLSL file following the contract of
 // Graphics/shaders/sprite2d.glsl, or "builtin:<name>"). Dnh_Object_SetShader cannot do this: stage objects have handles of their own.
-// Returns 1 if the shader loaded and the object took it; 0 for a built-in item (power, point, ...), which is drawn together with the
-// others of its kind - items of an item data sheet take a shader.
+// Returns 1 if the shader loaded and the object took it; 0 for a score number, which is drawn together with the
+// others.
 DNH_INTEROP_API int32_t Stg_Object_SetShader(int32_t handle, const char *pathUtf8);
 DNH_INTEROP_API void Stg_Object_ResetShader(int32_t handle);
-// Draws a shot, item, enemy or the player with a material (see Dnh_Material_Create); 1 if it took it (not a built-in item).
+// Draws a shot, item, enemy or the player with a material (see Dnh_Material_Create); 1 if it took it (not a score number).
 DNH_INTEROP_API int32_t Stg_Object_SetMaterial(int32_t handle, int32_t material);
 
 // GetLastFrameUpdateSpeed / GetLastFrameRenderSpeed: how long the last frame's logic (scripts and stage) and its drawing took, in

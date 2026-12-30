@@ -442,7 +442,7 @@ ObjRender_SetColor: multiplies the picture's colour.
 public bool SetMaterial(Material material)
 ```
 
-Draws the object with a material. True if it took it (not a built-in item); [`ResetShader`](#stgobject-resetshader) takes it off.
+Draws the object with a material. True if it took it (not a score number); [`ResetShader`](#stgobject-resetshader) takes it off.
 
 <a id="stgobject-setmaxspeed"></a>
 
@@ -482,7 +482,7 @@ ObjRender_SetScale.
 public bool SetShader(string path)
 ```
 
-The shader the object is drawn with (ObjRender_SetShaderO): a GLSL file following the contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;" (see [`Shader`](shader.md) for its values). True if it loaded and the object took it: a built-in item (power, point, ...) does not, an item of an item data sheet does. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
+The shader the object is drawn with (ObjRender_SetShaderO): a GLSL file following the contract at the top of the engine's Graphics/shaders/sprite2d.glsl, or "builtin:&lt;name&gt;" (see [`Shader`](shader.md) for its values). True if it loaded and the object took it: a score number does not. Shots and items with different shaders are drawn in separate batches, so give a shader to the few that need it.
 
 <a id="stgobject-setspeedxy"></a>
 

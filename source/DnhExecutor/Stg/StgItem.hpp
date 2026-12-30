@@ -32,6 +32,12 @@ enum class ItemType {
   User = 0,
 };
 
+// The kinds of game/resource/stg/DefaultItems.txt. An item of one has that ItemType's number for its image id too. (ScoreText is no
+// kind of a sheet: the engine draws it.)
+constexpr bool isBuiltInItem(const int id) {
+  return id >= static_cast<int>(ItemType::OneUp) && id <= static_cast<int>(ItemType::Bonus) && id != static_cast<int>(ItemType::ScoreText);
+}
+
 //*******************************************************************
 // StgItemManager
 //*******************************************************************
@@ -48,13 +54,13 @@ protected:
 
   struct RenderQueue {
     size_t count{0};
+    uint32_t blends{0}; // a bit for each BlendMode among them
     Vec<StgItemObject *> listItem;
   };
 
 protected:
   StgStageController *stageController_;
 
-  Box<SpriteList2D> listSpriteItem_;
   Box<SpriteList2D> listSpriteDigit_;
 
   Box<StgItemDataList> listItemData_;
@@ -69,7 +75,7 @@ protected:
   D3DTEXTUREFILTERTYPE filterMin_;
   D3DTEXTUREFILTERTYPE filterMag_;
 
-  // What the items with a picture of their own draw (StgItemObject_User::Render)
+  // What the items draw through (StgItemObject::Render)
   danmakufu::QuadBatchPool quadBatches_;
 
   bool bAllItemToPlayer_;
@@ -93,7 +99,6 @@ public:
 
   [[nodiscard]] size_t GetItemCount() const { return listObj_.size(); }
 
-  [[nodiscard]] SpriteList2D *GetItemRenderer() const { return listSpriteItem_.get(); }
 
   [[nodiscard]] SpriteList2D *GetDigitRenderer() const { return listSpriteDigit_.get(); }
 
@@ -102,6 +107,9 @@ public:
   bool LoadItemData(const String &path, bool bReload = false);
 
   Rc<StgItemObject> CreateItem(ItemType type);
+
+  // What a shot cleared into an item leaves at (x, y)
+  void DropBonusItem(double x, double y);
 
   void SetItemDeleteClip(const irect &clip) { rcDeleteClip_ = clip; }
 
@@ -171,7 +179,7 @@ public:
 class StgItemDataList {
 private:
   BTreeMap<String, std::list<Box<StgShotVertexBufferContainer>>> mapVertexBuffer_;
-  Vec<Box<StgItemData>> listData_;
+  HashMap<int, Box<StgItemData>> mapData_; // by id: 0 and up, or a built-in item's
 
   void _ScanItem(BTreeMap<int, Box<StgItemData>> &mapData, Scanner &scanner);
   static void _ScanAnimation(StgItemData *itemData, Scanner &scanner);
@@ -179,7 +187,10 @@ private:
   void _LoadVertexBuffers(const String &name, Rc<Texture> texture, const Vec<StgItemData *> &listAddData);
 
 public:
-  StgItemData *GetData(int id) { return id >= 0 && id < listData_.size() ? listData_[id].get() : nullptr; }
+  StgItemData *GetData(int id) const {
+    auto itr = mapData_.find(id);
+    return itr != mapData_.end() ? itr->second.get() : nullptr;
+  }
 
   bool AddItemDataList(const String &path, bool bReload);
 };
@@ -294,6 +305,12 @@ public:
 
 protected:
   int frameWork_;
+  int idImage_; // the block of an item sheet it goes by; -1: none
+  Weak<Texture> renderTarget_;
+
+  // Found once a frame, by StgItemManager::LoadRenderQueue
+  StgItemData *renderData_{nullptr};
+  BlendMode renderBlend_{BlendMode::NONE};
 
 public:
   ItemType itemType;
@@ -316,6 +333,8 @@ protected:
   void _CreateScoreItem();
   void _NotifyItemGet();
 
+  StgItemData *_GetItemData();
+
 public:
   StgItemObject(StgStageController *stageController);
 
@@ -329,8 +348,19 @@ public:
 
   void Render() override {};
 
-  virtual void Render(BlendMode targetBlend) {};
-  virtual void RenderOnItemManager();
+  virtual void Render(BlendMode targetBlend);
+  // Adds what is not a picture of a sheet to the manager's digits
+  virtual void RenderDigits() {}
+
+  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
+
+  void SetRenderTarget(Rc<Texture> texture) override { renderTarget_ = texture; }
+
+  void SetImageID(int id);
+  int GetImageID() const { return idImage_; }
+
+  // What the item's sheet says of its kind
+  const StgItemKind &GetKind();
 
   void SetX(float x) override {
     position[0] = x;
@@ -356,82 +386,17 @@ public:
   void NotifyItemCancelEvent(CancelType type);
 };
 
-class StgItemObject_1UP : public StgItemObject {
-public:
-  StgItemObject_1UP(StgStageController *stageController);
-
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
-class StgItemObject_Bomb : public StgItemObject {
-public:
-  StgItemObject_Bomb(StgStageController *stageController);
-
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
-class StgItemObject_Power : public StgItemObject {
-public:
-  StgItemObject_Power(StgStageController *stageController);
-
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
-class StgItemObject_Point : public StgItemObject {
-public:
-  StgItemObject_Point(StgStageController *stageController);
-
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
-class StgItemObject_Bonus : public StgItemObject {
-public:
-  StgItemObject_Bonus(StgStageController *stageController);
-
-  void Work() override;
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
+// The number that floats up where an item was picked up
 class StgItemObject_ScoreText : public StgItemObject {
   int frameDelete_;
 
 public:
   StgItemObject_ScoreText(StgStageController *stageController);
 
-  void Work() override;
-  void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-};
-
-class StgItemObject_User : public StgItemObject {
-  int idImage_;
-
-  // Was a stray Weak<Texture> at file scope (outside any class) - SetRenderTarget below was
-  // silently writing through a single global instead of a per-object member. Fixed as a genuine
-  // pre-existing bug found while porting Render() onto the new renderer.
-  Weak<Texture> renderTarget_;
-
-protected:
-  inline StgItemData *_GetItemData();
-
-public:
-  StgItemObject_User(StgStageController *stageController);
-
   void Clone(DxScriptObjectBase *src) override;
 
   void Work() override;
-
-  void Render(BlendMode targetBlend) override;
-
-  void RenderOnItemManager() override {};
-
-  void SetRenderTarget(Rc<Texture> texture) override { renderTarget_ = texture; }
-
+  void Render(BlendMode targetBlend) override {}
+  void RenderDigits() override;
   void Intersect(StgIntersectionTarget *ownTarget, StgIntersectionTarget *otherTarget) override;
-
-  void SetImageID(int id);
-
-  // What the item's sheet says of its kind
-  const StgItemKind &GetKind();
-
-  int GetImageID() const { return idImage_; }
 };

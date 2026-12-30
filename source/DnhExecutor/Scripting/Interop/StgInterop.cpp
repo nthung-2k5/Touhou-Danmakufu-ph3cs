@@ -1336,7 +1336,7 @@ int32_t Stg_CreateItemU2(
   const int32_t id = Stg_CreateItemU1(imageId, x, y, score);
   if (id < 0) return id;
 
-  if (auto obj = std::dynamic_pointer_cast<StgItemObject_User>(currentStage()->GetMainObjectManager()->GetObject(id))) {
+  if (auto obj = std::dynamic_pointer_cast<StgItemObject>(currentStage()->GetMainObjectManager()->GetObject(id))) {
     obj->SetMoveType(StgMovePattern_Item::ItemMoveType::ToPosition); // whatever the sheet's start_move says
     obj->SetToPosition(Math::DVec2{static_cast<double>(destX), static_cast<double>(destY)});
   }
@@ -1380,8 +1380,7 @@ int32_t Stg_CreateItemU1(const int32_t imageId, const float x, const float y, co
   StgItemManager *itemManager = stage->GetItemManager();
   if (itemManager->GetItemCount() >= StgItemManager::ITEM_MAX) return -1;
 
-  Rc<StgItemObject> baseObj = itemManager->CreateItem(ItemType::User);
-  Rc<StgItemObject_User> obj = std::dynamic_pointer_cast<StgItemObject_User>(baseObj);
+  Rc<StgItemObject> obj = itemManager->CreateItem(ItemType::User);
   const int id = stage->GetMainObjectManager()->AddObject(obj);
   if (id < 0) return -1;
 
@@ -2217,14 +2216,12 @@ int32_t Stg_Enemy_GetShotHitCount(const int32_t handle) {
 }
 
 void Stg_Item_SetImageId(const int32_t handle, const int32_t imageId) {
-  if (auto *item = dynamic_cast<StgItemObject_User *>(getStgItem(handle))) item->SetImageID(imageId);
+  if (StgItemObject *item = getStgItem(handle)) item->SetImageID(imageId);
 }
 
 int32_t Stg_Item_GetImageId(const int32_t handle) {
   StgItemObject *item = getStgItem(handle);
-  if (!item) return 0;
-  if (const auto *user = dynamic_cast<StgItemObject_User *>(item)) return user->GetImageID();
-  return static_cast<int32_t>(item->itemType);
+  return item ? item->GetImageID() : 0;
 }
 
 void Stg_Item_SetMoveType(const int32_t handle, const int32_t moveType) {
@@ -2291,13 +2288,10 @@ void Stg_Item_SetPositionRounding(const int32_t handle, const int32_t enable) {
 }
 
 namespace {
-// The stage object `handle` if it can be drawn with a shader of its own. The built-in items cannot: they are drawn together through
-// the item manager's one sprite list.
+// The stage object `handle` if it can be drawn with a shader of its own. A score number cannot: they are all drawn together.
 DxScriptRenderObject *shadableStgObject(const int32_t handle) {
   DxScriptRenderObject *obj = getStgObject(handle);
-  const auto *item = dynamic_cast<StgItemObject *>(obj);
-  if (item && !dynamic_cast<const StgItemObject_User *>(item)) return nullptr;
-  return obj;
+  return dynamic_cast<StgItemObject_ScoreText *>(obj) ? nullptr : obj;
 }
 } // namespace
 

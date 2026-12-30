@@ -123,7 +123,7 @@ CollectItemsInCircle.
 public static Item? CreateA1(ItemType type, float x, float y, long score)
 ```
 
-CreateItemA1: makes a built-in item worth `score` at (`x`, `y`); null at the item cap. [`ItemType.Bonus`](itemtype.md#itemtype-bonus) and [`ItemType.ScoreText`](itemtype.md#itemtype-scoretext) come out as plain custom items: use [`CreateScore`](#item-createscore) for a score number.
+CreateItemA1: makes a built-in item worth `score` at (`x`, `y`); null at the item cap. Use [`CreateScore`](#item-createscore) for a score number: [`ItemType.ScoreText`](itemtype.md#itemtype-scoretext) comes out as an item without a picture.
 
 <a id="item-createcustoma1"></a>
 
@@ -173,7 +173,7 @@ GetItemIdInCircleA1/A2: the items inside a circle, of one type if `type` is give
 public static bool LoadItemData(string path)
 ```
 
-LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from; the built-in items have pictures of their own. False if it could not be read.
+LoadItemData: loads an item data sheet (the classic `#UserItemData` format, see docs/scripting/reference/shot-item-sheets.md) that the pictures of custom items come from. A block with the number of an [`ItemType`](itemtype.md) gives that built-in item another look and other rules, for this stage. False if it could not be read.
 
 <a id="item-movetoplayer"></a>
 
@@ -193,7 +193,7 @@ ObjItem_SetMoveToPlayer: this item flies to the player.
 public override void SetAngleZ(float degrees)
 ```
 
-Spins the item's picture about its own centre, in degrees. Custom items only.
+Spins the item's picture about its own centre, in degrees.
 
 <a id="item-setautocollect"></a>
 
@@ -273,7 +273,7 @@ ObjItem_SetRenderScoreEnable: whether its score floats up when it is picked up (
 public override void SetScale(float x, float y)
 ```
 
-An item scales evenly: `y` is ignored in favour of `x`. Custom items only: the built-in kinds are always drawn the same way.
+An item scales evenly: `y` is ignored in favour of `x`.
 
 <a id="item-settexturefilter"></a>
 
