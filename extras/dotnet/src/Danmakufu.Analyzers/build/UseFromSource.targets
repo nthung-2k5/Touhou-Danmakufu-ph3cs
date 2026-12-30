@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    For the scripts of this repository, which build against managed/Danmakufu.Host itself instead of its package: the analyzers,
+    For the scripts of this repository, which build against extras/dotnet/src/Danmakufu.Host itself instead of its package: the analyzers,
     the code fixes and the assets generator from their projects, as the package would bring them. Import it from the script's
     project, after its DanmakufuAsset items or anywhere (the items are read when the script compiles).
     The analyzer projects keep their own output folder when the script is built with `dotnet build -o`.

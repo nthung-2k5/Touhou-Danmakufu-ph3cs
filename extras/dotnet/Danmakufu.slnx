@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/HelloSprite/HelloSprite.csproj" />
+    <Project Path="examples/DefaultPlayer/DefaultPlayer.csproj" />
+    <Project Path="examples/ExRumia/ExRumia.csproj" />
+  </Folder>
+  <Project Path="src/Danmakufu.Analyzers.CodeFixes/Danmakufu.Analyzers.CodeFixes.csproj" />
+  <Project Path="tests/Danmakufu.Analyzers.Tests/Danmakufu.Analyzers.Tests.csproj" />
+  <Project Path="src/Danmakufu.Analyzers/Danmakufu.Analyzers.csproj" />
+  <Project Path="src/Danmakufu.ApiReference/Danmakufu.ApiReference.csproj" />
+  <Project Path="tests/Danmakufu.Host.Tests/Danmakufu.Host.Tests.csproj" />
+  <Project Path="src/Danmakufu.Host/Danmakufu.Host.csproj" />
+  <Project Path="src/Danmakufu.Sdk/Danmakufu.Sdk.csproj" />
+</Solution>

@@ -6,7 +6,7 @@ namespace Danmakufu.Host;
 /// <summary>
 /// Whether a script DLL was built against an API this engine has. The engine resolves Danmakufu.Host by name only, so without
 /// this check a script built against a newer API would load and then fail with a MissingMethodException half-way through a
-/// stage. The rule (see managed/Danmakufu.Version.props): the same major version, and a minor version no newer than the engine's.
+/// stage. The rule (see extras/dotnet/Danmakufu.Version.props): the same major version, and a minor version no newer than the engine's.
 /// </summary>
 internal static class ApiVersion
 {

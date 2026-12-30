@@ -11,7 +11,7 @@ namespace danmakufu {
 //****************************************************************************
 // DotNetBackend
 //	Runs scripts written in C# (".dll" files holding a DanmakufuScript subclass) for ScriptHost, on the .NET runtime that Coral
-//	(external/Coral) hosts. The managed half is managed/Danmakufu.Host: it holds the coroutine scheduler (tasks are iterators
+//	(external/Coral) hosts. The managed half is extras/dotnet/src/Danmakufu.Host: it holds the coroutine scheduler (tasks are iterators
 //	that yield a `Yield` union), the script base class and the script catalog.
 //
 //	Layout in the game folder (built by the dotnet_host target): managed/Coral.Managed.dll and managed/Danmakufu.Host.dll, which

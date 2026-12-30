@@ -52,13 +52,13 @@ What comes with the engine to read and copy.
 
 ## C# scripts in the repository
 
-They are source projects, under `managed/`.
+They are source projects, under `extras/dotnet/examples/`.
 
 | Folder | What it is |
 | --- | --- |
-| `managed/Samples/HelloSprite` | the smallest script |
-| `managed/Samples/ExRumia` | the ExRumia fight, stage and package |
-| `managed/Samples/DefaultPlayer` | the default player |
+| `extras/dotnet/examples/HelloSprite` | the smallest script |
+| `extras/dotnet/examples/ExRumia` | the ExRumia fight, stage and package |
+| `extras/dotnet/examples/DefaultPlayer` | the default player |
 
 The build puts the DLLs into `script/` of the engine's folder, if it was built with C#.
 

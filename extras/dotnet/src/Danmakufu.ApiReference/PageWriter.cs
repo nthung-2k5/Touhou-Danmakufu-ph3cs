@@ -77,7 +77,7 @@ internal sealed partial class PageWriter
     {
         _out.Append("# ").Append(title).Append("\n\n");
         _out.Append(ApiReferenceGenerator.Marker).Append(" from the Danmakufu.Host assembly and its XML documentation - ")
-            .Append("do not edit by hand; edit the doc comments in managed/Danmakufu.Host and run: ")
+            .Append("do not edit by hand; edit the doc comments in extras/dotnet/src/Danmakufu.Host and run: ")
             .Append(ApiReferenceGenerator.Command).Append(" -->\n\n");
     }
 

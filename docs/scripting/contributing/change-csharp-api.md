@@ -19,19 +19,19 @@ related: [../csharp/project-settings.md, write-docs.md]
 
 **You need** the .NET 11 SDK, and a build with `DNH_ENABLE_DOTNET=ON`.
 
-## Find your way around managed/
+## Find your way around extras/dotnet/
 
-Open `managed/Danmakufu.slnx`.
+Open `extras/dotnet/Danmakufu.slnx`.
 
 | Folder | What is there |
 | --- | --- |
-| `Danmakufu.Host` | the API, the task scheduler, the stage framework |
-| `Danmakufu.Host.Tests` | its tests |
-| `Danmakufu.Sdk` | the project SDK that a script names |
-| `Danmakufu.Analyzers`, `.CodeFixes`, `.Tests` | the [build checks](../csharp/build-checks.md) and the `Assets` generator; they are shipped inside the `Danmakufu.Host` package |
-| `Danmakufu.ApiReference` | writes the reference pages |
-| `Templates/danmakufu-script` | the `dotnet new` template |
-| `Samples`, `Scripts` | HelloSprite, ExRumia, the default player |
+| `src/Danmakufu.Host` | the API, the task scheduler, the stage framework |
+| `tests/Danmakufu.Host.Tests` | its tests |
+| `src/Danmakufu.Sdk` | the project SDK that a script names |
+| `src/Danmakufu.Analyzers`, `.CodeFixes`, `tests/Danmakufu.Analyzers.Tests` | the [build checks](../csharp/build-checks.md) and the `Assets` generator; they are shipped inside the `Danmakufu.Host` package |
+| `src/Danmakufu.ApiReference` | writes the reference pages |
+| `data/templates/danmakufu-script` | the `dotnet new` template |
+| `examples` | HelloSprite, ExRumia, the default player |
 
 The scripts in the repository refer to `Danmakufu.Host` as a project, with `<Private>false</Private>`, so that no copy lands beside them. Leave it so: [a second
 copy](../csharp/hosting.md#one-load-context-per-script) breaks the script.
@@ -50,7 +50,7 @@ If you add a case to a union such as `Yield`, the build fails at every `switch` 
 
 ## Raise the API version
 
-The version is in `managed/Danmakufu.Version.props`. It is the version of the API, not of the engine:
+The version is in `extras/dotnet/Danmakufu.Version.props`. It is the version of the API, not of the engine:
 
 | Change | Raise | Then |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ The version is in `managed/Danmakufu.Version.props`. It is the version of the AP
 The change of the namespace on 2026-12-30 was an exception: it kept 1.0.0, because the engine was not stable yet. The script catalog recognises such a script instead.
 
 1. Change `DanmakufuApiVersion`.
-2. Change the same number in the template: `managed/Templates/danmakufu-script`, the `Sdk` attribute of its `.csproj`. A test compares the two.
+2. Change the same number in the template: `extras/dotnet/data/templates/danmakufu-script`, the `Sdk` attribute of its `.csproj`. A test compares the two.
 
 Raise it even while you only try things out with packages. NuGet keeps each version it has seen. A project would go on building against the old API under the
 same number.
@@ -71,7 +71,7 @@ same number.
 ## Regenerate the reference pages
 
 ```powershell
-dotnet run --project managed/Danmakufu.ApiReference
+dotnet run --project extras/dotnet/src/Danmakufu.ApiReference
 ```
 
 Commit the pages with the change. `Danmakufu.Host.Tests` fails if they are out of date.
@@ -83,11 +83,11 @@ The tests of the repository use the project, not the package. So also try it as 
 1. Run the tests:
 
     ```powershell
-    dotnet test managed/Danmakufu.Host.Tests
+    dotnet test extras/dotnet/tests/Danmakufu.Host.Tests
     ```
 
     ```powershell
-    dotnet test managed/Danmakufu.Analyzers.Tests
+    dotnet test extras/dotnet/tests/Danmakufu.Analyzers.Tests
     ```
 
 2. Make the packages, and install the template: [Add the package source](../csharp/project-setup.md#add-the-package-source) describes the commands.

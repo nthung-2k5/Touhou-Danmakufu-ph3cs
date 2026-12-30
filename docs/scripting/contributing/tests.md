@@ -63,11 +63,11 @@ One of them by name: `-R replay_regression`. A window opens and the stage runs a
 ## Run the .NET tests
 
 ```powershell
-dotnet test managed/Danmakufu.Host.Tests
+dotnet test extras/dotnet/tests/Danmakufu.Host.Tests
 ```
 
 ```powershell
-dotnet test managed/Danmakufu.Analyzers.Tests
+dotnet test extras/dotnet/tests/Danmakufu.Analyzers.Tests
 ```
 
 The first covers tasks, scripts, replays and common data, and fails if the C# reference pages are out of date. The second compiles small scripts to check the

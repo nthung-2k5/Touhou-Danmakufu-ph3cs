@@ -11,19 +11,19 @@
 
   <ItemGroup>
     <!-- Danmakufu.Host is not copied beside the script: the engine loads it once and every script resolves it from there -->
-    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj">
+    <ProjectReference Include="..\..\src\Danmakufu.Host\Danmakufu.Host.csproj">
       <Private>false</Private>
       <ExcludeAssets>runtime</ExcludeAssets>
     </ProjectReference>
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\..\game\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\..\game\script\hello\HelloSprite.png" Link="HelloSprite.png" CopyToOutputDirectory="PreserveNewest" />
     <!-- Assets.HelloSprite_png -->
-    <DanmakufuAsset Include="..\..\..\game\script\hello\HelloSprite.png" />
+    <DanmakufuAsset Include="..\..\..\..\game\script\hello\HelloSprite.png" />
   </ItemGroup>
 
   <!-- the analyzers and the assets generator, as the Danmakufu.Host package brings them to a script made from the template -->
-  <Import Project="..\..\Danmakufu.Analyzers\build\UseFromSource.targets" />
+  <Import Project="..\..\src\Danmakufu.Analyzers\build\UseFromSource.targets" />
 
 </Project>

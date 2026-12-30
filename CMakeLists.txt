@@ -71,7 +71,7 @@ include(cmake/Glad.cmake)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/")
 
 # The .NET (C#) scripting backend, next to the Luau one: needs the .NET 11 SDK to build and the .NET 11 runtime to run.
-# Coral (external/Coral) hosts the runtime; the managed half is managed/Danmakufu.Host.
+# Coral (external/Coral) hosts the runtime; the managed half is extras/dotnet/src/Danmakufu.Host.
 option(DNH_ENABLE_DOTNET "Build the .NET (C#) scripting backend" OFF)
 
 add_subdirectory(src)

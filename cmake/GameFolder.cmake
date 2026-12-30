@@ -31,27 +31,27 @@ if(DNH_ENABLE_DOTNET)
   # Danmakufu.Host into its own obj folder, which two builds running at once would fight over.
   set(DNH_DOTNET_CONFIG "$<IF:$<CONFIG:Debug>,Debug,Release>")
   set(DNH_MANAGED_DIR "$<TARGET_FILE_DIR:DnhExecutor>/managed")
-  file(GLOB_RECURSE DNH_MANAGED_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/managed/*.cs" "${CMAKE_SOURCE_DIR}/managed/*.csproj"
-       "${CMAKE_SOURCE_DIR}/managed/*.props" "${CMAKE_SOURCE_DIR}/managed/*.targets")
+  file(GLOB_RECURSE DNH_MANAGED_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/extras/dotnet/*.cs" "${CMAKE_SOURCE_DIR}/extras/dotnet/*.csproj"
+       "${CMAKE_SOURCE_DIR}/extras/dotnet/*.props" "${CMAKE_SOURCE_DIR}/extras/dotnet/*.targets")
   list(FILTER DNH_MANAGED_SOURCES EXCLUDE REGEX "/(obj|bin)/")
   add_custom_target(dotnet_host
     COMMAND "${DOTNET_EXECUTABLE}" build "${CORAL_MANAGED_PROJECT}" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
-    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
-    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Samples/HelloSprite/HelloSprite.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/extras/dotnet/src/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG} -o "${DNH_MANAGED_DIR}" --nologo -v q
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/extras/dotnet/examples/HelloSprite/HelloSprite.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/hello_cs" --nologo -v q
     # the default player and the ExRumia sample stage (next to their pictures, which the Luau copy of those folders provides)
-    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Samples/DefaultPlayer/DefaultPlayer.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/extras/dotnet/examples/DefaultPlayer/DefaultPlayer.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/player/default_player" --nologo -v q
-    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/managed/Samples/ExRumia/ExRumia.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" build "${CMAKE_SOURCE_DIR}/extras/dotnet/examples/ExRumia/ExRumia.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/script/ExRumia" --nologo -v q
     # the project template: `dotnet new install <engine>/template/csharp`, then `dotnet new danmakufu-script` (docs/scripting/csharp/getting-started.md)
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
-            "${CMAKE_SOURCE_DIR}/managed/Templates/danmakufu-script" "$<TARGET_FILE_DIR:DnhExecutor>/template/csharp"
+            "${CMAKE_SOURCE_DIR}/extras/dotnet/data/templates/danmakufu-script" "$<TARGET_FILE_DIR:DnhExecutor>/template/csharp"
     # the packages script projects build with (Danmakufu.Sdk, and the Danmakufu.Host API it references), as a local NuGet feed:
     # a project made with `--engine` lists this folder in its nuget.config
-    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/extras/dotnet/src/Danmakufu.Host/Danmakufu.Host.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/packages" --nologo -v q
-    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/managed/Danmakufu.Sdk/Danmakufu.Sdk.csproj" -c ${DNH_DOTNET_CONFIG}
+    COMMAND "${DOTNET_EXECUTABLE}" pack "${CMAKE_SOURCE_DIR}/extras/dotnet/src/Danmakufu.Sdk/Danmakufu.Sdk.csproj" -c ${DNH_DOTNET_CONFIG}
             -o "$<TARGET_FILE_DIR:DnhExecutor>/packages" --nologo -v q
     SOURCES ${DNH_MANAGED_SOURCES}
     COMMENT "Building the managed host and the C# sample scripts"

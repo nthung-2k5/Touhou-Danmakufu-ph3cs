@@ -5,7 +5,7 @@
     script catalog, replay files). Anything that P/Invokes into the executable can't run here: those entry
     points only resolve inside th_dnh_ph3cs.exe.
 
-    Danmakufu.Host also builds into managed/Danmakufu.Host/obj as part of the CMake build; don't run
+    Danmakufu.Host also builds into src/Danmakufu.Host/obj as part of the CMake build; don't run
     `dotnet test` while a CMake build is running, the two would write the same obj files.
   -->
   <PropertyGroup>
@@ -25,9 +25,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Danmakufu.Host\Danmakufu.Host.csproj" />
+    <ProjectReference Include="..\..\src\Danmakufu.Host\Danmakufu.Host.csproj" />
     <!-- ApiReferenceTests: the generated C# API reference pages must match the API -->
-    <ProjectReference Include="..\Danmakufu.ApiReference\Danmakufu.ApiReference.csproj" />
+    <ProjectReference Include="..\..\src\Danmakufu.ApiReference\Danmakufu.ApiReference.csproj" />
   </ItemGroup>
 
   <ItemGroup>

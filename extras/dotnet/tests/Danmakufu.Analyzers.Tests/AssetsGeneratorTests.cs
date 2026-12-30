@@ -325,7 +325,7 @@ public class AssetsGeneratorTests
     }
 
     // tests/sheets: the same files go through the engine's reader (tests/native/SheetTest.cpp)
-    private static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+    private static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../.."));
 
     [Fact]
     public void WhatTheEngineLoadsIsNotReported()
@@ -445,7 +445,7 @@ public class AssetsGeneratorTests
     public void TheEngineAcceptsTheBundledAnimations()
     {
         // The bundled scripts' .anim files, through the same rules as the engine: none may be refused
-        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../.."));
         string[] files = Directory.GetFiles(Path.Combine(root, "game", "script"), "*.anim", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
         foreach (string file in files)

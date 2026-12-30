@@ -54,11 +54,11 @@ dotnet nuget add source <engine>/packages --name ph3cs-engine
 To make the packages without building the engine:
 
 ```powershell
-dotnet pack managed/Danmakufu.Host -c Release -o <folder>
+dotnet pack extras/dotnet/src/Danmakufu.Host -c Release -o <folder>
 ```
 
 ```powershell
-dotnet pack managed/Danmakufu.Sdk -c Release -o <folder>
+dotnet pack extras/dotnet/src/Danmakufu.Sdk -c Release -o <folder>
 ```
 
 ## Point the project at an engine

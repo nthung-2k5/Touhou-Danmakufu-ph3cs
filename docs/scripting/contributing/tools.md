@@ -32,7 +32,7 @@ python -I tools/gen_bindings.py
 
 | It reads | It writes |
 | --- | --- |
-| `src/danmakufu/interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `managed/Danmakufu.Host/Host/Native.g.cs`, `game/types/native.d.luau` |
+| `src/danmakufu/interop/*.hpp` | `LuauBindings.g.cpp`, `DotNetBindings.g.cpp`, `extras/dotnet/src/Danmakufu.Host/Host/Native.g.cs`, `game/types/native.d.luau` |
 | `game/script/stdlib/bullets/ds.lua` | `game/types/std/bullets/ds.luau` |
 | `game/types/std/**/*.luau`, `game/types/engine.d.luau` | `docs/scripting/luau/api/*.md` |
 
@@ -82,7 +82,7 @@ It prints `file:line:column: message` for each problem, and ends with exit code 
 Writes the C# reference in `docs/scripting/csharp/api` from the comments of `Danmakufu.Host`.
 
 ```powershell
-dotnet run --project managed/Danmakufu.ApiReference
+dotnet run --project extras/dotnet/src/Danmakufu.ApiReference
 ```
 
 `-- --check` only compares, and ends with exit code 1 if the pages are out of date. `Danmakufu.Host.Tests` does the same.

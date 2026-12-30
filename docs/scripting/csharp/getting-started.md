@@ -78,8 +78,8 @@ as a local NuGet source (a folder of `.nupkg` files). The engine's build makes t
 engine, pack them from the repository:
 
 ```
-dotnet pack managed/Danmakufu.Host -c Release -o <folder>
-dotnet pack managed/Danmakufu.Sdk -c Release -o <folder>
+dotnet pack extras/dotnet/src/Danmakufu.Host -c Release -o <folder>
+dotnet pack extras/dotnet/src/Danmakufu.Sdk -c Release -o <folder>
 ```
 
 Then tell NuGet about the folder, in one of three ways:
@@ -218,7 +218,7 @@ restart, not a patch of the running script: the stage begins again from frame 0.
 
 ## API versions
 
-The packages carry the version of the scripting API (`managed/Danmakufu.Version.props`), not the engine's: the minor version grows when
+The packages carry the version of the scripting API (`extras/dotnet/Danmakufu.Version.props`), not the engine's: the minor version grows when
 the API gains something, the major version when it loses or changes something. The engine refuses a script, or a player, built against
 an API it does not have (a newer minor version, or another major one) with a message on screen, instead of letting it fail half-way
 through a stage. A script built against an older minor version runs.
@@ -226,5 +226,5 @@ through a stage. A script built against an older minor version runs.
 ## Next
 
 Read [Tasks and frames](../concepts/tasks-and-frames.md) for how a script runs, then [Fire bullets](../guides/fire-bullets.md). A whole game written in C# is in
-the repository: `managed/Samples/ExRumia/` (a boss stage and a package with title, replay and end screens) and
-`managed/Samples/DefaultPlayer/` (the default player). Coming from the old language? See [Porting from Danmakufu](../porting-from-dnh.md).
+the repository: `extras/dotnet/examples/ExRumia/` (a boss stage and a package with title, replay and end screens) and
+`extras/dotnet/examples/DefaultPlayer/` (the default player). Coming from the old language? See [Porting from Danmakufu](../porting-from-dnh.md).

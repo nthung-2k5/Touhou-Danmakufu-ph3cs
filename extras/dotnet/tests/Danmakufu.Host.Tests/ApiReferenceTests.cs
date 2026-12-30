@@ -12,7 +12,7 @@ public class ApiReferenceTests
     private static string RepoRoot() =>
         ApiReferenceGenerator.FindRepoRoot(AppContext.BaseDirectory)
         ?? ApiReferenceGenerator.FindRepoRoot(Environment.CurrentDirectory)
-        ?? throw new InvalidOperationException("Cannot find the repository root (the folder that holds managed/Danmakufu.slnx).");
+        ?? throw new InvalidOperationException("Cannot find the repository root (the folder that holds extras/dotnet/Danmakufu.slnx).");
 
     [Fact]
     public void CommittedPagesMatchTheApi()

@@ -286,7 +286,7 @@ target_link_libraries(DnhEngine PUBLIC
 target_optimize_binary(DnhEngine)
 dnh_precompiled_headers(DnhEngine OWN)
 
-# The .NET scripting backend (option DNH_ENABLE_DOTNET): Coral hosts the runtime, managed/Danmakufu.Host is the scripts' API.
+# The .NET scripting backend (option DNH_ENABLE_DOTNET): Coral hosts the runtime, extras/dotnet/src/Danmakufu.Host is the scripts' API.
 if(DNH_ENABLE_DOTNET)
   target_sources(DnhEngine PRIVATE
       danmakufu/scripting/dotnet/DotNetBackend.cpp

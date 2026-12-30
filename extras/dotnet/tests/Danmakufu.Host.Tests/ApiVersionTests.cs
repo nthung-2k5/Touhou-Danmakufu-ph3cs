@@ -42,14 +42,14 @@ public class ApiVersionTests
     [Fact]
     public void The_template_asks_for_the_sdk_of_the_current_api_version()
     {
-        string managed = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(managed, "Danmakufu.Version.props")))
-            managed = Path.GetDirectoryName(managed) ?? throw new FileNotFoundException("Danmakufu.Version.props is not above the test");
+        string dotnet = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dotnet, "Danmakufu.Version.props")))
+            dotnet = Path.GetDirectoryName(dotnet) ?? throw new FileNotFoundException("Danmakufu.Version.props is not above the test");
 
-        string version = XDocument.Load(Path.Combine(managed, "Danmakufu.Version.props")).Descendants("DanmakufuApiVersion").Single().Value;
+        string version = XDocument.Load(Path.Combine(dotnet, "Danmakufu.Version.props")).Descendants("DanmakufuApiVersion").Single().Value;
         Assert.Equal(Version.Parse(version), new Version(ApiVersion.Current.Major, ApiVersion.Current.Minor, ApiVersion.Current.Build));
 
-        string project = File.ReadAllText(Path.Combine(managed, "Templates", "danmakufu-script", "MyScript.csproj"));
+        string project = File.ReadAllText(Path.Combine(dotnet, "data", "templates", "danmakufu-script", "MyScript.csproj"));
         Match sdk = Regex.Match(project, @"<Project Sdk=""Danmakufu\.Sdk/([^""]+)"">");
         Assert.True(sdk.Success, "MyScript.csproj does not use Danmakufu.Sdk");
         Assert.Equal(version, sdk.Groups[1].Value);

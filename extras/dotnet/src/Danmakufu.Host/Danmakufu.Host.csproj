@@ -9,7 +9,7 @@
     reference assembly only (the public API without method bodies) and the XML documentation, under ref/: a script never
     carries a copy of the host, it always runs against the one the engine loaded.
   -->
-  <Import Project="..\Danmakufu.Version.props" />
+  <Import Project="..\..\Danmakufu.Version.props" />
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

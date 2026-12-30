@@ -19,15 +19,15 @@
     from the local game-assets folder). Only the .anim is read when building: the pictures may be missing, as they are on CI.
   -->
   <ItemGroup>
-    <DanmakufuAsset Include="..\..\..\game\script\ExRumia\ExRumia.anim" />
-    <DanmakufuAsset Include="..\..\..\game-assets\script\ExRumia\ExRumia.png" />
-    <DanmakufuAsset Include="..\..\..\game-assets\script\ExRumia\Title.png" />
+    <DanmakufuAsset Include="..\..\..\..\game\script\ExRumia\ExRumia.anim" />
+    <DanmakufuAsset Include="..\..\..\..\game-assets\script\ExRumia\ExRumia.png" />
+    <DanmakufuAsset Include="..\..\..\..\game-assets\script\ExRumia\Title.png" />
   </ItemGroup>
 
-  <Import Project="..\..\Danmakufu.Analyzers\build\UseFromSource.targets" />
+  <Import Project="..\..\src\Danmakufu.Analyzers\build\UseFromSource.targets" />
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Danmakufu.Host\Danmakufu.Host.csproj">
+    <ProjectReference Include="..\..\src\Danmakufu.Host\Danmakufu.Host.csproj">
       <Private>false</Private>
       <ExcludeAssets>runtime</ExcludeAssets>
     </ProjectReference>

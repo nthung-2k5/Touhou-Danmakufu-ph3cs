@@ -75,7 +75,7 @@ TEST_CASE("math: rotating a double vector about an origin (radians)") {
 }
 
 // The curves of the LerpTypes (what moveTo uses) at the quarters. The same table is in tests/native/StdlibTweenTest.cpp (Luau's
-// @std/draw/ease) and managed/Danmakufu.Host.Tests/TweenTests.cs (C#'s Ease): a tween with a LerpType eases as moveTo does.
+// @std/draw/ease) and extras/dotnet/tests/Danmakufu.Host.Tests/TweenTests.cs (C#'s Ease): a tween with a LerpType eases as moveTo does.
 TEST_CASE("math: the lerp curves at the quarters") {
   struct Row {
     double (*curve)(const double &, const double &, double);

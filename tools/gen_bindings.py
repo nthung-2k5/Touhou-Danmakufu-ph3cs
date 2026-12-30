@@ -6,7 +6,7 @@ src/danmakufu/interop/*.hpp. Those headers are the single source of truth: this 
 writes
   src/danmakufu/scripting/luau/LuauBindings.g.cpp            one Luau C function per function, in the table `native`
   src/danmakufu/scripting/dotnet/DotNetBindings.g.cpp        hands every function's address to the managed host (Coral internal calls)
-  managed/Danmakufu.Host/Host/Native.g.cs                         the managed side: one function-pointer field and one wrapper per function
+  extras/dotnet/src/Danmakufu.Host/Host/Native.g.cs                         the managed side: one function-pointer field and one wrapper per function
   game/types/native.d.luau                                        the table `native` as Luau types, for the editor (luau-lsp)
   game/types/std/bullets/ds.luau                                  the shot-graphic constants of game/script/stdlib/bullets/ds.lua, as a typed stub
   docs/scripting/luau/api/*.md                                    the reference of the standard library, from the typed stubs in game/types/std:
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ROOT / "src" / "danmakufu" / "interop"
 LUAU_OUTPUT = ROOT / "src" / "danmakufu" / "scripting" / "luau" / "LuauBindings.g.cpp"
 DOTNET_CPP_OUTPUT = ROOT / "src" / "danmakufu" / "scripting" / "dotnet" / "DotNetBindings.g.cpp"
-DOTNET_CS_OUTPUT = ROOT / "managed" / "Danmakufu.Host" / "Host" / "Native.g.cs"
+DOTNET_CS_OUTPUT = ROOT / "extras" / "dotnet" / "src" / "Danmakufu.Host" / "Host" / "Native.g.cs"
 LUAU_TYPES_OUTPUT = ROOT / "game" / "types" / "native.d.luau"
 LIBRARY_GROUPS = ["core", "game", "bullets", "draw", "ui", "engine", "math"]  # in the order of the reference
 LIBRARY = ROOT / "game" / "script" / "stdlib"
@@ -752,7 +752,7 @@ def leftover_api_docs(pages: set[Path]) -> list[Path]:
 
 # ---- .NET ----
 #
-# The managed host (managed/Danmakufu.Host) calls the engine through function pointers. The executor hands each function's
+# The managed host (extras/dotnet/src/Danmakufu.Host) calls the engine through function pointers. The executor hands each function's
 # address to the host at start-up (Coral's "internal calls": a static field of the named type is set to the address), so
 # nothing is exported from the executable and there is no P/Invoke name lookup. Each function gets
 #   private static delegate* unmanaged[Cdecl]<...> Fn_<Name>;     set by the executor
@@ -793,7 +793,7 @@ def render_dotnet_cpp(functions: list[Function]) -> str:
         *[f'#include "danmakufu/interop/{h}"' for h in headers],
         "",
         "// Gives the managed host the address of every function of the engine's C ABI: each one is stored in the static field",
-        f"// Fn_<Name> of {DOTNET_NATIVE_TYPE} (managed/Danmakufu.Host/Host/Native.g.cs).",
+        f"// Fn_<Name> of {DOTNET_NATIVE_TYPE} (extras/dotnet/src/Danmakufu.Host/Host/Native.g.cs).",
         "namespace danmakufu {",
         "void registerDotNetNatives(Coral::ManagedAssembly &host) {",
     ]

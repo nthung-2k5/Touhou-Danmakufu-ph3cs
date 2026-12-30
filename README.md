@@ -109,7 +109,7 @@ cmake --build --preset macos-debug
 ```
 ctest --preset mingw-debug                 # what CI runs: everything that needs no window
 ctest --test-dir build/mingw-debug         # also the replay regression tests (need the game-assets)
-dotnet test managed/Danmakufu.Host.Tests   # the C# host's tests
+dotnet test extras/dotnet/tests/Danmakufu.Host.Tests   # the C# host's tests
 ```
 
 The replay tests play `tests/replays/exrumia_synthetic.rpy` through the game (in Luau, and in C# with the .NET backend) and compare the result with a recorded report, so any change to gameplay shows up. A second run of the same replay keeps the player invincible so that it reaches Rumia's first spell card. More: [Run and update the tests](docs/scripting/contributing/tests.md).

@@ -5,7 +5,7 @@ var check = args.Contains("--check");
 var root = ApiReferenceGenerator.FindRepoRoot(Environment.CurrentDirectory) ?? ApiReferenceGenerator.FindRepoRoot(AppContext.BaseDirectory);
 if (root == null)
 {
-    Console.Error.WriteLine("Cannot find the repository root (the folder that holds managed/Danmakufu.slnx): run this from inside the repository.");
+    Console.Error.WriteLine("Cannot find the repository root (the folder that holds extras/dotnet/Danmakufu.slnx): run this from inside the repository.");
     return 2;
 }
 

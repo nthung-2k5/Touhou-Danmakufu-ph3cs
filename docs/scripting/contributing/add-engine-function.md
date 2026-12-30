@@ -22,7 +22,7 @@ related: [change-csharp-api.md, write-docs.md]
 ```text
                                         +-->  luau/LuauBindings.g.cpp       the table `native`
  interop/*.hpp  -- gen_bindings.py --+  +-->  dotnet/DotNetBindings.g.cpp   the addresses for .NET
- (you write this)                    |  +-->  managed/.../Native.g.cs       the C# methods
+ (you write this)                    |  +-->  Host/Native.g.cs              the C# methods
                                      +->+-->  game/types/native.d.luau      types for the editor
 ```
 
@@ -65,7 +65,7 @@ python -I tools/gen_bindings.py
 
 ## Wrap it in C#
 
-Scripts do not see `Native`. Add a member to the class it belongs to in `managed/Danmakufu.Host/`, with a comment:
+Scripts do not see `Native`. Add a member to the class it belongs to in `extras/dotnet/src/Danmakufu.Host/`, with a comment:
 
 ```text
 /// <summary>ObjShot_SetSpellResist: a bomb does not clear this shot.</summary>
@@ -103,7 +103,7 @@ in Luau: a function with `double *out` gives them after its own result. Look at 
 
 ## Document and test both
 
-1. Regenerate the C# reference: `dotnet run --project managed/Danmakufu.ApiReference`.
+1. Regenerate the C# reference: `dotnet run --project extras/dotnet/src/Danmakufu.ApiReference`.
 2. If the function replaces an old one, add it to [Old functions and their replacements](../reference/dnh-functions.md).
 3. Add it to a [guide](write-docs.md) if it lets people do something new.
 4. Write a [stage check](tests.md#add-a-stage-check) if it does something you can see only in a stage.
@@ -114,7 +114,7 @@ in Luau: a function with `double *out` gives them after its own result. Look at 
     ```
 
     ```powershell
-    dotnet test managed/Danmakufu.Host.Tests
+    dotnet test extras/dotnet/tests/Danmakufu.Host.Tests
     ```
 
     ```powershell

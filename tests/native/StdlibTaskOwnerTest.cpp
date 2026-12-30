@@ -1,5 +1,5 @@
 // A Luau task as the owner of other tasks (task.current() given to task.spawnFor or task.setOwner): what belongs to it ends once it
-// has ended, however it ended. Pure task runtime, so it runs here without an engine. managed/Danmakufu.Host.Tests/TaskOwnerTests.cs
+// has ended, however it ended. Pure task runtime, so it runs here without an engine. extras/dotnet/tests/Danmakufu.Host.Tests/TaskOwnerTests.cs
 // checks the same for C#'s TaskHandle.Current.
 #include <doctest/doctest.h>
 
@@ -165,7 +165,7 @@ TEST_CASE("task owner: setOwner hands the running task to another task, and a si
   CHECK_MESSAGE(h.log == want, h.joined());
 }
 
-// ---- asking a task to stop (handle:requestStop(), like C++'s jthread request_stop); managed/Danmakufu.Host.Tests/StopRequestTests.cs
+// ---- asking a task to stop (handle:requestStop(), like C++'s jthread request_stop); extras/dotnet/tests/Danmakufu.Host.Tests/StopRequestTests.cs
 // checks the same for C#
 
 TEST_CASE("stop request: nothing is cut off, the task reads it and ends in its own way; one that never looks goes on") {
