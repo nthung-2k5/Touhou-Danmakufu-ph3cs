@@ -325,7 +325,18 @@ public class AssetsGeneratorTests
     }
 
     // tests/sheets: the same files go through the engine's reader (tests/native/SheetTest.cpp)
-    private static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../.."));
+    private static readonly string Root = FindRoot();
+
+    // The repository's folder. How deep the tests are built below it varies: MSVC's build environment sets Platform, which adds a
+    // folder to the output path.
+    private static string FindRoot()
+    {
+        for (DirectoryInfo? folder = new(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (Directory.Exists(Path.Combine(folder.FullName, "tests", "sheets"))) return folder.FullName;
+        }
+        throw new DirectoryNotFoundException($"no folder above {AppContext.BaseDirectory} has tests/sheets");
+    }
 
     [Fact]
     public void WhatTheEngineLoadsIsNotReported()
@@ -445,8 +456,7 @@ public class AssetsGeneratorTests
     public void TheEngineAcceptsTheBundledAnimations()
     {
         // The bundled scripts' .anim files, through the same rules as the engine: none may be refused
-        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../.."));
-        string[] files = Directory.GetFiles(Path.Combine(root, "data", "game", "script"), "*.anim", SearchOption.AllDirectories);
+        string[] files = Directory.GetFiles(Path.Combine(Root, "data", "game", "script"), "*.anim", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
         foreach (string file in files)
         {

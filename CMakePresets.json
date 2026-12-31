@@ -142,6 +142,7 @@
       "name": "base",
       "hidden": true,
       "output": { "outputOnFailure": true },
+      "execution": { "timeout": 300 },
       "filter": { "exclude": { "label": "gpu" } }
     },
     { "name": "mingw-debug", "inherits": "base", "configurePreset": "mingw-debug" },

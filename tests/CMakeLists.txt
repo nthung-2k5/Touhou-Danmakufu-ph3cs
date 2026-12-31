@@ -87,6 +87,15 @@ target_compile_features(DnhTests PRIVATE cxx_std_23)
 # directory (config.dat, replays, ...).
 set_target_properties(DnhTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
 
+# nethost.dll beside it, as beside the engine: without it Windows cannot start the program, and may show a message box that waits
+# for a click instead of failing
+if(WIN32 AND DNH_ENABLE_DOTNET)
+  get_directory_property(DOTNET_HOST_NATIVE_DIR DIRECTORY "${CMAKE_SOURCE_DIR}/src" DEFINITION DOTNET_HOST_NATIVE_DIR)
+  add_custom_command(TARGET DnhTests POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DOTNET_HOST_NATIVE_DIR}/nethost.dll" "$<TARGET_FILE_DIR:DnhTests>"
+    VERBATIM)
+endif()
+
 add_test(NAME DnhTests COMMAND DnhTests)
 
 # The regression test of the whole stack: plays a synthetic replay of the ExRumia stage headless through the real
