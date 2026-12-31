@@ -69,4 +69,5 @@ The build puts the DLLs into `script/` of the engine's folder, if it was built w
 | Luau | `template/MyAttack.lua` | a boss attack |
 | | `template/MySpell.lua` with `template/MagicCircle.lua` | a spell card |
 | | `template/MyStage.lua` | a stage |
+| | `template/MyPackage.lua` with `template/MyStage.lua` | a package: title, one stage, end screen |
 | C# | `dotnet new danmakufu-script --kind <kind>` | see [Template options](../csharp/project-settings.md#template-options) |

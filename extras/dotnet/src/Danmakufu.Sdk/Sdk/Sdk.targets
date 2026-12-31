@@ -59,14 +59,15 @@
   </PropertyGroup>
 
   <!--
-    `dotnet run` (and the run button of an editor that runs the project): builds, then starts the engine on this project's output
-    folder. It opens the script list on that folder, and its scripts are also listed everywhere else (a player in the player
-    select). Rebuilding while a stage runs restarts the stage with the new code.
+    `dotnet run` (and the run button of an editor that runs the project): builds, then starts the engine on this project's DLL. A
+    package runs at once; any other script opens the script list on the output folder. The folder's scripts are also listed everywhere
+    else (a player in the player select). An engine from before it took a file ignores the DLL and opens the list.
+    Rebuilding while a stage runs restarts the stage with the new code.
   -->
   <PropertyGroup>
     <RunCommand>$(DanmakufuEngineExecutable)</RunCommand>
     <RunCommand Condition="'$(RunCommand)' == ''">$(DanmakufuEngineName)$(_DanmakufuExeSuffix)</RunCommand>
-    <RunArguments>--script-dir "$(_DanmakufuScriptDir)"</RunArguments>
+    <RunArguments>--script-dir "$(_DanmakufuScriptDir)" "$(TargetPath)"</RunArguments>
     <RunWorkingDirectory>$(DanmakufuEngineDir)</RunWorkingDirectory>
   </PropertyGroup>
 

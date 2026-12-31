@@ -26,6 +26,10 @@ The engine reads these header lines to list the script and never runs a script t
 Put the assets a script loads (images, sounds, models) next to it and load them with `script.directory() .. "name.png"`. A path
 that starts with `./` in a header (`--@image ./preview.png`) is relative to the script's folder, anything else to the game folder.
 
+To skip the menus, start the engine with the script's file: `./th_dnh_ph3cs script/MyScript/MyAttack.lua`. The list opens with its Play
+menu; a package (`template/MyPackage.lua` with `template/MyStage.lua`) runs at once. In VS Code, `Ctrl+Shift+B` does this with the script
+you are editing. See [Script file](../reference/command-line.md#script-file).
+
 ## Samples
 
 | where | what |

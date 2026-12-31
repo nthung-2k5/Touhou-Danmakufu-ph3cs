@@ -6,7 +6,7 @@
         runs the script against the Danmakufu.Host it loaded itself;
       - `dotnet build` writes MyScript.dll and its .pdb into bin/Debug/, with everything under assets/ next to them (without the
         assets/ part: assets/boss.png -> bin/Debug/boss.png);
-      - `dotnet run` builds and starts the engine on bin/Debug/; building again while a stage runs restarts it with the new code;
+      - `dotnet run` builds and starts the engine on the DLL (a package runs at once); building again while a stage runs restarts it with the new code;
       - `dotnet build -t:DanmakufuDeploy` copies the script into the engine's own script/MyScript/ folder.
     A forgotten case in a switch over a union (Yield, ...) is an error, CS8509.
   -->

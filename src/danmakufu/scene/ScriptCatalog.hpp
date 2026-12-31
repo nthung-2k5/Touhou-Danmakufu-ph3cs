@@ -52,7 +52,8 @@ public:
 
   // Script folders outside script/ that the engine was started with (--script-dir: a script project's output folder, which
   // `dotnet run` passes). Absolute, '/' separated, ending with '/'. Set once at startup, before any scan.
-  static void addExtraRoot(const path_t &directory);
+  // Returns the root as extraRoots() has it.
+  static String addExtraRoot(const path_t &directory);
   [[nodiscard]] static const Vec<String> &extraRoots();
   [[nodiscard]] static bool isExtraRoot(const String &directory);
 

@@ -4,7 +4,7 @@ A C# script for the ph3cs engine, built with the `Danmakufu.Sdk` project SDK (se
 
 ```
 dotnet build                          # writes MyScript.dll + MyScript.pdb (and your assets) to bin/Debug/
-dotnet run                            # builds, then starts the engine on bin/Debug/
+dotnet run                            # builds, then starts the engine on MyScript.dll
 dotnet build -t:DanmakufuDeploy       # copies the script into <engine>/script/MyScript/
 ```
 
@@ -20,10 +20,12 @@ than it has, with a message that says so.
 
 Without any, the build warns (`DMK0001`), and `dotnet run` stops with an error saying what to set.
 
-`dotnet run` opens the engine's script list on `bin/Debug/`; with one script there, its **Play** menu is already open. Your scripts are
-listed everywhere else too (a player appears in the player select of every C# stage). Edit, `dotnet build` again while its stage runs,
-and the stage restarts with the new code (or press F5 / Backspace in the stage). The DLL is loaded from memory, so the build never
-hits a locked file.
+`dotnet run` runs a package at once. For any other script it opens the engine's script list on `bin/Debug/`; with one script there, its
+**Play** menu is already open. When the package ends, or you press R, you are in that list too. Your scripts are listed everywhere else
+as well (a player appears in the player select of every C# stage).
+
+Edit, `dotnet build` again while its stage runs, and the stage restarts with the new code (or press F5 / Backspace in the stage). The DLL
+is loaded from memory, so the build never hits a locked file.
 
 **Where the packages come from.** A project made with `--engine` has a `nuget.config` that adds the engine's `packages/` folder (its
 build puts `Danmakufu.Sdk` and `Danmakufu.Host` there). Without one, add that folder as a package source yourself: they are not on

@@ -61,3 +61,39 @@ void PackageLaunchScene::update() {
   DNH_LOG_ERROR("PackageLaunchScene: no package script [{}] {} in the file named by th_dnh.def", mEntry, mPath);
   quit();
 }
+
+ScriptFileScene::ScriptFileScene(path_t file, String directory)
+    : mCatalog{ScriptFilter::Directory, MOVE(directory), true}, mFile{MOVE(file)} { // named by the user, hidden or not
+  DNH_LOG_INFO("ScriptFileScene: started with [{}]", mFile.generic_string());
+}
+
+void ScriptFileScene::update() {
+  if (!mCatalog.ready()) return;
+
+  const auto inFile = [&](const ScriptEntry &entry) {
+    std::error_code ec;
+    return entry.kind != ScriptKind::Directory && fs::equivalent(Path::getExecutableDirectory() / entry.path, mFile, ec);
+  };
+  const ScriptEntry *package = nullptr;
+  String listedKey; // a script of the file that the list will show
+  int packages = 0, listed = 0;
+  for (const ScriptEntry &entry : mCatalog.entries()) {
+    if (!inFile(entry)) continue;
+    if (!entry.hidden && ++listed == 1) listedKey = entry.key();
+    if (entry.kind != ScriptKind::Package) continue;
+    package = &entry;
+    ++packages;
+  }
+
+  if (packages == 1) {
+    // Where leaveStage() goes back to
+    sceneMemory().filter = mCatalog.filter();
+    sceneMemory().directory = mCatalog.directory();
+    sceneMemory().selectedKey = package->key();
+    engine().scenes().change<StageScene>(*package);
+    return;
+  }
+
+  DNH_LOG_INFO("ScriptFileScene: {} packages in the file, opening the script list", packages);
+  engine().scenes().change<ScriptSelectScene>(mCatalog.filter(), mCatalog.directory(), MOVE(listedKey), listed == 1, true);
+}

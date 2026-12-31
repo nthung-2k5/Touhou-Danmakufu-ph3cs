@@ -45,7 +45,8 @@ namespace {
 bool sReplayTest = false; // --replay-test: runs fast whatever keys are held
 
 // --script-dir <folder> (any number of times): script folders outside script/, listed as if they were in it. `dotnet run` in a
-// C# script project starts the engine with its output folder. Read before the engine makes the executable's folder current.
+// C# script project passes its output folder, and the DLL in it (parseStartFile).
+// Read before the engine makes the executable's folder current.
 Vec<String> parseScriptDirectories(const Vec<String> &args) {
   Vec<String> missing;
   for (size_t i = 0; i + 1 < args.size(); ++i) {
@@ -60,6 +61,42 @@ Vec<String> parseScriptDirectories(const Vec<String> &args) {
     }
   }
   return missing;
+}
+
+// The script file the engine was started with, and its folder as ScriptCatalog names it
+struct StartFile {
+  path_t file;
+  String directory;
+};
+
+// A script file among the arguments (`th_dnh_ph3cs MyGame.dll`, or a file dropped on the executable): the first one that is neither
+// a flag nor the value of one. Read before the engine makes the executable's folder current.
+Option<StartFile> parseStartFile(const Vec<String> &args, Vec<String> &problems) {
+  static constexpr auto FLAGS_WITH_VALUE = std::to_array<Str>({"--script-dir", "--collision-stats", "--replay-test", "--script", "--type",
+                                                               "--player", "--player-type", "--report", "--max-frames"});
+  for (size_t i = 0; i < args.size(); ++i) {
+    if (args[i].starts_with('-')) {
+      if (ranges::find(FLAGS_WITH_VALUE, Str{args[i]}) != FLAGS_WITH_VALUE.end()) ++i;
+      continue;
+    }
+
+    const path_t file = fs::absolute(path_t{args[i]}).lexically_normal();
+    std::error_code ec;
+    if (!fs::is_regular_file(file, ec)) {
+      problems.push_back(std::format("Script file [{}] not found", file.generic_string()));
+      return None;
+    }
+
+    // In the script folder it is one of its scripts; elsewhere its folder is listed as with --script-dir
+    const path_t scripts = Path::getExecutableDirectory() / ScriptCatalog::ROOT;
+    const String inside = fs::relative(file.parent_path(), scripts, ec).generic_string();
+    if (!ec && !inside.empty() && inside != ".." && !inside.starts_with("../") && !path_t{inside}.is_absolute()) {
+      return StartFile{file, inside == "." ? String{ScriptCatalog::ROOT} : ScriptCatalog::ROOT + inside + "/"};
+    }
+    Path::allowRoot(file.parent_path());
+    return StartFile{file, ScriptCatalog::addExtraRoot(file.parent_path())};
+  }
+  return None;
 }
 
 // Where script projects look for the engine they did not name (Danmakufu.Sdk: DanmakufuEngineRegistration): ph3cs/engine.txt under
@@ -151,6 +188,8 @@ bool Application::initialize() {
   stage::CollisionDebug::parseOptions(args()); // --show-hitboxes, --collision-stats
   danmakufu::stage::ProgramCatalog::parseOptions(args()); // --replay-ignore-program-hash
   const Vec<String> missingScriptDirectories = parseScriptDirectories(args()); // --script-dir (logged once the log is up)
+  Vec<String> startFileProblems;
+  const Option<StartFile> startFile = replayTest ? None : parseStartFile(args(), startFileProblems);
 
   auto &config = DnhConfiguration::instance();
   // th_dnh.def (package/window overrides) and config.dat (saved by config.exe); both are optional and
@@ -184,6 +223,7 @@ bool Application::initialize() {
   Log::initialize(sinks);
   DNH_LOG_INFO("Initializing application.");
   for (const String &directory : missingScriptDirectories) DNH_LOG_WARNING("--script-dir: [{}] is not a folder", directory);
+  for (const String &problem : startFileProblems) DNH_LOG_ERROR("{}", problem);
 
   sReplayTest = replayTest.has_value();
   runUnfocused(config.enableUnfocusedProcessing);
@@ -239,8 +279,11 @@ bool Application::initialize() {
   } else if (isStandaloneGame()) {
     // A game folder: th_dnh.def names the package to run, so the title menu and the script select are skipped.
     engine().scenes().change<PackageLaunchScene>();
+  } else if (startFile) {
+    // A script file (`dotnet run`): its package runs at once
+    engine().scenes().change<ScriptFileScene>(startFile->file, startFile->directory);
   } else if (!ScriptCatalog::extraRoots().empty()) {
-    // --script-dir (`dotnet run`): straight to that folder's scripts; Cancel goes up to the top level, then to the title
+    // --script-dir: straight to that folder's scripts; Cancel goes up to the top level, then to the title
     engine().scenes().change<ScriptSelectScene>(ScriptFilter::Directory, ScriptCatalog::extraRoots().front(), String{}, false, true);
   } else {
     engine().scenes().change<TitleScene>();

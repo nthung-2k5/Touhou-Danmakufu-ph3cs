@@ -124,7 +124,7 @@ it).
 | Command | What it does |
 | --- | --- |
 | `dotnet build` | writes `MyAttack.dll`, its `.pdb` and the assets into `bin/Debug/` |
-| `dotnet run` | builds, then starts the engine with `--script-dir <project>/bin/Debug` |
+| `dotnet run` | builds, then starts the engine on the project's DLL: a package runs at once, anything else opens the script list |
 | `dotnet build -t:DanmakufuDeploy` | builds, then copies the output into `<engine>/script/MyAttack/` (`-p:DanmakufuDeployDir=...` elsewhere); a package that a game folder's `th_dnh.def` names has to be there |
 
 **`--script-dir <folder>`** (any number of times) makes the engine list the scripts of a folder outside `script/`: it opens the script

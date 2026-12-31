@@ -79,7 +79,7 @@ The order is in [How the engine is found](project-settings.md#how-the-engine-is-
     dotnet run
     ```
 
-    It builds and starts the engine with the script list open on your project.
+    It builds and starts the engine. A package runs at once; for any other script, the script list opens on your project.
 
 2. Leave the stage running, change the code, and build again in a second terminal with `dotnet build`. The stage starts again with the new code.
    **F5** starts it again by hand.

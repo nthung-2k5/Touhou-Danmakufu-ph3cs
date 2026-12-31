@@ -11,7 +11,7 @@
       "group": { "kind": "build", "isDefault": true }
     },
     {
-      // Builds, then starts the engine on bin/Debug/ (Danmakufu.Sdk finds the engine: DanmakufuEngineDir in MyScript.csproj, the
+      // Builds, then starts the engine on MyScript.dll: a package runs at once, any other script opens the script list (Danmakufu.Sdk finds the engine: DanmakufuEngineDir in MyScript.csproj, the
       // DANMAKUFU_ENGINE environment variable, or the engine started last). Edit and build again while a stage runs: it restarts
       // with the new code.
       "label": "run engine",

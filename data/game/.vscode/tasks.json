@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Ctrl+Shift+B: starts the engine with the script in the editor. A package runs at once; any other script opens the script list
+      // with its Play menu. Saving a script while it runs starts it again.
+      "label": "run script",
+      "type": "process",
+      "command": "${workspaceFolder}/th_dnh_ph3cs",
+      "windows": { "command": "${workspaceFolder}/th_dnh_ph3cs.exe" },
+      "args": [ "${file}" ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}

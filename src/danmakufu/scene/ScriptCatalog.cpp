@@ -73,10 +73,11 @@ String ScriptEntry::displayPath() const {
   return entry.empty() ? shown : shown + " (" + entry + ")";
 }
 
-void ScriptCatalog::addExtraRoot(const path_t &directory) {
+String ScriptCatalog::addExtraRoot(const path_t &directory) {
   String root = fs::absolute(directory).lexically_normal().generic_string();
   if (!root.ends_with('/')) root += '/';
-  if (!isExtraRoot(root)) extraRootList().push_back(MOVE(root));
+  if (!isExtraRoot(root)) extraRootList().push_back(root);
+  return root;
 }
 
 const Vec<String> &ScriptCatalog::extraRoots() { return extraRootList(); }

@@ -68,7 +68,7 @@ The SDK sets these for you; a project can change them:
 | Command | What it does |
 | --- | --- |
 | `dotnet build` | writes the DLL, its `.pdb` and the assets into `bin/Debug/` |
-| `dotnet run` | builds, then starts the engine with `--script-dir <project>/bin/Debug` |
+| `dotnet run` | builds, then starts the engine on the project's DLL: a package runs at once, anything else opens the script list |
 | `dotnet build -t:DanmakufuDeploy` | builds, then copies the output into `DanmakufuDeployDir` |
 
 ## How the engine is found

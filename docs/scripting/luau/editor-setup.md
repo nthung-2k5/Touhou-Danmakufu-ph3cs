@@ -42,6 +42,11 @@ Then open a script and type `require("@std/`. The list of modules appears.
 
 <!-- TODO(visual): screenshot of completion for a @std module. -->
 
+## Run the script you are editing
+
+Press `Ctrl+Shift+B`. The task **run script** (`.vscode/tasks.json`) starts the engine with the open file: a package runs at once, any other
+script opens the script list with its Play menu. Open the script itself, not a module it requires.
+
 ## Turn on strict checking
 
 Write this as the first line of a script:

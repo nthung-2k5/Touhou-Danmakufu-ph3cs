@@ -16,16 +16,33 @@ related: [../csharp/project-setup.md, ../guides/performance.md, ../contributing/
 
 ## Summary
 
-`th_dnh_ph3cs [flags] [-- script arguments]`
+`th_dnh_ph3cs [flags] [script file] [-- script arguments]`
 
-With no flags the engine opens the title menu, or starts the package that [`th_dnh.def`](th-dnh-def.md) names. Flags may come in any order. An unknown flag is
+With no arguments the engine opens the title menu, or starts the package that [`th_dnh.def`](th-dnh-def.md) names. Flags may come in any order. An unknown flag is
 ignored.
+
+## Script file
+
+```powershell
+./th_dnh_ph3cs script/MyGame/Main.lua
+```
+
+A `.lua`, `.luau` or `.dll` file, relative to the working folder. Dropping a file on the executable does the same.
+
+| The file holds | What happens |
+| --- | --- |
+| one package | it runs at once. When it ends, or on **R**, the engine opens the script list on its folder |
+| anything else | the script list opens on its folder; with one script in the file, its Play menu is open |
+
+- A file outside `script/` works as if its folder was given with `--script-dir`. A Luau script has to be in the engine's folder.
+- `dotnet run` passes the project's DLL.
+- A game folder whose `th_dnh.def` names a package ignores the file.
 
 ## Flags
 
 | Flag | Value | What it does |
 | --- | --- | --- |
-| `--script-dir <folder>` | a folder; relative to the working folder | lists the scripts of a folder outside `script/`, and opens the script list there. May be given several times. `dotnet run` passes it |
+| `--script-dir <folder>` | a folder; relative to the working folder | lists the scripts of a folder outside `script/`, and opens the script list there. May be given several times. `dotnet run` passes it, with the DLL as the script file |
 | `--show-hitboxes` | none | draws every hit area over every stage |
 | `--replay-ignore-program-hash` | none | plays a replay even if a bullet program it ran has changed since |
 | `--collision-stats <out.json>` | a file | writes timings and counts of the collision checks when a stage ends, averaged after its first 60 frames |
@@ -89,6 +106,7 @@ $env:DNH_PROFILE_FRAMES = 12; ./th_dnh_ph3cs --show-hitboxes
 
 | Case | What happens |
 | --- | --- |
+| the script file does not exist | an error in the log; the engine starts without it |
 | `--script-dir` names no folder | a warning in the log; the folder is left out |
 | `--replay-test` without a replay or a script, or `--max-frames` is not a number of 0 or more | the usage line goes to the error output, and the engine starts as if no test had been asked for |
 | the replay or the script cannot be loaded | an error in the log, and the engine exits |
