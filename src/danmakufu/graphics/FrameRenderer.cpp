@@ -53,11 +53,12 @@ void FrameRenderer::initialize() {
   FrameRenderer &inst = *this;
   inst.mLayers.allocateTargets(engine().graphics().renderSize());
 
-  // The pictures the transition effect keeps (see captureTransition). Made now, not in the middle of a frame: creating a render target
+  // The pictures kept for the transition effect (see captureTransition) and for the end scene (captureBackdrop). Made now, not in the middle of a frame: creating a render target
   // there leaves the GL state the display pass relies on changed.
   const uvec2 size = engine().graphics().renderSize();
   inst.mLastFrame = TextureManager::instance().createRenderTarget("__LAST_FRAME__", size.x, size.y, false);
   inst.mTransition = TextureManager::instance().createRenderTarget(TRANSITION_TARGET, size.x, size.y, false);
+  inst.mBackdrop = TextureManager::instance().createRenderTarget("__BACKDROP__", size.x, size.y, false);
   inst.mScreenCopy = TextureManager::instance().createRenderTarget(SCREEN_TEXTURE, size.x, size.y, false);
 }
 
@@ -497,11 +498,6 @@ void FrameRenderer::render(const uvec2 windowSize, const float deltaSeconds) {
 
   if (mCaptureRequested) {
     mCaptureRequested = false;
-    if (!mBackdrop) {
-      mBackdrop = TextureManager::instance().createRenderTarget(
-        "__BACKDROP__", accumulator->width(), accumulator->height(), false
-      );
-    }
     if (mBackdrop && mBackdrop->state() == AssetState::Ready) blit(*accumulator, *mBackdrop);
   }
 

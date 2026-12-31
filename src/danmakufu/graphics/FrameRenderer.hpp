@@ -65,8 +65,8 @@ class FrameRenderer final {
   float mTransitionStep{0.f};
   Option<irect> mTransitionRect; // the part of the screen the held picture covers (nothing: all of it)
 
-  Rc<Texture> mBackdrop; // created on first capture
-  Rc<Texture> mTransition; // likewise
+  Rc<Texture> mBackdrop;
+  Rc<Texture> mTransition;
   Rc<Texture> mLastFrame;  // the picture of the frame before, always (what captureTransition keeps)
 
   // The screen texture (hint_screen_texture): a copy of the framebuffer being drawn into, made at the first draw in each render
