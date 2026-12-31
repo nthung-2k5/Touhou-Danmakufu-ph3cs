@@ -215,7 +215,7 @@ void Dnh_Object_SetCullingMode(const int32_t handle, const int32_t cullMode) {
 
 void Dnh_Object_SetRenderLayer(const int32_t handle, const int32_t layer, const int32_t renderPriority) {
   if (script::DrawableObject *obj = getObject(handle)) {
-    obj->SetRenderLayer(static_cast<RenderLayer>(layer));
+    obj->SetRenderLayer(static_cast<RenderLayer>(std::clamp(layer, 0, 2)));
     obj->SetRenderSubLayer(static_cast<u16>(renderPriority));
   }
 }
