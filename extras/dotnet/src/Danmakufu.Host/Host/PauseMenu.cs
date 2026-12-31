@@ -35,20 +35,20 @@ internal sealed class PauseController
         {
             if (Actions.Pause.IsPressed)
             {
-                _run.Hold(true);
+                _run.Paused = true;
                 _run.NotifyPause(entered: true);
                 if (_run.IsFinished) yield break; // a handler ended the stage
                 yield return PauseScreen.Run(picked => _choice = picked);
 
                 if (_choice == PauseChoice.Resume)
                 {
-                    _run.Hold(false);
+                    _run.Paused = false;
                     _run.NotifyPause(entered: false);
                 }
                 else
                 {
                     Dnh_SetSceneResult(_choice == PauseChoice.Retry ? SceneRetry : SceneLeave);
-                    _run.Hold(false);
+                    _run.Paused = false;
                     _run.Terminate(); // the stage ends at once; the scene acts on the answer
                 }
             }

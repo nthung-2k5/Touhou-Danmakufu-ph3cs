@@ -5,25 +5,6 @@ namespace Danmakufu.Host.Tests;
 /// <summary>The parts of the stage API that need no engine. What does is checked in the running game.</summary>
 public class StageApiTests
 {
-    private static string Pattern(int fps, int frames)
-    {
-        var slow = new SlowMotion(fps);
-        return string.Concat(Enumerable.Range(0, frames).Select(_ => slow.NextFrameIsSkipped() ? '.' : 'R'));
-    }
-
-    [Theory]
-    [InlineData(30, ".R.R.R.R")]
-    [InlineData(20, "..R..R..R")]
-    [InlineData(45, ".RRR.RRR")]
-    public void A_slowed_stage_runs_its_share_of_the_frames_evenly(int fps, string pattern) =>
-        Assert.Equal(pattern, Pattern(fps, pattern.Length));
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(7)]
-    [InlineData(59)]
-    public void It_runs_exactly_fps_frames_in_every_60(int fps) => Assert.Equal(fps * 3, Pattern(fps, 180).Count(c => c == 'R'));
-
     // The numbers of the keys and buttons are the engine's, which the Luau library names too: the two must say the same
     [Theory]
     [InlineData(typeof(Key), "Key")]

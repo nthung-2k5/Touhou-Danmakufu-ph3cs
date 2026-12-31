@@ -2956,6 +2956,122 @@ internal static unsafe partial class Native
     {
         return Fn_Stg_DrainEvents(buffer, capacity);
     }
+    // ---- StageRunInterop.hpp
+    private static delegate* unmanaged[Cdecl]<int, uint, uint*, int, int, int, int> Fn_Stg_Run_Create;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_Create(int replayMode, uint seed, uint* keys, int count, int resetStage, int holdWhenOver)
+    {
+        return Fn_Stg_Run_Create(replayMode, seed, keys, count, resetStage, holdWhenOver);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Run_Destroy;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_Destroy(int run)
+    {
+        Fn_Stg_Run_Destroy(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_Run_BeginFrame;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_BeginFrame(int run, int stageClosed)
+    {
+        return Fn_Stg_Run_BeginFrame(run, stageClosed);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, int> Fn_Stg_Run_EndFrame;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_EndFrame(int run, int scriptDone)
+    {
+        return Fn_Stg_Run_EndFrame(run, scriptDone);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_Terminate;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_Terminate(int run)
+    {
+        return Fn_Stg_Run_Terminate(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_Close;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_Close(int run)
+    {
+        return Fn_Stg_Run_Close(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, double, int> Fn_Stg_Run_Continue;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_Continue(int run, double lives)
+    {
+        return Fn_Stg_Run_Continue(run, lives);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_BeginRelease;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_BeginRelease(int run)
+    {
+        return Fn_Stg_Run_BeginRelease(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, void> Fn_Stg_Run_EndRelease;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_EndRelease(int run)
+    {
+        Fn_Stg_Run_EndRelease(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_GetResult;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_GetResult(int run)
+    {
+        return Fn_Stg_Run_GetResult(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_IsHeld;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_IsHeld(int run)
+    {
+        return Fn_Stg_Run_IsHeld(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int> Fn_Stg_Run_IsPaused;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_IsPaused(int run)
+    {
+        return Fn_Stg_Run_IsPaused(run);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Run_SetPaused;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_SetPaused(int run, int paused)
+    {
+        Fn_Stg_Run_SetPaused(run, paused);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Run_SetSlow;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_SetSlow(int run, int fps)
+    {
+        Fn_Stg_Run_SetSlow(run, fps);
+    }
+    private static delegate* unmanaged[Cdecl]<int, int, void> Fn_Stg_Run_SetGameOverDelay;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_SetGameOverDelay(int run, int frames)
+    {
+        Fn_Stg_Run_SetGameOverDelay(run, frames);
+    }
+    private static delegate* unmanaged[Cdecl]<int, long*, double*, int> Fn_Stg_Run_GetEndState;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Stg_Run_GetEndState(int run, long* counts, double* values)
+    {
+        return Fn_Stg_Run_GetEndState(run, counts, values);
+    }
+    private static delegate* unmanaged[Cdecl]<long, long, long, double, double, double, int, int, double, int, double, void> Fn_Stg_Run_ApplyState;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_ApplyState(long score, long graze, long point, double life, double spell, double power, int deathbombFrames, int hasX, double x, int hasY, double y)
+    {
+        Fn_Stg_Run_ApplyState(score, graze, point, life, spell, power, deathbombFrames, hasX, x, hasY, y);
+    }
+    private static delegate* unmanaged[Cdecl]<byte*, int, void> Fn_Stg_Run_ArmTrace;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_ArmTrace(string reportPath, int maxFrames)
+    {
+        fixed (byte* p_reportPath = Utf8Z(reportPath))
+            Fn_Stg_Run_ArmTrace(p_reportPath, maxFrames);
+    }
+    private static delegate* unmanaged[Cdecl]<void> Fn_Stg_Run_AbortTrace;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Stg_Run_AbortTrace()
+    {
+        Fn_Stg_Run_AbortTrace();
+    }
     // ---- SystemInterop.hpp
     private static delegate* unmanaged[Cdecl]<long> Fn_Dnh_System_GetTimeMilliseconds;
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

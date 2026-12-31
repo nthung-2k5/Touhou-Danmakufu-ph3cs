@@ -108,12 +108,13 @@ public static partial class Stage
 
     /// <summary>
     /// StartSlow: until <see cref="StopSlow"/> the stage advances only <paramref name="fps"/> frames in every 60 (1 to 59; anything
-    /// else is normal speed). On the others nothing of it moves and no script of it runs. It ends with the stage.
+    /// else is normal speed). On the others nothing of it moves and no script of it runs. It ends with the stage; one that is
+    /// continued goes on at normal speed. Nothing outside a stage.
     /// </summary>
-    public static void StartSlow(int fps) => StageFramework.SetSlow(fps);
+    public static void StartSlow(int fps) => StageRun.Active?.SetSlow(fps);
 
     /// <summary>StopSlow.</summary>
-    public static void StopSlow() => StageFramework.SetSlow(SlowMotion.Normal);
+    public static void StopSlow() => StageRun.Active?.SetSlow(60);
 
     /// <summary>
     /// How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage

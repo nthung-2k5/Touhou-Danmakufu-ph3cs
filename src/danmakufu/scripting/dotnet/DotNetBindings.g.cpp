@@ -13,6 +13,7 @@
 #include "danmakufu/interop/PrimitiveInterop.hpp"
 #include "danmakufu/interop/ShotInterop.hpp"
 #include "danmakufu/interop/StageInterop.hpp"
+#include "danmakufu/interop/StageRunInterop.hpp"
 #include "danmakufu/interop/SystemInterop.hpp"
 #include "danmakufu/interop/TextInterop.hpp"
 
@@ -500,6 +501,25 @@ void registerDotNetNatives(Coral::ManagedAssembly &host) {
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetDamageRateSpell", reinterpret_cast<void *>(&Stg_Enemy_GetDamageRateSpell));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Enemy_GetShotHitCount", reinterpret_cast<void *>(&Stg_Enemy_GetShotHitCount));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_DrainEvents", reinterpret_cast<void *>(&Stg_DrainEvents));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_Create", reinterpret_cast<void *>(&Stg_Run_Create));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_Destroy", reinterpret_cast<void *>(&Stg_Run_Destroy));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_BeginFrame", reinterpret_cast<void *>(&Stg_Run_BeginFrame));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_EndFrame", reinterpret_cast<void *>(&Stg_Run_EndFrame));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_Terminate", reinterpret_cast<void *>(&Stg_Run_Terminate));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_Close", reinterpret_cast<void *>(&Stg_Run_Close));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_Continue", reinterpret_cast<void *>(&Stg_Run_Continue));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_BeginRelease", reinterpret_cast<void *>(&Stg_Run_BeginRelease));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_EndRelease", reinterpret_cast<void *>(&Stg_Run_EndRelease));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_GetResult", reinterpret_cast<void *>(&Stg_Run_GetResult));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_IsHeld", reinterpret_cast<void *>(&Stg_Run_IsHeld));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_IsPaused", reinterpret_cast<void *>(&Stg_Run_IsPaused));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_SetPaused", reinterpret_cast<void *>(&Stg_Run_SetPaused));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_SetSlow", reinterpret_cast<void *>(&Stg_Run_SetSlow));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_SetGameOverDelay", reinterpret_cast<void *>(&Stg_Run_SetGameOverDelay));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_GetEndState", reinterpret_cast<void *>(&Stg_Run_GetEndState));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_ApplyState", reinterpret_cast<void *>(&Stg_Run_ApplyState));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_ArmTrace", reinterpret_cast<void *>(&Stg_Run_ArmTrace));
+  host.AddInternalCall("Danmakufu.Host.Native", "Fn_Stg_Run_AbortTrace", reinterpret_cast<void *>(&Stg_Run_AbortTrace));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_GetTimeMilliseconds", reinterpret_cast<void *>(&Dnh_System_GetTimeMilliseconds));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_GetTimeNanoseconds", reinterpret_cast<void *>(&Dnh_System_GetTimeNanoseconds));
   host.AddInternalCall("Danmakufu.Host.Native", "Fn_Dnh_System_SetUnfocusedProcessing", reinterpret_cast<void *>(&Dnh_System_SetUnfocusedProcessing));

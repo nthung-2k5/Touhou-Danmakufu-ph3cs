@@ -197,10 +197,8 @@ public abstract class DanmakufuScript
 
             run = new StageRun(
                 main, Scheduler.ScriptDirectoryOf(main.GetType().Assembly), info, replay, player, carry, carryAreas, packageHud: Hud is not null,
-                resetStageOnFinish: true) // the stage's objects, shots and player go away with it
-            {
-                HoldWhenOver = holdWhenOver,
-            };
+                resetStageOnFinish: true, // the stage's objects, shots and player go away with it
+                holdWhenOver: holdWhenOver);
         }
         catch
         {

@@ -23,11 +23,21 @@ written in one place wherever possible.
 A stage has two task lists. The *framework's* holds what the engine adds to every stage: first the events of the last frame, then the player, the panel, the boss
 scene. The *script's* list holds the main loop and what it starts.
 
-Each frame, `StageRunner` runs the framework's list first. So a listener hears what happened in the last frame before the script goes on. A task that a listener
+Each frame, the framework's list runs first. So a listener hears what happened in the last frame before the script goes on. A task that a listener
 starts belongs to the framework's list.
 
-> **There are two runners, one in C++ for Luau and one in C# (`StageRun`), and they must do the same things in the same order.** The C# one is not built on the other,
-> since its tasks live in managed code. The replay tests hold them together: both languages must produce the same report. Whoever changes one changes both.
+The rules exist once, for both languages: `StageRules` (`script_core/`) decides which frames run, how the stage ends, and what happens to its pauses, slow motion,
+replay and trace. It never touches a task, since those live in the script's language. It answers with an action to carry out: run the frame's tasks, cut the
+script's, or tear the stage down. Two small runners do that:
+
+| Runner | Its tasks | Reaches the rules |
+| --- | --- | --- |
+| `StageRunner`, for Luau | `TaskScheduler` | directly |
+| `StageRun`, for C# | `TaskManager` | through `interop/StageRunInterop.hpp` |
+
+What the rules need of the engine (score, player, random seed, recorded keys) is in `EngineStageHost`, also shared.
+
+> **The two runners must still tick and clear their tasks in the same order.** The replay tests hold them together: both languages must produce the same report.
 
 ## The scheduler and tasks that start at once
 

@@ -38,6 +38,8 @@ The example is a real one: whether a bomb leaves a shot alone.
     DNH_INTEROP_API void Stg_Shot_SetSpellResist(int32_t handle, int32_t enable);
     ```
 
+    A header that only the C# host needs, such as `StageRunInterop.hpp`, is listed in `MANAGED_ONLY` in `tools/gen_bindings.py`: its functions stay out of `native`.
+
 2. Define it in the `.cpp` beside it. Look the object up, and do nothing if it is gone:
 
     ```cpp
@@ -47,7 +49,7 @@ The example is a real one: whether a bomb leaves a shot alone.
     ```
 
 > **Only these types can be used:** `int32_t`, `uint32_t`, `int64_t`, `float`, `double`, `const char *` for text, `void` as a result, and pointers to `int32_t`,
-> `uint32_t`, `uint8_t`, `float`, `double` or `danmakufu::stage::Event`. The generator stops at anything else. A yes or no is an `int32_t`.
+> `uint32_t`, `int64_t`, `uint8_t`, `float`, `double` or `danmakufu::stage::Event`. The generator stops at anything else. A yes or no is an `int32_t`.
 
 - Every parameter needs a name.
 - Text is UTF-8. Text that you return must stay valid after the call.

@@ -503,3 +503,36 @@ TEST_CASE("stage runner: a stage starts with what is carried in, and a replay wi
   fresh.playing = true;
   CHECK_FALSE(StageRunner::startState(&fresh, carry).has_value());
 }
+
+// ---- slow motion ----
+
+TEST_CASE("stage runner: a slowed stage runs its share of the frames evenly") {
+  const auto pattern = [](const int fps, const int frames) {
+    Stage stage;
+    stage.runner->setSlow(fps);
+    String result;
+    for (int i = 0; i < frames; ++i) {
+      const i32 before = stage.runner->frames();
+      stage.tick();
+      result += stage.runner->frames() == before ? '.' : 'R';
+    }
+    return result;
+  };
+  CHECK(pattern(30, 8) == ".R.R.R.R");
+  CHECK(pattern(20, 9) == "..R..R..R");
+  CHECK(pattern(45, 8) == ".RRR.RRR");
+  for (const int fps : {1, 7, 59}) CHECK(ranges::count(pattern(fps, 180), 'R') == fps * 3);
+}
+
+TEST_CASE("stage runner: a continued stage goes on at the normal speed") {
+  Stage stage;
+  stage.runner->setHoldWhenOver(true);
+  stage.runner->setSlow(30);
+  stage.host.out = true;
+  stage.tick(2);
+  REQUIRE(stage.runner->continueStage(3));
+
+  const i32 before = stage.runner->frames();
+  stage.tick(4);
+  CHECK(stage.runner->frames() == before + 4);
+}

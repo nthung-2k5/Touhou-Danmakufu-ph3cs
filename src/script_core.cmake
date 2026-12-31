@@ -7,6 +7,7 @@ add_library(DnhScriptCore STATIC
     danmakufu/script_core/ReplayFile.cpp
     danmakufu/script_core/ScriptFiles.cpp
     danmakufu/script_core/ScriptHeader.cpp
+    danmakufu/script_core/StageRules.cpp
     danmakufu/script_core/StageRunner.cpp
     danmakufu/script_core/StageTrace.cpp
     danmakufu/script_core/TaskScheduler.cpp

@@ -2,6 +2,7 @@
 
 #include "danmakufu/script_core/ScriptHeader.hpp"
 #include "danmakufu/script_core/StageRunner.hpp"
+#include "danmakufu/scripting/EngineStageHost.hpp"
 #include "danmakufu/luau/LuauRuntime.hpp"
 
 namespace danmakufu::stage {
@@ -49,11 +50,11 @@ struct LuauLastRun {
 // LuauStage
 //	One stage played from Luau: the stage framework (a bundled script that makes the player, dispatches the stage's events,
 //	runs the boss scene and the background) and the stage script beside it, driven by a StageRunner - the managed StageRun
-//	for Luau. Implements the runner's view of the engine over the engine's C ABI, and gives scripts the table `stage`.
+//	for Luau. It gives scripts the table `stage`.
 //
 //	Only one stage can run at a time, as in the managed host: the framework state is process-wide.
 //****************************************************************************
-class LuauStage final : public IStageHost {
+class LuauStage final : public EngineStageHost {
 public:
   // The bundled script that builds the framework around a stage script (see script/stdlib/internal/framework.lua).
   static constexpr const char *FRAMEWORK_SCRIPT = "script/stdlib/internal/framework.lua";
@@ -111,26 +112,12 @@ public:
   // The script asked for the stage to end at once.
   void requestClose() { mClosed = true; }
 
-  // ---- IStageHost ----
+  // ---- IStageHost, where the script has a say (the rest is EngineStageHost's) ----
   [[nodiscard]] bool stageClosed() const override { return mClosed; }
-  [[nodiscard]] bool playerIsOut() const override;
   [[nodiscard]] bool scriptDone() const override;
-  [[nodiscard]] i64 score() const override;
-  [[nodiscard]] i64 graze() const override;
-  [[nodiscard]] StageState state() const override;
-  [[nodiscard]] StageTrace::Frame traceFrame(i32 frame) const override;
-  void setFrozen(bool frozen) override;
-  void setSlowSkip(bool skip) override;
-  void resetStage() override;
-  [[nodiscard]] u32 randSeed() const override;
-  void setRandSeed(u32 seed) override;
-  void replayRecord() override;
   void replayPlay(Span<const u32> keys) override;
   void replayStop() override;
-  [[nodiscard]] Vec<u32> replayRecorded() const override;
-  [[nodiscard]] Option<String> replayPrograms() const override;
   void stageEnded() override;
-  bool continuePlayer(double lives) override;
 
 private:
   LuauStage(LuauRuntime &runtime, LuauStageParams params);

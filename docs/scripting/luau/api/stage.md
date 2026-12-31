@@ -52,6 +52,6 @@ Stage.stopSlow()
 - `Stage.currentFps(): number` - GetCurrentFps: the frames the engine is managing per second right now (60 when it keeps up).
 - `Stage.currentFrame(): number` - GetStageTimeF: the frames the stage has run (one per update, whatever the speed of the game).
 - `Stage.isReplay(): boolean` - True while a recorded stage is being played back.
-- `Stage.startSlow(fps: number)` - StartSlow: the whole stage (enemies, shots, items, scripts) advances only `fps` frames in every 60 until stopSlow is called.
+- `Stage.startSlow(fps: number)` - StartSlow: the whole stage (enemies, shots, items, scripts) advances only `fps` frames in every 60 until stopSlow is called. It ends with the stage; one that is continued goes on at normal speed.
 - `Stage.stopSlow()` - StopSlow: back to the normal pace.
 - `Stage.setGameOverDelay(frames: number)` - How many frames the stage keeps running after the player has lost the last life (default 0: it ends at once and the stage script's tasks are cut). With a delay the script goes on, and can call closeStage itself when it has shown what it wants to.

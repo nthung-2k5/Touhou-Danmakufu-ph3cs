@@ -288,7 +288,7 @@ Shifts everything inside the playfield by (x, y) pixels - the bomb's screen shak
 public static void StartSlow(int fps)
 ```
 
-StartSlow: until [`StopSlow`](#stage-stopslow) the stage advances only `fps` frames in every 60 (1 to 59; anything else is normal speed). On the others nothing of it moves and no script of it runs. It ends with the stage.
+StartSlow: until [`StopSlow`](#stage-stopslow) the stage advances only `fps` frames in every 60 (1 to 59; anything else is normal speed). On the others nothing of it moves and no script of it runs. It ends with the stage; one that is continued goes on at normal speed. Nothing outside a stage.
 
 <a id="stage-stopslow"></a>
 

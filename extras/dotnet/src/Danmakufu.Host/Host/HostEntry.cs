@@ -98,7 +98,7 @@ public static class HostEntry
                 return 0;
             }
 
-            StageTrace.Begin(reportPath, maxFrames);
+            Stg_Run_ArmTrace(reportPath, maxFrames);
             Scheduler.PendingReplay = file.Stages[0];
             return 1;
         }
@@ -113,6 +113,6 @@ public static class HostEntry
     public static void AbortReplayTest()
     {
         Scheduler.PendingReplay = null;
-        StageTrace.Active?.Complete(StageResult.BrokenOff);
+        Stg_Run_AbortTrace();
     }
 }

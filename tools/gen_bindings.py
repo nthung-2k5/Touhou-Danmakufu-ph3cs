@@ -34,6 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ROOT / "src" / "danmakufu" / "interop"
+MANAGED_ONLY = {"StageRunInterop.hpp"}  # headers whose functions are for the managed host, not in the Luau table `native`
 LUAU_OUTPUT = ROOT / "src" / "danmakufu" / "scripting" / "luau" / "LuauBindings.g.cpp"
 DOTNET_CPP_OUTPUT = ROOT / "src" / "danmakufu" / "scripting" / "dotnet" / "DotNetBindings.g.cpp"
 DOTNET_CS_OUTPUT = ROOT / "extras" / "dotnet" / "src" / "Danmakufu.Host" / "Host" / "Native.g.cs"
@@ -58,6 +59,7 @@ SCALARS = {
 POINTEES = {
     "int32_t": "int",
     "uint32_t": "uint",
+    "int64_t": "long",
     "uint8_t": "byte",
     "float": "float",
     "double": "double",
@@ -890,11 +892,12 @@ def main() -> int:
     args = parser.parse_args()
 
     functions = collect()
+    luau_functions = [fn for fn in functions if fn.header not in MANAGED_ONLY]
     outputs = [
-        (LUAU_OUTPUT, render_luau(functions)),
+        (LUAU_OUTPUT, render_luau(luau_functions)),
         (DOTNET_CPP_OUTPUT, render_dotnet_cpp(functions)),
         (DOTNET_CS_OUTPUT, render_dotnet_cs(functions)),
-        (LUAU_TYPES_OUTPUT, render_luau_types(functions)),
+        (LUAU_TYPES_OUTPUT, render_luau_types(luau_functions)),
         (DS_TYPES_OUTPUT, render_ds_types()),
         *render_api_docs(),
     ]
@@ -902,7 +905,7 @@ def main() -> int:
 
     if args.check:
         declared = {fn.name for fn in functions}
-        problems = undeclared_definitions(declared) + unknown_natives(declared) + undocumented_functions()
+        problems = undeclared_definitions(declared) + unknown_natives({fn.name for fn in luau_functions}) + undocumented_functions()
         for path, text in outputs:
             current = path.read_text(encoding="utf-8") if path.exists() else ""
             if current.replace("\r\n", "\n") != text:

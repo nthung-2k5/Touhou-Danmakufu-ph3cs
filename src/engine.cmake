@@ -119,6 +119,8 @@ add_library(DnhEngine STATIC
     danmakufu/interop/ShotInterop.hpp
     danmakufu/interop/StageInterop.cpp
     danmakufu/interop/StageInterop.hpp
+    danmakufu/interop/StageRunInterop.cpp
+    danmakufu/interop/StageRunInterop.hpp
     danmakufu/interop/StageSupport.hpp
     danmakufu/interop/SystemInterop.cpp
     danmakufu/interop/SystemInterop.hpp
@@ -164,6 +166,8 @@ add_library(DnhEngine STATIC
     danmakufu/script/TextObject.cpp
     danmakufu/script/TextObject.hpp
 
+    danmakufu/scripting/EngineStageHost.cpp
+    danmakufu/scripting/EngineStageHost.hpp
     danmakufu/scripting/IScriptBackend.hpp
     danmakufu/scripting/ScriptHost.cpp
     danmakufu/scripting/ScriptHost.hpp

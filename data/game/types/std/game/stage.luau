@@ -82,6 +82,7 @@ function Stage.currentFrame(): number return 0 end
 --- True while a recorded stage is being played back.
 function Stage.isReplay(): boolean return false end
 --- StartSlow: the whole stage (enemies, shots, items, scripts) advances only `fps` frames in every 60 until stopSlow is called.
+--- It ends with the stage; one that is continued goes on at normal speed.
 function Stage.startSlow(fps: number): () end
 --- StopSlow: back to the normal pace.
 function Stage.stopSlow(): () end

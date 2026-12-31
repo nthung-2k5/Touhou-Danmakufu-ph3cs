@@ -22,19 +22,10 @@ public static class StageFramework
     /// <summary>Set by <c>CloseStage()</c>: the script asked for the stage to end immediately.</summary>
     internal static bool StageClosed { get; set; }
 
-    /// <summary>StartSlow / StopSlow.</summary>
-    internal static SlowMotion Slow;
-
-    internal static void SetSlow(int fps) => Slow = new SlowMotion(fps);
-
-    /// <summary>True once the player has no lives left (state End).</summary>
-    internal static bool PlayerIsOut => Player?.Player.State == PlayerState.End;
-
     internal static void End()
     {
         Player = null;
         BossScene.ForgetCurrent();
-        Slow = default;
         Camera.ForgetSettings(); // the engine puts its camera back to the defaults when a stage ends
         PlayerShootdowns = 0;
         PlayerBombs = 0;
