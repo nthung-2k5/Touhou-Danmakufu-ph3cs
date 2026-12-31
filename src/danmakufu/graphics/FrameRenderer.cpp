@@ -187,9 +187,9 @@ void FrameRenderer::requestTexturePass(
   mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .layer = layer, .subLow = subLow, .subHigh = subHigh});
 }
 
-void FrameRenderer::requestObjectPass(const Rc<Texture> &target, RenderObject *object, const bool clear) {
+void FrameRenderer::requestObjectPass(const Rc<Texture> &target, Rc<RenderObject> object, const bool clear) {
   if (!target || !object) return;
-  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .object = object});
+  mTexturePasses.push_back(TexturePass{.target = target, .clear = clear, .object = MOVE(object)});
 }
 
 void FrameRenderer::requestFillPass(const Rc<Texture> &target, const Array<GLfloat, 4> &color, const Option<irect> rect) {

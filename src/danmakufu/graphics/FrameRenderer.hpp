@@ -49,7 +49,7 @@ class FrameRenderer final {
     RenderLayer layer{RenderLayer::World};
     int subLow{0}; // a range of `layer`'s sub-layers (LayerOrder::range)
     int subHigh{0};
-    RenderObject *object{nullptr}; // set: draw just this object (full-target orthographic) instead of a sub-layer range
+    Rc<RenderObject> object; // set: draw just this object (full-target orthographic) instead of a sub-layer range
     // set: only fill the target (or the part of it in fillRect, in pixels from its top-left corner) with this colour, nothing drawn
     Option<Array<GLfloat, 4>> fillColor;
     Option<irect> fillRect;
@@ -140,8 +140,8 @@ public:
 
   void requestTexturePass(const Rc<Texture> &target, RenderLayer layer, int subLow, int subHigh, bool clear);
 
-  // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame.
-  void requestObjectPass(const Rc<Texture> &target, RenderObject *object, bool clear);
+  // Draw `object` (screen coordinates, whether or not it is visible) into `target` this frame; it is kept until then.
+  void requestObjectPass(const Rc<Texture> &target, Rc<RenderObject> object, bool clear);
 
   // Fill `target` with `color` (straight RGBA, 0-1) this frame, in order with the other passes: all of it (its depth too), or only
   // `rect`, in pixels from its top-left corner (ClearRenderTargetA1-A3).

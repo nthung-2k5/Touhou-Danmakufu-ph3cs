@@ -278,7 +278,11 @@ void Dnh_RenderObjectToTexture(const char *target, const int32_t objectHandle, c
   const Rc<Texture> texture = TextureManager::instance().createRenderTarget(target);
   if (!texture || texture->state() != AssetState::Ready) return;
 
-  engine().frameRenderer().requestObjectPass(texture, obj->GetOwnedRenderObject(), clear != 0);
+  // The pass runs at the end of the frame. The script may have deleted the object by then: so the pass shares the ownership of it, and
+  // the object's looks are taken over now, as a deleted one is not updated any more.
+  obj->SetRenderState();
+  const Rc<script::DrawableObject> owner = engine().scriptWorld().objects().getWeak(objectHandle).lock();
+  engine().frameRenderer().requestObjectPass(texture, Rc<RenderObject>{owner, obj->GetOwnedRenderObject()}, clear != 0);
 }
 
 int32_t Dnh_RenderTarget_Create(const char *name, const int32_t width, const int32_t height) {
