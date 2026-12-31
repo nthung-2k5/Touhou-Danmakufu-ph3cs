@@ -21,9 +21,23 @@ bool isSensitiveFile(const path_t &target) {
   if (name == "th_dnh.def" || name == "config.dat") return true;
 
   const String extension = lowerAscii(target.extension().generic_string());
-  for (const Str executable : {".exe", ".dll", ".so", ".dylib", ".bat", ".cmd", ".com", ".ps1", ".sh", ".msi", ".scr"}) {
+  for (const Str executable : {".exe", ".dll", ".so", ".dylib", ".bat", ".cmd", ".com", ".ps1", ".sh", ".msi", ".scr", ".pif", ".cpl", ".msc",
+                               ".lnk", ".url", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".reg"}) {
     if (extension == executable) return true;
   }
+  return false;
+}
+
+// Whether Windows would write to another file than the name says: it drops dots and spaces at the end of a name ("x.exe." makes
+// x.exe), and what follows a colon names a stream of the file ("x.exe::$DATA" is x.exe).
+bool isMisleadingName([[maybe_unused]] const path_t &target, [[maybe_unused]] const path_t &root) {
+#ifdef _WIN32
+  for (const path_t &part : target.lexically_relative(root)) {
+    const std::u8string name = part.u8string();
+    if (name.empty() || name == u8"." || name == u8"..") continue;
+    if (name.ends_with(u8'.') || name.ends_with(u8' ') || name.contains(u8':')) return true;
+  }
+#endif
   return false;
 }
 
@@ -87,6 +101,10 @@ FileResult<path_t> FilePolicy::resolve(const Str path, const FileAccess access) 
   }
 
   if (!wantsWrite) return target;
+
+  if (isMisleadingName(target, mRoot)) {
+    return std::unexpected(String{"permission denied: a name may not end with a dot or a space, or hold a colon: "} + String{path});
+  }
 
   if (mLevel == FileAccessLevel::SANDBOX) {
     // Only common data files, and only in the save folder

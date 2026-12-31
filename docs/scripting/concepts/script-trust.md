@@ -36,7 +36,7 @@ What it may do with files comes in three levels.
 | save common data in `data/` | yes | yes | yes |
 | write in the game folder | no | yes, except the files below | yes |
 | write elsewhere | no | no | yes |
-| write `th_dnh.def`, `config.dat`, executables and libraries, `script/stdlib` | no | **no** | yes |
+| write `th_dnh.def`, `config.dat`, executables, libraries and other files the system would run (`.lnk`, `.vbs` ...), `script/stdlib` | no | **no** | yes |
 
 At every level, **writes are refused while a replay plays**, saves included, because watching a recording must not change the disk. Refused calls give
 back `nil` and a message. They do not raise an error.
