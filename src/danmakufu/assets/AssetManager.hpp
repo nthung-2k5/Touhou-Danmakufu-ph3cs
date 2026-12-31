@@ -9,8 +9,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <taskflow/taskflow.hpp>
-#include <thread>
 #include "danmakufu/Engine.hpp"
 
 namespace danmakufu {
@@ -60,6 +60,7 @@ class AssetManager : public IAssetManager {
 
   Vec<Box<AssetLoader<T>>> mPendingFinalization;
   Mutex mQueueMutex;
+  std::condition_variable mLoadDone; // with mQueueMutex: a worker is done with a load (queued it, or it failed)
 
   // --- The cache ---
   mutable HashMap<String, Weak<T>> mCache; // mutable: lookupLocked() reclaims stale entries
@@ -114,32 +115,30 @@ class AssetManager : public IAssetManager {
   // Main thread only: pumps finished background loads (finalizing them on this thread) until `key` is no longer being loaded
   // asynchronously, so that a synchronous request for an asset that is being preloaded just waits for it.
   void waitForAsync(const String &key) {
-    for (;;) {
-      {
-        Lock lock(mCacheMutex);
-        if (!mAsyncInFlight.contains(key)) return;
-      }
-      // only the asset that is waited for is finalized: finalizing everything that has finished decoding would be a GPU upload of the
-      // whole batch on this frame
-      Box<AssetLoader<T>> mine;
-      {
-        Lock lock(mQueueMutex);
+    // only the asset that is waited for is finalized: finalizing everything that has finished decoding would be a GPU upload of the
+    // whole batch on this frame
+    Box<AssetLoader<T>> mine;
+    {
+      std::unique_lock queue(mQueueMutex);
+      for (;;) {
         const auto it = std::ranges::find_if(mPendingFinalization, [&](const Box<AssetLoader<T>> &l) { return l && l->name() == key; });
         if (it != mPendingFinalization.end()) {
           mine = MOVE(*it);
           mPendingFinalization.erase(it);
+          break;
         }
+        {
+          Lock lock(mCacheMutex); // (inside mQueueMutex here; nothing locks them the other way round)
+          if (!mAsyncInFlight.contains(key)) return;
+        }
+        mLoadDone.wait(queue); // still being decoded by a worker
       }
-      if (mine) {
-        const bool ok = mine->finalize();
-        Lock lock(mCacheMutex);
-        mInFlight.erase(key);
-        mAsyncInFlight.erase(key);
-        if (ok) mCache.insert_or_assign(key, mine->asAsset());
-        return;
-      }
-      std::this_thread::sleep_for(std::chrono::microseconds(200)); // still being decoded by a worker
     }
+    const bool ok = mine->finalize();
+    Lock lock(mCacheMutex);
+    mInFlight.erase(key);
+    mAsyncInFlight.erase(key);
+    if (ok) mCache.insert_or_assign(key, mine->asAsset());
   }
 
 protected:
@@ -266,6 +265,7 @@ protected:
           asset.reset(); // the loader has it: if this were the last reference, the GPU objects would be freed on this thread
           Lock lock(mQueueMutex);
           mPendingFinalization.emplace_back(MOVE(loader));
+          mLoadDone.notify_all();
           return;
         }
       } catch (const std::exception &e) {
@@ -278,9 +278,13 @@ protected:
 
       // Reached only on a false/thrown load(): no loader was queued for update() to drain,
       // so the mInFlight reservation must be released here instead.
-      Lock lock(mCacheMutex);
-      mInFlight.erase(key);
-      mAsyncInFlight.erase(key);
+      {
+        Lock lock(mCacheMutex);
+        mInFlight.erase(key);
+        mAsyncInFlight.erase(key);
+      }
+      Lock lock(mQueueMutex); // so that it does not fall between waitForAsync's look at the maps and its wait
+      mLoadDone.notify_all();
     });
 
     return asset;
