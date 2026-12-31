@@ -81,6 +81,7 @@ public static class HostEntry
     {
         Layers.ForgetScriptLayers();
         CommonData.ForgetSaveName();
+        Scheduler.ForgetContexts();
     }
 
     /// <summary>

@@ -33,6 +33,9 @@ public static class Scheduler
 
     internal static void RememberContext(string contextName, string scriptDirectory) => ContextDirectories[contextName] = scriptDirectory;
 
+    /// <summary>No script is loaded any more: their contexts' names are never used again.</summary>
+    internal static void ForgetContexts() => ContextDirectories.Clear();
+
     /// <summary>
     /// The folder of the DLL <paramref name="assembly"/> was loaded from (usually <c>typeof(MyScript).Assembly</c>), relative to the
     /// executable and ending with '/' (absolute for a DLL outside the game folder, such as a project's output run with
