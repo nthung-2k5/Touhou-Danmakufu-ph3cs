@@ -116,14 +116,17 @@ void StageScene::startEndScene() {
 void StageScene::update() {
   const Input &input = Input::instance();
 
-  // R: back to the select screen, Backspace (or F5): restart (the original's debug keys).
-  if (input.getKeyState(SDL::SCANCODE_R) == KeyState::KEY_PUSH) {
-    leaveStage();
-    return;
-  }
-  if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH || input.getKeyState(SDL::SCANCODE_F5) == KeyState::KEY_PUSH) {
-    engine().scenes().change<StageScene>(mEntry, mPlayer);
-    return;
+  // R: back to the select screen, Backspace (or F5): restart (the original's debug keys). Not in a game of its own, whose players
+  // would lose their run to a stray key.
+  if (!isStandaloneGame()) {
+    if (input.getKeyState(SDL::SCANCODE_R) == KeyState::KEY_PUSH) {
+      leaveStage();
+      return;
+    }
+    if (input.getKeyState(SDL::SCANCODE_BACKSPACE) == KeyState::KEY_PUSH || input.getKeyState(SDL::SCANCODE_F5) == KeyState::KEY_PUSH) {
+      engine().scenes().change<StageScene>(mEntry, mPlayer);
+      return;
+    }
   }
 
   ScriptHost &host = engine().scriptHost();

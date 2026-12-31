@@ -64,8 +64,8 @@ scriptPath = "script/MyGame/Main.lua"
 
 The engine then starts your package directly, and ends when the package ends.
 
-> **Two keys for development stay active:** R ends the game at once, and Backspace or F5 starts the package again from the beginning, without asking. There is
-> no setting for that. So do not use these keys for anything of your own, and tell your players.
+The development keys of the script list (R to leave, Backspace or F5 to start again) do nothing in a standalone game, so your scripts may
+use them. A script file that changes on disk still restarts the package.
 
 ## Set the title, size and scaling
 
