@@ -338,18 +338,58 @@ const Vec<IntersectionSpace::TargetCheckListPair> &IntersectionSpace::CreateInte
   const ListTarget &listB = pairTargetList_.second;
 
   candidates_.clear();
-  const auto check = [this](const Entry &a, const Entry &b) {
-    if (a.box.intersects(b.box)) candidates_.push_back({a.target, b.target});
+  const bool longA = listA.size() >= listB.size();
+  const ListTarget &longer = longA ? listA : listB;
+  const ListTarget &shorter = longA ? listB : listA;
+  const auto add = [&](const Entry &outer, const Entry &inner) {
+    if (longA) {
+      candidates_.push_back({outer.target, inner.target});
+    } else {
+      candidates_.push_back({inner.target, outer.target});
+    }
   };
 
-  if (listA.size() >= listB.size()) {
-    for (const Entry &a : listA)
-      for (const Entry &b : listB)
-        check(a, b);
-  } else {
-    for (const Entry &b : listB)
-      for (const Entry &a : listA)
-        check(a, b);
+  // Against the player's one or two hit areas, or a few shots
+  if (shorter.size() < MIN_BLOCK_TARGETS) {
+    for (const Entry &outer : longer)
+      for (const Entry &inner : shorter)
+        if (outer.box.intersects(inner.box)) add(outer, inner);
+    return candidates_;
+  }
+
+  // Many against many (shots that erase shots): the shorter list's boxes by coordinate, a block of them tested at once without a branch,
+  // which the compiler turns into SIMD. The pairs come out in the same order as above.
+  blocks_.resize((shorter.size() + BoxBlock::SIZE - 1) / BoxBlock::SIZE);
+  blocks_.back() = {}; // (its unused places are never read as targets)
+  for (usize i = 0; i < shorter.size(); ++i) {
+    const rect &box = shorter[i].box;
+    BoxBlock &block = blocks_[i / BoxBlock::SIZE];
+    const usize lane = i % BoxBlock::SIZE;
+    block.minX[lane] = box.min().x;
+    block.minY[lane] = box.min().y;
+    block.maxX[lane] = box.max().x;
+    block.maxY[lane] = box.max().y;
+  }
+
+  for (const Entry &outer : longer) {
+    const vec2 min = outer.box.min();
+    const vec2 max = outer.box.max();
+    for (usize start = 0; start < shorter.size(); start += BoxBlock::SIZE) {
+      const BoxBlock &block = blocks_[start / BoxBlock::SIZE];
+      Array<i32, BoxBlock::SIZE> hit;
+      i32 any = 0;
+      for (usize lane = 0; lane < BoxBlock::SIZE; ++lane) {
+        // rect::intersects, with | for || so there is nothing to jump over
+        hit[lane] = !((block.maxX[lane] <= min.x) | (block.minX[lane] >= max.x) | (block.maxY[lane] <= min.y) | (block.minY[lane] >= max.y));
+        any |= hit[lane];
+      }
+      if (!any) continue;
+
+      const usize used = std::min(BoxBlock::SIZE, shorter.size() - start);
+      for (usize lane = 0; lane < used; ++lane) {
+        if (hit[lane]) add(outer, shorter[start + lane]);
+      }
+    }
   }
 
   return candidates_;

@@ -238,6 +238,15 @@ protected:
   std::pair<ListTarget, ListTarget> pairTargetList_;
   Vec<TargetCheckListPair> candidates_; // kept from frame to frame, so it is not allocated anew
 
+  // From this many targets in the shorter list on, they are tested in blocks (measured: below it, setting up a block costs more)
+  static constexpr usize MIN_BLOCK_TARGETS = 4;
+  // The bounding boxes of a few targets, by coordinate
+  struct BoxBlock {
+    static constexpr usize SIZE = 16;
+    Array<float, SIZE> minX, minY, maxX, maxY;
+  };
+  Vec<BoxBlock> blocks_; // of the shorter list; kept like candidates_
+
 public:
   explicit IntersectionSpace(rect spaceRect);
 
