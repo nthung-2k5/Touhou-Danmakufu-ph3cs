@@ -115,7 +115,7 @@ static Rc<ImGuiLogWindow::EventLogPanel> eventLogSink;
 // window's GL context is current on entry and is made current again before returning.
 static void createLogWindow() {
   logWindow = std::make_unique<ImGuiLogWindow>(WindowConfiguration{
-    .title = "Log ph3sx",
+    .title = "Log ph3cs",
     .width = 640,
     .height = 480,
     .minWidth = 320,
