@@ -52,7 +52,8 @@ public:
   // Whether getFileStream would find the file, loose or packed. Logs nothing.
   bool fileExists(Str path) const;
 
-  // Any thread. Null (and logged) if there is no such file, or a packed one is damaged.
+  // Any thread. Null (and logged) if there is no such file, a packed one is damaged, or the path leads out of the game folder
+  // (see Path::sanitize).
   Rc<Stream> getFileStream(Str path) const;
 };
 } // namespace danmakufu

@@ -24,11 +24,11 @@ Result<ArchiveFile, String> ArchiveFile::open(const path_t &archivePath) {
   // Read and verify the archive header
   ArchiveFileHeader header{};
   if (file.read(memory::asWritableBytes(header)) != sizeof(header)) {
-    return Err("File is too small to be a ph3sx data archive");
+    return Err("File is too small to be a data archive");
   }
 
   if (!ranges::equal(header.magic, ArchiveEncryption::HEADER_ARCHIVEFILE)) {
-    return Err("File is not a ph3sx data archive");
+    return Err("File is not a data archive");
   }
 
   if (header.version != DATA_VERSION_ARCHIVE) {
@@ -105,10 +105,21 @@ Box<MemoryStream> ArchiveFile::entryBuffer(const ArchiveFileEntry &entry) {
   // Empty file
   if (entry.sizeStored == 0) return std::make_unique<MemoryStream>();
 
+  // The entry's place comes from the archive: make sure it lies inside the file before it sizes a buffer
+  const auto fileSize = static_cast<int64_t>(mFile->length());
+  if (entry.sizeStored < ARCHIVE_MAC_SIZE || entry.offsetPos < 0 || entry.offsetPos > fileSize ||
+      static_cast<int64_t>(entry.sizeStored) > fileSize - entry.offsetPos) {
+    DNH_LOG_ERROR("CreateEntryBuffer: [{}] does not lie inside its archive", entry.path);
+    return {};
+  }
+
   // Read encrypted bytes
   mFile->seek(entry.offsetPos);
   VLArray<byte> encBuf(entry.sizeStored);
-  mFile->read(encBuf);
+  if (mFile->read(encBuf) != entry.sizeStored) {
+    DNH_LOG_ERROR("CreateEntryBuffer: Could not read [{}]", entry.path);
+    return {};
+  }
 
   // Derive per-entry key and decrypt
   Array<byte, ARCHIVE_KEY_SIZE> entryKey;

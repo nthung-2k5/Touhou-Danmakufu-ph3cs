@@ -68,6 +68,12 @@ public:
   void close() { mTasks.requestStop(); }
 
   [[nodiscard]] TaskScheduler &tasks() { return mTasks; }
+  [[nodiscard]] const TaskScheduler &tasks() const { return mTasks; }
+
+  // Around a function that runs with this as its group (task.groupRun)
+  void enter() { ++mEntered; }
+  void leave() { --mEntered; }
+  [[nodiscard]] bool entered() const { return mEntered > 0; }
 
 protected:
   TaskGroup(String name, String directory) : mName{MOVE(name)}, mDirectory{MOVE(directory)} {}
@@ -76,6 +82,7 @@ private:
   String mName;
   String mDirectory;
   TaskScheduler mTasks;
+  int mEntered{0};
 };
 
 //****************************************************************************

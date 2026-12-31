@@ -91,7 +91,7 @@ Vec<Statement> statementsOf(const String &code) {
           if (code[i] == '{') ++braces;
           if (code[i] == '}' && --braces == 0) break;
         }
-        ++i;
+        if (i < code.size()) ++i; // (a brace that is never closed takes the rest of the file)
         hasBody = true;
         // `struct S { ... };` ends with the semicolon; a function ends with its brace
         size_t next = i;

@@ -6,6 +6,7 @@ using namespace danmakufu;
 
 TaskScheduler::~TaskScheduler() {
   mTicking = false;
+  mStarting = 0;
   clear();
 }
 
@@ -48,6 +49,10 @@ void TaskScheduler::clear() {
   if (mTicking) {
     // A task cannot be destroyed while it is running: end everything once the tick is over.
     mStopRequested = true;
+    return;
+  }
+  if (mStarting > 0) {
+    mClearAfterStart = true;
     return;
   }
 

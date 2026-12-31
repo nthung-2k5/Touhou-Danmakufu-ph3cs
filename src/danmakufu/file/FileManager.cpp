@@ -85,18 +85,15 @@ Rc<Stream> FileManager::getFileStream(const Str requested) const {
   String path(requested);
   ranges::replace(path, '\\', '/');
 
-  // Find physical file first
-  try {
-    if (std::error_code ec; fs::is_regular_file(path, ec)) return std::make_shared<FileInputStream>(path);
-  } catch (const std::system_error &) {
-    // not UTF-8, which Windows cannot make a path of: sanitize() refuses it below
-  }
-
+  // Before anything is opened: scripts name these files, and may only have those of the game folder
   const Option<String> normalizedPath = Path::sanitize(path);
   if (!normalizedPath) {
-    DNH_LOG_ERROR("Failed to normalize file path [{}]", path);
+    DNH_LOG_ERROR("File path [{}] is not valid, or not in the game folder", path);
     return nullptr;
   }
+
+  // A loose file wins over a packed one
+  if (std::error_code ec; fs::is_regular_file(*normalizedPath, ec)) return std::make_shared<FileInputStream>(*normalizedPath);
 
   if (const auto packed = findPacked(*normalizedPath, false)) return openPacked(*packed, *normalizedPath);
 

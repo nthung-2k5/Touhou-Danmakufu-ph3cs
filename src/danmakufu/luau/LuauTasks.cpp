@@ -170,6 +170,7 @@ void LuauRuntime::spawnTask(TaskGroup &owner, lua_State *from, const int count, 
   LuauTask *started = task.get();
   owner.tasks().add(MOVE(task));
   if (!startNow || !contextOf(from)) return;
+  const TaskScheduler::StartScope starting{owner.tasks()}; // the step may stop the group it is in: `started` outlives the step
   TaskResult result;
   try {
     result = started->resumeFrom(from);
@@ -290,7 +291,9 @@ int taskGroupRun(lua_State *L) {
   lua_remove(L, 1);
   TaskGroup *previous = context.owner;
   context.owner = &group;
+  group.enter(); // it cannot be destroyed while the function runs in it
   const int status = lua_pcall(L, lua_gettop(L) - 1, LUA_MULTRET, 0);
+  group.leave();
   context.owner = previous;
 
   if (status != LUA_OK) lua_error(L); // the message is on top
@@ -299,7 +302,7 @@ int taskGroupRun(lua_State *L) {
 
 int taskGroupTick(lua_State *L) {
   TaskGroup &group = checkGroup(L, 1);
-  if (group.tasks().ticking()) luaL_error(L, "a task group cannot tick itself");
+  if (group.tasks().busy()) luaL_error(L, "a task group cannot tick itself");
   group.tick();
   return 0;
 }
@@ -310,14 +313,15 @@ int taskGroupCount(lua_State *L) {
 }
 
 // task.groupStop(group): ends every task of the group now, so none of them runs again; from inside the group (while it ticks) at the end
-// of the tick, as script.close().
+// of the tick, as script.close(). A task that does it in its first step, outside a tick, still finishes that step.
 int taskGroupStop(lua_State *L) {
   checkGroup(L, 1).tasks().clear();
   return 0;
 }
 
 int taskGroupDestroy(lua_State *L) {
-  if (checkGroup(L, 1).tasks().ticking()) luaL_error(L, "a task group cannot be destroyed while it runs");
+  const TaskGroup &group = checkGroup(L, 1);
+  if (group.tasks().busy() || group.entered()) luaL_error(L, "a task group cannot be destroyed while it runs");
   runtimeOf(L).destroyGroup(static_cast<int>(luaL_checkinteger(L, 1)));
   return 0;
 }

@@ -112,6 +112,20 @@ class AssetManager : public IAssetManager {
     void release() { mArmed = false; }
   };
 
+  // A step of finishing a background load. One that throws fails that asset only (as in the background part): it is not left
+  // marked as loading, and the loads queued behind it go on. `onError` is the answer then.
+  template <class F> static bool guarded(AssetLoader<T> &loader, F &&step, const bool onError = false) {
+    try {
+      return step();
+    } catch (const std::exception &e) {
+      DNH_LOG_ERROR("Asset [{}]: exception while its load was finished: {}", loader.name(), e.what());
+    } catch (...) {
+      DNH_LOG_ERROR("Asset [{}]: unknown exception while its load was finished", loader.name());
+    }
+    loader.asAsset()->state(AssetState::Error);
+    return onError;
+  }
+
   // Main thread only: pumps finished background loads (finalizing them on this thread) until `key` is no longer being loaded
   // asynchronously, so that a synchronous request for an asset that is being preloaded just waits for it.
   void waitForAsync(const String &key) {
@@ -134,7 +148,7 @@ class AssetManager : public IAssetManager {
         mLoadDone.wait(queue); // still being decoded by a worker
       }
     }
-    const bool ok = mine->finalize();
+    const bool ok = guarded(*mine, [&] { return mine->finalize(); });
     Lock lock(mCacheMutex);
     mInFlight.erase(key);
     mAsyncInFlight.erase(key);
@@ -317,6 +331,7 @@ protected:
     }
     Lock lock(mQueueMutex);
     mPendingFinalization.emplace_back(MOVE(loader));
+    mLoadDone.notify_all();
     return asset;
   }
 
@@ -435,17 +450,17 @@ public:
     for (bool first = true; done < pending.size(); first = false) {
       if (!first && mode == DrainMode::Budgeted && std::chrono::steady_clock::now() - started >= kFinalizeBudget) break;
       Box<AssetLoader<T>> &loader = pending[done];
-      if (loader && !loader->canFinalize()) {
+      if (loader && !guarded(*loader, [&] { return loader->canFinalize(); }, true)) {
         left.push_back(MOVE(loader)); // it waits for another load; those behind it need not
         ++done;
         continue;
       }
-      if (loader && loader->finalizeStep()) continue; // it has more to do, in this frame or the next
+      if (loader && guarded(*loader, [&] { return loader->finalizeStep(); })) continue; // it has more to do, in this frame or the next
       ++done;
       if (!loader) continue;
 
       const String key = loader->name();
-      const bool ok = loader->finalize(); // main thread: GPU uploads etc. happen here
+      const bool ok = guarded(*loader, [&] { return loader->finalize(); }); // main thread: GPU uploads etc. happen here
 
       Lock lock(mCacheMutex);
       mInFlight.erase(key);

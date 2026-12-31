@@ -1,6 +1,7 @@
 #pragma once
 
 #include <list>
+#include <utility>
 
 namespace danmakufu {
 enum class TaskStatus : u8 {
@@ -52,19 +53,35 @@ public:
   // Every task ends at the end of the current tick (safe to call from inside a task).
   void requestStop() { mStopRequested = true; }
 
-  // Disposes every running and queued task. Called from inside a tick it behaves like requestStop().
+  // Disposes every running and queued task. Called from inside a tick it behaves like requestStop(); while a task is being
+  // started (see StartScope) it waits until that has returned.
   void clear();
 
   // Tasks running or queued to start: 0 means the whole task tree has finished.
   [[nodiscard]] usize count() const { return mRunning.size() + mPending.size(); }
 
-  // True while tick() is running its tasks (a task cannot take the scheduler apart then).
-  [[nodiscard]] bool ticking() const { return mTicking; }
+  // True while one of its tasks is running, in tick() or being started (a task cannot take the scheduler apart then).
+  [[nodiscard]] bool busy() const { return mTicking || mStarting > 0; }
+
+  // Held while a queued task takes its first step outside tick(), so that the step cannot destroy the task it is part of.
+  class StartScope {
+    TaskScheduler &mScheduler;
+
+  public:
+    explicit StartScope(TaskScheduler &scheduler) : mScheduler{scheduler} { ++mScheduler.mStarting; }
+    StartScope(const StartScope &) = delete;
+    StartScope &operator=(const StartScope &) = delete;
+    ~StartScope() {
+      if (--mScheduler.mStarting == 0 && std::exchange(mScheduler.mClearAfterStart, false)) mScheduler.clear();
+    }
+  };
 
 private:
   std::list<Box<ITask>> mRunning; // a list: adding a task never invalidates the one being resumed
   Vec<Box<ITask>> mPending;
   bool mStopRequested{false};
   bool mTicking{false};
+  int mStarting{0}; // how many StartScopes are open: a task's first step may start another
+  bool mClearAfterStart{false};
 };
 } // namespace danmakufu
