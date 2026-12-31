@@ -142,7 +142,7 @@ void ShotManager::AddShot(Rc<ShotObject> obj) {
 
 void ShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int cx, int cy, Option<int> radius) {
   int r = radius ? *radius : 0;
-  int rr = r * r;
+  const int64_t rr = int64_t{r} * r;
 
   irect rcBox = irect::fromLTRB(cx - r, cy - r, cx + r, cy + r);
 
@@ -168,7 +168,7 @@ void ShotManager::DeleteInCircle(int typeDelete, int typeTo, int typeOwner, int 
 
 Vec<int> ShotManager::GetShotIdInCircle(int typeOwner, int cx, int cy, Option<int> radius) {
   int r = radius ? *radius : 0;
-  int rr = r * r;
+  const int64_t rr = int64_t{r} * r;
 
   irect rcBox = irect::fromLTRB(cx - r, cy - r, cx + r, cy + r);
 

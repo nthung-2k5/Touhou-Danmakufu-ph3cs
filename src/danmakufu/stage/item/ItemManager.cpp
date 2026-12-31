@@ -285,14 +285,14 @@ void ItemManager::CancelCollectItems() { bCancelToPlayer_ = true; }
 
 Vec<int> ItemManager::GetItemIdInCircle(int cx, int cy, Option<int> radius, Option<ItemType> itemType) {
   int r = radius.has_value() ? *radius : 0;
-  int rr = r * r;
+  const int64_t rr = int64_t{r} * r;
 
   Vec<int> res;
   for (Rc<ItemObject> &obj : listObj_) {
     if (obj->IsDeleted()) continue;
     if (itemType.has_value() && (*itemType != obj->itemType)) continue;
 
-    bool inRadius = Math::HypotSq<int>(static_cast<int>(cx - obj->position[0]), static_cast<int>(cy - obj->position[1])) <= rr;
+    bool inRadius = Math::HypotSq<int64_t>(static_cast<int>(cx - obj->position[0]), static_cast<int>(cy - obj->position[1])) <= rr;
     if (!radius.has_value() || inRadius) res.push_back(obj->GetObjectID());
   }
 
