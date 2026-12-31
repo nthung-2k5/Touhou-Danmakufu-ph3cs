@@ -167,6 +167,7 @@ add_library(DnhEngine STATIC
     danmakufu/scripting/IScriptBackend.hpp
     danmakufu/scripting/ScriptHost.cpp
     danmakufu/scripting/ScriptHost.hpp
+    danmakufu/scripting/ScriptAssets.hpp
     danmakufu/scripting/ScriptWorld.cpp
     danmakufu/scripting/ScriptWorld.hpp
 

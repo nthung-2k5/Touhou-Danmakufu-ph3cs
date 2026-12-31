@@ -45,6 +45,7 @@ void ScriptWorld::reset() {
   Dnh_ResetCameraAndFog();
   AudioManager::instance().stopAll();
   mSounds.clear();
+  mAssets.clear();
   engine().frameRenderer().clearTransition();
   mHarness.shutdown();
   mHarness.initialize();
@@ -54,4 +55,5 @@ ScriptWorld::~ScriptWorld() {
   mHarness.shutdown();
   mObjects.clear();
   mSounds.clear();
+  mAssets.clear();
 }

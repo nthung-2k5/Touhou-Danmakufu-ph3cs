@@ -2,6 +2,7 @@
 
 #include "danmakufu/interop/AudioInterop.hpp"
 #include "danmakufu/interop/ObjectInterop.hpp"
+#include "danmakufu/scripting/ScriptAssets.hpp"
 #include "danmakufu/stage/StageWorld.hpp"
 #include "danmakufu/stage/ProgramRunner.hpp"
 
@@ -9,9 +10,9 @@ namespace danmakufu {
 //****************************************************************************
 // ScriptWorld
 //	Everything the running scripts made: the stage with its shots, enemies, items and player
-//	(harness()), the render objects they drive directly (objects()) and their sound players
-//	(sounds()). The C-ABI interop the scripts call finds them through engine().scriptWorld();
-//	reset() and the destructor let go of all three in one order.
+//	(harness()), the render objects they drive directly (objects()), their sound players
+//	(sounds()) and the pictures, models and shaders they keep loaded (assets()). The C-ABI interop the scripts call finds them through engine().scriptWorld();
+//	reset() and the destructor let go of all of them in one order.
 //****************************************************************************
 class ScriptWorld final {
   friend class Engine; // the one owner: engine().scriptWorld()
@@ -20,6 +21,7 @@ class ScriptWorld final {
   stage::StageWorld mHarness;
   ScriptObjectRegistry mObjects;
   SoundRegistry mSounds;
+  ScriptAssets mAssets;
   ResourceScope mActiveScope{ResourceScope::Package};
 
   ScriptWorld();
@@ -54,6 +56,8 @@ public:
 
   SoundRegistry &sounds() { return mSounds; }
 
+  ScriptAssets &assets() { return mAssets; }
+
   // The bullet programs the scripts loaded and the style names they use; kept across stages
   stage::ProgramCatalog &programs() { return mPrograms; }
 
@@ -62,11 +66,11 @@ public:
 
   // A fresh start for the next stage (Stg_ResetStage: a stage a package started has ended): every object and sound object the
   // scripts made goes, the render priorities they hid come back, the camera and fog return to their defaults, every sound stops,
-  // and a new, empty stage is made. The sound files the scripts preloaded stay: the package may have loaded them for all its stages.
+  // and a new, empty stage is made. The files the scripts preloaded stay: the package may have loaded them for all its stages.
   void resetStage();
 
-  // A fresh start for the next script (a stage scene closing): resetStage(), and the preloaded sound files go too, as the script
-  // that would unload them is gone.
+  // A fresh start for the next script (a stage scene closing): resetStage(), and the sound files, pictures, models and
+  // shaders the script kept loaded go too, as the script that would unload them is gone.
   void reset();
 };
 } // namespace danmakufu

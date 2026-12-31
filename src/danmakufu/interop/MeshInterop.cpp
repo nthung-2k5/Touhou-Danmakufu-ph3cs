@@ -14,10 +14,6 @@ using namespace danmakufu::interop;
 
 namespace {
 script::MeshObject *getMesh(const int32_t handle) { return dynamic_cast<script::MeshObject *>(getObject(handle)); }
-HashMap<String, Rc<Mesh>> &pinnedMeshes() {
-  static HashMap<String, Rc<Mesh>> meshes;
-  return meshes;
-}
 } // namespace
 
 //****************************************************************************
@@ -40,41 +36,33 @@ int32_t Dnh_Mesh_Load(const int32_t handle, const char *pathUtf8) {
   const bool ok = mesh && mesh->state() != AssetState::Error;
   if (ok) {
     obj->SetMesh(mesh);
-    pinnedMeshes().try_emplace(String{pathUtf8}, mesh);
+    scriptAssets().meshes.try_emplace(String{pathUtf8}, mesh);
   }
   return ok ? 1 : 0;
 }
 
 int32_t Dnh_Mesh_Preload(const char *pathUtf8) {
   if (!pathUtf8) return 0;
-  if (pinnedMeshes().contains(pathUtf8)) return 1;
+  if (scriptAssets().meshes.contains(pathUtf8)) return 1;
   const Rc<Mesh> mesh = MeshManager::instance().createFromFile(pathUtf8);
   if (!mesh || mesh->state() == AssetState::Error) return 0;
-  pinnedMeshes().try_emplace(String{pathUtf8}, mesh);
+  scriptAssets().meshes.try_emplace(String{pathUtf8}, mesh);
   return 1;
 }
-
-namespace {
-// The models asked for with Dnh_Mesh_PreloadAsync, kept until they are unloaded
-PreloadList<Mesh> &backgroundMeshes() {
-  static PreloadList<Mesh> meshes;
-  return meshes;
-}
-} // namespace
 
 int32_t Dnh_Mesh_PreloadAsync(const char *pathUtf8) {
   if (!pathUtf8) return 0;
   const String path{pathUtf8};
-  if (backgroundMeshes().has(path)) return 1; // listed twice
-  return backgroundMeshes().add(path, MeshManager::instance().createFromFileAsync(path)) ? 1 : 0;
+  if (scriptAssets().backgroundMeshes.has(path)) return 1; // listed twice
+  return scriptAssets().backgroundMeshes.add(path, MeshManager::instance().createFromFileAsync(path)) ? 1 : 0;
 }
 
 int32_t Dnh_Mesh_PreloadState(const char *pathUtf8) {
-  return static_cast<int32_t>(pathUtf8 ? backgroundMeshes().state(pathUtf8) : PreloadState::Failed);
+  return static_cast<int32_t>(pathUtf8 ? scriptAssets().backgroundMeshes.state(pathUtf8) : PreloadState::Failed);
 }
 
 void Dnh_Mesh_Unload(const char *pathUtf8) {
   if (!pathUtf8) return;
-  pinnedMeshes().erase(String{pathUtf8});
-  backgroundMeshes().remove(pathUtf8);
+  scriptAssets().meshes.erase(String{pathUtf8});
+  scriptAssets().backgroundMeshes.remove(pathUtf8);
 }

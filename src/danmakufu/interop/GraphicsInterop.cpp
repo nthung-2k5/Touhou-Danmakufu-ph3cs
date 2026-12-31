@@ -40,16 +40,11 @@ Rc<Program> danmakufu::objectShader(const char *pathUtf8) {
 }
 
 namespace {
-// Programs kept alive for the script by Dnh_Shader_Load (the cache itself holds only weak references)
-HashMap<String, Rc<Program>> &loadedShaders() {
-  static HashMap<String, Rc<Program>> shaders;
-  return shaders;
-}
-
 Rc<Program> findShader(const char *pathUtf8) {
   if (!pathUtf8) return nullptr;
-  const auto it = loadedShaders().find(pathUtf8);
-  return it == loadedShaders().end() ? nullptr : it->second;
+  const auto &shaders = scriptAssets().shaders;
+  const auto it = shaders.find(pathUtf8);
+  return it == shaders.end() ? nullptr : it->second;
 }
 } // namespace
 
@@ -57,7 +52,7 @@ int32_t Dnh_Shader_Load(const char *pathUtf8) {
   const Rc<Program> shader = objectShader(pathUtf8);
   if (!shader) return 0;
 
-  loadedShaders()[pathUtf8] = shader;
+  scriptAssets().shaders[pathUtf8] = shader;
   return 1;
 }
 
@@ -81,27 +76,18 @@ int32_t copyFloats(const Vec<float> &values, float *out, const int32_t capacity)
   return static_cast<int32_t>(count);
 }
 
-struct Materials {
-  HashMap<int32_t, Rc<Program>> byHandle;
-  int32_t nextHandle = 1; // never reused, so a released handle cannot name a new material
-};
-
-Materials &materials() {
-  static Materials registry;
-  return registry;
-}
-
 int32_t addMaterial(Rc<Program> material) {
-  Materials &registry = materials();
-  const int32_t handle = registry.nextHandle++;
-  registry.byHandle.emplace(handle, MOVE(material));
+  ScriptAssets &assets = scriptAssets();
+  const int32_t handle = assets.nextMaterial++;
+  assets.materials.emplace(handle, MOVE(material));
   return handle;
 }
 } // namespace
 
 Rc<Program> danmakufu::scriptMaterial(const int32_t material) {
-  const auto found = materials().byHandle.find(material);
-  return found == materials().byHandle.end() ? nullptr : found->second;
+  const auto &materials = scriptAssets().materials;
+  const auto found = materials.find(material);
+  return found == materials.end() ? nullptr : found->second;
 }
 
 void Dnh_Shader_SetFloats(const char *pathUtf8, const char *name, const float *values, const int32_t count) {
@@ -125,10 +111,7 @@ void Dnh_Shader_Reset(const char *pathUtf8, const char *name) {
   if (const Rc<Program> shader = findShader(pathUtf8); shader && name) shader->resetValue(name);
 }
 
-void Dnh_ClearShaders() {
-  loadedShaders().clear();
-  materials().byHandle.clear();
-}
+void Dnh_ClearShaders() { scriptAssets().clearShaders(); }
 
 int32_t Dnh_Material_Create(const char *shaderPathUtf8) {
   const Rc<Program> shader = objectShader(shaderPathUtf8);
@@ -162,7 +145,7 @@ int32_t Dnh_Material_GetFloats(const int32_t material, const char *name, float *
   return program && name ? copyFloats(program->currentFloats(name), out, capacity) : 0;
 }
 
-void Dnh_Material_Release(const int32_t material) { materials().byHandle.erase(material); }
+void Dnh_Material_Release(const int32_t material) { scriptAssets().materials.erase(material); }
 
 void Dnh_Graphics_CaptureTransition() { engine().frameRenderer().captureTransition(); }
 
@@ -214,41 +197,33 @@ int32_t Dnh_Texture_Preload(const char *pathUtf8) {
   if (!pathUtf8) return 0;
   const Rc<Texture> texture = TextureManager::instance().createFromFile(pathUtf8, true);
   if (!texture || texture->state() == AssetState::Error) return 0;
-  preloadedTextures().insert_or_assign(String{pathUtf8}, texture);
+  scriptAssets().textures.insert_or_assign(String{pathUtf8}, texture);
   return 1;
 }
-
-namespace {
-// The pictures asked for with Dnh_Texture_PreloadAsync, kept until they are unloaded
-PreloadList<Texture> &backgroundTextures() {
-  static PreloadList<Texture> textures;
-  return textures;
-}
-} // namespace
 
 int32_t Dnh_Texture_PreloadAsync(const char *pathUtf8) {
   if (!pathUtf8) return 0;
   const String path{pathUtf8};
-  if (backgroundTextures().has(path)) return 1; // listed twice
-  return backgroundTextures().add(path, TextureManager::instance().createFromFileAsync(path, true)) ? 1 : 0;
+  if (scriptAssets().backgroundTextures.has(path)) return 1; // listed twice
+  return scriptAssets().backgroundTextures.add(path, TextureManager::instance().createFromFileAsync(path, true)) ? 1 : 0;
 }
 
 int32_t Dnh_Texture_PreloadState(const char *pathUtf8) {
-  return static_cast<int32_t>(pathUtf8 ? backgroundTextures().state(pathUtf8) : PreloadState::Failed);
+  return static_cast<int32_t>(pathUtf8 ? scriptAssets().backgroundTextures.state(pathUtf8) : PreloadState::Failed);
 }
 
-int32_t Dnh_Texture_PreloadPending() { return backgroundTextures().pending(); }
+int32_t Dnh_Texture_PreloadPending() { return scriptAssets().backgroundTextures.pending(); }
 
 void Dnh_Texture_Unload(const char *pathUtf8) {
   if (!pathUtf8) return;
-  preloadedTextures().erase(String{pathUtf8});
-  backgroundTextures().remove(pathUtf8);
+  scriptAssets().textures.erase(String{pathUtf8});
+  scriptAssets().backgroundTextures.remove(pathUtf8);
 }
 
 int32_t Dnh_Texture_GetSize(const char *pathUtf8, int32_t *out) {
   if (!pathUtf8 || !out) return 0;
-  const auto kept = preloadedTextures().find(String{pathUtf8});
-  const Rc<Texture> texture = kept != preloadedTextures().end() ? kept->second : TextureManager::instance().createFromFile(pathUtf8, true);
+  const auto kept = scriptAssets().textures.find(String{pathUtf8});
+  const Rc<Texture> texture = kept != scriptAssets().textures.end() ? kept->second : TextureManager::instance().createFromFile(pathUtf8, true);
   if (!texture || texture->state() != AssetState::Ready) return 0;
   out[0] = static_cast<int32_t>(texture->width());
   out[1] = static_cast<int32_t>(texture->height());
@@ -291,7 +266,7 @@ int32_t Dnh_RenderTarget_Create(const char *name, const int32_t width, const int
     name, static_cast<u32>(std::max(width, 0)), static_cast<u32>(std::max(height, 0))
   );
   if (!target || target->type() != TextureType::RENDER_TARGET) return 0;
-  preloadedTextures().insert_or_assign(String{name}, target);
+  scriptAssets().textures.insert_or_assign(String{name}, target);
   return 1;
 }
 

@@ -16,9 +16,6 @@ inline script::PrimitiveObject *getPrimitive(const int32_t handle) {
   return dynamic_cast<script::PrimitiveObject *>(getObject(handle));
 }
 
-// Textures kept alive by Dnh_Texture_Preload (the cache itself only holds weak references)
-inline HashMap<String, Rc<Texture>> &preloadedTextures() {
-  static HashMap<String, Rc<Texture>> textures;
-  return textures;
-}
+// What the scripts keep loaded
+inline ScriptAssets &scriptAssets() { return engine().scriptWorld().assets(); }
 } // namespace danmakufu::interop

@@ -9,7 +9,6 @@
 #include "danmakufu/scripting/ScriptWorld.hpp"
 #include "danmakufu/core/Log.hpp"
 #include "danmakufu/core/Path.hpp"
-#include "danmakufu/interop/GraphicsInterop.hpp"
 #include "danmakufu/interop/SystemInterop.hpp"
 #include "danmakufu/input/Input.hpp"
 #include "danmakufu/scene/MouseSteering.hpp"
@@ -91,9 +90,8 @@ void StageScene::teardown() {
   Input::instance().replayStop();
   engine().mouseSteering().release(); // (the player is going: the cursor and the keys it held come back)
 
-  // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player.
+  // Everything the script created: render objects, sounds, and the stage's shots/enemies/items/player; and the files it kept loaded.
   engine().scriptWorld().reset();
-  Dnh_ClearShaders(); // the programs a script loaded
 }
 
 void StageScene::captureLastFrame() {

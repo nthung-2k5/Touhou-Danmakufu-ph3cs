@@ -287,7 +287,7 @@ void Dnh_Object_SetTexture(const int32_t handle, const char *pathUtf8) {
                                              : TextureManager::instance().createFromFile(pathUtf8, true);
   if (texture && texture->state() != AssetState::Error) {
     obj->SetTexture(texture);
-    if (!isRenderTarget) preloadedTextures().try_emplace(String{pathUtf8}, texture);
+    if (!isRenderTarget) scriptAssets().textures.try_emplace(String{pathUtf8}, texture);
   }
 }
 
